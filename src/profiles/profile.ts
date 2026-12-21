@@ -1,4 +1,4 @@
-// UI profiles (LAYOUT > Profiles): the user's whole MCS setup, or chosen parts of it, as one
+// UI profiles (SETTINGS > Profiles): the user's whole MCS setup, or chosen parts of it, as one
 // JSON document: screens and their layouts (with the panels' own settings), the HUD, the Actions
 // tab, confirmations, theme, units, logic functions, parameter groups… Saved as a preset on this
 // computer or as a `.mcsprofile` file for another one.
@@ -31,7 +31,7 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { type ScreenEntry, defaultScreens, screensStore, workspaceIdOf } from "../shell/screens";
+import { type ScreenEntry, defaultScreens, screensStore, withoutMergedScreens, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
@@ -132,7 +132,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "confirm",
     label: "Confirmations",
-    hint: "How each risky button asks (LAYOUT > Confirmations)",
+    hint: "How each risky button asks (SETTINGS > Confirmations)",
     group: "Layout and look",
     keys: ["confirm.styles.v1"],
     defaultOn: true,
@@ -172,7 +172,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "params",
     label: "Parameter groups and favorites",
-    hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)",
+    hint: "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)",
     group: "Settings",
     defaultOn: true,
     keys: [
@@ -182,12 +182,20 @@ export const CATEGORIES: SettingsCategory[] = [
       "params.treeWidth",
       "setup.servoSteps.v1",
       "setup.servoStepIdx",
+      "setup.servoEquidistant",
       "setup.radio.stickMode",
       "setup.compass.autosave",
       "setup.accel.autoContinue",
       "setup.battery.cells.v1",
       "dronecan.options.v1",
       "dronecan.checkUpdates",
+      "vehicleTuning.moreTerms",
+      "vehicleTuning.rollPitchTogether",
+      "vehicleTuning.collapsed",
+      "vehicleTuning.graph.open",
+      "vehicleTuning.graph.loop",
+      "vehicleTuning.graph.window",
+      "vehicleTuning.graph.rate",
     ],
   },
   {
@@ -217,9 +225,19 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "system",
     label: "Other system settings",
-    hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback",
+    hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback",
     group: "Settings",
-    keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"],
+    keys: [
+      "conn.pullParams",
+      "conn.autoReconnect",
+      "ui.locked",
+      "system.keepAwake",
+      "speech.alerts.v1",
+      "speech.voice.v1",
+      "tlog.record",
+      "tlog.pauseLogic",
+      "tlog.smoothPlayback",
+    ],
     defaultOn: true,
   },
   {
@@ -262,7 +280,7 @@ export const LOGIC_PART = {
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -270,11 +288,12 @@ export const PARAM_DOCS_PART = {
  *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
  *  is also every map's default (Map settings); copies keep their own. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
-  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
+  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors", "quick.textScale"],
   map: ["map.view", "map.follow", "map.hidden"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
+  pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool", "plan.hidden"],
   simMap: ["sim.view"],
@@ -282,7 +301,28 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
-  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hidden", "map3d.hud", "map3d.type", "map3d.waypoints"],
+  map3d: [
+    "map3d.antennaLos",
+    "map3d.camera",
+    "map3d.exaggeration",
+    "map3d.expectedPath",
+    "map3d.fog",
+    "map3d.ground",
+    "map3d.hidden",
+    "map3d.hud",
+    "map3d.overlay",
+    "map3d.type",
+    "map3d.waypoints",
+  ],
+  synthVision: [
+    "synthVision.exaggeration",
+    "synthVision.fog",
+    "synthVision.ground",
+    "synthVision.hidden",
+    "synthVision.overlay",
+    "synthVision.type",
+    "synthVision.waypoints",
+  ],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 
@@ -295,7 +335,6 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item",
   "system.page",
   "vehicle.page",
   "dronecan.tab",
@@ -307,6 +346,7 @@ export const NOT_IN_PROFILES = [
   "logReview.view",
   "logic.selected",
   "controls.selected",
+  "plan.lastHome",
   "plan.mode",
   "logic.rules.v1",
   "logic.controls.v1",
@@ -318,12 +358,19 @@ export const NOT_IN_PROFILES = [
   "plan.defaultFenceRadius",
   "plan.family",
   "map.commercialTiles",
-  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  // The network state is Rust's (SETTINGS > Online services), this only marks the old settings handed over.
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
+  // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.
+  "firmware.source",
+  "firmware.vehicle",
+  "firmware.release",
+  "firmware.bootloaderSource",
+  // The 3D Flight Map's Antenna LOS antenna: where this ground station stands and its radio.
+  "antennaLos.v1",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
@@ -454,7 +501,7 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
  *  mergeItems.) */
 const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
 
-/** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
+/** The "MCS defaults" profile (SETTINGS > Profiles, built in): every built-in screen in its default
  *  layout and every setting category except "This computer" ones back to its default. It carries
  *  no values: each part only `knows` its keys, so an import puts them back to default (the same
  *  path as a profile whose writer had them at their defaults). Your own screens and logic
@@ -691,7 +738,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     for (const [k, v] of Object.entries(settings)) {
       if (cat.keys.includes(k)) {
         if (k === "screens.v1") {
-          if (Array.isArray(v)) screenOrder = v as ScreenEntry[];
+          if (Array.isArray(v)) screenOrder = withoutMergedScreens(v as ScreenEntry[]);
           continue;
         }
         plan.writes.push([k, mergeItems(k, v, part)]);
@@ -726,7 +773,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       const f = order.get(s.id)?.s;
       if (!f) return s;
       return s.builtIn
-        ? { ...s, label: f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
+        ? { ...s, label: s.kind === "page" ? s.label : f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
         : { ...s, label: f.label || s.label, icon: f.icon || s.icon };
     });
     const rank = (s: ScreenEntry, i: number) => order.get(s.id)?.i ?? order.size + i;

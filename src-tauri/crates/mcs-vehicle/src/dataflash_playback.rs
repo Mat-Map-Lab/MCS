@@ -8,7 +8,11 @@
 //! the EKF's position (POS), barometer climb rate (BARO), batteries (BAT), flight mode (MODE),
 //! arming (EV), texts (MSG), parameters (PARM), the mission (CMD) and the item flown (MISE), RC in
 //! and out (RCIN, RCOU), home and EKF origin (ORGN), airspeed (ARSP), throttle (CTUN), vibration
-//! (VIBE), terrain (TERR), board power (POWR). Arming: EV (armed / disarmed), ARM (ArmState),
+//! (VIBE), terrain (TERR), board power (POWR), angle of attack and sideslip (AOA), the EKF's
+//! velocity, variances, solution status and wind (EKF3's XKF1 / XKF4 / XKF2, EKF2's NKF1 / NKF4 /
+//! NKF2: the primary core),
+//! Plane's navigation (NTUN: distance and bearing to the waypoint, altitude and airspeed errors)
+//! and the telemetry radio (RAD). Arming: EV (armed / disarmed), ARM (ArmState),
 //! Plane's STAT (Armed), whichever the log has. Field names, units and meanings: ArduPilot's log
 //! message pages, https://ardupilot.org/copter/docs/logmessages.html and
 //! https://ardupilot.org/plane/docs/logmessages.html. A DataFlash text has no severity: INFO.
@@ -16,8 +20,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+use mavlink::{MavHeader, MessageData};
 use mcs_dataflash::Log;
 use mcs_dataflash::log::Record;
 use num_traits::FromPrimitive;
@@ -33,7 +37,12 @@ const HEARTBEAT_GAP_US: i64 = 1_000_000;
 /// The DataFlash messages read (texts come joined, from [`Log::texts`]).
 const KINDS: &[&str] = &[
     "ATT", "GPS", "POS", "BARO", "BAT", "MODE", "EV", "ARM", "STAT", "PARM", "CMD", "MISE", "RCIN", "RCOU", "ORGN", "ARSP", "CTUN", "VIBE", "TERR", "POWR",
+    "AOA", "XKF4", "NKF4", "XKF2", "NKF2", "NTUN", "RAD", "XKF1", "NKF1",
 ];
+
+/// The EKF's velocity (XKF1 / NKF1) stands in for the GPS's and the barometer's this long after
+/// it was logged; older (the EKF no longer logged), the GPS's and the barometer's again.
+const EKF_VELOCITY_FRESH_US: i64 = 1_000_000;
 
 /// EV ids (ArduPilot's log message pages): armed, disarmed, armed by AUTO_ARM.
 const EV_ARMED: f64 = 10.0;
@@ -47,8 +56,10 @@ pub fn is_dataflash(path: &Path, data: &[u8]) -> bool {
 }
 
 /// Read a DataFlash log's bytes and turn it into a telemetry log's ([`to_tlog`]); when the log has
-/// no GPS time, it is placed so that it ends when the file was last written.
-pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
+/// no GPS time, it is placed so that it ends when the file was last written. With it: the Unix
+/// time (µs) the telemetry log gives the DataFlash log's first record (its own time zero, where
+/// LOG REVIEW's time axis starts).
+pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<(Vec<u8>, u64), String> {
     let log = Log::parse(data.to_vec())?;
     let modified = std::fs::metadata(path)
         .and_then(|m| m.modified())
@@ -56,11 +67,11 @@ pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or_else(crate::tlog::now_us, |d| d.as_micros() as u64);
     let fallback = modified.saturating_sub((log.duration() * 1e6) as u64);
-    let (bytes, data) = convert(&log, fallback);
+    let (bytes, data, origin) = convert(&log, fallback);
     if data == 0 {
         return Err("nothing to play in this DataFlash log (no flight data)".into());
     }
-    Ok(bytes)
+    Ok((bytes, origin))
 }
 
 /// The log's messages as a telemetry log (MAVLink 2 frames, each after its time), from the vehicle
@@ -84,8 +95,9 @@ fn vehicle_sysid(records: &[Record]) -> u8 {
         .unwrap_or(if usable(1) { 1 } else { 2 })
 }
 
-/// [`to_tlog`], and how many of the messages are data (not the heartbeats MCS adds).
-fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
+/// [`to_tlog`], how many of the messages are data (not the heartbeats MCS adds), and the Unix time
+/// (µs) given to the log's first record.
+fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize, u64) {
     let records = log.records(KINDS);
     let firmware = firmware_of(log, &records);
     let sysid = vehicle_sysid(&records);
@@ -95,7 +107,11 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     let start_unix_us = gps_start.map_or(fallback, |ms| (ms * 1000.0) as i64);
     let mut c = Converter {
         out: Vec::new(),
-        header: MavHeader { system_id: sysid.into(), component_id: 1, sequence: 0 },
+        header: MavHeader {
+            system_id: sysid.into(),
+            component_id: 1,
+            sequence: 0,
+        },
         // Saturating: a damaged GPS clock can put the start anywhere.
         base_us: start_unix_us.saturating_sub(log.start_us()),
         firmware,
@@ -113,10 +129,17 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     // Before its first MODE the vehicle was in the first mode logged; before its first arming
     // record, armed if that one disarms (EV, ARM) or says armed (STAT, a state, not a change).
     c.state.mode = records.iter().find(|r| r.kind() == "MODE").and_then(mode_of).unwrap_or(0);
-    c.state.armed = records.iter().find_map(|r| Some((r.kind() == "STAT", arming(r)?))).is_some_and(|(state, armed)| armed == state);
+    c.state.armed = records
+        .iter()
+        .find_map(|r| Some((r.kind() == "STAT", arming(r)?)))
+        .is_some_and(|(state, armed)| armed == state);
 
     // Texts come in file order: put them in time order (equal times stay in file order).
-    let mut texts: Vec<(i64, String)> = log.texts().into_iter().map(|t| (log.start_us().saturating_add((t.time * 1e6) as i64), t.text)).collect();
+    let mut texts: Vec<(i64, String)> = log
+        .texts()
+        .into_iter()
+        .map(|t| (log.start_us().saturating_add((t.time * 1e6) as i64), t.text))
+        .collect();
     texts.sort_by_key(|(t, _)| *t);
     let mut texts = texts.into_iter().peekable();
     for r in &records {
@@ -138,7 +161,7 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
         c.text(tt, &text);
         c.state.last_t = tt;
     }
-    (c.out, c.data)
+    (c.out, c.data, start_unix_us.max(0) as u64)
 }
 
 /// The firmware: from its banner, else from parameters only one firmware has.
@@ -204,6 +227,11 @@ fn params_in_order(records: &[Record]) -> HashMap<String, u16> {
     index
 }
 
+/// The EKF core an XKF / NKF record is for (its instance, else its C field).
+fn ekf_core(r: &Record) -> i64 {
+    r.instance().or(r.number("C").map(|c| c as i64)).unwrap_or(0)
+}
+
 /// The first instance (GPS 1, battery 1…), or a type logged without instances.
 fn first(r: &Record) -> bool {
     r.instance().is_none_or(|i| i == 0)
@@ -251,9 +279,15 @@ struct State {
     /// m/s (ARSP, else Plane's CTUN).
     airspeed: Option<f64>,
     airspeed_from_sensor: bool,
+    /// The first airspeed sensor's (ARSP) being used and healthy flags, in logs that have them.
+    airspeed_sensor: Option<(bool, bool)>,
     /// Percent.
     throttle: Option<f64>,
     home_alt: Option<f64>,
+    /// The EKF's primary core (XKF4 / NKF4's PI): the core whose wind is sent.
+    ekf_primary: Option<i64>,
+    /// The primary core's velocity (XKF1 / NKF1), NED m/s, and when it was logged.
+    ekf_velocity: Option<(i64, [f64; 3])>,
     /// Per IMU (VIBE): x, y, z, clipping.
     vibe: [(f32, f32, f32, u32); 3],
     last_t: i64,
@@ -314,7 +348,11 @@ impl Converter {
             mavtype: self.mav_type,
             autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
             base_mode,
-            system_status: if self.state.armed { apm::MavState::MAV_STATE_ACTIVE } else { apm::MavState::MAV_STATE_STANDBY },
+            system_status: if self.state.armed {
+                apm::MavState::MAV_STATE_ACTIVE
+            } else {
+                apm::MavState::MAV_STATE_STANDBY
+            },
             mavlink_version: 3,
         });
         self.put(t, msg);
@@ -378,7 +416,9 @@ impl Converter {
         let n = |f: &str| r.number(f);
         match r.kind() {
             "ATT" => {
-                let (Some(roll), Some(pitch), Some(yaw)) = (n("Roll"), n("Pitch"), n("Yaw")) else { return };
+                let (Some(roll), Some(pitch), Some(yaw)) = (n("Roll"), n("Pitch"), n("Yaw")) else {
+                    return;
+                };
                 self.state.attitude = Some((roll, pitch, yaw));
                 if self.due(30, 0, t) {
                     let msg = MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
@@ -426,7 +466,9 @@ impl Converter {
                 self.hud(t);
             }
             "POS" => {
-                let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else { return };
+                let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else {
+                    return;
+                };
                 // Before the EKF has a position it logs 0, 0: the GPS's stays until it has one.
                 if !crate::vehicle::is_real_position(e7(lat), e7(lon)) {
                     return;
@@ -449,6 +491,10 @@ impl Converter {
                     self.state.airspeed = Some(a);
                     self.state.airspeed_from_sensor = true;
                 }
+                // U: "True if sensor is being used", H: "True if sensor is healthy" (newer logs).
+                if let (Some(used), Some(healthy)) = (n("U"), n("H")) {
+                    self.state.airspeed_sensor = Some((used != 0.0, healthy != 0.0));
+                }
             }
             "CTUN" => {
                 // ThO: Copter's throttle output 0..1; Plane's "scaled output throttle", in percent.
@@ -460,10 +506,15 @@ impl Converter {
                         _ => {}
                     }
                 }
-                if !self.state.airspeed_from_sensor && let Some(a) = n("As") {
+                if !self.state.airspeed_from_sensor
+                    && let Some(a) = n("As")
+                {
                     self.state.airspeed = Some(a);
                 }
-                if !self.state.climb_from_baro && self.firmware == Firmware::ArduCopter && let Some(c) = n("CRt") {
+                if !self.state.climb_from_baro
+                    && self.firmware == Firmware::ArduCopter
+                    && let Some(c) = n("CRt")
+                {
                     self.state.climb = Some(c);
                 }
             }
@@ -486,7 +537,10 @@ impl Converter {
             "CMD" => self.mission_item(r),
             "MISE" => {
                 if let Some(seq) = n("CNum") {
-                    let msg = MavMessage::MISSION_CURRENT(apm::MISSION_CURRENT_DATA { seq: int(seq, 1.0), ..Default::default() });
+                    let msg = MavMessage::MISSION_CURRENT(apm::MISSION_CURRENT_DATA {
+                        seq: int(seq, 1.0),
+                        ..Default::default()
+                    });
                     self.put(t, msg);
                 }
             }
@@ -543,21 +597,40 @@ impl Converter {
                 self.put(t, msg);
             }
             "ORGN" => {
-                let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else { return };
+                let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else {
+                    return;
+                };
                 // Type 0: the EKF's origin, 1: home.
                 let ty = n("Type").or(r.instance().map(|i| i as f64));
                 let msg = if ty == Some(1.0) {
                     self.state.home_alt = Some(alt);
-                    MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA { latitude: e7(lat), longitude: e7(lon), altitude: int(alt, 1000.0), ..Default::default() })
+                    MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA {
+                        latitude: e7(lat),
+                        longitude: e7(lon),
+                        altitude: int(alt, 1000.0),
+                        ..Default::default()
+                    })
                 } else {
-                    MavMessage::GPS_GLOBAL_ORIGIN(apm::GPS_GLOBAL_ORIGIN_DATA { latitude: e7(lat), longitude: e7(lon), altitude: int(alt, 1000.0), ..Default::default() })
+                    MavMessage::GPS_GLOBAL_ORIGIN(apm::GPS_GLOBAL_ORIGIN_DATA {
+                        latitude: e7(lat),
+                        longitude: e7(lon),
+                        altitude: int(alt, 1000.0),
+                        ..Default::default()
+                    })
                 };
                 self.put(t, msg);
             }
             "VIBE" => {
                 let imu = r.instance().or(n("IMU").map(|i| i as i64)).unwrap_or(0);
-                let Some(slot) = usize::try_from(imu).ok().and_then(|i| self.state.vibe.get_mut(i)) else { return };
-                *slot = (n("VibeX").unwrap_or(0.0) as f32, n("VibeY").unwrap_or(0.0) as f32, n("VibeZ").unwrap_or(0.0) as f32, n("Clip").map_or(0, |c| int(c, 1.0)));
+                let Some(slot) = usize::try_from(imu).ok().and_then(|i| self.state.vibe.get_mut(i)) else {
+                    return;
+                };
+                *slot = (
+                    n("VibeX").unwrap_or(0.0) as f32,
+                    n("VibeY").unwrap_or(0.0) as f32,
+                    n("VibeZ").unwrap_or(0.0) as f32,
+                    n("Clip").map_or(0, |c| int(c, 1.0)),
+                );
                 if self.due(241, 0, t) {
                     let v = self.state.vibe;
                     let msg = MavMessage::VIBRATION(apm::VIBRATION_DATA {
@@ -592,11 +665,103 @@ impl Converter {
                 });
                 self.put(t, msg);
             }
+            "AOA" if self.due(apm::AOA_SSA_DATA::ID, 0, t) => {
+                let (Some(aoa), Some(ssa)) = (n("AOA"), n("SSA")) else { return };
+                let msg = MavMessage::AOA_SSA(apm::AOA_SSA_DATA {
+                    time_usec: t.max(0) as u64,
+                    AOA: aoa as f32,
+                    SSA: ssa as f32,
+                });
+                self.put(t, msg);
+            }
+            "XKF4" | "NKF4" => self.ekf_status(r),
+            // The primary core's (core 0 until an XKF4 / NKF4 names it).
+            "XKF1" | "NKF1" if ekf_core(r) == self.state.ekf_primary.unwrap_or(0) => {
+                if let (Some(vn), Some(ve), Some(vd)) = (n("VN"), n("VE"), n("VD")) {
+                    self.state.ekf_velocity = Some((t, [vn, ve, vd]));
+                }
+            }
+            "XKF2" | "NKF2" => {
+                // The primary core's (core 0 until an XKF4 / NKF4 names it).
+                if ekf_core(r) != self.state.ekf_primary.unwrap_or(0) || !self.due(apm::WIND_DATA::ID, 0, t) {
+                    return;
+                }
+                let (Some(north), Some(east)) = (n("VWN"), n("VWE")) else { return };
+                // VWN / VWE: the wind's velocity, moving to north / east; WIND gives the
+                // direction it comes from.
+                let msg = MavMessage::WIND(apm::WIND_DATA {
+                    direction: (-east).atan2(-north).to_degrees().rem_euclid(360.0) as f32,
+                    speed: north.hypot(east) as f32,
+                    speed_z: 0.0,
+                });
+                self.put(t, msg);
+            }
+            // Plane only (Copter logs no NTUN). The numbers NAV_CONTROLLER_OUTPUT sends, except
+            // the airspeed error: logged in m/s, sent by ArduPilot in cm/s (see vehicle.rs).
+            "NTUN" if self.due(apm::NAV_CONTROLLER_OUTPUT_DATA::ID, 0, t) => {
+                let msg = MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
+                    alt_error: n("AltE").unwrap_or(0.0) as f32,
+                    aspd_error: (n("AsE").unwrap_or(0.0) * 100.0) as f32,
+                    xtrack_error: n("XT").unwrap_or(0.0) as f32,
+                    nav_bearing: n("NavBrg").map_or(0, |b| int(b, 1.0)),
+                    target_bearing: n("TBrg").map_or(0, |b| int(b.rem_euclid(360.0), 1.0)),
+                    wp_dist: n("Dist").map_or(0, |d| int(d.max(0.0), 1.0)),
+                    ..Default::default()
+                });
+                self.put(t, msg);
+            }
+            "RAD" if self.due(apm::RADIO_STATUS_DATA::ID, 0, t) => {
+                let msg = MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
+                    rxerrors: n("RxErrors").map_or(0, |v| int(v, 1.0)),
+                    fixed: n("Fixed").map_or(0, |v| int(v, 1.0)),
+                    rssi: n("RSSI").map_or(0, |v| int(v, 1.0)),
+                    remrssi: n("RemRSSI").map_or(0, |v| int(v, 1.0)),
+                    txbuf: n("TxBuf").map_or(0, |v| int(v, 1.0)),
+                    noise: n("Noise").map_or(0, |v| int(v, 1.0)),
+                    remnoise: n("RemNoise").map_or(0, |v| int(v, 1.0)),
+                });
+                self.put(t, msg);
+            }
             _ => {}
         }
     }
 
-    /// GLOBAL_POSITION_INT: velocity from the GPS, climb from the barometer, heading from ATT.
+    /// XKF4 / NKF4 of the primary core (PI; core 0 in a log without it) as EKF_STATUS_REPORT:
+    /// the variances the vehicle sends. The solution status (SS) bits up to PRED_HORIZ_POS_ABS
+    /// (512) are MAVLink's EKF_STATUS_FLAGS; INITALIZED (65536, unset = EKF_UNINITIALIZED) and
+    /// GPS_GLITCHING (16384) have other numbers there.
+    fn ekf_status(&mut self, r: &Record) {
+        const SS_GPS_GLITCHING: u32 = 16384;
+        const SS_INITALIZED: u32 = 65536;
+        let t = r.time_us();
+        let n = |f: &str| r.number(f);
+        let primary = n("PI").map_or(0, |p| p as i64);
+        self.state.ekf_primary = Some(primary);
+        if ekf_core(r) != primary || !self.due(apm::EKF_STATUS_REPORT_DATA::ID, 0, t) {
+            return;
+        }
+        let ss: u32 = n("SS").map_or(0, |v| int(v, 1.0));
+        let mut flags = (ss & 0x3FF) as u16;
+        if ss & SS_INITALIZED == 0 {
+            flags |= apm::EkfStatusFlags::EKF_UNINITIALIZED.bits();
+        }
+        if ss & SS_GPS_GLITCHING != 0 {
+            flags |= apm::EkfStatusFlags::EKF_GPS_GLITCHING.bits();
+        }
+        let v = |f: &str| n(f).unwrap_or(0.0) as f32;
+        let msg = MavMessage::EKF_STATUS_REPORT(apm::EKF_STATUS_REPORT_DATA {
+            flags: apm::EkfStatusFlags::from_bits_truncate(flags),
+            velocity_variance: v("SV"),
+            pos_horiz_variance: v("SP"),
+            pos_vert_variance: v("SH"),
+            compass_variance: v("SM"),
+            ..Default::default()
+        });
+        self.put(t, msg);
+    }
+
+    /// GLOBAL_POSITION_INT: velocity from the EKF (XKF1 / NKF1), else the GPS's with the
+    /// barometer's climb; heading from ATT.
     /// `now`: sent even if one was sent less than [`STREAM_GAP_US`] ago.
     fn position(&mut self, t: i64, lat: f64, lon: f64, alt: f64, rel_home: Option<f64>, now: bool) {
         if now {
@@ -604,7 +769,15 @@ impl Converter {
         } else if !self.due(33, 0, t) {
             return;
         }
-        let (speed, course) = self.state.gps.as_ref().map_or((0.0, 0.0), |g| (g.speed, g.course.to_radians()));
+        // The EKF's velocity, as the vehicle sends it: smooth and at its own rate. Without it the
+        // GPS's (a few times a second) and the barometer's climb rate (noisy).
+        let [vn, ve, vd] = match self.state.ekf_velocity {
+            Some((at, v)) if t.saturating_sub(at) < EKF_VELOCITY_FRESH_US => v,
+            _ => {
+                let (speed, course) = self.state.gps.as_ref().map_or((0.0, 0.0), |g| (g.speed, g.course.to_radians()));
+                [speed * course.cos(), speed * course.sin(), -self.state.climb.unwrap_or(0.0)]
+            }
+        };
         let relative = rel_home.or(self.state.home_alt.map(|h| alt - h)).unwrap_or(0.0);
         let hdg = self.state.attitude.map_or(u16::MAX, |(_, _, yaw)| int(yaw.rem_euclid(360.0), 100.0));
         let msg = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
@@ -613,9 +786,9 @@ impl Converter {
             lon: e7(lon),
             alt: int(alt, 1000.0),
             relative_alt: int(relative, 1000.0),
-            vx: int(speed * course.cos(), 100.0),
-            vy: int(speed * course.sin(), 100.0),
-            vz: int(-self.state.climb.unwrap_or(0.0), 100.0),
+            vx: int(vn, 100.0),
+            vy: int(ve, 100.0),
+            vz: int(vd, 100.0),
             hdg,
         });
         self.put(t, msg);
@@ -682,7 +855,18 @@ impl Converter {
         });
         self.put(t, msg);
         if inst == 0 {
+            // The airspeed sensor as the vehicle reports it (vehicle.rs): present once ARSP says
+            // so, enabled while used, healthy while healthy (what the HUD's AIR / SYN flag needs).
+            let aspd = apm::MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+            let none = apm::MavSysStatusSensor::empty();
+            let (present, enabled, health) = match self.state.airspeed_sensor {
+                Some((used, healthy)) => (aspd, if used { aspd } else { none }, if healthy { aspd } else { none }),
+                None => (none, none, none),
+            };
             let msg = MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: present,
+                onboard_control_sensors_enabled: enabled,
+                onboard_control_sensors_health: health,
                 voltage_battery: volt.map_or(u16::MAX, |v| int(v, 1000.0)),
                 current_battery: current,
                 battery_remaining: remaining,
@@ -695,7 +879,9 @@ impl Converter {
     /// PARM: PARAM_VALUE, numbered as a full list (by first appearance) the first time each
     /// parameter is logged, unsolicited (index 65535) when it changes later.
     fn param(&mut self, r: &Record) {
-        let (Some(name), Some(value)) = (r.text("Name"), r.number("Value")) else { return };
+        let (Some(name), Some(value)) = (r.text("Name"), r.number("Value")) else {
+            return;
+        };
         if name.is_empty() {
             return;
         }
@@ -793,7 +979,12 @@ mod tests {
         let ev = w.format("EV", "QB", "TimeUS,Id", None);
         let cmd = w.format("CMD", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
         let att = w.format("ATT", "Qccccff", "TimeUS,DesRoll,Roll,DesPitch,Pitch,DesYaw,Yaw", None);
-        let gps = w.format("GPS", "QBBIHBcLLfff","TimeUS,I,Status,GMS,GWk,NSats,HDop,Lat,Lng,Alt,Spd,GCrs", Some(("s#-s--------", "F--C--------")));
+        let gps = w.format(
+            "GPS",
+            "QBBIHBcLLfff",
+            "TimeUS,I,Status,GMS,GWk,NSats,HDop,Lat,Lng,Alt,Spd,GCrs",
+            Some(("s#-s--------", "F--C--------")),
+        );
         let pos = w.format("POS", "QLLfff", "TimeUS,Lat,Lng,Alt,RelHomeAlt,RelOriginAlt", None);
         let bat = w.format("BAT", "QBfffB", "TimeUS,Inst,Volt,Curr,CurrTot,RemPct", Some(("s#vAi%", "F-----")));
         w.msg(msg, &[W::Q(1_000_000), W::Z("ArduCopter V4.5.7 (abcdef01)")]);
@@ -802,7 +993,20 @@ mod tests {
         w.msg(mode, &[W::Q(1_100_000), W::B(0), W::B(0), W::B(0)]);
         // The mission: home, one waypoint.
         let item = |seq: u16, id: u16, lat: i32| {
-            [W::Q(1_200_000), W::H(2), W::H(seq), W::H(id), W::F(0.0), W::F(0.0), W::F(0.0), W::F(0.0), W::L(lat), W::L(-876_000_000), W::F(50.0), W::B(3)]
+            [
+                W::Q(1_200_000),
+                W::H(2),
+                W::H(seq),
+                W::H(id),
+                W::F(0.0),
+                W::F(0.0),
+                W::F(0.0),
+                W::F(0.0),
+                W::L(lat),
+                W::L(-876_000_000),
+                W::F(50.0),
+                W::B(3),
+            ]
         };
         w.msg(cmd, &item(0, 16, 415_000_000));
         w.msg(cmd, &item(1, 16, 415_100_000));
@@ -810,7 +1014,23 @@ mod tests {
         for i in 0..40u64 {
             let t = 2_000_000 + i * 50_000; // 20 Hz for 2 s
             w.msg(att, &[W::Q(t), W::C(0), W::C(1000), W::C(0), W::C(-500), W::F(0.0), W::F(270.0)]);
-            w.msg(gps, &[W::Q(t), W::B(0), W::B(3), W::I(100_000), W::H(2300), W::B(12), W::C(80), W::L(415_000_000), W::L(-876_000_000), W::F(200.0), W::F(5.0), W::F(90.0)]);
+            w.msg(
+                gps,
+                &[
+                    W::Q(t),
+                    W::B(0),
+                    W::B(3),
+                    W::I(100_000),
+                    W::H(2300),
+                    W::B(12),
+                    W::C(80),
+                    W::L(415_000_000),
+                    W::L(-876_000_000),
+                    W::F(200.0),
+                    W::F(5.0),
+                    W::F(90.0),
+                ],
+            );
             w.msg(pos, &[W::Q(t), W::L(415_000_000), W::L(-876_000_000), W::F(201.0), W::F(10.0), W::F(10.0)]);
             w.msg(bat, &[W::Q(t), W::B(0), W::F(12.6), W::F(3.5), W::F(100.0), W::B(90)]);
         }
@@ -836,33 +1056,191 @@ mod tests {
         assert_eq!((hb.mavtype, hb.custom_mode), (apm::MavType::MAV_TYPE_QUADROTOR, 0));
         assert!(!hb.base_mode.contains(apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED));
         // Armed at 2 s, Auto (3) at 3 s.
-        let last_hb = msgs.iter().rev().find_map(|(_, _, m)| if let MavMessage::HEARTBEAT(h) = m { Some(h.clone()) } else { None }).unwrap();
+        let last_hb = msgs
+            .iter()
+            .rev()
+            .find_map(|(_, _, m)| if let MavMessage::HEARTBEAT(h) = m { Some(h.clone()) } else { None })
+            .unwrap();
         assert_eq!(last_hb.custom_mode, 3);
         assert!(last_hb.base_mode.contains(apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED));
         // Attitude in radians, yaw 270° as -90°; 20 Hz thinned to 10 Hz.
-        let atts: Vec<_> = msgs.iter().filter_map(|(_, _, m)| if let MavMessage::ATTITUDE(a) = m { Some(a.clone()) } else { None }).collect();
+        let atts: Vec<_> = msgs
+            .iter()
+            .filter_map(|(_, _, m)| if let MavMessage::ATTITUDE(a) = m { Some(a.clone()) } else { None })
+            .collect();
         assert_eq!(atts.len(), 20);
         assert!((atts[0].roll - 10f32.to_radians()).abs() < 1e-4);
         assert!((atts[0].pitch + 5f32.to_radians()).abs() < 1e-4);
         assert!((atts[0].yaw + 90f32.to_radians()).abs() < 1e-4);
         // Position: the GPS's until the EKF's (POS) first comes (logged just after it here), then
         // POS only: AMSL and above home in mm; ground velocity east at 5 m/s.
-        let positions: Vec<_> = msgs.iter().filter_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.clone()) } else { None }).collect();
+        let positions: Vec<_> = msgs
+            .iter()
+            .filter_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.clone()) } else { None })
+            .collect();
         assert_eq!(positions[0].alt, 200_000, "the GPS's");
         let pos = &positions[1];
         assert_eq!((pos.lat, pos.lon, pos.alt, pos.relative_alt), (415_000_000, -876_000_000, 201_000, 10_000));
         assert_eq!((pos.vx, pos.vy), (0, 500));
         assert!(positions[1..].iter().all(|p| p.alt == 201_000), "POS only once it came");
-        let gps = msgs.iter().find_map(|(_, _, m)| if let MavMessage::GPS_RAW_INT(g) = m { Some(g.clone()) } else { None }).unwrap();
-        assert_eq!((gps.fix_type, gps.satellites_visible, gps.eph, gps.vel, gps.cog), (apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 12, 80, 500, 9000));
+        let gps = msgs
+            .iter()
+            .find_map(|(_, _, m)| if let MavMessage::GPS_RAW_INT(g) = m { Some(g.clone()) } else { None })
+            .unwrap();
+        assert_eq!(
+            (gps.fix_type, gps.satellites_visible, gps.eph, gps.vel, gps.cog),
+            (apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 12, 80, 500, 9000)
+        );
         // Battery: volts in mV, amps in cA.
-        let bat = msgs.iter().find_map(|(_, _, m)| if let MavMessage::BATTERY_STATUS(b) = m { Some(b.clone()) } else { None }).unwrap();
-        assert_eq!((bat.voltages[0], bat.voltages[1], bat.current_battery, bat.current_consumed, bat.battery_remaining), (12_600, u16::MAX, 350, 100, 90));
+        let bat = msgs
+            .iter()
+            .find_map(|(_, _, m)| if let MavMessage::BATTERY_STATUS(b) = m { Some(b.clone()) } else { None })
+            .unwrap();
+        assert_eq!(
+            (
+                bat.voltages[0],
+                bat.voltages[1],
+                bat.current_battery,
+                bat.current_consumed,
+                bat.battery_remaining
+            ),
+            (12_600, u16::MAX, 350, 100, 90)
+        );
         // The banner as a text.
-        assert!(msgs.iter().any(|(_, _, m)| matches!(m, MavMessage::STATUSTEXT(s) if s.text.to_str().unwrap_or("").starts_with("ArduCopter V4.5.7"))));
+        assert!(
+            msgs.iter()
+                .any(|(_, _, m)| matches!(m, MavMessage::STATUSTEXT(s) if s.text.to_str().unwrap_or("").starts_with("ArduCopter V4.5.7")))
+        );
         // Times from the log's GPS time (week 2300, February 2024), not the fallback.
         let first_unix_ms = msgs[0].0 / 1000;
         assert!((1_707_000_000_000..1_708_000_000_000).contains(&first_unix_ms), "{first_unix_ms}");
+    }
+
+    /// A Plane log's AOA, EKF (two cores, the second primary), navigation, radio and airspeed
+    /// sensor records play as the messages the HUD shows them from.
+    #[test]
+    fn the_hud_s_angle_of_attack_ekf_wind_waypoint_and_radio_play() {
+        let mut w = Writer::new();
+        w.units();
+        let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+        let aoa = w.format("AOA", "Qff", "TimeUS,AOA,SSA", None);
+        let xkf4 = w.format("XKF4", "QBffffIB", "TimeUS,C,SV,SP,SH,SM,SS,PI", Some(("s#------", "--------")));
+        let xkf2 = w.format("XKF2", "QBff", "TimeUS,C,VWN,VWE", Some(("s#nn", "----")));
+        let ntun = w.format("NTUN", "Qfffffff", "TimeUS,Dist,TBrg,NavBrg,AltE,XT,XTi,AsE", None);
+        let rad = w.format("RAD", "QBBBBBHH", "TimeUS,RSSI,RemRSSI,TxBuf,Noise,RemNoise,RxErrors,Fixed", None);
+        let arsp = w.format("ARSP", "QBfBB", "TimeUS,I,Airspeed,U,H", Some(("s#n--", "-----")));
+        let bat = w.format("BAT", "QBfffB", "TimeUS,Inst,Volt,Curr,CurrTot,RemPct", Some(("s#vAi%", "F-----")));
+        let xkf1 = w.format("XKF1", "QBfff", "TimeUS,C,VN,VE,VD", Some(("s#nnn", "-----")));
+        let pos = w.format("POS", "QLLfff", "TimeUS,Lat,Lng,Alt,RelHomeAlt,RelOriginAlt", None);
+        w.msg(msg, &[W::Q(1_000_000), W::Z("ArduPlane V4.5.7 (abcdef01)")]);
+        let t = 2_000_000;
+        w.msg(aoa, &[W::Q(t), W::F(6.5), W::F(-1.5)]);
+        // Core 0 is not the primary: its numbers are not sent.
+        let healthy = 1 | 2 | 4 | 8 | 16 | 32 | 65536;
+        w.msg(xkf4, &[W::Q(t), W::B(0), W::F(0.9), W::F(0.9), W::F(0.9), W::F(0.9), W::I(0), W::B(1)]);
+        w.msg(
+            xkf4,
+            &[W::Q(t), W::B(1), W::F(0.1), W::F(0.2), W::F(0.3), W::F(0.4), W::I(healthy | 16384), W::B(1)],
+        );
+        w.msg(xkf2, &[W::Q(t), W::B(0), W::F(9.0), W::F(9.0)]);
+        // Moving to the west at 5 m/s: from the east (90°).
+        w.msg(xkf2, &[W::Q(t), W::B(1), W::F(0.0), W::F(-5.0)]);
+        w.msg(
+            ntun,
+            &[W::Q(t), W::F(420.4), W::F(-10.0), W::F(355.0), W::F(2.5), W::F(-3.0), W::F(0.0), W::F(1.5)],
+        );
+        w.msg(rad, &[W::Q(t), W::B(180), W::B(170), W::B(90), W::B(40), W::B(45), W::H(3), W::H(2)]);
+        w.msg(arsp, &[W::Q(t), W::B(0), W::F(22.0), W::B(1), W::B(1)]);
+        w.msg(bat, &[W::Q(t), W::B(0), W::F(12.6), W::F(3.5), W::F(100.0), W::B(90)]);
+        // The primary core's velocity, not core 0's, goes with the position.
+        w.msg(xkf1, &[W::Q(t), W::B(0), W::F(9.0), W::F(9.0), W::F(9.0)]);
+        w.msg(xkf1, &[W::Q(t), W::B(1), W::F(3.0), W::F(4.0), W::F(-1.5)]);
+        w.msg(pos, &[W::Q(t), W::L(415_000_000), W::L(-876_000_000), W::F(201.0), W::F(10.0), W::F(10.0)]);
+        // Over a second later, with no XKF1 since: no EKF velocity (no GPS either here: zero).
+        w.msg(
+            pos,
+            &[W::Q(t + 1_500_000), W::L(415_000_000), W::L(-876_000_000), W::F(201.0), W::F(10.0), W::F(10.0)],
+        );
+        let msgs = messages(&to_tlog(&Log::parse(w.finish()).unwrap(), START_UNIX_US));
+        let v: Vec<_> = msgs
+            .iter()
+            .filter_map(|(_, _, m)| {
+                if let MavMessage::GLOBAL_POSITION_INT(p) = m {
+                    Some((p.vx, p.vy, p.vz))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(v, [(300, 400, -150), (0, 0, 0)], "the EKF's velocity while it is fresh");
+        let find = |f: &dyn Fn(&MavMessage) -> bool| msgs.iter().map(|(_, _, m)| m).filter(|m| f(m)).cloned().collect::<Vec<_>>();
+
+        let [MavMessage::AOA_SSA(a)] = &find(&|m| matches!(m, MavMessage::AOA_SSA(_)))[..] else {
+            panic!("one AOA_SSA")
+        };
+        assert_eq!((a.AOA, a.SSA), (6.5, -1.5));
+
+        let [MavMessage::EKF_STATUS_REPORT(e)] = &find(&|m| matches!(m, MavMessage::EKF_STATUS_REPORT(_)))[..] else {
+            panic!("one EKF_STATUS_REPORT, the primary core's")
+        };
+        assert_eq!(
+            (e.velocity_variance, e.pos_horiz_variance, e.pos_vert_variance, e.compass_variance),
+            (0.1, 0.2, 0.3, 0.4)
+        );
+        let f = apm::EkfStatusFlags::from_bits_truncate((1 | 2 | 4 | 8 | 16 | 32) as u16) | apm::EkfStatusFlags::EKF_GPS_GLITCHING;
+        assert_eq!(e.flags, f, "initialized: no EKF_UNINITIALIZED; glitching moved to its MAVLink bit");
+
+        let [MavMessage::WIND(wind)] = &find(&|m| matches!(m, MavMessage::WIND(_)))[..] else {
+            panic!("one WIND, the primary core's")
+        };
+        assert!((wind.direction - 90.0).abs() < 1e-3 && (wind.speed - 5.0).abs() < 1e-3, "{wind:?}");
+
+        let [MavMessage::NAV_CONTROLLER_OUTPUT(nav)] = &find(&|m| matches!(m, MavMessage::NAV_CONTROLLER_OUTPUT(_)))[..] else {
+            panic!("one NAV_CONTROLLER_OUTPUT")
+        };
+        assert_eq!((nav.wp_dist, nav.target_bearing, nav.nav_bearing), (420, 350, 355));
+        assert_eq!(
+            (nav.alt_error, nav.xtrack_error, nav.aspd_error),
+            (2.5, -3.0, 150.0),
+            "airspeed error in cm/s, as ArduPilot sends it"
+        );
+
+        let [MavMessage::RADIO_STATUS(r)] = &find(&|m| matches!(m, MavMessage::RADIO_STATUS(_)))[..] else {
+            panic!("one RADIO_STATUS")
+        };
+        assert_eq!(
+            (r.rssi, r.remrssi, r.txbuf, r.noise, r.remnoise, r.rxerrors, r.fixed),
+            (180, 170, 90, 40, 45, 3, 2)
+        );
+
+        let [MavMessage::SYS_STATUS(s)] = &find(&|m| matches!(m, MavMessage::SYS_STATUS(_)))[..] else {
+            panic!("one SYS_STATUS")
+        };
+        let aspd = apm::MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+        assert!(
+            s.onboard_control_sensors_present.contains(aspd)
+                && s.onboard_control_sensors_enabled.contains(aspd)
+                && s.onboard_control_sensors_health.contains(aspd)
+        );
+    }
+
+    #[test]
+    fn a_played_log_knows_where_its_own_clock_starts() {
+        let bytes = flight();
+        let log = Log::parse(bytes.clone()).unwrap();
+        let path = std::env::temp_dir().join(format!("mcs-origin-{}.bin", std::process::id()));
+        std::fs::write(&path, &bytes).unwrap();
+        let file = LogFile::read(&path);
+        std::fs::remove_file(&path).ok();
+        let file = file.unwrap();
+        let origin = file.origin_us.expect("a DataFlash log's own time zero");
+        // The first ATT, as LOG REVIEW times it (from the log's first record) and as played
+        // (ATTITUDE, MAVLink id 30): the same moment.
+        let att = log.records(&["ATT"])[0].time_us() - log.start_us();
+        let played = file.entries.iter().find(|e| e.msg_id == 30).unwrap().time_us - origin;
+        assert_eq!(played as i64, att);
+        // Playback starts after the log's first record: the offset LOG REVIEW's axis needs.
+        assert!(file.entries[0].time_us >= origin);
     }
 
     #[test]
@@ -897,7 +1275,13 @@ mod tests {
         let log = Log::parse(w.finish()).unwrap();
         let armed: Vec<bool> = messages(&to_tlog(&log, START_UNIX_US))
             .into_iter()
-            .filter_map(|(_, _, m)| if let MavMessage::HEARTBEAT(h) = m { Some(h.base_mode.contains(apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED)) } else { None })
+            .filter_map(|(_, _, m)| {
+                if let MavMessage::HEARTBEAT(h) = m {
+                    Some(h.base_mode.contains(apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED))
+                } else {
+                    None
+                }
+            })
             .collect();
         // Armed from the start (1 s); the 1 Hz heartbeats at 2 s and 3 s, then the disarming at 3 s.
         assert_eq!(armed, vec![true, true, true, false]);
@@ -927,7 +1311,10 @@ mod tests {
         // A damaged time a day later.
         w.msg(att, &[W::Q(86_400_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
         let log = Log::parse(w.finish()).unwrap();
-        let heartbeats = messages(&to_tlog(&log, START_UNIX_US)).into_iter().filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_))).count();
+        let heartbeats = messages(&to_tlog(&log, START_UNIX_US))
+            .into_iter()
+            .filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_)))
+            .count();
         assert_eq!(heartbeats, 2);
     }
 
@@ -956,7 +1343,19 @@ mod tests {
         let gps = w.format("GPS", "QBBfHLLf", "TimeUS,I,Status,GMS,GWk,Lat,Lng,Alt", None);
         let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
         w.msg(att, &[W::Q(5_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
-        w.msg(gps, &[W::Q(5_000_000), W::B(0), W::B(3), W::F(-1e30), W::H(2300), W::L(415_000_000), W::L(-876_000_000), W::F(100.0)]);
+        w.msg(
+            gps,
+            &[
+                W::Q(5_000_000),
+                W::B(0),
+                W::B(3),
+                W::F(-1e30),
+                W::H(2300),
+                W::L(415_000_000),
+                W::L(-876_000_000),
+                W::F(100.0),
+            ],
+        );
         w.msg(att, &[W::Q(6_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
         let log = Log::parse(w.finish()).unwrap();
         let times: Vec<u64> = messages(&to_tlog(&log, START_UNIX_US))
@@ -1000,7 +1399,11 @@ mod tests {
             .into_iter()
             .filter_map(|(t, _, m)| if let MavMessage::MISSION_ITEM_INT(i) = m { Some((t, i)) } else { None })
             .collect();
-        assert_eq!(items.iter().map(|(_, i)| i.seq).collect::<Vec<_>>(), vec![0, 0, 1], "the stray items of the second list are left out");
+        assert_eq!(
+            items.iter().map(|(_, i)| i.seq).collect::<Vec<_>>(),
+            vec![0, 0, 1],
+            "the stray items of the second list are left out"
+        );
         assert_eq!(items[1].1.frame, apm::MavFrame::MAV_FRAME_GLOBAL, "home: above sea level");
         assert_eq!(items[2].1.frame, apm::MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT, "a waypoint: above home");
     }
@@ -1023,7 +1426,13 @@ mod tests {
         let log = Log::parse(w.finish()).unwrap();
         let texts: Vec<(u64, String)> = messages(&to_tlog(&log, START_UNIX_US))
             .into_iter()
-            .filter_map(|(t, _, m)| if let MavMessage::STATUSTEXT(s) = m { Some((t, s.text.to_str().unwrap_or("").trim_end_matches('\0').to_string())) } else { None })
+            .filter_map(|(t, _, m)| {
+                if let MavMessage::STATUSTEXT(s) = m {
+                    Some((t, s.text.to_str().unwrap_or("").trim_end_matches('\0').to_string()))
+                } else {
+                    None
+                }
+            })
             .collect();
         assert_eq!(texts.iter().map(|t| t.1.as_str()).collect::<Vec<_>>(), vec!["earlier", "later"]);
         assert_eq!(texts[1].0 - texts[0].0, 10_000_000, "each at its own time");
@@ -1034,8 +1443,23 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-bin-tlog-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("flight.bin");
-        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, ..Default::default() });
-        std::fs::write(&path, crate::tlog::encode(START_UNIX_US, &MavHeader { system_id: 1, component_id: 1, sequence: 0 }, &hb)).unwrap();
+        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        });
+        std::fs::write(
+            &path,
+            crate::tlog::encode(
+                START_UNIX_US,
+                &MavHeader {
+                    system_id: 1,
+                    component_id: 1,
+                    sequence: 0,
+                },
+                &hb,
+            ),
+        )
+        .unwrap();
         let log = LogFile::read(&path);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(log.unwrap().len(), 1);
@@ -1055,7 +1479,10 @@ mod tests {
         assert_eq!(texts.len(), 2);
         assert!(texts[0].id != 0 && texts[0].id == texts[1].id);
         assert_eq!((texts[0].chunk_seq, texts[1].chunk_seq), (0, 1));
-        assert_eq!(texts[0].text.to_str().unwrap().len() + texts[1].text.to_str().unwrap().trim_end_matches('\0').len(), long.len());
+        assert_eq!(
+            texts[0].text.to_str().unwrap().len() + texts[1].text.to_str().unwrap().trim_end_matches('\0').len(),
+            long.len()
+        );
     }
 
     #[test]

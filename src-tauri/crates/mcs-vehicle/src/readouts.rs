@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::vehicle::VehicleState;
+use crate::vehicle::{Flight, VehicleState};
 
 /// What a readout measures, for unit conversion in the UI (src/core/units.ts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -54,10 +54,24 @@ pub enum ReadoutValue {
 }
 
 const fn num(id: &'static str, label: &'static str, quantity: Option<Quantity>, unit: Option<&'static str>, decimals: u8) -> ReadoutDef {
-    ReadoutDef { id, label, quantity, unit, decimals, text: false }
+    ReadoutDef {
+        id,
+        label,
+        quantity,
+        unit,
+        decimals,
+        text: false,
+    }
 }
 const fn text(id: &'static str, label: &'static str) -> ReadoutDef {
-    ReadoutDef { id, label, quantity: None, unit: None, decimals: 0, text: true }
+    ReadoutDef {
+        id,
+        label,
+        quantity: None,
+        unit: None,
+        decimals: 0,
+        text: true,
+    }
 }
 use Quantity::*;
 const DEG: Option<&str> = Some("°");
@@ -77,6 +91,10 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("windDir", "Wind From", None, DEG, 0),
     num("wpDist", "Dist to WP", Some(Dist), None, 0),
     num("distHome", "Dist to Home", Some(Dist), None, 0),
+    // Since arming (issue #199).
+    num("timeInAir", "Time in Air", None, Some("sec"), 0),
+    text("timeInAirHms", "Time in Air (H:M:SS)"),
+    num("distFlown", "Total Dist Flown", Some(Dist), None, 0),
     num("yaw", "Yaw", None, DEG, 0),
     num("heading", "Heading", None, DEG, 0),
     num("roll", "Roll", None, DEG, 1),
@@ -181,8 +199,29 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "heightAboveTerrain" => v.terrain.filter(|t| !t.stale).and_then(|t| t.current_height).and_then(|x| n(f(x))),
         "terrainPending" => v.terrain.and_then(|t| n(t.pending as f64)),
         "terrainLoaded" => v.terrain.and_then(|t| n(t.loaded as f64)),
+        _ => flight_value(id, v.flight),
+    }
+}
+
+/// The readouts of the flight so far ([`Flight`]): counted by crate::sources, which puts them in
+/// each snapshot ([`crate::sources::Sources::fill`]).
+pub const FLIGHT_READOUTS: [&str; 3] = ["timeInAir", "timeInAirHms", "distFlown"];
+
+/// One of [`FLIGHT_READOUTS`] for `flight`.
+pub(crate) fn flight_value(id: &str, flight: Option<Flight>) -> Option<ReadoutValue> {
+    let fl = flight?;
+    match id {
+        "timeInAir" => Some(ReadoutValue::Number(fl.air_s)),
+        "timeInAirHms" => Some(ReadoutValue::Text(hms(fl.air_s))),
+        "distFlown" => fl.distance.is_finite().then_some(ReadoutValue::Number(fl.distance)),
         _ => None,
     }
+}
+
+/// H:M:SS, hours and minutes without a leading zero (user request, issue #199): 0:5:07, 1:23:07.
+fn hms(seconds: f64) -> String {
+    let s = seconds.max(0.0) as u64;
+    format!("{}:{}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
 /// Every known readout of `v` (unknown ones left out).
@@ -212,15 +251,34 @@ mod tests {
     #[test]
     fn every_readout_has_a_formula_and_a_unique_id() {
         let mut v = vehicle();
-        v.home = Some(Home { lat: 41.0, lon: -87.0, alt: 0.0 });
-        v.wind = Some(Wind { direction: 10.0, speed: 3.0, speed_z: 0.0 });
+        v.home = Some(Home {
+            lat: 41.0,
+            lon: -87.0,
+            alt: 0.0,
+        });
+        v.wind = Some(Wind {
+            direction: 10.0,
+            speed: 3.0,
+            speed_z: 0.0,
+        });
         v.aoa = Some(1.0);
         v.ssa = Some(1.0);
         v.battery_current = 1.0;
         v.battery_remaining = 50;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56, stale: false });
+        v.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: Some(180.0),
+            current_height: Some(50.0),
+            spacing: 100,
+            pending: 3,
+            loaded: 56,
+            stale: false,
+        });
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         v.synthetic_airspeed = Some(21.0);
+        v.flight = Some(Flight {
+            air_s: 100.0,
+            distance: 1112.0,
+        });
         let mut ids = std::collections::HashSet::new();
         for r in READOUTS {
             assert!(ids.insert(r.id), "{} twice", r.id);
@@ -246,7 +304,17 @@ mod tests {
         v.home = None;
         v.wind = None;
         v.aoa = None;
-        for id in ["batteryCurrent", "batteryRemaining", "distHome", "windSpeed", "windDir", "aoa"] {
+        for id in [
+            "batteryCurrent",
+            "batteryRemaining",
+            "distHome",
+            "windSpeed",
+            "windDir",
+            "aoa",
+            "timeInAir",
+            "timeInAirHms",
+            "distFlown",
+        ] {
             assert_eq!(value(id, &v), None, "{id}");
         }
         v.has_position = false;
@@ -263,15 +331,43 @@ mod tests {
         let mut v = vehicle();
         v.yaw = -90.0;
         assert_eq!(number("yaw", &v), Some(270.0));
-        v.wind = Some(Wind { direction: 359.5, speed: 2.0, speed_z: 0.0 });
+        v.wind = Some(Wind {
+            direction: 359.5,
+            speed: 2.0,
+            speed_z: 0.0,
+        });
         assert_eq!(number("windDir", &v), Some(0.0), "rounds up to 360 → 0");
-        v.home = Some(Home { lat: 41.0, lon: -86.0, alt: 0.0 });
+        v.home = Some(Home {
+            lat: 41.0,
+            lon: -86.0,
+            alt: 0.0,
+        });
         let d = number("distHome", &v).unwrap();
         assert!((d - 83_925.0).abs() < 25.0, "1° of longitude at 41° N ≈ 83.9 km, got {d}");
         v.gps_fix = 3;
         assert_eq!(value("gpsFix", &v), Some(ReadoutValue::Text("3D".into())));
         v.gps_fix = 20;
         assert_eq!(value("gpsFix", &v), Some(ReadoutValue::Text("20".into())));
+    }
+
+    #[test]
+    fn time_in_air_has_no_leading_zero_on_hours_and_minutes() {
+        let mut v = vehicle();
+        let text = |v: &VehicleState| match value("timeInAirHms", v) {
+            Some(ReadoutValue::Text(s)) => s,
+            x => panic!("{x:?}"),
+        };
+        for (s, shown) in [
+            (0.0, "0:0:00"),
+            (307.0, "0:5:07"),
+            (727.0, "0:12:07"),
+            (5_027.0, "1:23:47"),
+            (36_000.0, "10:0:00"),
+        ] {
+            v.flight = Some(Flight { air_s: s, distance: 0.0 });
+            assert_eq!(text(&v), shown);
+            assert_eq!(number("timeInAir", &v), Some(s));
+        }
     }
 
     /// `npm run check:contract`: the UI's list of readouts (src/core/generated/readouts.ts).
@@ -309,7 +405,11 @@ mod samples {
         v.has_position = true;
         v.lat = 41.859430;
         v.lon = -87.609520;
-        v.home = Some(Home { lat: 41.86, lon: -87.61, alt: 180.0 });
+        v.home = Some(Home {
+            lat: 41.86,
+            lon: -87.61,
+            alt: 180.0,
+        });
         v.alt_rel = 0.1;
         v.alt_msl = 180.3;
         v.groundspeed = 21.7;
@@ -317,7 +417,11 @@ mod samples {
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Synthetic);
         v.set_velocity([20.0, -3.0, 1.0]);
         v.climb = -1.25;
-        v.wind = Some(Wind { direction: 359.5, speed: 4.4, speed_z: 0.1 });
+        v.wind = Some(Wind {
+            direction: 359.5,
+            speed: 4.4,
+            speed_z: 0.1,
+        });
         v.wp_dist = 312.0;
         v.yaw = -90.5;
         v.heading = 269.0;
@@ -339,7 +443,18 @@ mod samples {
         v.gps_sats = 17;
         v.gps_hdop = 0.7;
         v.link_quality = 99.1;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44, stale: false });
+        v.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: Some(176.4),
+            current_height: Some(4.15),
+            spacing: 100,
+            pending: 12,
+            loaded: 44,
+            stale: false,
+        });
+        v.flight = Some(crate::vehicle::Flight {
+            air_s: 4_327.0,
+            distance: 61_234.5,
+        });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -347,11 +462,22 @@ mod samples {
         u.battery_remaining = -1;
         u.has_position = false;
         u.gps_fix = 20;
-        u.wind = Some(Wind { direction: 0.49, speed: 0.0, speed_z: 0.0 });
+        u.wind = Some(Wind {
+            direction: 0.49,
+            speed: 0.0,
+            speed_z: 0.0,
+        });
         u.aoa = None;
         u.yaw = 359.9;
         // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
-        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0, stale: false });
+        u.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: None,
+            current_height: None,
+            spacing: 0,
+            pending: 56,
+            loaded: 0,
+            stale: false,
+        });
         out.push(u);
         let mut w = v;
         w.sysid = 7;
@@ -360,6 +486,7 @@ mod samples {
         w.yaw = 0.0;
         w.gps_fix = 0;
         w.terrain = None;
+        w.flight = Some(crate::vehicle::Flight { air_s: 307.0, distance: 0.0 });
         out.push(w);
         // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
         let mut out: Vec<VehicleState> = out

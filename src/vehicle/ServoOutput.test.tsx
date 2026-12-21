@@ -6,13 +6,23 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Param, ParamMeta, VehicleState } from "../core/types";
 import { startApp, vehicle, type App } from "../test/harness";
 
-const FUNCTIONS: [number, string][] = [[0, "Disabled"], [4, "Aileron"], [19, "Elevator"], [21, "Rudder"], [70, "Throttle"]];
+const FUNCTIONS: [number, string][] = [
+  [0, "Disabled"],
+  [4, "Aileron"],
+  [19, "Elevator"],
+  [21, "Rudder"],
+  [70, "Throttle"],
+];
 
 /** SERVO1…3 (function, reversed, min, trim, max), as ArduPilot reports them. */
 function params(): Param[] {
   const out: Param[] = [];
   const add = (name: string, value: number) => out.push({ name, value, ptype: 4, default: null });
-  [[4, 0], [19, 1], [0, 0]].forEach(([func, rev], i) => {
+  [
+    [4, 0],
+    [19, 1],
+    [0, 0],
+  ].forEach(([func, rev], i) => {
     const n = i + 1;
     add(`SERVO${n}_FUNCTION`, func);
     add(`SERVO${n}_REVERSED`, rev);
@@ -25,8 +35,18 @@ function params(): Param[] {
 }
 
 const meta = (): Record<string, ParamMeta> => {
-  const doc = (values: [number, string][], range: [number, number] | null): ParamMeta =>
-    ({ displayName: "", description: "", units: "", range, increment: null, values, bitmask: [], readOnly: false, rebootRequired: false, user: "Standard" });
+  const doc = (values: [number, string][], range: [number, number] | null): ParamMeta => ({
+    displayName: "",
+    description: "",
+    units: "",
+    range,
+    increment: null,
+    values,
+    bitmask: [],
+    readOnly: false,
+    rebootRequired: false,
+    user: "Standard",
+  });
   const m: Record<string, ParamMeta> = {};
   for (let n = 1; n <= 3; n++) {
     m[`SERVO${n}_FUNCTION`] = doc(FUNCTIONS, null);
@@ -52,7 +72,12 @@ async function start(v: VehicleState) {
       if (cmd === "param_set") {
         if (!setDelay) return a.value;
         maxInFlight = Math.max(maxInFlight, ++inFlight);
-        return new Promise((r) => setTimeout(() => { inFlight--; r(a.value); }, setDelay));
+        return new Promise((r) =>
+          setTimeout(() => {
+            inFlight--;
+            r(a.value);
+          }, setDelay),
+        );
       }
       if (cmd === "plugin:dialog|message") return answer ? "Yes" : "No";
       return undefined;
@@ -67,7 +92,11 @@ async function start(v: VehicleState) {
   return ps;
 }
 
-const writes = () => app.commands().filter((c) => c.cmd === "param_set").map((c) => [c.args.name, c.args.value]);
+const writes = () =>
+  app
+    .commands()
+    .filter((c) => c.cmd === "param_set")
+    .map((c) => [c.args.name, c.args.value]);
 const row = (n: number) => screen.getByText(String(n), { selector: "td.servo-n" }).closest("tr") as HTMLElement;
 
 beforeEach(() => {
@@ -84,9 +113,14 @@ describe("Servo Output page", () => {
     expect(within(row(1)).getByText("1234")).toBeInTheDocument();
     expect(within(row(3)).getByText("–", { selector: ".servo-pwm" })).toBeInTheDocument(); // not reported
     expect(within(row(1)).getByLabelText("Function of output 1")).toHaveValue("4");
+    expect(within(row(1)).getByRole("option", { name: "Throttle - 70" })).toBeInTheDocument(); // number beside the name
     expect(within(row(2)).getByLabelText("Reverse output 2")).toBeChecked();
     expect(row(3)).toHaveClass("servo-disabled");
-    expect(within(row(1)).getAllByRole("textbox").map((i) => (i as HTMLInputElement).value)).toEqual(["1100", "1500", "1900"]);
+    expect(
+      within(row(1))
+        .getAllByRole("textbox")
+        .map((i) => (i as HTMLInputElement).value),
+    ).toEqual(["1100", "1500", "1900"]);
   });
 
   it("writes a change straight away", async () => {
@@ -98,7 +132,13 @@ describe("Servo Output page", () => {
     fireEvent.focus(trim);
     fireEvent.change(trim, { target: { value: "1520" } });
     fireEvent.blur(trim);
-    await waitFor(() => expect(writes()).toEqual([["SERVO3_FUNCTION", 70], ["SERVO1_REVERSED", 1], ["SERVO2_TRIM", 1520]]));
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["SERVO3_FUNCTION", 70],
+        ["SERVO1_REVERSED", 1],
+        ["SERVO2_TRIM", 1520],
+      ]),
+    );
     await waitFor(() => expect(ps.paramStore.get().byName.get("SERVO3_FUNCTION")?.value).toBe(70));
     await waitFor(() => expect(within(row(3)).getByLabelText("Function of output 3")).toHaveValue("70"));
   });
@@ -113,7 +153,14 @@ describe("Servo Output page", () => {
     fireEvent.change(func(), { target: { value: "19" } });
     fireEvent.change(func(), { target: { value: "70" } });
     expect(func()).toHaveValue("70");
-    await waitFor(() => expect(writes()).toEqual([["SERVO1_FUNCTION", 21], ["SERVO1_FUNCTION", 70]]), { timeout: 2000 });
+    await waitFor(
+      () =>
+        expect(writes()).toEqual([
+          ["SERVO1_FUNCTION", 21],
+          ["SERVO1_FUNCTION", 70],
+        ]),
+      { timeout: 2000 },
+    );
     expect(maxInFlight).toBe(1);
     await act(() => new Promise((r) => setTimeout(r, 400)));
     expect(func()).toHaveValue("70"); // never flicks back to an older value
@@ -226,7 +273,14 @@ describe("Servo Output page", () => {
       // Still in the box: the wheel goes on from the written value.
       act(() => void notch(-100));
       expect(box).toHaveValue("1503");
-      await waitFor(() => expect(writes()).toEqual([["SERVO2_TRIM", 1502], ["SERVO2_TRIM", 1503]]), { timeout: 2000 });
+      await waitFor(
+        () =>
+          expect(writes()).toEqual([
+            ["SERVO2_TRIM", 1502],
+            ["SERVO2_TRIM", 1503],
+          ]),
+        { timeout: 2000 },
+      );
     });
 
     it("the multiplier amounts can be edited (✎), checked, reset or canceled", async () => {
@@ -277,7 +331,14 @@ describe("Servo Output page", () => {
       fireEvent.keyDown(box, { key: "ArrowDown" });
       expect(box).toHaveValue("1095");
       expect(localStorage.getItem("mcs.setup.servoStepIdx")).toBe("1");
-      await waitFor(() => expect(writes()).toEqual([["SERVO2_MAX", 1805], ["SERVO3_MIN", 1095]]), { timeout: 2000 });
+      await waitFor(
+        () =>
+          expect(writes()).toEqual([
+            ["SERVO2_MAX", 1805],
+            ["SERVO3_MIN", 1095],
+          ]),
+        { timeout: 2000 },
+      );
     });
 
     it("are off when the vehicle isn't the parameters' source", async () => {
@@ -285,6 +346,74 @@ describe("Servo Output page", () => {
       await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
       await act(async () => ps.paramStore.set({ ...ps.paramStore.get(), sysid: null, source: "file x.param" }));
       await waitFor(() => expect(screen.getByLabelText("Trim of output 1 up")).toBeDisabled());
+    });
+  });
+
+  describe("trim slider", () => {
+    const slide = (n: number, v: number) => {
+      const s = screen.getByLabelText(`Trim slider of output ${n}`);
+      fireEvent.change(s, { target: { value: String(v) } });
+      return s;
+    };
+    const letGo = (el: HTMLElement) => fireEvent.pointerUp(el);
+
+    it("moves only the trim with Equidistant off, written when let go", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      expect(screen.getByRole("button", { name: "Equidistant" })).toHaveAttribute("aria-pressed", "false");
+      const s = slide(2, 1450);
+      expect(screen.getByLabelText("Trim of output 2")).toHaveValue("1450"); // shown while dragging
+      expect(screen.getByLabelText("Min of output 2")).toHaveValue("1100");
+      expect(writes()).toEqual([]);
+      letGo(s);
+      await waitFor(() => expect(writes()).toEqual([["SERVO2_TRIM", 1450]]));
+    });
+
+    it("with Equidistant on, sets Min and Max the same distance either side (kept for next time)", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      expect(screen.getByRole("button", { name: "Equidistant" })).toHaveAttribute("aria-pressed", "true");
+      expect(localStorage.getItem("mcs.setup.servoEquidistant")).toBe("true");
+      const s = slide(2, 1450); // span 1100 … 1900: 400 either side
+      expect(screen.getByLabelText("Min of output 2")).toHaveValue("1050");
+      expect(screen.getByLabelText("Max of output 2")).toHaveValue("1850");
+      letGo(s);
+      await waitFor(() =>
+        expect(writes()).toEqual([
+          ["SERVO2_MIN", 1050], // moving down: the widening side first
+          ["SERVO2_TRIM", 1450],
+          ["SERVO2_MAX", 1850],
+        ]),
+      );
+    });
+
+    it("Equidistant stays within the documented ranges, both sides alike", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      letGo(slide(1, 1550)); // SERVO1_MAX tops out at 1901: 351 either side
+      await waitFor(() =>
+        expect(writes()).toEqual([
+          ["SERVO1_MAX", 1901],
+          ["SERVO1_TRIM", 1550],
+          ["SERVO1_MIN", 1199],
+        ]),
+      );
+    });
+
+    it("asks once while armed, not per parameter", async () => {
+      await start(vehicle({ armed: true }));
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      letGo(slide(3, 1520));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(writes()).toEqual([]); // said no
+      expect(screen.getByLabelText("Trim of output 3")).toHaveValue("1500"); // back as it was
+      answer = true;
+      letGo(slide(3, 1520));
+      await waitFor(() => expect(writes()).toHaveLength(3));
+      expect(app.calls.filter((c) => c.cmd === "plugin:dialog|message")).toHaveLength(2);
     });
   });
 

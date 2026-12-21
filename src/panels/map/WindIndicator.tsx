@@ -1,7 +1,10 @@
-// DATA map: the autopilot's wind estimate as a small compass. The arrow points where the air is
+// Flight Map and 3D Flight Map: the autopilot's wind estimate as a small compass. The arrow points where the air is
 // going and grows with its strength; under it the speed (display units) and where it comes from.
-// Hidden until the vehicle reports wind (ArduPilot WIND / PX4 WIND_COV).
-import { useRef } from "react";
+// Hidden until the vehicle reports wind (ArduPilot WIND / PX4 WIND_COV). On a map that turns with its
+// camera (the 3D Flight Map: `turnWith`) the dial turns too, so the arrow points across the ground
+// shown.
+import { useEffect, useRef } from "react";
+import type { Map as MlMap } from "maplibre-gl";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { convert, unit, useUnits } from "../../core/units";
@@ -12,12 +15,24 @@ const FULL_SCALE_MS = 15;
 const CALM_MS = 0.3;
 const R = 38;
 
-export function WindIndicator() {
+export function WindIndicator({ turnWith = null }: { turnWith?: MlMap | null }) {
   const v = useThrottledStore(vehicleStore, 250);
   const units = useUnits();
   // Keep the angle continuous so 350° → 10° turns 20°, not -340°, with the CSS transition.
   const angleRef = useRef<number | null>(null);
   const wind = v?.wind;
+  // Straight to the DOM: the camera can turn every frame.
+  const dial = useRef<SVGGElement>(null);
+  const shown = !!wind;
+  useEffect(() => {
+    if (!turnWith || !shown) return;
+    const turn = () => dial.current?.setAttribute("transform", `rotate(${(-turnWith.getBearing()).toFixed(1)})`);
+    turn();
+    turnWith.on("rotate", turn);
+    return () => {
+      turnWith.off("rotate", turn);
+    };
+  }, [turnWith, shown]);
   if (!wind) {
     angleRef.current = null;
     return null;
@@ -44,38 +59,44 @@ export function WindIndicator() {
     `Wind from ${String(from).padStart(3, "0")}° at ${fmt(wind.speed)} (autopilot estimate)`,
     `${head >= 0 ? "Headwind" : "Tailwind"} ${fmt(head)}, crosswind ${fmt(cross)} from the ${cross >= 0 ? "right" : "left"}`,
     Math.abs(wind.speedZ) >= 0.1 ? `Vertical ${wind.speedZ > 0 ? "up" : "down"} ${fmt(wind.speedZ)}` : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <div className="wind-indicator" title={tip}>
       <svg viewBox="-42 -42 84 84" width={84} height={84}>
         <circle r={R} className="wind-face" />
-        {Array.from({ length: 24 }, (_, i) => {
-          const card = i % 6 === 0;
-          const a = (i * 15 * Math.PI) / 180;
-          const r1 = card ? R - 7 : i % 2 === 0 ? R - 4.5 : R - 2.5;
-          return (
-            <line
-              key={i}
-              x1={Math.sin(a) * r1}
-              y1={-Math.cos(a) * r1}
-              x2={Math.sin(a) * (R - 0.5)}
-              y2={-Math.cos(a) * (R - 0.5)}
-              className={card ? "wind-tick card" : "wind-tick"}
-            />
-          );
-        })}
-        <text y={-R + 13} className="wind-north">N</text>
-        {calm ? (
-          <circle r={3} className="wind-calm-dot" />
-        ) : (
-          <g className="wind-arrow" style={{ transform: `rotate(${angle}deg)` }}>
-            {/* Tail at the upwind side, head downwind. */}
-            <line y1={half} y2={-half + 7} />
-            <circle cy={half} r={2.2} />
-            <path d={`M 0 ${-half - 1} L 5.5 ${-half + 9} L 0 ${-half + 6.5} L -5.5 ${-half + 9} Z`} />
-          </g>
-        )}
+        <g ref={dial}>
+          {Array.from({ length: 24 }, (_, i) => {
+            const card = i % 6 === 0;
+            const a = (i * 15 * Math.PI) / 180;
+            const r1 = card ? R - 7 : i % 2 === 0 ? R - 4.5 : R - 2.5;
+            return (
+              <line
+                key={i}
+                x1={Math.sin(a) * r1}
+                y1={-Math.cos(a) * r1}
+                x2={Math.sin(a) * (R - 0.5)}
+                y2={-Math.cos(a) * (R - 0.5)}
+                className={card ? "wind-tick card" : "wind-tick"}
+              />
+            );
+          })}
+          <text y={-R + 13} className="wind-north">
+            N
+          </text>
+          {calm ? (
+            <circle r={3} className="wind-calm-dot" />
+          ) : (
+            <g className="wind-arrow" style={{ transform: `rotate(${angle}deg)` }}>
+              {/* Tail at the upwind side, head downwind. */}
+              <line y1={half} y2={-half + 7} />
+              <circle cy={half} r={2.2} />
+              <path d={`M 0 ${-half - 1} L 5.5 ${-half + 9} L 0 ${-half + 6.5} L -5.5 ${-half + 9} Z`} />
+            </g>
+          )}
+        </g>
       </svg>
       <div className="wind-readout">
         {calm ? (

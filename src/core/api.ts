@@ -1,7 +1,51 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
+import type {
+  AskAnswer,
+  GroupSetting,
+  NetworkState,
+  Service,
+  ServiceGroup,
+  CanConnectOptions,
+  CanParamOpcode,
+  PopoutWindowAction,
+  CanParamValue,
+  CanPassthroughKind,
+  CanTransferKind,
+  CustomTileServer,
+  DocsFile,
+  FirmwareBuild,
+  FirmwareRelease,
+  FirmwareVehicle,
+  FtpEntryKind,
+  GraphRequest,
+  InspectorKey,
+  JoystickConfig,
+  LoopSource,
+  Firmware,
+  LinkConfig,
+  LogLevel,
+  LogicControl,
+  LogicRule,
+  Mission,
+  MissionKind,
+  PlanFile,
+  ExportFormat,
+  QgcVehicle,
+  PluginCommand,
+  PluginParamValue,
+  PluginPermission,
+  RelayConfig,
+  SetupCommand,
+  SitlOptions,
+  StartupMark,
+  SwitchState,
+  LosAntenna,
+  LosRadio,
+  TerrainSettings,
+  TerrainUse,
+} from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -82,6 +126,12 @@ export const api = {
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
   /** ⚙ > Inspect: the WebView's developer tools (dev builds only; rejects in a release build). */
   openDevtools: () => call("open_devtools"),
+  /** 📌 in a pop-out: keep that window (by its label, shell/onTop.ts) above the others, or stop. */
+  setPopoutOnTop: (label: string, on: boolean) => call("set_popout_on_top", { label, on }),
+  /** Size a pop-out's page area (physical px; kept on its monitor): shell/popoutFit.ts. */
+  resizePopout: (label: string, width: number, height: number) => call("resize_popout", { label, width, height }),
+  /** A pop-out's own title bar (shell/PopoutTitleBar.tsx): drag, minimize, maximize; resolves to whether it is maximized. */
+  popoutWindow: (label: string, action: PopoutWindowAction) => call("popout_window", { label, action }),
 
   // Logic functions (run in Rust: mcs-logic)
   logicState: () => call("logic_state"),
@@ -179,6 +229,33 @@ export const api = {
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
 
+  // VEHICLE > Install Firmware (src-tauri/src/firmware.rs): one update at a time, polled by the page.
+  /** What a firmware file (.apj / .px4) is for. */
+  firmwareFileInfo: (path: string) => call("firmware_file_info", { path }),
+  /** ArduPilot's published .apj builds, one per board (the manifest, downloaded at most daily). */
+  firmwareBuilds: (vehicle: FirmwareVehicle, release: FirmwareRelease) => call("firmware_builds", { vehicle, release }),
+  /** The stable versions ArduPilot publishes for a vehicle, newest first (each one a release
+   *  `{ version }` for `firmwareBuilds`). */
+  firmwareVersions: (vehicle: FirmwareVehicle) => call("firmware_versions", { vehicle }),
+  /** Start flashing a file or a published build (downloaded first). `vehicle`: the connected
+   *  vehicle, restarted into its bootloader first, only on link `vehicle.link` (`LinkStatus.link`
+   *  it was chosen on; fails once another link is open). Without it, Rust scans for the board:
+   *  a bootloader, or an autopilot plugged in over USB (restarted into its bootloader). */
+  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, vehicle: { link: number; sysid: number } | null) =>
+    call("firmware_flash", {
+      path: "path" in from ? from.path : null,
+      build: "build" in from ? from.build : null,
+      sysid: vehicle?.sysid ?? null,
+      link: vehicle?.link ?? null,
+    }),
+  firmwareState: () => call("firmware_state"),
+  firmwareCancel: () => call("firmware_cancel"),
+  /** Boards in the STM32 chip's own DFU mode now, with what keeps MCS from using each. */
+  firmwareDfuDevices: () => call("firmware_dfu_devices"),
+  /** Install a bootloader through DFU mode: a `_bl.bin` file, or ArduPilot's for the board `platform`. Progress in firmwareState. */
+  firmwareInstallBootloader: (from: { path: string } | { platform: string }) =>
+    call("firmware_install_bootloader", { path: "path" in from ? from.path : null, platform: "platform" in from ? from.platform : null }),
+
   // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
   dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),
   dronecanDisconnect: () => call("dronecan_disconnect"),
@@ -198,7 +275,12 @@ export const api = {
   dronecanRestart: (node: number) => call("dronecan_restart", { node }),
   /** Update a node from a file or a URL; progress in the state's `update`. */
   dronecanUpdate: (node: number, from: { path: string } | { url: string; label: string }) =>
-    call("dronecan_update", { node, path: "path" in from ? from.path : null, url: "url" in from ? from.url : null, label: "label" in from ? from.label : null }),
+    call("dronecan_update", {
+      node,
+      path: "path" in from ? from.path : null,
+      url: "url" in from ? from.url : null,
+      label: "label" in from ? from.label : null,
+    }),
   dronecanUpdateCancel: () => call("dronecan_update_cancel"),
   dronecanFindUpdate: (node: number, beta: boolean) => call("dronecan_find_update", { node, beta }),
   dronecanCheckUpdates: (on: boolean) => call("dronecan_check_updates", { on }),
@@ -213,8 +295,11 @@ export const api = {
   terrainAt: (lat: number, lon: number, fetch: boolean, purpose: TerrainUse) => call("terrain_at", { lat, lon, fetch, purpose }),
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
-  terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
-    call("terrain_range", { west, south, east, north, level }),
+  terrainRange: (west: number, south: number, east: number, north: number, level: number) => call("terrain_range", { west, south, east, north, level }),
+  /** The 3D Flight Map's Antenna LOS: `paths` (lat, lon, m AMSL) resampled along them, each point
+   *  checked for terrain between it and the antenna; missing terrain starts downloading
+   *  (`pending`: ask again). */
+  antennaLos: (antenna: LosAntenna, radio: LosRadio, paths: [number, number, number][][]) => call("antenna_los", { antenna, radio, paths }),
   /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
   terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
@@ -313,11 +398,7 @@ export const api = {
 };
 
 /** Base URL of plugin pages (`PluginRunResult.page` goes after it). */
-export const PLUGIN_BASE = navigator.userAgent.includes("Windows")
-  ? "http://mcsplugin.localhost"
-  : "mcsplugin://localhost";
+export const PLUGIN_BASE = navigator.userAgent.includes("Windows") ? "http://mcsplugin.localhost" : "mcsplugin://localhost";
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
-export const TILE_BASE = navigator.userAgent.includes("Windows")
-  ? "http://mcstile.localhost"
-  : "mcstile://localhost";
+export const TILE_BASE = navigator.userAgent.includes("Windows") ? "http://mcstile.localhost" : "mcstile://localhost";

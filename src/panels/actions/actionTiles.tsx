@@ -126,9 +126,13 @@ function DoActionTile({ v }: TileProps) {
   return (
     <span className="act-field" title={a?.hint ?? "Pick an action to send to the vehicle"}>
       <select value={picked} aria-label="Action" onChange={(e) => setPicked(e.target.value)}>
-        <option value="" disabled>Choose an action…</option>
+        <option value="" disabled>
+          Choose an action…
+        </option>
         {DO_ACTIONS.map((x) => (
-          <option key={x.label} value={x.label} title={x.hint}>{x.label}</option>
+          <option key={x.label} value={x.label} title={x.hint}>
+            {x.label}
+          </option>
         ))}
       </select>
       {/* key: picking another action while it asks starts over, so a confirmation is never for
@@ -149,7 +153,12 @@ function DoActionTile({ v }: TileProps) {
 /** The hardware safety switch (ArduPilot; as Mission Planner's "Toggle Safety Switch"):
  *  DO_SET_MODE with base mode 128, custom mode 1 = safety on / 0 = off. State from SYS_STATUS. */
 function SafetyTile({ v }: TileProps) {
-  if (v.outputsActive === null) return <span className="act-empty muted" title="The vehicle doesn't report a safety switch">No safety switch</span>;
+  if (v.outputsActive === null)
+    return (
+      <span className="act-empty muted" title="The vehicle doesn't report a safety switch">
+        No safety switch
+      </span>
+    );
   const set = (live: boolean) =>
     run(live ? "Servos active (safety off)" : "Servos safed (safety on)", api.sendCommand(v.sysid, 176, [128, live ? 0 : 1, 0, 0, 0, 0, 0]));
   return v.outputsActive ? (
@@ -204,7 +213,9 @@ function ModeSelectTile({ v, modes }: TileProps) {
     <span className="act-field" title={`Current mode: ${v.modeName}`}>
       <select value={selected ?? v.modeNum} onChange={(e) => setSelected(Number(e.target.value))}>
         {modes.map((m) => (
-          <option key={m.number} value={m.number}>{m.name}</option>
+          <option key={m.number} value={m.number}>
+            {m.name}
+          </option>
         ))}
       </select>
       <button
@@ -280,7 +291,11 @@ function WpStepTile({ v, step }: TileProps & { step: -1 | 1 }) {
   const to = nav.hasCurrent ? nav.currentIdx + step : step > 0 ? 0 : -1;
   const ok = to >= 0 && to < nav.items.length;
   return (
-    <button disabled={!ok} onClick={() => nav.go(to)} title={ok ? `Go to ${nav.label(to)}` : step < 0 ? "Already at the first item" : "Already at the last item"}>
+    <button
+      disabled={!ok}
+      onClick={() => nav.go(to)}
+      title={ok ? `Go to ${nav.label(to)}` : step < 0 ? "Already at the first item" : "Already at the last item"}
+    >
       {step < 0 ? "◀ Execute Previous WP" : "Execute Next WP ▶"}
     </button>
   );
@@ -313,7 +328,6 @@ const ALT_FRAMES = [
   { frame: 10, label: "Terrain", hint: "Above the ground below (needs terrain data on the vehicle)" },
 ];
 
-
 function useFmt() {
   const units = useUnits();
   return {
@@ -337,7 +351,8 @@ function SpeedTile({ v }: TileProps) {
         className={`act-label ${wrongMode ? "warn" : ""}`}
         title={wrongMode ? "ArduPlane only changes speed in Auto or Guided; in other modes it refuses" : `Target ${kind}`}
       >
-        {isPlane ? "Airspeed" : "Speed"}{wrongMode ? " ⚠" : ""}
+        {isPlane ? "Airspeed" : "Speed"}
+        {wrongMode ? " ⚠" : ""}
       </span>
       <UnitInput q="speed" value={speed} onChange={setSpeed} placeholder={convert("speed", isPlane ? v.airspeed : v.groundspeed, units).toFixed(1)} />
       <span className="muted act-unit">{u("speed")}</span>
@@ -359,15 +374,22 @@ function AltitudeTile({ v }: TileProps) {
   const f = ALT_FRAMES.find((x) => x.frame === frame) ?? ALT_FRAMES[0];
   return (
     <span className="act-field">
-      <span className="act-label" title="New target altitude; where the vehicle is going stays the same">Altitude</span>
+      <span className="act-label" title="New target altitude; where the vehicle is going stays the same">
+        Altitude
+      </span>
       <UnitInput q="alt" value={alt} onChange={setAlt} placeholder={convert("alt", v.altRel, units).toFixed(0)} />
       <span className="muted act-unit">{u("alt")}</span>
       <select value={frame} onChange={(e) => setFrame(Number(e.target.value))} title={f.hint}>
         {ALT_FRAMES.map((x) => (
-          <option key={x.frame} value={x.frame} title={x.hint}>{x.label}</option>
+          <option key={x.frame} value={x.frame} title={x.hint}>
+            {x.label}
+          </option>
         ))}
       </select>
-      <button disabled={alt === null} onClick={() => alt !== null && run(`Change altitude to ${fmt("alt", alt)} (${f.label})`, api.changeAltitude(v.sysid, alt, f.frame))}>
+      <button
+        disabled={alt === null}
+        onClick={() => alt !== null && run(`Change altitude to ${fmt("alt", alt)} (${f.label})`, api.changeAltitude(v.sysid, alt, f.frame))}
+      >
         Change Altitude
       </button>
     </span>
@@ -384,13 +406,20 @@ function LoiterTile({ v }: TileProps) {
   const set = () => {
     if (!p || shown === null || !(shown > 0)) return;
     const value = (p.value < 0 ? -1 : 1) * (isIntegerParam(p) ? Math.round(shown) : shown);
-    run(`Set ${p.name} to ${value} m`, writeParamNow(v.sysid, p.name, value).then(() => setRadius(null)));
+    run(
+      `Set ${p.name} to ${value} m`,
+      writeParamNow(v.sysid, p.name, value).then(() => setRadius(null)),
+    );
   };
   return (
     <span className="act-field">
       <span
         className="act-label"
-        title={p ? `Sets ${p.name}${isIntegerParam(p) ? " (whole meters)" : ""}${p.value < 0 ? "; anticlockwise kept" : ""}` : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"}
+        title={
+          p
+            ? `Sets ${p.name}${isIntegerParam(p) ? " (whole meters)" : ""}${p.value < 0 ? "; anticlockwise kept" : ""}`
+            : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+        }
       >
         Loiter radius
       </span>
@@ -412,7 +441,11 @@ function HeadingTile({ v, tile }: TileProps) {
     tile.info === "mode"
       ? v.modeName || "–"
       : tile.info === "mission"
-        ? nav.hasCurrent ? nav.label(nav.currentIdx) : nav.items.length ? "–" : "no mission read"
+        ? nav.hasCurrent
+          ? nav.label(nav.currentIdx)
+          : nav.items.length
+            ? "–"
+            : "no mission read"
         : null;
   return (
     <span className="act-heading">
@@ -451,7 +484,12 @@ function JoystickTile({ v }: TileProps) {
 /** A user's button / switch (SYSTEM > Buttons & Switches). */
 function ControlTile({ tile }: TileProps) {
   const c = useStore(controlsStore).find((x) => x.id === tile.control);
-  if (!c) return <span className="act-empty muted" title="Its button / switch was deleted (SYSTEM > Buttons & Switches)">Deleted button</span>;
+  if (!c)
+    return (
+      <span className="act-empty muted" title="Its button / switch was deleted (SETTINGS > Buttons & Switches)">
+        Deleted button
+      </span>
+    );
   return <ControlButton control={c} className="act-ctl" />;
 }
 
@@ -459,10 +497,22 @@ function ControlTile({ tile }: TileProps) {
 
 export type TileType =
   | "heading"
-  | "arm" | "force" | "armedState" | "safety" | "reboot" | "doAction"
-  | "mode" | "modeSelect" | "currentMode"
-  | "wpPick" | "wpPrev" | "wpNext" | "restartMission"
-  | "speed" | "altitude" | "loiter"
+  | "arm"
+  | "force"
+  | "armedState"
+  | "safety"
+  | "reboot"
+  | "doAction"
+  | "mode"
+  | "modeSelect"
+  | "currentMode"
+  | "wpPick"
+  | "wpPrev"
+  | "wpNext"
+  | "restartMission"
+  | "speed"
+  | "altitude"
+  | "loiter"
   | "joystick"
   | "control";
 
@@ -487,25 +537,159 @@ export interface TileDef {
 }
 
 export const TILE_DEFS: TileDef[] = [
-  { type: "heading", label: "Heading", hint: "A section heading (its text, optionally the current mode / mission item)", group: "Layout", w: 4, h: 1, render: (p) => <HeadingTile {...p} /> },
+  {
+    type: "heading",
+    label: "Heading",
+    hint: "A section heading (its text, optionally the current mode / mission item)",
+    group: "Layout",
+    w: 4,
+    h: 1,
+    render: (p) => <HeadingTile {...p} />,
+  },
   { type: "arm", label: "Arm / Disarm", hint: "Arm, or Disarm when armed", group: "Arming", w: 1, h: 1, render: (p) => <ArmTile {...p} /> },
-  { type: "force", label: "Force", hint: "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)", group: "Arming", w: 1, h: 1, render: () => <ForceTile /> },
+  {
+    type: "force",
+    label: "Force",
+    hint: "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)",
+    group: "Arming",
+    w: 1,
+    h: 1,
+    render: () => <ForceTile />,
+  },
   { type: "armedState", label: "Armed indicator", hint: "ARMED / DISARMED", group: "Arming", w: 1, h: 1, render: (p) => <ArmedStateTile {...p} /> },
   { type: "safety", label: "Safety switch", hint: "Servos Safed / Servos Active", group: "Arming", w: 1, h: 1, render: (p) => <SafetyTile {...p} /> },
-  { type: "reboot", label: "Reboot Vehicle", hint: "Restart the autopilot (it refuses while armed)", group: "Arming", w: 1, h: 1, color: true, defaultColor: REBOOT_COLOR, render: (p) => <RebootTile {...p} /> },
-  { type: "doAction", label: "Do Action", hint: "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it", group: "Arming", w: 4, h: 1, color: true, render: (p) => <DoActionTile {...p} /> },
-  { type: "mode", label: "Mode button", hint: "One flight mode (a quick mode of the vehicle's type, or a fixed mode)", group: "Flight mode", w: 1, h: 1, hasMode: true, color: true, render: (p) => <ModeTile {...p} /> },
-  { type: "modeSelect", label: "Mode list + Set Mode", hint: "Every mode of the vehicle", group: "Flight mode", w: 2, h: 1, color: true, render: (p) => <ModeSelectTile {...p} /> },
+  {
+    type: "reboot",
+    label: "Reboot Vehicle",
+    hint: "Restart the autopilot (it refuses while armed)",
+    group: "Arming",
+    w: 1,
+    h: 1,
+    color: true,
+    defaultColor: REBOOT_COLOR,
+    render: (p) => <RebootTile {...p} />,
+  },
+  {
+    type: "doAction",
+    label: "Do Action",
+    hint: "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it",
+    group: "Arming",
+    w: 4,
+    h: 1,
+    color: true,
+    render: (p) => <DoActionTile {...p} />,
+  },
+  {
+    type: "mode",
+    label: "Mode button",
+    hint: "One flight mode (a quick mode of the vehicle's type, or a fixed mode)",
+    group: "Flight mode",
+    w: 1,
+    h: 1,
+    hasMode: true,
+    color: true,
+    render: (p) => <ModeTile {...p} />,
+  },
+  {
+    type: "modeSelect",
+    label: "Mode list + Set Mode",
+    hint: "Every mode of the vehicle",
+    group: "Flight mode",
+    w: 2,
+    h: 1,
+    color: true,
+    render: (p) => <ModeSelectTile {...p} />,
+  },
   { type: "currentMode", label: "Current mode", hint: "Shows the flight mode", group: "Flight mode", w: 2, h: 1, render: (p) => <CurrentModeTile {...p} /> },
-  { type: "wpPick", label: "Mission item + Execute", hint: "Pick a mission item and make it the current one", group: "Mission", w: 2, h: 1, color: true, render: (p) => <WpPickTile {...p} /> },
-  { type: "wpPrev", label: "Execute Previous WP", hint: "Back to the previous mission item", group: "Mission", w: 2, h: 1, color: true, render: (p) => <WpStepTile {...p} step={-1} /> },
-  { type: "wpNext", label: "Execute Next WP", hint: "Skip ahead to the next mission item", group: "Mission", w: 2, h: 1, color: true, render: (p) => <WpStepTile {...p} step={1} /> },
-  { type: "restartMission", label: "Restart Mission", hint: "Back to mission item 1 (asks first)", group: "Mission", w: 1, h: 1, color: true, render: (p) => <RestartMissionTile {...p} /> },
-  { type: "speed", label: "Change Speed", hint: "Target airspeed / ground speed", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <SpeedTile {...p} /> },
-  { type: "altitude", label: "Change Altitude", hint: "Target altitude, with its frame", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <AltitudeTile {...p} /> },
-  { type: "loiter", label: "Loiter Radius", hint: "WP_LOITER_RAD / LOIT_RADIUS", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <LoiterTile {...p} /> },
-  { type: "joystick", label: "Joystick On / Off", hint: "Turn joystick / gamepad control on or off (set up in the Joystick panel)", group: "Joystick", w: 1, h: 1, render: (p) => <JoystickTile {...p} /> },
-  { type: "control", label: "Your button / switch", hint: "A button or switch made on SYSTEM > Buttons & Switches", group: "Your buttons & switches", w: 1, h: 1, perControl: true, render: (p) => <ControlTile {...p} /> },
+  {
+    type: "wpPick",
+    label: "Mission item + Execute",
+    hint: "Pick a mission item and make it the current one",
+    group: "Mission",
+    w: 2,
+    h: 1,
+    color: true,
+    render: (p) => <WpPickTile {...p} />,
+  },
+  {
+    type: "wpPrev",
+    label: "Execute Previous WP",
+    hint: "Back to the previous mission item",
+    group: "Mission",
+    w: 2,
+    h: 1,
+    color: true,
+    render: (p) => <WpStepTile {...p} step={-1} />,
+  },
+  {
+    type: "wpNext",
+    label: "Execute Next WP",
+    hint: "Skip ahead to the next mission item",
+    group: "Mission",
+    w: 2,
+    h: 1,
+    color: true,
+    render: (p) => <WpStepTile {...p} step={1} />,
+  },
+  {
+    type: "restartMission",
+    label: "Restart Mission",
+    hint: "Back to mission item 1 (asks first)",
+    group: "Mission",
+    w: 1,
+    h: 1,
+    color: true,
+    render: (p) => <RestartMissionTile {...p} />,
+  },
+  {
+    type: "speed",
+    label: "Change Speed",
+    hint: "Target airspeed / ground speed",
+    group: "Speed, altitude & loiter",
+    w: 4,
+    h: 1,
+    color: true,
+    render: (p) => <SpeedTile {...p} />,
+  },
+  {
+    type: "altitude",
+    label: "Change Altitude",
+    hint: "Target altitude, with its frame",
+    group: "Speed, altitude & loiter",
+    w: 4,
+    h: 1,
+    color: true,
+    render: (p) => <AltitudeTile {...p} />,
+  },
+  {
+    type: "loiter",
+    label: "Loiter Radius",
+    hint: "WP_LOITER_RAD / LOIT_RADIUS",
+    group: "Speed, altitude & loiter",
+    w: 4,
+    h: 1,
+    color: true,
+    render: (p) => <LoiterTile {...p} />,
+  },
+  {
+    type: "joystick",
+    label: "Joystick On / Off",
+    hint: "Turn joystick / gamepad control on or off (set up in the Joystick panel)",
+    group: "Joystick",
+    w: 1,
+    h: 1,
+    render: (p) => <JoystickTile {...p} />,
+  },
+  {
+    type: "control",
+    label: "Your button / switch",
+    hint: "A button or switch made on SETTINGS > Buttons & Switches",
+    group: "Your buttons & switches",
+    w: 1,
+    h: 1,
+    perControl: true,
+    render: (p) => <ControlTile {...p} />,
+  },
 ];
 
 export const TILE_BY_TYPE = new Map(TILE_DEFS.map((d) => [d.type, d]));

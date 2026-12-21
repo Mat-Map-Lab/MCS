@@ -1528,7 +1528,12 @@ function ListTable() {
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
               {show("pos") &&
-                th("pos", posLabel, "num", `Position as ${posLabel} (SYSTEM > Settings > Position). Right-click a cell to enter or copy it in another format.`)}
+                th(
+                  "pos",
+                  posLabel,
+                  "num",
+                  `Position as ${posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.`,
+                )}
               {altCols && th("alt", `Alt (${altUnit})`)}
               {altCols &&
                 th(

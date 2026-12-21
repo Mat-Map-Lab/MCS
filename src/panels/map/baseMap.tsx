@@ -11,7 +11,9 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { backOnlineStore, networkStore } from "../../core/network";
+import { backOnlineStore, followNetOverview, netOverviewStore, networkStore } from "../../core/network";
+import { terrainStore } from "../../core/terrainSource";
+import { cachedOnly, mapData } from "./cachedOnly";
 import { NOT_IN_DEMO, WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -51,8 +53,8 @@ import {
 import {
   fmtZulu,
   loopAdvice,
-  loopPlayStore,
-  loopStore,
+  loopPlayStoreFor,
+  loopStoreFor,
   refreshLoop,
   setLoopFrame,
   setLoopPlaying,
@@ -105,7 +107,7 @@ class SlotControl implements IControl {
 const viewSlots = new WeakMap<MlMap, HTMLElement>();
 const noteSlots = new WeakMap<MlMap, HTMLElement>();
 /** Adds a map's view slot, and its note slot bottom right (under the terrain overlay's scale,
- *  added later) for "cached tiles only" (createBaseMap does; the 3D map calls it itself). */
+ *  added later) for the "cached only" note (createBaseMap does; the 3D map calls it itself). */
 export function addViewSlot(map: MlMap) {
   const slot = new SlotControl("map-view-slot");
   map.addControl(slot, "top-right");
@@ -292,13 +294,13 @@ function syncCustomLayers(map: MlMap, tileKey: string, maxZoom?: number) {
 
 /** Keep a map's tile layers in sync with the chosen map type and overlay (`typeKey`: its own type
  *  setting). */
-export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
+export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const custom = useStore(customServersStore);
   const downloads = useStore(tilePolicyStore)?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
   const isChartType = mapTypeOf(mapType, shownMapTypes(custom, downloads, cached ?? [])).id === SECTIONAL_TYPE;
-  const { setting, def } = useActiveOverlay(isChartType);
+  const { setting, def } = useActiveOverlay(isChartType, overlayKey);
   const staticLayer = def?.kind === "static" ? def.layer : null;
   const opacity = def ? opacityOf(setting, def) : 1;
   useEffect(() => {
@@ -327,7 +329,7 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const loopDef = def?.kind === "loop" ? def : null;
   useLoopFeed(loopDef);
   const frames = useLoopFrames(loopDef);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(loopDef?.id));
   useEffect(() => {
     if (!map) return;
     return onStyleReady(map, () => syncLoopLayers(map, loopDef, frames, RADAR_BEFORE));
@@ -340,12 +342,9 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   }, [map, loopDef, frames, play.index, play.playing, opacity]);
 }
 
-const NO_FRAMES: number[] = [];
-
-/** A loop overlay's frames (none while they are another overlay's or not known yet). */
+/** A loop overlay's frames (none while they are not known yet). */
 function useLoopFrames(def: OverlayDef | null): number[] {
-  const loop = useStore(loopStore);
-  return def && loop.key === def.id ? loop.frames : NO_FRAMES;
+  return useStore(loopStoreFor(def?.id)).frames;
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
@@ -364,9 +363,18 @@ if (!WEB) {
 
 /** The overlay laid over the maps now (null: none, or one no longer offered), with the setting
  *  and every entry of the menu. On the sectional map type the chart is already there (solid): no
- *  sectional overlay on it. */
-function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs: OverlayDef[]; def: OverlayDef | null } {
-  const [raw] = useSetting<OverlaySetting>(OVERLAY_KEY, defaultOverlay());
+ *  sectional overlay on it. `overlayKey`: the 2D maps share OVERLAY_KEY; a map with its own
+ *  (the 3D Flight Map, Synthetic Vision) starts with none, a copy of it with its first copy's. */
+function useActiveOverlay(isChartType: boolean, overlayKey: string): { setting: OverlaySetting; defs: OverlayDef[]; def: OverlayDef | null } {
+  const base = overlayKey.split("@")[0];
+  const [raw] = useSetting<OverlaySetting>(
+    overlayKey,
+    overlayKey === OVERLAY_KEY
+      ? defaultOverlay()
+      : base !== overlayKey
+        ? getSetting<OverlaySetting>(base, { id: "none", opacity: {} })
+        : { id: "none", opacity: {} },
+  );
   const setting = useMemo(() => normOverlay(raw), [raw]);
   const custom = useStore(customServersStore);
   const defs = useMemo(() => overlayDefs(custom), [custom]);
@@ -376,8 +384,8 @@ function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs
 
 /** What the map menus need: the map types offered, the active one, the overlay. The type is
  *  shared by all maps unless `typeKey` gives a map its own (copies of the Flight Map); the overlay
- *  is always shared. */
-function useMapLayerChoice(typeKey: string) {
+ *  likewise with `overlayKey` (the 3D Flight Map and Synthetic Vision, each its own). */
+function useMapLayerChoice(typeKey: string, overlayKey: string) {
   const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
   // The network state Rust owns (core/network.ts; the top bar and SYSTEM > Online services change
@@ -389,10 +397,10 @@ function useMapLayerChoice(typeKey: string) {
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
-  const cachedOnly = !(policy?.commercialDownloads ?? false);
+  const commercialDownloads = policy?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
   // Google / Bing sources appear only with tiles in the cache or downloads on (shownMapTypes).
-  const types = shownMapTypes(custom, !cachedOnly, cached ?? []);
+  const types = shownMapTypes(custom, commercialDownloads, cached ?? []);
   const active = mapTypeOf(mapType, types);
   const setMapType = (id: string) => {
     const t = mapTypeOf(id, types);
@@ -400,15 +408,15 @@ function useMapLayerChoice(typeKey: string) {
     setMapTypeSetting(t.id);
   };
   const isChartType = active.id === SECTIONAL_TYPE;
-  return { types, active, setMapType, kindSource, online, cachedOnly, isChartType, ...useActiveOverlay(isChartType) };
+  return { types, active, setMapType, kindSource, online, isChartType, ...useActiveOverlay(isChartType, overlayKey) };
 }
 
 /** The base map (kind + source) and the overlay with its opacity: the "Map" part of every map's
  *  Layers panel (MapControls.tsx). Notes and a loop's player are on the map itself (MapNotes). */
-export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
-  const { types, active, setMapType, kindSource, isChartType, setting, defs, def } = useMapLayerChoice(typeKey);
+export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { types, active, setMapType, kindSource, isChartType, setting, defs, def } = useMapLayerChoice(typeKey, overlayKey);
   const sources = types.filter((t) => t.kind === active.kind);
-  const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
+  const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(overlayKey, o);
   const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
   const mine = defs.filter((d) => d.id.startsWith("custom:"));
   // The web demo lists Google / Bing (and Hybrid, theirs only) and the overlays it can't make,
@@ -511,8 +519,8 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
 /** On the map, under its tools (MapControls.tsx): the VFR chart edition, a loop overlay's age and
  *  its player. Kept in view, not in the Layers panel: a chart out of date
  *  or old radar is a caution the pilot must see. */
-export function MapNotes({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
-  const { online, isChartType, def } = useMapLayerChoice(typeKey);
+export function MapNotes({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { online, isChartType, def } = useMapLayerChoice(typeKey, overlayKey);
   const chart = isChartType || def?.id === "sectional";
   const loop = def?.kind === "loop" ? def : null;
   if (!chart && !loop) return null;
@@ -529,17 +537,20 @@ export function MapNotes({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   );
 }
 
-/** Bottom right on the map (MapControls puts it in the note slot): a Google / Bing map shows only
- *  the tiles already in the cache while downloading them is off. */
-export function CachedTilesNote({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
-  const { active, cachedOnly } = useMapLayerChoice(typeKey);
-  if (!(active.commercial && cachedOnly)) return null;
+/** Bottom right on the map (MapControls puts it in the note slot): the data on this map (base map,
+ *  overlay) that can't be downloaded now, so shows only what is in the cache (cachedOnly.ts). */
+export function CachedOnlyNote({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { active, def } = useMapLayerChoice(typeKey, overlayKey);
+  const status = useStore(networkStore);
+  const overview = useStore(netOverviewStore);
+  const policy = useStore(tilePolicyStore);
+  const terrain = useStore(terrainStore);
+  useEffect(followNetOverview, []);
+  const cached = cachedOnly(mapData(active, def, terrain), status, overview, policy);
+  if (cached.length === 0) return null;
   return (
-    <span
-      className="chart-advisory muted"
-      title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Online services.`}
-    >
-      {active.source}: cached tiles only
+    <span className="chart-advisory muted" title={`Only what is already in the cache is shown for:\n${cached.map((c) => `${c.name}: ${c.why}`).join("\n")}`}>
+      {cached.map((c) => c.name).join(", ")}: cached only
     </span>
   );
 }
@@ -547,7 +558,7 @@ export function CachedTilesNote({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
 /** Play / pause and the frame slider of a loop overlay, with the time of the frame shown. */
 function LoopControls({ def }: { def: OverlayDef }) {
   const frames = useLoopFrames(def);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(def.id));
   const none = frames.length === 0;
   const i = none ? 0 : shownFrame(play.index, frames.length);
   const minsAgo = none ? 0 : Math.round((frames[frames.length - 1] - frames[i]) / 60_000);
@@ -559,7 +570,7 @@ function LoopControls({ def }: { def: OverlayDef }) {
       <button
         className="loop-play"
         disabled={frames.length < 2}
-        onClick={() => setLoopPlaying(!play.playing)}
+        onClick={() => setLoopPlaying(def.id, !play.playing)}
         aria-label={play.playing ? "Pause the loop" : "Play the loop"}
         title={play.playing ? "Pause the loop" : `Play the last ${frames.length} frames of ${def.label}`}
       >
@@ -573,7 +584,7 @@ function LoopControls({ def }: { def: OverlayDef }) {
         step={1}
         value={i}
         disabled={none}
-        onChange={(e) => setLoopFrame(Number(e.target.value))}
+        onChange={(e) => setLoopFrame(def.id, Number(e.target.value))}
         aria-label="Loop frame"
         title={frameTitle}
       />
@@ -587,14 +598,13 @@ function LoopControls({ def }: { def: OverlayDef }) {
 /** How old a loop overlay's newest frame is (the time it shows, not when it was downloaded);
  *  radar: a caution when it is old. Updated every 15 s. */
 function LoopAdvisory({ def, online }: { def: OverlayDef & { kind: "loop" }; online: boolean }) {
-  const loop = useStore(loopStore);
+  const loop = useStore(loopStoreFor(def.id));
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, []);
-  const mine = loop.key === def.id;
-  const a = loopAdvice(def, mine ? loop.latestMs : null, Date.now(), online, mine ? loop.refusedUntilMs : null);
+  const a = loopAdvice(def, loop.latestMs, Date.now(), online, loop.refusedUntilMs);
   return (
     <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
       {a.text}

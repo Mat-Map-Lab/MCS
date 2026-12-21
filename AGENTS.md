@@ -55,7 +55,8 @@ vars: CONTRIBUTING.md.
 | `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink and its crate, .tlog files |
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab, its tiles, the safety switch, Fly To Here |
-| `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE pages (tree, servos, calibrations, battery, Param Groups) |
+| `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE (tree, servos, calibrations, battery, Param Groups) |
+| `mcs-firmware/SKILL.md` | Install Firmware, flashing, bootloaders, mcs-flash |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, overlays (sectional, IEM / NOAA radar loops), SRTM terrain |
@@ -63,9 +64,9 @@ vars: CONTRIBUTING.md.
 | `mcs-ui-shell/SKILL.md` | screens, panel modules and copies, tabs, layout lock, resets |
 | `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
-| `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
+| `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, their editors, UI profiles |
 | `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides, Joystick panel |
-| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SYSTEM > Plugins, the Plugin panel, page bridges |
+| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SETTINGS > Plugins, the Plugin panel, page bridges |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
 | `mcs-format/SKILL.md` | formatting, the pre-commit hook, `npm run format` |
 | `mcs-tests/SKILL.md` | tests: writing, placing, running; stress tests, latency benchmark |

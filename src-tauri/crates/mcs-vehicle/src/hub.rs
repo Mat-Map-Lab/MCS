@@ -6,7 +6,7 @@
 //!
 //! Multiple vehicles on one link are tracked by system id.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, mpsc};
@@ -21,8 +21,8 @@ use crate::adsb::{AdsbAircraft, Traffic};
 use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
-use crate::link_stats::{LinkStats, LinkStatsSnapshot};
 use crate::link::{Link, LinkConfig, LinkEvent};
+use crate::link_stats::{LinkStats, LinkStatsSnapshot};
 use crate::modes::{self, Firmware};
 use crate::params;
 use crate::playback::{LogClock, LogFile, Player};
@@ -81,7 +81,9 @@ pub enum HubEvent {
     CommandAck(CommandAck),
     Link(LinkStatus),
     /// A new vehicle appeared on the link.
-    VehicleFound { sysid: u8 },
+    VehicleFound {
+        sysid: u8,
+    },
     /// A message from MCS itself about a vehicle (terrain it can't send), for the Messages panel.
     GcsMessage(StatusText),
 }
@@ -94,11 +96,19 @@ pub struct Snapshot {
     /// Changes whenever any telemetry changed; lets the poller skip identical frames.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
+    /// The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
+    /// arrives, what the UI holds are the old link's vehicles.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub link: u64,
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
     /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
     /// MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
     pub components: Vec<LinkComponent>,
+    /// While a log plays: the moment shown, ms after the log's start (the player's position, as
+    /// `PlaybackStatus::position` but read with this snapshot: the flight track times its points
+    /// by it, so a seek back takes off only what came after). None on a live link.
+    pub playback_ms: Option<f64>,
 }
 
 /// A system / component heard on the link (Mission Planner's sysid list).
@@ -180,6 +190,30 @@ struct Shared {
     started: Instant,
     /// The vehicles' terrain requests and what was sent for them.
     terrain: TerrainServer,
+    /// Setup commands waiting for the vehicle's answer (sysid, MAV_CMD): answers name only the
+    /// command, so a second of the same kind to the same vehicle waits its turn (is refused).
+    setup_waiting: Mutex<BTreeSet<(u8, u32)>>,
+}
+
+/// A setup command waiting for its answer, in [`Shared::setup_waiting`] until dropped.
+struct SetupWaiting<'a> {
+    set: &'a Mutex<BTreeSet<(u8, u32)>>,
+    key: (u8, u32),
+}
+
+impl<'a> SetupWaiting<'a> {
+    fn take(set: &'a Mutex<BTreeSet<(u8, u32)>>, key: (u8, u32)) -> Result<Self, String> {
+        if !set.lock().unwrap_or_else(|e| e.into_inner()).insert(key) {
+            return Err("the same command to this vehicle is still waiting for its answer".into());
+        }
+        Ok(Self { set, key })
+    }
+}
+
+impl Drop for SetupWaiting<'_> {
+    fn drop(&mut self) {
+        self.set.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.key);
+    }
 }
 
 impl Shared {
@@ -298,7 +332,14 @@ impl Hub {
                     Some(l) => l.send_as(h, m).map_err(|e| e.to_string()),
                     None => Err("not connected".into()),
                 }),
-                Arc::new(move |severity, text| (sink)(HubEvent::GcsMessage(StatusText { sysid: 0, severity, text, time: now_ms() }))),
+                Arc::new(move |severity, text| {
+                    (sink)(HubEvent::GcsMessage(StatusText {
+                        sysid: 0,
+                        severity,
+                        text,
+                        time: now_ms(),
+                    }))
+                }),
             ))
         };
         Self {
@@ -329,6 +370,7 @@ impl Hub {
                 graphs: Graphs::default(),
                 started: Instant::now(),
                 terrain: TerrainServer::default(),
+                setup_waiting: Mutex::default(),
             }),
             link,
             switching: Mutex::new(()),
@@ -485,14 +527,17 @@ impl Hub {
             let playback = config.is_playback();
             move |err: String| {
                 let heard = heard_any(&shared);
-                emit_link(&shared, LinkStatus {
-                    link: 0, // set by emit_link
-                    connected: false,
-                    description: description.clone(),
-                    error: Some(err),
-                    playback,
-                    reconnecting: reconnect.link_lost(&config, heard),
-                })
+                emit_link(
+                    &shared,
+                    LinkStatus {
+                        link: 0, // set by emit_link
+                        connected: false,
+                        description: description.clone(),
+                        error: Some(err),
+                        playback,
+                        reconnecting: reconnect.link_lost(&config, heard),
+                    },
+                )
             }
         };
         // A link that fails before it is announced: reported after "connected", never before it.
@@ -583,14 +628,17 @@ impl Hub {
         }
         *self.recorder.lock().unwrap() = recorder;
         let mut opening = opening.lock().unwrap();
-        emit_link(&self.shared, LinkStatus {
-            link: 0,
-            connected: true,
-            description,
-            error: None,
-            playback,
-            reconnecting: false,
-        });
+        emit_link(
+            &self.shared,
+            LinkStatus {
+                link: 0,
+                connected: true,
+                description,
+                error: None,
+                playback,
+                reconnecting: false,
+            },
+        );
         if let Opening::Failed(err) = std::mem::replace(&mut *opening, Opening::Announced) {
             lost(err);
         }
@@ -624,7 +672,15 @@ impl Hub {
     /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
     /// after the hook ran and before the port stops being MAVLink.
     pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        self.take_over_link_if(|_| Ok(()), f)
+    }
+
+    /// [`take_over_link`](Self::take_over_link), only if `check` passes: it runs first, with no
+    /// link change possible, before the closing hook (which stops what sends on the link, such as
+    /// the joystick), so a refused takeover leaves the link as it was.
+    pub fn take_over_link_if<T>(&self, check: impl FnOnce(&Hub) -> Result<(), String>, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        check(self)?;
         self.run_closing_hook();
         let out = f(self)?;
         self.disconnect_now();
@@ -690,7 +746,17 @@ impl Hub {
     }
 
     fn emit_closed(&self, description: String, error: Option<String>, playback: bool) {
-        emit_link(&self.shared, LinkStatus { link: 0, connected: false, description, error, playback, reconnecting: false });
+        emit_link(
+            &self.shared,
+            LinkStatus {
+                link: 0,
+                connected: false,
+                description,
+                error,
+                playback,
+                reconnecting: false,
+            },
+        );
     }
 
     /// Open a serial link again when its port comes back after it dropped (the board rebooted):
@@ -741,7 +807,10 @@ impl Hub {
             }
             // Not ready yet, or another program took it.
             self.reconnect.take();
-            self.reconnect.put_back(Lost { tried: Some(Instant::now()), ..lost });
+            self.reconnect.put_back(Lost {
+                tried: Some(Instant::now()),
+                ..lost
+            });
         }
     }
 
@@ -756,14 +825,17 @@ impl Hub {
         let Some(config @ LinkConfig::Serial { .. }) = config else { return };
         if self.link_status().connected && !reconnect::port_present(&config) {
             let reconnecting = self.reconnect.link_lost(&config, heard_any(&self.shared));
-            emit_link(&self.shared, LinkStatus {
-                link: 0,
-                connected: false,
-                description: config.describe(),
-                error: Some("the port is gone".into()),
-                playback: false,
-                reconnecting,
-            });
+            emit_link(
+                &self.shared,
+                LinkStatus {
+                    link: 0,
+                    connected: false,
+                    description: config.describe(),
+                    error: Some("the port is gone".into()),
+                    playback: false,
+                    reconnecting,
+                },
+            );
         }
     }
 
@@ -774,6 +846,9 @@ impl Hub {
     pub fn snapshot(&self) -> Snapshot {
         let player = self.playback(); // before the vehicles' lock: one lock at a time
         let vehicles = self.shared.vehicles.read().unwrap();
+        // With the vehicles' lock held: they are forgotten after a link closes and before the next
+        // one opens (each a new id), so they are never given the next link's.
+        let link = self.link_id();
         let components = self
             .shared
             .components
@@ -790,8 +865,10 @@ impl Hub {
             .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
+            link,
             vehicles: vehicles.values().map(|v| self.finish_snapshot(v.snapshot(), player.as_deref())).collect(),
             components,
+            playback_ms: player.as_deref().map(Player::now_ms),
         }
     }
 
@@ -886,19 +963,28 @@ impl Hub {
     /// numbering), when its mission is known.
     pub fn mission_command(&self, sysid: u8, current_wp: u16) -> Option<u16> {
         // ArduPilot numbers home as item 0 (not in the stored list); PX4 has no home item.
-        let index = if self.firmware_of(sysid) == Firmware::Px4 { Some(current_wp) } else { current_wp.checked_sub(1) }?;
+        let index = if self.firmware_of(sysid) == Firmware::Px4 {
+            Some(current_wp)
+        } else {
+            current_wp.checked_sub(1)
+        }?;
         self.shared.missions.lock().unwrap().get(&sysid)?.get(index as usize).copied()
     }
 
     /// Receive copies of incoming messages for which `filter` returns true.
-    pub fn subscribe(
-        &self,
-        filter: impl Fn(&MavHeader, &MavMessage) -> bool + Send + 'static,
-    ) -> Subscription {
+    pub fn subscribe(&self, filter: impl Fn(&MavHeader, &MavMessage) -> bool + Send + 'static) -> Subscription {
         let (tx, rx) = mpsc::channel();
         let id = self.shared.next_sub_id.fetch_add(1, Ordering::Relaxed);
-        self.shared.subscribers.lock().unwrap().push(Subscriber { id, filter: Box::new(filter), tx });
-        Subscription { id, rx, shared: self.shared.clone() }
+        self.shared.subscribers.lock().unwrap().push(Subscriber {
+            id,
+            filter: Box::new(filter),
+            tx,
+        });
+        Subscription {
+            id,
+            rx,
+            shared: self.shared.clone(),
+        }
     }
 
     /// Component id and firmware of a known vehicle.
@@ -1081,7 +1167,8 @@ impl Hub {
 
     /// A VEHICLE setup command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
     /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
-    /// "accepted"; Err = its refusal in words, or why MCS didn't send it.
+    /// "accepted" (or "in progress": started, not confirmed); Err = its refusal in words, or why
+    /// MCS didn't send it (also: the same command to this vehicle still waits for its answer).
     #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
     pub fn setup_command(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
         let (compid, firmware, armed, accel) = {
@@ -1091,6 +1178,9 @@ impl Hub {
         };
         if armed && command.needs_disarmed() {
             return Err("the vehicle is armed: disarm it first".into());
+        }
+        if command == SetupCommand::FlashBootloader && matches!(firmware, Firmware::Px4 | Firmware::Unknown) {
+            return Err("only ArduPilot can update its own bootloader".into());
         }
         let Some((cmd, p)) = command.command_long() else {
             // RcFast: ArduPilot's RC_CHANNELS stream rate (PX4 streams them already).
@@ -1107,6 +1197,12 @@ impl Hub {
             }))?;
             return Ok("accepted".into());
         };
+        // One answer can't be told from another of the same command: never two waiting at once,
+        // or each could report the other's answer. The motor test's stop always goes through.
+        let _waiting = match command {
+            SetupCommand::MotorTestStop => None,
+            _ => Some(SetupWaiting::take(&self.shared.setup_waiting, (sysid, cmd as u32))?),
+        };
         let set_accel = |step: Option<AccelCalStep>| {
             if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {
                 v.accel_cal = step;
@@ -1119,7 +1215,12 @@ impl Hub {
             SetupCommand::CompassStart { .. } => self.clear_mag_cal(sysid),
             _ => {}
         }
-        let result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        let mut result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        // ArduPilot answers the bootloader write only when it is over: "in progress" as the last
+        // word is no result, and the page must not say it is done (the board may still be writing).
+        if command == SetupCommand::FlashBootloader && result.as_deref() == Ok("in progress") {
+            result = Err("it was still writing when MCS stopped waiting: keep the board powered for a minute, then check its messages".into());
+        }
         match (command, &result) {
             (SetupCommand::AccelFull, Err(_)) => set_accel(accel),
             (SetupCommand::AccelPosition { position }, Ok(_)) => {
@@ -1199,19 +1300,22 @@ impl Hub {
         }
         let compid = self.heard_on(link_id, sysid, release)?;
         let [c1, c2, c3, c4, c5, c6, c7, c8] = channels;
-        self.send_on(link_id, &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
-            target_system: sysid,
-            target_component: compid,
-            chan1_raw: c1,
-            chan2_raw: c2,
-            chan3_raw: c3,
-            chan4_raw: c4,
-            chan5_raw: c5,
-            chan6_raw: c6,
-            chan7_raw: c7,
-            chan8_raw: c8,
-            ..Default::default()
-        }))
+        self.send_on(
+            link_id,
+            &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
+                target_system: sysid,
+                target_component: compid,
+                chan1_raw: c1,
+                chan2_raw: c2,
+                chan3_raw: c3,
+                chan4_raw: c4,
+                chan5_raw: c5,
+                chan6_raw: c6,
+                chan7_raw: c7,
+                chan8_raw: c8,
+                ..Default::default()
+            }),
+        )
     }
 
     /// Joystick: MANUAL_CONTROL to `sysid` on link `link_id`; `[x, y, z, r]` (ArduSub: x, y, r
@@ -1222,15 +1326,18 @@ impl Hub {
             return Err("a release sends the neutral sticks (x, y, r 0, z 500) and no buttons".into());
         }
         self.heard_on(link_id, sysid, release)?;
-        self.send_on(link_id, &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
-            target: sysid,
-            x,
-            y,
-            z,
-            r,
-            buttons,
-            ..Default::default()
-        }))
+        self.send_on(
+            link_id,
+            &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
+                target: sysid,
+                x,
+                y,
+                z,
+                r,
+                buttons,
+                ..Default::default()
+            }),
+        )
     }
 }
 
@@ -1299,7 +1406,12 @@ fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
             shared.version.fetch_add(1, Ordering::Relaxed);
         };
         let notice = |n: crate::terrain::TerrainNotice| {
-            (shared.sink)(HubEvent::GcsMessage(StatusText { sysid: n.sysid, severity: n.severity, text: n.text, time: now_ms() }))
+            (shared.sink)(HubEvent::GcsMessage(StatusText {
+                sysid: n.sysid,
+                severity: n.severity,
+                text: n.text,
+                time: now_ms(),
+            }))
         };
         let run = std::panic::AssertUnwindSafe(|| shared.terrain.run(&send, &changed, &notice));
         if std::panic::catch_unwind(run).is_err() {
@@ -1387,8 +1499,16 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     }
 
     // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
-    let player = if playback { slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned()) } else { None };
-    let at = if playback { player.as_ref().map(|p| p.message_ms()) } else { Some(shared.live_ms()) };
+    let player = if playback {
+        slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned())
+    } else {
+        None
+    };
+    let at = if playback {
+        player.as_ref().map(|p| p.message_ms())
+    } else {
+        Some(shared.live_ms())
+    };
     // What a graph's value worked out from a snapshot sees as fresh: while a log plays, as of
     // when the message was recorded (the time the graph's sample is stamped with).
     let snapshot = |v: &VehicleState| {
@@ -1517,7 +1637,12 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8,
     let player = slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned());
     if let Some(player) = player {
         if let Some(value) = player.param(sysid, compid, vehicle::TECS_SYNAIRSPEED) {
-            let changed = shared.vehicles.write().unwrap().get_mut(&sysid).is_some_and(|v| v.apply_param(vehicle::TECS_SYNAIRSPEED, value));
+            let changed = shared
+                .vehicles
+                .write()
+                .unwrap()
+                .get_mut(&sysid)
+                .is_some_and(|v| v.apply_param(vehicle::TECS_SYNAIRSPEED, value));
             if changed {
                 shared.version.fetch_add(1, Ordering::Relaxed);
             }
@@ -1573,8 +1698,18 @@ fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
         return;
     };
     let autopilot_version = 148.0; // AUTOPILOT_VERSION message id
-    let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_REQUEST_MESSAGE, [autopilot_version, 0., 0., 0., 0., 0., 0.]));
-    let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES, [1., 0., 0., 0., 0., 0., 0.]));
+    let _ = link.send(&command_long_msg(
+        sysid,
+        compid,
+        MavCmd::MAV_CMD_REQUEST_MESSAGE,
+        [autopilot_version, 0., 0., 0., 0., 0., 0.],
+    ));
+    let _ = link.send(&command_long_msg(
+        sysid,
+        compid,
+        MavCmd::MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES,
+        [1., 0., 0., 0., 0., 0., 0.],
+    ));
     if first_try && fw != Firmware::Px4 {
         let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_DO_SEND_BANNER, [0.; 7]));
     }
@@ -1622,10 +1757,5 @@ fn maybe_request_streams(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
         }));
     }
     // HOME_POSITION isn't in any stream; ask for it once.
-    let _ = link.send(&command_long_msg(
-        sysid,
-        compid,
-        MavCmd::MAV_CMD_GET_HOME_POSITION,
-        [0.0; 7],
-    ));
+    let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_GET_HOME_POSITION, [0.0; 7]));
 }

@@ -4,21 +4,36 @@
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
-// (motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
-import { type ComponentType, useEffect, useRef, useState } from "react";
+// (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts),
+// and so can the ground check's (CFIT) marks, the same as the 2D maps' (groundMarks3d.ts).
+// With no vehicle the view is around the plan's home (or the last one used) and shows the plan
+// being edited (planView.ts), with the Orbit camera.
+// Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
+import { type ComponentType, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { getSetting, subscribeSetting } from "../../core/settings";
+import { getSetting, subscribeSetting, useSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
+import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
-import type { MissionItem, TerrainRange } from "../../core/types";
-import { isPositional } from "../../mission/catalog";
-import { vehicleMissionStore } from "../../mission/vehicleMission";
+import type { Home, LosResult, MissionItem, TerrainRange, VehicleState } from "../../core/types";
+import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
+import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
+import { useFallbackValues } from "../../mission/fallbacks";
+import { useGroundCheck } from "../../mission/groundCheck";
+import { missionJumps } from "../../mission/jumps";
+import { firstSeq, usePlanFamily } from "../../mission/planStore";
+import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
+import { missionRadii } from "../../mission/radii";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
+import { flownPath } from "./flownPath";
 import { HudCanvas } from "../hud/HudCanvas";
+import { openHudDetail } from "../hud/HudPanel";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
+import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
 import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
@@ -27,15 +42,47 @@ import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
-import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
+import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
+import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers } from "./kml3d";
-import { Motion, type Pose } from "./motion";
+import { Fence3d, noVehicle } from "./fence3d";
+import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
-import { type Point3, Scene3d } from "./scene3d";
+import { useExpectedPath } from "./expectedPath";
+import { planPlace, usePlanShown } from "./planView";
+import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
+import { contourInterval } from "./terrainGrid";
+import { decimalsFor, formatQ, unit, useUnits } from "../../core/units";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
+import { GroundMarks3d, groundPoints } from "./groundMarks3d";
+import {
+  ANTENNA_LOS_KEY,
+  type AntennaLosConfig,
+  DEFAULT_ANTENNA_LOS,
+  LOS_CSS,
+  LOS_RGBA,
+  ONLY_CSS,
+  JOIN_GAP_S,
+  MIN_OVERLAP_S,
+  overlaps,
+  unknownShare,
+  type PickTarget,
+  TAKEOFF_S,
+  antennaOf,
+  homePosition,
+  losLines,
+  obstructions,
+  radioOf,
+  secondAntennaOf,
+  obstructedTime,
+  vehicleCruise,
+  withDefaults,
+} from "./antennaLos";
+import { AntennaLosSection, type LiveLos } from "./AntennaLosSection";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
@@ -57,8 +104,19 @@ const COCKPIT_LOOK_M = 50;
 const ORBIT_CLEAR_M = 25;
 /** A double-click is on the terrain when the point found under it projects back this close. */
 const PICK_PX = 3;
-const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
-const TRAIL_STEP_M = 5;
+/** Antenna LOS: how often the line to the vehicle is checked again, ms. */
+const LIVE_LOS_MS = 1000;
+/** Antenna LOS of a plan being edited: checked once it has been left alone this long, ms. */
+const PLAN_LOS_MS = 400;
+/** With no vehicle the picture only changes when something in it does: redrawn this often, ms, and
+ *  at once when the camera moves. */
+const IDLE_DRAW_MS = 250;
+/** A home moved farther than this is another place: the camera jumps there instead of gliding. */
+const GLIDE_MAX_M = 30_000;
+const ORBIT_HELP =
+  "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)";
+const EXPECTED_HELP =
+  "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -73,13 +131,14 @@ function skyFor(fog: boolean) {
  *  line. A point whose height isn't known yet is left out, not drawn at a guessed height, and the
  *  line has a gap there (it doesn't join its neighbors directly): a terrain-frame point whose
  *  ground is unknown (`unknown`: ask again), or one above home while no home is known (the
- *  mission's, else the vehicle's: `vehicleHomeAlt`, m AMSL). */
+ *  mission's, else the vehicle's: `vehicleHomeAlt`, m AMSL). `partial`: some point was left out. */
 export async function missionPoints(
   home: MissionItem | null,
   items: MissionItem[],
   vehicleHomeAlt: number | null = null,
-): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean }> {
-  const homeAlt = home ? home.z : vehicleHomeAlt;
+): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean; partial: boolean }> {
+  // A mission home of 0, 0 isn't set (as for the line: `route`).
+  const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
   const ground = terrainIdx.length
@@ -98,6 +157,7 @@ export async function missionPoints(
     if (path[path.length - 1].length) path.push([]);
   };
   let unknown = false;
+  let partial = false;
   if (home && (home.x !== 0 || home.y !== 0)) add({ p: [home.y, home.x, home.z], label: "H", index: -1 });
   pos.forEach(({ it, index }, i) => {
     let alt: number | null = it.z;
@@ -108,10 +168,12 @@ export async function missionPoints(
       if (g === null) unknown = true;
       alt = g === null ? null : g + it.z;
     }
-    if (alt === null) gap();
-    else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
+    if (alt === null) {
+      partial = true;
+      gap();
+    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
-  return { marks, path: path.filter((l) => l.length), unknown };
+  return { marks, path: path.filter((l) => l.length), unknown, partial };
 }
 
 /** Draws the mission's points with `draw` (false: nowhere to draw, stop), again whenever a
@@ -120,7 +182,7 @@ export function followMission(
   home: MissionItem | null,
   items: MissionItem[],
   vehicleHomeAlt: number | null,
-  draw: (points: { marks: Mark[]; path: Point3[][] }) => boolean,
+  draw: (points: { marks: Mark[]; path: Point3[][]; partial: boolean }) => boolean,
 ): () => void {
   return retryWhile(async (live) => {
     const points = await missionPoints(home, items, vehicleHomeAlt);
@@ -160,28 +222,143 @@ function pickGround(map: MlMap, x: number, y: number): Pivot | null {
   return [at.lng, at.lat, ground / ex];
 }
 
+type Setting<T> = [T, (v: T) => void];
+/** A 3D view's own settings (per panel copy): the 3D Flight Map and Synthetic Vision keep theirs
+ *  apart. Keys are written out in full (profile.test.ts finds them in the code). */
+interface View3dSettings {
+  exag: Setting<number>;
+  fog: Setting<boolean>;
+  ground: Setting<Ground>;
+  /** Numbered markers at the waypoints, each on a stalk to the ground. */
+  showMarks: Setting<boolean>;
+  /** What else the Layers panel hides: "mission" (its line), "trail", "kml". */
+  hidden: Setting<string[]>;
+  /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
+  typeKey: string;
+  /** This view's overlay (Terrain, a radar loop…): the 3D Flight Map and Synthetic Vision each
+   *  have their own, not the 2D maps' shared one; starts with none. */
+  overlayKey: string;
+  /** Expected path shown (the 3D Flight Map's; Synthetic Vision has none). */
+  expectedPath?: Setting<boolean>;
+  /** Antenna LOS shown (the 3D Flight Map's; Synthetic Vision has none). Its antenna and radio
+   *  are one setting for every copy (ANTENNA_LOS_KEY). */
+  antennaLos?: Setting<boolean>;
+}
+
+/** A compact attribution starts open, and MapLibre folds it only when the map is dragged (never,
+ *  here): fold it once, as soon as it has text; its ⓘ button opens it again. */
+function foldAttribution(map: MlMap) {
+  const fold = () => {
+    const el = map.getContainer().querySelector(".maplibregl-ctrl-attrib.maplibregl-compact");
+    if (!el) return;
+    el.classList.remove("maplibregl-compact-show");
+    map.off("data", fold);
+    map.off("terrain", fold);
+  };
+  // After MapLibre's own listeners (added first), which fill in the text and make it compact.
+  map.on("data", fold);
+  map.on("terrain", fold);
+}
+
 export function Map3dPanel() {
-  const box = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
-  const [exag, setExag] = usePanelSetting<number>("map3d.exaggeration", 3);
-  const [fog, setFog] = usePanelSetting<boolean>("map3d.fog", false);
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
-  const [ground, setGround] = usePanelSetting<Ground>("map3d.ground", "elevation");
-  /** Numbered markers at the waypoints, each on a stalk to the ground. */
-  const [showMarks, setShowMarks] = usePanelSetting<boolean>("map3d.waypoints", true);
-  /** What else the Layers panel hides: "mission" (its line), "trail", "kml". */
-  const [hiddenList, setHiddenList] = usePanelSetting<string[]>("map3d.hidden", []);
+  const settings: View3dSettings = {
+    exag: usePanelSetting<number>("map3d.exaggeration", 3),
+    fog: usePanelSetting<boolean>("map3d.fog", false),
+    ground: usePanelSetting<Ground>("map3d.ground", "elevation"),
+    showMarks: usePanelSetting<boolean>("map3d.waypoints", true),
+    hidden: usePanelSetting<string[]>("map3d.hidden", []),
+    typeKey: usePanelKey("map3d.type"),
+    overlayKey: usePanelKey("map3d.overlay"),
+    expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
+    antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
+  };
+  return <View3d settings={settings} camera={camera} setCamera={setCamera} showHud={showHud} setShowHud={setShowHud} />;
+}
+
+const NO_TRACK = ["trail"];
+const NO_ITEMS: MissionItem[] = [];
+
+/** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
+ *  its own, apart from the 3D Flight Map: no cameras, one Layers button where the Tools are (no
+ *  Clear track), its own settings, the flight track off at first, the attribution folded into its
+ *  ⓘ button (still there: a flight display without the clutter). */
+export function SyntheticVisionPanel() {
+  const settings: View3dSettings = {
+    exag: usePanelSetting<number>("synthVision.exaggeration", 1),
+    fog: usePanelSetting<boolean>("synthVision.fog", false),
+    ground: usePanelSetting<Ground>("synthVision.ground", "elevation"),
+    showMarks: usePanelSetting<boolean>("synthVision.waypoints", true),
+    hidden: usePanelSetting<string[]>("synthVision.hidden", NO_TRACK),
+    typeKey: usePanelKey("synthVision.type"),
+    overlayKey: usePanelKey("synthVision.overlay"),
+  };
+  return <View3d settings={settings} camera="cockpit" showHud synthetic />;
+}
+
+function View3d({
+  settings,
+  camera,
+  setCamera,
+  showHud,
+  setShowHud,
+  synthetic = false,
+}: {
+  settings: View3dSettings;
+  camera: CameraMode;
+  setCamera?: (c: CameraMode) => void;
+  showHud: boolean;
+  setShowHud?: (on: boolean) => void;
+  /** Synthetic Vision: the camera is fixed (no View buttons), Layers sits where the Tools are. */
+  synthetic?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const {
+    exag: [exag, setExag],
+    fog: [fog, setFog],
+    ground: [ground, setGround],
+    showMarks: [showMarks, setShowMarks],
+    hidden: [hiddenList, setHiddenList],
+    typeKey,
+    overlayKey,
+  } = settings;
+  const expectedSetting = settings.expectedPath;
+  const losSetting = settings.antennaLos;
+  const losShown = losSetting?.[0] ?? false;
+  const [savedLos, setLosConfig] = useSetting<Partial<AntennaLosConfig>>(ANTENNA_LOS_KEY, DEFAULT_ANTENNA_LOS);
+  const losConfig = withDefaults(savedLos);
+  /** Pick on map: the next click on the terrain places that ground station's antenna. */
+  const [picking, setPicking] = useState<PickTarget>(null);
+  const pickRef = useRef<((lat: number, lon: number) => void) | null>(null);
+  pickRef.current = picking
+    ? (lat, lon) => {
+        setLosConfig(picking === "second" ? { ...losConfig, second: true, lat2: lat, lon2: lon } : { ...losConfig, source: "coords", lat, lon });
+        setPicking(null);
+      }
+    : null;
+  /** The antennas' markers (the second ground station's second), placed every frame. */
+  const antennaEls = useRef<(HTMLDivElement | null)[]>([]);
+  /** The obstructed stretches' time labels (Antenna LOS), then the overlaps' and the loiters' too
+   *  tight to fly (Expected path), placed every frame. */
+  const losLabelEls = useRef<(HTMLDivElement | null)[]>([]);
   const hidden = new Set(hiddenList);
   const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
   const kmlRef = useRef<KmlLayers | null>(null);
+  const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
-  /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
-  const typeKey = usePanelKey("map3d.type");
+  /** The ground check's marks (CFIT: groundMarks3d.ts). */
+  const groundBox = useRef<HTMLDivElement>(null);
+  const groundMarksRef = useRef<GroundMarks3d | null>(null);
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
+  /** The view is around home: there is no vehicle position to show. */
+  const [atHome, setAtHome] = useState(false);
+  /** Home has no vehicle to follow or sit in: Orbit, the camera chosen kept for the vehicle. */
+  const shownCamera = atHome ? "orbit" : camera;
   /** Orbit turns around the vehicle (not a point the user picked). */
   const [following, setFollowing] = useState(true);
   const orbitRef = useRef<Orbit | null>(null);
@@ -192,11 +369,19 @@ export function Map3dPanel() {
   const cameraRef = useRef(camera);
   /** The smoothed pose the camera was last placed at (the Cockpit HUD draws at it). */
   const poseRef = useRef<Pose | null>(null);
-  cameraRef.current = camera;
+  cameraRef.current = shownCamera;
 
   const vm = useStore(vehicleMissionStore);
   const selected = useStore(selectedSysidStore);
-  const mission = vm && vm.sysid === selected ? vm.mission : null;
+  /** Bumped when the vehicle or link followed changes (VehicleFeed's reset). */
+  const [vehicleEpoch, setVehicleEpoch] = useState(0);
+  /** The vehicle state VehicleFeed last accepted (null: none from this vehicle and link yet). */
+  const fedVehicle = useRef<VehicleState | null>(null);
+  const playback = useStore(linkStore).playback;
+  /** No vehicle: the plan being edited (null: the vehicle's lists are shown). */
+  const plan = usePlanShown(!synthetic && selected === null && !playback);
+  const planning = plan !== null;
+  const mission = plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -220,7 +405,8 @@ export function Map3dPanel() {
       zoom: 12,
       style,
     });
-    map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+    map.addControl(new AttributionControl({ compact: synthetic }), "bottom-left");
+    if (synthetic) foldAttribution(map);
     addViewSlot(map); // top right, as on the 2D maps: the cameras and Layers (MapControls)
     trackStyleReady(map);
     const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
@@ -241,6 +427,39 @@ export function Map3dPanel() {
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
     scene.showMarks = showMarksRef.current;
+    const groundMarks = new GroundMarks3d(groundBox.current!);
+    groundMarksRef.current = groundMarks;
+    scene.onGroundMarks = (xy) => groundMarks.place(xy);
+    /** The antenna markers' boxes on screen this frame (x center, bottom, width, height). */
+    let antennaBoxes: [number, number, number, number][] = [];
+    scene.onAntennas = (xy) => {
+      antennaBoxes = [];
+      xy.forEach((p, i) => {
+        const a = antennaEls.current[i];
+        if (!a) return;
+        a.style.display = p ? "" : "none";
+        if (!p) return;
+        a.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
+        antennaBoxes.push([p[0], p[1], a.offsetWidth, a.offsetHeight]);
+      });
+    };
+    scene.onLosLabels = (xy) => {
+      xy.forEach((p, i) => {
+        const el = losLabelEls.current[i];
+        if (!el) return;
+        el.style.display = p ? "" : "none";
+        if (!p) return;
+        // Above its point (its bottom 0.3 of its height over it); lifted over an antenna's marker it
+        // would cover (a stretch next to the antenna: the path near the ground at home).
+        const [w, h] = [el.offsetWidth, el.offsetHeight];
+        let y = p[1];
+        for (const [ax, ab, aw, ah] of antennaBoxes) {
+          const [top, bottom] = [y - 1.3 * h, y - 0.3 * h];
+          if (Math.abs(p[0] - ax) < (w + aw) / 2 && top < ab && bottom > ab - ah) y = ab - ah - 3 + 0.3 * h;
+        }
+        el.style.transform = `translate(${p[0].toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -130%)`;
+      });
+    };
     scene.onMarks = (xy) => {
       // The item the vehicle is flying to, while armed (as on the 2D maps; PX4 counts from 0, ArduPilot's 0 is home).
       const v = vehicleStore.get();
@@ -255,6 +474,9 @@ export function Map3dPanel() {
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
     kmlRef.current = kml;
+    const fence = new Fence3d(map, !synthetic);
+    fenceRef.current = fence;
+    fence.setShown(!hiddenRef.current.has("fence"));
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
@@ -267,20 +489,36 @@ export function Map3dPanel() {
       },
       onAdded: () => {
         applyGround(map, groundRef.current);
+        terrain.setGrid(!hiddenRef.current.has("grid"));
+        fence.add();
         kml.add();
         map.addLayer(scene);
       },
     });
+    terrainRef.current = terrain;
 
-    let lastTrail: Point3 | null = null;
-    /** Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a new
-     *  one only once its own position comes, its trail on its own. */
+    /** The vehicle followed (its trail is its flight track: the Flight Map's, at its altitudes). */
+    let sysid: number | null = null;
+    let trailOf = "";
+    const syncTrail = () => {
+      const key = `${sysid}#${trackStore.version()}`;
+      if (key === trailOf) return;
+      trailOf = key;
+      scene.trail = sysid === null ? [] : trackStore.points3d(sysid);
+    };
+    /** How fast the log time runs while one plays (the smoothing carries the vehicle on at that
+     *  pace: at 50× it moves 50 times as far between two samples); 0 paused, 1 live. */
+    const syncRate = () => motion.setRate(playbackRate(), performance.now());
+    /** Another vehicle or link, or none (disconnected, or a log restarting at a seek): the old one
+     *  is no longer drawn, and a new one only once its own position comes. Its trail stays (the
+     *  flight track knows what of it a seek keeps). */
     const reset = () => {
       motion = new Motion();
-      lastTrail = null;
-      scene.trail = [];
+      syncRate();
       scene.pose = null;
       setHasPose(false);
+      fedVehicle.current = null;
+      setVehicleEpoch((n) => n + 1);
       // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
       // vehicle and trail) stays on the canvas.
       map.triggerRepaint();
@@ -289,31 +527,24 @@ export function Map3dPanel() {
     const onVehicle = () => {
       const v = feed.next(vehicleStore.get(), linkStore.get().link, snapshotStore.get(), reset);
       if (!v) return;
+      fedVehicle.current = v;
       const now = performance.now();
       motion.update(v, now);
-      if (v.hasPosition) {
-        const p: Point3 = [v.lon, v.lat, v.altMsl];
-        if (!lastTrail || distM([p[1], p[0]], [lastTrail[1], lastTrail[0]]) > TRAIL_STEP_M || Math.abs(p[2] - lastTrail[2]) > TRAIL_STEP_M) {
-          scene.trail.push(p);
-          const max = trackLength();
-          if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
-          lastTrail = p;
-        }
-      }
+      sysid = v.sysid;
+      syncTrail();
     };
     const unsub = vehicleStore.subscribe(onVehicle);
-    // Clear track (on either map) and a shorter track length apply to the trail at once.
-    const unsubClear = trackStore.onClear(() => {
-      lastTrail = null;
-      scene.trail = [];
+    // Clear track (on either map) and a shorter track length show at once, even paused.
+    const redrawTrail = () => {
+      syncTrail();
       map.triggerRepaint();
-    });
-    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, () => {
-      const max = trackLength();
-      if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
-      map.triggerRepaint();
-    });
+    };
+    const unsubClear = trackStore.onClear(redrawTrail);
+    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, redrawTrail);
     const unsubLink = linkStore.subscribe(onVehicle);
+    // A seek back trims the track, Clear track empties it: drawn as it is now.
+    const unsubTrack = snapshotStore.subscribe(syncTrail);
+    const unsubRate = tlogStore.subscribe(syncRate);
     onVehicle();
 
     // Orbit's own input: MapLibre's handlers turn around its center at sea level, far below the
@@ -325,6 +556,14 @@ export function Map3dPanel() {
     // runs out of room.
     const cursorWrap = WEB ? null : new CursorWrap(el.ownerDocument.defaultView ?? window);
     const onDown = (e: PointerEvent) => {
+      const pick = pickRef.current;
+      if (pick && e.button === 0) {
+        const r = el.getBoundingClientRect();
+        const at = pickGround(map, e.clientX - r.left, e.clientY - r.top);
+        // Off the terrain (the sky): still picking.
+        if (at) pick(at[1], at[0]);
+        return;
+      }
       if (!orbiting() || (e.button !== 0 && e.button !== 2)) return;
       el.focus({ preventScroll: true });
       el.setPointerCapture(e.pointerId);
@@ -396,7 +635,65 @@ export function Map3dPanel() {
     let lastPose: Pose | null = null;
     /** Where the vehicle is, as Orbit's pivot (m AMSL: Orbit applies the exaggeration). */
     const vehiclePivot = (): Pivot | null => (lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt] : null);
-    const orbitPivot = () => orbit.fixed ?? vehiclePivot();
+    /** The home the view is around (null: it is at the vehicle, or nothing is shown yet). */
+    let home: ReturnType<typeof planPlace> | null = null;
+    /** The ground there as drawn, m AMSL: the plan's home altitude follows a moved home only once
+     *  its ground is looked up. */
+    const homePivot = (): Pivot | null => {
+      if (!home) return null;
+      const ex = map.getTerrain()?.exaggeration;
+      // Only from a tile that is there: MapLibre answers sea level where none has loaded.
+      const ll = new LngLat(home.lon, home.lat);
+      const ground = ex && map.terrain?.coverage.sample(ll) !== undefined ? map.queryTerrainElevation(ll) : null;
+      return [home.lon, home.lat, ground !== null && ex ? ground / ex : home.alt];
+    };
+    const orbitPivot = () => orbit.fixed ?? vehiclePivot() ?? homePivot();
+    const orbitFrame = (dt: number, now: number, at: Pivot | null, ex: number) => {
+      const o = orbit.step(dt, now, at, ex);
+      if (!o) return null;
+      const { pivot, camera: cam } = o;
+      const ground = map.queryTerrainElevation([cam[0], cam[1]]);
+      return { pivot, cam, alt: ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2] };
+    };
+    const look = ({ pivot, cam, alt }: NonNullable<ReturnType<typeof orbitFrame>>) =>
+      map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), alt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
+    let lastLook = "";
+    let lastDraw = 0;
+    /** A frame with no vehicle position: the terrain, the plan and the camera around home. */
+    const homeFrame = (dt: number, now: number) => {
+      // The vehicle shown a moment ago is between two positions (another one was selected, a log
+      // seeks): stay there.
+      if (!home && lastPose && !noVehicle()) return;
+      const to = planPlace();
+      if (!home) {
+        setAtHome(true);
+        lastPose = null;
+        lastLook = "";
+        // Not where the user had panned to around the vehicle: the terrain is home's now.
+        orbit.recenter();
+        syncFollowing();
+      } else if (to.lat !== home.lat || to.lon !== home.lon) {
+        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M && !orbit.following) orbit.moveTo(null, now);
+        else orbit.recenter();
+        syncFollowing();
+      }
+      home = to;
+      terrain.follow(home.lat, home.lon);
+      const at = homePivot()!;
+      scene.place = at;
+      if (fovMode === "cockpit") map.setVerticalFieldOfView(defaultFov);
+      fovMode = "orbit";
+      const o = orbitFrame(dt, now, at, map.getTerrain()?.exaggeration ?? 1);
+      if (!o) return;
+      // Only a camera that moved (to about a centimeter) is a new picture.
+      const key = [...o.pivot.slice(0, 2), ...o.cam.slice(0, 2)].map((v) => v.toFixed(7)).join() + o.alt.toFixed(2) + o.pivot[2].toFixed(2);
+      if (key !== lastLook) look(o);
+      if (key !== lastLook || now - lastDraw > IDLE_DRAW_MS) {
+        lastDraw = now;
+        map.triggerRepaint();
+      }
+      lastLook = key;
+    };
 
     let raf = 0;
     let lastFrame = performance.now();
@@ -405,12 +702,25 @@ export function Map3dPanel() {
       const now = performance.now();
       const dt = now - lastFrame;
       lastFrame = now;
-      if (!styleLoaded) return;
+      // Behind another tab or on another screen: nothing to load or draw (one hidden copy cost as much
+      // as the one shown). It goes on from where the vehicle is once shown.
+      if (!styleLoaded || !map.getContainer().clientWidth) return;
       const pose: Pose | null = motion.at(now);
       scene.pose = pose;
-      lastPose = pose;
       poseRef.current = pose;
-      if (!pose) return;
+      if (!pose) {
+        if (!synthetic) homeFrame(dt, now);
+        return;
+      }
+      lastPose = pose;
+      if (home) {
+        // A vehicle: the view goes to it.
+        home = null;
+        scene.place = null;
+        setAtHome(false);
+        orbit.recenter();
+        syncFollowing();
+      }
       setHasPose(true);
       terrain.follow(pose.lat, pose.lon);
       const ex = map.getTerrain()?.exaggeration ?? 1;
@@ -440,13 +750,8 @@ export function Map3dPanel() {
         map.jumpTo({ ...opts, roll: pose.roll });
       } else {
         orbit.start(pose.yaw);
-        const o = orbit.step(dt, now, vehiclePivot(), ex);
-        if (o) {
-          const { pivot, camera: cam } = o;
-          const ground = map.queryTerrainElevation([cam[0], cam[1]]);
-          const camAlt = ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2];
-          map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), camAlt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
-        }
+        const o = orbitFrame(dt, now, vehiclePivot(), ex);
+        if (o) look(o);
       }
       map.triggerRepaint();
     };
@@ -459,12 +764,19 @@ export function Map3dPanel() {
     return () => {
       cancelAnimationFrame(raf);
       terrain.dispose();
+      terrainRef.current = null;
       kml.dispose();
+      fence.dispose();
+      fenceRef.current = null;
       marks.dispose();
       marksRef.current = null;
+      groundMarks.dispose();
+      groundMarksRef.current = null;
       stopTiles();
       unsub();
       unsubLink();
+      unsubTrack();
+      unsubRate();
       unsubClear();
       unsubLength();
       ro.disconnect();
@@ -495,16 +807,28 @@ export function Map3dPanel() {
     if (sceneRef.current) sceneRef.current.showMarks = showMarks;
   }, [showMarks]);
   const hiddenKey = hiddenList.join(",");
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
+  const terrainRef = useRef<TerrainFollower | null>(null);
+  // Contour lines: a round interval in the altitude unit for the ground around the vehicle.
+  const units = useUnits();
+  const altUnit = unit("alt", units);
+  const interval = range?.min != null && range.max != null ? contourInterval(range.min, range.max, altUnit.factor) : null;
+  const showContours = !WEB && !hidden.has("contours");
+  const showGrid = !hidden.has("grid");
+  useEffect(() => terrainRef.current?.setContours(showContours, interval), [showContours, interval, mapInstance]);
+  useEffect(() => terrainRef.current?.setGrid(showGrid), [showGrid, mapInstance]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
     scene.showMission = !hidden.has("mission");
     scene.showTrail = !hidden.has("trail");
     kmlRef.current?.setShown(!hidden.has("kml"));
+    fenceRef.current?.setShown(!hidden.has("fence"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hiddenKey, mapInstance, ready]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
-  useMapTypeSync(ground === "map" ? mapInstance : null, typeKey);
+  useMapTypeSync(ground === "map" ? mapInstance : null, typeKey, overlayKey);
   useEffect(() => {
     if (ready && mapRef.current) applyGround(mapRef.current, ground);
   }, [ground, ready]);
@@ -515,78 +839,423 @@ export function Map3dPanel() {
   useEffect(() => {
     if (ready) mapRef.current?.setSky(skyFor(fog));
   }, [fog, ready]);
-  // The vehicle's home: the height of points above home when the mission has none.
-  const [vehicleHomeAlt, setVehicleHomeAlt] = useState<number | null>(null);
+  // The vehicle's home: the height of points above home when the mission has none, and where
+  // the Antenna LOS antenna stands by default. Kept while unchanged (no render per telemetry).
+  const [vehicleHome, setVehicleHome] = useState<Home | null>(null);
   useEffect(() => {
-    const read = () => setVehicleHomeAlt(vehicleStore.get()?.home?.alt ?? null);
+    const read = () => {
+      const h = vehicleStore.get()?.home ?? null;
+      setVehicleHome((was) => (was === h || (was && h && was.lat === h.lat && was.lon === h.lon && was.alt === h.alt) ? was : h));
+    };
     read();
     return vehicleStore.subscribe(read);
   }, []);
+  const vehicleHomeAlt = vehicleHome?.alt ?? null;
   // The mission's points: again for another data folder, a home, terrain that arrived (the
   // range's generation), and while ground under terrain-frame points is unknown (retryDelay).
   const tileKey = useStore(dataDirStore).tileKey;
   const generation = range?.generation;
+  /** The line straight between the mission's points: while the route as flown can't be drawn
+   *  (no home). */
+  const [straight, setStraight] = useState<{ path: Point3[][]; partial: boolean }>({ path: [], partial: false });
   useEffect(
     () =>
-      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path }) => {
+      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
-        sceneRef.current.missionPath = path;
         marksRef.current?.set(marks);
+        setStraight({ path, partial });
         return true;
       }),
     [mission, tileKey, vehicleHomeAlt, generation],
   );
 
-  const note = !hasPose
-    ? "Waiting for the vehicle's position"
-    : range?.downloading
-      ? "Terrain downloading…"
-      : range && range.known < 1
-        ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around the vehicle`
-        : null;
+  // The route as flown (as the Mission Graph draws it: flownPath.ts): loiter circles at their
+  // altitude, each leg and circle once, a LOITER_TO_ALT's turns. Home: the mission's, else the
+  // vehicle's. Ground under terrain-frame legs as the mission checks look it up (one cache).
+  const { family } = usePlanFamily();
+  const fallbacks = useFallbackValues(family);
+  const catalog = useStore(catalogStore);
+  const rallyList = useStore(vehicleListStore("rally"));
+  const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+
+  // The mission against the ground (CFIT), as the 2D maps and the mission table mark it: the same
+  // hook, so they always say the same. The mission shown (the plan with no vehicle), its rally
+  // points (the vehicle's null until read: its RETURN_TO_LAUNCH marks say so).
+  const missionItems = mission?.items ?? NO_ITEMS;
+  const { marks: groundMarks } = useGroundCheck(mission?.home ?? null, missionItems, family, firstSeq(), mission !== null, rally);
+  const showGround = !hidden.has("groundCheck");
+  useEffect(() => {
+    const points = showGround ? groundPoints(groundMarks, missionItems, (i) => String(i + 1)) : [];
+    groundMarksRef.current?.set(points);
+    if (!sceneRef.current) return;
+    sceneRef.current.groundMarks = points.map((p) => [p.lon, p.lat, p.above]);
+    mapRef.current?.triggerRepaint();
+  }, [groundMarks, missionItems, showGround, mapInstance]);
+  const route = useMemo(() => {
+    if (!mission) return null;
+    const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
+    const home: MissionItem | null =
+      mh ??
+      (vehicleHome
+        ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
+        : null);
+    const param = (n: string) => fallbacks.get(n);
+    const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
+    const jumps = missionJumps(home, mission.items, family, firstSeq());
+    const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
+    return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+    // `catalog`: the columns missionRadii reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mission, family, fallbacks, rally, catalog, vehicleHome]);
+  const routePts = useMemo(() => (route ? routePoints(route.legs) : []), [route]);
+  const groundVersion = useGroundLookup(routePts);
+  const slopeMin = family === PLANE ? (fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT) : null;
+  const flown = useMemo(
+    () => {
+      if (!route) return null;
+      const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
+      return {
+        path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
+        partial: profile.points.some((p) => p.alt === null),
+      };
+    },
+    // `groundVersion`: more of the ground is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [route, slopeMin, groundVersion],
+  );
+  /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
+   *  their altitude not known (a Terrain-frame leg over unknown ground). */
+  const { path: missionPath, partial: pathPartial } = flown ?? straight;
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    sceneRef.current.missionPath = missionPath;
+    mapRef.current?.triggerRepaint();
+  }, [missionPath, mapInstance]);
+
+  // What the aircraft is expected to fly of it, from its parameters (expectedPath.ts); Antenna LOS
+  // still checks the mission's own line.
+  const expected = useExpectedPath(expectedSetting?.[0] ?? false, family, selected, route);
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    sceneRef.current.expectedPath = expected.lines;
+    mapRef.current?.triggerRepaint();
+  }, [expected.lines, mapInstance]);
+
+  // Antenna LOS: the antenna (null while off or its position isn't known) and the radio.
+  const losHome = homePosition(vehicleHome, mission?.home);
+  const antenna = losShown ? antennaOf(losConfig, losHome) : null;
+  /** A second crew's ground station, checked alongside (null while off or not placed). */
+  const antenna2 = antenna ? secondAntennaOf(losConfig) : null;
+  const radio = radioOf(losConfig);
+  const antennaKey = antenna ? JSON.stringify([antenna, antenna2]) : "";
+  const radioKey = JSON.stringify(radio);
+  const [losError, setLosError] = useState<string | null>(null);
+  /** The path's check from each ground station (the second's null while there is none). */
+  const [losResult, setLosResult] = useState<[LosResult, LosResult | null] | null>(null);
+  /** The speed the obstructed stretches are timed at (m/s): the one typed in, else the vehicle's
+   *  cruise airspeed; null while neither is known (lengths are shown instead). */
+  const planeCruise = vehicleCruise((n) => fallbacks.get(n));
+  const cruise = losConfig.cruise ?? planeCruise;
+  // Obstructed stretches closer than 5 s of flight are one stretch (the gap counted in its time):
+  // a spiral that dips behind a ridge on every turn reads as one outage. Recomputed when the
+  // cruise speed changes, without checking the path again. One from the takeoff under 2 s is left
+  // out (on the ground beside the antenna).
+  const obstructed = useMemo(
+    () => (losResult ? obstructions(losResult[0], cruise ? JOIN_GAP_S * cruise : 0, losResult[1], cruise ? TAKEOFF_S * cruise : 0) : []),
+    [losResult, cruise],
+  );
+  /** With two ground stations: the stretches both see clearly (the windows to hand the link over
+   *  in), those under 2 s of flight left out (where the coverage only touches). */
+  const overlapped = useMemo(() => (losResult ? overlaps(losResult[0], losResult[1], cruise ? MIN_OVERLAP_S * cruise : 0) : []), [losResult, cruise]);
+  /** The share of the path whose terrain isn't known yet (null: not checked yet). */
+  const losUnknown = useMemo(() => (losResult ? unknownShare(losResult[0], losResult[1]) : null), [losResult]);
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    // The labels' order: the obstructed stretches', then the overlaps', then the loiters' too tight
+    // to fly (as drawn below).
+    sceneRef.current.losLabels = [...[...obstructed, ...overlapped].map((o) => o.mid), ...expected.tight.map((t) => t.at)];
+    mapRef.current?.triggerRepaint();
+  }, [obstructed, overlapped, expected.tight, mapInstance]);
+  /** The line to the vehicle now from each ground station. */
+  const [liveLos, setLiveLos] = useState<(LiveLos | null)[]>([]);
+  // The mission path checked again only for another path (by value: followMission hands a new
+  // array each time terrain arrives), antenna, radio, data folder (tileKey) or terrain source
+  // (terrainKey: the datasets the maps read), while some terrain is downloading, and
+  // when terrain arrives while some of it wasn't known (losRecheck). A check reads the ground
+  // along hundreds of thousands of points: never per frame or per tile. The antenna's marker at its top.
+  const pathKey = useMemo(() => JSON.stringify(missionPath), [missionPath]);
+  const terrainKey = datasetsFor(useStore(terrainStore), "maps").join();
+  const losRecheck = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const clear = () => {
+      if (!sceneRef.current) return;
+      sceneRef.current.los = [];
+      setLosResult(null);
+      sceneRef.current.antennas = [];
+      sceneRef.current.rayColors = [];
+      mapRef.current?.triggerRepaint();
+    };
+    setLosError(null);
+    if (!scene || !antenna) return clear();
+    const paths = missionPath.map((l) => l.map(([lon, lat, alt]): [number, number, number] => [lat, lon, alt]));
+    let incomplete = false;
+    let stop = () => {};
+    const run = () => {
+      stop();
+      stop = retryWhile(async (live) => {
+        try {
+          const [r, r2] = await Promise.all([api.antennaLos(antenna, radio, paths), antenna2 ? api.antennaLos(antenna2, radio, paths) : null]);
+          if (!live() || !sceneRef.current) return false;
+          const done = (x: LosResult | null) => !x || (x.antennaGround !== null && !x.paths.some((p) => p.some((s) => s.status === "unknown")));
+          incomplete = !done(r) || !done(r2);
+          sceneRef.current.los = losLines(r, r2);
+          setLosError(null); // an earlier check's
+          setLosResult([r, r2]);
+          const top = (a: typeof antenna, x: LosResult): Point3 | null => (x.antennaGround === null ? null : [a.lon, a.lat, x.antennaGround + a.height]);
+          // By index: the second is second while the first one's ground isn't known (null).
+          sceneRef.current.antennas = [top(antenna, r), antenna2 && r2 ? top(antenna2, r2) : null];
+          mapRef.current?.triggerRepaint();
+          return r.pending || r.antennaGround === null || (r2 !== null && (r2.pending || r2.antennaGround === null));
+        } catch (e) {
+          if (live()) setLosError(String(e));
+          return false;
+        }
+      });
+    };
+    const timer = planning ? window.setTimeout(run, PLAN_LOS_MS) : 0;
+    if (!planning) run();
+    losRecheck.current = () => {
+      if (incomplete) run();
+    };
+    return () => {
+      window.clearTimeout(timer);
+      losRecheck.current = null;
+      stop();
+      clear();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [antennaKey, radioKey, pathKey, mapInstance, tileKey, terrainKey]);
+  useEffect(() => losRecheck.current?.(), [generation]);
+  // The line to the vehicle, checked every LIVE_LOS_MS at its latest position; started over for
+  // another vehicle or link (vehicleEpoch) and only from telemetry VehicleFeed accepted, so an
+  // answer about the old one is never shown.
+  useEffect(() => {
+    setLiveLos([]);
+    if (!antenna) return;
+    const antennas = antenna2 ? [antenna, antenna2] : [antenna];
+    let busy = false;
+    let live = true;
+    const check = async () => {
+      const v = fedVehicle.current;
+      if (busy) return;
+      if (!v?.hasPosition) {
+        setLiveLos([]);
+        if (sceneRef.current) sceneRef.current.rayColors = [];
+        return;
+      }
+      busy = true;
+      try {
+        const rs = await Promise.all(antennas.map((a) => api.antennaLos(a, radio, [[[v.lat, v.lon, v.altMsl]]])));
+        if (!live) return;
+        const now = rs.map((r): LiveLos | null => {
+          const s = r.paths[0]?.[0];
+          return s ? { status: s.status, clearance: s.clearance } : null;
+        });
+        setLiveLos(now);
+        if (sceneRef.current) sceneRef.current.rayColors = now.map((s) => (!s || s.status === "unknown" ? null : LOS_RGBA[s.status]));
+      } catch {
+        // The path's check says why (losError). Not left showing an old answer.
+        if (!live) return;
+        setLiveLos([]);
+        if (sceneRef.current) sceneRef.current.rayColors = [];
+      } finally {
+        busy = false;
+      }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), LIVE_LOS_MS);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      if (sceneRef.current) sceneRef.current.rayColors = [];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [antennaKey, radioKey, vehicleEpoch]);
+  // Pick on map: Esc cancels; the cursor is a crosshair meanwhile.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!picking || !map) return;
+    const el = map.getCanvasContainer();
+    el.style.cursor = "crosshair";
+    const win = el.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPicking(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => {
+      el.style.cursor = "";
+      win.removeEventListener("keydown", onKey);
+    };
+  }, [picking, mapInstance]);
+
+  // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
+  const note = picking
+    ? `Click the terrain to place the ${picking === "second" ? "second " : ""}GCS antenna · Esc cancels`
+    : !hasPose && !planning
+      ? synthetic
+        ? null
+        : "Waiting for the vehicle's position"
+      : range?.downloading
+        ? "Terrain downloading…"
+        : range && range.known < 1
+          ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
+          : planning
+            ? homePosition(null, mission?.home)
+              ? "No vehicle: showing the plan"
+              : "No vehicle and no home in the plan: set home on the Planner Map"
+            : null;
+  /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
+   *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
+   *  without switching tabs. Read every frame. */
+  const noScene = () => {
+    const v = vehicleStore.get();
+    return !poseRef.current || !v || noPosition(v);
+  };
 
   return (
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
-      {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
+      {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
+          pointer for its hover text. */}
+      <div ref={groundBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      {antenna && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {(antenna2 ? ["GCS 1", "GCS 2"] : ["GCS"]).map((name, i) => (
+            <div
+              key={name}
+              ref={(el) => {
+                antennaEls.current[i] = el;
+              }}
+              className="wp-marker gcs-marker"
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: antenna2 ? Object.values(ONLY_CSS)[i] : undefined }}
+              title={antenna2 ? `The ${i ? "second" : "first"} GCS antenna (Antenna LOS)` : "The GCS antenna (Antenna LOS)"}
+            >
+              {name}
+            </div>
+          ))}
+          {obstructed.map((o, i) => (
+            <div
+              key={i}
+              ref={(el) => {
+                losLabelEls.current[i] = el;
+              }}
+              className="wp-marker los-time"
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS[o.status] }}
+              title={`${antenna2 ? "Neither GCS sees the vehicle clearly: " : ""}${o.status === "blocked" ? "Terrain blocks the line of sight" : "The Fresnel zone is obstructed"} for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)}` : " (no cruise speed known for a time)"}`}
+            >
+              {o.status === "blocked" ? "Blocked" : "Fresnel"} {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
+            </div>
+          ))}
+          {overlapped.map((o, i) => (
+            <div
+              key={`overlap${i}`}
+              ref={(el) => {
+                losLabelEls.current[obstructed.length + i] = el;
+              }}
+              className="wp-marker los-time"
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.clear }}
+              title={`Both GCSs see the vehicle clearly for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)} to hand the link over` : " (no cruise speed known for a time)"}`}
+            >
+              Overlap {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
+            </div>
+          ))}
+        </div>
+      )}
+      {expected.tight.length > 0 && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {expected.tight.map((t, i) => (
+            <div
+              key={t.index}
+              ref={(el) => {
+                losLabelEls.current[obstructed.length + overlapped.length + i] = el;
+              }}
+              className="wp-marker los-time"
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.blocked }}
+              title={`Item ${t.index + 1}: a ${formatQ("short", t.radius, 0, units)} circle is tighter than this aircraft turns: about ${formatQ("short", t.least, 0, units)} at ${formatQ("speed", t.speed, 0, units)} and its ${t.bank.toFixed(0)}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.`}
+            >
+              Too tight: min ~{formatQ("short", t.least, 0, units)}
+            </div>
+          ))}
+        </div>
+      )}
+      {/* Synthetic Vision: always; without a position it falls back to a plain HUD (noScene). */}
+      {shownCamera === "cockpit" && showHud && (hasPose || synthetic) && (
+        <HudCanvas
+          overlay
+          attitude={() => poseRef.current}
+          positionNeeded={synthetic}
+          noScene={synthetic ? noScene : undefined}
+          onWidgetClick={(id) => openHudDetail(id, box.current, synthetic ? "synthVision" : "map3d")}
+        />
+      )}
       <MapControls
         map={mapInstance}
         typeKey={typeKey}
+        overlayKey={overlayKey}
         baseMap={ground === "map"}
-        tools={<ClearTrackTool />}
+        tools={synthetic ? undefined : <ClearTrackTool />}
+        layersInTools={synthetic}
+        besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
+        toolsClass={synthetic ? "map-tools-mini" : undefined}
         view={
-          <>
-            {CAMERAS.map((c) => (
+          !synthetic &&
+          setCamera &&
+          setShowHud && (
+            <>
+              {CAMERAS.map((c) => (
+                <ViewButton
+                  key={c.id}
+                  label={c.label}
+                  title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : atHome ? `${c.title} (needs a vehicle's position)` : c.title}
+                  icon={<c.icon />}
+                  active={shownCamera === c.id}
+                  disabled={atHome && c.id !== "orbit"}
+                  onClick={() => setCamera(c.id)}
+                />
+              ))}
               <ViewButton
-                key={c.id}
-                label={c.label}
-                title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : c.title}
-                icon={<c.icon />}
-                active={camera === c.id}
-                onClick={() => setCamera(c.id)}
+                label={atHome ? "Orbit home" : "Orbit the vehicle"}
+                title={
+                  atHome
+                    ? following
+                      ? "Orbiting home"
+                      : "Orbit home again (Home)"
+                    : shownCamera !== "orbit"
+                      ? "Orbit the vehicle again (Orbit camera)"
+                      : following
+                        ? "Orbiting the vehicle"
+                        : "Orbit the vehicle again (Home)"
+                }
+                icon={<IconCenter />}
+                disabled={shownCamera !== "orbit" || following}
+                onClick={() => {
+                  orbitRef.current?.moveTo(null, performance.now());
+                  setFollowing(true);
+                }}
               />
-            ))}
-            <ViewButton
-              label="Orbit the vehicle"
-              title={camera !== "orbit" ? "Orbit the vehicle again (Orbit camera)" : following ? "Orbiting the vehicle" : "Orbit the vehicle again (Home)"}
-              icon={<IconCenter />}
-              disabled={camera !== "orbit" || following}
-              onClick={() => {
-                orbitRef.current?.moveTo(null, performance.now());
-                setFollowing(true);
-              }}
-            />
-            <ViewButton
-              label="HUD"
-              title={camera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
-              icon={<IconHud />}
-              active={camera === "cockpit" && showHud}
-              disabled={camera !== "cockpit"}
-              onClick={() => setShowHud(!showHud)}
-            />
-          </>
+              <ViewButton
+                label="HUD"
+                title={shownCamera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
+                icon={<IconHud />}
+                active={shownCamera === "cockpit" && showHud}
+                disabled={shownCamera !== "cockpit"}
+                onClick={() => setShowHud(!showHud)}
+              />
+            </>
+          )
         }
         layersTop={
           <LayersSection title="Terrain">
@@ -616,6 +1285,22 @@ export function Map3dPanel() {
               </select>
             </div>
             <LayerToggle label="Fog" checked={fog} onChange={setFog} title="Haze toward the horizon" />
+            <LayerToggle
+              label="Grid"
+              swatch="#ffffff"
+              checked={showGrid}
+              onChange={(on) => showLayer("grid", on)}
+              title="Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+            />
+            {!WEB && (
+              <LayerToggle
+                label={interval !== null ? `Contours (${(interval * altUnit.factor).toFixed(decimalsFor("alt", 0, units))} ${altUnit.label})` : "Contours"}
+                swatch="rgb(48,32,18)"
+                checked={showContours}
+                onChange={(on) => showLayer("contours", on)}
+                title="Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+              />
+            )}
           </LayersSection>
         }
         layers={
@@ -625,7 +1310,11 @@ export function Map3dPanel() {
               swatch="#ffe14d"
               checked={!hidden.has("mission")}
               onChange={(on) => showLayer("mission", on)}
-              title="The selected vehicle's mission path, at its altitudes"
+              title={
+                synthetic
+                  ? "The selected vehicle's mission path, at its altitudes"
+                  : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+              }
             />
             <LayerToggle
               label="Waypoints"
@@ -634,11 +1323,24 @@ export function Map3dPanel() {
               title="Numbered markers at the waypoints, each on a line down to the ground"
             />
             <LayerToggle
+              label="Terrain warnings"
+              checked={showGround}
+              onChange={(on) => showLayer("groundCheck", on)}
+              title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+            />
+            <LayerToggle
+              label="Fence"
+              swatch="#3ddc84"
+              checked={!hidden.has("fence")}
+              onChange={(on) => showLayer("fence", on)}
+              title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
+            />
+            <LayerToggle
               label="Track"
               swatch="#d933bf"
               checked={!hidden.has("trail")}
               onChange={(on) => showLayer("trail", on)}
-              title="Where the vehicle has flown (Clear track empties it)"
+              title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
               option={<TrackLengthOption />}
             />
             <LayerToggle
@@ -647,6 +1349,35 @@ export function Map3dPanel() {
               onChange={(on) => showLayer("kml", on)}
               title="The overlay files (PLAN > Overlay), on the ground and at altitude"
             />
+            {expectedSetting && (
+              <LayerToggle
+                label="Expected path"
+                swatch={EXPECTED_CSS}
+                checked={expectedSetting[0] && expected.off === null}
+                disabled={expected.off !== null}
+                onChange={expectedSetting[1]}
+                title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+              />
+            )}
+            {losSetting && (
+              <AntennaLosSection
+                shown={losShown}
+                setShown={losSetting[1]}
+                config={losConfig}
+                setConfig={setLosConfig}
+                home={losHome}
+                picking={picking}
+                setPicking={setPicking}
+                live={liveLos}
+                secondPlaced={antenna2 !== null}
+                error={losError}
+                vehicleCruise={planeCruise}
+                obstructed={obstructed}
+                overlapped={overlapped}
+                unknown={losUnknown}
+                partial={pathPartial}
+              />
+            )}
           </LayersSection>
         }
       >

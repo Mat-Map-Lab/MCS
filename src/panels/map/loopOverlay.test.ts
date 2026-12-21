@@ -1,4 +1,4 @@
-// Loop overlays: the frames from Rust, playback (shared by every map), the frame layers on a map
+// Loop overlays: the frames from Rust, playback (shared by the maps showing the overlay), the frame layers on a map
 // and the age note under the map menus.
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -9,8 +9,8 @@ import {
   fmtZulu,
   frameLayerName,
   loopAdvice,
-  loopPlayStore,
-  loopStore,
+  loopPlayStoreFor,
+  loopStoreFor,
   nextLoopIndex,
   setLoopFrame,
   setLoopPlaying,
@@ -55,24 +55,62 @@ describe("loop frames", () => {
       return { latestMs, framesMs: frames(latestMs, 13) };
     });
     const { rerender, unmount } = renderHook(({ def }) => useLoopFeed(def), { initialProps: { def: iem as OverlayDef | null } });
-    await waitFor(() => expect(loopStore.get()).toMatchObject({ key: "iem", latestMs: AT_0340 }));
-    expect(loopStore.get().frames).toHaveLength(13);
+    await waitFor(() => expect(loopStoreFor("iem").get()).toMatchObject({ latestMs: AT_0340 }));
+    expect(loopStoreFor("iem").get().frames).toHaveLength(13);
     expect(asked[0]).toEqual({ kind: "iem" });
 
-    act(() => setLoopFrame(4));
+    act(() => setLoopFrame("iem", 4));
     rerender({ def: noaa });
     // Another overlay: from its newest frame, stopped, until its own frames come.
-    expect(loopPlayStore.get()).toEqual({ playing: false, index: null });
-    await waitFor(() => expect(loopStore.get()).toMatchObject({ key: "noaa", latestMs: AT_0340 - 2 * MIN }));
+    expect(loopPlayStoreFor("noaa").get()).toEqual({ playing: false, index: null });
+    await waitFor(() => expect(loopStoreFor("noaa").get()).toMatchObject({ latestMs: AT_0340 - 2 * MIN }));
     expect(asked).toContainEqual({ kind: "noaa" });
     unmount();
   });
 
+  it("feeds two maps showing different loop overlays at the same time", async () => {
+    mockIPC((cmd, args) => {
+      if (cmd !== "loop_status") return null;
+      const source = (args as { source: { kind: string } }).source;
+      const latestMs = source.kind === "iem" ? AT_0340 : AT_0340 - 2 * MIN;
+      return { latestMs, framesMs: frames(latestMs, source.kind === "iem" ? 13 : 7) };
+    });
+    // The 2D map on IEM, the 3D Flight Map on NOAA: neither takes the other's frames.
+    const a = renderHook(() => useLoopFeed(iem));
+    const b = renderHook(() => useLoopFeed(noaa));
+    await waitFor(() => expect(loopStoreFor("iem").get().frames).toHaveLength(13));
+    await waitFor(() => expect(loopStoreFor("noaa").get().frames).toHaveLength(7));
+    act(() => setLoopFrame("noaa", 2));
+    expect(loopPlayStoreFor("noaa").get().index).toBe(2);
+    expect(loopPlayStoreFor("iem").get().index).toBeNull();
+    b.unmount();
+    expect(loopStoreFor("iem").get().frames).toHaveLength(13); // still followed
+    a.unmount();
+  });
+
+  it("drops an answer asked for before the overlay was closed and shown again", async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    mockIPC((cmd) => (cmd === "loop_status" ? new Promise((resolve) => answers.push(resolve)) : null));
+    renderHook(() => useLoopFeed(iem)).unmount();
+    const again = renderHook(() => useLoopFeed(iem));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[1]({ latestMs: AT_0340, framesMs: frames(AT_0340, 3) }));
+    await waitFor(() => expect(loopStoreFor("iem").get().frames).toHaveLength(3));
+    await act(async () => {
+      answers[0]({ latestMs: AT_0340 - 5 * MIN, framesMs: frames(AT_0340 - 5 * MIN, 5) });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(loopStoreFor("iem").get().latestMs).toBe(AT_0340);
+    again.unmount();
+  });
+
   it("plays from the oldest frame, holds on the newest, and stops when a frame is picked", () => {
     vi.useFakeTimers();
-    loopStore.set({ key: "iem", frames: frames(AT_0340, 3), latestMs: AT_0340, refusedUntilMs: null });
+    const loopStore = loopStoreFor("iem");
+    const loopPlayStore = loopPlayStoreFor("iem");
+    loopStore.set({ frames: frames(AT_0340, 3), latestMs: AT_0340, refusedUntilMs: null });
     loopPlayStore.set({ playing: false, index: null });
-    setLoopPlaying(true);
+    setLoopPlaying("iem", true);
     expect(loopPlayStore.get()).toEqual({ playing: true, index: 0 });
     vi.advanceTimersByTime(LOOP_STEP_MS * 2);
     expect(loopPlayStore.get().index).toBe(2);
@@ -80,7 +118,7 @@ describe("loop frames", () => {
     expect(loopPlayStore.get().index).toBe(2);
     vi.advanceTimersByTime(LOOP_STEP_MS);
     expect(loopPlayStore.get().index).toBe(0);
-    setLoopFrame(2); // the newest: stays the newest as frames come in
+    setLoopFrame("iem", 2); // the newest: stays the newest as frames come in
     expect(loopPlayStore.get()).toEqual({ playing: false, index: null });
     vi.advanceTimersByTime(LOOP_STEP_MS * 10);
     expect(loopPlayStore.get().index).toBeNull();
@@ -103,7 +141,11 @@ function fakeMap() {
       const at = before ? layers.findIndex((x) => x.id === before) : layers.length;
       layers.splice(at, 0, { id: l.id, opacity: l.paint["raster-opacity"], visibility: l.layout?.visibility ?? "visible" });
     },
-    removeLayer: (id: string) => layers.splice(layers.findIndex((l) => l.id === id), 1),
+    removeLayer: (id: string) =>
+      layers.splice(
+        layers.findIndex((l) => l.id === id),
+        1,
+      ),
     setPaintProperty: (id: string, _p: string, v: number) => {
       layer(id)!.opacity = v;
     },
@@ -166,9 +208,9 @@ describe("frame layers", () => {
     const { map, fire, loading } = fakeMap();
     const show = (f: number[]) => {
       syncLoopLayers(map, iem, f, "GoogleHybridMap");
-      showLoopFrame(map, iem.base, f, shownFrame(loopPlayStore.get().index, f.length), 0.7, false);
+      showLoopFrame(map, iem.base, f, shownFrame(loopPlayStoreFor("iem").get().index, f.length), 0.7, false);
     };
-    loopPlayStore.set({ playing: false, index: null }); // the newest, nothing picked
+    loopPlayStoreFor("iem").set({ playing: false, index: null }); // the newest, nothing picked
     show(frames(AT_0340, 3));
     fire("idle");
     expect(loading()).toEqual(["2000"]);

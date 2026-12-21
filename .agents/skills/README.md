@@ -18,6 +18,7 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-vehicle-link`](mcs-vehicle-link/SKILL.md) | changes connections, the Hub, telemetry, flight modes, MAVLink handling, the GCS relay or the mavlink crate |
 | [`mcs-mission`](mcs-mission/SKILL.md) | changes PLAN, the waypoint table and its columns, fence / rally, KML, .waypoints files or the mission protocol |
 | [`mcs-actions`](mcs-actions/SKILL.md) | changes the Actions tab, its tile grid or the safety switch |
+| [`mcs-firmware`](mcs-firmware/SKILL.md) | changes how a flight controller or its bootloader is flashed, or the command-line tools' bin folder |
 | [`mcs-params`](mcs-params/SKILL.md) | changes how parameters are read, written, documented or shown |
 | [`mcs-logic`](mcs-logic/SKILL.md) | changes logic functions or adds a readout |
 | [`mcs-maps`](mcs-maps/SKILL.md) | changes map types and sources, Google / Bing downloads, attribution, tile servers or MapLibre code |
@@ -26,10 +27,10 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-ui-shell`](mcs-ui-shell/SKILL.md) | changes screens, panel modules and copies, tabs, the layout lock or resets |
 | [`mcs-windows`](mcs-windows/SKILL.md) | changes tiling, pop-out windows, saved layouts, or upgrades dockview |
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a displayed or typed-in quantity, or a setting |
-| [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds a HUD element or changes the LAYOUT screen |
+| [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds a HUD element or changes its editor or UI profiles |
 | [`mcs-logging`](mcs-logging/SKILL.md) | adds or changes a log line, the system log, the System Log panel or Report an issue |
 | [`mcs-joystick`](mcs-joystick/SKILL.md) | changes joystick / gamepad control: mcs-joystick (XInput, HID), RC overrides / MANUAL_CONTROL, the Joystick panel, device buttons |
-| [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SYSTEM > Plugins, the Plugin panel or a page's bridge |
+| [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SETTINGS > Plugins, the Plugin panel or a page's bridge |
 | [`mcs-packaging`](mcs-packaging/SKILL.md) | changes the installer, the bundled SITL, licenses, notices or the release steps |
 | [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script: clicks, state, screenshots |
 | [`mcs-skills`](mcs-skills/SKILL.md) | edits AGENTS.md, this README or a skill: size limits, and `npm run check:agents` before pushing |

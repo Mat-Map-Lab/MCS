@@ -14,6 +14,7 @@ import { PHONE } from "../../core/platform";
 import { getSetting, useSetting } from "../../core/settings";
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalog";
 import { fenceShapes } from "../../mission/fence";
@@ -115,6 +116,7 @@ import {
 } from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
 import { vehicleSvg } from "../map/vehicleIcon";
+import { Motion } from "../map/motion";
 import { type CursorPos, CursorReadout } from "../map/CursorReadout";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "../map/JumpTo";
 import { type AreaTool, AreaSelect, type Pt, pointInPolygon } from "../map/areaSelect";
@@ -169,7 +171,7 @@ const PLAN_LAYERS: DataLayer[] = [
   { id: "rally", label: "Rally points" },
   { id: "survey", label: "Survey areas", layers: ["plan-survey-"] },
   { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files (Overlay)" },
-  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SYSTEM > Plugins)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
 ];
 /** The data layers each PLAN mode edits (a survey makes mission items). */
 const EDITED_LAYERS: Record<PlanMode, string[]> = { mission: ["mission"], fence: ["fence"], rally: ["rally"], survey: ["survey", "mission"], overlay: ["kml"] };
@@ -547,9 +549,23 @@ export function PlanMapPanel() {
     m.on("mouseout", () => m.getContainer().classList.remove("over-leg"));
     m.on("movestart", () => setMenu(null));
 
-    // Live vehicle position, as on Mission Planner's plan screen.
+    // Live vehicle position, as on Mission Planner's plan screen; moved every frame, smoothed
+    // between telemetry messages as on the Flight Map (motion.ts).
     let vehicleMarker: Marker | null = null;
     let vehicleKey = "";
+    let motion = new Motion();
+    let motionSysid = -1;
+    let shown = "";
+    let raf = 0;
+    const placeVehicle = () => {
+      raf = vehicleMarker ? requestAnimationFrame(placeVehicle) : 0;
+      const pose = motion.at(performance.now());
+      if (!vehicleMarker || !pose) return;
+      const at = `${pose.lon},${pose.lat},${pose.yaw}`;
+      if (at === shown) return;
+      shown = at;
+      vehicleMarker.setLngLat([pose.lon, pose.lat]).setRotation(pose.yaw);
+    };
     const unsubVehicle = vehicleStore.subscribe(() => {
       const v = vehicleStore.get();
       if (!v?.hasPosition) {
@@ -557,6 +573,13 @@ export function PlanMapPanel() {
         vehicleMarker = null;
         return;
       }
+      // Another vehicle selected: its own motion, not a fade from the last one's.
+      if (v.sysid !== motionSysid) {
+        motion = new Motion();
+        motion.setRate(playbackRate(), performance.now());
+        motionSysid = v.sysid;
+      }
+      motion.update(v, performance.now());
       if (!vehicleMarker || vehicleKey !== v.vehicleClass) {
         vehicleMarker?.remove();
         const el = document.createElement("div");
@@ -564,14 +587,19 @@ export function PlanMapPanel() {
         el.innerHTML = vehicleSvg(v.vehicleClass, "#ff2020");
         vehicleMarker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(m);
         vehicleKey = v.vehicleClass;
+        shown = "";
       }
-      vehicleMarker.setLngLat([v.lon, v.lat]).setRotation(v.heading);
+      if (!raf) raf = requestAnimationFrame(placeVehicle);
     });
+    // A log played fast carries the vehicle on at its pace; paused, it stays where drawn.
+    const unsubRate = tlogStore.subscribe(() => motion.setRate(playbackRate(), performance.now()));
 
     return () => {
       unsubs.forEach((u) => u());
       cursorMarker.remove();
       unsubVehicle();
+      unsubRate();
+      cancelAnimationFrame(raf);
       overlay.remove();
       fenceOverlay.remove();
       overlayLayer.remove();

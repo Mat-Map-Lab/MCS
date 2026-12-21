@@ -7,7 +7,7 @@
 import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPanelData, type PositionResolver } from "dockview-react";
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
-import { type PanelDef, panelDefIn } from "../panels/registry";
+import { MODULES, type PanelDef, panelDefIn } from "../panels/registry";
 import { WEB } from "../core/platform";
 import { installLinkGuard } from "../core/externalLinks";
 import { installEditMenu } from "./editMenu";
@@ -15,8 +15,7 @@ import { trackToastWindow } from "./toast";
 
 export type GroupLocation = "grid" | "popout";
 
-export const locationOf = (group: DockviewGroupPanel): GroupLocation =>
-  group.api.location.type === "popout" ? "popout" : "grid";
+export const locationOf = (group: DockviewGroupPanel): GroupLocation => (group.api.location.type === "popout" ? "popout" : "grid");
 
 /** Edge band that splits instead of adding a tab. Dragging a whole group (by its tab bar) uses a
  *  wider band left/right, as VS Code does. */
@@ -110,6 +109,22 @@ export function onPopoutWindow(api: DockviewApi, fn: (win: Window) => void) {
   popoutHooks.set(api, fn);
 }
 
+/** How a module's pop-out window is sized (popoutFit.ts fits the "content" ones). */
+export function popoutSizing(def: PanelDef | undefined): "content" | "scaled" {
+  return def?.popoutSize ?? "scaled";
+}
+
+/** A "scaled" pop-out: this part of the panel's size in the grid. */
+export const SCALED_POPOUT = 0.75;
+
+/** Height of a pop-out's title bar (styles.css .popout-titlebar, PopoutTitleBar.tsx). */
+export const POPOUT_TITLEBAR_PX = 32;
+
+/** The groups shown in pop-out window `win`. */
+export function groupsIn(api: DockviewApi, win: Window): DockviewGroupPanel[] {
+  return api.groups.filter((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win);
+}
+
 /** Pop a group, or a single tab, out into its own OS window, placed where it is now. */
 export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | IDockviewPanel): Promise<boolean> {
   const group = "panels" in item ? item : item.group;
@@ -117,6 +132,10 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
   // Screen position of the page's top-left (outer window minus its title bar / frame).
   const frameX = (window.outerWidth - window.innerWidth) / 2;
   const frameY = window.outerHeight - window.innerHeight - frameX;
+  // Maps, graphs…: 75% of their size here. A panel with a size of its own opens at its size here
+  // and is then fitted to its content (popoutFit.ts, from PanelHost).
+  const shown = "panels" in item ? item.activePanel : item;
+  const k = popoutSizing(shown && panelDefIn(MODULES, shown.id)) === "scaled" ? SCALED_POPOUT : 1;
   return api.addPopoutGroup(item, {
     popoutUrl: "/popout.html",
     onDidOpen: ({ window: win }) => {
@@ -130,8 +149,9 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
     position: {
       left: Math.round(window.screenX + frameX + r.left + 30),
       top: Math.round(window.screenY + frameY + r.top + 30),
-      width: Math.round(Math.max(r.width, 360)),
-      height: Math.round(Math.max(r.height, 260)),
+      width: Math.round(Math.max(r.width * k, 360)),
+      // Plus MCS's title bar (the desktop app's pop-outs have no Windows one: PopoutTitleBar).
+      height: Math.round(Math.max(r.height * k, 260)) + (WEB ? 0 : POPOUT_TITLEBAR_PX),
     },
   });
 }
@@ -152,9 +172,22 @@ export function returnToMcs(group: DockviewGroupPanel) {
 type Layout = ReturnType<DockviewApi["toJSON"]>;
 
 /** The parts of dockview's saved layout used by `tiledLayout`. */
-interface GroupState { id: string; views: string[]; activeView?: string }
-interface GridNode { type: "leaf" | "branch"; data: GridNode[] | GroupState; size?: number; visible?: boolean }
-interface SavedWindow { data?: GroupState; grid?: { root: GridNode }; gridReferenceGroup?: string }
+interface GroupState {
+  id: string;
+  views: string[];
+  activeView?: string;
+}
+interface GridNode {
+  type: "leaf" | "branch";
+  data: GridNode[] | GroupState;
+  size?: number;
+  visible?: boolean;
+}
+interface SavedWindow {
+  data?: GroupState;
+  grid?: { root: GridNode };
+  gridReferenceGroup?: string;
+}
 
 function leavesOf(node: GridNode): GridNode[] {
   return node.type === "leaf" ? [node] : (node.data as GridNode[]).flatMap(leavesOf);
@@ -189,8 +222,7 @@ export function tiledLayout(saved: Layout): Layout {
     const leaves = leavesOf(root);
     const state = (l: GridNode) => l.data as GroupState;
     const home =
-      leaves.find((l) => w.gridReferenceGroup !== undefined && state(l).id === w.gridReferenceGroup) ??
-      leaves.find((l) => state(l).views.length === 0);
+      leaves.find((l) => w.gridReferenceGroup !== undefined && state(l).id === w.gridReferenceGroup) ?? leaves.find((l) => state(l).views.length === 0);
     if (home) {
       const t = state(home);
       if (!t.views.length) t.activeView = groups[0].activeView ?? views[0];
@@ -215,7 +247,6 @@ export function tiledLayout(saved: Layout): Layout {
   if (!leavesOf(root).some((l) => (l.data as GroupState).id === layout.activeGroup)) delete layout.activeGroup;
   return layout;
 }
-
 
 /**
  * When the MCS window (or a workspace) changes size, dockview by default shrinks every group in
@@ -245,7 +276,6 @@ export function applyResizePriorities(api: DockviewApi, panels: PanelDef[]) {
   };
   walk(root);
 }
-
 
 /**
  * Keep the HUD's column at the same aspect ratio as the window grows or shrinks (or moves to a

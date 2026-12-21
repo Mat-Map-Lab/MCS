@@ -68,6 +68,7 @@ describe("every setting has a place", () => {
       "actions.grid.v2",
       "actions.presets.v1",
       "adsb.display.v1",
+      "antennaLos.v1",
       "confirm.styles.v1",
       "conn.autoReconnect",
       "conn.baud",
@@ -97,6 +98,10 @@ describe("every setting has a place", () => {
       "dronecan.options.v1",
       "dronecan.port",
       "dronecan.tab",
+      "firmware.bootloaderSource",
+      "firmware.release",
+      "firmware.source",
+      "firmware.vehicle",
       "hud.aoaZones.v1",
       "hud.altSource.v1",
       "hud.horizon.v1",
@@ -124,12 +129,15 @@ describe("every setting has a place", () => {
       "map.customServers.v1",
       "map.follow",
       "map.hidden",
+      "map3d.antennaLos",
       "map3d.camera",
       "map3d.exaggeration",
+      "map3d.expectedPath",
       "map3d.fog",
       "map3d.ground",
       "map3d.hidden",
       "map3d.hud",
+      "map3d.overlay",
       "map3d.type",
       "map3d.waypoints",
       "map.kindSource",
@@ -145,6 +153,7 @@ describe("every setting has a place", () => {
       "params.groupTab",
       "params.groups",
       "params.treeWidth",
+      "pidTuning.section",
       "plan.clearance",
       "plan.clickAdds",
       "plan.colWidths",
@@ -162,6 +171,7 @@ describe("every setting has a place", () => {
       "plan.graph",
       "plan.hidden",
       "plan.hiddenCols",
+      "plan.lastHome",
       "plan.mode",
       "plan.rawParams",
       "plan.surveys.v1",
@@ -173,17 +183,26 @@ describe("every setting has a place", () => {
       "quick.columns",
       "quick.fields",
       "quick.rows",
+      "quick.textScale",
       "screens.v1",
       "setup.accel.autoContinue",
       "setup.battery.cells.v1",
       "setup.compass.autosave",
       "setup.radio.stickMode",
+      "setup.servoEquidistant",
       "setup.servoStepIdx",
       "setup.servoSteps.v1",
       "sim.options",
       "sim.view",
       "speech.alerts.v1",
       "speech.voice.v1",
+      "synthVision.exaggeration",
+      "synthVision.fog",
+      "synthVision.ground",
+      "synthVision.hidden",
+      "synthVision.overlay",
+      "synthVision.type",
+      "synthVision.waypoints",
       "system.keepAwake",
       "system.page",
       "terrain.source",
@@ -192,6 +211,7 @@ describe("every setting has a place", () => {
       "tlog.dir",
       "tlog.pauseLogic",
       "tlog.record",
+      "tlog.smoothPlayback",
       "tuning.rate",
       "tuning.series.v1",
       "tuning.window",
@@ -199,11 +219,18 @@ describe("every setting has a place", () => {
       "units",
       "units.v2",
       "vehicle.page",
+      "vehicleTuning.collapsed",
+      "vehicleTuning.graph.loop",
+      "vehicleTuning.graph.open",
+      "vehicleTuning.graph.rate",
+      "vehicleTuning.graph.window",
+      "vehicleTuning.moreTerms",
+      "vehicleTuning.rollPitchTogether",
     ];
-    // The Mission table's column choice: columns now show when some item uses them. LOG REVIEW's
+    // The Mission table's column choice: columns now show when some item uses them. REVIEW's
     // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN
     // surveys and map overlays: now part of the plan, kept in its .mission file (read once into
-    // it: mission/planAutosave.ts).
+    // it: mission/planAutosave.ts). The page LAYOUT showed: LAYOUT is part of SETTINGS now.
     const RETIRED: string[] = [
       "plan.columns",
       "plan.columns.fence",
@@ -214,6 +241,7 @@ describe("every setting has a place", () => {
       "logReview.split",
       "map.overlays",
       "plan.surveys.v1",
+      "layout.item",
     ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
@@ -271,11 +299,10 @@ describe("export and import", () => {
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
       "data:FLY",
       "plan:PLAN",
-      "vehicle:VEHICLE",
-      "logReview:LOG REVIEW",
-      "system:SYSTEM",
-      "layout:LAYOUT",
       "sim:SIMULATION",
+      "logReview:REVIEW",
+      "vehicle:VEHICLE",
+      "system:SETTINGS",
       "s1:MINE",
     ]);
     const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
@@ -421,6 +448,24 @@ describe("MCS defaults (built in)", () => {
     expect(screens.find((s) => s.id === "plan")?.label).toBe("PLAN");
     expect(screens.some((s) => s.id === "s1")).toBe(true);
     expect(app.engine.rulesStore.get().map((r) => r.name)).toEqual(["Mine"]);
+  });
+
+  it("a screen list from before LAYOUT was part of SETTINGS comes in whole, with no warning", async () => {
+    await boot();
+    const p = P.defaultsProfile();
+    const part = p.parts.find((x) => x.id === "screenList")!;
+    part.settings = {
+      "screens.v1": [
+        { id: "system", label: "SYSTEM", icon: "☰", kind: "page", builtIn: true, hidden: true },
+        { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
+        { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
+      ],
+    };
+    expect((await importAll(p)).warnings).toEqual([]);
+    const screens = get("screens.v1") as { id: string; label: string; hidden?: boolean }[];
+    // Shown, as LAYOUT was: its pages are there now.
+    expect(screens[0]).toMatchObject({ id: "system", label: "SETTINGS", hidden: false });
+    expect(screens.some((s) => s.id === "layout")).toBe(false);
   });
 });
 
@@ -689,10 +734,12 @@ describe("profiles from another version", () => {
       "quick.columns",
       "quick.rows",
       "quick.colors",
+      "quick.textScale",
       "quick.fields@quick~a1",
       "quick.columns@quick~a1",
       "quick.rows@quick~a1",
       "quick.colors@quick~a1",
+      "quick.textScale@quick~a1",
     ]);
     expect(part("hud").knows).toContain("hud.aoaZones.v1");
     expect(part("hud").knowsItems?.["hud.layout.v1"]).toContain("roll");

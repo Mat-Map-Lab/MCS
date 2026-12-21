@@ -83,7 +83,12 @@ export interface Caution {
 
 /** The graph `kind` of profile `p`. `limits`: a plane's climb / descent limits (null: none known).
  *  `caution`: where the clearance line is drawn (the mission table's yellow marks). */
-export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits | null, caution: Caution = { m: CLEARANCE_M, text: `${CLEARANCE_M} m` }): Graph {
+export function buildGraph(
+  kind: GraphKind,
+  p: RouteProfile,
+  limits: ClimbLimits | null,
+  caution: Caution = { m: CLEARANCE_M, text: `${CLEARANCE_M} m` },
+): Graph {
   switch (kind) {
     case "agl":
       return {
@@ -96,7 +101,7 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
         ],
         needsGround: true,
         markSeries: 0,
-        note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
+        note: `Ground from SRTM; the clearance line is ${caution.text} (SETTINGS > General), as the mission table marks it. ${ROUTE_NOTE}`,
       };
     case "alt": {
       const series: GraphSeries[] = [{ name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
@@ -111,7 +116,7 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
         refs: [],
         needsGround: true,
         markSeries: series.length - 1,
-        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SYSTEM > Settings), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
+        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SETTINGS > General), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
       };
     }
     case "angle": {
@@ -242,9 +247,8 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
       if (mark.lat === undefined || mark.lon === undefined) continue;
       const cos = Math.cos((mark.lat * Math.PI) / 180);
       p.legs.forEach((leg, li) => {
-        const about = mark.kind === "loiter"
-          ? leg.loiter === index
-          : leg.loiter === undefined && (leg.jump !== undefined ? leg.jump === index : leg.to === index);
+        const about =
+          mark.kind === "loiter" ? leg.loiter === index : leg.loiter === undefined && (leg.jump !== undefined ? leg.jump === index : leg.to === index);
         const own = about ? byLeg.get(li) : undefined;
         if (!own) return;
         // A leg's first sample is dropped where it is the leg before's last (routeProfile): that
@@ -267,9 +271,9 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
         // A leg mark that says which leg (where it starts; a spline's, also which curve) goes on
         // that leg's passes only, wherever its point; one that doesn't, on a pass near it.
         const sameCurve = !mark.curveId || mark.curveId === curveId(leg.samples);
-        const placed = mark.kind === "loiter" || (mark.start
-          ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1 && sameCurve
-          : Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M);
+        const placed =
+          mark.kind === "loiter" ||
+          (mark.start ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1 && sameCurve : Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M);
         if (placed) out.push({ point: best, index, mark });
       });
     }

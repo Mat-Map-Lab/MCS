@@ -6,8 +6,20 @@ import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
 import {
-  ALT_SOURCE_TAG, type AltTapeSource, BAND_COLOR, DEFAULT_ALT_SOURCE, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type SpeedTapeSource, type TargetStyle, type TargetStyles,
-  altTapeValue, bandSegments, speedTapeValue,
+  ALT_SOURCE_TAG,
+  type AltTapeSource,
+  BAND_COLOR,
+  DEFAULT_ALT_SOURCE,
+  DEFAULT_SPEED_SOURCE,
+  DEFAULT_TARGETS,
+  type LimitSpeeds,
+  type SpeedBands,
+  type SpeedTapeSource,
+  type TargetStyle,
+  type TargetStyles,
+  altTapeValue,
+  bandSegments,
+  speedTapeValue,
 } from "./tapeStyle";
 import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
 import type { AirspeedSource, VehicleState } from "../../core/types";
@@ -58,6 +70,8 @@ export interface HudData {
   horizonImage?: HTMLImageElement | null;
   /** Drawn over a scene (the 3D Flight Map's Cockpit camera): no sky, ground or image. */
   overlay?: boolean;
+  /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
+  positionNeeded?: boolean;
   /** Pixels per degree of the horizon and pitch ladder (set by drawHud), for elements drawn to
    *  line up with them. */
   ppd?: number;
@@ -272,7 +286,7 @@ function tape(id: "speed" | "alt"): WidgetDef {
     label: left ? "Speed tape" : "Altitude tape",
     hint: left
       ? "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
-      : "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
+      : 'Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under "Altitude tape"; green bar on the outside edge = the altitude the autopilot is flying to (style under "Altitude tape")',
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
@@ -414,7 +428,7 @@ const vsi: WidgetDef = {
 const aoaGauge: WidgetDef = {
   id: "aoa",
   label: "Angle of attack",
-  hint: "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA",
+  hint: 'AOA gauge: blue / green / yellow / red zones (angles set under "Angle of attack gauge" below); shown when the vehicle sends AOA',
   defaults: { x: 0.83, y: 0.66, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 48 * k, h: 120 * k }),
   draw(ctx, w, h, k, d) {
@@ -465,10 +479,7 @@ const FPM_MAX_DEG = 20;
 
 /** Where the flight path marker goes, in screen px from the reference (the HUD's center): null
  *  without a flight path. `ppd` = pixels per degree of the pitch ladder. */
-export function flightPathOffset(
-  v: Pick<VehicleState, "flightPath" | "heading" | "pitch" | "roll">,
-  ppd: number,
-): { x: number; y: number } | null {
+export function flightPathOffset(v: Pick<VehicleState, "flightPath" | "heading" | "pitch" | "roll">, ppd: number): { x: number; y: number } | null {
   const fp = v.flightPath;
   if (!fp) return null;
   const drift = ((((fp.course - v.heading) % 360) + 540) % 360) - 180;
@@ -483,7 +494,8 @@ export function flightPathOffset(
 /** Flight path marker (Mission Planner's velocity vector): a circle with wings and a fin where
  *  the vehicle is actually going, drawn against the horizon. Left / right of center = the drift
  *  between heading and course over the ground; above / below = the flight path angle against
- *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale).
+ *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale;
+ *  each new one faded in by HudCanvas, `hudSmooth.ts`).
  *  Its box is the reference (the aircraft symbol by default): kept at the HUD's center, the
  *  marker lines up with the horizon and pitch ladder; it never leaves the HUD. Hidden below
  *  1 m/s over the ground. On LAYOUT it is drawn at its box, where it is grabbed. */
@@ -510,7 +522,10 @@ const flightPath: WidgetDef = {
     ctx.translate(x, y);
     ctx.lineCap = "round";
     // A dark edge under the red, so it reads on sky and ground.
-    for (const [color, width] of [["rgba(0,0,0,0.55)", 4], ["#ff2020", 2]] as const) {
+    for (const [color, width] of [
+      ["rgba(0,0,0,0.55)", 4],
+      ["#ff2020", 2],
+    ] as const) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width * Math.min(k, 1.5);
       ctx.beginPath();
@@ -596,7 +611,7 @@ const battery: WidgetDef = {
     ctx.fillStyle = ctx.strokeStyle;
     ctx.fillRect(ix + iw * 0.3, iy - 2.5 * k, iw * 0.4, 2.5 * k);
     if (pct !== null) {
-      const fh = (ih - 4) * Math.max(0, Math.min(100, pct)) / 100;
+      const fh = ((ih - 4) * Math.max(0, Math.min(100, pct))) / 100;
       ctx.fillStyle = color;
       ctx.fillRect(ix + 2, iy + ih - 2 - fh, iw - 4, fh);
     }
@@ -719,7 +734,7 @@ const link: WidgetDef = {
     const bx0 = w - 46 * k - bars * (bw + gap);
     const lit = q > 80 ? 4 : q > 50 ? 3 : q > 20 ? 2 : q > 0 ? 1 : 0;
     for (let i = 0; i < bars; i++) {
-      const bh = (rowH - 4 * k) * (i + 1) / bars;
+      const bh = ((rowH - 4 * k) * (i + 1)) / bars;
       ctx.fillStyle = i < lit ? (lit <= 1 ? "#ff3030" : lit === 2 ? "#ffd040" : "#30e060") : "rgba(255,255,255,0.35)";
       ctx.fillRect(bx0 + i * (bw + gap), rowH - 2 * k - bh, bw, bh);
     }
@@ -747,7 +762,7 @@ const link: WidgetDef = {
 const clock: WidgetDef = {
   id: "clock",
   label: "Clock",
-  hint: "Local time",
+  hint: "Local time; while a log plays, the time in the log",
   defaults: { x: 0.925, y: 0.165, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 70 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {
@@ -798,7 +813,7 @@ const message: WidgetDef = {
 const logicText: WidgetDef = {
   id: "logicText",
   label: "Logic function text",
-  hint: "Text from active logic functions (SYSTEM > Logic Functions), stacked from the top of the box",
+  hint: "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box",
   defaults: { x: 0.5, y: 0.64, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 96 * k }),
   draw(ctx, w, _h, k, d) {

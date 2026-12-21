@@ -9,9 +9,44 @@ import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
 import { circleRing } from "../../mission/radii";
+import type { FeatureCollection, LineString, Polygon } from "geojson";
 
 const INCLUSION = "#3ddc84";
 const EXCLUSION = "#ff453a";
+/** Fence areas: inclusion faint green, exclusion red (map data colors). Shared with the 3D map. */
+export const FENCE_FILL_PAINT = {
+  "fill-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION],
+  "fill-opacity": ["case", ["get", "inclusion"], 0.07, 0.22],
+} as const;
+export const FENCE_LINE_PAINT = { "line-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION], "line-width": 2.2, "line-opacity": 0.95 } as const;
+
+/** A fence's polygons and circles as GeoJSON (`inclusion` on each); a polygon of 2 corners is a
+ *  line (the vehicle rejects it, but it is shown). */
+export function fenceFeatures(shapes: FenceShapes): FeatureCollection<Polygon | LineString, { inclusion: boolean }> {
+  return {
+    type: "FeatureCollection",
+    features: [
+      ...shapes.polygons
+        .filter((p) => p.vertices.length >= 2)
+        .map((p) => {
+          const ring = p.vertices.map((v): [number, number] => [v.lon, v.lat]);
+          ring.push(ring[0]);
+          return {
+            type: "Feature" as const,
+            properties: { inclusion: p.inclusion },
+            geometry: p.vertices.length >= 3 ? { type: "Polygon" as const, coordinates: [ring] } : { type: "LineString" as const, coordinates: ring },
+          };
+        }),
+      ...shapes.circles
+        .filter((c) => c.radius > 0)
+        .map((c) => ({
+          type: "Feature" as const,
+          properties: { inclusion: c.inclusion },
+          geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lon, c.radius)] },
+        })),
+    ],
+  };
+}
 /** ⊕ markers are hidden on edges shorter than this on screen. */
 const MIN_EDGE_PX = 40;
 
@@ -60,16 +95,13 @@ export class FenceOverlay {
           id: `${src}-fill`,
           type: "fill",
           source: src,
-          paint: {
-            "fill-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION],
-            "fill-opacity": ["case", ["get", "inclusion"], 0.07, 0.22],
-          },
+          paint: FENCE_FILL_PAINT as never,
         });
         map.addLayer({
           id: `${src}-line`,
           type: "line",
           source: src,
-          paint: { "line-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION], "line-width": 2.2, "line-opacity": 0.95 },
+          paint: FENCE_LINE_PAINT as never,
         });
       }
       this.ready = true;
@@ -102,29 +134,7 @@ export class FenceOverlay {
     }
     const shapes = fenceShapes(items);
 
-    (this.map.getSource(`${this.opts.id}-fence`) as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: [
-        ...shapes.polygons
-          .filter((p) => p.vertices.length >= 2)
-          .map((p) => {
-            const ring = p.vertices.map((v): [number, number] => [v.lon, v.lat]);
-            ring.push(ring[0]);
-            return {
-              type: "Feature" as const,
-              properties: { inclusion: p.inclusion },
-              geometry: p.vertices.length >= 3 ? { type: "Polygon" as const, coordinates: [ring] } : { type: "LineString" as const, coordinates: ring },
-            };
-          }),
-        ...shapes.circles
-          .filter((c) => c.radius > 0)
-          .map((c) => ({
-            type: "Feature" as const,
-            properties: { inclusion: c.inclusion },
-            geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lon, c.radius)] },
-          })),
-      ],
-    });
+    (this.map.getSource(`${this.opts.id}-fence`) as GeoJSONSource | undefined)?.setData(fenceFeatures(shapes));
 
     // Markers: rebuilt when the shape structure changes, otherwise just moved (so a marker
     // being dragged is never replaced mid-drag).

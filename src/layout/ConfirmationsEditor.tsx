@@ -12,7 +12,17 @@ import { MAIN, getPresetGrid, usePresets } from "../panels/actions/actionsGrid";
 import { buttonColor } from "../shell/buttonColor";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import {
-  CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, offersOnlyArmed, resetConfirmStyles, sameStyle, setConfirmStyle,
+  CONFIRMABLE,
+  type ConfirmMode,
+  type ConfirmStyle,
+  type ConfirmableDef,
+  MODE_LABEL,
+  allowsArmed,
+  getConfirmStyle,
+  offersOnlyArmed,
+  resetConfirmStyles,
+  sameStyle,
+  setConfirmStyle,
 } from "../shell/confirmStyles";
 import "./confirmations.css";
 import "./layoutPage.css";
@@ -35,15 +45,26 @@ export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle
     <>
       <select value={s.mode} title={MODE_HINT[s.mode]} aria-label="Confirmation" onChange={(e) => onChange({ ...s, mode: e.target.value as ConfirmMode })}>
         {(Object.keys(MODE_LABEL) as ConfirmMode[]).map((m) => (
-          <option key={m} value={m} title={MODE_HINT[m]}>{MODE_LABEL[m]}</option>
+          <option key={m} value={m} title={MODE_HINT[m]}>
+            {MODE_LABEL[m]}
+          </option>
         ))}
       </select>
       {s.mode === "hold" ? (
-        <select value={s.holdMs / 1000} title="How long to hold" aria-label="Hold time" onChange={(e) => onChange({ ...s, holdMs: Number(e.target.value) * 1000 })}>
+        <select
+          value={s.holdMs / 1000}
+          title="How long to hold"
+          aria-label="Hold time"
+          onChange={(e) => onChange({ ...s, holdMs: Number(e.target.value) * 1000 })}
+        >
           {/* A time saved outside the list (a hand-edited file) still shows. */}
-          {[...new Set([...HOLD_CHOICES, s.holdMs / 1000])].sort((a, b) => a - b).map((n) => (
-            <option key={n} value={n}>{n} s</option>
-          ))}
+          {[...new Set([...HOLD_CHOICES, s.holdMs / 1000])]
+            .sort((a, b) => a - b)
+            .map((n) => (
+              <option key={n} value={n}>
+                {n} s
+              </option>
+            ))}
         </select>
       ) : (
         <span className={`confirm-row-note small ${s.mode === "none" ? "warn" : "muted"}`}>{s.mode === "none" ? "No safety check" : ""}</span>
@@ -113,7 +134,9 @@ function ConfirmRow(props: {
             setTimeout(() => setTried(false), 1500);
           }}
         />
-        <span className={`confirm-tried ${tried ? "shown" : ""}`} aria-live="polite">✓</span>
+        <span className={`confirm-tried ${tried ? "shown" : ""}`} aria-live="polite">
+          ✓
+        </span>
       </span>
       <button className="confirm-reset" disabled={isDefault} title={`Back to the default: ${MODE_LABEL[def.mode]}`} onClick={() => props.onChange(def)}>
         Default
@@ -143,9 +166,20 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
       {groups.map((g) => (
         <div key={g} className="confirm-group">
           {!where && <div className="confirm-group-title">{g}</div>}
-          {defs.filter((d) => d.where === g).map((d) => (
-            <ConfirmRow key={d.id} label={d.label} hint={d.hint} alwaysAllowArmed={d.alwaysAllowArmed} style={getConfirmStyle(d.id)} def={d.def} sample={d.sample} onChange={(s) => setConfirmStyle(d.id, s)} />
-          ))}
+          {defs
+            .filter((d) => d.where === g)
+            .map((d) => (
+              <ConfirmRow
+                key={d.id}
+                label={d.label}
+                hint={d.hint}
+                alwaysAllowArmed={d.alwaysAllowArmed}
+                style={getConfirmStyle(d.id)}
+                def={d.def}
+                sample={d.sample}
+                onChange={(s) => setConfirmStyle(d.id, s)}
+              />
+            ))}
         </div>
       ))}
       {(!where || where === "Actions tab") && <ControlRows onActionsTab={where === "Actions tab"} />}
@@ -190,16 +224,16 @@ export function ConfirmationsEditor() {
     <div className="layout-page">
       <div className="layout-page-head">
         <h2>Confirmations</h2>
-        <button onClick={resetConfirmStyles} title="Every MCS button back to its default (your own buttons and switches keep theirs)">All to defaults</button>
+        <button onClick={resetConfirmStyles} title="Every MCS button back to its default (your own buttons and switches keep theirs)">
+          All to defaults
+        </button>
       </div>
       <p className="muted small layout-page-intro">
-        How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s.{" "}
-        <b>Click, then hold</b>: click, then press and hold for the set time; letting go early cancels, so a double
-        click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or Cancel.{" "}
-        <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while
-        the vehicle is disarmed. <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while
-        disarmed. Your own buttons and switches (SYSTEM › Buttons &amp; Switches)
-        are at the end; theirs is saved with them.
+        How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s. <b>Click, then hold</b>: click, then press and hold
+        for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or
+        Cancel. <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while the vehicle is disarmed.{" "}
+        <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons &amp;
+        Switches) are at the end; theirs is saved with them.
       </p>
       <ConfirmTable />
     </div>

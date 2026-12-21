@@ -9,10 +9,21 @@ export type Snapshot = {
 /**
  * Changes whenever any telemetry changed; lets the poller skip identical frames.
  */
-version: number, vehicles: Array<VehicleState>, 
+version: number, 
+/**
+ * The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
+ * arrives, what the UI holds are the old link's vehicles.
+ */
+link: number, vehicles: Array<VehicleState>, 
 /**
  * Every system / component heard on the link except ground stations, by system id then
  * component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
  * MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
  */
-components: Array<LinkComponent>, };
+components: Array<LinkComponent>, 
+/**
+ * While a log plays: the moment shown, ms after the log's start (the player's position, as
+ * `PlaybackStatus::position` but read with this snapshot: the flight track times its points
+ * by it, so a seek back takes off only what came after). None on a live link.
+ */
+playbackMs: number | null, };

@@ -12,14 +12,14 @@ and timings, mode logic, protocol and file formats) is looked up before it is co
 the page in a code comment; where the docs are silent or disagree, say so in the PR. Basic actions (arm, a mode change, a plain parameter write) need no lookup.
 
 User requirement: a thing the user can adjust offers the **same** settings everywhere it can be
-adjusted. A partial copy is a bug (custom buttons: SYSTEM › Buttons & Switches edited name,
-actions, confirmation, allow-while-armed and revert; LAYOUT › Actions tab, where the button is
+adjusted. A partial copy is a bug (custom buttons: SETTINGS › Buttons & Switches edited name,
+actions, confirmation, allow-while-armed and revert; SETTINGS › Actions tab, where the button is
 placed and selected, offered only size and Remove).
 
 ## 1. Map the surfaces before writing code
 List every place the thing appears, then every setting it has, as a table in the plan and the
 PR description (surfaces × settings, each cell: edits / shows / links / n/a):
-- **Edited:** its SYSTEM or VEHICLE page, LAYOUT pages (Actions tab, Confirmations, HUD), a tile's detail pane.
+- **Edited:** its VEHICLE or SETTINGS page, other SETTINGS pages (Actions tab, Confirmations, HUD), a tile's detail pane.
 - **Used:** DATA tabs (Actions, Logic Controls), HUD, map menus, pop-outs.
 - **Referenced:** logic function conditions / actions (`src/logic/model.ts`), the button bank
   (`src/layout/actionsBank.ts`), the confirmation list (`src/shell/confirmStyles.ts`).
@@ -36,7 +36,7 @@ memory. An empty or surprising cell is a question for the user, not a silent cho
   and Confirmations. Never rebuild a field inline on a second page.
 - The whole thing's settings are one component too (e.g. a `ControlEditor`). A page where the
   user selects the thing (a tile's detail pane) embeds that whole editor, not a subset.
-- A page that is about **one aspect across many things** (LAYOUT › Confirmations) may show only
+- A page that is about **one aspect across many things** (SETTINGS › Confirmations) may show only
   that aspect's shared fields, and links to the full editor for each thing.
 - One store, one save function; every surface reads and writes through it, so a change on one
   page shows on the others without reload.

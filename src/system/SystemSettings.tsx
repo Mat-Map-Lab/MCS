@@ -1,4 +1,4 @@
-// SYSTEM > Settings: settings of MCS itself (not the vehicle).
+// SETTINGS > General: settings of MCS itself (not the vehicle).
 //  - Display units, chosen per quantity. They change only what is shown and typed in: missions,
 //    fences, rally points and everything else sent to the vehicle stay in its units (meters,
 //    m/s), and parameters are never converted.
@@ -44,16 +44,17 @@ export function SystemSettings() {
   const coords = useCoordFormat();
   return (
     <div className="system-settings">
-      <h2>System</h2>
+      <h2>General</h2>
       <section>
         <div className="system-head">
           <h3>Units</h3>
-          <button onClick={resetUnits} title="Meters and meters per second everywhere">Reset to metric</button>
+          <button onClick={resetUnits} title="Meters and meters per second everywhere">
+            Reset to metric
+          </button>
         </div>
         <p className="muted small">
-          Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle
-          (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and
-          parameters are never converted.
+          Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands)
+          is always in the vehicle's own units, meters and m/s, and parameters are never converted.
         </p>
         <div className="system-units">
           {ROWS.map((r) => (
@@ -63,20 +64,31 @@ export function SystemSettings() {
                 <span className="muted small">{r.hint}</span>
               </span>
               <select value={units[r.q]} onChange={(e) => setUnit(r.q, e.target.value)}>
-                {UNIT_CHOICES[r.q].map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {UNIT_CHOICES[r.q].map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
               </select>
               <span className="system-unit-example muted" title="Example">
                 {formatQ(r.q, r.example, r.base, units)}
               </span>
             </label>
           ))}
-          <label className="system-unit-row" title="Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATION start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees.">
+          <label
+            className="system-unit-row"
+            title="Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATION start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees."
+          >
             <span className="system-unit-label">
               Position
               <span className="muted small">Maps, mission table, Fly To Here, SIM start (e.g. {formatPosition(41.8594, -87.6085, 4, coords)})</span>
             </span>
             <select value={coords} onChange={(e) => setCoordFormat(e.target.value as CoordFormat)}>
-              {COORD_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              {COORD_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
             </select>
             <span />
           </label>
@@ -84,7 +96,7 @@ export function SystemSettings() {
       </section>
       <MissionPlanningSetting />
       {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
-          and parameter dictionaries: SYSTEM > Online services. The web demo has a vehicle: its GCS ID. */}
+          and parameter dictionaries: SETTINGS > Online services. The web demo has a vehicle: its GCS ID. */}
       {!WEB && <AutoReconnectSetting />}
       {!PLANNER && <GcsSysidSetting />}
       {!WEB && (
@@ -183,9 +195,8 @@ function DataFolderSection() {
         <h3>Map and terrain data</h3>
       </div>
       <p className="muted small">
-        Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A
-        custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it:{" "}
-        <code>gmapcache\TileDBv3\…</code> for map tiles and <code>srtm\*.hgt</code> for terrain (MCS keeps the AWS
+        Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission
+        Planner's, as MPDataFetcher packages it: <code>gmapcache\TileDBv3\…</code> for map tiles and <code>srtm\*.hgt</code> for terrain (MCS keeps the AWS
         Terrain Tiles in <code>terrarium\</code> beside them).
       </p>
       <div className="system-choices">
@@ -194,9 +205,7 @@ function DataFolderSection() {
           <span className="system-choice-text">
             <b>Default folder</b>
             <span className="muted small system-path-text">{info?.defaultDir ?? "%ProgramData%\\Mission Planner"}</span>
-            <span className="muted small">
-              Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\MCS.
-            </span>
+            <span className="muted small">Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\MCS.</span>
           </span>
         </label>
         <label className="system-choice">

@@ -3,23 +3,26 @@
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart
 //    edition, a radar loop's age and player) and the page's own ("waiting for position");
-//    "cached tiles only" is bottom right (the map's note slot);
+//    "cached only" is bottom right (the map's note slot);
 //  - top right, View, under zoom and the compass (the map's view slot, baseMap.tsx): buttons
 //    that move the camera (follow, center, fit; the 3D cameras), then Layers; just left of it,
 //    the Flight Map's wind;
+//    (Synthetic Vision has no View column: its Layers is the one tool, top left);
 //  - Layers opens a panel beside it: the base map and overlay (MapTypeControls), then what the
 //    page draws of its own, each with a switch and its legend color (dataLayers.ts).
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import { usePanelSetting } from "../instances";
-import { CachedTilesNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
+import { CachedOnlyNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
 import { type DataLayer, applyHiddenLayers } from "./dataLayers";
 
 export interface MapControlsProps {
   map: MlMap | null;
   /** This map's map type setting (copies of a map can have their own). */
   typeKey?: string;
+  /** This map's overlay setting (the 2D maps share one; the 3D views each have their own). */
+  overlayKey?: string;
   /** Top left: what acts on the map. Leave out on maps without tools. */
   tools?: ReactNode;
   /** Extra classes for the tools bar (the phone folds part of it). */
@@ -37,11 +40,14 @@ export interface MapControlsProps {
   children?: ReactNode;
   /** Top right, just left of the View column (the wind). */
   besideView?: ReactNode;
+  /** Layers as the only tool, top left, and no View column (Synthetic Vision: one button). */
+  layersInTools?: boolean;
 }
 
 export function MapControls({
   map,
   typeKey = MAP_TYPE_KEY,
+  overlayKey,
   tools,
   toolsClass,
   view,
@@ -50,38 +56,44 @@ export function MapControls({
   baseMap = true,
   children,
   besideView,
+  layersInTools = false,
 }: MapControlsProps) {
   const slot = viewSlotOf(map);
   const noteSlot = noteSlotOf(map);
+  const layersPanel = (
+    <>
+      {layersTop}
+      {baseMap && (
+        <LayersSection title="Base map">
+          <MapTypeControls typeKey={typeKey} overlayKey={overlayKey} />
+        </LayersSection>
+      )}
+      {layers}
+    </>
+  );
   return (
     <>
       <div className="map-top-left">
-        {tools && (
+        {(tools || layersInTools) && (
           <div className={`map-tools ${toolsClass ?? ""}`} role="toolbar" aria-label="Map tools">
             {tools}
+            {layersInTools && <LayersButton inTools>{layersPanel}</LayersButton>}
           </div>
         )}
-        {baseMap && <MapNotes typeKey={typeKey} />}
+        {baseMap && <MapNotes typeKey={typeKey} overlayKey={overlayKey} />}
         {children}
       </div>
       {slot &&
+        !layersInTools &&
         createPortal(
           <div className="maplibregl-ctrl-group map-view-group" role="toolbar" aria-label="Map view">
             {view}
-            <LayersButton>
-              {layersTop}
-              {baseMap && (
-                <LayersSection title="Base map">
-                  <MapTypeControls typeKey={typeKey} />
-                </LayersSection>
-              )}
-              {layers}
-            </LayersButton>
+            <LayersButton>{layersPanel}</LayersButton>
           </div>,
           slot,
         )}
       {besideView && <div className="map-beside-view">{besideView}</div>}
-      {baseMap && noteSlot && createPortal(<CachedTilesNote typeKey={typeKey} />, noteSlot)}
+      {baseMap && noteSlot && createPortal(<CachedOnlyNote typeKey={typeKey} overlayKey={overlayKey} />, noteSlot)}
     </>
   );
 }
@@ -152,18 +164,19 @@ export function ViewButton({
 
 /** The Layers button and its panel, beside the button on the page body (a map lives in a
  *  transformed dockview layer; a pop-out has its own document). Any click outside, Esc or a
- *  resize closes it. */
-function LayersButton({ children }: { children: ReactNode }) {
+ *  resize closes it. `inTools`: a tool (icon and name) at top left, its panel opening to the right. */
+function LayersButton({ children, inTools = false }: { children: ReactNode; inTools?: boolean }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; right: number; maxHeight: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number; maxHeight: number } | null>(null);
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
     const win = btn.current.ownerDocument.defaultView ?? window;
-    setPos({ top: r.top, right: win.innerWidth - r.left + 6, maxHeight: win.innerHeight - r.top - 8 });
-  }, [open]);
+    const side = inTools ? { left: r.right + 6 } : { right: win.innerWidth - r.left + 6 };
+    setPos({ top: r.top, ...side, maxHeight: win.innerHeight - r.top - 8 });
+  }, [open, inTools]);
   useEffect(() => {
     if (!open) return;
     const doc = btn.current?.ownerDocument ?? document;
@@ -190,19 +203,34 @@ function LayersButton({ children }: { children: ReactNode }) {
       <button
         ref={btn}
         type="button"
-        className={`map-view-btn ${open ? "active" : ""}`}
+        className={`${inTools ? "map-tool" : "map-view-btn"} ${open ? "active" : ""}`}
         aria-label="Layers"
         aria-expanded={open}
         aria-haspopup="dialog"
         title="Layers: the base map, an overlay, and what this map draws"
         onClick={() => setOpen(!open)}
       >
-        <IconLayers />
+        {inTools ? (
+          <>
+            <span className="map-tool-icon">
+              <IconLayers />
+            </span>
+            <span className="map-tool-label">Layers</span>
+          </>
+        ) : (
+          <IconLayers />
+        )}
       </button>
       {open &&
         pos &&
         createPortal(
-          <div ref={panel} className="map-layers-panel" role="dialog" aria-label="Layers" style={{ top: pos.top, right: pos.right, maxHeight: pos.maxHeight }}>
+          <div
+            ref={panel}
+            className="map-layers-panel"
+            role="dialog"
+            aria-label="Layers"
+            style={{ top: pos.top, left: pos.left, right: pos.right, maxHeight: pos.maxHeight }}
+          >
             {children}
           </div>,
           btn.current?.ownerDocument.body ?? document.body,

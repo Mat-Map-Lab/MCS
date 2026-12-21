@@ -1,6 +1,6 @@
 // Telemetry logs (.tlog: every MAVLink message in and out, as Mission Planner records them).
 // Recording: on by default into Documents\MCS\logs (SYSTEM > Settings changes both); the choice is
-// a setting, sent to Rust at start (main.tsx) and on change. Playback (DATA > Telemetry Logs):
+// a setting, sent to Rust at start (main.tsx) and on change. Playback (DATA > Log Playback):
 // a log is a link (`connect({ kind: "tlog", path })`), so every panel shows the recorded flight;
 // its position, speed and pause come as `tlog` events (src-tauri/src/tlog.rs).
 import { api } from "./api";
@@ -15,9 +15,14 @@ export const TLOG_RECORD_DEFAULT = true;
 /** The folder the user chose ("" = the default, Documents\MCS\logs). */
 export const TLOG_DIR_KEY = "tlog.dir";
 
-/** Logic functions pause while a log plays (DATA > Telemetry Logs; on by default). */
+/** Logic functions pause while a log plays (DATA > Log Playback; on by default). */
 export const TLOG_PAUSE_LOGIC_KEY = "tlog.pauseLogic";
 export const TLOG_PAUSE_LOGIC_DEFAULT = true;
+
+/** The HUD smooths the attitude and the flight path marker while a log plays (DATA > Log
+ *  Playback; on by default; panels/hud/hudSmooth.ts). */
+export const TLOG_SMOOTH_KEY = "tlog.smoothPlayback";
+export const TLOG_SMOOTH_DEFAULT = true;
 
 /** How far the "back" button jumps, in seconds. */
 export const SKIP_BACK_S = 10;
@@ -40,6 +45,13 @@ export const tlogFolderStore = createStore<TlogFolderInfo | null>(null);
 
 /** Playback speeds offered. */
 export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 5, 10, 25, 50];
+
+/** How fast the vehicle's time runs against the clock (the maps' smoothing, Motion.setRate):
+ *  the playback speed while a log plays, 0 paused, 1 live. */
+export function playbackRate(): number {
+  const p = tlogStore.get().playback;
+  return p ? (p.playing ? p.speed : 0) : 1;
+}
 
 export const tlogRecordSetting = () => getSetting(TLOG_RECORD_KEY, TLOG_RECORD_DEFAULT);
 export const tlogDirSetting = () => getSetting(TLOG_DIR_KEY, "");
@@ -71,6 +83,18 @@ export function setTlogDir(dir: string): Promise<TlogFolderInfo> {
 /** Play the log at `path` (replaces the link open now). */
 export const playLog = (path: string) => api.connect({ kind: "tlog", path });
 
+/** A log opened elsewhere (LOG REVIEW, Open with): ready on DATA > Log Playback as well, paused
+ *  at its start, so Play is all that is left. Never replaces a vehicle link (false: one is
+ *  connected); the log playing already is left as it is (true). */
+export async function loadLogPaused(path: string): Promise<boolean> {
+  if (samePath(tlogStore.get().playback?.path, path)) return true;
+  const link = await api.linkStatus();
+  if (link.connected && !link.playback) return false;
+  await playLog(path);
+  await api.tlogSetPlaying(false);
+  return true;
+}
+
 /** "1:02:03" / "2:03": a position or length in seconds. */
 export function formatDuration(s: number): string {
   const t = Math.max(0, Math.floor(s));
@@ -82,6 +106,9 @@ export function formatDuration(s: number): string {
 
 /** A log's file name, from its path. */
 export const logName = (path: string) => path.split(/[\\/]/).pop() || path;
+
+/** The same file (Windows paths: case doesn't matter). */
+export const samePath = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 let started = false;
 export async function startTlog() {

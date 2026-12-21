@@ -6,7 +6,7 @@
 import { type CustomLayerInterface, type CustomRenderMethodInput, type Map as MlMap, MercatorCoordinate } from "maplibre-gl";
 import type { VehicleClass } from "../../core/types";
 import { vehicleModel } from "./models3d";
-import type { Pose } from "./motion";
+import type { Pose } from "../map/motion";
 import { project } from "./waypoints3d";
 
 /** lon, lat, m AMSL */
@@ -59,12 +59,18 @@ void main() {
 const TRAIL = [0.85, 0.2, 0.75, 0.9];
 /** The 2D maps' mission path color (#ffe14d, missionOverlay.ts). */
 const MISSION = [1.0, 225 / 255, 77 / 255, 0.9];
+/** The expected path (expectedPath.ts). */
+export const EXPECTED_CSS = "#35d0ff";
+const EXPECTED = [0x35 / 255, 0xd0 / 255, 1.0, 0.95];
 const DROP = [1.0, 0.85, 0.1, 0.6];
 /** Waypoint stalks (down to the ground): the markers' yellow, fainter. */
 const STALK = [1.0, 0.88, 0.3, 0.45];
 /** Line widths, in screen pixels; the vehicle's size, in screen pixels at the vehicle. */
 const LINE_PX = 3;
 const DROP_PX = 1.5;
+/** Antenna LOS: the colored path in place of the mission line, the line to the vehicle. */
+const LOS_PX = 5;
+const RAY_PX = 2;
 const VEHICLE_PX = 44;
 /** Light for the model: from above, a little from the south-west (north, east, down; unit). */
 const LIGHT = (() => {
@@ -75,20 +81,48 @@ const LIGHT = (() => {
 /** Parts behind the terrain (lines and the model) are still drawn, this much fainter. */
 const HIDDEN_ALPHA = 0.35;
 
+/** The kept lines' anchor moves once the origin is this far from it (Mercator units, ~8 km at
+ *  41° N): near it, single-precision positions are good to about a millimeter. */
+const ANCHOR_MOVE = 0.00025;
+
+/** Lines whose triangles stay on the graphics card while the polylines (`of`, by reference) and the
+ *  anchor do. */
+interface KeptLines {
+  of: Point3[][];
+  anchor: { x: number; y: number };
+  buf: WebGLBuffer;
+  count: number;
+}
+
+/** One draw: `count` vertices from `first` in `buf`, with matrix `m`. */
+interface LineDraw {
+  buf: WebGLBuffer;
+  first: number;
+  count: number;
+  m: Float32Array;
+  color: number[];
+  px: number;
+}
+
 export class Scene3d implements CustomLayerInterface {
   readonly id = "scene3d";
   readonly type = "custom" as const;
   readonly renderingMode = "3d" as const;
   pose: Pose | null = null;
+  /** Where the scene is while there is no vehicle (the home the view is around). */
+  place: Point3 | null = null;
   /** Which model the vehicle is drawn with. */
   vehicleClass: VehicleClass = "plane";
   /** Off in the cockpit view (the camera is inside it). */
   showVehicle = true;
-  trail: Point3[] = [];
+  /** The flight track (panels/map/track.ts): one polyline per segment, never joined. */
+  trail: Point3[][] = [];
   /** The mission's points (markers and their stalks). */
   mission: Point3[] = [];
   /** The mission's line: polylines, with a gap where a point's height isn't known. */
   missionPath: Point3[][] = [];
+  /** What the aircraft is expected to fly of it (expectedPath.ts); empty while that is off. */
+  expectedPath: Point3[][] = [];
   /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
    * its place on screen every frame. */
   showMarks = false;
@@ -96,6 +130,27 @@ export class Scene3d implements CustomLayerInterface {
   onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
+  /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
+   *  mission line while there is any (drawn over it, the two fought for the same pixels); a color
+   *  of null: not checked, drawn as the mission line (where that is shown). */
+  los: { lines: Point3[][]; color: number[] | null }[] = [];
+  /** The ground stations' antennas (their tops, m AMSL; a second crew's is the second); their
+   *  places on screen go to onAntennas every frame (null: behind the camera). */
+  antennas: (Point3 | null)[] = [];
+  onAntennas: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The line from each antenna to the vehicle, in the color of its line of sight now (RGBA), or
+   *  null (none drawn). */
+  rayColors: (number[] | null)[] = [];
+  /** Where the text boxes go (Antenna LOS: the middle of each obstructed stretch and overlap; the
+   *  expected path: each loiter too tight to fly); their places on screen go
+   *  to onLosLabels every frame (null: behind the camera). */
+  losLabels: Point3[] = [];
+  onLosLabels: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The ground check's marks (groundMarks3d.ts): lon, lat and how high the path is above the
+   *  ground there (m), placed that high above the terrain drawn; their places on screen go to
+   *  onGroundMarks every frame (null: behind the camera, or the terrain there isn't loaded). */
+  groundMarks: Point3[] = [];
+  onGroundMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** What the Layers panel shows (the mission line, the trail, the KML at altitude). */
   showMission = true;
   showTrail = true;
@@ -105,6 +160,9 @@ export class Scene3d implements CustomLayerInterface {
   private meshProg: WebGLProgram | null = null;
   private lineProg: WebGLProgram | null = null;
   private buf: WebGLBuffer | null = null;
+  /** Where the kept lines are measured from (Mercator), and they, by what they are. */
+  private anchor = { x: Infinity, y: Infinity };
+  private kept = new Map<string, KeptLines>();
 
   onAdd(map: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -133,15 +191,46 @@ export class Scene3d implements CustomLayerInterface {
       this.gl.deleteProgram(this.meshProg);
       this.gl.deleteProgram(this.lineProg);
       this.gl.deleteBuffer(this.buf);
+      for (const k of this.kept.values()) this.gl.deleteBuffer(k.buf);
     }
+    this.kept.clear();
     this.gl = this.map = null;
+  }
+
+  /** The triangles of `polylines` on the graphics card, x and y from the anchor (Mercator units),
+   *  z in m AMSL (the matrix scales it): made again only for other polylines or another anchor, not
+   *  every frame (a long track, a mission's expected path: hundreds of kB). */
+  private keep(g: WebGL2RenderingContext, id: string, polylines: Point3[][]): KeptLines {
+    const was = this.kept.get(id);
+    if (was && was.of === polylines && was.anchor === this.anchor) return was;
+    const { anchor } = this;
+    const verts = segments(
+      polylines.map((l) =>
+        l.map(([lon, lat, alt]): [number, number, number] => {
+          const c = MercatorCoordinate.fromLngLat([lon, lat], 0);
+          return [nearestCopy(c.x - anchor.x), c.y - anchor.y, alt];
+        }),
+      ),
+    );
+    const buf = was?.buf ?? g.createBuffer()!;
+    g.bindBuffer(g.ARRAY_BUFFER, buf);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
+    const now = { of: polylines, anchor, buf, count: verts.length / 8 };
+    this.kept.set(id, now);
+    return now;
   }
 
   render(gl: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const g = gl as WebGL2RenderingContext;
     const map = this.map;
-    const origin = this.pose ?? (this.mission[0] ? { lon: this.mission[0][0], lat: this.mission[0][1], alt: this.mission[0][2] } : null);
-    if (!map || !this.meshProg || !this.lineProg || !origin) return;
+    const first = this.place ?? this.mission[0] ?? this.antennas.find((a) => a !== null);
+    const origin = this.pose ?? (first ? { lon: first[0], lat: first[1], alt: first[2] } : null);
+    if (!map || !this.meshProg || !this.lineProg || !origin) {
+      this.onAntennas?.(this.antennas.map(() => null));
+      this.onLosLabels?.(this.losLabels.map(() => null));
+      this.onGroundMarks?.(this.groundMarks.map(() => null));
+      return;
+    }
     const ex = map.getTerrain()?.exaggeration ?? 1;
     const o = MercatorCoordinate.fromLngLat([origin.lon, origin.lat], 0);
     const unit = o.meterInMercatorCoordinateUnits();
@@ -156,20 +245,29 @@ export class Scene3d implements CustomLayerInterface {
 
     // Mercator (0..1) coordinates → clip space.
     const m = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
-    const mo = new Float32Array(16);
-    for (let i = 0; i < 12; i++) mo[i] = m[i];
-    for (let r = 0; r < 4; r++) mo[12 + r] = m[r] * o.x + m[4 + r] * o.y + m[12 + r];
+    const from = (x: number, y: number, z: number) => {
+      const t = new Float32Array(16);
+      for (let i = 0; i < 12; i++) t[i] = i < 8 ? m[i] : m[i] * z;
+      for (let r = 0; r < 4; r++) t[12 + r] = m[r] * x + m[4 + r] * y + m[12 + r];
+      return t;
+    };
+    const mo = from(o.x, o.y, 1);
+    // The kept lines': from their anchor, heights in meters.
+    if (!(Math.abs(nearestCopy(o.x - this.anchor.x)) < ANCHOR_MOVE && Math.abs(o.y - this.anchor.y) < ANCHOR_MOVE)) this.anchor = { x: o.x, y: o.y };
+    // The copy of the world the origin is in.
+    const ma = from(o.x - nearestCopy(o.x - this.anchor.x), this.anchor.y, ex * unit);
 
     g.enable(g.BLEND);
     g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
-    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
     g.enable(g.DEPTH_TEST);
 
     // Lines: always seen. The parts in front of the terrain first, then the hidden parts fainter
-    // (they pass only where the terrain is nearer, so nothing is drawn twice).
+    // (they pass only where the terrain is nearer, so nothing is drawn twice). They are tested
+    // against the terrain only, never each other (no depth written): where two run along the same
+    // path (the expected path on the mission's), the later one covers the earlier one, instead of
+    // the two fighting for the same pixels.
     const lp = this.lineProg;
     g.useProgram(lp);
-    g.uniformMatrix4fv(g.getUniformLocation(lp, "u_m"), false, mo);
     const attrs = (
       [
         ["a_a", 3, 0],
@@ -180,42 +278,85 @@ export class Scene3d implements CustomLayerInterface {
     ).map(([name, size, off]) => {
       const loc = g.getAttribLocation(lp, name);
       g.enableVertexAttribArray(loc);
-      g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
-      return loc;
+      return { loc, size, off };
     });
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
-    const lines: [number[], number[], number][] = [
-      ...(this.showMission ? [[segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX] as [number[], number[], number]] : []),
-      ...(this.showTrail
-        ? [
-            [
-              segments([
-                this.showVehicle || !this.pose
-                  ? this.trail.map((p) => rel(...p))
-                  : behindCamera(
-                      this.trail.map((p) => rel(...p)),
-                      this.pose,
-                      this.pose.alt * ex * unit,
-                    ),
-              ]),
-              TRAIL,
-              LINE_PX,
-            ] as [number[], number[], number],
-          ]
-        : []),
-      ...(this.showExtra ? this.extra : []).map((x): [number[], number[], number] => [
-        segments(x.lines.map((l) => l.map((p) => rel(...p)))),
-        x.color,
-        LINE_PX - 1,
-      ]),
-    ];
+    // In drawing order: the mission, its line of sight, the expected path, then what was flown.
+    const draws: LineDraw[] = [];
+    const used = new Set<string>();
+    const addKept = (id: string, polylines: Point3[][], color: number[], px: number) => {
+      used.add(id);
+      const { buf, count } = this.keep(g, id, polylines);
+      draws.push({ buf, first: 0, count, m: ma, color, px });
+    };
+    /** Lines of this frame only (they move with the vehicle, or their ground may change). */
+    const frameVerts: number[] = [];
+    const addFrame = (polylines: [number, number, number][][], color: number[], px: number) => {
+      const first = frameVerts.length / 8;
+      for (const v of segments(polylines)) frameVerts.push(v);
+      draws.push({ buf: this.buf!, first, count: frameVerts.length / 8 - first, m: mo, color, px });
+    };
+    if (this.showMission && !this.los.length) addKept("mission", this.missionPath, MISSION, LINE_PX);
+    this.los.forEach((x, i) => {
+      if (x.color || this.showMission) addKept(`los${i}`, x.lines, x.color ?? MISSION, x.color ? LOS_PX : LINE_PX);
+    });
+    addKept("expected", this.expectedPath, EXPECTED, LINE_PX);
+    if (this.showTrail) {
+      const { pose } = this;
+      if (this.showVehicle || !pose) addKept("trail", this.trail, TRAIL, LINE_PX);
+      // In the cockpit the newest segment's stub ahead of the camera is left out (behindCamera).
+      else
+        addFrame(
+          this.trail.map((seg, i) => {
+            const pts = seg.map((p) => rel(...p));
+            return i < this.trail.length - 1 ? pts : behindCamera(pts, pose, pose.alt * ex * unit);
+          }),
+          TRAIL,
+          LINE_PX,
+        );
+    }
+    if (this.showExtra) this.extra.forEach((x, i) => addKept(`extra${i}`, x.lines, x.color, LINE_PX - 1));
+    // Lines no longer shown free their memory.
+    for (const [id, k] of this.kept) {
+      if (used.has(id)) continue;
+      g.deleteBuffer(k.buf);
+      this.kept.delete(id);
+    }
+    {
+      const canvas = map.getCanvas();
+      const xy = this.antennas.map((a, i) => {
+        if (!a) return null;
+        const top = rel(...a);
+        const color = this.rayColors[i];
+        if (color && this.pose) addFrame([[top, [0, 0, this.pose.alt * ex * unit]]], color, RAY_PX);
+        return project(mo, top, canvas.clientWidth, canvas.clientHeight);
+      });
+      this.onAntennas?.(xy);
+    }
+    if (this.onLosLabels) {
+      const canvas = map.getCanvas();
+      this.onLosLabels(this.losLabels.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.onGroundMarks) {
+      const canvas = map.getCanvas();
+      // On the terrain as drawn (queryTerrainElevation: already exaggerated), the path's height
+      // above it exaggerated too, so a mark sits on the line however tall the hills are drawn.
+      this.onGroundMarks(
+        this.groundMarks.map(([lon, lat, above]) => {
+          const ground = map.queryTerrainElevation([lon, lat]);
+          if (ground === null) return null;
+          const [x, y] = rel(lon, lat, 0);
+          return project(mo, [x, y, (ground + above * ex) * unit], canvas.clientWidth, canvas.clientHeight);
+        }),
+      );
+    }
     if (this.showMarks) {
       const stalks: [number, number, number][][] = [];
       for (const [lon, lat, alt] of this.mission) {
         const ground = map.queryTerrainElevation([lon, lat]);
         if (ground !== null) stalks.push([rel(lon, lat, alt), [...rel(lon, lat, 0).slice(0, 2), ground * unit] as [number, number, number]]);
       }
-      lines.push([segments(stalks), STALK, DROP_PX]);
+      addFrame(stalks, STALK, DROP_PX);
       const canvas = map.getCanvas();
       this.onMarks?.(this.mission.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
     }
@@ -223,33 +364,40 @@ export class Scene3d implements CustomLayerInterface {
       const v = this.pose;
       const ground = map.queryTerrainElevation([v.lon, v.lat]);
       if (ground !== null)
-        lines.push([
-          segments([
+        addFrame(
+          [
             [
               [0, 0, v.alt * ex * unit],
               [0, 0, ground * unit],
             ],
-          ]),
+          ],
           DROP,
           DROP_PX,
-        ]);
+        );
     }
-    for (const [hidden, func] of [
-      [false, g.LEQUAL],
-      [true, g.GREATER],
-    ] as const) {
-      g.depthFunc(func);
-      g.depthMask(!hidden);
-      for (const [verts, color, px] of lines) {
-        if (!verts.length) continue;
-        g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
-        g.uniform1f(g.getUniformLocation(lp, "u_width"), px * devicePixelRatio);
-        g.uniform4fv(g.getUniformLocation(lp, "u_color"), hidden ? [color[0], color[1], color[2], color[3] * HIDDEN_ALPHA] : color);
-        g.drawArrays(g.TRIANGLES, 0, verts.length / 8);
+    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array(frameVerts), g.DYNAMIC_DRAW);
+    const [uM, uWidth, uColor] = ["u_m", "u_width", "u_color"].map((n) => g.getUniformLocation(lp, n));
+    g.depthMask(false);
+    // Both parts of a line before the next line: a hidden part never covers a later line.
+    for (const { buf, first, count, m: matrix, color, px } of draws) {
+      if (!count) continue;
+      g.bindBuffer(g.ARRAY_BUFFER, buf);
+      for (const { loc, size, off } of attrs) g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
+      g.uniformMatrix4fv(uM, false, matrix);
+      g.uniform1f(uWidth, px * devicePixelRatio);
+      for (const [hidden, func] of [
+        [false, g.LEQUAL],
+        [true, g.GREATER],
+      ] as const) {
+        g.depthFunc(func);
+        g.uniform4fv(uColor, hidden ? [color[0], color[1], color[2], color[3] * HIDDEN_ALPHA] : color);
+        g.drawArrays(g.TRIANGLES, first, count);
       }
     }
     g.depthMask(true);
-    for (const loc of attrs) g.disableVertexAttribArray(loc);
+    for (const { loc } of attrs) g.disableVertexAttribArray(loc);
+    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
 
     // The vehicle: always seen, as the 2D map's icon (fainter behind the terrain).
     if (this.pose && this.showVehicle) {

@@ -1,6 +1,6 @@
-// DATA > Telemetry Logs: playing a .tlog is connecting to it (a `tlog` link), the controls drive
+// DATA > Log Playback: playing a .tlog is connecting to it (a `tlog` link), the controls drive
 // the Rust player, a seek is sent once when the slider is let go, a live vehicle link is never
-// replaced by a log, and what the panels show follows the log (the track starts over at a seek,
+// replaced by a log, and what the panels show follows the log (the track goes back with a seek back,
 // the mission is read again when the log passes a mission transfer).
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +23,7 @@ function playing(over: Partial<PlaybackStatus> = {}): TlogState {
       epoch: 0,
       generation: 0,
       messages: 12345,
+      logOffset: 0,
       ...over,
     },
   };
@@ -34,7 +35,8 @@ async function start(opts: { connected?: boolean; playback?: boolean; state?: Tl
     playback: opts.playback,
     reply: (cmd) => {
       if (cmd === "tlog_state") return opts.state ?? { recording: null, playback: null };
-      if (cmd === "set_tlog_recording") return { dir: "C:\\Users\\pilot\\Documents\\MCS\\logs", defaultDir: "C:\\Users\\pilot\\Documents\\MCS\\logs", recording: true };
+      if (cmd === "set_tlog_recording")
+        return { dir: "C:\\Users\\pilot\\Documents\\MCS\\logs", defaultDir: "C:\\Users\\pilot\\Documents\\MCS\\logs", recording: true };
       if (cmd === "plugin:dialog|open") return opts.pick ?? null;
       if (cmd === "mission_download") return { home: null, items: [] };
       return undefined;
@@ -48,21 +50,41 @@ async function start(opts: { connected?: boolean; playback?: boolean; state?: Tl
   return tlog;
 }
 
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Telemetry Logs tab", () => {
+describe("Log Playback tab", () => {
   it("plays the log picked: a tlog link", async () => {
     await start({ pick: "C:\\logs\\flight.tlog" });
     fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
     await waitFor(() => expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\flight.tlog" } }]));
-    // The file dialog opened in the logs folder, for .tlog and DataFlash .bin files.
+    // Opened on REVIEW as well.
+    await waitFor(() => expect(sent("review_open").map((a) => (a as { path: string }).path)).toEqual(["C:\\logs\\flight.tlog"]));
+    expect(sent("tlog_set_playing")).toEqual([]); // played, not paused
+    // The file dialog opened in the logs folder (no log picked yet), for .bin and .tlog files.
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { defaultPath: string; filters: { extensions: string[] }[] } };
     expect(asked.options.defaultPath).toBe("C:\\Users\\pilot\\Documents\\MCS\\logs");
-    expect(asked.options.filters[0].extensions).toEqual(["tlog", "bin"]);
+    expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
+  });
+
+  it("opens Load Log where the last log was picked, here or on REVIEW", async () => {
+    await start({ pick: "D:\\flights\\strato\\flight.tlog" });
+    fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
+    await waitFor(() => expect(sent("connect")).toHaveLength(1));
+    const { getSetting } = await import("../../core/settings");
+    expect(getSetting("logReview.lastDir", "")).toBe("D:\\flights\\strato");
+    // REVIEW's Open asks in that folder too (and the other way round: one setting).
+    const { pickAndOpenLog } = await import("../../logReview/LogReview");
+    await act(() => pickAndOpenLog());
+    const asked = app.calls.filter((c) => c.cmd === "plugin:dialog|open").map((c) => (c.args as { options: { defaultPath: string } }).options.defaultPath);
+    expect(asked).toEqual(["C:\\Users\\pilot\\Documents\\MCS\\logs", "D:\\flights\\strato"]);
   });
 
   it("never replaces a live vehicle link with a log", async () => {
@@ -117,6 +139,24 @@ describe("Telemetry Logs tab", () => {
     expect(getSetting("tlog.pauseLogic", true)).toBe(false);
   });
 
+  it("a log MCS was started with is loaded paused, ready to play", async () => {
+    const tlog = await start();
+    expect(await tlog.loadLogPaused("C:\\logs\\00000004.BIN")).toBe(true);
+    const order = app
+      .commands()
+      .map((c) => c.cmd)
+      .filter((c) => c === "connect" || c === "tlog_set_playing");
+    expect(order).toEqual(["connect", "tlog_set_playing"]);
+    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\00000004.BIN" } }]);
+    expect(sent("tlog_set_playing")).toEqual([{ playing: false }]);
+  });
+
+  it("a log MCS was started with never replaces a live vehicle link", async () => {
+    const tlog = await start({ connected: true });
+    expect(await tlog.loadLogPaused("C:\\logs\\00000004.BIN")).toBe(false);
+    expect(sent("connect")).toEqual([]);
+  });
+
   it("says what is being recorded", async () => {
     await start({ connected: true, state: { recording: "C:\\logs\\2026-12-08 15-00-00.tlog", playback: null } });
     await screen.findByText(/Recording 2026-12-08 15-00-00\.tlog/);
@@ -124,19 +164,66 @@ describe("Telemetry Logs tab", () => {
 });
 
 describe("while a log plays", () => {
-  it("the flight track starts over at a seek, and when the log changes", async () => {
-    await start({ connected: true, playback: true, state: playing() });
+  it("the flight track goes back with a seek back, breaks at a seek forward, starts over with another log", async () => {
+    await start({ connected: true, playback: true, state: playing({ position: 60 }) });
     const { trackStore } = await import("../map/track");
-    await app.sendTelemetry(vehicle({ lat: 41.87, lon: -87.61 }));
-    await app.sendTelemetry(vehicle({ lat: 41.871, lon: -87.61 }));
-    expect(trackStore.all().get(1)?.length).toBe(2);
-    await act(() => app.emit("tlog", playing({ position: 70 }))); // playing on: kept
-    expect(trackStore.all().get(1)?.length).toBe(2);
-    await act(() => app.emit("tlog", playing({ position: 300, epoch: 1 })));
-    expect(trackStore.all().size).toBe(0);
-    await app.sendTelemetry(vehicle({ lat: 41.9, lon: -87.61 }));
+    const at = (s: number, lat: number) => app.sendTelemetry(vehicle({ lat, lon: -87.61 }), [], s * 1000);
+    // Flown from 60 s to 75 s, a point every 5 s.
+    await at(60, 41.87);
+    await at(65, 41.871);
+    await at(70, 41.872);
+    await at(75, 41.873);
+    await act(() => app.emit("tlog", playing({ position: 75 }))); // playing on: kept
+    expect(trackStore.points(1)).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.872],
+        [-87.61, 41.873],
+      ],
+    ]);
+    // Back 10 s, to 65 s: only what came after goes; the track goes on from there, joined.
+    await act(() => app.emit("tlog", playing({ position: 65, epoch: 1 })));
+    expect(trackStore.points(1)).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+      ],
+    ]);
+    // The 3D Flight Map draws the same track, at its altitudes.
+    expect(trackStore.points3d(1).map((s) => s.map(([lon, lat]) => [lon, lat]))).toEqual(trackStore.points(1));
+    await at(66, 41.8715);
+    expect(trackStore.lines()).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.8715],
+      ],
+    ]);
+    // Forward to 300 s: the track so far stays, the new stretch isn't joined to it.
+    await act(() => app.emit("tlog", playing({ position: 300, epoch: 2 })));
+    await at(300, 41.9);
+    await at(301, 41.901);
+    expect(trackStore.lines()).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.8715],
+      ],
+      [
+        [-87.61, 41.9],
+        [-87.61, 41.901],
+      ],
+    ]);
+    // Back into the first stretch: the second goes, the first is cut there.
+    await act(() => app.emit("tlog", playing({ position: 62, epoch: 3 })));
+    expect(trackStore.points(1)).toEqual([[[-87.61, 41.87]]]);
+    // Another log: it starts over; and when none plays.
+    await act(() => app.emit("tlog", playing({ path: "C:\\logs\\other.tlog", position: 0 })));
+    expect(trackStore.points(1)).toEqual([]);
+    await at(1, 41.95);
     await act(() => app.emit("tlog", { recording: null, playback: null }));
-    expect(trackStore.all().size).toBe(0);
+    expect(trackStore.points(1)).toEqual([]);
   });
 
   it("the vehicle's mission is read again when the log passes a mission transfer", async () => {
