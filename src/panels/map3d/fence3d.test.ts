@@ -53,6 +53,8 @@ describe("the 3D views' fence", () => {
     expect(selectedFence()).toEqual([]); // Synthetic Vision: the vehicle's only
     vi.spyOn(selectedSysidStore, "get").mockReturnValue(1);
     expect(selectedFence(true)).toEqual([]);
+    // A map in 3D editing the plan: the plan's, whatever the vehicle.
+    expect(selectedFence(true, true).map((i) => [i.command, i.x])).toEqual(planned);
     loadMission({ home: null, items: [] }, false, "fence");
   });
 

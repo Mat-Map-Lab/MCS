@@ -24,16 +24,25 @@ import { useStore } from "../../core/store";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, LosStatus, MissionItem, TerrainRange, VehicleState } from "../../core/types";
-import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
+import { PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
 import {
+  type PlanMode,
   type RowKey,
+  addCircle,
   addItem,
+  addVertex,
   beginPointDrag,
   checkpoint,
+  currentFamily,
+  fenceStore,
+  isCircle,
+  isInclusion,
+  newPolygonId,
+  setReturnPoint,
   docStore,
   newRallyPoint,
   rallyStore,
@@ -53,6 +62,8 @@ import {
   usePlanFamily,
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
+import { addCorner, getSurvey, moveCorner, newSurvey, selectSurvey, surveyDrawingStore, surveySelStore } from "../../mission/surveyStore";
+import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
 import { ALT_SLOPE_MIN_DEFAULT, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
@@ -69,8 +80,12 @@ import {
   IconChase,
   IconCockpit,
   IconHud,
+  IconCircle,
   IconOrbit,
+  IconPolygon,
   IconRally,
+  IconReturn,
+  IconSurvey,
   IconWaypoint,
   LayerToggle,
   LayersSection,
@@ -88,6 +103,7 @@ import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers } from "./kml3d";
 import { Fence3d, noVehicle } from "./fence3d";
+import { Surveys3d } from "./surveys3d";
 import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
@@ -154,8 +170,10 @@ const CLICK_PX = 5;
 const ALT_M_PER_PX = 1;
 
 /** Editing: what a click on the terrain adds. */
-type Tool3d = "waypoint" | "rally" | "gcs";
-const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string }[] = [
+type Tool3d = "waypoint" | "rally" | "survey" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
+const IconExclusion = () => <IconPolygon crossed />;
+const IconExclCircle = () => <IconCircle crossed />;
+const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
   {
     id: "waypoint",
     label: "Waypoint",
@@ -169,6 +187,41 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string 
     title: "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)",
   },
   {
+    id: "survey",
+    label: "Survey area",
+    icon: IconSurvey,
+    title: "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it",
+  },
+  {
+    id: "polyIn",
+    label: "Inclusion",
+    icon: IconPolygon,
+    cls: "incl",
+    title: "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)",
+  },
+  {
+    id: "polyOut",
+    label: "Exclusion",
+    icon: IconExclusion,
+    cls: "excl",
+    title: "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)",
+  },
+  {
+    id: "circleIn",
+    label: "Incl. circle",
+    icon: IconCircle,
+    cls: "incl",
+    title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)",
+  },
+  {
+    id: "circleOut",
+    label: "Excl. circle",
+    icon: IconExclCircle,
+    cls: "excl",
+    title: "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)",
+  },
+  { id: "return", label: "Return", icon: IconReturn, title: "Fence return point (ArduPlane flies here after a breach): click to place or move it" },
+  {
     id: "gcs",
     label: "GCS",
     icon: IconAntenna,
@@ -176,15 +229,42 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string 
   },
 ];
 
-/** Editing: what a click on the terrain adds there (a waypoint after the selected one, as on the
- *  2D map); the Mission panel shows its list. */
-function addAt(tool: Tool3d, lat: number, lon: number) {
-  const mode = tool === "waypoint" ? "mission" : tool;
+/** The list a tool adds to (the Mission panel shows it). */
+const toolMode = (t: Tool3d): PlanMode => (t === "waypoint" ? "mission" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence");
+
+/** Editing: what a click on the terrain adds there, as on the 2D map: a waypoint after the
+ *  selected one; a corner of the fence polygon being drawn (`poly`: its id, kept by the view; the
+ *  first click starts one) or of the survey area being drawn; a circle; the return point. */
+function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | null; set(p: number | null): void }) {
+  const mode = toolMode(tool);
   if (planModeStore.get() !== mode) setPlanMode(mode);
   if (tool === "waypoint") addItem(newWaypoint(lat, lon), false, "mission");
   else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
-  else addGcsPoint(lat, lon);
+  else if (tool === "gcs") addGcsPoint(lat, lon);
+  else if (tool === "survey") {
+    const d = surveyDrawingStore.get();
+    if (d !== null && getSurvey(d)) addCorner(d, lat, lon);
+    else surveyDrawingStore.set(newSurvey([[lat, lon]]));
+  } else if (tool === "polyIn" || tool === "polyOut") {
+    // A polygon being drawn keeps its kind; the tool only decides a new one's.
+    let p = poly.get();
+    const current = p === null ? undefined : fenceStore.get().items.find((it) => it.poly === p);
+    const inclusion = current ? isInclusion(current) : tool === "polyIn";
+    if (p === null || !current) {
+      p = newPolygonId();
+      poly.set(p);
+    }
+    addVertex(lat, lon, p, inclusion);
+  } else if (tool === "circleIn" || tool === "circleOut") addCircle(lat, lon, getSetting("plan.defaultFenceRadius", 100), tool === "circleIn");
+  else setReturnPoint(lat, lon);
 }
+
+/** A fence circle's radius, m. */
+const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
+
+/** What a handle on the ground edits (areaShown): a fence item (by its index in the fence list) or
+ *  a survey area's corner. */
+type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number };
 
 /** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
  *  Shift its altitude (`lift`: false for none). `first`: the drag's first change (its undo step). */
@@ -261,7 +341,7 @@ function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag
 
 /** A marker pressed while editing: selects it as a table row click does (Ctrl: adds to the
  *  selection or takes it out; true: that was all) and shows its list. */
-function pressRow(kind: "mission" | "rally", uid: number, e: PointerEvent): boolean {
+function pressRow(kind: "mission" | "rally" | "fence", uid: number, e: PointerEvent): boolean {
   if (planModeStore.get() !== kind) setPlanMode(kind);
   if (e.ctrlKey || e.metaKey) {
     toggleSelect(uid, kind);
@@ -555,6 +635,11 @@ function View3d({
   const rallyMarksRef = useRef<WaypointMarks | null>(null);
   const gcsBox = useRef<HTMLDivElement>(null);
   const gcsMarksRef = useRef<WaypointMarks | null>(null);
+  /** While editing: handles on the ground for the fence's corners, circles and return point and
+   *  the survey areas' corners (areaShown), and the survey areas draped on the terrain. */
+  const areaBox = useRef<HTMLDivElement>(null);
+  const areaMarksRef = useRef<WaypointMarks | null>(null);
+  const surveysRef = useRef<Surveys3d | null>(null);
   /** The ground check's marks (CFIT: groundMarks3d.ts). */
   const groundBox = useRef<HTMLDivElement>(null);
   const groundMarksRef = useRef<GroundMarks3d | null>(null);
@@ -588,9 +673,41 @@ function View3d({
    *  a drag closely. */
   const plan = usePlanShown(editing || (!synthetic && selected === null && !playback), editing ? PLAN_EDIT_MS : PLAN_MS);
   /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
-  const [tool, setTool] = useState<Tool3d | null>("waypoint");
+  const [tool, setToolState] = useState<Tool3d | null>("waypoint");
+  /** The fence polygon being drawn (its id; null: none), and the survey area (surveyStore). */
+  const [drawing, setDrawingState] = useState<number | null>(null);
+  const drawingRef = useRef(drawing);
+  const setDrawing = (p: number | null) => {
+    drawingRef.current = p;
+    setDrawingState(p);
+  };
+  const surveyDrawing = useStore(surveyDrawingStore);
+  /** Another tool ends the polygon being drawn, and the survey area unless it is the survey's. */
+  const setTool = (t: Tool3d | null) => {
+    setToolState(t);
+    setDrawing(null);
+    if (t !== "survey") surveyDrawingStore.set(null);
+  };
   const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
-  addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon) : null;
+  addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon, { get: () => drawingRef.current, set: setDrawing }) : null;
+  // Esc / Enter finish the polygon or the survey area being drawn.
+  useEffect(() => {
+    if (!editing || (drawing === null && surveyDrawing === null)) return;
+    const win = box.current?.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      setDrawing(null);
+      surveyDrawingStore.set(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, drawing, surveyDrawing]);
+  const fenceState = useStore(fenceStore);
+  const planSurveys = useStore(planStore).surveys;
+  const surveySel = useStore(surveySelStore);
+  const drawingCorners = drawing === null ? 0 : fenceState.items.filter((it) => it.poly === drawing).length;
+  const surveyCorners = surveyDrawing === null ? 0 : (getSurvey(surveyDrawing)?.area.length ?? 0);
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -643,6 +760,10 @@ function View3d({
     rallyMarksRef.current = rallyMarks;
     const gcsMarks = new WaypointMarks(gcsBox.current!);
     gcsMarksRef.current = gcsMarks;
+    const areaMarks = new WaypointMarks(areaBox.current!);
+    areaMarksRef.current = areaMarks;
+    const surveys = new Surveys3d(map);
+    surveysRef.current = surveys;
     scene.showMarks = showMarksRef.current;
     const groundMarks = new GroundMarks3d(groundBox.current!);
     groundMarksRef.current = groundMarks;
@@ -708,6 +829,7 @@ function View3d({
         applyGround(map, groundRef.current);
         terrain.setGrid(!hiddenRef.current.has("grid"));
         fence.add();
+        surveys.add();
         kml.add();
         map.addLayer(scene);
       },
@@ -1006,6 +1128,9 @@ function View3d({
       rallyMarksRef.current = null;
       gcsMarks.dispose();
       gcsMarksRef.current = null;
+      areaMarks.dispose();
+      areaMarksRef.current = null;
+      surveysRef.current = null;
       groundMarks.dispose();
       groundMarksRef.current = null;
       stopTiles();
@@ -1200,10 +1325,70 @@ function View3d({
         end: () => {},
       });
     });
+    const areaMarks = areaMarksRef.current;
+    /** The ground's height there as drawn, m AMSL: a handle moves at it. */
+    const groundAt = (lon: number, lat: number) => (map.queryTerrainElevation([lon, lat]) ?? 0) / ex();
+    areaMarks?.setEditable((mark, e) => {
+      const src = areaRef.current[mark.index]?.src;
+      if (e.button !== 0 || !src) return;
+      e.preventDefault();
+      if (src.kind === "survey") {
+        selectSurvey(src.id);
+        if (planModeStore.get() !== "survey") setPlanMode("survey");
+        const corner = getSurvey(src.id)?.area[src.i];
+        if (!corner) return;
+        return go(e, {
+          now: () => {
+            const c = getSurvey(src.id)?.area[src.i];
+            return c ? [c[1], c[0]] : null;
+          },
+          alt: groundAt(corner[1], corner[0]),
+          // One undo step (the survey's rows in the mission are made again as it moves).
+          move: (lat, lon, first) => {
+            if (first) checkpoint("mission");
+            moveCorner(src.id, src.i, lat, lon, { record: false });
+          },
+          liftBase: () => 0,
+          lift: false,
+          liftText: () => "",
+          end: () => {},
+        });
+      }
+      const uid = fenceStore.get().items[src.index]?.uid;
+      if (uid === undefined || pressRow("fence", uid, e)) return;
+      const at = () => fenceStore.get().items.find((x) => x.uid === uid);
+      const it = at();
+      if (!it) return;
+      const step = (first: boolean) => first && checkpoint("fence");
+      go(e, {
+        now: () => {
+          const q = at();
+          return q ? [q.y, q.x] : null;
+        },
+        alt: groundAt(it.y, it.x),
+        move: (lat, lon, first) => {
+          step(first);
+          updateItem(uid, (q) => ({ ...q, x: lat, y: lon }), false, "fence");
+        },
+        // A circle: Shift+drag sets its radius (through the column mapping, as every parameter edit).
+        liftBase: () => radiusOf(at()),
+        lift: isCircle(it)
+          ? (v, first) => {
+              if (!(v > 0)) return false;
+              step(first);
+              updateItem(uid, (q) => setField(q, "radius", v, currentFamily()), false, "fence");
+              return true;
+            }
+          : false,
+        liftText: (v) => `Radius ${formatQ("dist", Math.max(0, v), 0, getUnits())}`,
+        end: () => {},
+      });
+    });
     return () => {
       marks.setEditable(null);
       rallyMarks.setEditable(null);
       gcsMarks.setEditable(null);
+      areaMarks?.setEditable(null);
     };
   }, [editing, mapInstance]);
   // Editing: the selected waypoints and rally points highlighted, as in the table.
@@ -1262,22 +1447,54 @@ function View3d({
         : [],
     [editing, gcs.points],
   );
+  // Editing: the fence and the survey areas, with a handle on the ground for each corner, circle
+  // and the return point; the selected highlighted (the fence's as in the table, the selected
+  // survey's corners).
+  const areaShown = useMemo(() => {
+    const out: { mark: Mark; src: AreaHandle }[] = [];
+    if (!editing) return out;
+    const push = (lon: number, lat: number, label: string, cls: string, src: AreaHandle) =>
+      out.push({ mark: { p: [lon, lat, 0], label, index: out.length, cls }, src });
+    const shapes = fenceShapes(fenceState.items);
+    for (const poly of shapes.polygons)
+      for (const v of poly.vertices) push(v.lon, v.lat, "", `fence-vertex${poly.inclusion ? "" : " excl"}`, { kind: "fence", index: v.index });
+    for (const c of shapes.circles) push(c.lon, c.lat, "", `fence-center${c.inclusion ? "" : " excl"}`, { kind: "fence", index: c.index });
+    if (shapes.returnPoint) push(shapes.returnPoint.lon, shapes.returnPoint.lat, "R", "fence-return", { kind: "fence", index: shapes.returnPoint.index });
+    for (const v of planSurveys ?? []) v.area.forEach(([lat, lon], i) => push(lon, lat, "", "survey-corner", { kind: "survey", id: v.id, i }));
+    return out;
+  }, [editing, fenceState.items, planSurveys]);
+  const areaRef = useRef(areaShown);
+  areaRef.current = areaShown;
+  useEffect(() => {
+    const sel = new Set(selectedUids(fenceState));
+    const items = fenceState.items;
+    areaMarksRef.current?.setSelected(
+      new Set(areaShown.flatMap(({ mark, src }) => ((src.kind === "fence" ? sel.has(items[src.index]?.uid) : src.id === surveySel) ? [mark.index] : []))),
+    );
+  }, [areaShown, fenceState, surveySel, mapInstance]);
+  useEffect(() => {
+    fenceRef.current?.setEditing(editing);
+    surveysRef.current?.set(editing ? (planSurveys ?? []) : [], surveySel);
+  }, [editing, planSurveys, surveySel, mapInstance, ready]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    const n = rallyShown.length;
+    const [n, m] = [rallyShown.length, rallyShown.length + gcsShown.length];
     rallyMarksRef.current?.set(rallyShown);
     gcsMarksRef.current?.set(gcsShown);
+    areaMarksRef.current?.set(areaShown.map((a) => a.mark));
     scene.pins = [
       ...rallyShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: p[2], above: 0 })),
       ...gcsShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: null, above: p[2] })),
+      ...areaShown.map(({ mark: { p } }) => ({ lon: p[0], lat: p[1], alt: null, above: 0 })),
     ];
     scene.onPins = (xy) => {
       rallyMarksRef.current?.place(xy.slice(0, n), null);
-      gcsMarksRef.current?.place(xy.slice(n), null);
+      gcsMarksRef.current?.place(xy.slice(n, m), null);
+      areaMarksRef.current?.place(xy.slice(m), null);
     };
     mapRef.current?.triggerRepaint();
-  }, [rallyShown, gcsShown, mapInstance]);
+  }, [rallyShown, gcsShown, areaShown, mapInstance]);
 
   // The mission against the ground (CFIT), as the 2D maps and the mission table mark it: the same
   // hook, so they always say the same. The mission shown (the plan with no vehicle), its rally
@@ -1665,6 +1882,7 @@ function View3d({
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
       <div ref={rallyBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={areaBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       <div ref={gcsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
           pointer for its hover text. */}
@@ -1786,11 +2004,31 @@ function View3d({
                     key={t.id}
                     icon={<t.icon />}
                     label={t.label}
-                    title={t.title}
+                    title={`${t.title}. Click again to put the tool down.`}
+                    className={t.cls}
                     active={tool === t.id}
                     onClick={() => setTool(tool === t.id ? null : t.id)}
                   />
                 ))}
+              {editing && (drawing !== null || surveyDrawing !== null) && (
+                <span className="drawing-status">
+                  {drawing !== null ? drawingCorners : surveyCorners} corner{(drawing !== null ? drawingCorners : surveyCorners) === 1 ? "" : "s"}
+                  {(drawing !== null ? drawingCorners : surveyCorners) < 3 && " (needs 3+)"}
+                  <button
+                    onClick={() => {
+                      setDrawing(null);
+                      surveyDrawingStore.set(null);
+                    }}
+                    title={
+                      drawing !== null
+                        ? "Finish this polygon (Esc); the next click starts a new one"
+                        : "Finish this survey area (Esc); drag its corners to change it"
+                    }
+                  >
+                    Finish
+                  </button>
+                </span>
+              )}
               <ClearTrackTool />
             </>
           )
