@@ -1901,10 +1901,14 @@ function View3d({
         ? "Terrain downloading…"
         : range && range.known < 1
           ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
-          : planning
+          : planning && !hasPose
             ? homePosition(null, mission?.home)
-              ? "No vehicle: showing the plan"
-              : "No vehicle and no home in the plan: set home on the Planner Map"
+              ? editing
+                ? null
+                : "No vehicle: showing the plan"
+              : editing
+                ? "No home in the plan yet: set it in the Mission panel"
+                : "No vehicle and no home in the plan: set home on the Mission Map"
             : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
    *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
