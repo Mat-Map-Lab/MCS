@@ -17,7 +17,7 @@ import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jum
 import { missionTangents } from "../../mission/tangents";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
-import { revealNearMouse } from "./insertReveal";
+import { type Reveal, revealNearMouse } from "./insertReveal";
 import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
@@ -45,6 +45,9 @@ export interface MissionOverlayOptions {
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
+  /** A drag ended without its "end": the marker was removed under it (its item deleted, or the
+   *  overlay removed). */
+  onDragCancel?: () => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
   /** Editable maps: a ⊕ at the middle of each leg inserts a waypoint into it. `index` is the
    *  list position to insert at (the leg's end item); click inserts at the midpoint, drag
@@ -93,6 +96,8 @@ export class MissionOverlay {
   private cancelReady: () => void = () => {};
   private slots: Slot[] = [];
   private home: Slot | null = null;
+  /** The waypoint (or home) marker being dragged, if any. */
+  private dragged: Marker | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
@@ -117,8 +122,8 @@ export class MissionOverlay {
   private walkKey = "";
   private walkParams: string[] = [];
   private onZoom = () => this.updateInsertVisibility();
-  /** Stops showing the ⊕s near the mouse (editable maps only). */
-  private unreveal: (() => void) | null = null;
+  /** Puts the ⊕s near the mouse on the map (editable maps only). */
+  private reveal: Reveal | null = null;
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
   /** ...also when read one by one (a vehicle whose full list wasn't read). */
@@ -140,7 +145,7 @@ export class MissionOverlay {
   ) {
     if (opts.onInsert) {
       map.on("zoom", this.onZoom);
-      this.unreveal = revealNearMouse(map, () => this.inserts.map((s) => s.el));
+      this.reveal = revealNearMouse(map, () => this.inserts.map((s) => s.marker));
     }
     const init = () => {
       // Radius circles (dashed), under the path line.
@@ -247,6 +252,7 @@ export class MissionOverlay {
       s.el.classList.toggle("inactive", !editable);
     }
     for (const s of this.inserts) s.el.classList.toggle("inactive", !editable);
+    this.reveal?.refresh(); // inactive ⊕s off the map
     if (this.ready) this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
   }
 
@@ -286,7 +292,7 @@ export class MissionOverlay {
     // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
     // is edited in Survey mode.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && surveyOf(it) === undefined);
-    while (this.slots.length > shown.length) this.slots.pop()!.marker.remove();
+    while (this.slots.length > shown.length) this.dropMarker(this.slots.pop()!.marker);
     shown.forEach(({ it, index }, k) => {
       let slot = this.slots[k];
       if (!slot) {
@@ -319,7 +325,7 @@ export class MissionOverlay {
       }
       this.home.marker.setLngLat([home.y, home.x]);
     } else if (this.home) {
-      this.home.marker.remove();
+      this.dropMarker(this.home.marker);
       this.home = null;
     }
 
@@ -586,6 +592,7 @@ export class MissionOverlay {
       slot.marker.setLngLat(mid);
     });
     this.updateInsertVisibility();
+    this.reveal?.refresh(); // new or moved ⊕s: on the map if near the mouse
   }
 
   private updateInsertVisibility() {
@@ -600,7 +607,8 @@ export class MissionOverlay {
     const el = document.createElement("div");
     el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     el.textContent = "+";
-    const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
+    // Off the map until the mouse comes near (revealNearMouse puts it on).
+    const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]);
     const idx = () => Number(el.dataset.index);
     let dragged = false;
     el.addEventListener("click", (e) => {
@@ -664,7 +672,10 @@ export class MissionOverlay {
       // long locked chain): the latest cursor position wins.
       let frame = 0;
       let target: LngLat | null = null;
-      marker.on("dragstart", () => report(marker.getLngLat(), "start"));
+      marker.on("dragstart", () => {
+        this.dragged = marker;
+        report(marker.getLngLat(), "start");
+      });
       marker.on("drag", () => {
         target = marker.getLngLat(); // where MapLibre just put it: the cursor
         showPoint();
@@ -676,6 +687,7 @@ export class MissionOverlay {
           });
       });
       marker.on("dragend", () => {
+        if (this.dragged === marker) this.dragged = null;
         // Solves where it was let go, including a move still waiting for its frame.
         cancelAnimationFrame(frame);
         frame = 0;
@@ -687,18 +699,28 @@ export class MissionOverlay {
     return { marker, el };
   }
 
+  /** Removes a waypoint marker; one being dragged ends its drag (MapLibre sends no `dragend` for a
+   *  marker removed mid-drag). */
+  private dropMarker(marker: Marker) {
+    if (this.dragged === marker) {
+      this.dragged = null;
+      this.opts.onDragCancel?.();
+    }
+    marker.remove();
+  }
+
   remove() {
     this.cancelReady();
     this.ready = false; // a late update() only queues, never draws
     this.pending = null;
-    this.slots.forEach((s) => s.marker.remove());
+    this.slots.forEach((s) => this.dropMarker(s.marker));
     this.slots = [];
-    this.home?.marker.remove();
+    if (this.home) this.dropMarker(this.home.marker);
     this.home = null;
     this.inserts.forEach((s) => s.marker.remove());
     this.inserts = [];
     this.map.off("zoom", this.onZoom);
-    this.unreveal?.();
+    this.reveal?.stop();
     this.unsubParams();
     this.unsubSingles();
     this.unsubFamily();

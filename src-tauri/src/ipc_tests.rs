@@ -54,6 +54,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
             ftp_cancel: Arc::default(),
+            logs_cancel: Arc::default(),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
@@ -90,6 +91,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::ftp::ftp_rename,
             super::ftp::ftp_crc,
             super::ftp::ftp_cancel,
+            super::vehicle_logs::vehicle_logs,
+            super::vehicle_logs::vehicle_log_download,
+            super::vehicle_logs::vehicle_logs_cancel,
             super::plugins::plugins_list,
             super::plugins::plugin_add,
             super::plugins::plugin_set_enabled,
@@ -247,6 +251,75 @@ fn send_command_reaches_the_vehicle_as_command_long() {
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!((got.param1, got.param2), (9.0, 1900.0));
     assert_eq!((got.target_system, got.target_component), (1, 1));
+}
+
+/// Onboard logs (DATA > Log Playback, REVIEW): listed, downloaded into the vehicle's folder in the
+/// logs folder with `vehicle-log-progress`, never over a file there.
+#[test]
+fn vehicle_logs_are_listed_and_downloaded() {
+    use mcs_vehicle::log_fake::{FakeLog, FakeLogs};
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let data: Vec<u8> = (0..30_000u32).map(|i| (i * 7) as u8).collect();
+    let mut logs = FakeLogs::new(vec![
+        FakeLog {
+            data: data.clone(),
+            time_utc: 0,
+        },
+        FakeLog {
+            data: vec![1; 500],
+            time_utc: 1_796_738_602,
+        },
+    ]);
+    let vv = v.clone();
+    std::thread::spawn(move || {
+        for (m, _) in rx {
+            let mut answers = logs.handle(&m);
+            answers.extend(std::iter::from_fn(|| logs.send()));
+            for a in answers {
+                let _ = vv.send(&H, &a);
+            }
+        }
+    });
+    let progress = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let p = progress.clone();
+    app.listen("vehicle-log-progress", move |e| {
+        p.lock().unwrap().push(serde_json::from_str(e.payload()).unwrap())
+    });
+
+    let link = hub.link_id();
+    let list = invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link })).unwrap();
+    assert_eq!(
+        list,
+        json!([{ "id": 2, "size": 500, "timeUtc": 1_796_738_602 }, { "id": 1, "size": 30_000, "timeUtc": null }])
+    );
+    assert_eq!(
+        invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link + 1 })),
+        Err(json!("the link changed"))
+    );
+
+    let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/logs-{port}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let get = |i: usize| {
+        invoke(
+            &webview,
+            "vehicle_log_download",
+            json!({ "sysid": 1, "link": link, "log": list[i], "dir": dir }),
+        )
+    };
+    let folder = dir.join("FIXED_WING").join("1");
+    assert_eq!(get(1), Ok(json!(folder.join("log 1.bin"))));
+    assert_eq!(std::fs::read(folder.join("log 1.bin")).unwrap(), data);
+    assert_eq!(progress.lock().unwrap().last(), Some(&json!({ "id": 1, "done": 30_000, "total": 30_000 })));
+    assert_eq!(get(1), Ok(json!(folder.join("log 1 (2).bin"))), "a file there is kept");
+    let dated = get(0).unwrap();
+    assert!(
+        dated.as_str().unwrap().contains("2026-12-0") && dated.as_str().unwrap().ends_with(" log 2.bin"),
+        "{dated}"
+    );
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3, "no partial file left");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// VEHICLE > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,

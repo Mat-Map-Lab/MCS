@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem, PlanFile } from "../../core/types";
 import { type App, startApp } from "../../test/harness";
+import { DEFAULT_GCS } from "../../mission/gcs";
 
 let app: App;
 let ps: typeof import("../../mission/planStore");
@@ -21,7 +22,18 @@ let answer = "No";
 /** plan_save_file waits for this when set. */
 let saveGate: Promise<null> | null = null;
 
-const wp = (command: number, x: number, z = 100): MissionItem => ({ command, frame: 3, param1: command === 5001 ? 3 : 0, param2: 0, param3: 0, param4: 0, x, y: -87, z, autocontinue: true });
+const wp = (command: number, x: number, z = 100): MissionItem => ({
+  command,
+  frame: 3,
+  param1: command === 5001 ? 3 : 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x,
+  y: -87,
+  z,
+  autocontinue: true,
+});
 const FILE: PlanFile = {
   name: "Field",
   notes: "",
@@ -31,6 +43,7 @@ const FILE: PlanFile = {
   rally: [wp(5100, 40.2, 80)],
   surveys: [],
   overlays: [{ id: 1, name: "Edge", file: "edge.kml", color: "#fff", visible: true, shapes: [] }],
+  gcs: DEFAULT_GCS,
 };
 
 beforeEach(async () => {
@@ -56,14 +69,27 @@ beforeEach(async () => {
   pf = await import("../../mission/planFile");
   ov = await import("../../mission/overlays");
   const { catalogStore } = await import("../../mission/catalog");
-  const cmd = (id: number, kind: "mission" | "fence" | "rally") => ({ id, name: `C${id}`, description: "", kind, vehicles: 0xffff, hasLocation: true, hasAlt: true, params: [] });
+  const cmd = (id: number, kind: "mission" | "fence" | "rally") => ({
+    id,
+    name: `C${id}`,
+    description: "",
+    kind,
+    vehicles: 0xffff,
+    hasLocation: true,
+    hasAlt: true,
+    params: [],
+  });
   catalogStore.set({ fields: [], commands: [cmd(16, "mission"), cmd(5001, "fence"), cmd(5100, "rally")] });
   const { MissionButtons } = await import("./MissionButtons");
   render(<MissionButtons compact show="file" />);
 });
 afterEach(cleanup);
 
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 const dialogs = () => app.calls.filter((c) => c.cmd.startsWith("plugin:dialog|")).map((c) => c.cmd);
 const click = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -129,7 +155,11 @@ describe("QGroundControl", () => {
 describe("flight logs", () => {
   it("load the lists in them, and say what to know", async () => {
     picked = "C:\\logs\\00000012.BIN";
-    loaded = { kind: "log", mission: { home: FILE.home, items: FILE.mission }, warnings: ["This log's CMD messages have no frame or parameters (older firmware)."] };
+    loaded = {
+      kind: "log",
+      mission: { home: FILE.home, items: FILE.mission },
+      warnings: ["This log's CMD messages have no frame or parameters (older firmware)."],
+    };
     await click("Load");
     await waitFor(() => expect(ps.planStore.get().items).toHaveLength(1));
     expect(document.querySelector(".toast")?.textContent).toContain("older firmware");

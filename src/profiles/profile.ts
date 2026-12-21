@@ -371,8 +371,6 @@ export const NOT_IN_PROFILES = [
   "firmware.vehicle",
   "firmware.release",
   "firmware.bootloaderSource",
-  // The 3D Flight Map's Antenna LOS antenna: where this ground station stands and its radio.
-  "antennaLos.v1",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

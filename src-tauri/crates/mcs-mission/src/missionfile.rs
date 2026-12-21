@@ -1,6 +1,7 @@
 //! `.mission` files: MCS's own plan file, holding everything PLAN edits in one place: the
 //! mission (with home), the geofence, the rally points, the survey areas that made mission rows,
-//! the map overlays, and the editor's locks. JSON (UTF-8, pretty-printed so it diffs well).
+//! the map overlays, the ground stations (Antenna LOS), and the editor's locks. JSON (UTF-8,
+//! pretty-printed so it diffs well).
 //!
 //! Vehicle items are kept as the vehicle stores them ([`MissionItem`]: P1-P4, x / y / z,
 //! unconverted), so a `.waypoints` file round-trips through a `.mission` file unchanged. A
@@ -45,6 +46,86 @@ pub struct PlanFile {
     pub surveys: Vec<Survey>,
     /// Shapes drawn on the maps for reference (from KML / KMZ files), never sent to the vehicle.
     pub overlays: Vec<MapOverlay>,
+    /// The ground stations whose line of sight to the path the 3D Flight Map's Antenna LOS
+    /// checks, and the radio it checks for; never sent to the vehicle.
+    pub gcs: GroundStations,
+}
+
+/// The plan's ground stations (Antenna LOS): home is one (while `home` is on), and each of
+/// `points` another (another crew's, to hand the link over to). All share the radio
+/// (`criterion`) and Earth curvature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", default)]
+pub struct GroundStations {
+    /// Home (the vehicle's, else the mission's) is a ground station.
+    pub home: bool,
+    /// Its antenna's height above the ground (m).
+    pub home_height: f64,
+    pub points: Vec<GcsPoint>,
+    /// What must be clear of the terrain.
+    pub criterion: LosCriterion,
+    /// The custom Fresnel zone: frequency (MHz, as radios are labeled) and % of its radius clear.
+    pub custom_mhz: f64,
+    pub custom_pct: f64,
+    /// Earth curvature, with the effective Earth radius factor k.
+    pub curvature: bool,
+    pub k_factor: f64,
+    /// The speed obstructed stretches are timed at (m/s); null: the vehicle's cruise airspeed.
+    pub cruise: Option<f64>,
+}
+
+impl Default for GroundStations {
+    /// The Antenna LOS plugin's defaults: a 5 ft mast at home, geometric line of sight, curvature
+    /// with k = 4/3 (the UI's map3d/antennaLos.ts).
+    fn default() -> Self {
+        GroundStations {
+            home: true,
+            home_height: 1.524,
+            points: Vec::new(),
+            criterion: LosCriterion::Geometric,
+            custom_mhz: 2400.0,
+            custom_pct: 60.0,
+            curvature: true,
+            k_factor: 4.0 / 3.0,
+            cruise: None,
+        }
+    }
+}
+
+/// A ground station placed on the map.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct GcsPoint {
+    pub id: u32,
+    pub name: String,
+    /// Degrees.
+    pub lat: f64,
+    pub lon: f64,
+    /// Its antenna's height above the ground (m).
+    pub height: f64,
+    /// CSS color of its marker (on the maps, and beside its name where the path is hovered).
+    pub color: String,
+    /// Checked (off: kept in the plan, not checked or drawn).
+    pub enabled: bool,
+}
+
+/// What must be clear between an antenna and the path: the line only, or part of the first
+/// Fresnel zone (the Antenna LOS plugin's choices).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum LosCriterion {
+    /// The straight line only.
+    #[default]
+    Geometric,
+    /// 2.4 GHz, 60% of the first Fresnel zone.
+    F2400,
+    /// 900 MHz, 30% of the first Fresnel zone.
+    F900,
+    /// The plan's frequency and clearance.
+    Custom,
 }
 
 /// A vehicle item and what the editor keeps with it.
@@ -67,7 +148,11 @@ pub struct PlanRow {
 impl PlanRow {
     /// A row with nothing kept beside the item.
     pub fn plain(item: MissionItem) -> Self {
-        PlanRow { item, locks: Vec::new(), survey: None }
+        PlanRow {
+            item,
+            locks: Vec::new(),
+            survey: None,
+        }
     }
 }
 
@@ -304,6 +389,9 @@ pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate:
             if !plan.overlays.is_empty() {
                 warn.push("Map overlays aren't in the .kml file: they came from KML files already.".into());
             }
+            if !plan.gcs.points.is_empty() {
+                warn.push("Ground stations (Antenna LOS) aren't in the .kml file.".into());
+            }
             (crate::kml::write(plan, name), warn)
         }
     }
@@ -325,7 +413,12 @@ pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
 
 /// The text of a `.mission` file for `plan`; `generator` says what wrote it ("MCS 0.5.0").
 pub fn write(plan: &PlanFile, generator: &str) -> String {
-    let env = Envelope { format: FORMAT, version: VERSION, generator, plan };
+    let env = Envelope {
+        format: FORMAT,
+        version: VERSION,
+        generator,
+        plan,
+    };
     // Only plain data inside: serializing can't fail.
     let mut text = serde_json::to_string_pretty(&env).expect("a plan is plain data");
     text.push('\n');
@@ -338,25 +431,54 @@ mod tests {
     use crate::wpfile;
 
     fn wp(command: u16, frame: u8, p1: f64, x: f64, y: f64, z: f64) -> MissionItem {
-        MissionItem { command, frame, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x, y, z, autocontinue: true }
+        MissionItem {
+            command,
+            frame,
+            param1: p1,
+            param2: 0.0,
+            param3: 0.0,
+            param4: 0.0,
+            x,
+            y,
+            z,
+            autocontinue: true,
+        }
     }
 
     fn sample() -> PlanFile {
         PlanFile {
             name: "Field 3".into(),
             notes: String::new(),
-            home: Some(PlanRow { item: MissionItem::home(-35.3632621, 149.1652374, 584.0), locks: vec![LockAttr::Bearing], survey: None }),
+            home: Some(PlanRow {
+                item: MissionItem::home(-35.3632621, 149.1652374, 584.0),
+                locks: vec![LockAttr::Bearing],
+                survey: None,
+            }),
             mission: vec![
-                PlanRow { item: wp(22, 3, 15.0, 0.0, 0.0, 50.0), locks: vec![], survey: None },
-                PlanRow { item: wp(16, 3, 0.0, -35.36, 149.16, 100.0), locks: vec![LockAttr::Alt, LockAttr::Pos], survey: Some(1) },
+                PlanRow {
+                    item: wp(22, 3, 15.0, 0.0, 0.0, 50.0),
+                    locks: vec![],
+                    survey: None,
+                },
+                PlanRow {
+                    item: wp(16, 3, 0.0, -35.36, 149.16, 100.0),
+                    locks: vec![LockAttr::Alt, LockAttr::Pos],
+                    survey: Some(1),
+                },
             ],
-            fence: (0..3).map(|i| PlanRow::plain(wp(5001, 0, 3.0, -35.36 + i as f64 * 0.001, 149.16, 0.0))).collect(),
+            fence: (0..3)
+                .map(|i| PlanRow::plain(wp(5001, 0, 3.0, -35.36 + i as f64 * 0.001, 149.16, 0.0)))
+                .collect(),
             rally: vec![PlanRow::plain(wp(5100, 3, 0.0, -35.37, 149.17, 80.0))],
             surveys: vec![Survey {
                 id: 1,
                 name: "Survey 1".into(),
                 area: vec![[-35.36, 149.16], [-35.361, 149.16], [-35.361, 149.161]],
-                settings: SurveySettings { pattern: SurveyPattern::Concentric, start: SurveyStart::Corner(2), ..Default::default() },
+                settings: SurveySettings {
+                    pattern: SurveyPattern::Concentric,
+                    start: SurveyStart::Corner(2),
+                    ..Default::default()
+                },
             }],
             overlays: vec![MapOverlay {
                 id: 1,
@@ -365,10 +487,37 @@ mod tests {
                 color: "#00e5ff".into(),
                 visible: true,
                 shapes: vec![
-                    Shape::Line { name: "edge".into(), points: vec![[-35.0, 149.0], [-35.1, 149.1]], alts: vec![], altitude_mode: Default::default() },
-                    Shape::Point { name: "gate".into(), lat: -35.0, lon: 149.0, alt: 10.0, altitude_mode: Default::default() },
+                    Shape::Line {
+                        name: "edge".into(),
+                        points: vec![[-35.0, 149.0], [-35.1, 149.1]],
+                        alts: vec![],
+                        altitude_mode: Default::default(),
+                    },
+                    Shape::Point {
+                        name: "gate".into(),
+                        lat: -35.0,
+                        lon: 149.0,
+                        alt: 10.0,
+                        altitude_mode: Default::default(),
+                    },
                 ],
             }],
+            gcs: GroundStations {
+                home: false,
+                home_height: 2.0,
+                points: vec![GcsPoint {
+                    id: 1,
+                    name: "Ridge".into(),
+                    lat: -35.35,
+                    lon: 149.17,
+                    height: 3.5,
+                    color: "#a44fd8".into(),
+                    enabled: true,
+                }],
+                criterion: LosCriterion::F900,
+                cruise: Some(22.0),
+                ..Default::default()
+            },
         }
     }
 
@@ -395,15 +544,28 @@ mod tests {
             1\t0\t3\t22\t15.000000\t0.000000\t0.000000\t0.000000\t0.000000\t0.000000\t50.000000\t1\n\
             2\t0\t3\t16\t0.000000\t0.000000\t0.000000\t0.000000\t-35.360000\t149.160000\t100.000000\t1\n";
         let m = wpfile::parse(text).unwrap();
-        let plan = PlanFile { home: m.home.clone().map(PlanRow::plain), mission: m.items.iter().cloned().map(PlanRow::plain).collect(), ..Default::default() };
+        let plan = PlanFile {
+            home: m.home.clone().map(PlanRow::plain),
+            mission: m.items.iter().cloned().map(PlanRow::plain).collect(),
+            ..Default::default()
+        };
         let back = parse(&write(&plan, "MCS test")).unwrap();
-        let m2 = crate::Mission { home: back.home.map(|r| r.item), items: back.mission.into_iter().map(|r| r.item).collect() };
+        let m2 = crate::Mission {
+            home: back.home.map(|r| r.item),
+            items: back.mission.into_iter().map(|r| r.item).collect(),
+        };
         assert_eq!(wpfile::write(&m2), wpfile::write(&m));
     }
 
     #[test]
     fn empty_editor_state_is_left_out() {
-        let text = write(&PlanFile { rally: vec![PlanRow::plain(wp(5100, 3, 0.0, 1.0, 2.0, 3.0))], ..Default::default() }, "MCS test");
+        let text = write(
+            &PlanFile {
+                rally: vec![PlanRow::plain(wp(5100, 3, 0.0, 1.0, 2.0, 3.0))],
+                ..Default::default()
+            },
+            "MCS test",
+        );
         assert!(!text.contains("locks") && !text.contains("survey\""), "{text}");
     }
 
@@ -430,6 +592,38 @@ mod tests {
     }
 
     #[test]
+    fn a_file_without_ground_stations_has_home_as_its_one() {
+        // Written before plans had ground stations: Antenna LOS checks from home, as it did then.
+        let p = parse("{\"format\":\"mcs-mission\",\"version\":1}").unwrap();
+        assert_eq!(p.gcs, GroundStations::default());
+        assert!(p.gcs.home && p.gcs.points.is_empty() && p.gcs.criterion == LosCriterion::Geometric);
+        // A partial section takes the defaults for what it lacks.
+        let p = parse("{\"format\":\"mcs-mission\",\"version\":1,\"gcs\":{\"criterion\":\"f2400\"}}").unwrap();
+        assert_eq!(
+            p.gcs,
+            GroundStations {
+                criterion: LosCriterion::F2400,
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
+    fn ground_stations_are_warned_about_where_a_format_has_none() {
+        const PLANE: crate::qgcplan::QgcVehicle = crate::qgcplan::QgcVehicle {
+            family: crate::qgcplan::QgcFamily::Plane,
+            px4: false,
+        };
+        let p = sample();
+        for format in [ExportFormat::Qgc, ExportFormat::Kml] {
+            let (_, warn) = export(&p, format, "x", PLANE);
+            assert!(warn.iter().any(|w| w.starts_with("Ground stations")), "{format:?}: {warn:?}");
+        }
+        let (_, warn) = export(&PlanFile::default(), ExportFormat::Qgc, "x", PLANE);
+        assert!(!warn.iter().any(|w| w.starts_with("Ground stations")), "{warn:?}");
+    }
+
+    #[test]
     fn opened_files_are_told_apart_by_contents() {
         let plan = write(&sample(), "MCS test");
         assert_eq!(parse_any(&plan).unwrap(), LoadedFile::Plan { plan: sample() });
@@ -445,7 +639,13 @@ mod tests {
     fn an_unset_parameter_survives_as_nan() {
         let mut it = wp(22, 3, 15.0, 0.0, 0.0, 50.0);
         it.param4 = f64::NAN;
-        let text = write(&PlanFile { mission: vec![PlanRow::plain(it)], ..Default::default() }, "MCS test");
+        let text = write(
+            &PlanFile {
+                mission: vec![PlanRow::plain(it)],
+                ..Default::default()
+            },
+            "MCS test",
+        );
         assert!(text.contains("\"param4\": null"), "{text}");
         assert!(parse(&text).unwrap().mission[0].item.param4.is_nan());
     }
@@ -462,7 +662,13 @@ mod tests {
 
     #[test]
     fn survey_start_refuses_anything_else() {
-        for bad in [serde_json::json!(4), serde_json::json!(-1), serde_json::json!(1.5), serde_json::json!("corner"), serde_json::json!(null)] {
+        for bad in [
+            serde_json::json!(4),
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!("corner"),
+            serde_json::json!(null),
+        ] {
             assert!(serde_json::from_value::<SurveyStart>(bad.clone()).is_err(), "{bad}");
         }
     }

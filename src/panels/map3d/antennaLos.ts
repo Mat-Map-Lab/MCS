@@ -1,69 +1,19 @@
 // The 3D Flight Map's Antenna LOS layer (brought in from the Antenna LOS plugin,
-// Mat-Map-Lab/antennaLOS-mcsPlugin): where terrain stands between the ground station's antenna and
-// the aircraft. The mission path is drawn colored by line of sight (green clear, orange Fresnel
-// zone obstructed, red terrain blocked), with the antenna's marker and a live line from it to the
-// vehicle. The math is Rust's (crates/mcs-map/src/antenna_los.rs); this file holds the settings,
-// the plugin's obstruction criteria and the colors, and the obstructed stretches of the path with
-// how long each takes to fly at the cruise speed. A second ground station (another crew taking the
-// link over) is checked too when it is on: the path is then colored by which of them sees it.
+// Mat-Map-Lab/antennaLOS-mcsPlugin): where terrain stands between the ground stations' antennas
+// and the aircraft. The mission path is drawn colored by the best line of sight any of them has
+// (green clear, yellow Fresnel zone obstructed, red terrain blocked; hover it for each one's), with
+// each antenna's marker and a live line from it to the
+// vehicle. The math is Rust's (crates/mcs-map/src/antenna_los.rs); the ground stations, radio and
+// cruise speed are the plan's (mission/gcs.ts, edited in PLAN > GCS). This file holds the plugin's
+// obstruction criteria and the colors, and the obstructed stretches of the path with how long each
+// takes to fly at the cruise speed, and with several ground stations (other crews taking the link
+// over) where two or more see it: the windows to hand the link over in.
 import { distanceM } from "../../core/fields";
-import type { LosAntenna, LosRadio, LosResult, LosSample, LosStatus, MissionItem } from "../../core/types";
+import { createStore } from "../../core/store";
+import type { LosAntenna, LosCriterion, LosRadio, LosResult, LosSample, LosStatus, MissionItem } from "../../core/types";
+import type { GroundStations } from "../../mission/gcs";
+import type { Station } from "../../mission/gcsEdit";
 import type { Point3 } from "./scene3d";
-
-/** Where the antenna is: the home position (the vehicle's, else the mission's), or a position
- *  typed in or picked on the map. */
-export type GcsSource = "home" | "coords";
-/** Which ground station Pick on map places (null: not picking). */
-export type PickTarget = "first" | "second" | null;
-/** What must be clear: the line only, or part of the first Fresnel zone (the plugin's choices). */
-export type LosCriterion = "geometric" | "f2400" | "f900" | "custom";
-
-export interface AntennaLosConfig {
-  source: GcsSource;
-  /** The position typed in or picked (degrees), kept while Home is chosen. */
-  lat: number | null;
-  lon: number | null;
-  /** Antenna height above the ground, m. */
-  height: number;
-  criterion: LosCriterion;
-  /** Custom Fresnel zone: frequency (MHz, as radios are labeled) and % of its radius clear. */
-  customMhz: number;
-  customPct: number;
-  /** Earth curvature, with the effective Earth radius factor k. */
-  curvature: boolean;
-  kFactor: number;
-  /** Speed the obstructed stretches are timed at, m/s; null: the vehicle's cruise airspeed
-   *  (vehicleCruise). */
-  cruise: number | null;
-  /** A second ground station (another crew's, to hand the link over to): on or off, its position
-   *  (typed or picked, degrees) and antenna height (m). It has the same radio and criterion. */
-  second: boolean;
-  lat2: number | null;
-  lon2: number | null;
-  height2: number;
-}
-
-/** The antenna and radio (one per PC: where the ground station stands and what radio it has,
- *  shared by every copy of the map; not in UI profiles). */
-export const ANTENNA_LOS_KEY = "antennaLos.v1";
-
-/** The plugin's defaults: a 5 ft mast, geometric line of sight, curvature with k = 4/3. */
-export const DEFAULT_ANTENNA_LOS: AntennaLosConfig = {
-  source: "home",
-  lat: null,
-  lon: null,
-  height: 1.524,
-  criterion: "geometric",
-  customMhz: 2400,
-  customPct: 60,
-  curvature: true,
-  kFactor: 4 / 3,
-  cruise: null,
-  second: false,
-  lat2: null,
-  lon2: null,
-  height2: 1.524,
-};
 
 /** The plane's cruise airspeed, m/s (AIRSPEED_CRUISE; TRIM_ARSPD_CM, cm/s, before it), or null
  *  while not read (or not a plane: those are ArduPlane's). */
@@ -81,13 +31,8 @@ export const CRITERIA: { id: LosCriterion; label: string; mhz?: number; pct?: nu
   { id: "custom", label: "Custom Fresnel zone" },
 ];
 
-/** A saved config over the defaults (an older one lacks newer fields). */
-export function withDefaults(saved: Partial<AntennaLosConfig> | null | undefined): AntennaLosConfig {
-  return { ...DEFAULT_ANTENNA_LOS, ...(saved ?? {}) };
-}
-
-/** What Rust checks against, from the chosen criterion. */
-export function radioOf(c: AntennaLosConfig): LosRadio {
+/** What Rust checks against, from the plan's criterion. */
+export function radioOf(c: GroundStations): LosRadio {
   const preset = CRITERIA.find((x) => x.id === c.criterion) ?? CRITERIA[0];
   const mhz = c.criterion === "custom" ? c.customMhz : preset.mhz;
   const pct = c.criterion === "custom" ? c.customPct : preset.pct;
@@ -97,7 +42,7 @@ export function radioOf(c: AntennaLosConfig): LosRadio {
   };
 }
 
-/** The home position the antenna stands at by default: the vehicle's (where it armed), else the
+/** The home position home's ground station stands at: the vehicle's (where it armed), else the
  *  mission's; null when neither is known (a 0, 0 home is none). */
 export function homePosition(
   vehicleHome: { lat: number; lon: number } | null | undefined,
@@ -108,20 +53,22 @@ export function homePosition(
   return null;
 }
 
-/** The antenna Rust checks from, or null when its position isn't known (Home with no home yet, or
- *  no position typed). */
-export function antennaOf(c: AntennaLosConfig, home: { lat: number; lon: number } | null): LosAntenna | null {
-  const at = c.source === "home" ? home : c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null;
-  return at ? { lat: at.lat, lon: at.lon, height: Math.max(0, c.height) } : null;
+/** The antenna Rust checks from, for a station. */
+export const antennaOf = (s: Station): LosAntenna => ({ lat: s.lat, lon: s.lon, height: s.height });
+
+/** The line of sight to the vehicle now from one station (null: no vehicle position, or not
+ *  checked yet). */
+export interface LiveLos {
+  status: LosStatus;
+  /** m against the criterion (negative: obstructed by that much); null when not known. */
+  clearance: number | null;
 }
 
-/** The second ground station's antenna, or null while it is off or has no position. */
-export function secondAntennaOf(c: AntennaLosConfig): LosAntenna | null {
-  return c.second && c.lat2 !== null && c.lon2 !== null ? { lat: c.lat2, lon: c.lon2, height: Math.max(0, c.height2) } : null;
-}
-
-/** Map data colors (the plugin's; the same in every theme). */
-export const LOS_CSS: Record<Exclude<LosStatus, "unknown">, string> = { clear: "#1a9e4b", fresnel: "#e08a00", blocked: "#d42a2a" };
+/** Map data colors (the same in every theme): a green-yellow-red scale, by the best line any
+ *  ground station has; gray where the terrain isn't known (yellow is the mission line's too: an
+ *  unchecked stretch mustn't read as Fresnel). */
+export const LOS_CSS: Record<Exclude<LosStatus, "unknown">, string> = { clear: "#1a9e4b", fresnel: "#f2c200", blocked: "#d42a2a" };
+export const UNKNOWN_CSS = "#8a8f98";
 export const LOS_LABEL: Record<LosStatus, string> = {
   clear: "Clear",
   fresnel: "Fresnel zone obstructed",
@@ -129,59 +76,79 @@ export const LOS_LABEL: Record<LosStatus, string> = {
   unknown: "Terrain not known",
 };
 const rgba = (hex: string, a: number) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).concat(a);
-export const LOS_RGBA: Record<Exclude<LosStatus, "unknown">, number[]> = {
+export const LOS_RGBA: Record<LosStatus, number[]> = {
   clear: rgba(LOS_CSS.clear, 0.95),
   fresnel: rgba(LOS_CSS.fresnel, 0.95),
   blocked: rgba(LOS_CSS.blocked, 0.95),
+  unknown: rgba(UNKNOWN_CSS, 0.9),
 };
-/** With two ground stations, the stretches only one of them sees clearly (where both do is
- *  green, as with one; where neither does, the better of their two lines: orange or red). */
-export const ONLY_CSS = { first: "#2f7fd8", second: "#a44fd8" };
-export const ONLY_RGBA = { first: rgba(ONLY_CSS.first, 0.95), second: rgba(ONLY_CSS.second, 0.95) };
 const RANK: Record<LosStatus, number> = { clear: 0, fresnel: 1, blocked: 2, unknown: -1 };
-
-/** A piece of the path between two samples: its status from the one ground station (the worse of
- *  its ends; unknown if either is), or with two: "clear" where both see it clearly, "first" /
- *  "second" where only that one does, else the better of the two (unknown if either is). */
-export type Piece = LosStatus | "first" | "second";
 
 const worse = (a: LosStatus, b: LosStatus): LosStatus => (a === "unknown" || b === "unknown" ? "unknown" : RANK[a] >= RANK[b] ? a : b);
 
-function pieceOf(one: LosStatus, two: LosStatus | null): Piece {
-  if (two === null) return one;
-  if (one === "unknown" || two === "unknown") return "unknown";
-  if (one === "clear") return two === "clear" ? "clear" : "first";
-  if (two === "clear") return "second";
-  return RANK[one] <= RANK[two] ? one : two;
+/** The best line among the stations' (null: that station's check left out): clear if any is,
+ *  else unknown if any is (it might be clear), else the better of Fresnel and blocked. */
+export function bestOf(st: readonly (LosStatus | null)[]): LosStatus {
+  const known = st.filter((x): x is LosStatus => x !== null);
+  if (known.includes("clear")) return "clear";
+  if (!known.length || known.includes("unknown")) return "unknown";
+  return known.reduce((b, x) => (RANK[x] < RANK[b] ? x : b));
 }
 
-/** The second ground station's check, if it is of the same paths, sampled alike (the sampling is
+/** A station's check, if it is of the same paths as the first's, sampled alike (the sampling is
  *  the path's, not the antenna's: a check of an older path is left out). */
 function sameSamples(r: LosResult, r2: LosResult | null | undefined): LosResult | null {
   if (!r2 || r2.paths.length !== r.paths.length) return null;
   return r2.paths.every((p, i) => p.length === r.paths[i].length) ? r2 : null;
 }
 
-/** Each path's pieces: their two samples and their status. */
-function pieces(r: LosResult, r2?: LosResult | null): { a: LosSample; b: LosSample; status: Piece }[][] {
-  const two = sameSamples(r, r2);
+/** A piece of the path between two samples: the best line any station has there (each one's the
+ *  worse of its ends), how many see it clearly, and over how many the terrain isn't known. */
+interface Piece {
+  a: LosSample;
+  b: LosSample;
+  status: LosStatus;
+  clear: number;
+  unknown: number;
+}
+
+/** Each path's pieces, from the stations' checks (`rs`, the first's sampling; a check of other
+ *  paths is left out). */
+function pieces(rs: readonly LosResult[]): Piece[][] {
+  const r = rs[0];
+  if (!r) return [];
+  const all = rs.map((x, i) => (i === 0 ? x : sameSamples(r, x)));
   return r.paths.map((path, k) => {
-    const out: { a: LosSample; b: LosSample; status: Piece }[] = [];
+    const out: Piece[] = [];
     for (let i = 0; i + 1 < path.length; i++) {
-      const second = two ? worse(two.paths[k][i].status, two.paths[k][i + 1].status) : null;
-      out.push({ a: path[i], b: path[i + 1], status: pieceOf(worse(path[i].status, path[i + 1].status), second) });
+      const st = all.map((x) => (x ? worse(x.paths[k][i].status, x.paths[k][i + 1].status) : null));
+      out.push({
+        a: path[i],
+        b: path[i + 1],
+        status: bestOf(st),
+        clear: st.filter((x) => x === "clear").length,
+        unknown: st.filter((x) => x === "unknown").length,
+      });
     }
     return out;
   });
 }
 
-/** The checked paths as polylines (lon, lat, m AMSL), one group per piece status (with a second
- *  ground station's check: who sees it). They replace the mission line (drawn over it, the two
- *  fought for the same pixels): an unknown group's color is null, the mission line's. */
-export function losLines(r: LosResult, r2?: LosResult | null): { lines: Point3[][]; color: number[] | null }[] {
-  const by: Record<Piece, Point3[][]> = { clear: [], first: [], second: [], fresnel: [], blocked: [], unknown: [] };
-  for (const path of pieces(r, r2)) {
-    let run: { status: Piece; pts: Point3[] } | null = null;
+/** Whether two or more of the checks count (handover windows can be found). */
+export const severalChecked = (rs: readonly LosResult[]) => rs.length > 1 && rs.slice(1).some((x) => sameSamples(rs[0], x) !== null);
+
+/** Each station's status at sample `i` of path `k` (null: its check is of another path). */
+export function statusesAt(rs: readonly LosResult[], k: number, i: number): (LosStatus | null)[] {
+  const r = rs[0];
+  return rs.map((x, j) => (j === 0 || sameSamples(r, x) ? (x.paths[k]?.[i]?.status ?? null) : null));
+}
+
+/** The checked paths as polylines (lon, lat, m AMSL), one group per status of the best line any
+ *  station has. They replace the mission line (drawn over it, the two fought for the same pixels). */
+export function losLines(rs: readonly LosResult[]): { lines: Point3[][]; color: number[] }[] {
+  const by: Record<LosStatus, Point3[][]> = { clear: [], fresnel: [], blocked: [], unknown: [] };
+  for (const path of pieces(rs)) {
+    let run: { status: LosStatus; pts: Point3[] } | null = null;
     for (const { a, b, status } of path) {
       const pa: Point3 = [a.lon, a.lat, a.alt];
       const pb: Point3 = [b.lon, b.lat, b.alt];
@@ -192,9 +159,7 @@ export function losLines(r: LosResult, r2?: LosResult | null): { lines: Point3[]
       }
     }
   }
-  return (["unknown", "clear", "first", "second", "fresnel", "blocked"] as const)
-    .filter((s) => by[s].length)
-    .map((s) => ({ lines: by[s], color: s === "unknown" ? null : s === "first" || s === "second" ? ONLY_RGBA[s] : LOS_RGBA[s] }));
+  return (["unknown", "clear", "fresnel", "blocked"] as const).filter((s) => by[s].length).map((s) => ({ lines: by[s], color: LOS_RGBA[s] }));
 }
 
 /** How long an obstruction lasts, roughly: "<1s", "42s", "3m56s", "1h02m05s". */
@@ -222,14 +187,14 @@ export interface Obstruction {
 }
 
 /** The checked paths' obstructed stretches: runs of pieces (as losLines) that are Fresnel or
- *  Blocked; with a second ground station's check, where neither sees the path clearly. A clear
+ *  Blocked; with several stations' checks, where none sees the path clearly. A clear
  *  stretch shorter than `joinGap` (m) between two joins them into one, its length counted in; a
  *  longer one, an unknown piece or the end of a path ends one. One from the first point of the
  *  first path (the takeoff) shorter than `takeoff` (m) is left out. */
-export function obstructions(r: LosResult, joinGap = 0, r2?: LosResult | null, takeoff = 0): Obstruction[] {
+export function obstructions(rs: readonly LosResult[], joinGap = 0, takeoff = 0): Obstruction[] {
   const out: Obstruction[] = [];
   type Run = { status: "fresnel" | "blocked"; pts: Point3[]; len: number[] };
-  pieces(r, r2).forEach((path, k) => {
+  pieces(rs).forEach((path, k) => {
     let run: Run | null = null;
     /** The run began at the path's first point (the takeoff, on the first path). */
     let fromStart = false;
@@ -250,7 +215,7 @@ export function obstructions(r: LosResult, joinGap = 0, r2?: LosResult | null, t
       const pb: Point3 = [b.lon, b.lat, b.alt];
       const d = Math.hypot(distanceM(a.lat, a.lon, b.lat, b.lon), b.alt - a.alt);
       if (status === "unknown") return close();
-      if (status === "clear" || status === "first" || status === "second") {
+      if (status === "clear") {
         if (!run) return;
         gap.pts.push(pb);
         gap.d.push(d);
@@ -259,7 +224,7 @@ export function obstructions(r: LosResult, joinGap = 0, r2?: LosResult | null, t
         return;
       }
       if (!run) {
-        run = { status, pts: [[a.lon, a.lat, a.alt]], len: [0] };
+        run = { status: status as "fresnel" | "blocked", pts: [[a.lon, a.lat, a.alt]], len: [0] };
         fromStart = k === 0 && i === 0;
       } else gap.pts.forEach((p, k) => add(run!, p, gap.d[k]));
       gap = { pts: [], d: [] };
@@ -271,7 +236,7 @@ export function obstructions(r: LosResult, joinGap = 0, r2?: LosResult | null, t
   return out;
 }
 
-/** A stretch of the path both ground stations see clearly: the window to hand the link over in.
+/** A stretch of the path two or more ground stations see clearly: a window to hand the link over in.
  *  Its length (m, along the path, climbs included) and the point halfway along it. */
 export interface Overlap {
   length: number;
@@ -282,13 +247,12 @@ export interface Overlap {
  *  touches, too short to hand the link over in. */
 export const MIN_OVERLAP_S = 2;
 
-/** The stretches both ground stations see clearly (runs of pieces green with two: losLines),
- *  those shorter than `min` (m) left out; none without the second's check (or with one of
+/** The stretches two or more stations see clearly, those shorter than `min` (m) left out; none with only one station's check (or others' of
  *  another path). */
-export function overlaps(r: LosResult, r2: LosResult | null | undefined, min = 0): Overlap[] {
-  if (!sameSamples(r, r2)) return [];
+export function overlaps(rs: readonly LosResult[], min = 0): Overlap[] {
+  if (!severalChecked(rs)) return [];
   const out: Overlap[] = [];
-  for (const path of pieces(r, r2)) {
+  for (const path of pieces(rs)) {
     let pts: Point3[] = [];
     let len: number[] = [];
     const close = () => {
@@ -296,8 +260,8 @@ export function overlaps(r: LosResult, r2: LosResult | null | undefined, min = 0
       pts = [];
       len = [];
     };
-    for (const { a, b, status } of path) {
-      if (status !== "clear") {
+    for (const { a, b, clear } of path) {
+      if (clear < 2) {
         close();
         continue;
       }
@@ -315,17 +279,28 @@ export function overlaps(r: LosResult, r2: LosResult | null | undefined, min = 0
 
 /** The share (0..1) of the checked paths' length whose terrain isn't known (yet), as losLines
  *  colors them: none found obstructed there means nothing about it. */
-export function unknownShare(r: LosResult, r2?: LosResult | null): number {
+export function unknownShare(rs: readonly LosResult[]): number {
+  return shareWhere(rs, (p) => p.status === "unknown");
+}
+
+/** The share (0..1) of the checked paths' length where a handover window could still be, once
+ *  the terrain is known: fewer than two stations see it clearly, but two would with those whose
+ *  terrain isn't known (one clear link there says nothing of a second). */
+export function overlapUnknownShare(rs: readonly LosResult[]): number {
+  return shareWhere(rs, (p) => p.clear < 2 && p.clear + p.unknown >= 2);
+}
+
+function shareWhere(rs: readonly LosResult[], counts: (p: Piece) => boolean): number {
   let all = 0;
-  let unknown = 0;
-  for (const path of pieces(r, r2)) {
-    for (const { a, b, status } of path) {
-      const d = Math.hypot(distanceM(a.lat, a.lon, b.lat, b.lon), b.alt - a.alt);
+  let some = 0;
+  for (const path of pieces(rs)) {
+    for (const p of path) {
+      const d = Math.hypot(distanceM(p.a.lat, p.a.lon, p.b.lat, p.b.lon), p.b.alt - p.a.alt);
       all += d;
-      if (status === "unknown") unknown += d;
+      if (counts(p)) some += d;
     }
   }
-  return all > 0 ? unknown / all : 0;
+  return all > 0 ? some / all : 0;
 }
 
 /** The point `len` (running lengths) puts halfway along `pts` (the short way across the
@@ -340,3 +315,30 @@ export function halfway(pts: Point3[], len: number[]): Point3 {
   const lon = ((((a[0] + dLon * f + 180) % 360) + 360) % 360) - 180;
   return [lon, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
+
+// ---------------------------------------------------------------- the check, for PLAN > GCS
+/** What a 3D Flight Map with Antenna LOS on found, for PLAN > GCS to show (the 3D map checks: it
+ *  has the path as drawn and its terrain). */
+export interface LosReport {
+  /** The stations checked, in order (`live` follows it). */
+  stations: Pick<Station, "key" | "name" | "color">[];
+  /** Why the check failed (Rust's text), or null. */
+  error: string | null;
+  obstructed: Obstruction[];
+  /** With several stations: the stretches two or more see clearly (the handover windows). */
+  overlapped: Overlap[];
+  /** The share (0..1) of the path whose terrain isn't known yet; null while not checked yet. */
+  unknown: number | null;
+  /** The same for the overlaps: where a second clear link isn't known yet (overlapUnknownShare). */
+  overlapUnknown: number | null;
+  /** Parts of the path are missing from the check: their altitude isn't known. */
+  partial: boolean;
+  /** The line to the vehicle now from each station. */
+  live: (LiveLos | null)[];
+  /** The vehicle's cruise airspeed (m/s), used while the plan has none; null while not read. */
+  vehicleCruise: number | null;
+}
+
+/** The latest report and which map it is from (each 3D map with Antenna LOS on writes it; the one
+ *  that wrote it clears it when it closes or turns Antenna LOS off). */
+export const losReportStore = createStore<{ owner: object; report: LosReport } | null>(null);

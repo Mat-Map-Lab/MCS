@@ -71,7 +71,10 @@ fn kind_of(it: &MissionItem) -> MissionKind {
 /// A `.waypoints` file's items sorted into the three lists (Mission Planner saves all three in
 /// the same format); home stays the mission's.
 pub fn plan_from_waypoints(m: Mission) -> PlanFile {
-    let mut p = PlanFile { home: m.home.map(PlanRow::plain), ..Default::default() };
+    let mut p = PlanFile {
+        home: m.home.map(PlanRow::plain),
+        ..Default::default()
+    };
     for it in m.items {
         match kind_of(&it) {
             MissionKind::Mission => p.mission.push(PlanRow::plain(it)),
@@ -129,7 +132,14 @@ pub fn read_kml(bytes: &[u8], name: &str, how: KmlAs) -> Result<(PlanFile, Vec<S
     let mut p = PlanFile::default();
     let mut warn = Vec::new();
     match how {
-        KmlAs::Overlay => p.overlays.push(MapOverlay { id: 1, name: name.into(), file: name.into(), color: "#00e5ff".into(), visible: true, shapes }),
+        KmlAs::Overlay => p.overlays.push(MapOverlay {
+            id: 1,
+            name: name.into(),
+            file: name.into(),
+            color: "#00e5ff".into(),
+            visible: true,
+            shapes,
+        }),
         KmlAs::Inclusion | KmlAs::Exclusion => {
             let cmd = if how == KmlAs::Inclusion { 5001 } else { 5002 };
             let mut skipped = 0;
@@ -141,7 +151,18 @@ pub fn read_kml(bytes: &[u8], name: &str, how: KmlAs) -> Result<(PlanFile, Vec<S
                         }
                         let n = outer.len() as f64;
                         p.fence.extend(outer.iter().map(|&[lat, lon]| {
-                            PlanRow::plain(MissionItem { command: cmd, frame: 0, param1: n, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: lon, z: 0.0, autocontinue: true })
+                            PlanRow::plain(MissionItem {
+                                command: cmd,
+                                frame: 0,
+                                param1: n,
+                                param2: 0.0,
+                                param3: 0.0,
+                                param4: 0.0,
+                                x: lat,
+                                y: lon,
+                                z: 0.0,
+                                autocontinue: true,
+                            })
                         }));
                     }
                     _ => skipped += 1,
@@ -155,12 +176,14 @@ pub fn read_kml(bytes: &[u8], name: &str, how: KmlAs) -> Result<(PlanFile, Vec<S
     Ok((p, warn))
 }
 
-/// Only these lists of a plan (the others emptied; surveys go with the mission, overlays too).
+/// Only these lists of a plan (the others emptied; surveys go with the mission, overlays and
+/// ground stations too).
 pub fn keep_only(mut p: PlanFile, lists: &[MissionKind]) -> PlanFile {
     if !lists.contains(&MissionKind::Mission) {
         p.mission.clear();
         p.surveys.clear();
         p.overlays.clear();
+        p.gcs = Default::default();
     }
     if !lists.contains(&MissionKind::Fence) {
         p.fence.clear();
@@ -178,7 +201,10 @@ pub fn list_as_waypoints(p: &PlanFile, kind: MissionKind) -> String {
         MissionKind::Fence => &p.fence,
         MissionKind::Rally => &p.rally,
     };
-    wpfile::write(&Mission { home: p.home.as_ref().map(|h| h.item.clone()), items: rows.iter().map(|r| r.item.clone()).collect() })
+    wpfile::write(&Mission {
+        home: p.home.as_ref().map(|h| h.item.clone()),
+        items: rows.iter().map(|r| r.item.clone()).collect(),
+    })
 }
 
 /// What `.waypoints` files of `kinds` (one list, or the Mission Planner set) can't hold of the
@@ -190,6 +216,9 @@ pub fn waypoints_losses(p: &PlanFile, kinds: &[MissionKind]) -> Vec<String> {
     }
     if !p.overlays.is_empty() {
         warn.push("Map overlays aren't in .waypoints files.".into());
+    }
+    if !p.gcs.points.is_empty() {
+        warn.push("Ground stations (Antenna LOS) aren't in .waypoints files.".into());
     }
     // Every .waypoints file carries home (list_as_waypoints), so its locks are lost with any list.
     let locked = |k: MissionKind| {
@@ -215,10 +244,18 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
         Format::Kml => missionfile::export(p, ExportFormat::Kml, name, vehicle),
         Format::Waypoints(kind) => {
             let mut warn = Vec::new();
-            let others = [(MissionKind::Mission, p.mission.len()), (MissionKind::Fence, p.fence.len()), (MissionKind::Rally, p.rally.len())];
+            let others = [
+                (MissionKind::Mission, p.mission.len()),
+                (MissionKind::Fence, p.fence.len()),
+                (MissionKind::Rally, p.rally.len()),
+            ];
             for (k, n) in others {
                 if k != kind && n > 0 {
-                    warn.push(format!("The {} ({n} items) isn't in a {} file: write it with its own (or use --split).", k.noun(), format.name()));
+                    warn.push(format!(
+                        "The {} ({n} items) isn't in a {} file: write it with its own (or use --split).",
+                        k.noun(),
+                        format.name()
+                    ));
                 }
             }
             warn.extend(waypoints_losses(p, &[kind]));
@@ -248,7 +285,10 @@ mod tests {
     use super::*;
     use crate::qgcplan::QgcFamily;
 
-    const PLANE: QgcVehicle = QgcVehicle { family: QgcFamily::Plane, px4: false };
+    const PLANE: QgcVehicle = QgcVehicle {
+        family: QgcFamily::Plane,
+        px4: false,
+    };
     const WPL: &str = "QGC WPL 110\n\
         0\t1\t0\t16\t0\t0\t0\t0\t-35.3632621\t149.1652374\t584.090000\t1\n\
         1\t0\t3\t16\t0.00000000\t0.00000000\t0.00000000\t0.00000000\t-35.35900000\t149.16400000\t100.000000\t1\n\
@@ -273,7 +313,10 @@ mod tests {
         let (p, warn) = read_text(WPL).unwrap();
         assert!(warn.is_empty());
         assert_eq!((p.mission.len(), p.fence.len(), p.rally.len()), (1, 3, 1));
-        assert_eq!(summary(&p), "home -35.3632621, 149.1652374 at 584.09 m; 1 mission, 3 fence, 1 rally item(s); 0 survey(s); 0 overlay(s)");
+        assert_eq!(
+            summary(&p),
+            "home -35.3632621, 149.1652374 at 584.09 m; 1 mission, 3 fence, 1 rally item(s); 0 survey(s); 0 overlay(s)"
+        );
     }
 
     #[test]
@@ -287,8 +330,10 @@ mod tests {
         assert!(warn.is_empty(), "{warn:?}");
         // Every .waypoints file carries home: its locks are lost with a fence file too.
         let mut locked = only;
-        locked.home.get_or_insert_with(|| crate::missionfile::PlanRow::plain(crate::MissionItem::home(1.0, 2.0, 3.0))).locks =
-            vec![crate::missionfile::LockAttr::Bearing];
+        locked
+            .home
+            .get_or_insert_with(|| crate::missionfile::PlanRow::plain(crate::MissionItem::home(1.0, 2.0, 3.0)))
+            .locks = vec![crate::missionfile::LockAttr::Bearing];
         let (_, warn) = write(&locked, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
         assert_eq!(warn, vec!["Locks aren't in .waypoints files.".to_string()]);
     }

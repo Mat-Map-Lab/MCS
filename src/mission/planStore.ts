@@ -119,21 +119,24 @@ export const docStore = (kind: MissionKind) => docs[kind].store;
 
 // ---------------------------------------------------------------- mode
 /** What the PLAN table and map show: one of the vehicle lists, the map overlays (KML lines
- *  shown for reference; not a vehicle list, see mission/overlays.ts), or the survey areas (they
- *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts). */
-export type PlanMode = MissionKind | "overlay" | "survey";
+ *  shown for reference; not a vehicle list, see mission/overlays.ts), the survey areas (they
+ *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts), or the
+ *  ground stations (Antenna LOS; not a vehicle list, see mission/gcs.ts). */
+export type PlanMode = MissionKind | "overlay" | "survey" | "gcs";
+/** Modes that edit no vehicle list. */
+export const editsNoList = (mode: PlanMode): mode is "overlay" | "gcs" => mode === "overlay" || mode === "gcs";
 const MODE_KEY = "plan.mode";
 const savedMode = getSetting<PlanMode>(MODE_KEY, "mission");
-/** The vehicle list a mode edits: Survey edits the mission; Overlay none (null). */
-const listOf = (mode: PlanMode): MissionKind | null => (mode === "overlay" ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
+/** The vehicle list a mode edits: Survey edits the mission; Overlay and GCS none (null). */
+const listOf = (mode: PlanMode): MissionKind | null => (editsNoList(mode) ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
 /** Which document the table and map edit. Shared by PLAN and DATA, and remembered. */
-export const planModeStore = createStore<PlanMode>(savedMode === "overlay" || listOf(savedMode) ? savedMode : "mission");
-/** The list actions work on: the mode's list, or in Overlay mode the list last edited. */
+export const planModeStore = createStore<PlanMode>(editsNoList(savedMode) || listOf(savedMode) ? savedMode : "mission");
+/** The list actions work on: the mode's list, or in Overlay / GCS mode the list last edited. */
 let lastList: MissionKind = listOf(savedMode) ?? "mission";
 const active = (): MissionKind => lastList;
 export const usePlanMode = () => useStore(planModeStore);
-/** The vehicle list being edited, or null in Overlay mode. */
-export const editingKind = (): MissionKind | null => (planModeStore.get() === "overlay" ? null : lastList);
+/** The vehicle list being edited, or null in Overlay / GCS mode. */
+export const editingKind = (): MissionKind | null => (editsNoList(planModeStore.get()) ? null : lastList);
 
 export function setPlanMode(mode: PlanMode) {
   if (mode === planModeStore.get()) return;
@@ -1109,12 +1112,16 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
 /** Map drags of mission markers: one undo step per drag that moved something (call at its
  *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
 let dragUndoPending = false;
+/** A mission marker is being dragged on the map: the mission can change every frame. */
+export const pointDragStore = createStore(false);
 export function beginPointDrag() {
   dragUndoPending = true;
+  pointDragStore.set(true);
 }
 /** The drag ended (an undo step not taken by then is not taken). */
 export function endPointDrag() {
   dragUndoPending = false;
+  pointDragStore.set(false);
 }
 function dragUndoStep() {
   if (!dragUndoPending) return;
