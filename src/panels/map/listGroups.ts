@@ -9,7 +9,7 @@ import { docStore, planStore } from "../../mission/planStore";
 import { vehicleListStore } from "../../mission/vehicleMission";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import type { Emphasis, LayerGroup } from "./layerGroups";
-import { LIST_KINDS, LIST_LAYER_IDS, type ListDraw, emphasisOf, listDraw, listsNote } from "./listLayers";
+import { LIST_KINDS, LIST_LAYER_IDS, type ListDraw, emphasisOf, listDraw, listsNote, sameReturns } from "./listLayers";
 import { MissionOverlay } from "./missionOverlay";
 
 /** The style layer prefixes of the read-only views (listLayers' defs hide them by these). */
@@ -134,7 +134,9 @@ export function useListGroups(
       for (const k of LIST_KINDS) {
         const v = itemsOf(vehicle, k);
         const p = itemsOf(plan, k) ?? [];
-        draws[k] = listDraw(mode, { vehicle: shown("vehicle", k), plan: shown("plan", k) }, v, p);
+        // The same mission with a RETURN_TO_LAUNCH comes back to each group's own rally points.
+        const drawnSame = k !== "mission" || sameReturns(p, vehicle.rally, plan.rally ?? []);
+        draws[k] = listDraw(mode, { vehicle: shown("vehicle", k), plan: shown("plan", k) }, v, p, drawnSame);
         has.vehicle[k] = (v?.length ?? 0) > 0;
         has.plan[k] = p.length > 0;
         nonEmpty[k] = has.vehicle[k] || has.plan[k];

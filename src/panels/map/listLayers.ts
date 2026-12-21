@@ -73,6 +73,16 @@ export function sameList(a: readonly MissionItem[], b: readonly MissionItem[]): 
   return a.length === b.length && a.every((it, i) => sameItem(it, b[i]));
 }
 
+/** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
+const RETURN_TO_LAUNCH = 20;
+
+/** Whether two missions that are the same (sameList) also come back the same: a RETURN_TO_LAUNCH's
+ *  leg back goes to a rally point of its own group's list (terrainLegs.rtlTarget), so with one in
+ *  the mission the rally lists must be the same too (`vehicleRally` null: not read, none). */
+export function sameReturns(mission: readonly MissionItem[], vehicleRally: readonly MissionItem[] | null, planRally: readonly MissionItem[]): boolean {
+  return !mission.some((it) => it.command === RETURN_TO_LAUNCH) || sameList(vehicleRally ?? [], planRally);
+}
+
 // ---- what to draw
 
 export interface ListDraw {
@@ -87,16 +97,18 @@ export interface ListDraw {
 /**
  * Which group draws a list. `vehicle`: the vehicle's list, null while not read (or no vehicle);
  * `shown`: the layer switches. A list shown in both groups and the same is drawn once: by the
- * plan in Plan mode (it is being edited), else by the vehicle.
+ * plan in Plan mode (it is being edited), else by the vehicle. `drawnSame`: false when the same
+ * items are drawn differently (a mission's leg back to rally points that differ: sameReturns).
  */
 export function listDraw(
   mode: MapMode,
   shown: { vehicle: boolean; plan: boolean },
   vehicle: readonly MissionItem[] | null,
   plan: readonly MissionItem[],
+  drawnSame = true,
 ): ListDraw {
   const known = vehicle !== null;
-  const same = known && shown.vehicle && shown.plan && sameList(vehicle, plan);
+  const same = known && shown.vehicle && shown.plan && drawnSame && sameList(vehicle, plan);
   const drawVehicle = known && shown.vehicle && !(same && mode === "plan");
   const drawPlan = shown.plan && !(same && mode !== "plan");
   return { vehicle: drawVehicle, plan: drawPlan, both: drawVehicle && drawPlan, same };
