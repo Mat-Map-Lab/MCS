@@ -10,7 +10,8 @@
 // being edited (planView.ts), with the Orbit camera.
 // In Plan mode (`editing`) the view shows the plan and edits its waypoints: a click on the
 // terrain adds one (the Waypoint tool), a marker drags over the ground at its altitude, Shift+drag
-// changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts).
+// changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts);
+// rally points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
@@ -32,6 +33,11 @@ import {
   type RowKey,
   addItem,
   beginPointDrag,
+  checkpoint,
+  docStore,
+  newRallyPoint,
+  rallyStore,
+  updateItem,
   dragPoint,
   editPoint,
   endPointDrag,
@@ -58,11 +64,13 @@ import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
 import {
+  IconAntenna,
   IconCenter,
   IconChase,
   IconCockpit,
   IconHud,
   IconOrbit,
+  IconRally,
   IconWaypoint,
   LayerToggle,
   LayersSection,
@@ -118,7 +126,7 @@ import {
 } from "./antennaLos";
 import { AntennaLosSection } from "./AntennaLosSection";
 import { gcsStore } from "../../mission/gcs";
-import { gcsPickStore, placePicked, stationsOf } from "../../mission/gcsEdit";
+import { addGcsPoint, gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
@@ -145,11 +153,122 @@ const CLICK_PX = 5;
 /** Shift+drag: meters of altitude per pixel when the view gives no scale (looking straight down). */
 const ALT_M_PER_PX = 1;
 
-/** Editing: a waypoint added where the terrain was clicked (after the selected one, as on the 2D
- *  map); the table shows the mission. */
-function addWaypoint(lat: number, lon: number) {
-  if (planModeStore.get() !== "mission") setPlanMode("mission");
-  addItem(newWaypoint(lat, lon), false, "mission");
+/** Editing: what a click on the terrain adds. */
+type Tool3d = "waypoint" | "rally" | "gcs";
+const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string }[] = [
+  {
+    id: "waypoint",
+    label: "Waypoint",
+    icon: IconWaypoint,
+    title: "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)",
+  },
+  {
+    id: "rally",
+    label: "Rally point",
+    icon: IconRally,
+    title: "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)",
+  },
+  {
+    id: "gcs",
+    label: "GCS",
+    icon: IconAntenna,
+    title: "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)",
+  },
+];
+
+/** Editing: what a click on the terrain adds there (a waypoint after the selected one, as on the
+ *  2D map); the Mission panel shows its list. */
+function addAt(tool: Tool3d, lat: number, lon: number) {
+  const mode = tool === "waypoint" ? "mission" : tool;
+  if (planModeStore.get() !== mode) setPlanMode(mode);
+  if (tool === "waypoint") addItem(newWaypoint(lat, lon), false, "mission");
+  else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
+  else addGcsPoint(lat, lon);
+}
+
+/** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
+ *  Shift its altitude (`lift`: false for none). `first`: the drag's first change (its undo step). */
+interface MarkerDrag {
+  /** Where it is now: lon, lat. */
+  now(): [number, number] | null;
+  /** Its altitude, m AMSL as drawn: the height it moves at. */
+  alt: number;
+  move(lat: number, lon: number, first: boolean): void;
+  /** Its own altitude value now (a waypoint's z, an antenna's height). */
+  liftBase(): number;
+  /** That value set (false: refused, nothing changed). */
+  lift: ((value: number, first: boolean) => boolean) | false;
+  /** The tip shown beside it while Shift+dragged. */
+  liftText(value: number, altAmsl: number): string;
+  end(): void;
+}
+
+/** A marker dragged (from its pointerdown `e`) over the map (`box`: its container's rect), as `d`
+ *  says. Shift is read on every move: pressing or letting it go mid-drag switches between moving
+ *  over the ground and changing the altitude, each from where the point is then. */
+function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag, tip: (t: { x: number; y: number; text: string } | null) => void) {
+  let alt = d.alt;
+  let mode: "move" | "lift" | null = null;
+  let off: [number, number] = [0, 0];
+  let from = { y: 0, value: 0, alt: 0, pxPerM: 1 / ALT_M_PER_PX };
+  let changed = false;
+  const showLift = (x: number, y: number, value: number) => tip({ x: x - box.left, y: y - box.top, text: d.liftText(value, alt) });
+  const begin = (lift: boolean, x: number, y: number) => {
+    mode = lift ? "lift" : "move";
+    const ll = d.now();
+    const at = ll ? (scene.toScreen?.([ll[0], ll[1], alt]) ?? null) : null;
+    if (lift) {
+      // Pixels per meter of altitude where the marker is.
+      const up = ll ? (scene.toScreen?.([ll[0], ll[1], alt + 10]) ?? null) : null;
+      from = { y, value: d.liftBase(), alt, pxPerM: at && up && at[1] - up[1] > 0.5 ? (at[1] - up[1]) / 10 : 1 / ALT_M_PER_PX };
+      showLift(x, y, from.value);
+    } else {
+      // The pointer's offset from the marker's center, kept while it moves over the ground.
+      off = at ? [x - box.left - at[0], y - box.top - at[1]] : [0, 0];
+      tip(null);
+    }
+  };
+  const canLift = d.lift !== false;
+  begin(e.shiftKey && canLift, e.clientX, e.clientY);
+  const win = (e.target as HTMLElement).ownerDocument.defaultView ?? window;
+  const move = (ev: PointerEvent) => {
+    const lift = ev.shiftKey && canLift;
+    if (mode !== (lift ? "lift" : "move")) begin(lift, ev.clientX, ev.clientY);
+    if (lift && d.lift) {
+      const dz = Math.round((from.y - ev.clientY) / from.pxPerM);
+      if (d.lift(from.value + dz, !changed)) {
+        changed = true;
+        alt = from.alt + dz;
+      }
+      return showLift(ev.clientX, ev.clientY, from.value + dz);
+    }
+    const to = scene.toAltitude?.(ev.clientX - box.left - off[0], ev.clientY - box.top - off[1], alt);
+    if (!to) return;
+    d.move(to[1], wrapLon(to[0]), !changed);
+    changed = true;
+  };
+  const up = () => {
+    win.removeEventListener("pointermove", move);
+    win.removeEventListener("pointerup", up);
+    win.removeEventListener("pointercancel", up);
+    d.end();
+    tip(null);
+  };
+  win.addEventListener("pointermove", move);
+  win.addEventListener("pointerup", up);
+  win.addEventListener("pointercancel", up);
+}
+
+/** A marker pressed while editing: selects it as a table row click does (Ctrl: adds to the
+ *  selection or takes it out; true: that was all) and shows its list. */
+function pressRow(kind: "mission" | "rally", uid: number, e: PointerEvent): boolean {
+  if (planModeStore.get() !== kind) setPlanMode(kind);
+  if (e.ctrlKey || e.metaKey) {
+    toggleSelect(uid, kind);
+    return true;
+  }
+  if (!selectedUids(docStore(kind).get()).includes(uid)) select(uid, kind);
+  return false;
 }
 /** Antenna LOS: how near the pointer a point of the checked path is hovered, CSS px. */
 const HOVER_PX = 12;
@@ -430,6 +549,12 @@ function View3d({
   const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
+  /** The rally points' markers (the plan's or the vehicle's), and while editing the ground
+   *  stations' (scene pins). */
+  const rallyBox = useRef<HTMLDivElement>(null);
+  const rallyMarksRef = useRef<WaypointMarks | null>(null);
+  const gcsBox = useRef<HTMLDivElement>(null);
+  const gcsMarksRef = useRef<WaypointMarks | null>(null);
   /** The ground check's marks (CFIT: groundMarks3d.ts). */
   const groundBox = useRef<HTMLDivElement>(null);
   const groundMarksRef = useRef<GroundMarks3d | null>(null);
@@ -463,9 +588,9 @@ function View3d({
    *  a drag closely. */
   const plan = usePlanShown(editing || (!synthetic && selected === null && !playback), editing ? PLAN_EDIT_MS : PLAN_MS);
   /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
-  const [adding, setAdding] = useState(true);
+  const [tool, setTool] = useState<Tool3d | null>("waypoint");
   const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
-  addRef.current = editing && adding ? (lat, lon) => addWaypoint(lat, lon) : null;
+  addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon) : null;
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -514,6 +639,10 @@ function View3d({
     sceneRef.current = scene;
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
+    const rallyMarks = new WaypointMarks(rallyBox.current!);
+    rallyMarksRef.current = rallyMarks;
+    const gcsMarks = new WaypointMarks(gcsBox.current!);
+    gcsMarksRef.current = gcsMarks;
     scene.showMarks = showMarksRef.current;
     const groundMarks = new GroundMarks3d(groundBox.current!);
     groundMarksRef.current = groundMarks;
@@ -873,6 +1002,10 @@ function View3d({
       fenceRef.current = null;
       marks.dispose();
       marksRef.current = null;
+      rallyMarks.dispose();
+      rallyMarksRef.current = null;
+      gcsMarks.dispose();
+      gcsMarksRef.current = null;
       groundMarks.dispose();
       groundMarksRef.current = null;
       stopTiles();
@@ -976,106 +1109,125 @@ function View3d({
   );
 
   // Editing: the markers take the pointer. A press selects (Ctrl: adds to the selection or takes
-  // out), a drag moves the waypoint over the ground at its altitude (locked legs pull their
-  // neighbors, as on the 2D map), Shift+drag changes its altitude; one undo step each.
+  // out), a drag moves the point over the ground at its altitude (a waypoint's locked legs pull
+  // their neighbors, as on the 2D map), Shift+drag changes its altitude; one undo step each.
   useEffect(() => {
-    const marks = marksRef.current;
-    const map = mapRef.current;
-    if (!marks || !map || !editing) return;
-    marks.setEditable((mark, e) => {
+    const [marks, rallyMarks, gcsMarks, map] = [marksRef.current, rallyMarksRef.current, gcsMarksRef.current, mapRef.current];
+    if (!marks || !rallyMarks || !gcsMarks || !map || !editing) return;
+    const ex = () => map.getTerrain()?.exaggeration ?? 1;
+    const go = (e: PointerEvent, d: MarkerDrag) => {
       const scene = sceneRef.current;
-      if (e.button !== 0 || !scene) return;
+      if (scene) dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
+    };
+    const altText = (_v: number, a: number) => `${formatQ("alt", a, 0, getUnits())} AMSL`;
+    marks.setEditable((mark, e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
-      const s = planStore.get();
-      const item = mark.index < 0 ? null : s.items[mark.index];
+      const item = mark.index < 0 ? null : planStore.get().items[mark.index];
       const key: RowKey | undefined = mark.index < 0 ? "home" : item?.uid;
       if (key === undefined) return;
-      if (planModeStore.get() !== "mission") setPlanMode("mission");
-      if (key !== "home") {
-        if (e.ctrlKey || e.metaKey) return toggleSelect(key, "mission");
-        if (!selectedUids(s).includes(key)) select(key, "mission");
-      }
-      const box = map.getContainer().getBoundingClientRect();
-      const [lon0, lat0, alt0] = mark.p;
-      const uid = item?.uid ?? null;
-      /** Where the waypoint is now (it moves under the drag): lon, lat and m AMSL as drawn. */
-      const now = (): Point3 => {
-        const it = uid === null ? planStore.get().home : planStore.get().items.find((x) => x.uid === uid);
-        return it ? [it.y, it.x, alt] : [lon0, lat0, alt];
-      };
-      let alt = alt0;
-      // Shift is read on every move: pressing or letting it go mid-drag switches between moving
-      // over the ground and changing the altitude, each from where the waypoint is then.
-      let mode: "move" | "lift" | null = null;
-      let off: [number, number] = [0, 0];
-      let liftFrom = { y: 0, z: 0, alt: 0, pxPerM: 1 / ALT_M_PER_PX };
-      const begin = (lift: boolean, x: number, y: number) => {
-        mode = lift ? "lift" : "move";
-        const p = now();
-        const at = scene.toScreen?.(p) ?? null;
-        if (lift) {
-          // Pixels per meter of altitude where the marker is.
-          const up = scene.toScreen?.([p[0], p[1], alt + 10]) ?? null;
-          const z = (uid !== null ? planStore.get().items.find((x) => x.uid === uid)?.z : undefined) ?? 0;
-          liftFrom = { y, z, alt, pxPerM: at && up && at[1] - up[1] > 0.5 ? (at[1] - up[1]) / 10 : 1 / ALT_M_PER_PX };
-          setDragTip({ x: x - box.left, y: y - box.top, text: `${formatQ("alt", alt, 0, getUnits())} AMSL` });
-        } else {
-          // The pointer's offset from the marker's center, kept while it moves over the ground.
-          off = at ? [x - box.left - at[0], y - box.top - at[1]] : [0, 0];
-          setDragTip(null);
-        }
-      };
-      /** One undo step for the whole drag: the first change takes it. */
-      let changed = false;
+      if (key === "home") {
+        if (planModeStore.get() !== "mission") setPlanMode("mission");
+      } else if (pressRow("mission", key, e)) return;
       beginPointDrag();
-      begin(e.shiftKey && item !== null, e.clientX, e.clientY);
-      const win = (e.target as HTMLElement).ownerDocument.defaultView ?? window;
-      const move = (ev: PointerEvent) => {
-        const lift = ev.shiftKey && item !== null;
-        if (mode !== (lift ? "lift" : "move")) begin(lift, ev.clientX, ev.clientY);
-        if (lift && uid !== null) {
-          const dz = Math.round((liftFrom.y - ev.clientY) / liftFrom.pxPerM);
-          if (editPoint(uid, { alt: liftFrom.z + dz }, !changed)) {
-            changed = true;
-            alt = liftFrom.alt + dz;
-          }
-          setDragTip({ x: ev.clientX - box.left, y: ev.clientY - box.top, text: `${formatQ("alt", alt, 0, getUnits())} AMSL` });
-          return;
-        }
-        const to = scene.toAltitude?.(ev.clientX - box.left - off[0], ev.clientY - box.top - off[1], alt);
-        if (to) {
-          if (changed) pointDragStepTaken(); // already taken (an altitude change)
-          dragPoint(key, to[1], wrapLon(to[0]));
-          changed = true;
-        }
-      };
-      const up2 = () => {
-        win.removeEventListener("pointermove", move);
-        win.removeEventListener("pointerup", up2);
-        win.removeEventListener("pointercancel", up2);
-        endPointDrag();
-        setDragTip(null);
-      };
-      win.addEventListener("pointermove", move);
-      win.addEventListener("pointerup", up2);
-      win.addEventListener("pointercancel", up2);
+      const at = (): MissionItem | undefined => (key === "home" ? (planStore.get().home ?? undefined) : planStore.get().items.find((x) => x.uid === key));
+      go(e, {
+        now: () => {
+          const it = at();
+          return it ? [it.y, it.x] : null;
+        },
+        alt: mark.p[2],
+        // Later moves: the step is taken (by the first, or an altitude change before them).
+        move: (lat, lon, first) => {
+          if (!first) pointDragStepTaken();
+          dragPoint(key, lat, lon);
+        },
+        liftBase: () => at()?.z ?? 0,
+        // Home's altitude follows the ground.
+        lift: key === "home" ? false : (v, first) => editPoint(key, { alt: v }, first),
+        liftText: altText,
+        end: endPointDrag,
+      });
     });
-    return () => marks.setEditable(null);
-  }, [editing, mapInstance]);
-  // Editing: the selected waypoints highlighted, as in the table.
-  useEffect(() => {
-    const marks = marksRef.current;
-    if (!marks) return;
-    if (!editing) return marks.setSelected(new Set());
-    const sync = () => {
-      const s = planStore.get();
-      const sel = new Set(selectedUids(s));
-      marks.setSelected(new Set(s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []))));
+    rallyMarks.setEditable((mark, e) => {
+      const uid = rallyStore.get().items[mark.index]?.uid;
+      if (e.button !== 0 || uid === undefined) return;
+      e.preventDefault();
+      if (pressRow("rally", uid, e)) return;
+      const at = () => rallyStore.get().items.find((x) => x.uid === uid);
+      const step = (first: boolean) => first && checkpoint("rally");
+      go(e, {
+        now: () => {
+          const it = at();
+          return it ? [it.y, it.x] : null;
+        },
+        alt: mark.p[2],
+        move: (lat, lon, first) => {
+          step(first);
+          updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "rally");
+        },
+        liftBase: () => at()?.z ?? 0,
+        lift: (v, first) => {
+          step(first);
+          updateItem(uid, (it) => ({ ...it, z: v }), false, "rally");
+          return true;
+        },
+        liftText: altText,
+        end: () => {},
+      });
+    });
+    gcsMarks.setEditable((mark, e) => {
+      const at = () => gcsStore.get().points.find((p) => p.id === mark.index);
+      const p = at();
+      if (e.button !== 0 || !p) return;
+      e.preventDefault();
+      if (planModeStore.get() !== "gcs") setPlanMode("gcs");
+      const ground = map.queryTerrainElevation([p.lon, p.lat]);
+      go(e, {
+        now: () => {
+          const q = at();
+          return q ? [q.lon, q.lat] : null;
+        },
+        // The antenna's top: where it is drawn.
+        alt: (ground ?? 0) / ex() + p.height,
+        move: (lat, lon) => updateGcsPoint(p.id, { lat, lon }),
+        liftBase: () => at()?.height ?? 0,
+        lift: (v) => {
+          updateGcsPoint(p.id, { height: Math.max(0, v) });
+          return v >= 0;
+        },
+        liftText: (v) => `Antenna ${formatQ("alt", Math.max(0, v), 0, getUnits())} above the ground`,
+        end: () => {},
+      });
+    });
+    return () => {
+      marks.setEditable(null);
+      rallyMarks.setEditable(null);
+      gcsMarks.setEditable(null);
     };
-    sync();
-    return planStore.subscribe(sync);
   }, [editing, mapInstance]);
-
+  // Editing: the selected waypoints and rally points highlighted, as in the table.
+  useEffect(() => {
+    const lists: [WaypointMarks | null, typeof planStore][] = [
+      [marksRef.current, planStore],
+      [rallyMarksRef.current, rallyStore],
+    ];
+    const unsubs = lists.map(([marks, store]) => {
+      if (!marks) return () => {};
+      if (!editing) {
+        marks.setSelected(new Set());
+        return () => {};
+      }
+      const sync = () => {
+        const s = store.get();
+        const sel = new Set(selectedUids(s));
+        marks.setSelected(new Set(s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []))));
+      };
+      sync();
+      return store.subscribe(sync);
+    });
+    return () => unsubs.forEach((u) => u());
+  }, [editing, mapInstance]);
   // The route as flown (as the Mission Graph draws it: flownPath.ts): loiter circles at their
   // altitude, each leg and circle once, a LOITER_TO_ALT's turns. Home: the mission's, else the
   // vehicle's. Ground under terrain-frame legs as the mission checks look it up (one cache).
@@ -1084,6 +1236,48 @@ function View3d({
   const catalog = useStore(catalogStore);
   const rallyList = useStore(vehicleListStore("rally"));
   const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  // The rally points (the plan's, or the vehicle's) at their altitudes, and while editing the
+  // ground stations on their antennas: the scene's pins, with their markers.
+  const [rallyShown, setRallyShown] = useState<Mark[]>([]);
+  useEffect(
+    () =>
+      followMission(mission?.home ?? null, rally ?? [], vehicleHomeAlt, ({ marks }) => {
+        if (!sceneRef.current) return false;
+        setRallyShown(marks.filter((m) => m.index >= 0).map((m) => ({ ...m, label: `R${m.index + 1}`, cls: "rally-marker" })));
+        return true;
+      }),
+    [mission?.home, rally, tileKey, vehicleHomeAlt, generation, mapInstance],
+  );
+  const gcsShown = useMemo(
+    (): Mark[] =>
+      editing
+        ? gcs.points.map((p) => ({
+            p: [p.lon, p.lat, p.height],
+            label: p.name,
+            index: p.id,
+            cls: `gcs-plan-marker${p.enabled ? "" : " off"}`,
+            color: p.color,
+            bottom: true,
+          }))
+        : [],
+    [editing, gcs.points],
+  );
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const n = rallyShown.length;
+    rallyMarksRef.current?.set(rallyShown);
+    gcsMarksRef.current?.set(gcsShown);
+    scene.pins = [
+      ...rallyShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: p[2], above: 0 })),
+      ...gcsShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: null, above: p[2] })),
+    ];
+    scene.onPins = (xy) => {
+      rallyMarksRef.current?.place(xy.slice(0, n), null);
+      gcsMarksRef.current?.place(xy.slice(n), null);
+    };
+    mapRef.current?.triggerRepaint();
+  }, [rallyShown, gcsShown, mapInstance]);
 
   // The mission against the ground (CFIT), as the 2D maps and the mission table mark it: the same
   // hook, so they always say the same. The mission shown (the plan with no vehicle), its rally
@@ -1470,14 +1664,17 @@ function View3d({
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={rallyBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={gcsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
           pointer for its hover text. */}
       <div ref={groundBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       {stations.length > 0 && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           {stations.map((st, i) => {
-            // Home's ground station is home's own marker: no tag of its own over it.
-            if (st.key === "home") {
+            // Home's ground station is home's own marker: no tag of its own over it. Editing, the
+            // ground stations have their own markers (gcsShown).
+            if (st.key === "home" || editing) {
               antennaEls.current[i] = null;
               return null;
             }
@@ -1583,15 +1780,17 @@ function View3d({
           synthetic ? undefined : (
             <>
               {extraTools}
-              {editing && (
-                <ToolButton
-                  icon={<IconWaypoint />}
-                  label="Waypoint"
-                  title="Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
-                  active={adding}
-                  onClick={() => setAdding(!adding)}
-                />
-              )}
+              {editing &&
+                TOOLS_3D.map((t) => (
+                  <ToolButton
+                    key={t.id}
+                    icon={<t.icon />}
+                    label={t.label}
+                    title={t.title}
+                    active={tool === t.id}
+                    onClick={() => setTool(tool === t.id ? null : t.id)}
+                  />
+                ))}
               <ClearTrackTool />
             </>
           )

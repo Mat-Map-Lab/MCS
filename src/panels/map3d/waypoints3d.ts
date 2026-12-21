@@ -9,8 +9,15 @@ import type { Point3 } from "./scene3d";
 export interface Mark {
   p: Point3;
   label: string;
-  /** The item's index in the mission (-1: home). */
+  /** The item's index in the mission (-1: home); a rally point's in the rally list, a ground
+   *  station's id. */
   index: number;
+  /** Its classes in place of the waypoint's (a rally point's, a ground station's). */
+  cls?: string;
+  /** Its border color (a ground station's). */
+  color?: string;
+  /** Stands on its point (a ground station's tag on its antenna) rather than centered on it. */
+  bottom?: boolean;
 }
 
 /** Column-major 4×4 `m` (Mercator units relative to the scene's origin → clip space) applied to
@@ -69,7 +76,8 @@ export class WaypointMarks {
         this.box.appendChild(el);
         this.els.push(el);
       }
-      el.className = m.index < 0 ? "wp-marker home" : "wp-marker";
+      el.className = m.cls ?? (m.index < 0 ? "wp-marker home" : "wp-marker");
+      el.style.borderColor = m.color ?? "";
       el.textContent = m.label;
       this.style(el, m);
     });
@@ -85,7 +93,8 @@ export class WaypointMarks {
         return;
       }
       el.style.display = "";
-      el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, -50%)`;
+      const up = this.marks[i]?.bottom ? -100 : -50;
+      el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, ${up}%)`;
       // Not home: ArduPilot's current item 0 (home) comes as -1, home's index here.
       el.classList.toggle("current", current !== null && current >= 0 && this.marks[i]?.index === current);
     });

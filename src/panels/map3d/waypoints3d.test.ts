@@ -74,3 +74,27 @@ describe("WaypointMarks editable (a map in 3D editing the plan)", () => {
     marks.dispose();
   });
 });
+
+describe("WaypointMarks for rally points and ground stations", () => {
+  it("takes their classes and color, and a ground station's tag stands on its point", () => {
+    const box = document.createElement("div");
+    const marks = new WaypointMarks(box);
+    marks.set([
+      { p: [0, 0, 0], label: "R1", index: 0, cls: "rally-marker" },
+      { p: [0, 0, 0], label: "GCS 2", index: 7, cls: "gcs-plan-marker", color: "#ff0000", bottom: true },
+    ]);
+    const els = [...box.children] as HTMLElement[];
+    expect(els[0].className).toBe("rally-marker");
+    expect(els[1].style.borderColor).toBe("rgb(255, 0, 0)");
+    marks.place(
+      [
+        [10, 20],
+        [30, 40],
+      ],
+      null,
+    );
+    expect(els[0].style.transform).toContain("translate(-50%, -50%)");
+    expect(els[1].style.transform).toContain("translate(-50%, -100%)");
+    marks.dispose();
+  });
+});

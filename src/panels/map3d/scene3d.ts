@@ -104,6 +104,14 @@ interface LineDraw {
   px: number;
 }
 
+/** A marked point (Scene3d.pins): at `alt` m AMSL, or with alt null `above` m over the ground. */
+export interface Pin {
+  lon: number;
+  lat: number;
+  alt: number | null;
+  above: number;
+}
+
 export class Scene3d implements CustomLayerInterface {
   readonly id = "scene3d";
   readonly type = "custom" as const;
@@ -128,6 +136,11 @@ export class Scene3d implements CustomLayerInterface {
   showMarks = false;
   /** Each mission point's place on screen, CSS pixels (null: behind the camera). */
   onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** More marked points (rally points, ground stations): at `alt` m AMSL, or with alt null
+   *  `above` m over the terrain as drawn; each on a stalk to the ground. */
+  pins: Pin[] = [];
+  /** Each pin's place on screen, CSS pixels (null: behind the camera, or its ground unknown). */
+  onPins: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
   /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
@@ -239,6 +252,7 @@ export class Scene3d implements CustomLayerInterface {
       this.toScreen = null;
       this.toAltitude = null;
       this.onAntennas?.(this.antennas.map(() => null));
+      this.onPins?.(this.pins.map(() => null));
       this.onLosLabels?.(this.losLabels.map(() => null));
       this.onGroundMarks?.(this.groundMarks.map(() => null));
       return;
@@ -384,6 +398,26 @@ export class Scene3d implements CustomLayerInterface {
       addFrame(stalks, STALK, DROP_PX);
       const canvas = map.getCanvas();
       this.onMarks?.(this.mission.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.onPins) {
+      const canvas = map.getCanvas();
+      const stalks: [number, number, number][][] = [];
+      this.onPins(
+        this.pins.map(({ lon, lat, alt, above }) => {
+          // The terrain as drawn: already exaggerated.
+          const ground = map.queryTerrainElevation([lon, lat]);
+          const [x, y] = rel(lon, lat, 0);
+          const z = alt !== null ? alt * ex * unit : ground !== null ? (ground + above * ex) * unit : null;
+          if (z === null) return null;
+          if (ground !== null)
+            stalks.push([
+              [x, y, z],
+              [x, y, ground * unit],
+            ]);
+          return project(mo, [x, y, z], canvas.clientWidth, canvas.clientHeight);
+        }),
+      );
+      addFrame(stalks, STALK, DROP_PX);
     }
     if (this.pose) {
       const v = this.pose;
