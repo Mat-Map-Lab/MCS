@@ -31,7 +31,7 @@ export const FLIGHT_RENAME: Record<string, string> = { mission: "vmission", fenc
 export const PLAN_RENAME: Record<string, string> = { mission: "pmission", fence: "pfence", rally: "prally" };
 
 /** Each group's mission color (CSS): the plan's yellow, the vehicle's own (theme variable). */
-export const MISSION_COLORS: Record<LayerGroup, string> = { vehicle: "var(--mission-vehicle)", plan: "#ffe14d" };
+export const MISSION_COLORS: Record<LayerGroup, string> = { vehicle: "var(--mission-vehicle)", plan: "var(--mission-plan)" };
 
 /** A group's list layers. `prefixes`: the style layer prefixes of its mission and fence overlays;
  *  `off`: hidden until switched on. */

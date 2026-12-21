@@ -11,6 +11,7 @@ import { vehicleListStore } from "../../mission/vehicleMission";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import type { Emphasis, LayerGroup } from "./layerGroups";
 import { LIST_KINDS, LIST_LAYER_IDS, type ListDraw, emphasisOf, listDraw, listsNote, sameReturns } from "./listLayers";
+import { missionColor } from "./missionColors";
 import { MissionOverlay } from "./missionOverlay";
 
 /** The style layer prefixes of the read-only views (listLayers' defs hide them by these). */
@@ -26,7 +27,6 @@ export interface ListsData {
 }
 
 /** The vehicle's mission color, for MapLibre (which takes no CSS variables). */
-export const vehicleMissionColor = () => getComputedStyle(document.documentElement).getPropertyValue("--mission-vehicle").trim() || "#36e2e2";
 
 /** What the map's legend shows (ListsLegend.tsx): the groups drawn, and how they compare. */
 export interface ListsLegendState {
@@ -45,8 +45,8 @@ export class ListsView {
 
   constructor(map: MlMap, group: LayerGroup) {
     const ids = VIEW_IDS[group];
-    // The vehicle's mission in its own color (theme variable --mission-vehicle), the plan's yellow.
-    const lineColor = group === "vehicle" ? vehicleMissionColor() : undefined;
+    // Each group's mission in its own color (missionColors.ts: the vehicle's yellow, the plan's cyan).
+    const lineColor = missionColor(group);
     this.mission = new MissionOverlay(map, { id: ids.mission, editable: false, showHome: false, group, lineColor });
     this.fence = new FenceOverlay(map, { id: ids.fence, editable: false, group });
     this.rally = new RallyOverlay(map, { editable: false, group });

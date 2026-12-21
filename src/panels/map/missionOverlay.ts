@@ -3,6 +3,7 @@
 // dragging and redrawing stay smooth with hundreds of waypoints.
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
+import { CASING, CASING_OPACITY, CASING_PX, DASHES } from "./missionColors";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
@@ -205,6 +206,16 @@ export class MissionOverlay {
       const src = `${opts.id}-path`;
       if (!map.getSource(src)) {
         map.addSource(src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        // Under the path: its dark outline (missionColors.ts CASING), so it reads on any imagery;
+        // dashed with it, so a dashed path's gaps stay clear. Its id starts as the path's, so the
+        // layer switch (dataLayers.ts) hides it too.
+        map.addLayer({
+          id: `${src}-casing`,
+          type: "line",
+          source: src,
+          paint: { "line-color": CASING, "line-width": 2.5 + CASING_PX, "line-opacity": CASING_OPACITY },
+          layout: { "line-join": "round", "line-cap": "round" },
+        });
         map.addLayer({
           id: src,
           type: "line",
@@ -238,8 +249,18 @@ export class MissionOverlay {
     this.emphasis = e;
     if (!this.ready) return;
     const path = `${this.opts.id}-path`;
-    this.map.setPaintProperty(path, "line-width", e === "loud" ? 3.5 : e === "quiet" ? 1.8 : 2.5);
-    this.map.setPaintProperty(path, "line-dasharray", e === "quiet" ? [2, 1.5] : (null as never));
+    // Loud: wider. Quiet: dashed (missionColors.ts DASHES), the outline with it: its dashes the same
+    // in pixels (a dasharray counts line widths), square ends, so the gaps are clear and the dark
+    // is on the sides only.
+    const width = e === "loud" ? 3.5 : 2.5;
+    const casing = `${path}-casing`;
+    const quiet = e === "quiet";
+    this.map.setPaintProperty(path, "line-width", width);
+    this.map.setPaintProperty(casing, "line-width", width + CASING_PX);
+    this.map.setPaintProperty(path, "line-dasharray", quiet ? DASHES : (null as never));
+    const scaled = DASHES.map((d) => (d * width) / (width + CASING_PX));
+    this.map.setPaintProperty(casing, "line-dasharray", quiet ? scaled : (null as never));
+    for (const id of [path, casing]) this.map.setLayoutProperty(id, "line-cap", quiet ? "butt" : "round");
   }
 
   /** The PLAN map edits the mission only in Mission mode; in Fence / Rally mode it is shown
@@ -253,7 +274,10 @@ export class MissionOverlay {
     }
     for (const s of this.inserts) s.el.classList.toggle("inactive", !editable);
     this.reveal?.refresh(); // inactive ⊕s off the map
-    if (this.ready) this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
+    if (this.ready) {
+      this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
+      this.map.setPaintProperty(`${this.opts.id}-path-casing`, "line-opacity", editable ? CASING_OPACITY : CASING_OPACITY / 2);
+    }
   }
 
   /** `selected`: indexes of the selected items. */
@@ -727,6 +751,7 @@ export class MissionOverlay {
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
     if (this.map.getLayer(`${this.opts.id}-radii-dir`)) this.map.removeLayer(`${this.opts.id}-radii-dir`);
+    if (this.map.getLayer(`${this.opts.id}-path-casing`)) this.map.removeLayer(`${this.opts.id}-path-casing`);
     for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-lit`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);

@@ -8,6 +8,7 @@ import type { VehicleClass } from "../../core/types";
 import { vehicleModel } from "./models3d";
 import type { Pose } from "../map/motion";
 import { project } from "./waypoints3d";
+import { CASING_OPACITY, CASING_PX } from "../map/missionColors";
 
 /** lon, lat, m AMSL */
 export type Point3 = [number, number, number];
@@ -57,8 +58,6 @@ void main() {
 
 /** Map data colors (not UI chrome): the same in every theme. */
 const TRAIL = [0.85, 0.2, 0.75, 0.9];
-/** The 2D maps' mission path color (#ffe14d, missionOverlay.ts). */
-const MISSION = [1.0, 225 / 255, 77 / 255, 0.9];
 /** The expected path (expectedPath.ts). */
 export const EXPECTED_CSS = "#35d0ff";
 const EXPECTED = [0x35 / 255, 0xd0 / 255, 1.0, 0.95];
@@ -70,6 +69,8 @@ const LINE_PX = 3;
 const DROP_PX = 1.5;
 /** Antenna LOS: the colored path in place of the mission line, the line to the vehicle. */
 const LOS_PX = 5;
+/** The mission lines' dark outline (2D: missionColors.ts CASING, CASING_PX). */
+const CASING_RGBA = [0, 0, 0, CASING_OPACITY];
 const RAY_PX = 2;
 const VEHICLE_PX = 44;
 /** Light for the model: from above, a little from the south-west (north, east, down; unit). */
@@ -144,6 +145,9 @@ export class Scene3d implements CustomLayerInterface {
   /** The log's tracks (the Log Map in 3D: GPS, EKF), each in its color (RGBA 0..1); kept on the
    *  graphics card while the same polylines are given. */
   logPaths: { lines: Point3[][]; color: number[] }[] = [];
+  /** The mission line's color (RGBA 0..1): the vehicle's or the plan's, as on the 2D maps
+   *  (panels/map/missionColors.ts). */
+  missionColor: number[] = [1.0, 225 / 255, 77 / 255, 0.9];
   /** The log's message dots (the Log Map in 3D): where the vehicle was at each, m AMSL; their
    *  places on screen go to onLogDots every frame (null: behind the camera). */
   logDots: Point3[] = [];
@@ -333,9 +337,11 @@ export class Scene3d implements CustomLayerInterface {
     // In drawing order: the mission, its line of sight, the expected path, then what was flown.
     const draws: LineDraw[] = [];
     const used = new Set<string>();
-    const addKept = (id: string, polylines: Point3[][], color: number[], px: number) => {
+    /** `cased`: a dark outline under the line (as on the 2D map, missionColors.ts CASING). */
+    const addKept = (id: string, polylines: Point3[][], color: number[], px: number, cased = false) => {
       used.add(id);
       const { buf, count } = this.keep(g, id, polylines);
+      if (cased) draws.push({ buf, first: 0, count, m: ma, color: CASING_RGBA, px: px + CASING_PX });
       draws.push({ buf, first: 0, count, m: ma, color, px });
     };
     /** Lines of this frame only (they move with the vehicle, or their ground may change). */
@@ -345,9 +351,9 @@ export class Scene3d implements CustomLayerInterface {
       for (const v of segments(polylines)) frameVerts.push(v);
       draws.push({ buf: this.buf!, first, count: frameVerts.length / 8 - first, m: mo, color, px });
     };
-    if (this.showMission && !this.los.length) addKept("mission", this.missionPath, MISSION, LINE_PX);
+    if (this.showMission && !this.los.length) addKept("mission", this.missionPath, this.missionColor, LINE_PX, true);
     this.los.forEach((x, i) => {
-      if (x.color || this.showMission) addKept(`los${i}`, x.lines, x.color ?? MISSION, x.color ? LOS_PX : LINE_PX);
+      if (x.color || this.showMission) addKept(`los${i}`, x.lines, x.color ?? this.missionColor, x.color ? LOS_PX : LINE_PX, true);
     });
     addKept("expected", this.expectedPath, EXPECTED, LINE_PX);
     if (this.showTrail) {
@@ -365,7 +371,7 @@ export class Scene3d implements CustomLayerInterface {
         );
     }
     if (this.showExtra) this.extra.forEach((x, i) => addKept(`extra${i}`, x.lines, x.color, LINE_PX - 1));
-    this.logPaths.forEach((x, i) => addKept(`log${i}`, x.lines, x.color, LINE_PX));
+    this.logPaths.forEach((x, i) => addKept(`log${i}`, x.lines, x.color, LINE_PX, true));
     // Lines no longer shown free their memory.
     for (const [id, k] of this.kept) {
       if (used.has(id)) continue;

@@ -22,6 +22,8 @@ import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useStat
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
 import { rightDragGuard } from "../map/rightDrag";
+import { missionRgba } from "../map/missionColors";
+import type { LayerGroup } from "../map/layerGroups";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
@@ -832,6 +834,10 @@ function View3d({
   const logDotsBox = useRef<HTMLDivElement>(null);
   const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
   const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  /** Whose mission is drawn: the plan's (cyan) or the vehicle's, or the log's as the vehicle had it
+   *  (yellow), as on the 2D maps (panels/map/missionColors.ts). */
+  const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
+  const missionCss = `var(--mission-${missionGroup})`;
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -1574,11 +1580,14 @@ function View3d({
       followLatest(missionOrder.current, mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
-        marksRef.current?.set(marks);
+        sceneRef.current.missionColor = missionRgba(missionGroup);
+        // The plan's markers in its color (mapView.css .lg-plan), the vehicle's as always.
+        marksRef.current?.set(missionGroup === "plan" ? marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-plan` })) : marks);
         setStraight({ path, partial });
         return true;
       }),
-    [mission, tileKey, vehicleHomeAlt, generation],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mission, tileKey, vehicleHomeAlt, generation, missionGroup],
   );
 
   // Editing: the markers take the pointer. A press selects (Ctrl: adds to the selection or takes
@@ -2513,7 +2522,7 @@ function View3d({
             <LayersSection title="On this map">
               <LayerToggle
                 label="Mission"
-                swatch="#ffe14d"
+                swatch={missionCss}
                 checked={logMissionOn}
                 onChange={setLogMissionOn}
                 title="The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
@@ -2551,7 +2560,7 @@ function View3d({
             <LayersSection title="On this map">
               <LayerToggle
                 label="Mission"
-                swatch="#ffe14d"
+                swatch={missionCss}
                 checked={!hidden.has("mission")}
                 onChange={(on) => showLayer("mission", on)}
                 title={

@@ -6,7 +6,8 @@ import { MISSION_COLORS } from "./listLayers";
 export function ListsLegend({ state }: { state: ListsLegendState }) {
   if (!state.vehicle && !state.plan) return null;
   return (
-    <div className="map-lists-legend" role="note" aria-label="Mission legend">
+    // Both drawn: the plan differs from what is on the vehicle (unwritten), outlined loud.
+    <div className={`map-lists-legend${state.both ? " differs" : ""}`} role="note" aria-label="Mission legend">
       {state.vehicle && (
         <div className="legend-row" title="The mission, geofence and rally points as read from the selected vehicle">
           <span className="legend-line" style={{ borderTopColor: MISSION_COLORS.vehicle }} />
@@ -15,7 +16,14 @@ export function ListsLegend({ state }: { state: ListsLegendState }) {
       )}
       {state.plan && (
         <div className="legend-row" title="The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle">
-          <span className={`legend-line${state.both ? " dashed" : ""}`} style={{ borderTopColor: MISSION_COLORS.plan }} />
+          <span
+            className={`legend-line${state.both ? " dashed" : ""}`}
+            style={
+              state.both
+                ? { background: `linear-gradient(rgb(0 0 0 / 85%) 1.5px, ${MISSION_COLORS.plan} 1.5px 4.5px, rgb(0 0 0 / 85%) 4.5px)` }
+                : { borderTopColor: MISSION_COLORS.plan }
+            }
+          />
           Plan
         </div>
       )}

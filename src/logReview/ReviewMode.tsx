@@ -19,6 +19,7 @@ import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapContro
 import type { ModeChrome } from "../panels/map/MapView";
 import { onStyleReady } from "../panels/map/styleReady";
 import { rightDragGuard } from "../panels/map/rightDrag";
+import { missionColor } from "../panels/map/missionColors";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import {
   ALL_LEVELS,
@@ -52,8 +53,6 @@ const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-c
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 /** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
 const MAX_HITS = 500;
-/** The mission's route: yellow, as on every MCS map (missionOverlay.ts), in every theme. */
-const MISSION_COLOR = "#ffe14d";
 
 /** The messages under the pointer, where it is in the map and the map's size (px). */
 interface Tip {
@@ -98,7 +97,12 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
         layout: { "line-join": "round", "line-cap": "round" },
       });
       m.addSource("log-mission", { type: "geojson", data: EMPTY });
-      m.addLayer({ id: "log-mission", type: "line", source: "log-mission", paint: { "line-color": MISSION_COLOR, "line-width": 2, "line-dasharray": [2, 2] } });
+      m.addLayer({
+        id: "log-mission",
+        type: "line",
+        source: "log-mission",
+        paint: { "line-color": missionColor("vehicle"), "line-width": 2, "line-dasharray": [2, 2] },
+      });
       m.addSource("log-texts", { type: "geojson", data: EMPTY });
       m.addLayer({
         id: "log-texts",

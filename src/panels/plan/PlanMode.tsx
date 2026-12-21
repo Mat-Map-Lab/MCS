@@ -113,6 +113,7 @@ import { OverlayLayer } from "../map/overlayLayer";
 import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
+import { missionColor } from "../map/missionColors";
 import { rightDragGuard } from "../map/rightDrag";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
@@ -451,6 +452,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     const overlay = new MissionOverlay(m, {
       id: "plan",
       group: "plan",
+      lineColor: missionColor("plan"),
       editable: true,
       showHome: true,
       onSelect: (index, add, range) => pick("mission", index, add, range),

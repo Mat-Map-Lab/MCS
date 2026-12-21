@@ -84,10 +84,22 @@
   padding: 1px 6px;
 }
 
-/* The vehicle's mission in its own color (--mission-vehicle; the plan's is yellow). */
-.wp-marker.lg-vehicle:not(.current) {
+/* Each group's mission in its own color (missionColors.ts: the vehicle's yellow, the plan's cyan):
+   its waypoints, their ⊕ and the selection. Home, ground stations and the current item keep
+   theirs. */
+.wp-marker.lg-vehicle:not(.current, .home, .gcs-marker, .los-time) {
   color: var(--mission-vehicle);
   border-color: var(--mission-vehicle);
+}
+.wp-marker.lg-plan:not(.current, .home, .gcs-marker, .los-time),
+.wp-insert.lg-plan {
+  color: var(--mission-plan);
+  border-color: var(--mission-plan);
+}
+.wp-marker.lg-plan.selected:not(.home),
+.wp-insert.lg-plan:hover {
+  background: var(--mission-plan);
+  color: #000;
 }
 /* A list drawn in both groups (panels/map/listLayers.ts): only the plan's waypoints keep their
    numbers (as in the Mission table), drawn above; the vehicle's are dots on its louder path, under
@@ -121,6 +133,10 @@
   color: var(--text);
   font-size: 12px;
 }
+/* The plan differs from what is on the vehicle (ListsLegend.tsx): a loud outline. */
+.map-lists-legend.differs {
+  outline: 2px solid var(--warn);
+}
 .map-lists-legend .legend-row {
   display: flex;
   align-items: center;
@@ -129,9 +145,16 @@
 .map-lists-legend .legend-line {
   width: 22px;
   border-top: 3px solid;
+  /* The lines' dark outline (missionColors.ts CASING). */
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 85%);
 }
+/* The plan's line drawn dashed: the line between its dark sides (a gradient, set inline), cut
+   into dashes with clear gaps. */
 .map-lists-legend .legend-line.dashed {
-  border-top-style: dashed;
+  height: 6px;
+  border-top: none;
+  box-shadow: none;
+  mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
 }
 .map-lists-legend .legend-note {
   color: var(--text-muted);

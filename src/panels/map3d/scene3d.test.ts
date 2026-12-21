@@ -91,7 +91,7 @@ describe("the lines", () => {
     s.place = [-87.6, 41.86, 180];
     s.missionPath = s.expectedPath = line(3);
     const { depthAtDraw } = draw();
-    expect(depthAtDraw.length).toBe(4); // each in front of the terrain, then behind it
+    expect(depthAtDraw.length).toBe(6); // the mission's outline, the mission, the expected path: each in front of the terrain, then behind it
     expect(depthAtDraw).not.toContain(true);
   });
 
