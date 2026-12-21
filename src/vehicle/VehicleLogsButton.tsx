@@ -70,13 +70,14 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
     return () => before?.focus?.();
   }, [doc]);
 
-  // On opening, and when another vehicle or link is chosen meanwhile (not during a download).
+  // On opening, and when another vehicle or link is chosen meanwhile: at once, or once the listing
+  // or download running ends.
   useEffect(() => {
     const now = vehicleLogsStore.get();
-    if (now.transfer || isCurrent(now)) return;
+    if (now.transfer || now.listing || isCurrent(now)) return;
     setTicked([]);
     if (!blocked) void listLogs();
-  }, [sysid, link, blocked]);
+  }, [sysid, link, blocked, busy]);
 
   const toggle = (id: number) => setTicked((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
   const download = async () => {

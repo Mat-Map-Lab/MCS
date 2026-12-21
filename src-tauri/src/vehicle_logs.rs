@@ -99,16 +99,25 @@ pub(crate) async fn vehicle_log_download<R: Runtime>(
 }
 
 /// Move the whole `part` to a free name in `folder` (`name.extension`, else `name (2).extension`, ...),
-/// never over a file there: one that appears after the name was chosen means the next name.
+/// never over anything there: a name taken after it looked free means the next one.
 fn publish(part: &Path, folder: &Path, name: &str, extension: &str) -> Result<PathBuf, String> {
-    loop {
-        let dest = free_path(folder, name, extension);
+    for n in 1u32.. {
+        let dest = folder.join(if n == 1 {
+            format!("{name}.{extension}")
+        } else {
+            format!("{name} ({n}).{extension}")
+        });
+        // Not `exists()`: a broken link counts as taken.
+        if std::fs::symlink_metadata(&dest).is_ok() {
+            continue;
+        }
         match move_new(part, &dest) {
             Ok(()) => return Ok(dest),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(format!("{}: {e}", dest.display())),
         }
     }
+    Err(format!("{}: no free name for {name}", folder.display()))
 }
 
 /// Rename `from` to `to` only if no file is there (checked as it moves): `AlreadyExists` if one is.

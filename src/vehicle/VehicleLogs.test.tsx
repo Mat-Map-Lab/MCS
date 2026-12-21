@@ -17,13 +17,16 @@ const FOLDER = "C:\\logs\\FIXED_WING\\1";
 let app: App;
 /** Ends the download running: its path, or why it failed. */
 let finish: (end: { path?: string; error?: string }) => void;
+/** Set: the next listing waits for `endList`. */
+let holdList = false;
+let endList: () => void;
 
 async function start(page: "tlog" | "review", opts: { armed?: boolean; connected?: boolean; playback?: boolean } = {}) {
   app = await startApp({
     connected: opts.connected ?? true,
     playback: opts.playback,
     reply: (cmd) => {
-      if (cmd === "vehicle_logs") return LOGS;
+      if (cmd === "vehicle_logs") return holdList ? new Promise((ok) => (endList = () => ok(LOGS))) : LOGS;
       if (cmd === "vehicle_log_download") return new Promise((ok, fail) => (finish = (e) => (e.path ? ok(e.path) : fail(e.error))));
       if (cmd === "tlog_state") return { recording: null, playback: null };
       return undefined;
@@ -47,7 +50,10 @@ const button = () => screen.getByRole("button", { name: "Download via MAVLink…
 const dialog = () => within(screen.getByRole("dialog", { name: "Download logs from the vehicle" }));
 const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd);
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  holdList = false;
+});
 
 describe.each(["tlog", "review"] as const)("the vehicle's logs, from %s", (page) => {
   it("lists them, downloads the ticked ones and opens one on REVIEW", async () => {
@@ -129,4 +135,36 @@ it("lists again when another vehicle is chosen with the window open, and Tab sta
   expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
   fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
   expect(document.activeElement).toBe(close);
+});
+
+/** A second vehicle on the link, then chosen. */
+async function chooseSecond() {
+  await act(() => app.sendTelemetry([vehicle({ armed: false }), vehicle({ sysid: 2, armed: false })]));
+  await act(() => app.telemetry.selectedSysidStore.set(2));
+}
+
+it("lists the vehicle chosen while it was listing another, once that listing ends", async () => {
+  holdList = true;
+  await start("tlog");
+  fireEvent.click(button());
+  await waitFor(() => expect(sent("vehicle_logs")).toHaveLength(1));
+  holdList = false;
+  await chooseSecond();
+  await act(async () => endList());
+  await waitFor(() => expect(sent("vehicle_logs").map((c) => c.args.sysid)).toEqual([1, 2]));
+});
+
+it("lists the vehicle chosen during a download once it ends, ticks cleared", async () => {
+  await start("tlog");
+  fireEvent.click(button());
+  fireEvent.click(await dialog().findByRole("checkbox", { name: "Log 1" }));
+  fireEvent.click(dialog().getByRole("checkbox", { name: "Log 2" }));
+  fireEvent.click(dialog().getByRole("button", { name: "Download" }));
+  await waitFor(() => expect(sent("vehicle_log_download")).toHaveLength(1));
+  await chooseSecond();
+  expect(sent("vehicle_logs")).toHaveLength(1); // not while downloading
+  await act(async () => finish({ error: "the link changed" }));
+  await waitFor(() => expect(sent("vehicle_logs").map((c) => c.args.sysid)).toEqual([1, 2]));
+  await waitFor(() => expect((dialog().getByRole("checkbox", { name: "Log 2" }) as HTMLInputElement).checked).toBe(false));
+  expect(sent("vehicle_log_download")).toHaveLength(1);
 });
