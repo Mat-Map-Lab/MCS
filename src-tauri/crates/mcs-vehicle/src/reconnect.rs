@@ -27,7 +27,10 @@ pub struct Timing {
 
 impl Default for Timing {
     fn default() -> Self {
-        Self { poll: Duration::from_millis(500), give_up: Duration::from_secs(60) }
+        Self {
+            poll: Duration::from_millis(500),
+            give_up: Duration::from_secs(60),
+        }
     }
 }
 
@@ -70,7 +73,11 @@ impl Reconnect {
         if wait {
             let now = Instant::now();
             let (since, tried) = earlier.map_or((now, None), |l| (l.since, Some(now)));
-            self.put_back(Lost { config: config.clone(), since, tried });
+            self.put_back(Lost {
+                config: config.clone(),
+                since,
+                tried,
+            });
         }
         wait
     }
@@ -138,7 +145,13 @@ mod tests {
 
     fn setup(give_up: Duration) -> (Arc<Hub>, Receiver<LinkStatus>) {
         let (hub, rx) = setup_without_thread();
-        start(&hub, Timing { poll: Duration::from_millis(20), give_up });
+        start(
+            &hub,
+            Timing {
+                poll: Duration::from_millis(20),
+                give_up,
+            },
+        );
         (hub, rx)
     }
 
@@ -158,7 +171,10 @@ mod tests {
     /// A board on "port" `l`: connects the hub to it.
     fn plug_in(hub: &Hub) -> (TcpListener, TcpStream, LinkConfig) {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let config = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: l.local_addr().unwrap().port() };
+        let config = LinkConfig::TcpOut {
+            host: "127.0.0.1".into(),
+            port: l.local_addr().unwrap().port(),
+        };
         hub.connect(config.clone()).unwrap();
         let board = l.accept().unwrap().0;
         (l, board, config)
@@ -206,7 +222,12 @@ mod tests {
         drop(board);
         assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
         let missing = std::env::temp_dir().join("mcs-no-such-log.tlog");
-        assert!(hub.connect(LinkConfig::Tlog { path: missing.to_string_lossy().into() }).is_err());
+        assert!(
+            hub.connect(LinkConfig::Tlog {
+                path: missing.to_string_lossy().into()
+            })
+            .is_err()
+        );
         assert!(hub.link_status().reconnecting);
         assert!(rx.recv_timeout(Duration::from_millis(100)).is_err(), "nothing reported");
         hub.reconnect_tick(WAIT, &mut 0);
@@ -256,7 +277,10 @@ mod tests {
     fn a_link_heard_since_it_was_back_is_waited_for_anew() {
         let r = Reconnect::default();
         r.set_enabled(true);
-        let serial = LinkConfig::Serial { port: "COM9".into(), baud: 115_200 };
+        let serial = LinkConfig::Serial {
+            port: "COM9".into(),
+            baud: 115_200,
+        };
         assert!(r.link_lost(&serial, true));
         let first = r.waiting().unwrap();
         std::thread::sleep(Duration::from_millis(5));
@@ -280,7 +304,11 @@ mod tests {
             let l = TcpListener::bind("127.0.0.1:0").unwrap();
             let port = l.local_addr().unwrap().port();
             let board = std::thread::spawn(move || drop(l.accept()));
-            hub.connect(LinkConfig::TcpOut { host: "127.0.0.1".into(), port }).unwrap();
+            hub.connect(LinkConfig::TcpOut {
+                host: "127.0.0.1".into(),
+                port,
+            })
+            .unwrap();
             board.join().unwrap();
             assert!(rx.recv_timeout(WAIT).unwrap().connected);
             assert!(!rx.recv_timeout(WAIT).unwrap().connected);
@@ -303,7 +331,10 @@ mod tests {
     #[test]
     fn switched_off_or_on_another_kind_of_link_nothing_is_waited_for() {
         let r = Reconnect::default();
-        let serial = LinkConfig::Serial { port: "COM9".into(), baud: 115_200 };
+        let serial = LinkConfig::Serial {
+            port: "COM9".into(),
+            baud: 115_200,
+        };
         assert!(!r.link_lost(&serial, true));
         r.set_enabled(true);
         assert!(!r.link_lost(&LinkConfig::UdpIn { port: 1, local_only: true }, true));
