@@ -18,7 +18,11 @@ async function start(v: VehicleState | null, settings: Record<string, unknown> =
   return import("./FlyTo");
 }
 
-const flyTos = () => app.commands().filter((c) => c.cmd === "fly_to").map((c) => c.args);
+const flyTos = () =>
+  app
+    .commands()
+    .filter((c) => c.cmd === "fly_to")
+    .map((c) => c.args);
 
 beforeEach(() => {
   vi.useRealTimers();
@@ -28,7 +32,11 @@ describe("Fly To Here (map right-click menu)", () => {
   it("asks once more, then flies to the point at the current altitude, relative to home", async () => {
     const { FlyToMenuItems } = await start(vehicle({ altRel: 123.4 }));
     const done = vi.fn();
-    render(<div className="context-menu"><FlyToMenuItems point={POINT} onAskAlt={() => {}} done={done} /></div>);
+    render(
+      <div className="context-menu">
+        <FlyToMenuItems point={POINT} onAskAlt={() => {}} done={done} />
+      </div>,
+    );
     const btn = screen.getByRole("button", { name: /Fly To Here$/ });
     await waitFor(() => expect(btn).not.toBeDisabled());
     fireEvent.click(btn);
@@ -45,7 +53,9 @@ describe("Fly To Here (map right-click menu)", () => {
   it("is off without a connected ArduPilot vehicle", async () => {
     const { FlyToMenuItems } = await start(vehicle({ firmware: "Px4" }));
     render(<FlyToMenuItems point={POINT} onAskAlt={() => {}} done={() => {}} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /Fly To Here$/ })).toHaveAttribute("title", "Fly To Here works with ArduPilot vehicles only for now"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Fly To Here$/ })).toHaveAttribute("title", "Fly To Here works with ArduPilot vehicles only for now"),
+    );
     expect(screen.getByRole("button", { name: /Fly To Here$/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Fly To Here Alt…" })).toBeDisabled();
   });
@@ -105,7 +115,9 @@ describe("Fly To Here Alt (the altitude window)", () => {
   });
 
   it("a failure is reported in Messages", async () => {
-    app = await startApp({ reply: (cmd) => (cmd === "fly_to" ? Promise.reject("the vehicle didn't switch to Guided (still in FBWA); no point was sent") : undefined) });
+    app = await startApp({
+      reply: (cmd) => (cmd === "fly_to" ? Promise.reject("the vehicle didn't switch to Guided (still in FBWA); no point was sent") : undefined),
+    });
     await app.sendTelemetry(vehicle());
     const { flyTo } = await import("./FlyTo");
     const { messagesStore } = await import("../../core/telemetry");
