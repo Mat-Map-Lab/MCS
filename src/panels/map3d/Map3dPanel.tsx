@@ -33,7 +33,8 @@ import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
-import { PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
+import { type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
+import { sameList } from "../map/listLayers";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
@@ -139,7 +140,7 @@ import { Motion, type Pose } from "../map/motion";
 import { HOME_GLIDE_MS, Orbit, type Pivot } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
 import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
-import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
+import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
 import { decimalsFor, formatQ, getUnits, unit, useUnits } from "../../core/units";
@@ -581,6 +582,38 @@ function foldAttribution(map: MlMap) {
  *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
 /** Review: the log's vehicle (on its main track) at the moment playing, else the one kept (clicked),
  *  else its start; `pointed`: at the moment pointed at, if any. Null: no log, or no positions. */
+/** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
+function missionRoute(
+  mission: { home: MissionItem | null; items: MissionItem[] } | null,
+  vehicleHome: Home | null,
+  family: Family,
+  fallbacks: ReturnType<typeof useFallbackValues>,
+  rally: MissionItem[] | null,
+) {
+  if (!mission) return null;
+  const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
+  const home: MissionItem | null =
+    mh ??
+    (vehicleHome
+      ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
+      : null);
+  const param = (n: string) => fallbacks.get(n);
+  const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
+  const jumps = missionJumps(home, mission.items, family, firstSeq());
+  const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
+  return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+}
+
+/** A route's line as flown (flownPath.ts); `partial`: parts left out, their ground not known. */
+function routeFlown(route: ReturnType<typeof missionRoute>, slopeMin: number | null, fallbacks: ReturnType<typeof useFallbackValues>) {
+  if (!route) return null;
+  const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
+  return {
+    path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
+    partial: profile.points.some((p) => p.alt === null),
+  };
+}
+
 function reviewPose(summary: ReviewSummary | null, pointed: boolean): Pose | null {
   const p = mainPath(summary);
   if (!p?.time.length) return null;
@@ -1879,38 +1912,42 @@ function View3d({
     sceneRef.current.groundMarks = points.map((p) => [p.lon, p.lat, p.above]);
     mapRef.current?.triggerRepaint();
   }, [groundMarks, missionItems, showGround, mapInstance]);
-  const route = useMemo(() => {
-    if (!mission) return null;
-    const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
-    const home: MissionItem | null =
-      mh ??
-      (vehicleHome
-        ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
-        : null);
-    const param = (n: string) => fallbacks.get(n);
-    const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
-    const jumps = missionJumps(home, mission.items, family, firstSeq());
-    const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
-    return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+  const route = useMemo(
+    () => missionRoute(mission, vehicleHome, family, fallbacks, rally),
     // `catalog`: the columns missionRadii reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission, family, fallbacks, rally, catalog, vehicleHome]);
-  const routePts = useMemo(() => (route ? routePoints(route.legs) : []), [route]);
+    [mission, family, fallbacks, rally, catalog, vehicleHome],
+  );
+  /** The mission on the vehicle, while the plan is shown and differs from it: drawn beside the
+   *  plan in its own color (yellow), as on the 2D Flight Map (panels/map/listGroups.ts). */
+  const stored =
+    !review && plan && vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items) ? vm.mission : null;
+  const vehicleRally = rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  const storedRoute = useMemo(
+    () => missionRoute(stored, vehicleHome, family, fallbacks, vehicleRally),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stored, family, fallbacks, vehicleRally, catalog, vehicleHome],
+  );
+  const routePts = useMemo(() => [...(route ? routePoints(route.legs) : []), ...(storedRoute ? routePoints(storedRoute.legs) : [])], [route, storedRoute]);
   const groundVersion = useGroundLookup(routePts);
   const slopeMin = family === PLANE ? (fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT) : null;
   const flown = useMemo(
-    () => {
-      if (!route) return null;
-      const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
-      return {
-        path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
-        partial: profile.points.some((p) => p.alt === null),
-      };
-    },
+    () => routeFlown(route, slopeMin, fallbacks),
     // `groundVersion`: more of the ground is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, slopeMin, groundVersion],
   );
+  const storedFlown = useMemo(
+    () => routeFlown(storedRoute, slopeMin, fallbacks),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storedRoute, slopeMin, groundVersion],
+  );
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    sceneRef.current.storedPath = storedFlown?.path ?? [];
+    sceneRef.current.storedColor = missionRgba("vehicle");
+    mapRef.current?.triggerRepaint();
+  }, [storedFlown, mapInstance]);
   /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
    *  their altitude not known (a Terrain-frame leg over unknown ground). */
   const { path: missionPath, partial: pathPartial } = flown ?? straight;
@@ -2590,7 +2627,7 @@ function View3d({
               />
               <LayerToggle
                 label="Track"
-                swatch="#d933bf"
+                swatch={TRAIL_CSS}
                 checked={!hidden.has("trail")}
                 onChange={(on) => showLayer("trail", on)}
                 title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}

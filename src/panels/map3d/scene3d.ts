@@ -57,10 +57,12 @@ void main() {
 }`;
 
 /** Map data colors (not UI chrome): the same in every theme. */
-const TRAIL = [0.85, 0.2, 0.75, 0.9];
+/** The track (where the vehicle has flown): purple, as on the 2D maps (FlightMode.tsx TRACK_COLOR). */
+export const TRAIL_CSS = "#a970ff";
+const TRAIL = [0xa9 / 255, 0x70 / 255, 1.0, 0.9];
 /** The expected path (expectedPath.ts). */
-export const EXPECTED_CSS = "#35d0ff";
-const EXPECTED = [0x35 / 255, 0xd0 / 255, 1.0, 0.95];
+export const EXPECTED_CSS = "#d933bf";
+const EXPECTED = [0.85, 0.2, 0.75, 0.95];
 const DROP = [1.0, 0.85, 0.1, 0.6];
 /** Waypoint stalks (down to the ground): the markers' yellow, fainter. */
 const STALK = [1.0, 0.88, 0.3, 0.45];
@@ -130,6 +132,9 @@ export class Scene3d implements CustomLayerInterface {
   mission: Point3[] = [];
   /** The mission's line: polylines, with a gap where a point's height isn't known. */
   missionPath: Point3[][] = [];
+  /** The mission on the vehicle beside the plan (when they differ), and its color (RGBA 0..1). */
+  storedPath: Point3[][] = [];
+  storedColor: number[] = [1.0, 225 / 255, 77 / 255, 0.9];
   /** What the aircraft is expected to fly of it (expectedPath.ts); empty while that is off. */
   expectedPath: Point3[][] = [];
   /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
@@ -351,6 +356,7 @@ export class Scene3d implements CustomLayerInterface {
       for (const v of segments(polylines)) frameVerts.push(v);
       draws.push({ buf: this.buf!, first, count: frameVerts.length / 8 - first, m: mo, color, px });
     };
+    if (this.showMission && this.storedPath.length) addKept("stored", this.storedPath, this.storedColor, LINE_PX, true);
     if (this.showMission && !this.los.length) addKept("mission", this.missionPath, this.missionColor, LINE_PX, true);
     this.los.forEach((x, i) => {
       if (x.color || this.showMission) addKept(`los${i}`, x.lines, x.color ?? this.missionColor, x.color ? LOS_PX : LINE_PX, true);

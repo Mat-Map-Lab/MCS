@@ -54,7 +54,7 @@ const NO_ITEMS: MissionItem[] = [];
 // The heading and target-bearing lines are in the vehicle markers (styles.css, .map-nav-line).
 const HEADING_COLOR = "var(--nav-heading)";
 const BEARING_COLOR = "var(--nav-target)";
-const TRACK_COLOR = "#ff40ff";
+const TRACK_COLOR = "#a970ff";
 
 /** The track's length, at the right of its switch in Layers. */
 const TRACK_OPTION = { track: <TrackLengthOption /> };
@@ -74,9 +74,9 @@ const FLIGHT_LAYERS: DataLayer[] = [
   { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
   SIM_START_LAYER,
 ];
-/** The mission lists (listLayers.ts): the vehicle's shown, the plan's off until switched on. */
+/** The mission lists (listLayers.ts): the vehicle's and the plan's, both shown. */
 const VEHICLE_LAYERS = listLayers("vehicle", { mission: [`${VIEW_IDS.vehicle.mission}-`], fence: [`${VIEW_IDS.vehicle.fence}-`] }, false);
-const PLAN_LAYERS = listLayers("plan", { mission: [`${VIEW_IDS.plan.mission}-`], fence: [`${VIEW_IDS.plan.fence}-`] }, true);
+const PLAN_LAYERS = listLayers("plan", { mission: [`${VIEW_IDS.plan.mission}-`], fence: [`${VIEW_IDS.plan.fence}-`] }, false);
 /** Every layer of this mode, under one setting. */
 const ALL_LAYERS = [...FLIGHT_LAYERS, ...VEHICLE_LAYERS, ...PLAN_LAYERS];
 
