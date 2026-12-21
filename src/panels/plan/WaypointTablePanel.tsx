@@ -579,7 +579,17 @@ function ListTable() {
       else {
         const cs = getComputedStyle(td);
         const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-        w = Math.max(textWidth(td, td.textContent ?? ""), contentWidth(td)) + pad + 1;
+        // A leg cell's box fills the cell (absolutely placed): measured itself it is the column's
+        // current width, and the column would grow at every refit. Its text, plus the box's insets,
+        // padding and border.
+        const box = td.querySelector<HTMLElement>(".leg-val");
+        const inner = box ?? td;
+        let extra = 0;
+        if (box) {
+          const bs = getComputedStyle(box);
+          extra = [bs.left, bs.right, bs.paddingLeft, bs.paddingRight, bs.borderLeftWidth, bs.borderRightWidth].reduce((s, v) => s + (parseFloat(v) || 0), 0);
+        }
+        w = Math.max(textWidth(inner, inner.textContent ?? ""), contentWidth(inner)) + extra + pad + 1;
       }
       need = Math.max(need, w);
     }
