@@ -17,7 +17,7 @@ import {
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
 import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
-import { PanelInstanceContext, PanelReplaceContext, type ReplacePanel, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
+import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { DEMO, NOT_IN_DEMO, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
@@ -399,7 +399,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   // dockview renders components by module id; wrap each panel in its error boundary.
   const components = useMemo<Record<string, React.FunctionComponent<IDockviewPanelProps>>>(
-    () => Object.fromEntries(def.panels.map((p) => [p.id, (props: IDockviewPanelProps) => <PanelHost def={p} panels={def.panels} panel={props} />])),
+    () => Object.fromEntries(def.panels.map((p) => [p.id, (props: IDockviewPanelProps) => <PanelHost def={p} panel={props} />])),
     [def.panels],
   );
 
@@ -754,6 +754,17 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
                 <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>Add another {defOf(menuTab.id)!.title}</button>
               )
             )}
+            {(() => {
+              // The tab's own settings (PanelDef.tabSettings: the Map's mode).
+              const TabSettings = defOf(menuTab.id)?.tabSettings;
+              return TabSettings ? (
+                <>
+                  <hr />
+                  <div className="settings-title">Tab settings</div>
+                  <TabSettings panelId={menuTab.id} done={() => act(() => {})} />
+                </>
+              ) : null;
+            })()}
           </div>,
           menu.doc.body,
         )}
@@ -814,26 +825,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
  * (MapLibre's drag listeners, animation frames…), so a moved-but-not-rebuilt panel would
  * half-work. Moves within the same window (tabs, splits) keep it as it is.
  */
-function PanelHost({ def, panels, panel }: { def: PanelDef; panels: PanelDef[]; panel: IDockviewPanelProps }) {
+function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }) {
   const ref = useRef<HTMLDivElement>(null);
-  /** This panel's tab becomes a panel of another module, with these settings (instances.ts). */
-  const replace = useMemo<ReplacePanel>(
-    () => (moduleId, settings) => {
-      const api = panel.containerApi;
-      const to = panelDefIn(panels, moduleId);
-      const me = api.getPanel(panel.api.id);
-      if (!to || !me || isUiLocked()) return;
-      // The first copy takes the module id (and its plain settings) when it is free.
-      const id = api.getPanel(to.id) ? newCopyId(to.id) : to.id;
-      for (const [k, v] of Object.entries(settings)) setSetting(instanceKey(k, id), v);
-      const group = me.group;
-      const index = group.panels.indexOf(me);
-      api.addPanel({ id, component: to.id, title: to.title, renderer: to.renderer, position: { referenceGroup: group, index } });
-      me.api.close();
-      renumberTitles(api, panels);
-    },
-    [panel, panels],
-  );
   const doc = useRef<Document | null>(null);
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
@@ -883,11 +876,9 @@ function PanelHost({ def, panels, panel }: { def: PanelDef; panels: PanelDef[]; 
   return (
     <div ref={ref} className="panel-host">
       <PanelInstanceContext.Provider value={panel.api.id}>
-        <PanelReplaceContext.Provider value={replace}>
-          <PanelErrorBoundary key={generation} name={def.title}>
-            <def.component />
-          </PanelErrorBoundary>
-        </PanelReplaceContext.Provider>
+        <PanelErrorBoundary key={generation} name={def.title}>
+          <def.component />
+        </PanelErrorBoundary>
       </PanelInstanceContext.Provider>
     </div>
   );

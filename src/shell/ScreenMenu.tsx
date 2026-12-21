@@ -280,7 +280,7 @@ export function ScreenMenu() {
             </button>
             <span className="menu-sep" />
             {/* The "get me my windows back" button: the built-in screens back to default (all shown, in
-            their default order before the user's screens, default names); DATA and PLAN to their
+            their default order before the user's screens, default names); FLIGHT and MISSION to their
             default layouts, their pop-outs closed. Screens the user made are left alone. */}
             <ConfirmButton
               keepSize={false}
@@ -298,7 +298,7 @@ export function ScreenMenu() {
                   <span className="menu-label">CONFIRM</span>
                 </>
               }
-              title="Built-in screens back to default: all shown, in their usual order, DATA, PLAN, SIMULATION and REVIEW in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+              title="Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, SIMULATION and REVIEW in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
               onConfirm={() => {
                 scrollHome.current = true;
                 resetBuiltInScreens();

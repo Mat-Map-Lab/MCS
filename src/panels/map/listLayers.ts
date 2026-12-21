@@ -36,7 +36,7 @@ export const MISSION_COLORS: Record<LayerGroup, string> = { vehicle: "var(--miss
 export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fence: string[] }, off: boolean): DataLayer[] {
   const ids = LIST_LAYER_IDS[group];
   const whose = group === "vehicle" ? "The selected vehicle's" : "The plan's";
-  const how = group === "vehicle" ? ", as read from it" : " (PLAN, the Mission panel)";
+  const how = group === "vehicle" ? ", as read from it" : " (MISSION, the Mission panel)";
   return [
     { id: ids.mission, label: "Mission", swatch: MISSION_COLORS[group], layers: prefixes.mission, title: `${whose} mission${how}`, off },
     { id: ids.fence, label: "Geofence", layers: prefixes.fence, title: `${whose} geofence${how}`, off },

@@ -66,7 +66,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "mcs-accent", label: "SETTINGS screen", group: "Highlights", hint: "Its color, apart from VEHICLE's (the accent)" },
   { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
-  { key: "survey", label: "Survey areas", group: "Highlights", hint: "PLAN's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
+  { key: "survey", label: "Survey areas", group: "Highlights", hint: "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
   { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
   { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
   { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },

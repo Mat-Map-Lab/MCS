@@ -9,8 +9,20 @@
 // them in the display units, like every other screen.
 import { ACTIONS as GEN_ACTIONS, INPUTS as GEN_INPUTS } from "../core/generated/logicCatalog";
 import type {
-  Action, ActionDef, ActionKind, Condition, InputChoice, InputDef as GenInputDef, InputGroup, LogicControl, LogicRule,
-  Op, ParamDef, Scalar, VehicleKind, When,
+  Action,
+  ActionDef,
+  ActionKind,
+  Condition,
+  InputChoice,
+  InputDef as GenInputDef,
+  InputGroup,
+  LogicControl,
+  LogicRule,
+  Op,
+  ParamDef,
+  Scalar,
+  VehicleKind,
+  When,
 } from "../core/types";
 import { screensStore } from "../shell/screens";
 
@@ -44,17 +56,23 @@ export const INPUT_GROUPS: InputGroup[] = ["Vehicle", "Mission", "Readouts", "RC
 
 /** "lat, lon" → numbers (null when it isn't a position). Rust: catalog::parse_point. */
 export function parsePoint(s: string | undefined): { lat: number; lon: number } | null {
-  const m = (s ?? "").split(/[,\s]+/).filter(Boolean).map(Number);
+  const m = (s ?? "")
+    .split(/[,\s]+/)
+    .filter(Boolean)
+    .map(Number);
   if (m.length !== 2 || !m.every(Number.isFinite) || Math.abs(m[0]) > 90 || Math.abs(m[1]) > 180) return null;
   return { lat: m[0], lon: m[1] };
 }
 
 export const INPUTS: InputDef[] = GEN_INPUTS.map(({ choices, choicesFrom, ...rest }) => ({
   ...rest,
-  ...(choicesFrom === "modes" ? { choices: (e: ChoiceEnv) => e.modes }
-    : choicesFrom === "commands" ? { choices: (e: ChoiceEnv) => e.commands }
-    : choices ? { choices: () => choices }
-    : {}),
+  ...(choicesFrom === "modes"
+    ? { choices: (e: ChoiceEnv) => e.modes }
+    : choicesFrom === "commands"
+      ? { choices: (e: ChoiceEnv) => e.commands }
+      : choices
+        ? { choices: () => choices }
+        : {}),
 }));
 const INPUT_BY_ID = new Map(INPUTS.map((i) => [i.id, i]));
 
@@ -163,11 +181,13 @@ export interface SelectOption {
 
 /** Every screen in the top menu (built-in and added by the user), as they are now. */
 export const SCREEN_CHOICES = () =>
-  screensStore.get().filter((s) => s.id !== "vehicle").map((s) => ({ value: s.id, label: s.label }));
+  screensStore
+    .get()
+    .filter((s) => s.id !== "vehicle")
+    .map((s) => ({ value: s.id, label: s.label }));
 
 /** A select parameter's choices (screens: the screens there are now). */
-export const optionsOf = (p: Pick<ParamDef, "type" | "options">): SelectOption[] =>
-  p.type === "screen" ? SCREEN_CHOICES() : (p.options ?? []);
+export const optionsOf = (p: Pick<ParamDef, "type" | "options">): SelectOption[] => (p.type === "screen" ? SCREEN_CHOICES() : (p.options ?? []));
 
 export const ACTIONS: ActionDef[] = GEN_ACTIONS;
 export const ACTION_BY_KIND = new Map(ACTIONS.map((a) => [a.kind, a]));
@@ -179,8 +199,16 @@ export function defaultAction(kind: ActionKind): Action {
 
 export function newRule(name = "New logic function"): LogicRule {
   return {
-    id: newId(), name, enabled: true, confirm: true, match: "all", conditions: [], holdSec: 0, actions: [],
-    vehicle: { kind: "selected" }, vehicleKind: "any",
+    id: newId(),
+    name,
+    enabled: true,
+    confirm: true,
+    match: "all",
+    conditions: [],
+    holdSec: 0,
+    actions: [],
+    vehicle: { kind: "selected" },
+    vehicleKind: "any",
   };
 }
 
@@ -228,127 +256,134 @@ const FT = 0.3048;
 export const EXAMPLES: Example[] = [
   {
     title: "Auto Takeoff on the HUD",
-    description: "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done",
-    make: () => one({
-      ...newRule("Auto Takeoff"),
-      conditions: [
-        cond("armed", "is", [true]),
-        cond("mode", "is", ["Auto"]),
-        cond("missionCommand", "is", [22, 84]), // NAV_TAKEOFF, NAV_VTOL_TAKEOFF
-      ],
-      actions: [act("hudText", { text: "Auto Takeoff", color: "green", size: "large" })],
-    }),
+    description: 'Armed, in Auto and doing a takeoff command: "Auto Takeoff" on the HUD until the takeoff is done',
+    make: () =>
+      one({
+        ...newRule("Auto Takeoff"),
+        conditions: [
+          cond("armed", "is", [true]),
+          cond("mode", "is", ["Auto"]),
+          cond("missionCommand", "is", [22, 84]), // NAV_TAKEOFF, NAV_VTOL_TAKEOFF
+        ],
+        actions: [act("hudText", { text: "Auto Takeoff", color: "green", size: "large" })],
+      }),
   },
   {
     title: "Auto Landing on the HUD and spoken",
-    description: "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once",
-    make: () => one({
-      ...newRule("Auto Land"),
-      conditions: [cond("mode", "is", ["Auto"]), cond("missionCommand", "is", [21, 85, 189])], // LAND, VTOL_LAND, DO_LAND_START
-      actions: [act("hudText", { text: "Auto Land", color: "yellow", size: "large" }), act("say", { text: "Landing" })],
-    }),
+    description: 'Executing a land command in Auto: "Auto Land" on the HUD, and say "Landing" once',
+    make: () =>
+      one({
+        ...newRule("Auto Land"),
+        conditions: [cond("mode", "is", ["Auto"]), cond("missionCommand", "is", [21, 85, 189])], // LAND, VTOL_LAND, DO_LAND_START
+        actions: [act("hudText", { text: "Auto Land", color: "yellow", size: "large" }), act("say", { text: "Landing" })],
+      }),
   },
   {
     title: "Low battery warning",
     description: "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once",
-    make: () => one({
-      ...newRule("Low battery"),
-      holdSec: 5,
-      conditions: [cond("field:batteryRemaining", "lt", [25])],
-      actions: [act("hudText", { text: "BATTERY LOW", color: "red", size: "large" }), act("say", { text: "Battery low" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Low battery"),
+        holdSec: 5,
+        conditions: [cond("field:batteryRemaining", "lt", [25])],
+        actions: [act("hudText", { text: "BATTERY LOW", color: "red", size: "large" }), act("say", { text: "Battery low" })],
+      }),
   },
   {
     title: "Altitude limit (400 ft)",
     description: "Above 400 ft: red text on the HUD and an alert sound",
-    make: () => one({
-      ...newRule("Above 400 ft"),
-      conditions: [cond("armed", "is", [true]), cond("field:altRel", "gt", [400 * FT])],
-      actions: [act("hudText", { text: "ABOVE 400 FT", color: "red", size: "normal" }), act("sound", { sound: "alert" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Above 400 ft"),
+        conditions: [cond("armed", "is", [true]), cond("field:altRel", "gt", [400 * FT])],
+        actions: [act("hudText", { text: "ABOVE 400 FT", color: "red", size: "normal" }), act("sound", { sound: "alert" })],
+      }),
   },
   {
     title: "Weak link",
     description: "Link quality below 60 % for 3 seconds: yellow text on the HUD",
-    make: () => one({
-      ...newRule("Weak link"),
-      holdSec: 3,
-      conditions: [cond("connected", "is", [true]), cond("field:linkQuality", "lt", [60])],
-      actions: [act("hudText", { text: "WEAK LINK", color: "yellow", size: "normal" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Weak link"),
+        holdSec: 3,
+        conditions: [cond("connected", "is", [true]), cond("field:linkQuality", "lt", [60])],
+        actions: [act("hudText", { text: "WEAK LINK", color: "yellow", size: "normal" })],
+      }),
   },
   {
     title: "High angle of attack",
-    description: "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts",
-    make: () => one({
-      ...newRule("High AOA"),
-      vehicleKind: "fixedWing",
-      conditions: [cond("field:aoa", "ge", [9])],
-      actions: [act("hudText", { text: "High AOA", color: "yellow", size: "normal" })],
-    }),
+    description: 'Angle of attack 9° or more: yellow "High AOA" on the HUD while it lasts',
+    make: () =>
+      one({
+        ...newRule("High AOA"),
+        vehicleKind: "fixedWing",
+        conditions: [cond("field:aoa", "ge", [9])],
+        actions: [act("hudText", { text: "High AOA", color: "yellow", size: "normal" })],
+      }),
   },
   {
     title: "Critical battery: offer RTL",
     description: "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL",
-    make: () => one({
-      ...newRule("Critical battery RTL"),
-      holdSec: 5,
-      conditions: [cond("armed", "is", [true]), cond("field:batteryRemaining", "lt", [15])],
-      actions: [
-        act("hudText", { text: "BATTERY CRITICAL", color: "red", size: "large" }),
-        act("say", { text: "Battery critical" }),
-        act("rtl", {}),
-      ],
-    }),
+    make: () =>
+      one({
+        ...newRule("Critical battery RTL"),
+        holdSec: 5,
+        conditions: [cond("armed", "is", [true]), cond("field:batteryRemaining", "lt", [15])],
+        actions: [act("hudText", { text: "BATTERY CRITICAL", color: "red", size: "large" }), act("say", { text: "Battery critical" }), act("rtl", {})],
+      }),
   },
   {
     title: "Failsafe alarm",
     description: "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken",
-    make: () => one({
-      ...newRule("Failsafe"),
-      conditions: [cond("failsafe", "is", [true])],
-      actions: [act("hudText", { text: "FAILSAFE", color: "red", size: "large" }), act("sound", { sound: "alarm" }), act("say", { text: "Failsafe" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Failsafe"),
+        conditions: [cond("failsafe", "is", [true])],
+        actions: [act("hudText", { text: "FAILSAFE", color: "red", size: "large" }), act("sound", { sound: "alarm" }), act("say", { text: "Failsafe" })],
+      }),
   },
   {
     title: "Fence breach",
     description: "Outside the geofence: red FENCE BREACH on the HUD and an alarm",
-    make: () => one({
-      ...newRule("Fence breach"),
-      conditions: [cond("fenceBreached", "is", [true])],
-      actions: [act("hudText", { text: "FENCE BREACH", color: "red", size: "large" }), act("sound", { sound: "alarm" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Fence breach"),
+        conditions: [cond("fenceBreached", "is", [true])],
+        actions: [act("hudText", { text: "FENCE BREACH", color: "red", size: "large" }), act("sound", { sound: "alarm" })],
+      }),
   },
   {
     title: "Stay within 2 km of a point",
     description: "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken",
-    make: () => one({
-      ...newRule("Outside 2 km"),
-      conditions: [{ ...cond("distFromPoint", "gt", [2000]), arg: "41.8593747, -87.6084718" }],
-      actions: [act("hudText", { text: "OUTSIDE 2 KM", color: "yellow", size: "normal" }), act("say", { text: "Outside two kilometers" })],
-    }),
+    make: () =>
+      one({
+        ...newRule("Outside 2 km"),
+        conditions: [{ ...cond("distFromPoint", "gt", [2000]), arg: "41.8593747, -87.6084718" }],
+        actions: [act("hudText", { text: "OUTSIDE 2 KM", color: "yellow", size: "normal" }), act("say", { text: "Outside two kilometers" })],
+      }),
   },
   {
     title: "Airspeed sensor failure: turn on airspeed auto-calibration",
     description: "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so",
-    make: () => one({
-      ...newRule("Airspeed failure → ARSPD_AUTOCAL"),
-      vehicleKind: "fixedWing",
-      conditions: [
-        // ArduPilot (AP_Airspeed_Health): "Airspeed sensor 1 failure. Disabling";
-        // (AP_Airspeed, failed calibration): "Airspeed 1 unhealthy".
-        cond("message", "contains", ["Airspeed sensor 1 failure", "Airspeed 1 unhealthy"]),
-      ],
-      actions: [
-        act("setParam", { name: "ARSPD_AUTOCAL", value: 1 }),
-        act("say", { text: "Airspeed sensor failed" }),
-        act("message", { text: "Airspeed sensor 1 failed (disabled by the autopilot)", level: "warning", popup: true }),
-      ],
-    }),
+    make: () =>
+      one({
+        ...newRule("Airspeed failure → ARSPD_AUTOCAL"),
+        vehicleKind: "fixedWing",
+        conditions: [
+          // ArduPilot (AP_Airspeed_Health): "Airspeed sensor 1 failure. Disabling";
+          // (AP_Airspeed, failed calibration): "Airspeed 1 unhealthy".
+          cond("message", "contains", ["Airspeed sensor 1 failure", "Airspeed 1 unhealthy"]),
+        ],
+        actions: [
+          act("setParam", { name: "ARSPD_AUTOCAL", value: 1 }),
+          act("say", { text: "Airspeed sensor failed" }),
+          act("message", { text: "Airspeed sensor 1 failed (disabled by the autopilot)", level: "warning", popup: true }),
+        ],
+      }),
   },
   {
     title: "Payload release button",
-    description: "Adds a \"Release\" button (Logic Controls tab on DATA): pressing it sets servo 9 to 1900 µs, after asking",
+    description: 'Adds a "Release" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking',
     make: () => {
       const button = newControl("button", "Release");
       return {
@@ -363,7 +398,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     title: "Loiter hold switch",
-    description: "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)",
+    description: 'Adds a "Hold" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)',
     make: () => {
       const sw = newControl("switch", "Hold");
       return {
@@ -371,7 +406,11 @@ export const EXAMPLES: Example[] = [
         rule: {
           ...newRule("Loiter hold"),
           conditions: [cond(`ctrl:${sw.id}`, "is", [true])],
-          actions: [act("setMode", { mode: "Loiter" }), act("setMode", { mode: "Auto" }, "end"), act("hudText", { text: "HOLD", color: "cyan", size: "normal" })],
+          actions: [
+            act("setMode", { mode: "Loiter" }),
+            act("setMode", { mode: "Auto" }, "end"),
+            act("hudText", { text: "HOLD", color: "cyan", size: "normal" }),
+          ],
         },
       };
     },

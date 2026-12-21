@@ -28,10 +28,10 @@ export function AntennaLosSection({
       swatch={SWATCH}
       checked={shown}
       onChange={setShown}
-      title="Line of sight from the plan's ground stations (PLAN > GCS), by the best line any of them has: the mission path green where it is clear, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+      title="Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path green where it is clear, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
     />
   );
-  const note = !shown ? null : noStation ? "No ground station yet: home isn't known and none is placed (PLAN > GCS)" : error;
+  const note = !shown ? null : noStation ? "No ground station yet: home isn't known and none is placed (MISSION > GCS)" : error;
   if (!note) return toggle;
   return (
     <>

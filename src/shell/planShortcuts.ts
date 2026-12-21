@@ -1,7 +1,7 @@
 // Planning keyboard shortcuts: Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo/redo, Ctrl+A selects every
 // item, Delete removes the selected items (when not typing in a cell, nor in an open window). Active wherever a planning panel is: in the main
-// window when the shown screen has the Planner Map or a Mission panel in its grid (App), in a
-// pop-out window when it holds one (Workspace), and wherever a Map panel in Plan mode is shown.
+// window when the shown screen has a Mission panel in its grid (App), in a pop-out window when it
+// holds one (Workspace), and wherever a Map in Plan mode is shown.
 import {
   activePlanStore,
   editsNoList,
@@ -16,7 +16,7 @@ import {
 } from "../mission/planStore";
 import { moduleOf } from "../panels/instances";
 
-const PLAN_MODULES = new Set(["planMap", "waypoints"]);
+const PLAN_MODULES = new Set(["waypoints"]);
 
 export const isPlanPanel = (panelId: string) => PLAN_MODULES.has(moduleOf(panelId));
 

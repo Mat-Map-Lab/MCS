@@ -11,8 +11,8 @@ import { createStore } from "../core/store";
 export type TemplateId = "data" | "plan" | "sim" | "empty";
 
 export const TEMPLATES: { id: TemplateId; label: string }[] = [
-  { id: "data", label: "DATA layout" },
-  { id: "plan", label: "PLAN layout" },
+  { id: "data", label: "FLIGHT layout" },
+  { id: "plan", label: "MISSION layout" },
   { id: "sim", label: "SIMULATION layout" },
   { id: "empty", label: "Empty" },
 ];
@@ -34,8 +34,8 @@ export interface ScreenEntry {
  *  called SETUP: in Mission Planner that is the vehicle's setup
  *  (https://ardupilot.org/planner/docs/mission-planner-initial-setup.html). */
 const ALL_BUILT_IN: ScreenEntry[] = [
-  { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
-  { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
+  { id: "data", label: "FLIGHT", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
+  { id: "plan", label: "MISSION", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
   { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
   // ArduPilot DataFlash logs (.bin) from disk: graphs, flight paths, parameters (needs the app's
   // Rust side, so not in a browser).
@@ -82,6 +82,11 @@ export function withoutMergedScreens(list: ScreenEntry[]): ScreenEntry[] {
  */
 export const workspaceIdOf = (screenId: string) => (screenId === "data" ? "flightData" : screenId);
 
+/** Built-in screens' former names: a screen still called that takes its current name (one the
+ *  user chose stays). */
+const OLD_LABELS: Record<string, string> = { data: "DATA", plan: "PLAN" };
+const savedLabel = (b: ScreenEntry, label: string | undefined) => (!label || label === OLD_LABELS[b.id] ? b.label : label);
+
 /** Saved list merged with the built-ins: built-ins missing from it (new in this version) are
  *  inserted after the built-in before them; unknown built-ins are dropped. */
 function load(): ScreenEntry[] {
@@ -92,7 +97,8 @@ function load(): ScreenEntry[] {
     if (!s || typeof s.id !== "string") continue;
     const b = BUILT_IN.find((x) => x.id === s.id);
     // Pages can't be renamed: always their current name.
-    if (b) out.push({ ...b, label: b.kind === "page" ? b.label : s.label || b.label, icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
+    if (b)
+      out.push({ ...b, label: b.kind === "page" ? b.label : savedLabel(b, s.label), icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
     else if (s.kind === "workspace" && !s.builtIn)
       out.push({ id: s.id, label: s.label || "SCREEN", icon: s.icon || "◫", kind: "workspace", template: s.template ?? "empty" });
   }

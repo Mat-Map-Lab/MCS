@@ -1,51 +1,40 @@
-// One map: what a classic map panel hands to the Map panel that replaces it ("Unlock: switch to
-// Map"), and which maps in Plan mode turn the planning shortcuts on.
-import { beforeEach, describe, expect, it } from "vitest";
-import { removeSettings, setSetting } from "../../core/settings";
+// One map: each Map tab opens in its own mode (its variant, titled by it; set in its tab settings),
+// and which maps in Plan mode turn the planning shortcuts on.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getSetting, removeSettings } from "../../core/settings";
 import { markPlanning, planningMapShown } from "../../shell/planShortcuts";
-import { CLASSIC_MAPS, MAP_KEYS, unlockSettings } from "./mapModes";
+import { MAP_KEYS, MAP_MODULE, mapModeOf, mapVariants, newMapTab, setMapMode } from "./mapModes";
 
-const VIEW = { center: [-87.6, 41.86], zoom: 15 };
-const COPY = "map~abc12";
+beforeEach(() => removeSettings((k) => k.startsWith("omniMap.")));
 
-beforeEach(() => removeSettings((k) => /^(map|plan|sim|omniMap)\./.test(k)));
-
-describe("unlocking a classic map", () => {
-  it("a Flight Map copy brings its own view, follow and layers, and the first copy's map type it started from", () => {
-    setSetting(`map.view@${COPY}`, VIEW);
-    setSetting(`map.follow@${COPY}`, false);
-    setSetting(`map.hidden@${COPY}`, ["track"]);
-    setSetting("map.type", "osm");
-    expect(unlockSettings("map", COPY)).toEqual({
-      [MAP_KEYS.mode]: "flight",
-      [MAP_KEYS.view]: VIEW,
-      [MAP_KEYS.type]: "osm",
-      [MAP_KEYS.follow]: false,
-      [MAP_KEYS.flightHidden]: ["track"],
-    });
+describe("Map tabs", () => {
+  it("a new tab is a copy of its own, opening in the mode asked", () => {
+    const a = newMapTab("plan");
+    const b = newMapTab("sim");
+    expect(a.startsWith(`${MAP_MODULE}~`)).toBe(true);
+    expect(a).not.toBe(b);
+    expect(getSetting(`${MAP_KEYS.mode}@${a}`, null)).toBe("plan");
+    expect(mapModeOf(a)).toBe("plan");
+    expect(mapModeOf(b)).toBe("sim");
   });
 
-  it("the Planner Map opens in Plan with its view and its hidden layers as the Plan mode's", () => {
-    setSetting("plan.view", VIEW);
-    setSetting("plan.hidden", ["kml"]);
-    expect(unlockSettings("planMap", "planMap")).toEqual({
-      [MAP_KEYS.mode]: "plan",
-      [MAP_KEYS.view]: VIEW,
-      [MAP_KEYS.planHidden]: ["kml"],
-    });
+  it("is titled by its mode, and retitled when its tab settings change it", () => {
+    const id = newMapTab("flight");
+    const retitle = vi.fn();
+    const stop = mapVariants.subscribe(retitle);
+    setMapMode(id, "plan");
+    stop();
+    expect(retitle).toHaveBeenCalledTimes(1);
+    expect(mapModeOf(id)).toBe("plan");
+    expect(mapVariants.titleOf("plan")).toBe("Mission Map");
+    expect(mapVariants.titleOf("flight")).toBe("Flight Map");
+    expect(mapVariants.list().map((v) => v.title)).toEqual(["Flight Map", "Mission Map", "Start Position"]);
   });
 
-  it("carries only what was saved: the rest starts from the Map's defaults", () => {
-    expect(unlockSettings("simMap", "simMap")).toEqual({ [MAP_KEYS.mode]: "sim" });
-    expect(unlockSettings("hud", "hud")).toEqual({});
-  });
-
-  it("each classic map is locked to the mode it always had", () => {
-    expect(Object.fromEntries(Object.entries(CLASSIC_MAPS).map(([id, c]) => [id, c.mode]))).toEqual({
-      map: "flight",
-      planMap: "plan",
-      simMap: "sim",
-    });
+  it("opens in Flight when it has no mode, or one MCS doesn't know", () => {
+    expect(mapModeOf(`${MAP_MODULE}~none`)).toBe("flight");
+    setMapMode(`${MAP_MODULE}~odd`, "nope" as never);
+    expect(mapModeOf(`${MAP_MODULE}~odd`)).toBe("flight");
   });
 });
 

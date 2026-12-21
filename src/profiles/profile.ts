@@ -209,9 +209,9 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "missionPlanning",
     label: "Mission planning",
-    hint: "The terrain caution distance the mission table and Mission Graph mark legs by",
+    hint: "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool",
     group: "Settings",
-    keys: ["plan.clearance"],
+    keys: ["plan.clearance", "plan.tool"],
     defaultOn: true,
   },
   {
@@ -285,20 +285,16 @@ export const PARAM_DOCS_PART = {
 };
 
 /** Settings of one panel. The first copy of a module uses the plain key (shared by every screen
- *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
- *  is also every map's default (Map settings); copies keep their own. */
+ *  showing it), other copies `<key>@<copy id>`. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors", "quick.textScale"],
-  map: ["map.view", "map.follow", "map.hidden"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
   pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
-  planMap: ["plan.view", "plan.tool", "plan.hidden"],
-  // The Map panel (panels/map/mapModes.ts MAP_KEYS).
+  // The Map panel (panels/map/mapModes.ts MAP_KEYS): every Map tab is a copy, with its own.
   omniMap: ["omniMap.view", "omniMap.type", "omniMap.mode", "omniMap.follow", "omniMap.flightHidden", "omniMap.planHidden"],
-  simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
@@ -326,7 +322,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
     "synthVision.waypoints",
   ],
 };
-const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
+const COPY_ONLY_KEYS: Record<string, string[]> = {};
 
 /** The presets saved on this computer (presets.ts). */
 export const PRESETS_KEY = "profiles.presets.v1";

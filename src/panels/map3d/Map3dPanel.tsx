@@ -1238,7 +1238,7 @@ function View3d({
 
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
   const note = picking
-    ? "Click the terrain to place the ground station (PLAN > GCS) · Esc cancels"
+    ? "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
     : !hasPose && !planning
       ? synthetic
         ? null
@@ -1283,7 +1283,7 @@ function View3d({
                 }}
                 className="wp-marker gcs-marker"
                 style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: st.color }}
-                title={`${st.name}: a ground station's antenna (Antenna LOS; PLAN > GCS)`}
+                title={`${st.name}: a ground station's antenna (Antenna LOS; MISSION > GCS)`}
               >
                 {st.name}
               </div>
@@ -1509,7 +1509,7 @@ function View3d({
               label="Overlays"
               checked={!hidden.has("kml")}
               onChange={(on) => showLayer("kml", on)}
-              title="The overlay files (PLAN > Overlay), on the ground and at altitude"
+              title="The overlay files (MISSION > Overlay), on the ground and at altitude"
             />
             {expectedSetting && (
               <LayerToggle

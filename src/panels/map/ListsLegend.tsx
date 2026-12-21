@@ -14,7 +14,7 @@ export function ListsLegend({ state }: { state: ListsLegendState }) {
         </div>
       )}
       {state.plan && (
-        <div className="legend-row" title="The plan being edited (PLAN, the Mission panel); Write sends it to the vehicle">
+        <div className="legend-row" title="The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle">
           <span className={`legend-line${state.both ? " dashed" : ""}`} style={{ borderTopColor: MISSION_COLORS.plan }} />
           Plan
         </div>

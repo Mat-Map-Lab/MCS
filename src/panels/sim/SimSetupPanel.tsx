@@ -72,7 +72,7 @@ export function SimSetupPanel() {
     sitlLog(`Starting ${VEHICLES.find((v) => v.id === opts.vehicle)?.label} simulator`);
     try {
       await api.sitlStart({ ...opts, customBinary: opts.customBinary?.trim() || null, extraArgs: opts.extraArgs ?? "", update });
-      sitlLog("Ready: MCS is connected to the simulator. Switch to DATA to fly.", { starting: false });
+      sitlLog("Ready: MCS is connected to the simulator. Switch to FLIGHT to fly.", { starting: false });
       setUpdate(false);
     } catch (e) {
       sitlLog(`Failed: ${e}`, { starting: false, running: false, progress: null });
@@ -95,7 +95,10 @@ export function SimSetupPanel() {
       multiple: false,
       directory: false,
       defaultPath: custom || undefined,
-      filters: [{ name: "SITL program", extensions: ["exe", "elf"] }, { name: "All files", extensions: ["*"] }],
+      filters: [
+        { name: "SITL program", extensions: ["exe", "elf"] },
+        { name: "All files", extensions: ["*"] },
+      ],
     });
     if (typeof file === "string") set({ customBinary: file });
   };
@@ -118,27 +121,41 @@ export function SimSetupPanel() {
 
       <label
         className="field"
-        title={realFlight !== null
-          ? "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
-          : "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."}
+        title={
+          realFlight !== null
+            ? "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+            : "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+        }
       >
         Physics model
         <select value={frame} disabled={busy || frames.length === 0} onChange={(e) => set({ frame: e.target.value as SitlFrame })}>
-          {frames.map((f) => <option key={f.frame} value={f.frame}>{f.label} ({f.frame})</option>)}
+          {frames.map((f) => (
+            <option key={f.frame} value={f.frame}>
+              {f.label} ({f.frame})
+            </option>
+          ))}
         </select>
       </label>
 
       {/* Which ArduPilot to download, a program of your own, its arguments: SITL on the PC only. */}
-      {!WEB && <label className="field">
-        Release
-        <select value={opts.channel} disabled={busy || !!custom} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
-          {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
-      </label>}
+      {!WEB && (
+        <label className="field">
+          Release
+          <select value={opts.channel} disabled={busy || !!custom} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
+            {CHANNELS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="field">
         Start position <span className="muted">(click the Start Position map)</span>
-        <div className="mono" title={positionTitle(opts.homeLat, opts.homeLon, 6)}>{formatPosition(opts.homeLat, opts.homeLon, 6, coords)}</div>
+        <div className="mono" title={positionTitle(opts.homeLat, opts.homeLon, 6)}>
+          {formatPosition(opts.homeLat, opts.homeLon, 6, coords)}
+        </div>
       </div>
       <label className="field">
         Ground altitude ({altUnit} AMSL)
@@ -151,20 +168,13 @@ export function SimSetupPanel() {
             onChange={(si) => set({ homeAlt: si })}
             style={{ width: 110 }}
           />
-          <span className="muted">
-            {opts.homeAlt !== null
-              ? "manual"
-              : ground != null
-                ? "from terrain cache"
-                : `no terrain data here: 0 ${altUnit}`}
-          </span>
+          <span className="muted">{opts.homeAlt !== null ? "manual" : ground != null ? "from terrain cache" : `no terrain data here: 0 ${altUnit}`}</span>
         </div>
       </label>
       <div className="row">
         <label className="field">
           Heading (°)
-          <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }}
-            onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
+          <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }} onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
         </label>
         <label className="field">
           Speed-up
@@ -174,78 +184,101 @@ export function SimSetupPanel() {
             title={realFlight !== null ? "RealFlight runs in real time" : undefined}
             onChange={(e) => set({ speedup: Number(e.target.value) })}
           >
-            {[1, 2, 3, 5, 10].map((s) => <option key={s} value={s}>{s}×</option>)}
+            {[1, 2, 3, 5, 10].map((s) => (
+              <option key={s} value={s}>
+                {s}×
+              </option>
+            ))}
           </select>
         </label>
       </div>
       <label title="Reset the simulated vehicle's parameters to defaults">
         <input type="checkbox" checked={opts.wipe} disabled={busy} onChange={(e) => set({ wipe: e.target.checked })} /> Reset parameters
       </label>
-      {!WEB && <label title="Download the simulator again even if it is already cached">
-        <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
-      </label>}
+      {!WEB && (
+        <label title="Download the simulator again even if it is already cached">
+          <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
+        </label>
+      )}
 
-      {!WEB && <div className="sim-advanced">
-        <label className="field" title="Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters.">
-          Custom SITL program <span className="muted">(optional)</span>
-          <div className="row">
-            <input
-              type="text"
-              className="sim-path"
-              value={opts.customBinary ?? ""}
-              placeholder="Use the downloaded simulator"
-              title={custom || undefined}
-              spellCheck={false}
-              disabled={busy}
-              onChange={(e) => set({ customBinary: e.target.value })}
-            />
-            <button disabled={busy} onClick={() => browseCustom().catch((e) => sitlLog(`Browse failed: ${e}`))}>Browse…</button>
-            {custom && <button disabled={busy} title="Use the downloaded simulator again" onClick={() => set({ customBinary: null })}>✕</button>}
-          </div>
-          {custom && <span className="muted small">Release is ignored; runtime files still come from the stable release.</span>}
-        </label>
-        <label className="field" title="Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.">
-          Extra arguments <span className="muted">(optional)</span>
-          <div className="row">
-            <input
-              type="text"
-              className="sim-path"
-              value={opts.extraArgs ?? ""}
-              placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
-              spellCheck={false}
-              disabled={busy}
-              onChange={(e) => set({ extraArgs: e.target.value })}
-            />
-            <button
-              disabled={busy}
-              className={realFlight !== null ? "active" : ""}
-              title="Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
-              onClick={() => set({ extraArgs: withRealFlight(opts.extraArgs ?? ""), speedup: 1 })}
-            >
-              RealFlight
-            </button>
-          </div>
-          {realFlight !== null && (
-            <span className="muted small">
-              RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9:
-              turn on RealFlight Link in Settings &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set
-              both "Pause Sim…" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the
-              model's .parm file on VEHICLE &gt; Full Parameter Tree.
-            </span>
-          )}
-        </label>
-      </div>}
+      {!WEB && (
+        <div className="sim-advanced">
+          <label
+            className="field"
+            title="Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+          >
+            Custom SITL program <span className="muted">(optional)</span>
+            <div className="row">
+              <input
+                type="text"
+                className="sim-path"
+                value={opts.customBinary ?? ""}
+                placeholder="Use the downloaded simulator"
+                title={custom || undefined}
+                spellCheck={false}
+                disabled={busy}
+                onChange={(e) => set({ customBinary: e.target.value })}
+              />
+              <button disabled={busy} onClick={() => browseCustom().catch((e) => sitlLog(`Browse failed: ${e}`))}>
+                Browse…
+              </button>
+              {custom && (
+                <button disabled={busy} title="Use the downloaded simulator again" onClick={() => set({ customBinary: null })}>
+                  ✕
+                </button>
+              )}
+            </div>
+            {custom && <span className="muted small">Release is ignored; runtime files still come from the stable release.</span>}
+          </label>
+          <label
+            className="field"
+            title="Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+          >
+            Extra arguments <span className="muted">(optional)</span>
+            <div className="row">
+              <input
+                type="text"
+                className="sim-path"
+                value={opts.extraArgs ?? ""}
+                placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
+                spellCheck={false}
+                disabled={busy}
+                onChange={(e) => set({ extraArgs: e.target.value })}
+              />
+              <button
+                disabled={busy}
+                className={realFlight !== null ? "active" : ""}
+                title="Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+                onClick={() => set({ extraArgs: withRealFlight(opts.extraArgs ?? ""), speedup: 1 })}
+              >
+                RealFlight
+              </button>
+            </div>
+            {realFlight !== null && (
+              <span className="muted small">
+                RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings
+                &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set both "Pause Sim…" options to No. After Start, reset the aircraft in
+                RealFlight (spacebar), then load the model's .parm file on VEHICLE &gt; Full Parameter Tree.
+              </span>
+            )}
+          </label>
+        </div>
+      )}
 
       <div className="row sim-buttons">
         <button className="primary big" disabled={busy} onClick={start}>
           {sitl.running ? "Restart" : "Start"}
         </button>
-        <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>Stop</button>
+        <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>
+          Stop
+        </button>
       </div>
       {sitl.progress !== null && busy && (
         <div className="progress">
           <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
-          <span>{sitl.message} {Math.round(sitl.progress * 100)}%</span>
+          <span>
+            {sitl.message} {Math.round(sitl.progress * 100)}%
+          </span>
         </div>
       )}
     </div>

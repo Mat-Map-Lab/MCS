@@ -58,8 +58,8 @@ export function GcsPanel() {
           aria-pressed={picking === "new"}
           title={
             picking === "new"
-              ? "Click the PLAN map or a 3D map's terrain to place it (Esc cancels)"
-              : "Add a ground station where you next click the PLAN map or a 3D map's terrain"
+              ? "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
+              : "Add a ground station where you next click the MISSION map or a 3D map's terrain"
           }
           onClick={() => gcsPickStore.set(picking === "new" ? null : "new")}
         >
@@ -195,7 +195,9 @@ function PointRow({ p, picking, live, units }: { p: GcsPoint; picking: boolean; 
             aria-pressed={picking}
             aria-label={`Pick ${p.name} on the map`}
             title={
-              picking ? "Click the PLAN map or a 3D map's terrain to place it (Esc cancels)" : "Place it with a click on the PLAN map or a 3D map's terrain"
+              picking
+                ? "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
+                : "Place it with a click on the MISSION map or a 3D map's terrain"
             }
             onClick={() => gcsPickStore.set(picking ? null : p.id)}
           >

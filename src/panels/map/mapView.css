@@ -1,8 +1,8 @@
 /* The Map panel and its modes (MapView.tsx, FlightMode, plan/PlanMode, sim/SimMode): loaded with
    the map (import()), not at startup (scripts/startup-budget.json). The hidden-layer rules stay
    in styles.css with the others. */
-/* A Map panel in Plan mode (panels/map/MapView.tsx): framed, so a planning map is never taken for
-   a flying one; drawn over the map, so the map itself keeps its size. */
+/* A Flight map switched to Plan mode (Edit plan, panels/map/MapView.tsx): framed, so a planning
+   map is never taken for a flying one; drawn over the map, so the map itself keeps its size. */
 .map-panel.map-planning::after {
   content: "";
   position: absolute;
@@ -39,15 +39,6 @@
   to {
     border-color: var(--danger-text);
   }
-}
-/* The Layers panel's Mode section on a classic map: its mode, and the way to the Map panel. */
-.layers-fields.map-mode-fields {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.map-mode-locked {
-  color: var(--text-muted);
 }
 
 /* Plan mode: every tool at once (plan/PlanMode.tsx), two columns of groups (Add, Fence, Select),

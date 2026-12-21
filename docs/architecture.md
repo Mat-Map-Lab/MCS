@@ -365,13 +365,13 @@ src/                    web UI (TypeScript/React)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                MapView (one map for every job: makes the map once and runs its mode on it,
                         mapModes: Flight = FlightMode, Plan = plan/PlanMode, Start position =
-                        sim/SimMode; the "Map" panel switches modes, Edit plan / Done; the classic
-                        Flight Map, Planner Map and Start Position are it locked to one mode, with
-                        "Unlock: switch to Map" in their Layers panel; to be phased out),
+                        sim/SimMode; each Map tab opens in its own mode, its variant: Flight Map,
+                        Mission Map, Start Position, set in its tab settings, MapTabSettings; in
+                        Flight, Edit plan / Done),
                         listLayers + listGroups (the mission lists as two layer groups on every
                         map: On vehicle, read-only, and Plan; one the same as the other is drawn
-                        once with "Plan matches vehicle", different ones both, the vehicle's loud
-                        and the plan's dashed; layerGroups: the marker classes lg-vehicle / lg-plan),
+                        once, different ones both, the vehicle's in its own color (--mission-vehicle)
+                        and the plan's dashed, ListsLegend naming them; layerGroups: the marker classes lg-vehicle / lg-plan),
                         baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
                         (fence polygons/circles + rally points), track, WindIndicator (DATA map
                         wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV),

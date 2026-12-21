@@ -70,7 +70,7 @@ const FLIGHT_LAYERS: DataLayer[] = [
     swatch: BEARING_COLOR,
     title: "A line toward the waypoint each armed vehicle is flying to",
   },
-  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the PLAN screen (Overlay)" },
+  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the MISSION screen (Overlay)" },
   { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
   SIM_START_LAYER,
 ];

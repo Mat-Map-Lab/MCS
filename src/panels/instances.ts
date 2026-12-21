@@ -41,14 +41,3 @@ export function usePanelSetting<T>(base: string, fallback: T): [T, (v: T) => voi
   const key = usePanelKey(base);
   return useSetting<T>(key, key === base ? fallback : getSetting<T>(base, fallback));
 }
-
-/** Replace the panel a component is rendered in with a panel of module `moduleId`, in the same
- *  tab (a classic map's "Unlock: switch to Map"). `settings`: base keys → values the new panel
- *  starts with (stored under its instance's keys). Null outside a dock panel (the phone layout),
- *  where nothing can be replaced. Provided by Workspace's PanelHost. */
-export type ReplacePanel = (moduleId: string, settings: Record<string, unknown>) => void;
-export const PanelReplaceContext = createContext<ReplacePanel | null>(null);
-
-export function useReplacePanel(): ReplacePanel | null {
-  return useContext(PanelReplaceContext);
-}

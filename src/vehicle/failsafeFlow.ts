@@ -75,7 +75,7 @@ const CANDIDATES: { id: Exclude<GroupId, "battery">; title: string; blurb: strin
   {
     id: "fence",
     title: "Geofence",
-    blurb: "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on PLAN › Fence.",
+    blurb: "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence.",
     fields: [
       { name: "FENCE_ENABLE", label: "Fence" },
       { name: "FENCE_AUTOENABLE", label: "Auto enable" },
@@ -210,7 +210,14 @@ function radioLane(get: Get, label: Label): Lane | null {
     const on = en !== 0;
     if (!on) return { ...base, trigger, on, stages: [] };
     if (plane) {
-      if (en === 2) return { ...base, trigger, on, stages: [{ when: "at once", action: label(enable, en), at: 0 }], note: "Detected and reported only: no failsafe action." };
+      if (en === 2)
+        return {
+          ...base,
+          trigger,
+          on,
+          stages: [{ when: "at once", action: label(enable, en), at: 0 }],
+          note: "Detected and reported only: no failsafe action.",
+        };
       return { ...base, trigger, on, stages: planeStages(get, label), note: "Plane: short, then long (the GCS failsafe uses only the long stage)." };
     }
     const rover = get("FS_ACTION");
@@ -224,7 +231,13 @@ function radioLane(get: Get, label: Label): Lane | null {
   const pilot = get("FS_PILOT_INPUT"); // Sub: no RC receiver, a joystick over MAVLink
   if (pilot !== undefined) {
     const t = get("FS_PILOT_TIMEOUT") ?? 3;
-    return { ...base, title: "Pilot input lost", trigger: "No joystick input from the GCS", on: pilot !== 0, stages: pilot ? [{ when: `after ${secs(t)}`, action: label("FS_PILOT_INPUT", pilot), at: t }] : [] };
+    return {
+      ...base,
+      title: "Pilot input lost",
+      trigger: "No joystick input from the GCS",
+      on: pilot !== 0,
+      stages: pilot ? [{ when: `after ${secs(t)}`, action: label("FS_PILOT_INPUT", pilot), at: t }] : [],
+    };
   }
   return null;
 }
@@ -250,7 +263,15 @@ function ekfLane(get: Get, label: Label): Lane | null {
   if (act === undefined) return null;
   const thresh = get("FS_EKF_THRESH") ?? 0.8;
   const on = thresh > 0; // FS_EKF_THRESH 0 turns it off; FS_EKF_ACTION 0 still reports
-  return { id: "ekf", key: "ekf", title: "EKF bad", trigger: `Compass and velocity variances, or position and one of them, at ${num(thresh)} or more (velocity alone at ${num(2 * thresh)} without optical flow)`, on, timed: false, stages: on ? [{ when: "for 1 s", action: label("FS_EKF_ACTION", act) }] : [] };
+  return {
+    id: "ekf",
+    key: "ekf",
+    title: "EKF bad",
+    trigger: `Compass and velocity variances, or position and one of them, at ${num(thresh)} or more (velocity alone at ${num(2 * thresh)} without optical flow)`,
+    on,
+    timed: false,
+    stages: on ? [{ when: "for 1 s", action: label("FS_EKF_ACTION", act) }] : [],
+  };
 }
 
 function batteryLanes(get: Get, label: Label): Lane[] {
@@ -267,7 +288,15 @@ function batteryLanes(get: Get, label: Label): Lane[] {
         return { when: `${word}: ${when}`, action: act ? label(`${p}_FS_${level === "LOW" ? "LOW" : "CRT"}_ACT`, act) : "Warn only" };
       };
       const stages = [stage("LOW", "Low"), stage("CRT", "Critical")].filter((s): s is Stage => !!s);
-      return { id: "battery" as const, key: p, title: `Battery ${m.index + 1}`, trigger: "Pack voltage or capacity runs low", on: stages.length > 0, timed: false, stages };
+      return {
+        id: "battery" as const,
+        key: p,
+        title: `Battery ${m.index + 1}`,
+        trigger: "Pack voltage or capacity runs low",
+        on: stages.length > 0,
+        timed: false,
+        stages,
+      };
     });
 }
 
@@ -281,7 +310,11 @@ function fenceLane(get: Get, label: Label): Lane | null {
   const base = { id: "fence" as const, key: "fence", title: "Fence breach", trigger: "Outside the fence", on, timed: false };
   if (!on) return { ...base, stages: [] };
   if (type === 0) return { ...base, on: false, stages: [], note: "Enabled, but no fence type is ticked." };
-  return { ...base, stages: [{ when: "on breach", action: act !== undefined ? label("FENCE_ACTION", act) : "?" }], note: !en && auto > 0 ? `Turns on by itself (${label("FENCE_AUTOENABLE", auto)}).` : undefined };
+  return {
+    ...base,
+    stages: [{ when: "on breach", action: act !== undefined ? label("FENCE_ACTION", act) : "?" }],
+    note: !en && auto > 0 ? `Turns on by itself (${label("FENCE_AUTOENABLE", auto)}).` : undefined,
+  };
 }
 
 /** Every failsafe this vehicle has, as trigger → stages. */

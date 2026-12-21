@@ -49,7 +49,7 @@ export class GcsOverlay {
       m.el.classList.toggle("off", !p.enabled);
       m.el.textContent = p.name;
       m.el.style.borderColor = p.color;
-      m.el.title = `${p.name}: a ground station (Antenna LOS)${p.enabled ? "" : ", not checked"}${this.editable ? "; drag to move it" : "; PLAN > GCS edits it"}`;
+      m.el.title = `${p.name}: a ground station (Antenna LOS)${p.enabled ? "" : ", not checked"}${this.editable ? "; drag to move it" : "; MISSION > GCS edits it"}`;
       m.marker.setLngLat([p.lon, p.lat]);
     }
   }
