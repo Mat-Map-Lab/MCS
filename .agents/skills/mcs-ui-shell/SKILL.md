@@ -44,5 +44,5 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   right-clicked, added (+) or reset; ⚙ hides the resets. Screens, tabs and panel contents still
   work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI must check `useUiLocked()` / `isUiLocked()`.
 - **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy, its
-  `tabSettings` (registry: the Map's Opens in, its variant);
+  `tabSettings` (registry: the Map's map type, its variant);
   middle-click closes. `hideTabClose` (DATA template) only hides the ✕.

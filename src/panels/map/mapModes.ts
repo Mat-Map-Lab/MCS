@@ -1,8 +1,8 @@
 // One map, several jobs. The Map panel (MapView.tsx) is one MapLibre map that works in a mode:
-// Flight (the vehicles, nothing editable), Plan (the plan's editor), Start position (the
+// Flight (the vehicles, nothing editable), Plan (the plan's editor), Simulator start (the
 // simulator's start) or Review (the log open: logReview). The mode a tab opens in is its variant
-// (registry.ts, PanelVariants): the add-panel menu offers a Flight Map, a Mission Map, a Start
-// Position and a Log Map, each tab is titled by
+// (registry.ts, PanelVariants): the add-panel menu offers a Flight Map, a Mission Map, a Simulator
+// Start and a Log Map, each tab is titled by
 // its mode, and the tab's settings (its right-click menu: MapTabSettings) change it.
 // Which maps are in Plan mode (for the planning shortcuts) is in shell/planShortcuts.ts. This file
 // loads at startup (the registry): keep it small.
@@ -15,25 +15,23 @@ export type MapMode = "flight" | "plan" | "sim" | "review";
 
 /** `home`: the add-panel menu column (screen) the mode's row is under. The browser builds have no
  *  log files: no Review there. */
-export const MAP_MODES: { id: MapMode; label: string; tab: string; home: ModuleHome; title: string }[] = (
+export const MAP_MODES: { id: MapMode; tab: string; home: ModuleHome; title: string }[] = (
   [
     {
       id: "flight",
-      label: "Flight",
       tab: "Flight Map",
       home: "data",
-      title: "Flight: the vehicles, their track, mission and traffic; nothing on the map can be edited",
+      title: "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited",
     },
-    { id: "plan", label: "Plan", tab: "Mission Map", home: "plan", title: "Plan: edit the plan (mission, geofence, rally points, surveys) on the map" },
-    { id: "sim", label: "Start position", tab: "Start Position", home: "sim", title: "Start position: where the simulated vehicle starts (SIMULATE)" },
+    { id: "plan", tab: "Mission Map", home: "plan", title: "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map" },
+    { id: "sim", tab: "Simulator Start", home: "sim", title: "Simulator Start: where the simulated vehicle starts (SIMULATE)" },
     {
       id: "review",
-      label: "Review",
       tab: "Log Map",
       home: "log",
-      title: "Review: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph",
+      title: "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph",
     },
-  ] satisfies { id: MapMode; label: string; tab: string; home: ModuleHome; title: string }[]
+  ] satisfies { id: MapMode; tab: string; home: ModuleHome; title: string }[]
 ).filter((m) => !(WEB && m.id === "review"));
 
 const isMode = (v: unknown): v is MapMode => MAP_MODES.some((m) => m.id === v);

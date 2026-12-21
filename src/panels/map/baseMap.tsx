@@ -431,8 +431,8 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
       <select
         value={active.kind}
         onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)}
-        title="Map type"
-        aria-label="Map type"
+        title="Base map"
+        aria-label="Base map"
       >
         {kindsOf([...types, ...demoTypes]).map((k) =>
           offered.has(k.id) ? (
@@ -455,7 +455,7 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
         disabled={sources.length + demoSources.length < 2}
         title={
           sources.length < 2
-            ? `Map source: ${active.source} (the only one for this map type${demoSources.length ? " in the web demo" : ""})`
+            ? `Map source: ${active.source} (the only one for this base map${demoSources.length ? " in the web demo" : ""})`
             : `Map source: ${active.source}`
         }
         aria-label="Map source"

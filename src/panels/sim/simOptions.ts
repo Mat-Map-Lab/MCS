@@ -1,4 +1,4 @@
-// SIMULATE options shared by its panels (Simulator, Start Position map): saved under
+// SIMULATE options shared by its panels (Simulator, Simulator Start map): saved under
 // `sim.options`, so every panel (and every screen showing one) edits the same values.
 import { useEffect } from "react";
 import { getSetting, setSetting, useSetting } from "../../core/settings";

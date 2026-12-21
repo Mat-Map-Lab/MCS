@@ -1,4 +1,4 @@
-// The simulator's start position on any map: its flag (drawn by Start position mode, SimMode.tsx,
+// The simulator's start position on any map: its flag (drawn by Simulator start mode, SimMode.tsx,
 // and, as the "Simulator start" layer, by Flight and Plan modes) and "Set simulator start here" on
 // their right-click menus. One saved value (`sim.options`, simOptions.ts) for every map.
 import { useEffect } from "react";

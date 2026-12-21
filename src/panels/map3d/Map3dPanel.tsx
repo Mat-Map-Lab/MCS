@@ -2470,7 +2470,7 @@ function View3d({
                 value={ground}
                 onChange={(e) => setGround(e.target.value as Ground)}
                 aria-label="Ground"
-                title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)"
+                title="What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
               >
                 <option value="elevation">Elevation colors</option>
                 <option value="map">Map</option>

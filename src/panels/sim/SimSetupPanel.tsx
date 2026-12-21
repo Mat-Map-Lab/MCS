@@ -1,6 +1,6 @@
 // SIMULATE "Simulator" panel: start ArduPilot SITL (bundled with the installer, else downloaded
 // on first use, like Mission Planner; or the user's own program) at the home position picked on
-// the Start Position map, with optional extra command-line arguments, then connect to it
+// the Simulator Start map, with optional extra command-line arguments, then connect to it
 // automatically. Its messages go to the Simulator Log panel.
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -152,7 +152,7 @@ export function SimSetupPanel() {
       )}
 
       <div className="field">
-        Start position <span className="muted">(click the Start Position map)</span>
+        Start position <span className="muted">(click the Simulator Start map)</span>
         <div className="mono" title={positionTitle(opts.homeLat, opts.homeLon, 6)}>
           {formatPosition(opts.homeLat, opts.homeLon, 6, coords)}
         </div>

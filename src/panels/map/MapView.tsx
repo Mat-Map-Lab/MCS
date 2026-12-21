@@ -1,5 +1,5 @@
 // One map for every job (mapModes.ts). MapView makes the MapLibre map once and runs the mode it is
-// in on it: Flight (FlightMode.tsx), Plan (plan/PlanMode.tsx), Start position (sim/SimMode.tsx) or
+// in on it: Flight (FlightMode.tsx), Plan (plan/PlanMode.tsx), Simulator start (sim/SimMode.tsx) or
 // Review (logReview/ReviewMode.tsx: the log open, the top bar's LOG).
 // A mode adds its own layers, markers and controls and takes them off again when the map leaves
 // it, so switching keeps the map, its view, map type and overlay.
@@ -10,7 +10,7 @@
 //  - Flight, Plan and Review can be shown in 3D (the 3D button, first of the View buttons, saved
 //    per tab): the 3D view (map3d/Map3dPanel.tsx Map3dView) covers the 2D map, which waits hidden.
 //    In Plan mode it edits the plan's waypoints (Edit plan from 3D stays in 3D); in Review it
-//    shows the log's tracks and its vehicle at the moment. Start position is 2D.
+//    shows the log's tracks and its vehicle at the moment. Simulator start is 2D.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { lazyRetry } from "../../core/lazyRetry";
@@ -24,7 +24,7 @@ import { markPlanning } from "../../shell/planShortcuts";
 import { asMapMode, MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
 import "./mapView.css";
 
-// Plan and Start position load when a map first shows them (the Flight Map is on the first screen).
+// Plan and Simulator start load when a map first shows them (the Flight Map is on the first screen).
 const PlanMode = lazyRetry(() => import("../plan/PlanMode").then((m) => m.PlanMode)).component;
 const SimMode = lazyRetry(() => import("../sim/SimMode").then((m) => m.SimMode)).component;
 const ReviewMode = lazyRetry(() => import("../../logReview/ReviewMode").then((m) => m.ReviewMode)).component;

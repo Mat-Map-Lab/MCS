@@ -371,9 +371,9 @@ src/                    web UI (TypeScript/React)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                MapView (one map for every job: makes the map once and runs its mode on it,
-                        mapModes: Flight = FlightMode, Plan = plan/PlanMode, Start position =
+                        mapModes: Flight = FlightMode, Plan = plan/PlanMode, Simulator start =
                         sim/SimMode, Review = logReview/ReviewMode; each Map tab opens in its own
-                        mode, its variant: Flight Map, Mission Map, Start Position, Log Map, set in
+                        mode, its variant: Flight Map, Mission Map, Simulator Start, Log Map, set in
                         its tab settings, MapTabSettings; in
                         Flight, Edit plan / Done; the 3D button, per tab, shows
                         map3d/Map3dPanel Map3dView over the hidden 2D map; in Plan it
@@ -421,7 +421,7 @@ src/                    web UI (TypeScript/React)
                         back 10 s, speed, + Bookmark, Stop, the log's bookmarks (Log Playback's alone: the Log Graph
                         and Log Map have no controls, their right-click menu plays from a moment or bookmarks it)
     sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMode
-                        (the map's Start position mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
+                        (the map's Simulator start mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
                         simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to

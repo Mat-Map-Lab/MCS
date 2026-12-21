@@ -92,7 +92,7 @@ describe("the web demo's pages it can't run", () => {
     const { MapTypeControls } = await import("../panels/map/baseMap");
     render(<MapTypeControls />);
     const options = (label: string) => [...screen.getByLabelText<HTMLSelectElement>(label).options].map((o) => [o.text, o.disabled]);
-    expect(options("Map type")).toContainEqual(["Hybrid (Not available in the web demo)", true]);
+    expect(options("Base map")).toContainEqual(["Hybrid (Not available in the web demo)", true]);
     expect(options("Map source")).toEqual([
       ["Open (Sentinel-2, USGS)", false],
       ["Google (Not available in the web demo)", true],

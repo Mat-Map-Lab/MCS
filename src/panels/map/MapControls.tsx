@@ -1,4 +1,4 @@
-// The controls every map has, in the same places on every map (Flight Map, PLAN, Start Position,
+// The controls every map has, in the same places on every map (Flight Map, PLAN, Simulator Start,
 // Log Review, 3D):
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart

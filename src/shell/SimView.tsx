@@ -16,5 +16,5 @@ function defaultLayout(api: DockviewApi) {
   api.getPanel("simSetup")?.group.api.setSize({ width: 360 });
 }
 
-// layoutVersion 3: a Map panel (its tab opens in Start position) instead of the Start Position panel.
+// layoutVersion 3: a Map panel (its tab opens in Simulator start) instead of the Start Position panel.
 export const SIM_WORKSPACE: WorkspaceDef = { id: "sim", label: "SIMULATE", panels: MODULES, defaultLayout, layoutVersion: 3 };
