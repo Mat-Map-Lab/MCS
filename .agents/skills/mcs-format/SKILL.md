@@ -8,6 +8,8 @@ description: "Use when committing code, when the pre-commit hook or the Format C
 Rust is formatted by rustfmt (`src-tauri/rustfmt.toml`), every type Prettier knows (TS, JS, CSS,
 JSON, YAML, HTML, Markdown) by Prettier (`.prettierrc.json`); both at 160 columns.
 `scripts/format.mjs` runs both, one whole file at a time.
+Line endings are LF everywhere: `.gitattributes` (`eol=lf`, whatever `core.autocrlf` says),
+`.editorconfig`, Prettier's `endOfLine` and rustfmt's `newline_style`; keep the four in step.
 
 ## Only the files you change
 The repository isn't formatted yet. It catches up file by file: a file is formatted, whole,
