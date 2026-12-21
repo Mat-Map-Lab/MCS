@@ -36,6 +36,8 @@
   --survey: #ff9f43;
   /* The mission as read from the vehicle (the On vehicle layers): never the plan's yellow. */
   --mission-vehicle: #36e2e2;
+  /* Antenna LOS: the path where two or more ground stations see the vehicle (a handover window). */
+  --los-overlap: #9b5cff;
   /* The Flight Map's heading and target-bearing lines (Mission Planner's red and orange). */
   --nav-heading: #ff2020;
   --nav-target: #ff9a00;

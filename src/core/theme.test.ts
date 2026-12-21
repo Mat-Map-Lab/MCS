@@ -27,6 +27,7 @@ const NAMES = [
   "jump",
   "loiter",
   "survey",
+  "los-overlap",
   "chip",
   "led-off",
   "connect-bg",
@@ -65,13 +66,14 @@ describe("theme names never change", () => {
   it("a version 1 theme file reads with every color, and writes back the same", () => {
     const t = themeFromText(V1_FILE);
     expect(t).toMatchObject({ name: "Field", scheme: "light", fontSize: 15 });
-    // Colors added since the file was written ("jump", "loiter", "survey", "danger-text", "mcs-accent") come from the built-in of its scheme.
+    // Colors added since the file was written ("jump", "loiter", "survey", "danger-text", "mcs-accent", "los-overlap") come from the built-in of its scheme.
     const added = {
       jump: SUNLIGHT_THEME.colors.jump,
       loiter: SUNLIGHT_THEME.colors.loiter,
       survey: SUNLIGHT_THEME.colors.survey,
       "danger-text": SUNLIGHT_THEME.colors["danger-text"],
       "mcs-accent": SUNLIGHT_THEME.colors["mcs-accent"],
+      "los-overlap": SUNLIGHT_THEME.colors["los-overlap"],
     };
     expect(t.colors).toEqual({ ...JSON.parse(V1_FILE).theme.colors, ...added });
     const file = JSON.parse(V1_FILE);

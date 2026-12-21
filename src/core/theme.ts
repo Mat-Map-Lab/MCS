@@ -31,6 +31,7 @@ export type ThemeVar =
   | "jump"
   | "loiter"
   | "survey"
+  | "los-overlap"
   | "chip"
   | "led-off"
   | "connect-bg"
@@ -67,6 +68,12 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
   { key: "survey", label: "Survey areas", group: "Highlights", hint: "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
+  {
+    key: "los-overlap",
+    label: "Antenna LOS overlap",
+    group: "Highlights",
+    hint: "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)",
+  },
   { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
   { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
   { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },
@@ -101,6 +108,7 @@ export const DEFAULT_THEME: Theme = {
     jump: "#ff9f43",
     loiter: "#e879f9",
     survey: "#ff9f43",
+    "los-overlap": "#9b5cff",
     chip: "#34383e",
     "led-off": "#4a4f56",
     "connect-bg": "#3a2020",
@@ -136,6 +144,7 @@ export const SUNLIGHT_THEME: Theme = {
     jump: "#b34d00",
     loiter: "#a21caf",
     survey: "#b34d00",
+    "los-overlap": "#6d28d9",
     chip: "#c8c8c8",
     "led-off": "#7a7a7a",
     "connect-bg": "#ffcccc",

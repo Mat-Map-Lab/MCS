@@ -4,10 +4,10 @@
 // panels/plan/GcsPanel.tsx); hovering the path shows each station's line there. The model:
 // antennaLos.ts.
 import { LayerToggle } from "../map/MapControls";
-import { LOS_CSS } from "./antennaLos";
+import { LOS_CSS, OVERLAP_CSS } from "./antennaLos";
 
-/** The path's scale: clear, Fresnel zone obstructed, terrain blocked. */
-const SWATCH = `linear-gradient(90deg, ${LOS_CSS.clear} 0 33%, ${LOS_CSS.fresnel} 33% 66%, ${LOS_CSS.blocked} 66%)`;
+/** The path's scale: seen by two or more, clear, Fresnel zone obstructed, terrain blocked. */
+const SWATCH = `linear-gradient(90deg, ${OVERLAP_CSS} 0 25%, ${LOS_CSS.clear} 25% 50%, ${LOS_CSS.fresnel} 50% 75%, ${LOS_CSS.blocked} 75%)`;
 
 export function AntennaLosSection({
   shown,
@@ -28,7 +28,7 @@ export function AntennaLosSection({
       swatch={SWATCH}
       checked={shown}
       onChange={setShown}
-      title="Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path green where it is clear, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+      title="Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
     />
   );
   const note = !shown ? null : noStation ? "No ground station yet: home isn't known and none is placed (MISSION > GCS)" : error;

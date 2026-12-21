@@ -61,6 +61,7 @@ import { type Mark, WaypointMarks } from "./waypoints3d";
 import { GroundMarks3d, groundPoints } from "./groundMarks3d";
 import {
   LOS_CSS,
+  OVERLAP_CSS,
   LOS_RGBA,
   JOIN_GAP_S,
   type LiveLos,
@@ -999,9 +1000,9 @@ function View3d({
   const overlapUnknown = useMemo(() => (losResult ? overlapUnknownShare(losResult) : null), [losResult]);
   useEffect(() => {
     if (!sceneRef.current) return;
-    sceneRef.current.los = losResult ? losLines(losResult) : [];
+    sceneRef.current.los = losResult ? losLines(losResult, cruise ? MIN_OVERLAP_S * cruise : 0) : [];
     mapRef.current?.triggerRepaint();
-  }, [losResult, mapInstance]);
+  }, [losResult, mapInstance, cruise]);
   // Hovering the checked path: each station's line of sight there. The line between two samples
   // nearest the pointer as the last frame drew it, within HOVER_PX (samples can be farther apart
   // on screen than that, close up), and its sample nearer the pointer; looked for once per frame
@@ -1329,7 +1330,7 @@ function View3d({
                 losLabelEls.current[obstructed.length + i] = el;
               }}
               className="wp-marker los-time"
-              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.clear }}
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: OVERLAP_CSS }}
               title={`Two or more ground stations see the vehicle clearly for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)} to hand the link over` : " (no cruise speed known for a time)"}`}
             >
               Overlap {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
