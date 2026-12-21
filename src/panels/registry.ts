@@ -71,8 +71,8 @@ export interface PanelDef {
 export interface PanelVariants {
   /** The per-copy setting holding the variant's value. */
   key: string;
-  /** What the menu offers now. */
-  list(): { value: string; title: string }[];
+  /** What the menu offers now; `home`: the column a row is under (default: the module's). */
+  list(): { value: string; title: string; home?: ModuleHome }[];
   /** A panel's tab title for its variant (null: the module's title). */
   titleOf(value: string): string | null;
   /** Called when list() or titleOf() may give something new. */
@@ -83,8 +83,8 @@ export interface PanelVariants {
 
 /** Columns of the module menu, in order. */
 export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
-  { id: "data", label: "Data" },
-  { id: "plan", label: "Plan" },
+  { id: "data", label: "Flight" },
+  { id: "plan", label: "Mission" },
   { id: "vehicle", label: "Vehicle" },
   { id: "system", label: "Settings" },
   { id: "sim", label: "Simulation" },

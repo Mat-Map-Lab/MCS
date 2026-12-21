@@ -7,14 +7,21 @@
 // loads at startup (the registry): keep it small.
 import { getSetting, setSetting } from "../../core/settings";
 import { instanceKey, newCopyId } from "../instances";
-import type { PanelVariants } from "../registry";
+import type { ModuleHome, PanelVariants } from "../registry";
 
 export type MapMode = "flight" | "plan" | "sim";
 
-export const MAP_MODES: { id: MapMode; label: string; tab: string; title: string }[] = [
-  { id: "flight", label: "Flight", tab: "Flight Map", title: "Flight: the vehicles, their track, mission and traffic; nothing on the map can be edited" },
-  { id: "plan", label: "Plan", tab: "Mission Map", title: "Plan: edit the plan (mission, geofence, rally points, surveys) on the map" },
-  { id: "sim", label: "Start position", tab: "Start Position", title: "Start position: where the simulated vehicle starts (SIMULATION)" },
+/** `home`: the add-panel menu column (screen) the mode's row is under. */
+export const MAP_MODES: { id: MapMode; label: string; tab: string; home: ModuleHome; title: string }[] = [
+  {
+    id: "flight",
+    label: "Flight",
+    tab: "Flight Map",
+    home: "data",
+    title: "Flight: the vehicles, their track, mission and traffic; nothing on the map can be edited",
+  },
+  { id: "plan", label: "Plan", tab: "Mission Map", home: "plan", title: "Plan: edit the plan (mission, geofence, rally points, surveys) on the map" },
+  { id: "sim", label: "Start position", tab: "Start Position", home: "sim", title: "Start position: where the simulated vehicle starts (SIMULATION)" },
 ];
 
 const isMode = (v: string): v is MapMode => MAP_MODES.some((m) => m.id === v);
@@ -59,7 +66,7 @@ export function newMapTab(mode: MapMode): string {
 /** The Map module's variants: the mode a tab opens in. */
 export const mapVariants: PanelVariants = {
   key: MAP_KEYS.mode,
-  list: () => MAP_MODES.map((m) => ({ value: m.id, title: m.tab })),
+  list: () => MAP_MODES.map((m) => ({ value: m.id, title: m.tab, home: m.home })),
   titleOf: (v) => MAP_MODES.find((m) => m.id === v)?.tab ?? null,
   subscribe(fn) {
     listeners.add(fn);
