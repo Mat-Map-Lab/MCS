@@ -15,11 +15,13 @@
 // In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
 // logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
 // the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
-// right-click offers Add bookmark here (logReview/BookmarkMenu.tsx).
+// right-click offers Play from here and Add bookmark here (logReview/BookmarkMenu.tsx); the log's
+// bookmarks are numbered marks (right-click: Remove), and the Bookmark tool bookmarks a click.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
+import { rightDragGuard } from "../map/rightDrag";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
@@ -123,8 +125,10 @@ import {
 } from "../../logReview/reviewStore";
 import { MessageTip, messageDots, tipLines } from "../../logReview/messageDots";
 import { useSetting } from "../../core/settings";
-import { playheadAt } from "../../logReview/timeline";
+import { bookmarkHere, playheadAt } from "../../logReview/timeline";
 import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
+import { BookmarkTool } from "../../logReview/BookmarkTool";
+import { bookmarkMarkEl, useBookmarkMarks } from "../../logReview/bookmarkMarks";
 import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
 import { useLineColors } from "../tuning/LivePlot";
 import { Fence3d, noVehicle } from "./fence3d";
@@ -809,6 +813,12 @@ function View3d({
   reviewRef.current = review ? { summary: logSummary, shown: logShown } : null;
   /** Review: the right-click menu (Add bookmark here). */
   const [logMenu, setLogMenu] = useState<BookmarkMenuAt | null>(null);
+  /** Review: the Bookmark tool is down (a click on a track or a message dot bookmarks its moment). */
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(marking);
+  markingRef.current = marking;
+  const logMarks = useBookmarkMarks(review);
+  const logMarksKey = logMarks.map((b) => `${b.n}@${b.time}`).join();
   // Review: the log's mission (as the vehicle stored or was sent it) and messages, shown as on the
   // Log Graph and the 2D Log Map (the same settings).
   const [logMissionOn, setLogMissionOn] = useSetting(MISSION_KEY, true);
@@ -1347,7 +1357,10 @@ function View3d({
         setDotTip(null);
         hoverMoment(null);
       });
-      el.addEventListener("click", () => showMoment(d.time));
+      el.addEventListener("click", () => {
+        showMoment(d.time);
+        if (markingRef.current) bookmarkHere(d.time);
+      });
       el.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -1385,6 +1398,44 @@ function View3d({
       setDotTip(null);
     };
   }, [logDots, mapInstance]);
+  // Review: the log's bookmarks, a numbered mark each where the vehicle was, placed every frame.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const box = logDotsBox.current;
+    if (!scene || !box) return;
+    const els = logMarks.map((b) => {
+      const el = bookmarkMarkEl(box.ownerDocument, b, setLogMenu);
+      el.classList.add("log-bookmark-3d");
+      el.style.display = "none";
+      box.appendChild(el);
+      return el;
+    });
+    scene.logMarks = logMarks.map((b): Point3 => [b.lon, b.lat, b.alt]);
+    scene.onLogMarks = (xy) =>
+      els.forEach((el, i) => {
+        const at = xy[i];
+        el.style.display = at ? "" : "none";
+        if (at) el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, calc(-100% - 6px))`;
+      });
+    mapRef.current?.triggerRepaint();
+    return () => {
+      scene.logMarks = [];
+      scene.onLogMarks = null;
+      els.forEach((el) => el.remove());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logMarksKey, mapInstance]);
+  // The Bookmark tool's crosshair over the view.
+  useEffect(() => {
+    const c = mapRef.current?.getCanvas();
+    if (!marking || !c) return;
+    c.classList.add("bookmarking");
+    return () => c.classList.remove("bookmarking");
+  }, [marking, mapInstance]);
+  // Bookmark tool put down when the map leaves Review mode.
+  useEffect(() => {
+    if (!review) setMarking(false);
+  }, [review]);
   // Review: as on the 2D Log Map, the pointer along a track points at its moment everywhere, a
   // click keeps it there, a right-click offers Add bookmark here (each pass, where it loops).
   useEffect(() => {
@@ -1448,7 +1499,13 @@ function View3d({
       if (!p || p.button !== 0 || e.button !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_PX) return;
       const { x, y } = local(e);
       const t = nearest(x, y);
-      if (t !== null) showMoment(t);
+      if (t === null) return;
+      showMoment(t);
+      if (!markingRef.current) return;
+      // The Bookmark tool: that moment; where the track passes more than once, which pass.
+      const passes = passesNear(onScreen(), { x, y }, HOVER_PX);
+      if (passes.length > 1) setLogMenu({ x: e.clientX, y: e.clientY, passes, pick: true });
+      else bookmarkHere(passes[0] ?? t);
     };
     const onLeave = () => {
       at = null;
@@ -1456,10 +1513,11 @@ function View3d({
       onTrack = false;
       el.style.cursor = "";
     };
+    // A right-drag turned the view: no menu when it is let go.
+    const rightDrag = rightDragGuard(el);
     const onMenu = (e: MouseEvent) => {
       e.preventDefault();
-      // A right-drag (turning the view) isn't a click.
-      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_PX) return;
+      if (rightDrag.dragged(e)) return;
       setLogMenu({ x: e.clientX, y: e.clientY, passes: passesNear(onScreen(), local(e), HOVER_PX) });
     };
     el.addEventListener("pointerdown", onDown);
@@ -1474,6 +1532,7 @@ function View3d({
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("contextmenu", onMenu);
+      rightDrag.dispose();
       if (onTrack) hoverMoment(null);
       el.style.cursor = "";
     };
@@ -2316,6 +2375,7 @@ function View3d({
           synthetic ? undefined : (
             <>
               {extraTools}
+              {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
               {editing &&
                 TOOLS_3D.map((t) => (
                   <ToolButton

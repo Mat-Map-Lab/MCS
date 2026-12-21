@@ -14,7 +14,7 @@ import { bookmarkStore } from "../core/openLog";
 import { snapshotStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import { bookmarksHere, playheadAt, seekHere } from "./timeline";
-import { BookmarkMenu } from "./BookmarkMenu";
+import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
 import type { ReviewFit, ReviewSeries, ReviewSummary } from "../core/types";
 import { axisRange, useLineColors } from "../panels/tuning/LivePlot";
 import { GraphTip } from "../panels/graph/GraphTip";
@@ -58,6 +58,8 @@ const PAD = { left: 58, right: 58, top: 18, bottom: 20 };
 const DRAG_PX = 4;
 /** How near the pointer must be to an edge of the selection to drag it (px). */
 const EDGE_PX = 5;
+/** How near a bookmark's line a right-click must be to be its (px). */
+const MARK_PX = 5;
 /** How long a selection must stay put before its stats are asked for (ms): not on every move of
  *  a drag. */
 const STATS_WAIT_MS = 150;
@@ -500,9 +502,10 @@ export function LogGraph() {
     };
   }, []);
 
-  // Right-click: a menu for the moment there (Add bookmark here).
+  // Right-click: a menu for the moment there (Play from here, Add bookmark here), or for the
+  // bookmark whose line is within MARK_PX (Remove bookmark).
   const box = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; t: number } | null>(null);
+  const [menu, setMenu] = useState<BookmarkMenuAt | null>(null);
 
   // Pointer → moment.
   const timeAt = (clientX: number) => {
@@ -510,6 +513,15 @@ export function LogGraph() {
     const v = viewStore.get();
     const frac = (clientX - r.left - PAD.left) / Math.max(1, r.width - PAD.left - PAD.right);
     return v.from + Math.min(1, Math.max(0, frac)) * (v.to - v.from);
+  };
+  /** The right-click menu at the pointer: a bookmark's when its line is within MARK_PX. */
+  const menuAt = (clientX: number, clientY: number): BookmarkMenuAt => {
+    const t = timeAt(clientX);
+    const v = viewStore.get();
+    const pxPerS = Math.max(1, canvas.current!.clientWidth - PAD.left - PAD.right) / Math.max(1e-9, v.to - v.from);
+    let near: { n: number; time: number } | null = null;
+    for (const b of bookmarksHere()) if (Math.abs(b.time - t) * pxPerS <= MARK_PX && (!near || Math.abs(b.time - t) < Math.abs(near.time - t))) near = b;
+    return near ? { x: clientX, y: clientY, passes: [near.time], bookmark: near } : { x: clientX, y: clientY, passes: [t] };
   };
   /** The selection's edge (its time) within EDGE_PX of `clientX`, the nearer one; null: none. */
   const edgeAt = (clientX: number) => {
@@ -590,7 +602,7 @@ export function LogGraph() {
         aria-label="Log graph"
         onContextMenu={(e) => {
           e.preventDefault();
-          if (summary) setMenu({ x: e.clientX, y: e.clientY, t: timeAt(e.clientX) });
+          if (summary) setMenu(menuAt(e.clientX, e.clientY));
         }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -607,7 +619,7 @@ export function LogGraph() {
       )}
       <SelectionOverlay width={width} colors={colors} />
       {hovering && !press.current?.pan && <LogGraphTip width={width} drawn={drawn} colors={colors} stats={stats} />}
-      {menu && <BookmarkMenu at={{ x: menu.x, y: menu.y, passes: [menu.t] }} container={box.current!} onClose={() => setMenu(null)} />}
+      {menu && <BookmarkMenu at={menu} container={box.current!} onClose={() => setMenu(null)} />}
     </div>
   );
 }

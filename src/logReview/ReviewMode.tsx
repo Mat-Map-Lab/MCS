@@ -6,6 +6,9 @@
 // colored by its level. Pointing at a track, a mark, a mission item or a message dot points at its
 // moment everywhere (hoverMoment); a click keeps it there (showMoment, the graph pans to it). The
 // map follows the moment too: the item the vehicle was on is lit, the latest message's dot ringed.
+// The log's bookmarks are numbered marks where the vehicle was (bookmarkMarks.ts); with the
+// Bookmark tool (Tools column) a click on a track or a dot bookmarks its moment (where the track
+// passes more than once, a menu asks which pass).
 import { useEffect, useRef, useState } from "react";
 import type { Feature, FeatureCollection } from "geojson";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker, type PointLike } from "maplibre-gl";
@@ -15,6 +18,7 @@ import { useStore } from "../core/store";
 import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapControls";
 import type { ModeChrome } from "../panels/map/MapView";
 import { onStyleReady } from "../panels/map/styleReady";
+import { rightDragGuard } from "../panels/map/rightDrag";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import {
   ALL_LEVELS,
@@ -34,6 +38,9 @@ import {
 } from "./reviewStore";
 import { passesNear, pathColor } from "./logGeometry";
 import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
+import { bookmarkMarkEl, useBookmarkMarks } from "./bookmarkMarks";
+import { BookmarkTool } from "./BookmarkTool";
+import { bookmarkHere } from "./timeline";
 import { type MessageDot, MessageTip, messageDots, tipLines } from "./messageDots";
 import "./logReview.css";
 
@@ -68,6 +75,11 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   const [tip, setTip] = useState<Tip | null>(null);
   // Right-click: a menu for the moment there (a track's point, a message dot), as the Log Graph's.
   const [menu, setMenu] = useState<BookmarkMenuAt | null>(null);
+  // The Bookmark tool: a click on a track or a dot bookmarks its moment.
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(marking);
+  markingRef.current = marking;
+  const marks = useBookmarkMarks();
   const paths = summary?.paths ?? [];
   const shown = paths.map((p, i) => ({ p, color: pathColor(paths, i, colors) })).filter(({ p }) => !hidden.has(p.name));
   const shownRef = useRef(shown);
@@ -152,28 +164,39 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
       }
       return best?.t ?? null;
     };
+    /** The shown tracks on screen (for passesNear). */
+    const tracksOnScreen = () =>
+      shownRef.current.map(({ p }) => {
+        const q = p.time.map((_, i) => m.project([p.lon[i], p.lat[i]]));
+        return { x: q.map((v) => v.x), y: q.map((v) => v.y), time: p.time };
+      });
     // Right-click: the moment there; where the tracks pass more than once (a loiter circle), each
     // pass, to pick one first.
+    // A right-drag turned the map: no menu when it is let go.
+    const rightDrag = rightDragGuard(m.getCanvasContainer());
+    subs.push({ unsubscribe: rightDrag.dispose });
     subs.push(
       m.on("contextmenu", (e: MapMouseEvent) => {
         e.preventDefault();
+        if (rightDrag.dragged(e.originalEvent)) return;
         const dot = dotAt(e.point);
         let passes = dot !== null ? [dot] : [];
-        if (dot === null && trackAt(e.point) !== null) {
-          const tracks = shownRef.current.map(({ p }) => {
-            const q = p.time.map((_, i) => m.project([p.lon[i], p.lat[i]]));
-            return { x: q.map((v) => v.x), y: q.map((v) => v.y), time: p.time };
-          });
-          passes = passesNear(tracks, e.point, PICK_PX);
-        }
+        if (dot === null && trackAt(e.point) !== null) passes = passesNear(tracksOnScreen(), e.point, PICK_PX);
         setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, passes });
       }),
     );
     subs.push(
       m.on("click", (e: MapMouseEvent) => {
         // A message dot, else a track: its moment, kept (one handler, so nothing carries over).
-        const at = dotAt(e.point) ?? trackAt(e.point);
-        if (at !== null) showMoment(at);
+        const dot = dotAt(e.point);
+        const at = dot ?? trackAt(e.point);
+        if (at === null) return;
+        showMoment(at);
+        if (!markingRef.current) return;
+        // The Bookmark tool: that moment; where the track passes more than once, which pass.
+        const passes = dot !== null ? [dot] : passesNear(tracksOnScreen(), e.point, PICK_PX);
+        if (passes.length > 1) setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, passes, pick: true });
+        else bookmarkHere(passes[0] ?? at);
       }),
     );
     // Along a track: its moment pointed at as the pointer moves (at most once a frame; a message
@@ -371,6 +394,24 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
     return cursorStore.subscribe(update);
   }, [map, ready, hidden, colors, summary]);
 
+  // The bookmarks: a numbered mark each where the vehicle was.
+  const marksKey = marks.map((b) => `${b.n}@${b.time}`).join();
+  useEffect(() => {
+    const doc = map.getContainer().ownerDocument;
+    const placed = marks.map((b) =>
+      new Marker({ element: bookmarkMarkEl(doc, b, setMenu), anchor: "bottom", offset: [0, -6] }).setLngLat([b.lon, b.lat]).addTo(map),
+    );
+    return () => placed.forEach((mk) => mk.remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, marksKey]);
+  // The tool's crosshair over the map.
+  useEffect(() => {
+    if (!marking) return;
+    const c = map.getCanvas();
+    c.classList.add("bookmarking");
+    return () => c.classList.remove("bookmarking");
+  }, [map, marking]);
+
   return (
     <>
       {menu && <BookmarkMenu at={menu} container={map.getContainer()} onClose={() => setMenu(null)} />}
@@ -378,7 +419,12 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
       <MapControls
         map={map}
         typeKey={typeKey}
-        tools={chrome.tools}
+        tools={
+          <>
+            {chrome.tools}
+            {summary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
+          </>
+        }
         view={chrome.view}
         layersTop={chrome.layersTop}
         layers={

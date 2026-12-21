@@ -219,6 +219,25 @@ describe("Log Graph", () => {
     expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 42 }]);
   });
 
+  it("right-click on a bookmark's line: Play from here and Remove bookmark", async () => {
+    const { tlog, store } = await start(null);
+    await store.openLog(PATH);
+    store.showSpan({ from: 0, to: 100 });
+    tlog.addBookmark(PATH, 0.2);
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    expect(screen.getByText(/Bookmark 1,/)).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Add bookmark here" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove bookmark 1" }));
+    expect(tlog.bookmarksOf(PATH)).toEqual([]);
+    // Away from it: the moment's menu.
+    tlog.addBookmark(PATH, 50);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    expect(screen.getByRole("menuitem", { name: "Add bookmark here" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Remove bookmark/ })).toBeNull();
+  });
+
   it("has no playback controls of its own: Log Playback's panel has them", async () => {
     const { store } = await start();
     await store.openLog(PATH);

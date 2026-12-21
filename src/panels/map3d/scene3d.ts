@@ -148,6 +148,9 @@ export class Scene3d implements CustomLayerInterface {
    *  places on screen go to onLogDots every frame (null: behind the camera). */
   logDots: Point3[] = [];
   onLogDots: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The log's bookmarks: where the vehicle was at each, m AMSL; placed as logDots, to onLogMarks. */
+  logMarks: Point3[] = [];
+  onLogMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
   /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
@@ -263,6 +266,7 @@ export class Scene3d implements CustomLayerInterface {
       this.onLosLabels?.(this.losLabels.map(() => null));
       this.onGroundMarks?.(this.groundMarks.map(() => null));
       this.onLogDots?.(this.logDots.map(() => null));
+      this.onLogMarks?.(this.logMarks.map(() => null));
       return;
     }
     const ex = map.getTerrain()?.exaggeration ?? 1;
@@ -388,6 +392,10 @@ export class Scene3d implements CustomLayerInterface {
     if (this.onLogDots) {
       const canvas = map.getCanvas();
       this.onLogDots(this.logDots.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.onLogMarks) {
+      const canvas = map.getCanvas();
+      this.onLogMarks(this.logMarks.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
     }
     if (this.onGroundMarks) {
       const canvas = map.getCanvas();

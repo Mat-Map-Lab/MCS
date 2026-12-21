@@ -34,6 +34,7 @@ import { trackStore } from "./track";
 import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
 import { ContextMenu } from "../../shell/ContextMenu";
+import { rightDragGuard } from "./rightDrag";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
@@ -165,9 +166,13 @@ export function FlightMode({
     const measure = new MeasureTool(map, "flight");
     measureRef.current = measure;
     const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
+    // A right-drag turned the map: no menu when it is let go.
+    const rightDrag = rightDragGuard(map.getCanvasContainer());
+    subs.push({ unsubscribe: rightDrag.dispose });
     subs.push(
       map.on("contextmenu", (e: MapMouseEvent) => {
         e.preventDefault();
+        if (rightDrag.dragged(e.originalEvent)) return;
         if ((e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
         setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
       }),

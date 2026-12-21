@@ -443,6 +443,13 @@ export const IconWaypoint = () => (
     <path d="M9 5.5v5M6.5 8h5" />
   </Svg>
 );
+/** Bookmark a moment of the flight log: a bookmark ribbon with a plus. */
+export const IconBookmark = () => (
+  <Svg>
+    <path d="M4.5 2.5h9v13.5L9 12.5l-4.5 3.5Z" />
+    <path d="M9 5v5M6.5 7.5h5" />
+  </Svg>
+);
 /** Add a rally point: a flag. */
 export const IconRally = () => (
   <Svg>

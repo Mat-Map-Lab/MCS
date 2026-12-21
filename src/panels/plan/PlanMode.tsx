@@ -113,6 +113,7 @@ import { OverlayLayer } from "../map/overlayLayer";
 import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
+import { rightDragGuard } from "../map/rightDrag";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
 import { addGcsPoint, gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
@@ -717,9 +718,13 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         else fenceClick(lat, lon, t);
       }),
     );
+    // A right-drag turned the map: no menu when it is let go.
+    const rightDrag = rightDragGuard(m.getCanvasContainer());
+    subs.push({ unsubscribe: rightDrag.dispose });
     subs.push(
       m.on("contextmenu", (e: MapMouseEvent) => {
         e.preventDefault();
+        if (rightDrag.dragged(e.originalEvent)) return;
         if (onMarker(e)) return;
         const leg = overlay.legAt(e.point);
         setMenu({

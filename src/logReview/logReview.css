@@ -568,3 +568,28 @@
   align-items: center;
   gap: 8px;
 }
+/* A bookmark on the Log Map (bookmarkMarks.ts): its number, in the graph's bookmark color. */
+.log-bookmark-mark {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--warn);
+  color: var(--bg-panel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.log-bookmark-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* The Log Map's Bookmark tool is down (ReviewMode.tsx, Map3dPanel.tsx). */
+.maplibregl-canvas.bookmarking {
+  cursor: crosshair;
+}

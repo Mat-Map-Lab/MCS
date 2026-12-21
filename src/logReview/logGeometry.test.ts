@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { passesNear, poseAt } from "./logGeometry";
 import { messageDots } from "./messageDots";
+import { bookmarkMarks } from "./bookmarkMarks";
 import type { ReviewSummary } from "../core/types";
 import type { ThemeVar } from "../core/theme";
 
@@ -93,5 +94,24 @@ describe("messageDots", () => {
 
   it("none before the vehicle's first position", () => {
     expect(messageDots(summary, { error: true, warn: true, info: true }, colors).map((d) => d.time)).toEqual([15, 18, 20]);
+  });
+});
+
+describe("bookmarkMarks", () => {
+  const path = { name: "POS", label: "EKF position", time: [10, 20], lat: [1, 2], lon: [3, 4], alt: [100, 200] };
+  const summary = { paths: [path], texts: [] } as unknown as ReviewSummary;
+
+  it("each bookmark where the vehicle was then, at its altitude, numbered as it is; none before the first position", () => {
+    const marks = bookmarkMarks(summary, [
+      { n: 2, time: 5 },
+      { n: 1, time: 15 },
+    ]);
+    expect(marks.map((m) => [m.n, m.time])).toEqual([[1, 15]]);
+    expect(marks[0].lat).toBeCloseTo(1.5);
+    expect(marks[0].alt).toBeCloseTo(150);
+  });
+
+  it("no positions: none", () => {
+    expect(bookmarkMarks({ paths: [] } as unknown as ReviewSummary, [{ n: 1, time: 15 }])).toEqual([]);
   });
 });
