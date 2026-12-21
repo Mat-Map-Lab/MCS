@@ -36,7 +36,9 @@ export function flyToBlocked(v: VehicleState | null): string | null {
 /** Send the vehicle there (Guided), logging what happened in Messages. */
 export async function flyTo(v: VehicleState, p: FlyToPoint, alt: number, frame: number) {
   // Display units; no "-0" for a vehicle a hair below its home altitude.
-  const altText = `${convert("alt", alt).toFixed(decimalsFor("alt", 0)).replace(/^-(?=0(\.0*)?$)/, "")} ${unit("alt").label}`;
+  const altText = `${convert("alt", alt)
+    .toFixed(decimalsFor("alt", 0))
+    .replace(/^-(?=0(\.0*)?$)/, "")} ${unit("alt").label}`;
   const what = `Fly to ${where(p)} at ${altText} (${frameLabel(frame)})`;
   let mode: number;
   try {
@@ -169,7 +171,9 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
               title="Starts as the Waypoints tab's altitude frame"
             >
               {ALT_FRAMES.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
               ))}
             </select>
           </label>
