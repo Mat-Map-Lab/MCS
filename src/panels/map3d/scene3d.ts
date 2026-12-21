@@ -71,6 +71,8 @@ const LINE_PX = 3;
 const DROP_PX = 1.5;
 /** Antenna LOS: the colored path in place of the mission line, the line to the vehicle. */
 const LOS_PX = 5;
+/** A dashed line's dashes and gaps, in screen pixels at the map's center (2D: missionColors.ts DASHES). */
+const DASH_PX = 9;
 /** The mission lines' dark outline (2D: missionColors.ts CASING, CASING_PX). */
 const CASING_RGBA = [0, 0, 0, CASING_OPACITY];
 const RAY_PX = 2;
@@ -132,9 +134,14 @@ export class Scene3d implements CustomLayerInterface {
   mission: Point3[] = [];
   /** The mission's line: polylines, with a gap where a point's height isn't known. */
   missionPath: Point3[][] = [];
-  /** The mission on the vehicle beside the plan (when they differ), and its color (RGBA 0..1). */
-  storedPath: Point3[][] = [];
-  storedColor: number[] = [1.0, 225 / 255, 77 / 255, 0.9];
+  /** The other mission, when the two differ (as on the 2D maps, panels/map/listGroups.ts): the
+   *  vehicle's beside the plan being edited, or the plan, dashed, beside the vehicle's. Its color
+   *  (RGBA 0..1). */
+  otherPath: Point3[][] = [];
+  otherColor: number[] = [1.0, 225 / 255, 77 / 255, 0.9];
+  otherDashed = false;
+  /** The dashed other path, cut again only for another path or dash length. */
+  private dashedOf: { of: Point3[][]; len: number; lines: Point3[][] } | null = null;
   /** What the aircraft is expected to fly of it (expectedPath.ts); empty while that is off. */
   expectedPath: Point3[][] = [];
   /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
@@ -356,11 +363,27 @@ export class Scene3d implements CustomLayerInterface {
       for (const v of segments(polylines)) frameVerts.push(v);
       draws.push({ buf: this.buf!, first, count: frameVerts.length / 8 - first, m: mo, color, px });
     };
-    if (this.showMission && this.storedPath.length) addKept("stored", this.storedPath, this.storedColor, LINE_PX, true);
+    /** The other mission (otherPath): solid under the mission, dashed over it (its gaps show
+     *  the mission where the two run together). */
+    const addOther = () => {
+      if (!this.showMission || !this.otherPath.length) return;
+      // Dashed: dashes about DASH_PX on screen at the map's center (farther ones smaller, as
+      // painted on the ground), the length in steps of √2 so it isn't cut again every frame.
+      let lines = this.otherPath;
+      if (this.otherDashed) {
+        const len = 2 ** (Math.round(2 * Math.log2(DASH_PX * mpp)) / 2);
+        const was = this.dashedOf;
+        if (!was || was.of !== lines || was.len !== len) this.dashedOf = { of: lines, len, lines: dashed(lines, len) };
+        lines = this.dashedOf!.lines;
+      }
+      addKept("other", lines, this.otherColor, LINE_PX, true);
+    };
+    if (!this.otherDashed) addOther();
     if (this.showMission && !this.los.length) addKept("mission", this.missionPath, this.missionColor, LINE_PX, true);
     this.los.forEach((x, i) => {
       if (x.color || this.showMission) addKept(`los${i}`, x.lines, x.color ?? this.missionColor, x.color ? LOS_PX : LINE_PX, true);
     });
+    if (this.otherDashed) addOther();
     addKept("expected", this.expectedPath, EXPECTED, LINE_PX);
     if (this.showTrail) {
       const { pose } = this;
@@ -547,6 +570,36 @@ export function nearestCopy(dx: number): number {
 
 /** Two triangles per segment of each polyline, widened on screen by the line shader: per vertex
  * the segment's ends a and b, which end it sits at, and its side (8 floats). */
+/** `polylines` cut into dashes `len` m long with gaps as long (in 3D, with their altitudes). */
+export function dashed(polylines: Point3[][], len: number): Point3[][] {
+  const out: Point3[][] = [];
+  const M_PER_DEG = 111_320;
+  for (const pts of polylines) {
+    let on = true;
+    let left = len; // m to the end of this dash or gap
+    let dash: Point3[] = [pts[0]];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      const k = Math.cos((a[1] * Math.PI) / 180);
+      const d = Math.hypot((b[0] - a[0]) * M_PER_DEG * k, (b[1] - a[1]) * M_PER_DEG, b[2] - a[2]);
+      let at = 0; // m along this segment
+      while (d - at >= left) {
+        at += left;
+        const t = at / d;
+        const p: Point3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        if (on) out.push([...dash, p]);
+        on = !on;
+        dash = [p];
+        left = len;
+      }
+      left -= d - at;
+      if (on) dash.push(b);
+    }
+    if (on && dash.length > 1) out.push(dash);
+  }
+  return out;
+}
+
 export function segments(polylines: [number, number, number][][]): number[] {
   const out: number[] = [];
   for (const pts of polylines) {

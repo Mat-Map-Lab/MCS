@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Point3, Scene3d, behindCamera, invert4, rayAtHeight } from "./scene3d";
+import { type Point3, Scene3d, behindCamera, dashed, invert4, rayAtHeight } from "./scene3d";
 import { project } from "./waypoints3d";
 
 // Points: x east, y south, z up (height from sea level); the camera at x = y = 0, height 100.
@@ -130,5 +130,31 @@ describe("rayAtHeight", () => {
   it("none behind the camera, and no inverse for a flat matrix", () => {
     expect(rayAtHeight(invert4(m)!, 0, 0, 20)).toBeNull();
     expect(invert4(new Array(16).fill(0))).toBeNull();
+  });
+});
+
+describe("dashed", () => {
+  // Along the equator: 1e-3° of longitude is 111.32 m.
+  const east = (m: number): Point3 => [m / 111_320, 0, 100];
+
+  it("cuts a line into dashes and gaps of the same length", () => {
+    const d = dashed([[east(0), east(100)]], 20);
+    expect(d.length).toBe(3); // 0–20, 40–60, 80–100
+    expect(d.map((l) => l.map((p) => Math.round(p[0] * 111_320)))).toEqual([
+      [0, 20],
+      [40, 60],
+      [80, 100],
+    ]);
+  });
+
+  it("carries a dash on across the line's points", () => {
+    const d = dashed([[east(0), east(15), east(30), east(100)]], 20);
+    expect(d[0].map((p) => Math.round(p[0] * 111_320))).toEqual([0, 15, 20]);
+    expect(d[1].map((p) => Math.round(p[0] * 111_320))).toEqual([40, 60]);
+  });
+
+  it("keeps the altitude along the dash", () => {
+    const d = dashed([[east(0), [100 / 111_320, 0, 200]]], 20);
+    expect(d[0][1][2]).toBeGreaterThan(100);
   });
 });

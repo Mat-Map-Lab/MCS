@@ -35,6 +35,9 @@ import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../.
 import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
 import { type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { sameList } from "../map/listLayers";
+import { ListsLegend } from "../map/ListsLegend";
+import "../map/mapView.css";
+import type { ListsLegendState } from "../map/listGroups";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
@@ -1918,17 +1921,26 @@ function View3d({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mission, family, fallbacks, rally, catalog, vehicleHome],
   );
-  /** The mission on the vehicle, while the plan is shown and differs from it: drawn beside the
-   *  plan in its own color (yellow), as on the 2D Flight Map (panels/map/listGroups.ts). */
-  const stored =
-    !review && plan && vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items) ? vm.mission : null;
+  /** The other mission, when it differs from the one drawn (as on the 2D maps,
+   *  panels/map/listGroups.ts): with the plan shown, the vehicle's (yellow); with the vehicle's
+   *  shown (flying), the plan, dashed (cyan). */
+  const flightPlan = usePlanShown(!review && !plan && !synthetic && vm !== null && vm.sysid === selected, PLAN_MS);
   const vehicleRally = rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
-  const storedRoute = useMemo(
-    () => missionRoute(stored, vehicleHome, family, fallbacks, vehicleRally),
+  const other = review
+    ? null
+    : plan
+      ? vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items)
+        ? { mission: vm.mission, rally: vehicleRally, group: "vehicle" as const }
+        : null
+      : flightPlan && flightPlan.mission.items.length && mission && !sameList(flightPlan.mission.items, mission.items)
+        ? { mission: flightPlan.mission, rally: flightPlan.rally, group: "plan" as const }
+        : null;
+  const otherRoute = useMemo(
+    () => (other ? missionRoute(other.mission, vehicleHome, family, fallbacks, other.rally) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stored, family, fallbacks, vehicleRally, catalog, vehicleHome],
+    [other?.mission, other?.rally, family, fallbacks, catalog, vehicleHome],
   );
-  const routePts = useMemo(() => [...(route ? routePoints(route.legs) : []), ...(storedRoute ? routePoints(storedRoute.legs) : [])], [route, storedRoute]);
+  const routePts = useMemo(() => [...(route ? routePoints(route.legs) : []), ...(otherRoute ? routePoints(otherRoute.legs) : [])], [route, otherRoute]);
   const groundVersion = useGroundLookup(routePts);
   const slopeMin = family === PLANE ? (fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT) : null;
   const flown = useMemo(
@@ -1937,17 +1949,32 @@ function View3d({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, slopeMin, groundVersion],
   );
-  const storedFlown = useMemo(
-    () => routeFlown(storedRoute, slopeMin, fallbacks),
+  const otherFlown = useMemo(
+    () => routeFlown(otherRoute, slopeMin, fallbacks),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [storedRoute, slopeMin, groundVersion],
+    [otherRoute, slopeMin, groundVersion],
   );
+  const otherGroup = other?.group ?? null;
+  /** The legend, as on the 2D maps (ListsLegend.tsx): which line is on the vehicle, which the plan. */
+  const compared = !review && plan ? (vm && vm.sysid === selected ? vm.mission : null) : flightPlan?.mission;
+  const listsLegend: ListsLegendState = {
+    vehicle: !review && (missionGroup === "vehicle" ? mission !== null : otherGroup === "vehicle"),
+    plan: missionGroup === "plan" || otherGroup === "plan",
+    both: other !== null,
+    note:
+      other !== null
+        ? "Plan differs from vehicle"
+        : !review && mission && compared && mission.items.length && compared.items.length
+          ? "Plan matches vehicle"
+          : null,
+  };
   useEffect(() => {
     if (!sceneRef.current) return;
-    sceneRef.current.storedPath = storedFlown?.path ?? [];
-    sceneRef.current.storedColor = missionRgba("vehicle");
+    sceneRef.current.otherPath = otherFlown?.path ?? [];
+    sceneRef.current.otherColor = missionRgba(otherGroup ?? "vehicle");
+    sceneRef.current.otherDashed = otherGroup === "plan";
     mapRef.current?.triggerRepaint();
-  }, [storedFlown, mapInstance]);
+  }, [otherFlown, otherGroup, mapInstance]);
   /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
    *  their altitude not known (a Terrain-frame leg over unknown ground). */
   const { path: missionPath, partial: pathPartial } = flown ?? straight;
@@ -2654,6 +2681,7 @@ function View3d({
           )
         }
       >
+        {!synthetic && !hidden.has("mission") && <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} />}
         {note && <div className="map-status">{note}</div>}
         {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>
