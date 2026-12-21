@@ -267,6 +267,8 @@ export type { TransferProgress } from "./TransferProgress";
 export type { VehicleClass } from "./VehicleClass";
 export type { VehicleFound } from "./VehicleFound";
 export type { VehicleKind } from "./VehicleKind";
+export type { VehicleLog } from "./VehicleLog";
+export type { VehicleLogProgress } from "./VehicleLogProgress";
 export type { VehicleState } from "./VehicleState";
 export type { VehicleTarget } from "./VehicleTarget";
 export type { Vibration } from "./Vibration";

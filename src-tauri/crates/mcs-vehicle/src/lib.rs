@@ -17,6 +17,8 @@ pub mod hub;
 pub mod inspector;
 pub mod link;
 pub mod link_stats;
+pub mod log_download;
+pub mod log_fake;
 pub mod log_meta;
 pub mod mission;
 pub mod modes;

@@ -72,6 +72,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
+  src/vehicle_logs.rs   "Download via MAVLink" (DATA > Log Playback, REVIEW): list, download into the
+                        vehicle's folder in the logs folder, cancel; the `vehicle-log-progress` event
   src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
                         SLCAN on the autopilot's USB closes MAVLink and reopens it after Disconnect),
                         node table, inspector, stats, node params, restart, firmware update, passthroughs
@@ -154,6 +156,11 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked
                         by the vehicle's CRC32), mkdir / rmdir / delete / rename, CRC32, cancel; one
                         conversation at a time (a lock; the param download only tries it)
+  src/log_download.rs   the vehicle's onboard logs over MAVLink's log messages (LOG_REQUEST_DATA: one request
+                        streams the whole log, some 4x MAVFTP's speed on USB): list, download, lost
+                        packets asked for again the quicker way for this link and vehicle; disarmed only
+  src/log_fake.rs       a vehicle's side of it (no I/O) for tests/log_download_loopback.rs, ipc_tests and
+                        sim_vehicle
   src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs, ipc_tests and
                         sim_vehicle's SD card
   src/dronecan/         DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,
@@ -421,6 +428,8 @@ src/                    web UI (TypeScript/React)
                         VehicleFiles (VEHICLE > MAVFTP: the picked component's files; download files
                         or whole folders, upload, view as text, new folder, rename, delete, CRC32;
                         multi-select, right-click menu, sort, filter, progress with speed / cancel),
+                        vehicleLogs + VehicleLogsButton (the "Download via MAVLink…" button and window
+                        of DATA > Log Playback and REVIEW: one component on both),
                         DroneCan + dronecanUtil (VEHICLE > DroneCAN: connect bar, Nodes / Parameters /
                         Inspector / Stats / Debug log / Filter tabs; polls `dronecan_state`)
   system/               SETTINGS pages (this program on this PC): ButtonsSwitches,

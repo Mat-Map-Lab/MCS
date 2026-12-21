@@ -28,6 +28,7 @@ mod sim;
 mod startup;
 mod syslog;
 mod tlog;
+mod vehicle_logs;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -67,6 +68,8 @@ pub(crate) struct AppState {
     pub param_busy: Arc<AtomicBool>,
     /// Stops the running MAVFTP transfer (VEHICLE > MAVFTP).
     pub ftp_cancel: Arc<ftp::FtpCancel>,
+    /// Stops the running onboard log list or download (vehicle_logs.rs).
+    pub logs_cancel: Arc<ftp::FtpCancel>,
     /// Keeps Windows awake while a vehicle is connected (SYSTEM > Settings).
     pub keep_awake: Arc<KeepAwake>,
 }
@@ -431,6 +434,7 @@ ui_events! {
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
     "ftp-progress" => ftp::FtpTransferProgress,
+    "vehicle-log-progress" => vehicle_logs::VehicleLogProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
@@ -994,6 +998,7 @@ pub fn run() {
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
                 ftp_cancel: Arc::default(),
+                logs_cancel: Arc::default(),
                 keep_awake,
             });
             // The maps and terrain follow the saved network state; questions and status to the UI.
@@ -1090,6 +1095,9 @@ pub fn run() {
             ftp::ftp_rename,
             ftp::ftp_crc,
             ftp::ftp_cancel,
+            vehicle_logs::vehicle_logs,
+            vehicle_logs::vehicle_log_download,
+            vehicle_logs::vehicle_logs_cancel,
             config::param_set,
             config::param_read,
             config::params_commit,
