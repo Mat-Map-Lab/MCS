@@ -399,6 +399,7 @@ export function FlightMode({
         layersTop={chrome.layersTop}
         view={
           <>
+            {chrome.view}
             <ViewButton
               label="Follow"
               title="Follow: keep the selected vehicle centered (dragging the map stops it)"

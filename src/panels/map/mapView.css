@@ -149,3 +149,9 @@
 .sim-start-marker.fixed:active {
   cursor: default;
 }
+
+/* The 3D view (the 3D button) over the 2D map, which waits hidden under it. */
+.map-3d-host {
+  position: absolute;
+  inset: 0;
+}

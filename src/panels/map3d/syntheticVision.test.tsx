@@ -1,4 +1,4 @@
-// Synthetic Vision (issue #204): a panel of its own, apart from the 3D Flight Map, with one
+// Synthetic Vision (issue #204): a panel of its own, apart from the Map's 3D view, with one
 // Layers button top left (MapControls' layersInTools) in place of Clear track and the cameras.
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -7,13 +7,13 @@ import { MODULES } from "../registry";
 import { PANEL_SETTING_KEYS } from "../../profiles/profile";
 
 describe("Synthetic Vision", () => {
-  it("is its own module with its own settings, not the 3D Flight Map's", () => {
+  it("is its own module with its own settings, not the Map's 3D view's", () => {
     const sv = MODULES.find((m) => m.id === "synthVision");
     expect(sv?.title).toBe("Synthetic Vision");
-    expect(sv?.component).not.toBe(MODULES.find((m) => m.id === "map3d")?.component);
+    expect(MODULES.find((m) => m.id === "map3d")).toBeUndefined();
     const keys = PANEL_SETTING_KEYS.synthVision;
     expect(keys).toContain("synthVision.hidden");
-    expect(keys.filter((k) => PANEL_SETTING_KEYS.map3d.includes(k))).toEqual([]);
+    expect(keys.filter((k) => PANEL_SETTING_KEYS.omniMap.includes(k))).toEqual([]);
   });
 
   it("layersInTools: Layers is the one tool, top left, and opens the Layers panel", () => {

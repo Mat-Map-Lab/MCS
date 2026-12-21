@@ -39,6 +39,8 @@ export const MAP_KEYS = {
   follow: "omniMap.follow",
   flightHidden: "omniMap.flightHidden",
   planHidden: "omniMap.planHidden",
+  /** Flight shown in 3D (the 3D button; Map3dView). */
+  threeD: "omniMap.3d",
 } as const;
 
 /** The mode the Map tab `panelId` opens in. */

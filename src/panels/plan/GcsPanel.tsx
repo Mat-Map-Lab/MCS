@@ -66,7 +66,7 @@ export function GcsPanel() {
           Add on map
         </button>
         <span className="muted">
-          {checked} ground station{checked === 1 ? "" : "s"} checked · for Antenna LOS on the 3D Flight Map, never sent to the vehicle
+          {checked} ground station{checked === 1 ? "" : "s"} checked · for Antenna LOS on a map in 3D, never sent to the vehicle
         </span>
       </div>
       <div className="wp-table-scroll">
@@ -259,7 +259,7 @@ function Findings({
     return (
       <>
         <span className="layers-field-label">Path</span>
-        <span className="muted">{WEB ? "Checked on MCS's 3D Flight Map (Antenna LOS)" : "Not checked: turn Antenna LOS on in a 3D Flight Map's Layers"}</span>
+        <span className="muted">{WEB ? "Checked on MCS's map in 3D (Antenna LOS)" : "Not checked: turn Antenna LOS on in the Layers of a map in 3D"}</span>
       </>
     );
   if (report.error)

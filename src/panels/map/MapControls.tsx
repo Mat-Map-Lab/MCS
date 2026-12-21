@@ -417,6 +417,15 @@ export const IconCockpit = () => (
     <circle cx="9" cy="9" r="2.2" />
   </Svg>
 );
+/** 3D (the Map's 3D view): a box seen from the front, "3D" filling its front face. */
+export const Icon3d = () => (
+  <Svg>
+    <path d="M.8 4h13.4v13.2H.8ZM.8 4 3.6 1.2h13.6v13.2l-3 2.8M14.2 4l3-2.8" strokeWidth="1.1" />
+    <text x="7.5" y="14.2" textAnchor="middle" fontSize="9.8" fontWeight="900" letterSpacing="-0.6" fill="currentColor" stroke="none" fontFamily="sans-serif">
+      3D
+    </text>
+  </Svg>
+);
 /** The HUD: a horizon and the aircraft symbol. */
 export const IconHud = () => (
   <Svg>

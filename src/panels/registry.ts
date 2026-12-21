@@ -101,7 +101,6 @@ const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPan
 const VibePanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.VibePanel));
 // One map (map/MapView.tsx): each Map tab opens in its own mode (map/mapModes.ts).
 const MapPanel = lazyModule(() => import("./map/MapView").then((m) => m.MapPanel));
-const Map3dPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.Map3dPanel));
 const SyntheticVisionPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.SyntheticVisionPanel));
 const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
 const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
@@ -141,7 +140,6 @@ export const MODULES: PanelDef[] = (
       variants: mapVariants,
       tabSettings: MapTabSettings,
     },
-    { id: "map3d", title: "3D Flight Map", component: Map3dPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
     // The 3D terrain from the cockpit with the HUD over it (issue #204).
     { id: "synthVision", title: "Synthetic Vision", component: SyntheticVisionPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
     { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },

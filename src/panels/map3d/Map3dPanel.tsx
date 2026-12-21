@@ -1,4 +1,4 @@
-// 3D Flight Map (issue #154): the terrain within 30 km of the vehicle, easing into a flat plane
+// The Map panel's 3D view (issue #154; its 3D button, MapView.tsx): the terrain within 30 km of the vehicle, easing into a flat plane
 // at its edge (Rust's Terrain3d tiles, terrain3d.ts), colored on a hypsometric scale from the lowest to the highest ground in that
 // circle or covered with the map type chosen as on the 2D maps, with the vehicle, its trail, the
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
@@ -9,7 +9,7 @@
 // With no vehicle the view is around the plan's home (or the last one used) and shows the plan
 // being edited (planView.ts), with the Orbit camera.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
-import { type ComponentType, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
 import { api } from "../../core/api";
@@ -264,7 +264,10 @@ function foldAttribution(map: MlMap) {
   map.on("terrain", fold);
 }
 
-export function Map3dPanel() {
+/** A Map tab in 3D (MapView.tsx's 3D button): its settings are the tab's (map3d.*, per copy) and
+ *  its map type the tab's 2D one (`typeKey`). `tools` and `view` come first in its Tools and View
+ *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
+export function Map3dView({ typeKey, tools, view, hostPanel }: { typeKey: string; tools?: ReactNode; view?: ReactNode; hostPanel: string }) {
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
@@ -274,19 +277,30 @@ export function Map3dPanel() {
     ground: usePanelSetting<Ground>("map3d.ground", "elevation"),
     showMarks: usePanelSetting<boolean>("map3d.waypoints", true),
     hidden: usePanelSetting<string[]>("map3d.hidden", []),
-    typeKey: usePanelKey("map3d.type"),
+    typeKey,
     overlayKey: usePanelKey("map3d.overlay"),
     expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
   };
-  return <View3d settings={settings} camera={camera} setCamera={setCamera} showHud={showHud} setShowHud={setShowHud} />;
+  return (
+    <View3d
+      settings={settings}
+      camera={camera}
+      setCamera={setCamera}
+      showHud={showHud}
+      setShowHud={setShowHud}
+      extraTools={tools}
+      extraView={view}
+      hostPanel={hostPanel}
+    />
+  );
 }
 
 const NO_TRACK = ["trail"];
 const NO_ITEMS: MissionItem[] = [];
 
 /** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
- *  its own, apart from the 3D Flight Map: no cameras, one Layers button where the Tools are (no
+ *  its own, apart from the Map's 3D view: no cameras, one Layers button where the Tools are (no
  *  Clear track), its own settings, the flight track off at first, the attribution folded into its
  *  ⓘ button (still there: a flight display without the clutter). */
 export function SyntheticVisionPanel() {
@@ -309,6 +323,9 @@ function View3d({
   showHud,
   setShowHud,
   synthetic = false,
+  extraTools,
+  extraView,
+  hostPanel = "synthVision",
 }: {
   settings: View3dSettings;
   camera: CameraMode;
@@ -317,6 +334,9 @@ function View3d({
   setShowHud?: (on: boolean) => void;
   /** Synthetic Vision: the camera is fixed (no View buttons), Layers sits where the Tools are. */
   synthetic?: boolean;
+  extraTools?: ReactNode;
+  extraView?: ReactNode;
+  hostPanel?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const {
@@ -1360,7 +1380,7 @@ function View3d({
           attitude={() => poseRef.current}
           positionNeeded={synthetic}
           noScene={synthetic ? noScene : undefined}
-          onWidgetClick={(id) => openHudDetail(id, box.current, synthetic ? "synthVision" : "map3d")}
+          onWidgetClick={(id) => openHudDetail(id, box.current, hostPanel)}
         />
       )}
       <MapControls
@@ -1368,7 +1388,14 @@ function View3d({
         typeKey={typeKey}
         overlayKey={overlayKey}
         baseMap={ground === "map"}
-        tools={synthetic ? undefined : <ClearTrackTool />}
+        tools={
+          synthetic ? undefined : (
+            <>
+              {extraTools}
+              <ClearTrackTool />
+            </>
+          )
+        }
         layersInTools={synthetic}
         besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
         toolsClass={synthetic ? "map-tools-mini" : undefined}
@@ -1377,6 +1404,7 @@ function View3d({
           setCamera &&
           setShowHud && (
             <>
+              {extraView}
               {CAMERAS.map((c) => (
                 <ViewButton
                   key={c.id}

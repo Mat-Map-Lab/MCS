@@ -178,6 +178,7 @@ describe("every setting has a place", () => {
       "plan.surveys.v1",
       "plan.view",
       "plugin.panel.id",
+      "omniMap.3d",
       "omniMap.flightHidden",
       "omniMap.follow",
       "omniMap.mode",
@@ -263,6 +264,8 @@ describe("every setting has a place", () => {
       "map.hidden",
       "map.view",
       "plan.hidden",
+      // The 3D Flight Map's own map type: the 3D view takes its Map tab's.
+      "map3d.type",
       "plan.view",
       "sim.view",
     ];

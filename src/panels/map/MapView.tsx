@@ -6,27 +6,33 @@
 //    MapTabSettings); in Flight, "Edit plan" switches to Plan until Done (not saved: a restart
 //    opens in Flight). A map in Plan mode is framed, so a planning map is never taken for a flying one.
 //  - In Plan mode with the vehicle armed, a warning stays on the map.
+//  - Flight can be shown in 3D (the 3D button, first of the View buttons, saved per tab): the 3D
+//    view (map3d/Map3dPanel.tsx Map3dView) covers the 2D map, which waits hidden. Plan and Start
+//    position are always 2D (Edit plan from 3D edits on the 2D map; Done goes back to 3D).
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { lazyRetry } from "../../core/lazyRetry";
 import { useStoreValue } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
-import { usePanelKey, usePanelSetting } from "../instances";
+import { usePanelInstance, usePanelKey, usePanelSetting } from "../instances";
 import { createBaseMap, useMapTypeSync } from "./baseMap";
 import { FlightMode } from "./FlightMode";
-import { IconWaypoint, ToolButton } from "./MapControls";
+import { Icon3d, IconWaypoint, ToolButton, ViewButton } from "./MapControls";
 import { markPlanning } from "../../shell/planShortcuts";
-import { MAP_KEYS, type MapMode } from "./mapModes";
+import { MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
 import "./mapView.css";
 
 // Plan and Start position load when a map first shows them (the Flight Map is on the first screen).
 const PlanMode = lazyRetry(() => import("../plan/PlanMode").then((m) => m.PlanMode)).component;
 const SimMode = lazyRetry(() => import("../sim/SimMode").then((m) => m.SimMode)).component;
+const Map3dView = lazyRetry(() => import("../map3d/Map3dPanel").then((m) => m.Map3dView)).component;
 
 /** What the map adds to a mode's controls: tools first in its Tools column, and a section at the
  *  top of its Layers panel. */
 export interface ModeChrome {
   tools?: ReactNode;
+  /** Buttons first in its View buttons (the 3D button). */
+  view?: ReactNode;
   layersTop?: ReactNode;
 }
 
@@ -45,6 +51,9 @@ export function MapPanel() {
   useEffect(() => setEditing(false), [openMode]);
   const mode: MapMode = editing && openMode === "flight" ? "plan" : openMode;
   const armed = useStoreValue(vehicleStore, (v) => !!v?.armed);
+  const panelId = usePanelInstance() ?? MAP_MODULE;
+  const [threeD, setThreeD] = usePanelSetting<boolean>(MAP_KEYS.threeD, false);
+  const show3d = threeD && mode === "flight";
 
   useMapTypeSync(map, typeKey);
 
@@ -76,12 +85,29 @@ export function MapPanel() {
           onClick={() => setEditing(true)}
         />
       ) : undefined,
+    view:
+      mode === "flight" ? (
+        <ViewButton
+          label="3D"
+          title={show3d ? "3D: back to the 2D map" : "3D: the terrain, the vehicle, its track and mission at their altitudes"}
+          icon={<Icon3d />}
+          active={show3d}
+          onClick={() => setThreeD(!threeD)}
+        />
+      ) : undefined,
   };
 
   return (
     <div className={`map-panel${planningFrame ? " map-planning" : ""}`}>
-      <div ref={containerRef} className="map-canvas" />
-      {map && mode === "flight" && <FlightMode map={map} followKey={MAP_KEYS.follow} hiddenKey={MAP_KEYS.flightHidden} typeKey={typeKey} chrome={chrome} />}
+      <div ref={containerRef} className="map-canvas" style={show3d ? { visibility: "hidden" } : undefined} />
+      {show3d && (
+        <div className="map-3d-host">
+          <Map3dView typeKey={typeKey} tools={chrome.tools} view={chrome.view} hostPanel={panelId} />
+        </div>
+      )}
+      {map && mode === "flight" && !show3d && (
+        <FlightMode map={map} followKey={MAP_KEYS.follow} hiddenKey={MAP_KEYS.flightHidden} typeKey={typeKey} chrome={chrome} />
+      )}
       {map && mode === "plan" && <PlanMode map={map} hiddenKey={MAP_KEYS.planHidden} typeKey={typeKey} chrome={chrome} />}
       {map && mode === "sim" && <SimMode map={map} typeKey={typeKey} chrome={chrome} />}
       {(planningFrame || (mode === "plan" && armed)) && (

@@ -294,12 +294,15 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
   // The Map panel (panels/map/mapModes.ts MAP_KEYS): every Map tab is a copy, with its own.
-  omniMap: ["omniMap.view", "omniMap.type", "omniMap.mode", "omniMap.follow", "omniMap.flightHidden", "omniMap.planHidden"],
-  systemLog: ["debug.log.level"],
-  mavlinkInspector: ["debug.inspector.gcs"],
-  linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
-  plugin: ["plugin.panel.id"],
-  map3d: [
+  omniMap: [
+    "omniMap.view",
+    "omniMap.type",
+    "omniMap.mode",
+    "omniMap.follow",
+    "omniMap.flightHidden",
+    "omniMap.planHidden",
+    "omniMap.3d",
+    // Its 3D view's (map3d/Map3dPanel.tsx Map3dView; the map type is the tab's).
     "map3d.antennaLos",
     "map3d.camera",
     "map3d.exaggeration",
@@ -309,9 +312,12 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
     "map3d.hidden",
     "map3d.hud",
     "map3d.overlay",
-    "map3d.type",
     "map3d.waypoints",
   ],
+  systemLog: ["debug.log.level"],
+  mavlinkInspector: ["debug.inspector.gcs"],
+  linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
+  plugin: ["plugin.panel.id"],
   synthVision: [
     "synthVision.exaggeration",
     "synthVision.fog",
