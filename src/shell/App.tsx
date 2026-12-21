@@ -31,6 +31,8 @@ import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 import { afterStartup, reportFirstFrame, startupMark } from "../core/startup";
+import { missingFeatures, oldWebViewWarning, webviewVersion } from "../core/webviewSupport";
+import { toast } from "./toast";
 
 refuseFileDrops(window);
 
@@ -46,6 +48,12 @@ const LogReview = DEMO
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
 afterStartup(preloadAll);
+
+/** A WebView2 (or browser) too old for MCS's CSS: told once, when the first screen is up. */
+afterStartup(() => {
+  const warning = oldWebViewWarning(missingFeatures(), webviewVersion(), WEB);
+  if (warning) toast(warning, { severity: "warn", ms: 30000 });
+});
 
 /** Back on SETTINGS > Profiles after the reload that applied a profile, with what came in and
  *  what didn't (here, not in SystemView: that isn't loaded until SETTINGS is shown). */

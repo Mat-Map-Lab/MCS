@@ -77,3 +77,13 @@
   flex: 1;
   align-self: center;
 }
+/* "Download via MAVLink…" fills with this while a log downloads (its inline style). A custom
+   property can't have a fallback before it (it takes any text), so the mix is in @supports. */
+:root {
+  --logs-fill: var(--accent-tint);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+    --logs-fill: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
