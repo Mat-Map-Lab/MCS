@@ -4,6 +4,7 @@
 // waypoint, no vehicle command), and nothing is asked of the internet.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MenuItem } from "../../shell/ContextMenu";
 import type { Map as MlMap } from "maplibre-gl";
 import { formatPosition, parsePosition, useCoordFormat } from "../../core/coords";
 
@@ -25,7 +26,7 @@ export function jumpMap(map: MlMap, t: JumpTarget) {
  *  the vehicle). `onOpen` opens the window; `done` closes the menu. */
 export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) {
   return (
-    <button
+    <MenuItem
       title="Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
       onClick={() => {
         props.onOpen();
@@ -33,7 +34,7 @@ export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) 
       }}
     >
       Jump to…
-    </button>
+    </MenuItem>
   );
 }
 
@@ -100,7 +101,7 @@ export function JumpToDialog(props: {
           if (e.key === "Tab") {
             const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
             const i = stops.indexOf(e.target as HTMLElement);
-            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i === stops.length - 1 ? 0 : i + 1);
+            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : i === stops.length - 1 ? 0 : i + 1;
             e.preventDefault();
             stops[next]?.focus();
           }
@@ -130,7 +131,11 @@ export function JumpToDialog(props: {
           </div>
           {/* Room reserved, so the window doesn't grow when the message appears. */}
           <div className="jump-to-message" aria-live="polite">
-            {error && <div id="jump-to-error" className="warn-text">Not a position MCS reads.</div>}
+            {error && (
+              <div id="jump-to-error" className="warn-text">
+                Not a position MCS reads.
+              </div>
+            )}
           </div>
         </div>
         <div className="modal-actions">

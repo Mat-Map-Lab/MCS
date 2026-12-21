@@ -11,7 +11,7 @@
 // selection's); locked values hold while anything else is edited or dragged on the map.
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
-import { useMenuDismiss } from "../map/useMenuDismiss";
+import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { type EditAction, editActions, editableField } from "../../shell/editMenu";
 import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
@@ -495,7 +495,6 @@ function ListTable() {
   const [colWidths, setColWidths] = usePanelSetting<Record<string, number>>("plan.colWidths", {});
   const [fitWidths, setFitWidths] = useState<Record<string, number>>({});
   const tableRef = useRef<HTMLTableElement>(null);
-  useMenuDismiss(posMenu !== null, () => setPosMenu(null), tableRef);
   // On a phone # and Command stay pinned while the table scrolls sideways (web/phone.css): Command
   // starts where # ends (--idx-w), kept up as # is resized or hidden (the table's width changes).
   // The table first shows once the command list has loaded.
@@ -1014,22 +1013,6 @@ function ListTable() {
   };
   /** A column header's right-click menu (`key`: the column's data-col). */
   const [colMenu, setColMenu] = useState<{ x: number; y: number; key: string } | null>(null);
-  useEffect(() => {
-    if (!colMenu) return;
-    // The table may be in a popped-out window: listen on the window it is in.
-    const win = tableRef.current?.ownerDocument.defaultView ?? window;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e instanceof MouseEvent && (e.target as HTMLElement).closest?.(".wp-col-menu")) return;
-      setColMenu(null);
-    };
-    win.addEventListener("mousedown", close);
-    win.addEventListener("keydown", close);
-    return () => {
-      win.removeEventListener("mousedown", close);
-      win.removeEventListener("keydown", close);
-    };
-  }, [colMenu]);
 
   /** Lock toggle for `attr` on row `key`; on a selected row it locks / unlocks every selected row. */
   const lockFor = (key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => {
@@ -1064,13 +1047,12 @@ function ListTable() {
     const onContextMenu = (e: React.MouseEvent) => {
       if (!hasLoc) return;
       e.preventDefault();
-      const win = e.currentTarget.ownerDocument.defaultView ?? window;
       // Desktop only, like the edit menu (main.tsx): in a browser its own menu and clipboard rules apply.
       const field = WEB ? null : editableField(e.target);
       const edit = field ? editActions(field) : [];
       setPosMenu({
-        x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
-        y: Math.max(0, Math.min(e.clientY, win.innerHeight - (edit.length ? 430 : 300))),
+        x: e.clientX,
+        y: e.clientY,
         key,
         lat,
         lon,
@@ -1539,10 +1521,9 @@ function ListTable() {
     const key = (e.target as HTMLElement).closest<HTMLElement>("th[data-col]")?.dataset.col;
     e.preventDefault();
     if (!key) return setColMenu(null);
-    const win = e.currentTarget.ownerDocument.defaultView ?? window;
     setColMenu({
-      x: Math.max(0, Math.min(e.clientX, win.innerWidth - 250)),
-      y: Math.max(0, Math.min(e.clientY, win.innerHeight - 160)),
+      x: e.clientX,
+      y: e.clientY,
       key,
     });
   };
@@ -2001,12 +1982,12 @@ function ListTable() {
           </tbody>
         </table>
         {posMenu && (
-          <div className="context-menu panel-menu wp-pos-menu" style={{ left: posMenu.x, top: posMenu.y }}>
+          <ContextMenu x={posMenu.x} y={posMenu.y} container={tableRef.current} className="panel-menu wp-pos-menu" onClose={() => setPosMenu(null)}>
             {posMenu.edit.length > 0 && (
               <>
                 {posMenu.edit.map((a) => (
                   // No focus on mousedown: the field keeps its selection for Cut / Copy.
-                  <button
+                  <MenuItem
                     key={a.label}
                     disabled={!a.enabled}
                     onMouseDown={(e) => e.preventDefault()}
@@ -2016,14 +1997,14 @@ function ListTable() {
                     }}
                   >
                     {a.label}
-                  </button>
+                  </MenuItem>
                 ))}
                 <hr />
               </>
             )}
             <div className="menu-coords">{posMenu.key === "home" ? "Home" : "Position"}</div>
             {POS_FORMATS.map((f) => (
-              <button
+              <MenuItem
                 key={`e${f}`}
                 title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : f === "dms" ? "degrees, minutes, seconds" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
                 onClick={() => {
@@ -2032,11 +2013,11 @@ function ListTable() {
                 }}
               >
                 Enter as {FORMAT_LABEL[f]}…
-              </button>
+              </MenuItem>
             ))}
             <hr />
             {POS_FORMATS.map((f) => (
-              <button
+              <MenuItem
                 key={`c${f}`}
                 title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
                 onClick={() => {
@@ -2045,9 +2026,9 @@ function ListTable() {
                 }}
               >
                 Copy as {FORMAT_LABEL[f]}
-              </button>
+              </MenuItem>
             ))}
-          </div>
+          </ContextMenu>
         )}
         {colMenu &&
           (() => {
@@ -2056,19 +2037,19 @@ function ListTable() {
               setColMenu(null);
             };
             return (
-              <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
+              <ContextMenu x={colMenu.x} y={colMenu.y} container={tableRef.current} className="panel-menu wp-col-menu" onClose={() => setColMenu(null)}>
                 <div className="settings-title">{colLabel(colMenu.key)}</div>
-                <button
+                <MenuItem
                   disabled={colWidths[colMenu.key] === undefined}
                   onClick={close(() => autoFit(colMenu.key))}
                   title="This column fits its content again (or double-click its edge)"
                 >
                   Fit to content
-                </button>
-                <button onClick={close(() => setColWidths({}))} title="Every column fits its content again">
+                </MenuItem>
+                <MenuItem onClick={close(() => setColWidths({}))} title="Every column fits its content again">
                   Reset column widths
-                </button>
-              </div>
+                </MenuItem>
+              </ContextMenu>
             );
           })()}
         {/* The web planner has no Read (no vehicle). */}

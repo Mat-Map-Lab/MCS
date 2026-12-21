@@ -2,7 +2,6 @@
 // home and heading / target-bearing lines. Updates happen in animation frames outside React; the
 // vehicles and their lines move every frame, smoothed between telemetry messages (motion.ts).
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
@@ -30,8 +29,8 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
 import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
+import { ContextMenu } from "../../shell/ContextMenu";
 import { MeasureMenuItems } from "./MeasureMenuItems";
-import { useMenuDismiss } from "./useMenuDismiss";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
@@ -127,7 +126,6 @@ export function MapPanel() {
   const [firstFix] = useState(firstFixTracker);
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
-  useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
   const followRef = useRef(follow);
   followRef.current = follow;
   useMapTypeSync(mapInstance, typeKey);
@@ -418,19 +416,16 @@ export function MapPanel() {
         besideView={<WindIndicator />}
       />
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
-      {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
-      {menu &&
-        createPortal(
-          <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-            <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
-              {formatPosition(menu.lat, menu.lon, 7, coords)}
-            </div>
-            <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
-            <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-            <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-          </div>,
-          containerRef.current?.ownerDocument.body ?? document.body,
-        )}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} container={containerRef.current} onClose={() => setMenu(null)}>
+          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
+            {formatPosition(menu.lat, menu.lon, 7, coords)}
+          </div>
+          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
+          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+        </ContextMenu>
+      )}
       {jumpOpen && (
         <JumpToDialog
           doc={containerRef.current?.ownerDocument ?? document}

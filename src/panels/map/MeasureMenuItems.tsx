@@ -1,4 +1,5 @@
 // Right-click menu entries for measuring distance (Flight Map and Planner Map).
+import { MenuItem } from "../../shell/ContextMenu";
 import type { MeasureTool } from "./measure";
 
 export function MeasureMenuItems(props: {
@@ -20,20 +21,19 @@ export function MeasureMenuItems(props: {
       <hr />
       {state.measuring ? (
         <>
-          <button onClick={act(() => tool.finish())} title="Stop measuring and keep the line on the map (or double-click / Enter)">
+          <MenuItem onClick={act(() => tool.finish())} title="Stop measuring and keep the line on the map (or double-click / Enter)">
             Finish measuring
-          </button>
-          <button onClick={act(() => tool.clear())} title="Remove the measurement (Esc)">Cancel measuring</button>
+          </MenuItem>
+          <MenuItem onClick={act(() => tool.clear())} title="Remove the measurement (Esc)">
+            Cancel measuring
+          </MenuItem>
         </>
       ) : (
         <>
-          <button
-            onClick={act(() => tool.start(props.lat, props.lon))}
-            title="Click to add points; double-click or Enter to finish, Esc to cancel"
-          >
+          <MenuItem onClick={act(() => tool.start(props.lat, props.lon))} title="Click to add points; double-click or Enter to finish, Esc to cancel">
             Measure distance from here
-          </button>
-          {state.shown && <button onClick={act(() => tool.clear())}>Clear measurement</button>}
+          </MenuItem>
+          {state.shown && <MenuItem onClick={act(() => tool.clear())}>Clear measurement</MenuItem>}
         </>
       )}
     </>

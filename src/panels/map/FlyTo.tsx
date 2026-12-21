@@ -14,6 +14,7 @@ import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
 import { formatPosition } from "../../core/coords";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { ConfirmButton } from "../../shell/ConfirmButton";
+import { MenuItem } from "../../shell/ContextMenu";
 import { setGuidedTarget } from "./guidedTarget";
 
 /** Where to fly: the point that was right-clicked. */
@@ -36,7 +37,9 @@ export function flyToBlocked(v: VehicleState | null): string | null {
 /** Send the vehicle there (Guided), logging what happened in Messages. */
 export async function flyTo(v: VehicleState, p: FlyToPoint, alt: number, frame: number) {
   // Display units; no "-0" for a vehicle a hair below its home altitude.
-  const altText = `${convert("alt", alt).toFixed(decimalsFor("alt", 0)).replace(/^-(?=0(\.0*)?$)/, "")} ${unit("alt").label}`;
+  const altText = `${convert("alt", alt)
+    .toFixed(decimalsFor("alt", 0))
+    .replace(/^-(?=0(\.0*)?$)/, "")} ${unit("alt").label}`;
   const what = `Fly to ${where(p)} at ${altText} (${frameLabel(frame)})`;
   let mode: number;
   try {
@@ -57,6 +60,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
     <>
       <hr />
       <ConfirmButton
+        role="menuitem"
         label="Fly To Here"
         confirmLabel="Fly here? Click again"
         confirmId="flyToHere"
@@ -68,7 +72,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
           props.done();
         }}
       />
-      <button
+      <MenuItem
         disabled={!!blocked}
         title={blocked ?? "Switch to Guided and fly here at an altitude you choose, then hold here"}
         onClick={() => {
@@ -77,7 +81,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
         }}
       >
         Fly To Here Alt…
-      </button>
+      </MenuItem>
     </>
   );
 }
@@ -169,7 +173,9 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
               title="Starts as the Waypoints tab's altitude frame"
             >
               {ALT_FRAMES.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
               ))}
             </select>
           </label>
