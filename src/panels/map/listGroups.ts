@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { MissionItem, MissionKind } from "../../core/types";
-import { docStore, planStore } from "../../mission/planStore";
+import { currentFamily, docStore, planStore } from "../../mission/planStore";
+import { autopilotParamValue } from "../../vehicle/paramStore";
 import { vehicleListStore } from "../../mission/vehicleMission";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import type { Emphasis, LayerGroup } from "./layerGroups";
@@ -135,7 +136,18 @@ export function useListGroups(
         const v = itemsOf(vehicle, k);
         const p = itemsOf(plan, k) ?? [];
         // The same mission with a RETURN_TO_LAUNCH comes back to each group's own rally points.
-        const drawnSame = k !== "mission" || sameReturns(p, vehicle.rally, plan.rally ?? []);
+        const drawnSame =
+          k !== "mission" ||
+          sameReturns(
+            p,
+            vehicle.rally,
+            plan.rally ?? [],
+            { family: currentFamily(), param: autopilotParamValue },
+            {
+              vehicle: vehicle.mission?.home ?? null,
+              plan: plan.mission?.home ?? null,
+            },
+          );
         draws[k] = listDraw(mode, { vehicle: shown("vehicle", k), plan: shown("plan", k) }, v, p, drawnSame);
         has.vehicle[k] = (v?.length ?? 0) > 0;
         has.plan[k] = p.length > 0;

@@ -12,6 +12,8 @@
 //
 // Drawing them: listGroups.ts. This file decides, free of MapLibre.
 import type { MissionItem, MissionKind } from "../../core/types";
+import { isPositional } from "../../mission/catalog";
+import { type VehicleModel, rtlTarget } from "../../mission/terrainLegs";
 import type { DataLayer } from "./dataLayers";
 import type { Emphasis, LayerGroup } from "./layerGroups";
 import type { MapMode } from "./mapModes";
@@ -77,10 +79,33 @@ export function sameList(a: readonly MissionItem[], b: readonly MissionItem[]): 
 const RETURN_TO_LAUNCH = 20;
 
 /** Whether two missions that are the same (sameList) also come back the same: a RETURN_TO_LAUNCH's
- *  leg back goes to a rally point of its own group's list (terrainLegs.rtlTarget), so with one in
- *  the mission the rally lists must be the same too (`vehicleRally` null: not read, none). */
-export function sameReturns(mission: readonly MissionItem[], vehicleRally: readonly MissionItem[] | null, planRally: readonly MissionItem[]): boolean {
-  return !mission.some((it) => it.command === RETURN_TO_LAUNCH) || sameList(vehicleRally ?? [], planRally);
+ *  leg back goes to the rally point the vehicle picks from its own group's list
+ *  (terrainLegs.rtlTarget: the nearest, within RALLY_LIMIT_KM, unless home is nearer), so each one
+ *  must go to the same rally point, or home, with both lists (`vehicleRally` null: not read, none).
+ *  `home`: each group's (null: none); home isn't compared, as sameList doesn't. */
+export function sameReturns(
+  mission: readonly MissionItem[],
+  vehicleRally: readonly MissionItem[] | null,
+  planRally: readonly MissionItem[],
+  model: Omit<VehicleModel, "rally">,
+  home: { vehicle: MissionItem | null; plan: MissionItem | null } = { vehicle: null, plan: null },
+): boolean {
+  if (!mission.some((it) => it.command === RETURN_TO_LAUNCH) || sameList(vehicleRally ?? [], planRally)) return true;
+  const where = (it: MissionItem) => ({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame });
+  // Where the vehicle is when it starts back: the last place before it (else home).
+  let from: MissionItem | null = null;
+  for (const it of mission) {
+    if (it.command === RETURN_TO_LAUNCH) {
+      const start = from ?? home.plan ?? home.vehicle;
+      if (!start) continue;
+      const target = (rally: readonly MissionItem[], h: MissionItem | null) => {
+        const t = rtlTarget(where(start), where(h ?? start), { ...model, rally });
+        return t.rally === undefined ? "home" : JSON.stringify(where(rally[t.rally]));
+      };
+      if (target(vehicleRally ?? [], home.vehicle) !== target(planRally, home.plan)) return false;
+    } else if (isPositional(it)) from = it;
+  }
+  return true;
 }
 
 // ---- what to draw
