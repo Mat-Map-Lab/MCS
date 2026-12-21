@@ -32,7 +32,9 @@ export interface Reveal {
  *  ones near enough to show, and all of them (and `inserts-all` on the map's container) while the
  *  last input was touch or pen (styles.css shows every ⊕ then). One check per frame, however fast
  *  the mouse reports. The markers are made off the map: this puts them on it. A ⊕ hidden
- *  (`display: none`: its leg too short on screen) or `inactive` stays off. */
+ *  (`display: none`: its leg too short on screen) or `inactive` stays off. The ⊕ pressed stays on
+ *  until the button is let go, however far the mouse goes: MapLibre ends a marker's drag, with no
+ *  `dragend`, when it is removed. */
 export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker[]): Reveal {
   const container = map.getContainer();
   let frame = 0;
@@ -41,6 +43,8 @@ export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker
   // Every ⊕ shown: the last input was touch or pen. Until any input, a device with a touch
   // screen starts that way (its user may never move a mouse).
   let all = matchMedia("(any-pointer: coarse)").matches;
+  /** What the button went down on, while it is held (a ⊕ being dragged is never taken off). */
+  let pressed: Element | null = null;
   container.classList.toggle("inserts-all", all);
   /** Screen distance from the mouse to the marker: to the nearest of its copies a world left or
    *  right (a marker off the map isn't wrapped next to the view by MapLibre). */
@@ -69,7 +73,7 @@ export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker
           near = false;
           again = true;
         }
-      } else if (!attach && el.isConnected) m.remove();
+      } else if (!attach && el.isConnected && !(pressed && el.contains(pressed))) m.remove();
       // Only when it changes: a class written (even the same) can make the next frame restyle.
       if (el.classList.contains("near") !== near) el.classList.toggle("near", near);
     }
@@ -93,6 +97,15 @@ export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker
     }
     schedule();
   };
+  const onDown = (e: PointerEvent) => {
+    pressed = e.target instanceof Element ? e.target : null;
+    onPointer(e);
+  };
+  const onUp = () => {
+    if (!pressed) return;
+    pressed = null;
+    schedule(); // a ⊕ let go far from the mouse comes off
+  };
   const onLeave = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return; // a lifted finger: keep them shown
     at = null;
@@ -104,8 +117,11 @@ export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker
     if (at || all) schedule();
   };
   container.addEventListener("pointermove", onPointer);
-  container.addEventListener("pointerdown", onPointer);
+  container.addEventListener("pointerdown", onDown);
   container.addEventListener("pointerleave", onLeave);
+  // On the window: the button can be let go off the map.
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
   map.on("move", onMapMove);
   schedule();
   return {
@@ -113,8 +129,10 @@ export function revealNearMouse(map: MlMap, markers: () => readonly RevealMarker
     stop: () => {
       cancelAnimationFrame(frame);
       container.removeEventListener("pointermove", onPointer);
-      container.removeEventListener("pointerdown", onPointer);
+      container.removeEventListener("pointerdown", onDown);
       container.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       map.off("move", onMapMove);
     },
   };

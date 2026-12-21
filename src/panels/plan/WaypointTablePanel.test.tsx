@@ -315,6 +315,71 @@ describe("the mission table's rows", () => {
     uids.forEach((_, i) => expect(shown(i)).toBeCloseTo(lat(i), 6));
   });
 
+  /** An IntersectionObserver told by the test which rows are in view: the first `view` rows of
+   *  the table when it starts watching one, and any row at `scrollTo`. */
+  const viewStub = (t: Awaited<ReturnType<typeof table>>, view: number) => {
+    const io = { watched: new Set<Element>(), tell: (_: { target: Element; isIntersecting: boolean }[]) => {} };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(tell: typeof io.tell) {
+          io.tell = tell;
+        }
+        observe(target: Element) {
+          io.watched.add(target);
+          io.tell([{ target, isIntersecting: [...t.body().querySelectorAll("tr:not(.home-row)")].indexOf(target) < view }]);
+        }
+        disconnect() {
+          io.watched.clear();
+        }
+      },
+    );
+    return { watched: io.watched, scrollTo: (target: Element) => io.tell([{ target, isIntersecting: true }]) };
+  };
+
+  it("show a row's values once it scrolls into view during a drag, though the drag pauses", async () => {
+    const t = await table(
+      HOME,
+      Array.from({ length: 12 }, (_, i) => wp(i + 1)),
+    );
+    const io = viewStub(t, 4);
+    const uids = t.uids();
+    act(() => (["dist", "bearing"] as const).forEach((a) => ps.setLock(uids.slice(1), a, true)));
+    await settle();
+    const shown = (i: number) => Number(t.row(i).querySelector<HTMLInputElement>('td[data-col="lat"] input')!.value);
+    act(() => ps.beginPointDrag());
+    act(() => ps.dragPoint(uids[6], 40.08, -86.99));
+    await settle();
+    const lat11 = ps.planStore.get().items[11].x;
+    expect(shown(11)).not.toBeCloseTo(lat11, 6); // held: out of view
+    act(() => io.scrollTo(t.row(11)));
+    await settle(); // no move: the drag paused
+    expect(shown(11)).toBeCloseTo(lat11, 6);
+    act(() => ps.endPointDrag());
+  });
+
+  it("watch a row made during a drag (an undo), so it follows the drag where in view", async () => {
+    const t = await table(
+      HOME,
+      Array.from({ length: 12 }, (_, i) => wp(i + 1)),
+    );
+    const io = viewStub(t, 4);
+    const uids = t.uids();
+    act(() => (["dist", "bearing"] as const).forEach((a) => ps.setLock(uids.slice(1), a, true)));
+    await settle();
+    const shown = (i: number) => Number(t.row(i).querySelector<HTMLInputElement>('td[data-col="lat"] input')!.value);
+    act(() => ps.beginPointDrag());
+    act(() => ps.removeItem(uids[1]));
+    await settle();
+    act(() => ps.undo());
+    await settle();
+    expect(io.watched.has(t.row(1))).toBe(true);
+    act(() => ps.dragPoint(uids[6], 40.08, -86.99));
+    await settle();
+    expect(shown(1)).toBeCloseTo(ps.planStore.get().items[1].x, 6);
+    act(() => ps.endPointDrag());
+  });
+
   it("lock every selected row from a row made before the selection grew", async () => {
     const t = await table(
       HOME,

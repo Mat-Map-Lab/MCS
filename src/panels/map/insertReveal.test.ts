@@ -150,6 +150,26 @@ describe("revealNearMouse", () => {
     expect(ms.map((m) => m.getElement().isConnected)).toEqual([true, false, false]);
   });
 
+  it("keeps the ⊕ being dragged on the map until the button is let go (removing it ends the drag)", () => {
+    const { map, container, canvas } = fakeMap();
+    const m = fakeMarker(canvas, 10, 10);
+    const r = revealNearMouse(map, () => [m]);
+    mouse(container, 10, 10);
+    flush();
+    const down = new MouseEvent("pointerdown", { clientX: 10, clientY: 10, bubbles: true });
+    Object.defineProperty(down, "pointerType", { value: "mouse" });
+    m.getElement().dispatchEvent(down);
+    mouse(container, 10 + ATTACH_PX + 100, 10);
+    container.dispatchEvent(Object.assign(new MouseEvent("pointerleave"), { pointerType: "mouse" }));
+    flush();
+    expect(m.getElement().isConnected).toBe(true);
+
+    window.dispatchEvent(new MouseEvent("pointerup"));
+    flush();
+    expect(m.getElement().isConnected).toBe(false);
+    r.stop();
+  });
+
   it("adds a ⊕ once, however many frames it stays near", () => {
     const { map, container, canvas, move } = fakeMap();
     const m = fakeMarker(canvas, 10, 10);

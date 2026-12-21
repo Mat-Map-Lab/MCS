@@ -42,6 +42,9 @@ export interface MissionOverlayOptions {
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
+  /** A drag ended without its "end": the marker was removed under it (its item deleted, or the
+   *  overlay removed). */
+  onDragCancel?: () => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
   /** Editable maps: a ⊕ at the middle of each leg inserts a waypoint into it. `index` is the
    *  list position to insert at (the leg's end item); click inserts at the midpoint, drag
@@ -87,6 +90,8 @@ function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
 export class MissionOverlay {
   private slots: Slot[] = [];
   private home: Slot | null = null;
+  /** The waypoint (or home) marker being dragged, if any. */
+  private dragged: Marker | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
@@ -270,7 +275,7 @@ export class MissionOverlay {
     // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
     // is edited in Survey mode.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && surveyOf(it) === undefined);
-    while (this.slots.length > shown.length) this.slots.pop()!.marker.remove();
+    while (this.slots.length > shown.length) this.dropMarker(this.slots.pop()!.marker);
     shown.forEach(({ it, index }, k) => {
       let slot = this.slots[k];
       if (!slot) {
@@ -303,7 +308,7 @@ export class MissionOverlay {
       }
       this.home.marker.setLngLat([home.y, home.x]);
     } else if (this.home) {
-      this.home.marker.remove();
+      this.dropMarker(this.home.marker);
       this.home = null;
     }
 
@@ -650,7 +655,10 @@ export class MissionOverlay {
       // long locked chain): the latest cursor position wins.
       let frame = 0;
       let target: LngLat | null = null;
-      marker.on("dragstart", () => report(marker.getLngLat(), "start"));
+      marker.on("dragstart", () => {
+        this.dragged = marker;
+        report(marker.getLngLat(), "start");
+      });
       marker.on("drag", () => {
         target = marker.getLngLat(); // where MapLibre just put it: the cursor
         showPoint();
@@ -662,6 +670,7 @@ export class MissionOverlay {
           });
       });
       marker.on("dragend", () => {
+        if (this.dragged === marker) this.dragged = null;
         // Solves where it was let go, including a move still waiting for its frame.
         cancelAnimationFrame(frame);
         frame = 0;
@@ -673,10 +682,20 @@ export class MissionOverlay {
     return { marker, el };
   }
 
+  /** Removes a waypoint marker; one being dragged ends its drag (MapLibre sends no `dragend` for a
+   *  marker removed mid-drag). */
+  private dropMarker(marker: Marker) {
+    if (this.dragged === marker) {
+      this.dragged = null;
+      this.opts.onDragCancel?.();
+    }
+    marker.remove();
+  }
+
   remove() {
-    this.slots.forEach((s) => s.marker.remove());
+    this.slots.forEach((s) => this.dropMarker(s.marker));
     this.slots = [];
-    this.home?.marker.remove();
+    if (this.home) this.dropMarker(this.home.marker);
     this.home = null;
     this.inserts.forEach((s) => s.marker.remove());
     this.inserts = [];

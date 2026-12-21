@@ -7,7 +7,7 @@
 // Mission constraints: Dist, Bearing and Angle can be typed in (solved: mission/constraints.ts), and
 // every Lat / Lon / Alt / Dist / Bearing / Angle cell has a lock (on a selected row: the whole
 // selection's); locked values hold while anything else is edited or dragged on the map.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { useMenuDismiss } from "../map/useMenuDismiss";
 import { type EditAction, editActions, editableField } from "../../shell/editMenu";
@@ -588,14 +588,41 @@ function ListTable() {
   const scrollRef = useRef<HTMLDivElement>(null);
   /** While a waypoint is dragged on the map: the rows in view (none until the browser has said). */
   const inView = useRef(new Set<Element>());
+  /** While a waypoint is dragged: what watches the rows (a row made during the drag is added). */
+  const viewObserver = useRef<IntersectionObserver | null>(null);
+  /** Draws the table again: rows held out of view came into it. */
+  const [, showRows] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const root = scrollRef.current;
     if (!dragging || !root) return;
     const seen = inView.current;
-    const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))), { root });
+    let timer: number | undefined;
+    const io = new IntersectionObserver(
+      (es) => {
+        let entered = false;
+        for (const e of es) {
+          if (!e.isIntersecting) seen.delete(e.target);
+          else if (!seen.has(e.target)) {
+            seen.add(e.target);
+            entered = true;
+          }
+        }
+        // A held row scrolled into view shows its values even while the drag pauses: drawn again
+        // at the pace the table follows the drag.
+        if (entered && timer === undefined)
+          timer = window.setTimeout(() => {
+            timer = undefined;
+            showRows();
+          }, TABLE_DRAG_MS);
+      },
+      { root },
+    );
+    viewObserver.current = io;
     rowRefs.current.forEach((tr) => io.observe(tr));
     return () => {
       io.disconnect();
+      viewObserver.current = null;
+      window.clearTimeout(timer);
       seen.clear();
     };
   }, [dragging]);
@@ -1669,8 +1696,10 @@ function ListTable() {
                 return (
                   <tr
                     ref={(el) => {
-                      if (el) rowRefs.current.set(it.uid, el);
-                      else rowRefs.current.delete(it.uid);
+                      if (el) {
+                        rowRefs.current.set(it.uid, el);
+                        viewObserver.current?.observe(el); // made during a drag (an undo): watched too
+                      } else rowRefs.current.delete(it.uid);
                     }}
                     className={`${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
                     title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}

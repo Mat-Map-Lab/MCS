@@ -317,6 +317,7 @@ export function PlanMapPanel() {
         if (key !== undefined) dragPoint(key, lat, lon);
         if (phase === "end") endPointDrag();
       },
+      onDragCancel: endPointDrag,
       onContextMenu: (index, x, y) => {
         const s = planStore.get();
         const it = index === -1 ? s.home : s.items[index];
@@ -600,7 +601,7 @@ export function PlanMapPanel() {
       unsubVehicle();
       unsubRate();
       cancelAnimationFrame(raf);
-      overlay.remove();
+      overlay.remove(); // ends a drag in progress (onDragCancel)
       fenceOverlay.remove();
       overlayLayer.remove();
       unsubMeasure();
