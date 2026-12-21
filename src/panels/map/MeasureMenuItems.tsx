@@ -23,14 +23,13 @@ export function MeasureMenuItems(props: {
           <button onClick={act(() => tool.finish())} title="Stop measuring and keep the line on the map (or double-click / Enter)">
             Finish measuring
           </button>
-          <button onClick={act(() => tool.clear())} title="Remove the measurement (Esc)">Cancel measuring</button>
+          <button onClick={act(() => tool.clear())} title="Remove the measurement (Esc)">
+            Cancel measuring
+          </button>
         </>
       ) : (
         <>
-          <button
-            onClick={act(() => tool.start(props.lat, props.lon))}
-            title="Click to add points; double-click or Enter to finish, Esc to cancel"
-          >
+          <button onClick={act(() => tool.start(props.lat, props.lon))} title="Click to add points; double-click or Enter to finish, Esc to cancel">
             Measure distance from here
           </button>
           {state.shown && <button onClick={act(() => tool.clear())}>Clear measurement</button>}
