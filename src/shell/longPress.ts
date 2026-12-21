@@ -15,7 +15,7 @@ const COMPAT_MS = 800;
 
 /** Install on a document (main window or a pop-out), before any menu is open; returns the
  *  uninstall. Listens on the window in the capture phase, ahead of the menus' own listeners
- *  (useMenuDismiss closes a menu on any mousedown there). */
+ *  (shell/ContextMenu.tsx closes a menu on any mousedown there). */
 export function installLongPress(doc: Document): () => void {
   const win = doc.defaultView ?? window;
   let timer: number | undefined;
@@ -53,10 +53,19 @@ export function installLongPress(doc: Document): () => void {
       opened = true;
       sending = true;
       try {
-        (s.target as Element | null)?.dispatchEvent(new MouseEvent("contextmenu", {
-          bubbles: true, cancelable: true, composed: true,
-          clientX: s.x, clientY: s.y, screenX: s.x, screenY: s.y, button: 2, buttons: 0,
-        }));
+        (s.target as Element | null)?.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: s.x,
+            clientY: s.y,
+            screenX: s.x,
+            screenY: s.y,
+            button: 2,
+            buttons: 0,
+          }),
+        );
       } finally {
         sending = false;
       }
@@ -74,7 +83,9 @@ export function installLongPress(doc: Document): () => void {
     // long as the lift's own mouse events can take to come.
     if (e.pointerType === "touch" && opened) {
       win.clearTimeout(expire);
-      expire = win.setTimeout(() => { opened = false; }, COMPAT_MS);
+      expire = win.setTimeout(() => {
+        opened = false;
+      }, COMPAT_MS);
     }
   };
 

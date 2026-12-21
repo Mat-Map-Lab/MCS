@@ -51,6 +51,8 @@ export function ConfirmButton(props: {
    *  "Ask only while armed"); not given:
    *  any vehicle on the link. */
   armed?: boolean;
+  /** "menuitem" in a right-click menu (shell/ContextMenu.tsx). */
+  role?: "menuitem";
 }) {
   const saved = useConfirmStyle(props.confirmId);
   const style = props.styleOverride ?? saved;
@@ -156,6 +158,7 @@ export function ConfirmButton(props: {
 
   return (
     <button
+      role={props.role}
       disabled={props.disabled || off}
       title={off ? DISARMED_ONLY : mode === "hold" && asking ? `Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
       style={props.style}

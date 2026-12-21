@@ -14,7 +14,6 @@
 // is drawn, of every list; chips under the tools say what is selected of each and drop a list from
 // it. Delete removes all of it.
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { PHONE } from "../../core/platform";
 import { getSetting, useSetting } from "../../core/settings";
@@ -113,7 +112,7 @@ import { MissionOverlay } from "../map/missionOverlay";
 import { OverlayLayer } from "../map/overlayLayer";
 import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
-import { useMenuDismiss } from "../map/useMenuDismiss";
+import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
 import { addGcsPoint, gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
@@ -348,7 +347,6 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   useEffect(() => {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
   }, [drawing, drawingCorners]);
-  useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
 
   // The mission against the ground (as the mission table marks it): a "!" at each leg's or loiter
   // circle's lowest point too close to the ground or into it; click selects the waypoint.
@@ -917,11 +915,18 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     const sel = selectedUids(s);
     const rows: RowKey[] = sel.length > 1 && sel.includes(it.uid) ? sel : [it.uid];
     return (
-      <button key={attr} disabled={!!disabled} title={disabled} onClick={() => menuAction(() => setLock(rows, attr, !on))}>
+      <MenuItem
+        key={attr}
+        role="menuitemcheckbox"
+        aria-checked={on}
+        disabled={!!disabled}
+        title={disabled}
+        onClick={() => menuAction(() => setLock(rows, attr, !on))}
+      >
         <span className="menu-check">{on ? "✓" : ""}</span>
         Lock {label}
         {rows.length > 1 ? ` (${rows.length} selected)` : ""}
-      </button>
+      </MenuItem>
     );
   };
   /** The leg menu.leg's two ends ("3 → 4", H = home) and why its climb angle can't be locked
@@ -1075,183 +1080,179 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         <ListsLegend state={lists} />
       </MapControls>
       <CursorReadout map={map} pos={cursor} decimals={7} />
-      {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
-          position: fixed menu (and a popped-out map has its own document). */}
-      {menu &&
-        createPortal(
-          <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-            {/* ---- a survey corner */}
-            {menu.corner &&
-              (() => {
-                const v = getSurvey(menu.corner.survey);
-                const c = menu.corner;
-                return (
-                  v && (
-                    <>
-                      <div className="menu-coords">
-                        {v.name}, corner {c.i + 1}
-                      </div>
-                      <button
-                        disabled={v.area.length <= 3}
-                        title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
-                        onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
-                      >
-                        Delete this corner
-                      </button>
-                      <button
-                        onClick={() =>
-                          menuAdd("survey", () => {
-                            selectSurvey(c.survey);
-                            surveyDrawingStore.set(c.survey);
-                          })
-                        }
-                      >
-                        Add corners to this area
-                      </button>
-                      <hr />
-                    </>
-                  )
-                );
-              })()}
-            {/* ---- the map (or a leg): what every list can add here; an area being drawn first */}
-            {menu.index === null && !menu.corner && (
-              <>
-                {drawing !== null && (
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} container={containerRef.current} onClose={() => setMenu(null)}>
+          {/* ---- a survey corner */}
+          {menu.corner &&
+            (() => {
+              const v = getSurvey(menu.corner.survey);
+              const c = menu.corner;
+              return (
+                v && (
                   <>
-                    <button onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon))}>Add corner here</button>
-                    <button onClick={() => menuAction(() => setDrawing(null))}>Finish polygon</button>
+                    <div className="menu-coords">
+                      {v.name}, corner {c.i + 1}
+                    </div>
+                    <MenuItem
+                      disabled={v.area.length <= 3}
+                      title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
+                      onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
+                    >
+                      Delete this corner
+                    </MenuItem>
+                    <MenuItem
+                      onClick={() =>
+                        menuAdd("survey", () => {
+                          selectSurvey(c.survey);
+                          surveyDrawingStore.set(c.survey);
+                        })
+                      }
+                    >
+                      Add corners to this area
+                    </MenuItem>
                     <hr />
                   </>
-                )}
-                {surveyDrawing !== null && (
-                  <>
-                    <button onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</button>
-                    <button onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</button>
-                    <hr />
-                  </>
-                )}
-                <div className="menu-coords">Mission</div>
-                <button onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>Add waypoint here</button>
-                <button onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>
-                  Insert waypoint after selected
-                </button>
-                <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>
-                <div className="menu-coords">Geofence</div>
-                <button
-                  onClick={() =>
-                    menuAdd("fence", () => {
-                      setDrawing(null);
-                      live.current.drawing = null;
-                      fenceClick(menu.lat, menu.lon, "polyIn");
-                    })
-                  }
-                >
-                  Start inclusion polygon here
-                </button>
-                <button
-                  onClick={() =>
-                    menuAdd("fence", () => {
-                      setDrawing(null);
-                      live.current.drawing = null;
-                      fenceClick(menu.lat, menu.lon, "polyOut");
-                    })
-                  }
-                >
-                  Start exclusion polygon here
-                </button>
-                <button onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleIn"))}>Inclusion circle here</button>
-                <button onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleOut"))}>Exclusion circle here</button>
-                <button onClick={() => menuAdd("fence", () => setReturnPoint(menu.lat, menu.lon))}>Set return point here</button>
-                <div className="menu-coords">Rally points and surveys</div>
-                <button onClick={() => menuAdd("rally", () => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
-                <button onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</button>
-                <hr />
-              </>
-            )}
-            <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-            <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-            <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-
-            {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
-            {menuLeg && (
-              <>
-                <hr />
-                <div className="menu-coords">Leg {menuLeg.name}</div>
-                {lockToggle(menuLeg.end, "dist", "distance")}
-                {lockToggle(menuLeg.end, "bearing", "bearing")}
-                {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
-              </>
-            )}
-
-            {/* ---- on an item */}
-            {menu.kind === "mission" && menuItem && (
-              <>
-                <hr />
-                <div className="menu-coords">Waypoint {menu.index! + 1}</div>
-                {lockToggle(menu.index!, "pos", "position")}
-                {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
-                <hr />
-              </>
-            )}
-            {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
-              <button onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</button>
-            )}
-            {menu.kind === "fence" && menuItem && isVertex(menuItem) && (
-              <>
-                <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete this corner</button>
-                <button onClick={() => menuAction(() => removePolygon(menuItem.uid))}>Delete polygon</button>
-                <button onClick={() => menuAction(() => setPolygonInclusion(menuItem.uid, !isInclusion(menuItem)))}>
-                  Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} polygon
-                </button>
-                <button
-                  onClick={() =>
-                    menuAction(() => {
-                      setDrawing(menuItem.poly ?? null);
-                      live.current.drawing = menuItem.poly ?? null;
-                    })
-                  }
-                >
-                  Add corners to this polygon
-                </button>
-              </>
-            )}
-            {menu.kind === "fence" && menuItem && isCircle(menuItem) && (
-              <>
-                <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete circle</button>
-                <button
-                  onClick={() =>
-                    // Both circle types keep their radius in P1 (see mission_commands.rs).
-                    menuAction(() => setFenceType(menuItem.uid, otherCircle(menuItem.command), (it, command) => ({ ...it, command, param2: 0 })))
-                  }
-                >
-                  Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} circle
-                </button>
-              </>
-            )}
-            {menu.kind === "fence" && menuItem && menuItem.command === CMD.RETURN && (
-              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete return point</button>
-            )}
-            {menu.kind === "rally" && menuItem && (
-              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</button>
-            )}
-
-            {mixedSel ? (
-              <button onClick={() => menuAction(removeAllSelected)} title="Every selected item, of every list (as Delete)">
-                Delete the {mixedSel} selected (
-                {MISSION_KINDS.filter((k) => selCounts[k] > 0)
-                  .map((k) => KIND_NAMES[k].toLowerCase())
-                  .join(", ")}
                 )
-              </button>
-            ) : (
-              menu.kind &&
-              menuSel.length > 1 && (
-                <button onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</button>
+              );
+            })()}
+          {/* ---- the map (or a leg): what every list can add here; an area being drawn first */}
+          {menu.index === null && !menu.corner && (
+            <>
+              {drawing !== null && (
+                <>
+                  <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon))}>Add corner here</MenuItem>
+                  <MenuItem onClick={() => menuAction(() => setDrawing(null))}>Finish polygon</MenuItem>
+                  <hr />
+                </>
+              )}
+              {surveyDrawing !== null && (
+                <>
+                  <MenuItem onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</MenuItem>
+                  <MenuItem onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</MenuItem>
+                  <hr />
+                </>
+              )}
+              <div className="menu-coords">Mission</div>
+              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>Add waypoint here</MenuItem>
+              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>
+                Insert waypoint after selected
+              </MenuItem>
+              <MenuItem onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</MenuItem>
+              <div className="menu-coords">Geofence</div>
+              <MenuItem
+                onClick={() =>
+                  menuAdd("fence", () => {
+                    setDrawing(null);
+                    live.current.drawing = null;
+                    fenceClick(menu.lat, menu.lon, "polyIn");
+                  })
+                }
+              >
+                Start inclusion polygon here
+              </MenuItem>
+              <MenuItem
+                onClick={() =>
+                  menuAdd("fence", () => {
+                    setDrawing(null);
+                    live.current.drawing = null;
+                    fenceClick(menu.lat, menu.lon, "polyOut");
+                  })
+                }
+              >
+                Start exclusion polygon here
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleIn"))}>Inclusion circle here</MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleOut"))}>Exclusion circle here</MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => setReturnPoint(menu.lat, menu.lon))}>Set return point here</MenuItem>
+              <div className="menu-coords">Rally points and surveys</div>
+              <MenuItem onClick={() => menuAdd("rally", () => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</MenuItem>
+              <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</MenuItem>
+              <hr />
+            </>
+          )}
+          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+          <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+
+          {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
+          {menuLeg && (
+            <>
+              <hr />
+              <div className="menu-coords">Leg {menuLeg.name}</div>
+              {lockToggle(menuLeg.end, "dist", "distance")}
+              {lockToggle(menuLeg.end, "bearing", "bearing")}
+              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
+            </>
+          )}
+
+          {/* ---- on an item */}
+          {menu.kind === "mission" && menuItem && (
+            <>
+              <hr />
+              <div className="menu-coords">Waypoint {menu.index! + 1}</div>
+              {lockToggle(menu.index!, "pos", "position")}
+              {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
+              <hr />
+            </>
+          )}
+          {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
+            <MenuItem onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</MenuItem>
+          )}
+          {menu.kind === "fence" && menuItem && isVertex(menuItem) && (
+            <>
+              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete this corner</MenuItem>
+              <MenuItem onClick={() => menuAction(() => removePolygon(menuItem.uid))}>Delete polygon</MenuItem>
+              <MenuItem onClick={() => menuAction(() => setPolygonInclusion(menuItem.uid, !isInclusion(menuItem)))}>
+                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} polygon
+              </MenuItem>
+              <MenuItem
+                onClick={() =>
+                  menuAction(() => {
+                    setDrawing(menuItem.poly ?? null);
+                    live.current.drawing = menuItem.poly ?? null;
+                  })
+                }
+              >
+                Add corners to this polygon
+              </MenuItem>
+            </>
+          )}
+          {menu.kind === "fence" && menuItem && isCircle(menuItem) && (
+            <>
+              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete circle</MenuItem>
+              <MenuItem
+                onClick={() =>
+                  // Both circle types keep their radius in P1 (see mission_commands.rs).
+                  menuAction(() => setFenceType(menuItem.uid, otherCircle(menuItem.command), (it, command) => ({ ...it, command, param2: 0 })))
+                }
+              >
+                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} circle
+              </MenuItem>
+            </>
+          )}
+          {menu.kind === "fence" && menuItem && menuItem.command === CMD.RETURN && (
+            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete return point</MenuItem>
+          )}
+          {menu.kind === "rally" && menuItem && (
+            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</MenuItem>
+          )}
+
+          {mixedSel ? (
+            <MenuItem onClick={() => menuAction(removeAllSelected)} title="Every selected item, of every list (as Delete)">
+              Delete the {mixedSel} selected (
+              {MISSION_KINDS.filter((k) => selCounts[k] > 0)
+                .map((k) => KIND_NAMES[k].toLowerCase())
+                .join(", ")}
               )
-            )}
-          </div>,
-          containerRef.current?.ownerDocument.body ?? document.body,
-        )}
+            </MenuItem>
+          ) : (
+            menu.kind &&
+            menuSel.length > 1 && (
+              <MenuItem onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</MenuItem>
+            )
+          )}
+        </ContextMenu>
+      )}
       {jumpOpen && (
         <JumpToDialog
           doc={containerRef.current?.ownerDocument ?? document}

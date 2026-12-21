@@ -12,6 +12,10 @@ User requirements that apply to every panel.
   (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);
   a label with a changing count reserves its widest text (`.size-stack`, e.g. Write Params);
   progress is shown inside the button (MissionButtons `progressFill`), not beside it.
+- **Right-click menus** are one component, `shell/ContextMenu.tsx`: `ContextMenu` (on the body of
+  its window, closes on Escape / a press elsewhere / its `container` hidden, kept on screen, arrow
+  keys), `MenuItem` entries (a risky one: `ConfirmButton role="menuitem"`), `SubMenu` (▸ flyout).
+  Never a hand-made `.context-menu`.
 - **Confirmations (user choice per button):** every risky button is a `ConfirmButton` with a
   `confirmId` registered in `CONFIRMABLE` (`shell/confirmStyles.ts`, setting `confirm.styles.v1`):
   "Click twice" (default), "Click, then hold" (default for safing the servos, 3 s), "Confirm

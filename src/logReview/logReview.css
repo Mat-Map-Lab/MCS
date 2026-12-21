@@ -568,23 +568,3 @@
   align-items: center;
   gap: 8px;
 }
-
-/* A context menu item with a submenu (▸): it opens beside the item, or left of it near the
-   window's right edge. */
-.menu-sub {
-  position: relative;
-}
-.menu-sub-arrow {
-  float: right;
-  color: var(--text-muted);
-}
-.context-menu.menu-flyout {
-  position: absolute;
-  top: -5px;
-  left: 100%;
-  min-width: 120px;
-}
-.context-menu.menu-flyout-left {
-  left: auto;
-  right: 100%;
-}
