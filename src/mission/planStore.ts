@@ -603,18 +603,22 @@ export function setReturnPoint(lat: number, lon: number) {
 
 /** Change a fence row's type. A vertex's whole polygon changes with it (inclusion ↔ exclusion);
  *  a vertex turned into anything else leaves its polygon. */
-export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem) {
-  apply("fence", (s) => {
-    const row = s.items.find((i) => i.uid === uid);
-    if (!row) return {};
-    const toVertex = command === CMD.POLY_IN || command === CMD.POLY_OUT;
-    if (isVertex(row) && toVertex) {
-      return { items: s.items.map((it) => (it.poly === row.poly ? { ...it, command } : it)) };
-    }
-    return {
-      items: s.items.map((it) => (it.uid === uid ? { ...change(it, command), uid, poly: toVertex ? nextPoly++ : undefined } : it)),
-    };
-  });
+export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem, record = true) {
+  apply(
+    "fence",
+    (s) => {
+      const row = s.items.find((i) => i.uid === uid);
+      if (!row) return {};
+      const toVertex = command === CMD.POLY_IN || command === CMD.POLY_OUT;
+      if (isVertex(row) && toVertex) {
+        return { items: s.items.map((it) => (it.poly === row.poly ? { ...it, command } : it)) };
+      }
+      return {
+        items: s.items.map((it) => (it.uid === uid ? { ...change(it, command), uid, poly: toVertex ? nextPoly++ : undefined } : it)),
+      };
+    },
+    record,
+  );
 }
 
 /** Turn a polygon (by any of its vertices) into an inclusion or exclusion polygon. */

@@ -2606,6 +2606,16 @@ input[type="radio"] {
 .wp-table select {
   padding: 1px 4px;
 }
+/* Cells edited together (Shift / Ctrl+click in one column): a value typed in one goes to all. */
+.wp-table td.multi-edit {
+  box-shadow:
+    inset 2px 0 var(--accent),
+    inset -2px 0 var(--accent);
+}
+.wp-table td.multi-edit input.num:not(:focus):not(.bad),
+.wp-table td.multi-edit select {
+  border-color: var(--accent-dim);
+}
 .wp-table select.cmd {
   width: 170px;
 }

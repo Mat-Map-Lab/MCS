@@ -4,6 +4,8 @@
 // mission/catalog.ts (setField), which changes only the one mapped P1-P4 slot.
 // Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
 // number to move it (with every other selected row); Reverse / Swap / Shortest in the toolbar.
+// Shift / Ctrl+click in an editable column (not position or leg) also marks that column's cells
+// in the selected rows: an edit in one of them goes to all (commitCol), as one undo step.
 // Mission constraints: Dist, Bearing and Angle can be typed in (solved: mission/constraints.ts), and
 // every Lat / Lon / Alt / Dist / Bearing / Angle cell has a lock (on a selected row: the whole
 // selection's); locked values hold while anything else is edited or dragged on the map.
@@ -144,8 +146,9 @@ export function NumCell(props: {
   value: number;
   decimals: number;
   /** False: the value was refused (shown like a bad number). `continuing`: a mouse-wheel tick
-   *  right after another, to be in the same undo step. */
-  onCommit: (v: number, continuing?: boolean) => boolean | void;
+   *  right after another, to be in the same undo step. `from`: a wheel tick's value before it (a
+   *  multi-cell edit steps every cell by the same amount); undefined when typed. */
+  onCommit: (v: number, continuing?: boolean, from?: number) => boolean | void;
   /** Mouse-wheel step, in the shown units (with `wheelScaled`: the smallest one). */
   wheelStep?: number;
   /** The wheel step grows with the value: about 1 % of it (three significant figures), so a
@@ -158,6 +161,13 @@ export function NumCell(props: {
   format?: (v: number) => string;
   title?: string;
   className?: string;
+  /** One of several cells edited together: what is typed commits even when it is this cell's
+   *  value already (the others may differ). */
+  multi?: boolean;
+  /** Shown instead of the value while another cell edited together is being typed in (its text). */
+  mirror?: string | null;
+  /** The text as it is typed (null: editing ended), for the other cells edited together. */
+  onTyping?: (text: string | null) => void;
 }) {
   const plain = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(props.decimals)).toString() : "");
   const fmt = props.format ?? plain;
@@ -178,6 +188,8 @@ export function NumCell(props: {
    *  re-rendered yet). Forgotten when the cell is typed in or focused again, or after an undo /
    *  redo / load (historyEpoch): the next tick starts from the value shown, as a new undo step. */
   const wheeled = useRef<{ value: number; at: number; epoch: number } | null>(null);
+  /** Something was typed since the cell was focused. */
+  const typedIn = useRef(false);
   const hasWheel = props.wheelStep !== undefined;
   useEffect(() => {
     const el = inputRef.current;
@@ -199,10 +211,11 @@ export function NumCell(props: {
       let v = e.deltaY < 0 ? (Math.floor(from / step + 1e-9) + 1) * step : (Math.ceil(from / step - 1e-9) - 1) * step;
       v = Number(v.toFixed(10));
       if (p.wrap) v = ((v % p.wrap) + p.wrap) % p.wrap;
-      if ((p.validate && !p.validate(v)) || p.onCommit(v, continuing) === false) return flash();
+      if ((p.validate && !p.validate(v)) || p.onCommit(v, continuing, from) === false) return flash();
       wheeled.current = { value: v, at: now, epoch: historyEpoch() };
       const shown = Number.isFinite(v) ? Number(v.toFixed(p.decimals)).toString() : "";
       initial.current = shown; // already committed: leaving the cell doesn't commit it again
+      typedIn.current = false;
       setText(shown);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -211,35 +224,40 @@ export function NumCell(props: {
 
   const commit = () => {
     if (text === null) return;
-    const changed = text.trim() !== initial.current.trim();
+    const changed = text.trim() !== initial.current.trim() || (!!props.multi && typedIn.current);
     const n = Number(text.trim().replace(",", "."));
     if (changed) {
       if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
     }
     setText(null);
+    props.onTyping?.(null);
   };
 
   return (
     <input
       ref={inputRef}
       className={`num ${bad ? "bad" : ""} ${props.className ?? ""}`}
-      value={text ?? fmt(props.value)}
+      value={text ?? props.mirror ?? fmt(props.value)}
       title={props.title}
       onFocus={(e) => {
         wheeled.current = null;
+        typedIn.current = false;
         initial.current = plain(props.value);
         setText(initial.current);
         e.target.select();
       }}
       onChange={(e) => {
         wheeled.current = null;
+        typedIn.current = true;
         setText(e.target.value);
+        props.onTyping?.(e.target.value);
       }}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") {
           setText(null);
+          props.onTyping?.(null);
           initial.current = "";
           (e.target as HTMLInputElement).blur();
         }
@@ -561,7 +579,17 @@ function ListTable() {
       else {
         const cs = getComputedStyle(td);
         const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-        w = Math.max(textWidth(td, td.textContent ?? ""), contentWidth(td)) + pad + 1;
+        // A leg cell's box fills the cell (absolutely placed): measured itself it is the column's
+        // current width, and the column would grow at every refit. Its text, plus the box's insets,
+        // padding and border.
+        const box = td.querySelector<HTMLElement>(".leg-val");
+        const inner = box ?? td;
+        let extra = 0;
+        if (box) {
+          const bs = getComputedStyle(box);
+          extra = [bs.left, bs.right, bs.paddingLeft, bs.paddingRight, bs.borderLeftWidth, bs.borderRightWidth].reduce((s, v) => s + (parseFloat(v) || 0), 0);
+        }
+        w = Math.max(textWidth(inner, inner.textContent ?? ""), contentWidth(inner)) + extra + pad + 1;
       }
       need = Math.max(need, w);
     }
@@ -689,6 +717,81 @@ function ListTable() {
       setDrag(null);
     },
   });
+  /** Cells edited together: Shift / Ctrl+click on an editable cell selects rows as anywhere on the
+   *  row, and marks the cell's column in the selected rows; a value typed or picked in a marked
+   *  cell goes to all of them (the wheel steps each by the same amount), as one undo step. `sel`:
+   *  the selection it was made with; changed any other way (a plain click elsewhere, the map, an
+   *  undo), it ends. */
+  const [multi, setMulti] = useState<{ col: string; sel: string } | null>(null);
+  const selKey = useMemo(() => selectedUids(plan).join(","), [plan]);
+  const multiRef = useRef(multi);
+  multiRef.current = multi;
+  useEffect(() => {
+    // Against the selection as it is now: the table's copy lags (throttled), and a click right
+    // after another would look like a change made elsewhere.
+    if (multiRef.current && multiRef.current.sel !== selectedUids(activePlanStore.get()).join(",")) setMulti(null);
+  }, [selKey]);
+  const multiCol = multi && selection.size > 1 ? multi.col : null;
+  /** The text being typed in one of the cells edited together: the others show it as it is typed. */
+  const [multiDraft, setMultiDraft] = useState<string | null>(null);
+  useEffect(() => setMultiDraft(null), [multiCol]);
+  /** The cell of row `it` in column `col` is one of those edited together. */
+  const inMulti = (it: PlanItem, col: string) => multiCol === col && selection.has(it.uid) && it.survey === undefined;
+  /** Columns whose cells can be edited together: Command, the parameters, Alt and Frame. */
+  const multiColumn = (col: string) =>
+    col === "command" || col === "alt" || col === "frame" || /^P[1-4]$/.test(col) || (fields.some((f) => f.id === col) && !AUTO_FIELDS.has(col));
+  /** The editable column under a mouse event in a row (null: none, or a cell with nothing to edit). */
+  const multiColAt = (e: React.MouseEvent): string | null => {
+    const td = (e.target as HTMLElement).closest<HTMLElement>("td[data-col]");
+    const col = td?.dataset.col;
+    return td && col && multiColumn(col) && td.querySelector("input, select") ? col : null;
+  };
+  /** Row `it` has an editable cell in column `col` (Alt and Frame: items with an altitude; a
+   *  parameter: commands that use it). */
+  const colApplies = (col: string, it: PlanItem) => {
+    if (it.survey !== undefined) return false;
+    if (col === "alt" || col === "frame") return hasAltitude(it);
+    if (col === "command" || /^P[1-4]$/.test(col)) return true;
+    return !AUTO_FIELDS.has(col) && !!mapping(it.command, col, family);
+  };
+  /** Row `it`'s value in a number column, as shown (for the wheel's step on every cell). */
+  const colValue = (col: string, it: PlanItem): number =>
+    col === "alt"
+      ? it.z * altFactor
+      : /^P[1-4]$/.test(col)
+        ? it[slotKey(Number(col[1]) as 1 | 2 | 3 | 4)]
+        : fieldToDisplay(col, getField(it, col, family) ?? 0, units);
+  /** Set one row's cell in column `col` to `v` (as shown). False: refused. */
+  const setCol = (col: string, it: PlanItem, v: number, record: boolean): boolean | void => {
+    const edit = (fn: (x: MissionItem) => MissionItem) => updateItem(it.uid, fn, record);
+    if (col === "alt") {
+      if (isMission && (commandDef(it.command)?.hasLocation ?? true)) return editPoint(it.uid, { alt: v / altFactor }, record);
+      return edit((x) => ({ ...x, z: v / altFactor }));
+    }
+    if (col === "frame") return edit((x) => ({ ...x, frame: v }));
+    // Fence: changing a corner's type changes its whole polygon (see setFenceType).
+    if (col === "command") return isFence ? setFenceType(it.uid, v, changeCommand, record) : edit((x) => withCreationDefaults(changeCommand(x, v)));
+    if (/^P[1-4]$/.test(col)) return edit((x) => ({ ...x, [slotKey(Number(col[1]) as 1 | 2 | 3 | 4)]: v }));
+    return edit((x) => setField(x, col, fieldFromDisplay(col, v, units), family));
+  };
+  /** A cell's edit: that row's, or, in cells edited together, every marked one's (one undo step;
+   *  a wheel tick, `from` set: each steps by the same amount). Refused only if this row's is. */
+  const commitCol = (col: string, it: PlanItem, v: number, continuing = false, from?: number): boolean | void => {
+    if (!inMulti(it, col)) return setCol(col, it, v, !continuing);
+    const rows = activePlanStore.get().items.filter((x) => selection.has(x.uid) && colApplies(col, x));
+    let record = !continuing;
+    let ok: boolean | void = true;
+    for (const uid of rows.map((x) => x.uid)) {
+      // As it is now: an altitude solved round locks may have moved it.
+      const row = activePlanStore.get().items.find((x) => x.uid === uid);
+      if (!row) continue;
+      const value = from === undefined ? v : Number((colValue(col, row) + v - from).toFixed(10));
+      const r = setCol(col, row, value, record);
+      if (r !== false) record = false; // the first change made is the undo step
+      if (uid === it.uid) ok = r;
+    }
+    return ok;
+  };
   /** Row mousedown: plain click selects the row, Ctrl adds / removes it, Shift selects a range. */
   const rowMouseDown = (e: React.MouseEvent, uid: number) => {
     // A leg box belongs to two rows, not to the one it is drawn in: clicking it selects both.
@@ -704,7 +807,13 @@ function ListTable() {
       e.preventDefault(); // don't start editing the cell clicked, or select text
       if (e.shiftKey) selectRange(uid, e.ctrlKey || e.metaKey);
       else toggleSelect(uid);
-    } else select(uid);
+      const col = multiColAt(e);
+      setMulti(col ? { col, sel: selectedUids(activePlanStore.get()).join(",") } : null);
+    } else {
+      const { multiCol, selection } = live.current;
+      if (!(multiCol && selection.has(uid) && multiColAt(e) === multiCol)) select(uid);
+    }
+    // (A plain click into a cell edited together keeps the selection, to edit them.)
   };
 
   useEffect(() => {
@@ -855,8 +964,8 @@ function ListTable() {
   };
   /** What the rows' event handlers need of the latest render (a row keeps its handlers until
    *  something it shows changes: TableRow). */
-  const live = useRef({ selection, legFrom, items: plan.items });
-  live.current = { selection, legFrom, items: plan.items };
+  const live = useRef({ selection, legFrom, items: plan.items, multiCol, commitCol });
+  live.current = { selection, legFrom, items: plan.items, multiCol, commitCol };
   /** Clicking a leg selects its two waypoints (Ctrl / Shift: added to the selection). */
   const selectLeg = (i: number, add: boolean) => {
     const { legFrom, items } = live.current;
@@ -1547,7 +1656,7 @@ function ListTable() {
                   "idx",
                   "#",
                   "num idx",
-                  "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Drag a row's number to move it (with the other selected rows).",
+                  "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows).",
                 )}
               {th("command", isMission ? "Command" : "Type", "")}
               {isFence && th("polygon", "Polygon", "num", "Which fence polygon this corner belongs to")}
@@ -1639,9 +1748,13 @@ function ListTable() {
               const hasAlt = def?.hasAlt ?? true;
               const forVehicle = !def || (def.vehicles & family) !== 0;
               const edit = (fn: (x: MissionItem) => MissionItem, record = true) => updateItem(it.uid, fn, record);
-              // Fence: changing a corner's type changes its whole polygon (see setFenceType).
-              const changeType = (command: number) =>
-                isFence ? setFenceType(it.uid, command, changeCommand) : edit((x) => withCreationDefaults(changeCommand(x, command)));
+              /** Commit for this row's cell in column `col` (with the other marked cells, if it is one).
+               *  Through `live`: the row keeps its handlers until something it shows changes. */
+              const commitTo = (col: string) => (v: number, continuing?: boolean, from?: number) => live.current.commitCol(col, it, v, continuing, from);
+              /** Attributes for this row's cell in column `col`, marked when edited together. */
+              const mcell = (col: string, cls = "") => cell(col, `${cls}${inMulti(it, col) && colApplies(col, it) ? " multi-edit" : ""}`);
+              /** A number cell's props when edited together: what is typed in one shows in all. */
+              const typing = (col: string) => (inMulti(it, col) ? { multi: true, mirror: multiDraft, onTyping: setMultiDraft } : {});
               const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
               const locks = locksOf(it);
               const tooSmall = poly !== undefined && poly.corners < 3;
@@ -1693,6 +1806,9 @@ function ListTable() {
                 selLegs.has(i),
                 hovLegs.has(i),
                 JSON.stringify(gapLines.get(i)),
+                // Cells edited together: which column, and what is being typed in them.
+                selection.has(it.uid) && it.survey === undefined ? multiCol : null,
+                selection.has(it.uid) && multiCol ? multiDraft : null,
               ];
               const row = () => {
                 const hidden = raw ? [] : hiddenValues(it, visibleSet, fields, family);
@@ -1719,12 +1835,12 @@ function ListTable() {
                         )}
                       </td>
                     )}
-                    <td {...cell("command")}>
+                    <td {...mcell("command")}>
                       <select
                         className={`cmd ${forVehicle ? "" : "warn"}`}
                         value={it.command}
                         title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
-                        onChange={(e) => changeType(Number(e.target.value))}
+                        onChange={(e) => commitTo("command")(Number(e.target.value))}
                       >
                         {!commandIds.has(it.command) && (
                           <option value={it.command}>
@@ -1738,14 +1854,8 @@ function ListTable() {
                     {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
                     {raw
                       ? SLOTS.map((s) => (
-                          <td key={s} {...cell(`P${s}`)}>
-                            <NumCell
-                              value={it[slotKey(s)]}
-                              decimals={6}
-                              wheelStep={1}
-                              wheelScaled
-                              onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)}
-                            />
+                          <td key={s} {...mcell(`P${s}`)}>
+                            <NumCell value={it[slotKey(s)]} decimals={6} wheelStep={1} wheelScaled {...typing(`P${s}`)} onCommit={commitTo(`P${s}`)} />
                           </td>
                         ))
                       : visibleFields.map((f) => {
@@ -1758,8 +1868,7 @@ function ListTable() {
                             );
                           // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
                           const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
-                          const commitField = (v: number, continuing?: boolean) =>
-                            edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
+                          const commitField = commitTo(f.id);
                           // 0 = the firmware decides: show what it will use (faint) when known.
                           const fb = fieldFallbacks.get(f.id);
                           const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
@@ -1772,7 +1881,7 @@ function ListTable() {
                           return (
                             <td
                               key={f.id}
-                              {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}
+                              {...mcell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}
                             >
                               {AUTO_FIELDS.has(f.id) ? (
                                 <span title={f.hint}>{value}</span>
@@ -1785,6 +1894,7 @@ function ListTable() {
                                   onCommit={commitField}
                                   wheelStep={1}
                                   wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
+                                  {...typing(f.id)}
                                   {...(ignored
                                     ? { title: ignoredWhy }
                                     : jumpGround
@@ -1808,7 +1918,7 @@ function ListTable() {
                         )
                       : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
                     {altCols && (
-                      <td {...cell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
+                      <td {...mcell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
                         {!hasAlt ? (
                           altlessGround ? (
                             <span title={altlessGround}>–</span>
@@ -1821,8 +1931,9 @@ function ListTable() {
                               value={it.z * altFactor}
                               decimals={1}
                               {...altWheel(it.frame)}
+                              {...typing("alt")}
                               title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
-                              onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)}
+                              onCommit={commitTo("alt")}
                             />,
                             it.uid,
                             "alt",
@@ -1835,14 +1946,15 @@ function ListTable() {
                             decimals={1}
                             {...altWheel(it.frame)}
                             title="Altitude"
-                            onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)}
+                            {...typing("alt")}
+                            onCommit={commitTo("alt")}
                           />
                         )}
                       </td>
                     )}
                     {altCols && (
                       <td
-                        {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
+                        {...mcell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
                         title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}
                       >
                         {hasAlt ? (
@@ -1850,7 +1962,7 @@ function ListTable() {
                             className="frame"
                             value={it.frame}
                             title={[frameOff ? terrainOff!.text : "", splineStopAt.has(i) ? SPLINE_STOP_NOTE : ""].filter(Boolean).join(" ") || undefined}
-                            onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}
+                            onChange={(e) => commitTo("frame")(Number(e.target.value))}
                           >
                             {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
                             {ALT_FRAMES.map((f) => (
