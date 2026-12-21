@@ -1,5 +1,6 @@
 //! LOG REVIEW screen: a flight log opened from disk, one at a time: an ArduPilot DataFlash log
-//! (.bin, `mcs_dataflash`) or a telemetry log (.tlog, `mcs_vehicle::tlog_review`). Opening reads
+//! (.bin, `mcs_dataflash`) or a telemetry log (.tlog, `mcs_vehicle::tlog_review`), read once and
+//! shared with Log Playback when the same file plays (`mcs_vehicle::open_log`). Opening reads
 //! and indexes the whole file off the UI thread and answers what the screen shows at once
 //! (messages and fields, parameters, texts, flight modes, flight paths, the mission); a graph asks
 //! for its fields' values for the stretch it shows, thinned to its width (`review_series`). A .bin
@@ -12,12 +13,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use mcs_dataflash::Log;
-use mcs_dataflash::log::{ReviewField, ReviewMessage, ReviewMissionEvent, ReviewMissionItem, ReviewMode, ReviewParam, ReviewPath, ReviewText, Values};
+use mcs_dataflash::log::{ReviewField, ReviewMessage, ReviewMissionEvent, ReviewMissionItem, ReviewMode, ReviewParam, ReviewPath, ReviewText};
 use mcs_dataflash::series::{self, ReviewFit, ReviewSeries};
 use mcs_vehicle::firmware_version::FirmwareVersion;
 use mcs_vehicle::mission::Mission;
 use mcs_vehicle::mission_commands;
 use mcs_vehicle::modes::{Firmware, mode_name};
+use mcs_vehicle::open_log::{self, LogSource, OpenLog};
 use mcs_vehicle::param_meta::{self, MetaSet};
 use mcs_vehicle::tlog_review::{TlogReview, TlogText};
 use serde::Serialize;
@@ -37,39 +39,9 @@ pub enum LogFormat {
     Tlog,
 }
 
-enum Source {
-    Bin(Log),
-    Tlog {
-        log: TlogReview,
-        /// Fields asked for, as the graph's thinning takes them.
-        values: Mutex<HashMap<String, Arc<Values>>>,
-    },
-}
-
-impl Source {
-    fn values(&self, id: &str) -> Option<Arc<Values>> {
-        match self {
-            Source::Bin(log) => log.values(id),
-            Source::Tlog { log, values } => {
-                let mut cache = values.lock().unwrap_or_else(|e| e.into_inner());
-                if let Some(v) = cache.get(id) {
-                    return Some(v.clone());
-                }
-                let t = log.values(id)?;
-                let v = Arc::new(Values {
-                    time: t.time.clone(),
-                    value: t.value.clone(),
-                });
-                cache.insert(id.to_string(), v.clone());
-                Some(v)
-            }
-        }
-    }
-}
-
 struct Opened {
-    path: PathBuf,
-    source: Source,
+    /// Shared with the player when the same log plays.
+    log: Arc<OpenLog>,
     firmware: Firmware,
     version: Option<FirmwareVersion>,
 }
@@ -182,8 +154,20 @@ fn bin_texts(log: &Log) -> Vec<ReviewText> {
     texts
 }
 
-fn open_bin(path: &Path) -> Result<(Opened, ReviewSummary), String> {
-    let log = Log::open(path)?;
+fn summarize(open: Arc<OpenLog>) -> (Opened, ReviewSummary) {
+    match open.source() {
+        LogSource::Bin(log) => {
+            let (firmware, version, summary) = summarize_bin(open.path(), log);
+            (Opened { log: open, firmware, version }, summary)
+        }
+        LogSource::Tlog(log) => {
+            let (firmware, version, summary) = summarize_tlog(open.path(), log);
+            (Opened { log: open, firmware, version }, summary)
+        }
+    }
+}
+
+fn summarize_bin(path: &Path, log: &Log) -> (Firmware, Option<FirmwareVersion>, ReviewSummary) {
     let banner = log.banner();
     let firmware = firmware_of(banner.as_deref());
     let version = banner.as_deref().and_then(FirmwareVersion::from_banner);
@@ -198,7 +182,7 @@ fn open_bin(path: &Path) -> Result<(Opened, ReviewSummary), String> {
         skipped_bytes: log.skipped(),
         messages: log.messages(),
         params: log.params(),
-        texts: bin_texts(&log),
+        texts: bin_texts(log),
         modes: log.modes(|n| mode_name(firmware, n)),
         paths: log.paths(PATH_POINTS),
         mission: log
@@ -219,15 +203,7 @@ fn open_bin(path: &Path) -> Result<(Opened, ReviewSummary), String> {
             .collect(),
         mission_plan: Some(log.mission_items().0).filter(|m| m.home.is_some() || !m.items.is_empty()),
     };
-    Ok((
-        Opened {
-            path: path.to_path_buf(),
-            source: Source::Bin(log),
-            firmware,
-            version,
-        },
-        summary,
-    ))
+    (firmware, version, summary)
 }
 
 fn review_text(t: TlogText) -> ReviewText {
@@ -238,8 +214,7 @@ fn review_text(t: TlogText) -> ReviewText {
     }
 }
 
-fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
-    let log = TlogReview::open(path)?;
+fn summarize_tlog(path: &Path, log: &TlogReview) -> (Firmware, Option<FirmwareVersion>, ReviewSummary) {
     let firmware = log.firmware();
     let texts: Vec<ReviewText> = log.texts().into_iter().map(review_text).collect();
     // The first text that is a vehicle-and-version banner ("ArduPlane V4.5.7 (…)").
@@ -330,18 +305,11 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
         mission_events,
         mission_plan: log.mission_plan(),
     };
-    Ok((
-        Opened {
-            path: path.to_path_buf(),
-            source: Source::Tlog { log, values: Mutex::default() },
-            firmware,
-            version,
-        },
-        summary,
-    ))
+    (firmware, version, summary)
 }
 
-/// Open a log (the one open before is closed): a .tlog by its name, anything else as a .bin.
+/// Open a log (the one open before is closed): a DataFlash log by its first bytes or its name,
+/// anything else as a telemetry log; the one playing already if it is the same file.
 /// `seq`: this ask's number (the screen counts its opens and closes up).
 #[tauri::command]
 pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String, seq: f64) -> Result<ReviewSummary, String> {
@@ -349,12 +317,9 @@ pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String, seq:
     if !state.begin(n) {
         return Err(SUPERSEDED.into());
     }
-    let (opened, summary) = tauri::async_runtime::spawn_blocking(move || {
-        let path = Path::new(&path);
-        if is_tlog(path) { open_tlog(path) } else { open_bin(path) }
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let (opened, summary) = tauri::async_runtime::spawn_blocking(move || open_log::open(Path::new(&path)).map(summarize))
+        .await
+        .map_err(|e| e.to_string())??;
     if !state.commit(n, opened) {
         return Err(SUPERSEDED.into());
     }
@@ -377,7 +342,7 @@ pub(crate) async fn review_series(state: State<'_, OpenReview>, ids: Vec<String>
     let open = state.get()?;
     tauri::async_runtime::spawn_blocking(move || {
         ids.iter()
-            .filter_map(|id| Some(series::thin(id, &*open.source.values(id)?, from, to, columns as usize)))
+            .filter_map(|id| Some(series::thin(id, &*open.log.values(id)?, from, to, columns as usize)))
             .collect()
     })
     .await
@@ -388,7 +353,7 @@ pub(crate) async fn review_series(state: State<'_, OpenReview>, ids: Vec<String>
 #[tauri::command]
 pub(crate) async fn review_fit(state: State<'_, OpenReview>, ids: Vec<String>, from: f64, to: f64) -> Result<Vec<ReviewFit>, String> {
     let open = state.get()?;
-    tauri::async_runtime::spawn_blocking(move || ids.iter().filter_map(|id| Some(series::fit(id, &*open.source.values(id)?, from, to))).collect())
+    tauri::async_runtime::spawn_blocking(move || ids.iter().filter_map(|id| Some(series::fit(id, &*open.log.values(id)?, from, to))).collect())
         .await
         .map_err(|e| e.to_string())
 }
@@ -409,7 +374,9 @@ pub(crate) async fn review_param_docs(state: State<'_, OpenReview>) -> Result<Me
 pub(crate) async fn review_field_docs(state: State<'_, OpenReview>) -> Result<mcs_vehicle::log_meta::LogDocs, String> {
     let open = state.get()?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Source::Bin(bin) = &open.source else { return Ok(Default::default()) };
+        let LogSource::Bin(bin) = open.log.source() else {
+            return Ok(Default::default());
+        };
         let mut docs = mcs_vehicle::log_meta::load(open.firmware, &param_meta::default_cache_dir(), true)?;
         let kinds: std::collections::HashSet<String> = bin.messages().into_iter().map(|m| m.kind).collect();
         docs.messages.retain(|k, _| kinds.contains(k));
@@ -478,10 +445,14 @@ fn link_severity(bin: &mut [ReviewText], tlog: &[TlogText]) -> usize {
 pub(crate) async fn review_link_tlog(state: State<'_, OpenReview>, path: String) -> Result<ReviewLink, String> {
     let open = state.get()?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Source::Bin(bin) = &open.source else {
+        let LogSource::Bin(bin) = open.log.source() else {
             return Err("A .tlog can be linked to a .bin log only".to_string());
         };
-        let tlog = TlogReview::open(Path::new(&path))?.texts();
+        let linked = open_log::open(Path::new(&path))?;
+        let LogSource::Tlog(tlog) = linked.source() else {
+            return Err(format!("{} is not a telemetry log", file_name(Path::new(&path))));
+        };
+        let tlog = tlog.texts();
         let mut texts = bin_texts(bin);
         let total = texts.iter().filter(|t| t.severity.is_none()).count();
         let matched = link_severity(&mut texts, &tlog);
@@ -532,14 +503,14 @@ pub(crate) async fn review_find_tlogs<R: Runtime>(
     state: State<'_, OpenReview>,
 ) -> Result<Vec<TlogMatch>, String> {
     let open = state.get()?;
-    let Source::Bin(bin) = &open.source else { return Ok(Vec::new()) };
+    let LogSource::Bin(bin) = open.log.source() else { return Ok(Vec::new()) };
     let Some(start) = bin.start_utc_ms() else { return Ok(Vec::new()) };
     let end = start + bin.duration() * 1000.0;
     let mut dirs = vec![
         app_state.hub.log_dir().unwrap_or_else(|| crate::tlog::default_dir(&app)),
         crate::tlog::default_dir(&app),
     ];
-    dirs.extend(open.path.parent().map(Path::to_path_buf));
+    dirs.extend(open.log.path().parent().map(Path::to_path_buf));
     dirs.dedup();
     tauri::async_runtime::spawn_blocking(move || Ok(find_tlogs(&dirs, start, end)))
         .await
@@ -727,8 +698,7 @@ mod tests {
     #[test]
     fn an_open_overtaken_by_another_or_a_close_is_dropped() {
         let opened = || Opened {
-            path: PathBuf::new(),
-            source: Source::Bin(tiny_log()),
+            log: Arc::new(OpenLog::from_bytes(Path::new("tiny.bin"), tiny_bytes()).unwrap()),
             firmware: Firmware::Unknown,
             version: None,
         };
@@ -750,11 +720,11 @@ mod tests {
         assert!(s.get().is_ok());
     }
 
-    fn tiny_log() -> Log {
+    fn tiny_bytes() -> Vec<u8> {
         let mut w = mcs_dataflash::synth::Writer::new();
         let a = w.format("AAA", "Qf", "TimeUS,X", None);
         w.msg(a, &[mcs_dataflash::synth::Value::Q(1), mcs_dataflash::synth::Value::F(1.0)]);
-        Log::parse(w.finish()).unwrap()
+        w.finish()
     }
 
     #[test]

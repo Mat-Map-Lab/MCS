@@ -16,15 +16,13 @@ use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
 use mavlink::error::MessageReadError;
-use mavlink::{
-    Connectable, Connection, MavConnection, MavHeader, SerialConfig, TcpConfig, TcpMode,
-    UdpConfig, UdpMode,
-};
+use mavlink::{Connectable, Connection, MavConnection, MavHeader, SerialConfig, TcpConfig, TcpMode, UdpConfig, UdpMode};
 use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
-use crate::playback::{LogFile, Player};
+use crate::open_log::{self, OpenLog};
+use crate::playback::Player;
 
 /// Our system id on the MAVLink network unless the user picks another (SYSTEM > Settings >
 /// Connection). 255/190 is what Mission Planner uses, so vehicle parameters such as SYSID_MYGCS
@@ -60,7 +58,10 @@ const READ_TIMEOUT: Duration = Duration::from_millis(100);
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LinkConfig {
-    Serial { port: String, baud: u32 },
+    Serial {
+        port: String,
+        baud: u32,
+    },
     /// Listen for UDP packets (e.g. SITL / telemetry bridge sending to 14550).
     UdpIn {
         port: u16,
@@ -70,12 +71,20 @@ pub enum LinkConfig {
         local_only: bool,
     },
     /// Send UDP to a host/port.
-    UdpOut { host: String, port: u16 },
+    UdpOut {
+        host: String,
+        port: u16,
+    },
     /// Connect to a TCP server (e.g. SITL on 5760).
-    TcpOut { host: String, port: u16 },
+    TcpOut {
+        host: String,
+        port: u16,
+    },
     /// Play back a telemetry log (`.tlog`) or an ArduPilot DataFlash log (`.bin`): its messages
     /// instead of a vehicle's, nothing sent (`crate::playback`).
-    Tlog { path: String },
+    Tlog {
+        path: String,
+    },
 }
 
 impl LinkConfig {
@@ -105,16 +114,22 @@ impl LinkConfig {
         }
         let parts: Vec<&str> = s.trim().split(':').collect();
         match parts.as_slice() {
-            ["udp", port] => Some(Self::UdpIn { port: port.parse().ok()?, local_only: false }),
-            ["udpout", host, port] => {
-                Some(Self::UdpOut { host: host.to_string(), port: port.parse().ok()? })
-            }
-            ["tcp", host, port] => {
-                Some(Self::TcpOut { host: host.to_string(), port: port.parse().ok()? })
-            }
-            ["serial", port, baud] => {
-                Some(Self::Serial { port: port.to_string(), baud: baud.parse().ok()? })
-            }
+            ["udp", port] => Some(Self::UdpIn {
+                port: port.parse().ok()?,
+                local_only: false,
+            }),
+            ["udpout", host, port] => Some(Self::UdpOut {
+                host: host.to_string(),
+                port: port.parse().ok()?,
+            }),
+            ["tcp", host, port] => Some(Self::TcpOut {
+                host: host.to_string(),
+                port: port.parse().ok()?,
+            }),
+            ["serial", port, baud] => Some(Self::Serial {
+                port: port.to_string(),
+                baud: baud.parse().ok()?,
+            }),
             _ => None,
         }
     }
@@ -125,23 +140,13 @@ impl LinkConfig {
 
     fn open(&self) -> io::Result<Connection<MavMessage>> {
         match self {
-            Self::Serial { port, baud } => {
-                SerialConfig::new(port.clone(), *baud).timeout(READ_TIMEOUT).connect()
-            }
+            Self::Serial { port, baud } => SerialConfig::new(port.clone(), *baud).timeout(READ_TIMEOUT).connect(),
             Self::UdpIn { port, local_only } => {
                 let ip = if *local_only { "127.0.0.1" } else { "0.0.0.0" };
-                UdpConfig::new(format!("{ip}:{port}"), UdpMode::Udpin)
-                    .read_timeout(READ_TIMEOUT)
-                    .connect()
+                UdpConfig::new(format!("{ip}:{port}"), UdpMode::Udpin).read_timeout(READ_TIMEOUT).connect()
             }
-            Self::UdpOut { host, port } => {
-                UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout)
-                    .read_timeout(READ_TIMEOUT)
-                    .connect()
-            }
-            Self::TcpOut { host, port } => {
-                TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect()
-            }
+            Self::UdpOut { host, port } => UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout).read_timeout(READ_TIMEOUT).connect(),
+            Self::TcpOut { host, port } => TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect(),
             Self::Tlog { .. } => Err(io::Error::other("a telemetry log is played, not connected to")),
         }
     }
@@ -205,17 +210,20 @@ impl Link {
     /// message sent (the MAVLink Inspector's GCS traffic). A [`LinkConfig::Tlog`] reads the log
     /// and plays it instead (`on_event` on the player's thread; nothing is sent): `log` if it was
     /// read already.
-    pub fn open<F>(config: LinkConfig, log: Option<LogFile>, on_event: F, on_sent: SentHook) -> io::Result<Link>
+    pub fn open<F>(config: LinkConfig, log: Option<Arc<OpenLog>>, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
         if let LinkConfig::Tlog { path } = &config {
             let log = match log {
                 Some(log) => log,
-                None => LogFile::read(std::path::Path::new(path))?,
+                None => open_log::open(std::path::Path::new(path)).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?,
             };
-            let player = Player::start(log, on_event)?;
-            return Ok(Link { transport: Transport::Playback(player), config });
+            let player = Player::play(log, on_event)?;
+            return Ok(Link {
+                transport: Transport::Playback(player),
+                config,
+            });
         }
         let mut conn = config.open()?;
         // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
@@ -241,7 +249,15 @@ impl Link {
                 .spawn(move || heartbeat_loop(conn, stop, on_sent))?
         };
 
-        Ok(Link { transport: Transport::Live { conn, on_sent, stop, threads: vec![reader, heartbeat] }, config })
+        Ok(Link {
+            transport: Transport::Live {
+                conn,
+                on_sent,
+                stop,
+                threads: vec![reader, heartbeat],
+            },
+            config,
+        })
     }
 
     /// Send one message from the GCS identity (refused while a log plays).
@@ -321,8 +337,7 @@ where
         match result {
             Ok((header, msg)) => {
                 io_errors_since_ok = 0;
-                let outcome =
-                    catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
+                let outcome = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
                 if outcome.is_err() {
                     // A handler that panics on one message type panics on every one of them.
                     static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(10));
@@ -343,9 +358,7 @@ where
                     _ => io_errors_since_ok > 20,
                 };
                 if fatal {
-                    let _ = catch_unwind(AssertUnwindSafe(|| {
-                        on_event(LinkEvent::Failed(e.to_string()))
-                    }));
+                    let _ = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Failed(e.to_string()))));
                     stop.store(true, Ordering::Relaxed);
                     break;
                 }
@@ -362,7 +375,11 @@ fn is_timeout(e: &io::Error) -> bool {
 }
 
 fn gcs_header() -> MavHeader {
-    MavHeader { system_id: gcs_sysid() as u32, component_id: GCS_COMPID, sequence: 0 }
+    MavHeader {
+        system_id: gcs_sysid() as u32,
+        component_id: GCS_COMPID,
+        sequence: 0,
+    }
 }
 
 /// Tell the hook about a sent message; a panic in it never fails the send.
@@ -411,13 +428,14 @@ pub fn list_serial_ports() -> Vec<PortInfo> {
         .into_iter()
         .map(|p| {
             let description = match p.port_type {
-                serialport::SerialPortType::UsbPort(u) => {
-                    u.product.or(u.manufacturer).unwrap_or_else(|| "USB serial".into())
-                }
+                serialport::SerialPortType::UsbPort(u) => u.product.or(u.manufacturer).unwrap_or_else(|| "USB serial".into()),
                 serialport::SerialPortType::BluetoothPort => "Bluetooth".into(),
                 _ => String::new(),
             };
-            PortInfo { name: p.port_name, description }
+            PortInfo {
+                name: p.port_name,
+                description,
+            }
         })
         .collect();
     // COM3 before COM10.
@@ -434,14 +452,26 @@ mod tests {
 
     #[test]
     fn parse_connection_strings() {
-        assert!(matches!(LinkConfig::parse("udp:14550"), Some(LinkConfig::UdpIn { port: 14550, local_only: false })));
+        assert!(matches!(
+            LinkConfig::parse("udp:14550"),
+            Some(LinkConfig::UdpIn {
+                port: 14550,
+                local_only: false
+            })
+        ));
         assert!(matches!(LinkConfig::parse("tcp:127.0.0.1:5760"),
             Some(LinkConfig::TcpOut { ref host, port: 5760 }) if host == "127.0.0.1"));
         assert!(matches!(LinkConfig::parse("serial:COM3:57600"),
             Some(LinkConfig::Serial { ref port, baud: 57600 }) if port == "COM3"));
         assert!(matches!(LinkConfig::parse(r"tlog:C:\logs\flight 1.tlog"),
             Some(LinkConfig::Tlog { ref path }) if path == r"C:\logs\flight 1.tlog"));
-        assert_eq!(LinkConfig::Tlog { path: r"C:\logs\flight 1.tlog".into() }.describe(), "log flight 1.tlog");
+        assert_eq!(
+            LinkConfig::Tlog {
+                path: r"C:\logs\flight 1.tlog".into()
+            }
+            .describe(),
+            "log flight 1.tlog"
+        );
         assert!(LinkConfig::parse("udp:notaport").is_none());
         assert!(LinkConfig::parse("bogus").is_none());
     }

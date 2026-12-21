@@ -1,7 +1,8 @@
 // Log Graph: REVIEW's graph (any screen), the playback's timeline. The moment playing and the
-// bookmarks are on the log's own time axis (a .bin's playback starts `logOffset` s into it), a
-// click on the graph plays from there, the graph pages along while it plays; the playback
-// controls are Log Playback's panel, not on the graph; with no log, how to open one.
+// bookmarks are on the log's own time axis (the player counts as the graph does), a click on the
+// graph plays from there, the graph pages along while it plays; the playback controls are Log
+// Playback's panel, not on the graph; bookmarks belong to the log (made without playing it, kept
+// while it is open); right-click plays from a moment or bookmarks it; with no log, how to open one.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaybackStatus, ReviewSummary, TlogState } from "../core/types";
@@ -44,7 +45,6 @@ function playing(over: Partial<PlaybackStatus> = {}): TlogState {
       ended: false,
       epoch: 0,
       generation: 0,
-      logOffset: 2,
       messages: 50,
       ...over,
     },
@@ -57,9 +57,9 @@ beforeEach(() => {
   HTMLElement.prototype.setPointerCapture ??= () => {};
 });
 
-async function start(state: TlogState | null = playing()) {
+async function start(state: TlogState | null = playing(), vehicleConnected = false) {
   app = await startApp({
-    connected: !!state,
+    connected: !!state || vehicleConnected,
     playback: !!state,
     reply: (cmd, args) => {
       if (cmd === "tlog_state") return state ?? { recording: null, playback: null };
@@ -73,7 +73,7 @@ async function start(state: TlogState | null = playing()) {
   await tlog.startTlog();
   const store = await import("./reviewStore");
   // The graphs load these (the timeline follows the view from then on).
-  const marks = await import("../core/logBookmarks");
+  const marks = await import("../core/openLog");
   const timeline = await import("./timeline");
   return { tlog: marks, store: { ...store, ...timeline } };
 }
@@ -106,30 +106,54 @@ describe("Log Graph", () => {
   it("puts the moment playing and the bookmarks on the log's own time axis", async () => {
     const { tlog, store } = await start();
     await store.openLog(PATH);
-    expect(store.playheadAt()).toBe(102); // position 100 s, 2 s into the .bin
-    tlog.addBookmark();
-    expect(store.bookmarksHere()).toEqual([{ n: 1, time: 102 }]);
-    // A click at 50 s on the graph: the player's 48 s.
+    expect(store.playheadAt()).toBe(100); // the player's position is the graph's time
+    tlog.addPlaybackBookmark();
+    expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
     expect(store.seekHere(50)).toBe(true);
-    await waitFor(() => expect(sent("tlog_seek")).toEqual([{ position: 48 }]));
-    // Another log playing: not this one's timeline, and its bookmarks are gone.
+    await waitFor(() => expect(sent("tlog_seek")).toEqual([{ position: 50 }]));
+    // Another log playing: not this one's timeline; its bookmarks stay while REVIEW has it open.
     await act(() => app.emit("tlog", { recording: null, playback: { ...playing().playback!, path: "C:\\logs\\other.tlog" } }));
     expect(store.playheadAt()).toBeNull();
     expect(store.seekHere(50)).toBe(false);
-    expect(tlog.bookmarkStore.get().list).toEqual([]);
+    expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
+    // Each log keeps its own: a bookmark of the one playing leaves REVIEW's alone.
+    tlog.addPlaybackBookmark();
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toEqual([{ n: 1, time: 100 }]);
+    expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
+    tlog.removeBookmark(PATH, 1);
+    expect(store.bookmarksHere()).toEqual([]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toHaveLength(1);
+    tlog.addBookmark(PATH, 100);
+    // Closed on REVIEW and not playing: gone; the one playing keeps its own.
+    store.closeLog();
+    expect(tlog.bookmarksOf(PATH)).toEqual([]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toHaveLength(1);
+  });
+
+  it("tells logs apart by path as the platform does: any case on Windows, case-sensitive elsewhere", async () => {
+    const { tlog } = await start(null);
+    const ua = vi.spyOn(navigator, "userAgent", "get");
+    ua.mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    tlog.addBookmark("/logs/Flight.tlog", 10);
+    expect(tlog.bookmarksOf("/logs/flight.tlog")).toEqual([]);
+    expect(tlog.bookmarksOf("/logs/Flight.tlog")).toEqual([{ n: 1, time: 10 }]);
+    ua.mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    tlog.addBookmark("C:\\logs\\Flight.tlog", 20);
+    expect(tlog.bookmarksOf("c:\\LOGS\\flight.TLOG")).toEqual([{ n: 1, time: 20 }]);
+    ua.mockRestore();
   });
 
   it("pages along while it plays, not when the user moved away or after a jump back", async () => {
-    const { store } = await start(playing({ playing: true, position: 50, logOffset: 0 }));
+    const { store } = await start(playing({ playing: true, position: 50 }));
     await store.openLog(PATH);
     store.showSpan({ from: 0, to: 60 });
-    await act(() => app.emit("tlog", playing({ playing: true, position: 58, logOffset: 0 })));
-    await act(() => app.emit("tlog", playing({ playing: true, position: 61, logOffset: 0 })));
+    await act(() => app.emit("tlog", playing({ playing: true, position: 58 })));
+    await act(() => app.emit("tlog", playing({ playing: true, position: 61 })));
     expect(store.viewStore.get()).toEqual({ from: 58, to: 118 });
     // Moved away by the user: left there.
     store.showSpan({ from: 300, to: 360 });
-    await act(() => app.emit("tlog", playing({ playing: true, position: 62, logOffset: 0 })));
-    await act(() => app.emit("tlog", playing({ playing: true, position: 63, logOffset: 0 })));
+    await act(() => app.emit("tlog", playing({ playing: true, position: 62 })));
+    await act(() => app.emit("tlog", playing({ playing: true, position: 63 })));
     expect(store.viewStore.get()).toEqual({ from: 300, to: 360 });
   });
 
@@ -146,20 +170,53 @@ describe("Log Graph", () => {
     expect(store.selectionStore.get()).toEqual({ from: 10, to: 20 });
   });
 
-  it("right-click: Add bookmark here, at the moment clicked, while its log plays", async () => {
+  it("right-click: Add bookmark here, at the moment clicked, playing or not", async () => {
     const { tlog, store } = await start();
     await store.openLog(PATH);
     const { LogGraph } = await import("./LogGraph");
     render(<LogGraph />);
     fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
     fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
-    // The view starts at the log's start: the player's 2 s before it, clamped to its start.
-    expect(tlog.bookmarkStore.get().list).toEqual([{ n: 1, position: 0 }]);
+    // The view starts at the log's start.
+    expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 0 }]);
     expect(screen.queryByRole("menu")).toBeNull();
-    // Another log playing: offered, but off.
+    // Another log playing: still this log's bookmark.
     await act(() => app.emit("tlog", { recording: null, playback: { ...playing().playback!, path: "C:\\logs\\other.tlog" } }));
+    store.showSpan({ from: 100, to: 200 });
     fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
-    expect(screen.getByRole("menuitem", { name: "Add bookmark here" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
+    expect(tlog.bookmarksOf(PATH)).toEqual([
+      { n: 1, time: 0 },
+      { n: 2, time: 100 },
+    ]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toEqual([]);
+  });
+
+  it("right-click: Play from here plays the log open from the moment clicked", async () => {
+    const { store } = await start(null);
+    await store.openLog(PATH);
+    store.showSpan({ from: 42, to: 142 });
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Play from here" }));
+    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: 42, playing: true }]));
+    expect(store.keptMoment()).toBe(42);
+  });
+
+  it("never replaces a vehicle link: Play from here says why, bookmarks still work", async () => {
+    const { store, tlog } = await start(null, true);
+    await store.openLog(PATH);
+    store.showSpan({ from: 42, to: 142 });
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Play from here" }));
+    await waitFor(() => expect(screen.getByText(/A vehicle is connected/)).toBeInTheDocument());
+    expect(sent("tlog_play")).toEqual([]);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
+    expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 42 }]);
   });
 
   it("has no playback controls of its own: Log Playback's panel has them", async () => {
@@ -168,8 +225,7 @@ describe("Log Graph", () => {
     const { PlaybackGraph } = await import("./PlaybackGraph");
     const graph = render(<PlaybackGraph />);
     expect(graph.container.querySelector(".tlog-play")).toBeNull();
-    expect(within(graph.container).queryByRole("button", { name: /Bookmark/ })).toBeNull();
-    expect(within(graph.container).queryByRole("button", { name: "Load for playback" })).toBeNull();
+    expect(within(graph.container).queryByRole("button", { name: /Bookmark|Play from here/ })).toBeNull();
     expect(within(graph.container).getByRole("button", { name: "Fields" })).toBeInTheDocument();
   });
 });

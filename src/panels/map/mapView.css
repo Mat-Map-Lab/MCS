@@ -24,6 +24,7 @@
   gap: 8px;
   padding: 4px 10px;
   border-radius: 4px;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   border: 1px solid var(--warn);
   color: var(--warn);
@@ -68,6 +69,7 @@
   border: 1px solid var(--accent);
   border-radius: 10px;
   overflow: hidden;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
 }
 .selection-chip > button {
@@ -114,6 +116,7 @@
   gap: 2px;
   padding: 4px 8px;
   border-radius: 4px;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   color: var(--text);
   font-size: 12px;
@@ -162,4 +165,21 @@
 }
 :is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable:active {
   cursor: grabbing;
+}
+/* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
+   Their style layers are hidden by MapLibre. */
+/* The mission lists: by group (panels/map/layerGroups.ts: lg-vehicle / lg-plan on each marker). */
+.hide-vmission .lg-vehicle:is(.wp-marker, .jump-label, .jump-arrow, .ground-mark),
+.hide-pmission .lg-plan:is(.wp-marker:not(.home), .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-pmission:not(.editing-gcs) .lg-plan.wp-marker.home,
+.hide-vfence .lg-vehicle:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
+.hide-pfence .lg-plan:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
+.hide-vrally .lg-vehicle.rally-marker,
+.hide-prally .lg-plan.rally-marker,
+.hide-gcs .gcs-plan-marker,
+.hide-survey :is(.survey-corner, .survey-insert),
+.hide-plugins .map-plugin-pin,
+.hide-heading .map-nav-line.heading,
+.hide-bearing .map-nav-line.target {
+  display: none !important;
 }

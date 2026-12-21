@@ -327,6 +327,7 @@ export const api = {
   tlogSetPlaying: (playing: boolean) => call("tlog_set_playing", { playing }),
   /** Show the log from `position` seconds after its start. */
   tlogSeek: (position: number) => call("tlog_seek", { position }),
+  tlogPlay: (path: string, position: number, playing: boolean) => call("tlog_play", { path, position, playing }),
   /** 1 = as recorded (0.1 to 100). */
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
   // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.

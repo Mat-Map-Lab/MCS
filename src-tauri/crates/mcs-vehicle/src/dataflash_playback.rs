@@ -60,14 +60,18 @@ pub fn is_dataflash(path: &Path, data: &[u8]) -> bool {
 /// time (µs) the telemetry log gives the DataFlash log's first record (its own time zero, where
 /// LOG REVIEW's time axis starts).
 pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<(Vec<u8>, u64), String> {
-    let log = Log::parse(data.to_vec())?;
+    log_as_tlog(path, &Log::parse(data.to_vec())?)
+}
+
+/// [`read_as_tlog`] for a log parsed already (`path`: its file, for when it was last written).
+pub fn log_as_tlog(path: &Path, log: &Log) -> Result<(Vec<u8>, u64), String> {
     let modified = std::fs::metadata(path)
         .and_then(|m| m.modified())
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or_else(crate::tlog::now_us, |d| d.as_micros() as u64);
     let fallback = modified.saturating_sub((log.duration() * 1e6) as u64);
-    let (bytes, data, origin) = convert(&log, fallback);
+    let (bytes, data, origin) = convert(log, fallback);
     if data == 0 {
         return Err("nothing to play in this DataFlash log (no flight data)".into());
     }

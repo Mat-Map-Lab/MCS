@@ -1,7 +1,8 @@
 // The Log Graph panel (REVIEW's, and on any screen: one plot of the log open, the same fields,
 // view, bar and legend everywhere; the log open is the top bar's, shell/LogChip.tsx). While its log
-// is the one in Log Playback the graph is its timeline (timeline.ts: the moment playing and the
-// bookmarks drawn, a click plays from there); the controls are Log Playback's own panel. Fields are
+// is the one in Log Playback the graph is its timeline (timeline.ts: the moment playing drawn, a
+// click plays from there); the controls are Log Playback's own panel. The log's bookmarks are drawn
+// playing or not; right-click plays from a moment or bookmarks it (BookmarkMenu.tsx). Fields are
 // picked from the log's field list beside the graph (Fields in the graph's bar shows or hides it).
 import { useState } from "react";
 import { useStore } from "../core/store";

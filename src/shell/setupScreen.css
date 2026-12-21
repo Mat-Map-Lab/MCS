@@ -40,6 +40,7 @@
   border-radius: 4px;
 }
 .layout-nav-item.active {
+  background: var(--accent-tint);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   border-color: var(--accent-dim);
 }
@@ -121,6 +122,7 @@
   padding: 3px 8px;
 }
 .setup-nav-list .layout-nav-item.active {
+  background: var(--hover);
   background: color-mix(in srgb, var(--setup) 14%, transparent);
   border-color: var(--setup);
 }

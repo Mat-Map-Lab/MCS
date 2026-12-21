@@ -1,47 +1,48 @@
-// The log graph as the playback's timeline: when the log open on REVIEW is the one playing in
-// DATA > Log Playback, the Log Graph draws the moment playing and
-// the bookmarks, a click plays from there, and the view pages along while it plays. The player
-// counts from its first message; a .bin's starts after the log's first record, where the graph's
-// time axis starts: `logOffset` apart. Loaded with the graphs, not at startup.
-import { addBookmarkAt, bookmarkStore, seekPlayback, shownPosition } from "../core/logBookmarks";
+// REVIEW's graph as the playback's timeline (the Log Graph tab, and REVIEW while its log plays):
+// the moment playing, the bookmarks, a click plays from there, and the view pages along while it
+// plays. The player and the graph count time alike (core/openLog.ts). Loaded with the graphs,
+// not at startup.
+import { addBookmark, bookmarksOf, playFrom, playbackOf, seekPlayback, shownPosition } from "../core/openLog";
 import { logMessage, snapshotStore } from "../core/telemetry";
-import { samePath, tlogStore } from "../core/tlog";
+import { tlogStore } from "../core/tlog";
 import type { ReviewSummary } from "../core/types";
 import { docStore, showSpan, viewStore } from "./reviewStore";
 
-/** The log playing when it is the one open here, with how far its positions are from this log's
- *  time axis. Null: none playing, or another log. */
+/** The log playing when it is the one open here. Null: none playing, or another log. */
 export function playbackHere(summary: ReviewSummary | null = docStore.get().summary, playback = tlogStore.get().playback) {
-  return summary && playback && samePath(summary.path, playback.path) ? { playback, offset: playback.logOffset } : null;
+  return summary ? playbackOf(summary.path, playback) : null;
 }
 
-/** The moment playing, on this log's time axis (null: see playbackHere). */
+/** The moment playing (null: see playbackHere). */
 export function playheadAt(): number | null {
-  const here = playbackHere();
-  return here ? shownPosition(here.playback) + here.offset : null;
+  const p = playbackHere();
+  return p ? shownPosition(p) : null;
 }
 
-/** Each bookmark's moment on this log's time axis (none: see playbackHere). */
+/** This log's bookmarks (made here or while it played). */
 export function bookmarksHere(): { n: number; time: number }[] {
-  const here = playbackHere();
-  const marks = bookmarkStore.get();
-  if (!here || !samePath(marks.path, here.playback.path)) return [];
-  return marks.list.map((b) => ({ n: b.n, time: b.position + here.offset }));
+  return bookmarksOf(docStore.get().summary?.path);
 }
 
-/** Bookmark moment `t` of this log's time axis. False: the log isn't the one playing. */
+/** Bookmark moment `t` of the log open here (playing or not). False: no log open. */
 export function bookmarkHere(t: number): boolean {
-  const here = playbackHere();
-  if (!here) return false;
-  addBookmarkAt(t - here.offset);
+  const path = docStore.get().summary?.path;
+  if (!path) return false;
+  addBookmark(path, t);
   return true;
 }
 
-/** Play from moment `t` of this log's time axis. False: the log isn't the one playing. */
+/** Play the log open here from moment `t` (loaded in the player if another log or none plays;
+ *  refused while a vehicle is connected). Null: no log open. */
+export function playHere(t: number): Promise<void> | null {
+  const path = docStore.get().summary?.path;
+  return path ? playFrom(path, t) : null;
+}
+
+/** Move the player to moment `t` when it has this log. False: it doesn't. */
 export function seekHere(t: number): boolean {
-  const here = playbackHere();
-  if (!here) return false;
-  seekPlayback(t - here.offset).catch((e) => logMessage(`Could not move in the log: ${e}`, 3));
+  if (!playbackHere()) return false;
+  seekPlayback(t).catch((e) => logMessage(`Could not move in the log: ${e}`, 3));
   return true;
 }
 
@@ -56,7 +57,7 @@ let paging = false;
  *  after a seek out of view (a jump back, not playing on). */
 function followPlayhead() {
   const t = playheadAt();
-  const playing = !!playbackHere()?.playback.playing;
+  const playing = !!playbackHere()?.playing;
   const { from, to } = viewStore.get();
   const was = inView;
   inView = t !== null && t >= from && t <= to ? t : null;

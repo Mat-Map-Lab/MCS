@@ -23,7 +23,6 @@ function playing(over: Partial<PlaybackStatus> = {}): TlogState {
       epoch: 0,
       generation: 0,
       messages: 12345,
-      logOffset: 0,
       ...over,
     },
   };
@@ -142,19 +141,15 @@ describe("Log Playback tab", () => {
   it("a log MCS was started with is loaded paused, ready to play", async () => {
     const tlog = await start();
     expect(await tlog.loadLogPaused("C:\\logs\\00000004.BIN")).toBe(true);
-    const order = app
-      .commands()
-      .map((c) => c.cmd)
-      .filter((c) => c === "connect" || c === "tlog_set_playing");
-    expect(order).toEqual(["connect", "tlog_set_playing"]);
-    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\00000004.BIN" } }]);
-    expect(sent("tlog_set_playing")).toEqual([{ playing: false }]);
+    // One step: loaded paused at its start (Rust refuses it if a vehicle connected meanwhile).
+    expect(sent("tlog_play")).toEqual([{ path: "C:\\logs\\00000004.BIN", position: 0, playing: false }]);
+    expect(sent("connect")).toEqual([]);
   });
 
   it("a log MCS was started with never replaces a live vehicle link", async () => {
     const tlog = await start({ connected: true });
     expect(await tlog.loadLogPaused("C:\\logs\\00000004.BIN")).toBe(false);
-    expect(sent("connect")).toEqual([]);
+    expect(sent("tlog_play")).toEqual([]);
   });
 
   it("says what is being recorded", async () => {

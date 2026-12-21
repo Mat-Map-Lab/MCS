@@ -206,6 +206,7 @@
   max-width: calc(100% - 16px);
   padding: 4px 6px;
   font-size: 12px;
+  background: var(--bg-raised);
   background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -525,13 +526,6 @@
   min-height: 0;
   background: var(--bg-panel);
   color: var(--text);
-}
-.playback-graph-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--row-line);
 }
 .playback-graph-body {
   flex: 1;

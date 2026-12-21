@@ -28,6 +28,14 @@
   --connect-bg: #3a2020;
   --disconnect-bg: #2b3a1c;
   --hover: rgba(255, 255, 255, 0.05);
+  /* Fallbacks for a WebView2 older than MCS needs (111: color-mix(), container units). Every
+     declaration with color-mix() or cqh / cqw has a plain one just before it, which an old
+     runtime uses instead (it drops what it can't parse); core/theme.test.ts checks this.
+     These tints stand in for the light mixes of accent, warn and danger (core/theme.ts keeps
+     them in step with the theme: its TINT_ALPHA). */
+  --accent-tint: rgba(140, 198, 63, 0.18);
+  --warn-tint: rgba(240, 176, 48, 0.18);
+  --danger-tint: rgba(224, 64, 64, 0.18);
   /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
   --jump: #ff9f43;
   /* Loiter laps on the Mission Graph. */
@@ -113,6 +121,7 @@ button.confirm {
 button.btn-color:not(.confirm),
 .btn-color button:not(.confirm) {
   background: var(--btn-color);
+  border-color: var(--btn-color);
   border-color: color-mix(in srgb, var(--btn-color) 65%, #fff);
   color: var(--btn-text);
 }
@@ -254,12 +263,14 @@ input[type="radio"] {
 }
 .strip-arrow.left {
   left: 0;
+  background: linear-gradient(to right, var(--topbar-top) 55%, transparent);
   background: linear-gradient(to right, color-mix(in srgb, var(--topbar-top), var(--topbar-bottom)) 55%, transparent);
   text-align: left;
   padding-left: 4px;
 }
 .strip-arrow.right {
   right: 0;
+  background: linear-gradient(to left, var(--topbar-top) 55%, transparent);
   background: linear-gradient(to left, color-mix(in srgb, var(--topbar-top), var(--topbar-bottom)) 55%, transparent);
   text-align: right;
   padding-right: 4px;
@@ -317,6 +328,7 @@ input[type="radio"] {
 }
 .menu-item.active[data-screen="system"] {
   color: var(--mcs-accent);
+  background: var(--hover);
   background: color-mix(in srgb, var(--mcs-accent) 8%, transparent);
   box-shadow: inset 0 -3px var(--mcs-accent);
 }
@@ -490,6 +502,7 @@ input[type="radio"] {
 }
 .lock-button.locked {
   border-color: var(--accent);
+  background: var(--accent-tint);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* The desktop's tools: a 2 x 2 grid (App.tsx), the network status (shell/NetworkIndicator.tsx) over
@@ -873,6 +886,7 @@ input[type="radio"] {
   gap: 2px;
   width: 64px;
   box-sizing: border-box;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   padding: 3px;
   border-radius: 4px;
@@ -999,6 +1013,7 @@ input[type="radio"] {
    View buttons and Layers (MapControls). MapLibre's own icons are dark images: drawn again here
    as masks filled with the text color. */
 .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   border: 1px solid var(--border);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
@@ -1197,6 +1212,7 @@ input[type="radio"] {
   line-height: 1.3;
   padding: 2px 7px;
   border-radius: 3px;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
   border: 1px solid var(--border);
   pointer-events: auto;
@@ -1218,6 +1234,7 @@ input[type="radio"] {
   pointer-events: auto;
   padding: 2px 6px;
   border-radius: 3px;
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
   border: 1px solid var(--border);
 }
@@ -1235,23 +1252,6 @@ input[type="radio"] {
   width: 46px;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-}
-/* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
-   Their style layers are hidden by MapLibre. */
-/* The mission lists: by group (panels/map/layerGroups.ts: lg-vehicle / lg-plan on each marker). */
-.hide-vmission .lg-vehicle:is(.wp-marker, .jump-label, .jump-arrow, .ground-mark),
-.hide-pmission .lg-plan:is(.wp-marker:not(.home), .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
-.hide-pmission:not(.editing-gcs) .lg-plan.wp-marker.home,
-.hide-vfence .lg-vehicle:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
-.hide-pfence .lg-plan:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
-.hide-vrally .lg-vehicle.rally-marker,
-.hide-prally .lg-plan.rally-marker,
-.hide-gcs .gcs-plan-marker,
-.hide-survey :is(.survey-corner, .survey-insert),
-.hide-plugins .map-plugin-pin,
-.hide-heading .map-nav-line.heading,
-.hide-bearing .map-nav-line.target {
-  display: none !important;
 }
 /* Bottom-left stack (baseMap): scale, ground and coordinates boxes (CursorReadout), attribution. */
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
@@ -1893,6 +1893,7 @@ input[type="radio"] {
   color: var(--text);
   white-space: nowrap;
   line-height: 1.2;
+  font-size: 16px;
   font-size: max(10px, min(calc(14cqh * var(--quick-scale, 1)), 28cqh, calc(165cqw / var(--label-chars, 16) * min(var(--quick-scale, 1), 1))));
 }
 .quick-label span {
@@ -1903,6 +1904,7 @@ input[type="radio"] {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  font-size: 36px;
   font-size: max(14px, min(calc(56cqh * var(--quick-scale, 1)), 72cqh, calc(148cqw / var(--chars, 4) * min(var(--quick-scale, 1), 1))));
 }
 .quick-edit {
@@ -2443,6 +2445,7 @@ input[type="radio"] {
   z-index: 3;
 }
 .area-select polygon {
+  fill: var(--accent-tint);
   fill: color-mix(in srgb, var(--accent) 15%, transparent);
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -2615,6 +2618,7 @@ input[type="radio"] {
   color: var(--text-muted);
 }
 .wp-table tr.home-row td:not(.leg):not(.leg-gap) {
+  background: var(--bg-panel);
   background: color-mix(in srgb, var(--bg-panel), var(--bg-bar));
 }
 .wp-table td.na {
@@ -2649,6 +2653,7 @@ input[type="radio"] {
 }
 .wp-table input.num.bad {
   border-color: var(--danger);
+  background: var(--danger-tint);
   background: color-mix(in srgb, var(--danger) 18%, var(--bg-input));
 }
 .wp-table select {
@@ -3947,6 +3952,7 @@ button.fav.on {
 }
 .wp-table td.leg .leg-val.lit {
   border-color: var(--accent);
+  background: var(--accent-tint);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .wp-table td.leg .leg-val.hov {
@@ -3955,6 +3961,7 @@ button.fav.on {
 }
 /* A leg steeper than the vehicle's pitch / climb limits (mission/pitchLimits.ts): yellow until fixed. */
 .wp-table td.leg .leg-val.warn {
+  background: var(--warn-tint);
   background: color-mix(in srgb, var(--warn) 30%, transparent);
 }
 .wp-table td.leg .leg-val.warn:not(.lit):not(.hov) {
@@ -3980,15 +3987,18 @@ button.fav.on {
   right: 1px;
 }
 .wp-table tr td.ignored-value {
+  background: var(--warn-tint);
   background: color-mix(in srgb, var(--warn) 30%, transparent);
   box-shadow: inset 0 0 0 1px var(--warn);
 }
 .wp-table tr td.ignored-value select {
+  background: var(--warn-tint);
   background: color-mix(in srgb, var(--warn) 30%, var(--bg-input));
 }
 /* The Alt of a waypoint whose leg comes close to the ground (yellow, ignored-value above) or passes
    into it (red; mission/terrainLegs.ts clearance). */
 .wp-table tr td.ground-danger {
+  background: var(--danger-tint);
   background: color-mix(in srgb, var(--danger) 35%, transparent);
   box-shadow: inset 0 0 0 1px var(--danger);
 } /* Editing a leg value: the leg box is the edit box (no second box inside it). */
@@ -4004,6 +4014,7 @@ button.fav.on {
 }
 .wp-table td.leg .leg-val:has(input.num.bad) {
   border-color: var(--danger);
+  background: var(--danger-tint);
   background: color-mix(in srgb, var(--danger) 18%, var(--bg-input));
 }
 .wp-table td.leg .leg-val .lock-cell {

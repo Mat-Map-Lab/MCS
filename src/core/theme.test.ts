@@ -3,7 +3,7 @@
 // (docs/plugins.md). Never rename or respell one; a new color is added beside the others.
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SUNLIGHT_THEME, THEME_VARS, themeFromText, themeToText } from "./theme";
+import { DEFAULT_THEME, SUNLIGHT_THEME, THEME_VARS, TINT_ALPHA, cssText, themeFromText, themeToText, tint } from "./theme";
 
 const NAMES = [
   "bg",
@@ -78,5 +78,48 @@ describe("theme names never change", () => {
     expect(t.colors).toEqual({ ...JSON.parse(V1_FILE).theme.colors, ...added });
     const file = JSON.parse(V1_FILE);
     expect(JSON.parse(themeToText(t))).toEqual({ ...file, theme: { ...file.theme, colors: { ...file.theme.colors, ...added } } });
+  });
+});
+
+// A WebView2 older than MCS needs (111: core/webviewSupport.ts) drops the declarations it can't parse: each one using color-mix() or container units has a
+// plain one of the same property just before it, so the page still looks nearly right.
+describe("fallbacks for an old WebView2", () => {
+  // The file list from Vite, the text from disk (Vitest turns CSS imports into empty strings).
+  const sheets = Object.fromEntries(Object.keys(import.meta.glob("/src/**/*.css")).map((f) => [f, fs.readFileSync(`.${f}`, "utf8")]));
+  const NEW = /color-mix\(|\d(cqh|cqw|cqi|cqb|cqmin|cqmax)\b/;
+
+  it("every color-mix() or container-unit declaration has a plain fallback before it", () => {
+    expect(Object.values(sheets).filter((t) => NEW.test(t)).length).toBeGreaterThan(10);
+    const missing: string[] = [];
+    for (const [file, text] of Object.entries(sheets)) {
+      // Declarations in order, split where one ends or a block starts or ends.
+      const decls = text
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split(/[;{}]/)
+        .map((d) => d.trim());
+      decls.forEach((d, i) => {
+        const m = d.match(/^([a-z-]+)\s*:/);
+        // Custom properties take any text (no fallback possible): such a mix goes in @supports.
+        if (!m || m[1].startsWith("--") || !NEW.test(d)) return;
+        const prev = decls[i - 1] ?? "";
+        if (!prev.startsWith(`${m[1]}:`) || NEW.test(prev)) missing.push(`${file}: ${d}`);
+      });
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("the code sets no color-mix() inline (an inline style can't have a fallback)", () => {
+    // webviewSupport.ts asks the WebView whether it has color-mix().
+    const code = Object.keys(import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/core/webviewSupport.ts"]));
+    expect(code.length).toBeGreaterThan(100);
+    expect(code.filter((f) => fs.readFileSync(`.${f}`, "utf8").includes("color-mix("))).toEqual([]);
+  });
+
+  it("the tints' defaults in the stylesheet are the default theme's", () => {
+    const root = fs.readFileSync("src/styles.css", "utf8").match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+    for (const k of ["accent", "warn", "danger"] as const) {
+      expect(root).toContain(`--${k}-tint: ${tint(DEFAULT_THEME.colors[k], TINT_ALPHA)};`);
+      expect(cssText(SUNLIGHT_THEME)).toContain(`--${k}-tint: ${tint(SUNLIGHT_THEME.colors[k], TINT_ALPHA)};`);
+    }
   });
 });
