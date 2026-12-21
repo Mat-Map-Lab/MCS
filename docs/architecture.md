@@ -114,7 +114,8 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
-  src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, locks;
+  src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, ground
+                        stations (Antenna LOS), locks;
                         tests/fixtures/ holds a file per version; parse_any tells opened files apart,
                         export writes the formats below
   src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
@@ -246,7 +247,9 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
   src/antenna_los.rs    the 3D Flight Map's Antenna LOS (from the Antenna LOS plugin): terrain between the
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k); the `antenna_los` command (plan.rs) runs it on the
-                        maps' terrain; the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
+                        maps' terrain, once per ground station. The ground stations and radio are the
+                        plan's (src/mission/gcs.ts, edited in PLAN > GCS: src/panels/plan/GcsPanel.tsx);
+                        the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
                         (the Expected path above it is UI only: src/panels/map3d/expectedPath.ts flies the
                         mission with the aircraft's L1 and TECS parameters). With no vehicle the 3D Flight
                         Map shows the plan around its home, else the last home used: planView.ts

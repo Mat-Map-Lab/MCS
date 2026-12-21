@@ -426,6 +426,13 @@ export const IconRally = () => (
     <path d="M4 16.5v-14M4 3h9l-2 3 2 3H4" />
   </Svg>
 );
+/** Add a ground station: an antenna mast with its waves. */
+export const IconAntenna = () => (
+  <Svg>
+    <path d="M9 8.5v8M6 16.5h6M9 8.5 6.5 16.5M9 8.5l2.5 8" />
+    <path d="M6.5 6a3.5 3.5 0 0 1 5 0M4.5 4a6.4 6.4 0 0 1 9 0" />
+  </Svg>
+);
 /** Add a survey area: a polygon with its lawnmower lines. */
 export const IconSurvey = () => (
   <Svg>
