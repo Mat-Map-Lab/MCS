@@ -33,6 +33,7 @@ describe("the same list", () => {
 
   it("not when a point moved, an altitude or a command changed, or one was added", () => {
     expect(sameItem(wp(41.86, -87.6), wp(41.8601, -87.6))).toBe(false);
+    expect(sameItem(wp(41.86, -87.6), wp(41.86004, -87.6))).toBe(false); // about 4 m
     expect(sameItem(wp(41.86, -87.6, 100), wp(41.86, -87.6, 101))).toBe(false);
     expect(sameItem(wp(41.86, -87.6), { ...wp(41.86, -87.6), command: 17 })).toBe(false);
     expect(sameList(A, [...A, wp(41.88, -87.62)])).toBe(false);

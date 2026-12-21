@@ -19,7 +19,7 @@ import { createBaseMap, useMapTypeSync } from "./baseMap";
 import { FlightMode } from "./FlightMode";
 import { Icon3d, IconWaypoint, ToolButton, ViewButton } from "./MapControls";
 import { markPlanning } from "../../shell/planShortcuts";
-import { MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
+import { asMapMode, MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
 import "./mapView.css";
 
 // Plan and Start position load when a map first shows them (the Flight Map is on the first screen).
@@ -45,7 +45,8 @@ export function MapPanel() {
   const typeKey = usePanelKey(MAP_KEYS.type);
 
   // The mode the tab opens in, or Plan while "Edit plan" is on.
-  const [openMode] = usePanelSetting<MapMode>(MAP_KEYS.mode, "flight");
+  const [storedMode] = usePanelSetting<MapMode>(MAP_KEYS.mode, "flight");
+  const openMode = asMapMode(storedMode);
   const [editing, setEditing] = useState(false);
   // A new mode from the tab settings ends an Edit plan.
   useEffect(() => setEditing(false), [openMode]);

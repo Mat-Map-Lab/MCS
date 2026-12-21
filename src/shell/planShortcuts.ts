@@ -64,10 +64,11 @@ export function handlePlanKey(e: KeyboardEvent, active: boolean) {
     e.preventDefault();
     selectMany(activePlanStore.get().items.map((i) => i.uid));
   } else if (e.key === "Delete") {
-    // A selection across lists (the map's Box / Lasso, Ctrl+click): all of it.
-    const counts = selectedCounts();
-    if (Object.values(counts).filter((n) => n > 0).length > 1) return removeAllSelected();
+    // A selection across lists (the map's Box / Lasso, Ctrl+click), or one left in a list other
+    // than the one shown (its last point Ctrl+clicked off): all of it.
     const sel = selectedUids(activePlanStore.get());
+    const lists = Object.values(selectedCounts()).filter((n) => n > 0).length;
+    if (lists > 1 || (lists === 1 && !sel.length)) return removeAllSelected();
     if (sel.length) removeItems(sel);
   }
 }

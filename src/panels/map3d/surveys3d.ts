@@ -3,6 +3,7 @@
 // selected area stronger. Their corners are edited with handles (Map3dPanel.tsx).
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString, Polygon } from "geojson";
+import { unwrapLon } from "../../mission/greatCircle";
 import type { Survey } from "../../mission/survey";
 
 const SOURCE = "surveys3d";
@@ -11,11 +12,12 @@ const LAYERS = [`${SOURCE}-fill`, `${SOURCE}-line`];
 /** Map layers take a color, not a CSS variable: the theme's --survey, read when they are made. */
 const surveyColor = () => getComputedStyle(document.documentElement).getPropertyValue("--survey").trim() || "#ff9f43";
 
-/** The areas as GeoJSON: a polygon from 3 corners, a line from 2. */
+/** The areas as GeoJSON: a polygon from 3 corners, a line from 2. Longitudes are taken from the
+ *  first corner's, so an area across the 180th meridian stays small. */
 export function surveyFeatures(surveys: readonly Survey[], selected: number | null): FeatureCollection<Polygon | LineString, { selected: boolean }> {
   const features: Feature<Polygon | LineString, { selected: boolean }>[] = [];
   for (const v of surveys) {
-    const ring = v.area.map(([lat, lon]) => [lon, lat]);
+    const ring = v.area.map(([lat, lon]) => [unwrapLon(v.area[0][1], lon), lat]);
     const properties = { selected: v.id === selected };
     if (ring.length >= 3) features.push({ type: "Feature", properties, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } });
     else if (ring.length === 2) features.push({ type: "Feature", properties, geometry: { type: "LineString", coordinates: ring } });

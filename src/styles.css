@@ -2491,6 +2491,10 @@ input[type="radio"] {
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
+.panel-menu {
+  max-height: calc(100vh - 8px);
+  overflow-y: auto;
+}
 .context-menu button {
   display: block;
   width: 100%;

@@ -46,8 +46,9 @@ export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fen
 
 // ---- the same list?
 
-/** Within float32's precision (a list read back from the vehicle went through MAVLink floats). */
-const near = (a: number, b: number, abs: number) => Math.abs(a - b) <= Math.max(abs, Math.abs(a) * 1e-6);
+/** Within float32's precision (a list read back from the vehicle went through MAVLink floats:
+ *  about 1.2e-7 of the value), or `abs`. */
+const near = (a: number, b: number, abs: number) => Math.abs(a - b) <= Math.max(abs, Math.abs(a) * 1.2e-7);
 
 /** Two items the vehicle would fly the same (MCS's own fields, like the plan's row ids, aside). */
 export function sameItem(a: MissionItem, b: MissionItem): boolean {

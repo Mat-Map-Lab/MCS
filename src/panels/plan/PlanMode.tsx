@@ -319,8 +319,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
   useSimStartFlag(map, !layers.hidden.has(SIM_START_LAYER.id));
-  const live = useRef({ tool, drawing, areaTool, hidden: layers.hidden });
-  live.current = { tool, drawing, areaTool, hidden: layers.hidden };
+  const live = useRef({ tool, drawing, areaTool, hidden: drawnHidden });
+  live.current = { tool, drawing, areaTool, hidden: drawnHidden };
   /** Pick up an add tool, or put it down (null). Picking one puts Box / Lasso down and shows its
    *  list in the Mission panel. */
   const pickAddTool = (t: AddTool | null) => {
@@ -608,7 +608,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             return pointInPolygon([p.x, p.y] as Pt, outline);
           });
         // As the markers are drawn: mission items with a place, fence / rally points not at 0,0;
-        // only lists whose layer is shown.
+        // only lists whose layer is drawn (those being edited are, whatever their switch says).
         const hiddenNow = live.current.hidden;
         const uids: Partial<Record<MissionKind, number[]>> = {};
         for (const kind of ["mission", "fence", "rally"] as MissionKind[]) {
@@ -699,6 +699,11 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
         // tool) or, with the survey tool, a new one is started.
         if (surveyDrawingStore.get() !== null || t === "survey") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
+        // So does a fence polygon (one started from the right-click menu too, whatever the tool).
+        if (live.current.drawing !== null) {
+          if (planModeStore.get() !== "fence") setPlanMode("fence");
+          return fenceClick(lat, lon);
+        }
         // With no tool or the waypoint's, a click on a survey area selects it.
         const under = t === null || t === "waypoint" ? surveyOverlay.surveyAt(e.point) : null;
         if (under !== null) {

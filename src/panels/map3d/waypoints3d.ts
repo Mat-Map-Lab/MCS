@@ -12,6 +12,9 @@ export interface Mark {
   /** The item's index in the mission (-1: home); a rally point's in the rally list, a ground
    *  station's id. */
   index: number;
+  /** The row id of the item it stands for (a mission item, a rally point): what a press acts on,
+   *  as the list may have changed since it was drawn. */
+  uid?: number;
   /** Its classes in place of the waypoint's (a rally point's, a ground station's). */
   cls?: string;
   /** Its border color (a ground station's). */

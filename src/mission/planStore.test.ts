@@ -108,6 +108,17 @@ describe("selection", () => {
     expect(selected()).toEqual([a, c, e]);
   });
 
+  it("Ctrl+Shift+click in a list with nothing to range from adds that one, other lists kept", () => {
+    const [a] = load([1, 2].map(wp));
+    ps.loadMission({ home: null, items: [wp(3), wp(4)] }, false, "rally");
+    const r = ps.rallyStore.get().items.map((i) => i.uid);
+    ps.select(a, "mission");
+    ps.selectRange(r[1], true, "rally");
+    expect(ps.selectedCounts()).toEqual({ mission: 1, fence: 0, rally: 1 });
+    ps.selectRange(r[0], false, "rally"); // Shift alone: from r[1], the other lists cleared
+    expect(ps.selectedCounts()).toEqual({ mission: 0, fence: 0, rally: 2 });
+  });
+
   it("rows an undo took away drop out of the selection", () => {
     load([1, 2].map(wp));
     ps.addItem(wp(3), true, "mission");

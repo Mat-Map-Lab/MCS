@@ -951,7 +951,8 @@ export function selectRange(uid: number, add = false, kind: MissionKind = active
   const s = docs[kind].store.get();
   const a = s.items.findIndex((i) => i.uid === s.selected);
   const b = s.items.findIndex((i) => i.uid === uid);
-  if (a < 0 || b < 0) return select(uid, kind);
+  // No row to range from: just this one (Ctrl too: added, the other lists' selections kept).
+  if (a < 0 || b < 0) return add ? selectMany([uid], true, kind) : select(uid, kind);
   const range = s.items.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.uid);
   if (!add) clearOthers(kind);
   const selection = add ? [...new Set([...selectedUids(s), ...range])] : range;

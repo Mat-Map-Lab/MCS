@@ -21,6 +21,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
+import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, LosStatus, MissionItem, TerrainRange, VehicleState } from "../../core/types";
@@ -61,6 +62,7 @@ import {
   setPlanMode,
   toggleSelect,
   usePlanFamily,
+  type PlanItem,
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
 import { addCorner, getSurvey, moveCorner, newSurvey, selectSurvey, surveyDrawingStore, surveySelStore } from "../../mission/surveyStore";
@@ -274,7 +276,8 @@ interface MarkerDrag {
   now(): [number, number] | null;
   /** Its altitude, m AMSL as drawn: the height it moves at. */
   alt: number;
-  move(lat: number, lon: number, first: boolean): void;
+  /** True: the point moved (false: refused, a locked position). */
+  move(lat: number, lon: number, first: boolean): boolean;
   /** Its own altitude value now (a waypoint's z, an antenna's height). */
   liftBase(): number;
   /** That value set (false: refused, nothing changed). */
@@ -285,9 +288,9 @@ interface MarkerDrag {
 }
 
 /** A marker dragged (from its pointerdown `e`) over the map (`box`: its container's rect), as `d`
- *  says. Shift is read on every move: pressing or letting it go mid-drag switches between moving
+ *  says; the function returned ends it early (as letting go). Shift is read on every move: pressing or letting it go mid-drag switches between moving
  *  over the ground and changing the altitude, each from where the point is then. */
-function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag, tip: (t: { x: number; y: number; text: string } | null) => void) {
+function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag, tip: (t: { x: number; y: number; text: string } | null) => void): () => void {
   let alt = d.alt;
   let mode: "move" | "lift" | null = null;
   let off: [number, number] = [0, 0];
@@ -325,10 +328,12 @@ function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag
     }
     const to = scene.toAltitude?.(ev.clientX - box.left - off[0], ev.clientY - box.top - off[1], alt);
     if (!to) return;
-    d.move(to[1], wrapLon(to[0]), !changed);
-    changed = true;
+    if (d.move(to[1], wrapLon(to[0]), !changed)) changed = true;
   };
+  let done = false;
   const up = () => {
+    if (done) return;
+    done = true;
     win.removeEventListener("pointermove", move);
     win.removeEventListener("pointerup", up);
     win.removeEventListener("pointercancel", up);
@@ -338,6 +343,7 @@ function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag
   win.addEventListener("pointermove", move);
   win.addEventListener("pointerup", up);
   win.addEventListener("pointercancel", up);
+  return up;
 }
 
 /** A marker pressed while editing: selects it as a table row click does (Ctrl: adds to the
@@ -420,7 +426,7 @@ export async function missionPoints(
     if (alt === null) {
       partial = true;
       gap();
-    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
+    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index, uid: (it as Partial<PlanItem>).uid });
   });
   return { marks, path: path.filter((l) => l.length), unknown, partial };
 }
@@ -460,7 +466,8 @@ export function followLatest(
 ): () => void {
   const seq = ++order.started;
   let latest = true;
-  retryWhile(async () => {
+  // The task ignores `live`: stopping only cancels the looks not yet started.
+  const stop = retryWhile(async () => {
     const points = await missionPoints(home, items, vehicleHomeAlt);
     if (seq < order.drawn || !draw(points)) return false;
     order.drawn = seq;
@@ -468,6 +475,7 @@ export function followLatest(
   });
   return () => {
     latest = false;
+    stop();
   };
 }
 
@@ -1276,16 +1284,19 @@ function View3d({
     const [marks, rallyMarks, gcsMarks, map] = [marksRef.current, rallyMarksRef.current, gcsMarksRef.current, mapRef.current];
     if (!marks || !rallyMarks || !gcsMarks || !map || !editing) return;
     const ex = () => map.getTerrain()?.exaggeration ?? 1;
+    // The drag under way: ended with editing (Done pressed mid-drag, the tab closed).
+    let dragging: (() => void) | null = null;
     const go = (e: PointerEvent, d: MarkerDrag) => {
       const scene = sceneRef.current;
-      if (scene) dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
+      dragging?.();
+      if (scene) dragging = dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
     };
     const altText = (_v: number, a: number) => `${formatQ("alt", a, 0, getUnits())} AMSL`;
     marks.setEditable((mark, e) => {
       if (e.button !== 0) return;
       e.preventDefault();
-      const item = mark.index < 0 ? null : planStore.get().items[mark.index];
-      const key: RowKey | undefined = mark.index < 0 ? "home" : item?.uid;
+      // By its row id: the list may have changed since the markers were drawn (a row deleted).
+      const key: RowKey | undefined = mark.index < 0 ? "home" : planStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
       if (key === undefined) return;
       if (key === "home") {
         if (planModeStore.get() !== "mission") setPlanMode("mission");
@@ -1301,7 +1312,9 @@ function View3d({
         // Later moves: the step is taken (by the first, or an altitude change before them).
         move: (lat, lon, first) => {
           if (!first) pointDragStepTaken();
+          const before = planStore.get();
           dragPoint(key, lat, lon);
+          return planStore.get() !== before;
         },
         liftBase: () => at()?.z ?? 0,
         // Home's altitude follows the ground.
@@ -1311,7 +1324,7 @@ function View3d({
       });
     });
     rallyMarks.setEditable((mark, e) => {
-      const uid = rallyStore.get().items[mark.index]?.uid;
+      const uid = rallyStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
       if (e.button !== 0 || uid === undefined) return;
       e.preventDefault();
       if (pressRow("rally", uid, e)) return;
@@ -1326,6 +1339,7 @@ function View3d({
         move: (lat, lon, first) => {
           step(first);
           updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "rally");
+          return true;
         },
         liftBase: () => at()?.z ?? 0,
         lift: (v, first) => {
@@ -1351,7 +1365,10 @@ function View3d({
         },
         // The antenna's top: where it is drawn.
         alt: (ground ?? 0) / ex() + p.height,
-        move: (lat, lon) => updateGcsPoint(p.id, { lat, lon }),
+        move: (lat, lon) => {
+          updateGcsPoint(p.id, { lat, lon });
+          return true;
+        },
         liftBase: () => at()?.height ?? 0,
         lift: (v) => {
           updateGcsPoint(p.id, { height: Math.max(0, v) });
@@ -1383,6 +1400,7 @@ function View3d({
           move: (lat, lon, first) => {
             if (first) checkpoint("mission");
             moveCorner(src.id, src.i, lat, lon, { record: false });
+            return true;
           },
           liftBase: () => 0,
           lift: false,
@@ -1405,6 +1423,7 @@ function View3d({
         move: (lat, lon, first) => {
           step(first);
           updateItem(uid, (q) => ({ ...q, x: lat, y: lon }), false, "fence");
+          return true;
         },
         // A circle: Shift+drag sets its radius (through the column mapping, as every parameter edit).
         liftBase: () => radiusOf(at()),
@@ -1421,6 +1440,7 @@ function View3d({
       });
     });
     return () => {
+      dragging?.();
       marks.setEditable(null);
       rallyMarks.setEditable(null);
       gcsMarks.setEditable(null);
@@ -1631,11 +1651,13 @@ function View3d({
   /** The share of the path whose terrain isn't known yet (null: not checked yet). */
   const losUnknown = useMemo(() => (losResult ? unknownShare(losResult) : null), [losResult]);
   const overlapUnknown = useMemo(() => (losResult ? overlapUnknownShare(losResult) : null), [losResult]);
+  // The overlap's color is the theme's, read when the lines are made: made again when it changes.
+  const theme = useStore(themeStore);
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.los = losResult ? losLines(losResult, cruise ? MIN_OVERLAP_S * cruise : 0) : [];
     mapRef.current?.triggerRepaint();
-  }, [losResult, mapInstance, cruise]);
+  }, [losResult, mapInstance, cruise, theme]);
   // Hovering the checked path: each station's line of sight there. The line between two samples
   // nearest the pointer as the last frame drew it, within HOVER_PX (samples can be farther apart
   // on screen than that, close up), and its sample nearer the pointer; looked for once per frame

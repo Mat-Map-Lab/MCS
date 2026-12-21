@@ -125,7 +125,7 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
             <dt>Gets</dt>
             <dd>{m.inputs.length ? m.inputs.map((i) => INPUT_LABEL[i] ?? i).join("; ") : "nothing from MCS"}</dd>
             <dt>Page</dt>
-            <dd>{m.page ? `${m.page}: right-click a tab bar, Plan > ${m.name}` : "none"}</dd>
+            <dd>{m.page ? `${m.page}: right-click a tab bar, Mission > ${m.name}` : "none"}</dd>
             <dt>Time limit</dt>
             <dd>
               {m.timeoutS} s{m.service ? " a run (its service has none)" : ""}

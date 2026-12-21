@@ -34,4 +34,19 @@ describe("surveyFeatures", () => {
     ]);
     expect(f.features.map((x) => x.properties.selected)).toEqual([false, true]);
   });
+
+  it("keeps an area across the 180th meridian small", () => {
+    const f = surveyFeatures(
+      [
+        area(1, [
+          [10, 179.9],
+          [10, -179.9],
+          [10.1, -179.9],
+        ]),
+      ],
+      null,
+    );
+    const ring = (f.features[0].geometry.coordinates as number[][][])[0];
+    expect(ring.map(([lon]) => lon)).toEqual([179.9, 180.1, 180.1, 179.9].map((x) => expect.closeTo(x, 9)));
+  });
 });

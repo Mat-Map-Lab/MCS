@@ -241,12 +241,13 @@ export function resetLayout(id: string) {
   });
 }
 
-/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout. */
+/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout
+ *  (every version of it: an unmounted screen's layoutVersion isn't known here). */
 export function resetLayouts(ids: string[]) {
   for (const id of ids) {
     const ws = workspaces.get()[id];
     if (ws) resetLayout(id);
-    else setSetting(`layout.${id}.v2`, null);
+    else removeSettings((k) => k.startsWith(`layout.${id}.v`));
   }
 }
 
@@ -438,6 +439,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   /** This workspace's module by panel id. */
   const defOf = (id: string) => panelDefIn(def.panels, id);
 
+  /** A menu taller than guessed (a tab's settings): moved up after it is drawn to fit the window;
+   *  one taller than the window scrolls (styles.css). */
+  const keepOnScreen = (el: HTMLDivElement | null) => {
+    if (!el) return;
+    const win = el.ownerDocument.defaultView ?? window;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > win.innerHeight) el.style.top = `${Math.max(0, win.innerHeight - r.height - 4)}px`;
+  };
   const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel, tab?: IDockviewPanel) => {
     // Locked: no window or tab menu (everything in them changes the layout).
     if (isUiLocked()) return;
@@ -731,7 +740,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         menuTab &&
         api &&
         createPortal(
-          <div className="context-menu panel-menu tab-menu" style={{ left: menu.x, top: menu.y }}>
+          <div className="context-menu panel-menu tab-menu" ref={keepOnScreen} style={{ left: menu.x, top: menu.y }}>
             <button onClick={() => act(() => menuTab.api.close())}>Close</button>
             <button
               disabled={menuTab.group.panels.length < 2}
@@ -775,7 +784,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       {menu &&
         !menuTab &&
         createPortal(
-          <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: menuW }}>
+          <div className="context-menu panel-menu" ref={keepOnScreen} style={{ left: menu.x, top: menu.y, width: menuW }}>
             {menuGroup && api && (
               <>
                 <div className="settings-title">Window</div>

@@ -24,7 +24,7 @@ export const MAP_MODES: { id: MapMode; label: string; tab: string; home: ModuleH
   { id: "sim", label: "Start position", tab: "Start Position", home: "sim", title: "Start position: where the simulated vehicle starts (SIMULATION)" },
 ];
 
-const isMode = (v: string): v is MapMode => MAP_MODES.some((m) => m.id === v);
+const isMode = (v: unknown): v is MapMode => MAP_MODES.some((m) => m.id === v);
 
 /** The Map panel's module id (registry.ts). */
 export const MAP_MODULE = "omniMap";
@@ -43,10 +43,13 @@ export const MAP_KEYS = {
   threeD: "omniMap.3d",
 } as const;
 
+/** A stored mode as a mode (one not known, say from an imported profile: Flight). */
+export const asMapMode = (v: unknown): MapMode => (isMode(v) ? v : "flight");
+
 /** The mode the Map tab `panelId` opens in. */
 export const mapModeOf = (panelId: string | null): MapMode => {
   const v = getSetting<string>(instanceKey(MAP_KEYS.mode, panelId), "flight");
-  return isMode(v) ? v : "flight";
+  return asMapMode(v);
 };
 
 const listeners = new Set<() => void>();
