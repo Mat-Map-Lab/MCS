@@ -4,9 +4,10 @@ Rules and how-tos for coding assistants (and people) working on MCS, one folder 
 the [Agent Skills](https://agentskills.io) format. `AGENTS.md` routes to them; `npm run check:agents`
 keeps the router, this table and the folders consistent.
 
-`.claude/skills` is meant to be a symlink to this folder so Claude Code finds them by itself.
-That needs symlinks in git (Windows: Developer Mode on, then `git config core.symlinks true`);
-until then agents read them by path from `AGENTS.md`.
+`.claude/skills` is a symlink to this folder so Claude Code finds them by itself. On Windows git
+checks it out as a link only with symlinks on (Developer Mode, then `git config core.symlinks true`
+and check it out again); otherwise it's a small text file and agents read the skills by path from
+`AGENTS.md`.
 
 | Skill | Loads when the agent |
 |---|---|
