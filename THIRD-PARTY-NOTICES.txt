@@ -1330,7 +1330,7 @@ rfd 0.18.0 (Rust crate)
   Source: https://github.com/PolyMeilex/rfd
   License files: LICENSE [T165]
 
-roxmltree 0.21.2 (Rust crate)
+roxmltree 0.21.3 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/RazrFalcon/roxmltree
   License files: LICENSE-APACHE [T42], LICENSE-MIT [T166]
@@ -1411,7 +1411,7 @@ semver 1.0.28 (Rust crate)
   Source: https://github.com/dtolnay/semver
   License files: LICENSE-APACHE [T39], LICENSE-MIT [T34]
 
-serde 1.0.229 (Rust crate)
+serde 1.0.230 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/serde-rs/serde
   License files: LICENSE-APACHE [T39], LICENSE-MIT [T34]
@@ -1421,12 +1421,12 @@ serde_arrays 0.2.0 (Rust crate)
   Source: https://github.com/Kromey/serde_arrays
   License files: COPYRIGHT [T181], LICENSE-APACHE [T80], LICENSE-MIT [T182]
 
-serde_core 1.0.229 (Rust crate)
+serde_core 1.0.230 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/serde-rs/serde
   License files: LICENSE-APACHE [T39], LICENSE-MIT [T34]
 
-serde_derive 1.0.229 (Rust crate)
+serde_derive 1.0.230 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/serde-rs/serde
   License files: LICENSE-APACHE [T39], LICENSE-MIT [T34]
@@ -1516,7 +1516,7 @@ smallvec 1.16.6 (Rust crate)
   Source: https://github.com/smallvec/smallvec
   License files: LICENSE-APACHE [T42], LICENSE-MIT [T193]
 
-socket2 0.6.5 (Rust crate)
+socket2 0.6.7 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/rust-lang/socket2
   License files: LICENSE-APACHE [T42], LICENSE-MIT [T59]
@@ -1616,7 +1616,7 @@ tauri-runtime-wry 2.13.0 (Rust crate)
   Source: https://github.com/tauri-apps/tauri
   License files: LICENSE-APACHE-2.0 [T10], LICENSE-MIT [T11]
 
-tauri-utils 2.11.0 (Rust crate)
+tauri-utils 2.11.1 (Rust crate)
   License: Apache-2.0 OR MIT
   Source: https://github.com/tauri-apps/tauri
   License files: LICENSE-APACHE-2.0 [T10], LICENSE-MIT [T11]
