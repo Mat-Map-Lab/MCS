@@ -256,10 +256,11 @@ impl<'a> LogDownload<'a> {
             }
         }
         t.out.flush().map_err(|e| e.to_string())?;
-        // A cancel while the last packet came.
+        // A cancel, a lost link or arming while the last packet came.
         if self.cancelled() {
             return Err("cancelled".into());
         }
+        allowed(self.hub, self.link, self.sysid)?;
         (t.progress)(t.cover.bytes, t.cover.bytes);
         Ok(t.cover.bytes)
     }
