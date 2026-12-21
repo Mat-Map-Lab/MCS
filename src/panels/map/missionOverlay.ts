@@ -88,6 +88,9 @@ function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
 }
 
 export class MissionOverlay {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   private slots: Slot[] = [];
   private home: Slot | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
@@ -221,7 +224,7 @@ export class MissionOverlay {
       this.pending?.();
       this.pending = null;
     };
-    onStyleReady(map, init);
+    this.cancelReady = onStyleReady(map, init);
   }
 
   private emphasis: Emphasis = "normal";
@@ -685,6 +688,9 @@ export class MissionOverlay {
   }
 
   remove() {
+    this.cancelReady();
+    this.ready = false; // a late update() only queues, never draws
+    this.pending = null;
     this.slots.forEach((s) => s.marker.remove());
     this.slots = [];
     this.home?.marker.remove();

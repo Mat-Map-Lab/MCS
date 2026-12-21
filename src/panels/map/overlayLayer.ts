@@ -8,9 +8,15 @@ import type { Feature } from "geojson";
 import { overlayStore } from "../../mission/overlays";
 
 export class OverlayLayer {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   private unsub: () => void;
 
-  constructor(private map: MlMap, private id = "kml-overlays") {
+  constructor(
+    private map: MlMap,
+    private id = "kml-overlays",
+  ) {
     const init = () => {
       if (!map.getSource(id)) {
         map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -32,7 +38,7 @@ export class OverlayLayer {
       }
       this.draw();
     };
-    onStyleReady(map, init);
+    this.cancelReady = onStyleReady(map, init);
     this.unsub = overlayStore.subscribe(() => this.draw());
   }
 
@@ -60,6 +66,7 @@ export class OverlayLayer {
   }
 
   remove() {
+    this.cancelReady();
     this.unsub();
     for (const l of [`${this.id}-lines`, `${this.id}-points`]) if (this.map.getLayer(l)) this.map.removeLayer(l);
     if (this.map.getSource(this.id)) this.map.removeSource(this.id);

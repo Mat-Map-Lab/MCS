@@ -29,6 +29,9 @@ const legLength = (a: LonLat, b: LonLat) => distanceM(a[1], a[0], b[1], b[0]);
 const legBearing = (a: LonLat, b: LonLat) => String(Math.round(bearingDeg(a[1], a[0], b[1], b[0])) % 360).padStart(3, "0");
 
 export class MeasureTool {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   /** For menus: whether a measurement is being drawn, and whether one is on the map. */
   readonly state = createStore({ measuring: false, shown: false });
   private points: LonLat[] = [];
@@ -58,7 +61,10 @@ export class MeasureTool {
     else if (e.key === "Enter") this.finish();
   };
 
-  constructor(private map: MlMap, id: string) {
+  constructor(
+    private map: MlMap,
+    id: string,
+  ) {
     this.id = `${id}-measure`;
     const init = () => {
       if (map.getSource(this.id)) return;
@@ -85,7 +91,7 @@ export class MeasureTool {
         paint: { "circle-radius": 4, "circle-color": "#ffffff", "circle-stroke-color": "#000", "circle-stroke-width": 1.5 },
       });
     };
-    onStyleReady(map, init);
+    this.cancelReady = onStyleReady(map, init);
     map.on("mousemove", this.onMove);
     map.on("click", this.onClick);
     map.on("dblclick", this.onDblClick);
@@ -128,6 +134,7 @@ export class MeasureTool {
   }
 
   remove() {
+    this.cancelReady();
     this.clear();
     this.map.off("mousemove", this.onMove);
     this.map.off("click", this.onClick);
@@ -183,8 +190,7 @@ export class MeasureTool {
     if (pts.length >= 2) {
       const last = pts[pts.length - 1];
       const prev = pts[pts.length - 2];
-      const text =
-        pts.length > 2 ? `Total ${formatDistance(total)}` : `${formatDistance(total)} · ${legBearing(prev, last)}°`;
+      const text = pts.length > 2 ? `Total ${formatDistance(total)}` : `${formatDistance(total)} · ${legBearing(prev, last)}°`;
       this.label(last, text, "total");
     }
   }

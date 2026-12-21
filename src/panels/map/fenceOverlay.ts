@@ -73,6 +73,9 @@ type FenceItem = MissionItem & { uid?: number; poly?: number };
 const east = (lat: number, lon: number, m: number): [number, number] => [lon + m / (111320 * Math.cos((lat * Math.PI) / 180)), lat];
 
 export class FenceOverlay {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   private markers: Marker[] = [];
   /** Per marker: how to place it from the current shapes. */
   private placers: ((s: FenceShapes) => void)[] = [];
@@ -112,7 +115,7 @@ export class FenceOverlay {
       this.pending = null;
       this.applyEditable();
     };
-    onStyleReady(map, init);
+    this.cancelReady = onStyleReady(map, init);
   }
 
   /** Editable on the PLAN map only in Fence mode; otherwise shown faded, clicks pass through. */
@@ -332,6 +335,9 @@ export class FenceOverlay {
   }
 
   remove() {
+    this.cancelReady();
+    this.ready = false; // a late update() only queues, never draws
+    this.pending = null;
     this.clear();
     this.map.off("zoom", this.onZoom);
     this.unreveal();
