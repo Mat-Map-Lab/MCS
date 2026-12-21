@@ -37,7 +37,7 @@ describe("Fly To Here (map right-click menu)", () => {
         <FlyToMenuItems point={POINT} onAskAlt={() => {}} done={done} />
       </div>,
     );
-    const btn = screen.getByRole("button", { name: /Fly To Here$/ });
+    const btn = screen.getByRole("menuitem", { name: /Fly To Here$/ });
     await waitFor(() => expect(btn).not.toBeDisabled());
     fireEvent.click(btn);
     expect(flyTos()).toEqual([]); // first click only asks
@@ -54,10 +54,10 @@ describe("Fly To Here (map right-click menu)", () => {
     const { FlyToMenuItems } = await start(vehicle({ firmware: "Px4" }));
     render(<FlyToMenuItems point={POINT} onAskAlt={() => {}} done={() => {}} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Fly To Here$/ })).toHaveAttribute("title", "Fly To Here works with ArduPilot vehicles only for now"),
+      expect(screen.getByRole("menuitem", { name: /Fly To Here$/ })).toHaveAttribute("title", "Fly To Here works with ArduPilot vehicles only for now"),
     );
-    expect(screen.getByRole("button", { name: /Fly To Here$/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Fly To Here Alt…" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Fly To Here$/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Fly To Here Alt…" })).toBeDisabled();
   });
 
   it("Fly To Here Alt opens the altitude window", async () => {
@@ -65,8 +65,8 @@ describe("Fly To Here (map right-click menu)", () => {
     const onAskAlt = vi.fn();
     const done = vi.fn();
     render(<FlyToMenuItems point={POINT} onAskAlt={onAskAlt} done={done} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Fly To Here Alt…" })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "Fly To Here Alt…" }));
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Fly To Here Alt…" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Fly To Here Alt…" }));
     expect(onAskAlt).toHaveBeenCalled();
     expect(done).toHaveBeenCalled();
     expect(flyTos()).toEqual([]);

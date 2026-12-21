@@ -7,10 +7,10 @@
 // (VEHICLE, SYSTEM, LAYOUT) are locked for now. "+" at the end adds a screen:
 // a copy of the one shown, or one started from the DATA / PLAN / SIMULATION layout or empty.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { removeSettings } from "../core/settings";
 import { useStore } from "../core/store";
 import { ConfirmButton } from "./ConfirmButton";
+import { ContextMenu, MenuItem } from "./ContextMenu";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { useUiLocked } from "./uiLock";
 import {
@@ -140,23 +140,6 @@ export function ScreenMenu() {
     }
     stripRef.current?.querySelector(`[data-screen="${current}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [current, screens]);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e instanceof MouseEvent && (e.target as HTMLElement).closest(".screen-menu")) return;
-      setMenu(null);
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", close);
-    window.addEventListener("blur", close);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("blur", close);
-    };
-  }, [menu]);
 
   /** The menu under a screen's button. */
   const menuAt = (id: string, rename = false) => {
@@ -315,145 +298,145 @@ export function ScreenMenu() {
         )}
       </nav>
 
-      {menu?.kind === "all" &&
-        createPortal(
-          <div className="context-menu screen-menu screen-list" style={{ left: menu.x, top: menu.y }}>
-            <div className="settings-title">Screens</div>
-            {screens
-              .filter((s) => !s.hidden)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  className={s.id === current ? "active" : ""}
-                  onClick={() => {
-                    screenStore.set(s.id);
-                    setMenu(null);
-                  }}
-                >
-                  <span className="screen-list-icon">{s.icon}</span> {s.label}
-                  {s.kind === "page" && <span className="muted"> 🔒</span>}
-                </button>
-              ))}
-          </div>,
-          document.body,
-        )}
-
-      {menu?.kind === "add" &&
-        createPortal(
-          <div className="context-menu screen-menu" style={{ left: menu.x, top: menu.y }}>
-            <div className="settings-title">New screen</div>
-            {currentScreen?.kind === "workspace" && <button onClick={() => add({ copyOf: currentScreen })}>Copy of {currentScreen.label}</button>}
-            {NEW_SCREEN_TEMPLATES.map((t) => (
-              <button key={t.id} onClick={() => add({ template: t.id })}>
-                {t.id === "empty" ? "Empty" : `From the ${t.label}`}
-              </button>
+      {menu?.kind === "all" && (
+        <ContextMenu x={menu.x} y={menu.y} className="screen-menu screen-list" onClose={() => setMenu(null)}>
+          <div className="settings-title">Screens</div>
+          {screens
+            .filter((s) => !s.hidden)
+            .map((s) => (
+              <MenuItem
+                key={s.id}
+                className={s.id === current ? "active" : ""}
+                onClick={() => {
+                  screenStore.set(s.id);
+                  setMenu(null);
+                }}
+              >
+                <span className="screen-list-icon">{s.icon}</span> {s.label}
+                {s.kind === "page" && <span className="muted"> 🔒</span>}
+              </MenuItem>
             ))}
-            {screens.some((s) => s.hidden) && (
-              <>
-                <hr />
-                <div className="settings-title">Hidden screens</div>
-                {screens
-                  .filter((s) => s.hidden)
-                  .map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        setScreenHidden(s.id, false);
-                        screenStore.set(s.id);
-                        setMenu(null);
-                      }}
-                    >
-                      {s.icon} Show {s.label}
-                    </button>
-                  ))}
-              </>
-            )}
-          </div>,
-          document.body,
-        )}
+        </ContextMenu>
+      )}
 
-      {menu?.kind === "screen" &&
-        shown &&
-        createPortal(
-          <div className="context-menu screen-menu" style={{ left: menu.x, top: menu.y }}>
-            {shown.kind === "page" ? (
-              <div className="screen-menu-note">
-                <b>{shown.label}</b> 🔒
-                <div className="muted small">A built-in page: it can't be renamed, changed or deleted yet.</div>
-              </div>
-            ) : (
-              <>
-                <div className="settings-title">Name</div>
-                <input
-                  className="screen-name"
-                  defaultValue={shown.label}
-                  autoFocus={menu.rename}
-                  onFocus={(e) => e.currentTarget.select()}
-                  maxLength={24}
-                  onChange={(e) => updateScreen(shown.id, { label: e.target.value.trim() || shown.label })}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === "Enter" || e.key === "Escape") setMenu(null);
-                  }}
-                />
-                <div className="settings-title">Icon</div>
-                <div className="screen-icons">
-                  {SCREEN_ICONS.map((icon) => (
-                    <button key={icon} className={icon === shown.icon ? "selected" : ""} onClick={() => updateScreen(shown.id, { icon })}>
-                      {icon}
-                    </button>
-                  ))}
-                </div>
-                <hr />
-                <button onClick={() => add({ copyOf: shown })}>Duplicate</button>
-              </>
-            )}
-            {shown.kind === "workspace" &&
-              (shown.builtIn ? (
-                <>
-                  <button
+      {menu?.kind === "add" && (
+        <ContextMenu x={menu.x} y={menu.y} className="screen-menu" onClose={() => setMenu(null)}>
+          <div className="settings-title">New screen</div>
+          {currentScreen?.kind === "workspace" && <MenuItem onClick={() => add({ copyOf: currentScreen })}>Copy of {currentScreen.label}</MenuItem>}
+          {NEW_SCREEN_TEMPLATES.map((t) => (
+            <MenuItem key={t.id} onClick={() => add({ template: t.id })}>
+              {t.id === "empty" ? "Empty" : `From the ${t.label}`}
+            </MenuItem>
+          ))}
+          {screens.some((s) => s.hidden) && (
+            <>
+              <hr />
+              <div className="settings-title">Hidden screens</div>
+              {screens
+                .filter((s) => s.hidden)
+                .map((s) => (
+                  <MenuItem
+                    key={s.id}
                     onClick={() => {
-                      resetLayout(workspaceIdOf(shown.id));
+                      setScreenHidden(s.id, false);
+                      screenStore.set(s.id);
                       setMenu(null);
                     }}
-                    title="Put this screen's panels back in their default places"
                   >
-                    Reset {shown.label} layout
+                    {s.icon} Show {s.label}
+                  </MenuItem>
+                ))}
+            </>
+          )}
+        </ContextMenu>
+      )}
+
+      {menu?.kind === "screen" && shown && (
+        <ContextMenu x={menu.x} y={menu.y} className="screen-menu" onClose={() => setMenu(null)}>
+          {shown.kind === "page" ? (
+            <div className="screen-menu-note">
+              <b>{shown.label}</b> 🔒
+              <div className="muted small">A built-in page: it can't be renamed, changed or deleted yet.</div>
+            </div>
+          ) : (
+            <>
+              <div className="settings-title">Name</div>
+              <input
+                className="screen-name"
+                defaultValue={shown.label}
+                autoFocus={menu.rename}
+                onFocus={(e) => e.currentTarget.select()}
+                maxLength={24}
+                onChange={(e) => updateScreen(shown.id, { label: e.target.value.trim() || shown.label })}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Enter" || e.key === "Escape") setMenu(null);
+                }}
+              />
+              <div className="settings-title">Icon</div>
+              <div className="screen-icons">
+                {SCREEN_ICONS.map((icon) => (
+                  <button
+                    key={icon}
+                    role="menuitemradio"
+                    aria-checked={icon === shown.icon}
+                    className={icon === shown.icon ? "selected" : ""}
+                    onClick={() => updateScreen(shown.id, { icon })}
+                  >
+                    {icon}
                   </button>
-                </>
-              ) : (
-                <ConfirmButton
-                  keepSize={false}
-                  className="danger-text"
-                  confirmId="deleteScreen"
-                  label="Delete screen"
-                  confirmLabel="Click again to delete"
-                  title="Delete this screen and its layout"
-                  onConfirm={() => {
-                    deleteScreen(shown.id);
-                    setMenu(null);
-                  }}
-                />
-              ))}
-            {shown.builtIn && (
+                ))}
+              </div>
+              <hr />
+              <MenuItem onClick={() => add({ copyOf: shown })}>Duplicate</MenuItem>
+            </>
+          )}
+          {shown.kind === "workspace" &&
+            (shown.builtIn ? (
               <>
-                <hr />
-                <button
-                  disabled={screens.filter((x) => !x.hidden).length < 2}
+                <MenuItem
                   onClick={() => {
-                    hideScreen(shown.id);
+                    resetLayout(workspaceIdOf(shown.id));
                     setMenu(null);
                   }}
-                  title="Take it off the top menu; + shows it again"
+                  title="Put this screen's panels back in their default places"
                 >
-                  Hide {shown.label}
-                </button>
-                <div className="muted small screen-menu-note">Built-in: can be hidden, not deleted.</div>
+                  Reset {shown.label} layout
+                </MenuItem>
               </>
-            )}
-          </div>,
-          document.body,
-        )}
+            ) : (
+              <ConfirmButton
+                role="menuitem"
+                keepSize={false}
+                className="danger-text"
+                confirmId="deleteScreen"
+                label="Delete screen"
+                confirmLabel="Click again to delete"
+                title="Delete this screen and its layout"
+                onConfirm={() => {
+                  deleteScreen(shown.id);
+                  setMenu(null);
+                }}
+              />
+            ))}
+          {shown.builtIn && (
+            <>
+              <hr />
+              <MenuItem
+                disabled={screens.filter((x) => !x.hidden).length < 2}
+                onClick={() => {
+                  hideScreen(shown.id);
+                  setMenu(null);
+                }}
+                title="Take it off the top menu; + shows it again"
+              >
+                Hide {shown.label}
+              </MenuItem>
+              <div className="muted small screen-menu-note">Built-in: can be hidden, not deleted.</div>
+            </>
+          )}
+        </ContextMenu>
+      )}
     </>
   );
 }

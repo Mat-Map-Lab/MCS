@@ -14,6 +14,7 @@ import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
 import { formatPosition } from "../../core/coords";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { ConfirmButton } from "../../shell/ConfirmButton";
+import { MenuItem } from "../../shell/ContextMenu";
 import { setGuidedTarget } from "./guidedTarget";
 
 /** Where to fly: the point that was right-clicked. */
@@ -59,6 +60,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
     <>
       <hr />
       <ConfirmButton
+        role="menuitem"
         label="Fly To Here"
         confirmLabel="Fly here? Click again"
         confirmId="flyToHere"
@@ -70,7 +72,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
           props.done();
         }}
       />
-      <button
+      <MenuItem
         disabled={!!blocked}
         title={blocked ?? "Switch to Guided and fly here at an altitude you choose, then hold here"}
         onClick={() => {
@@ -79,7 +81,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
         }}
       >
         Fly To Here Alt…
-      </button>
+      </MenuItem>
     </>
   );
 }

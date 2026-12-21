@@ -4,6 +4,7 @@
 // waypoint, no vehicle command), and nothing is asked of the internet.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MenuItem } from "../../shell/ContextMenu";
 import type { Map as MlMap } from "maplibre-gl";
 import { formatPosition, parsePosition, useCoordFormat } from "../../core/coords";
 
@@ -25,7 +26,7 @@ export function jumpMap(map: MlMap, t: JumpTarget) {
  *  the vehicle). `onOpen` opens the window; `done` closes the menu. */
 export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) {
   return (
-    <button
+    <MenuItem
       title="Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
       onClick={() => {
         props.onOpen();
@@ -33,7 +34,7 @@ export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) 
       }}
     >
       Jump to…
-    </button>
+    </MenuItem>
   );
 }
 

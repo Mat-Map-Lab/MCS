@@ -31,8 +31,7 @@ import {
 } from "./paramStore";
 import { type TreeNode, buildTree } from "./paramTree";
 import { FAV_KEY, addToGroup, groupIndexOf, groupKey, removeFromGroup, renameGroup, useParamGroups } from "./paramGroups";
-import { createPortal } from "react-dom";
-import { useMenuDismiss } from "../panels/map/useMenuDismiss";
+import { ContextMenu, MenuItem } from "../shell/ContextMenu";
 
 /**
  * Write the pending changes, asking first when it matters (warnings, armed vehicle), and report
@@ -501,13 +500,10 @@ export function ParamGrid(props: {
   const { rows, meta, pending, hasDefaults } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string; doc: Document } | null>(null);
-  useMenuDismiss(menu !== null, () => setMenu(null), scrollRef);
   const openMenu = (name: string, e: React.MouseEvent) => {
     e.preventDefault();
     props.onSelect(name);
-    const doc = e.currentTarget.ownerDocument;
-    const win = doc.defaultView ?? window;
-    setMenu({ x: Math.min(e.clientX, win.innerWidth - 240), y: Math.min(e.clientY, win.innerHeight - 200), name, doc });
+    setMenu({ x: e.clientX, y: e.clientY, name, doc: e.currentTarget.ownerDocument });
   };
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
   useEffect(() => {
@@ -556,49 +552,42 @@ export function ParamGrid(props: {
         </div>
         {rows.length === 0 && <div className="param-empty muted">{props.empty ?? "No parameters match."}</div>}
       </div>
-      {menu &&
-        createPortal(
-          <ParamMenu
-            x={menu.x}
-            y={menu.y}
-            name={menu.name}
-            fav={props.favs.has(menu.name)}
-            onToggleFav={() => props.onToggleFav(menu.name)}
-            close={() => setMenu(null)}
-          />,
-          menu.doc.body,
-        )}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} container={scrollRef.current} className="param-menu" onClose={() => setMenu(null)}>
+          <ParamMenu name={menu.name} fav={props.favs.has(menu.name)} onToggleFav={() => props.onToggleFav(menu.name)} close={() => setMenu(null)} />
+        </ContextMenu>
+      )}
     </div>
   );
 }
 
 /** Right-click menu of a parameter: favorite, and add to / remove from each user group. */
-function ParamMenu(props: { x: number; y: number; name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
+function ParamMenu(props: { name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
   const groups = useParamGroups();
   const act = (fn: () => void) => () => {
     fn();
     props.close();
   };
   return (
-    <div className="context-menu param-menu" style={{ left: props.x, top: props.y }}>
+    <>
       <div className="menu-coords">{props.name}</div>
-      <button onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favorites" : "☆ Add to favorites"}</button>
+      <MenuItem onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favorites" : "☆ Add to favorites"}</MenuItem>
       <hr />
       {groups.length === 0 && <div className="menu-coords">No groups (Param Groups → ＋ New group)</div>}
       {groups.map((g, i) =>
         g.params.includes(props.name) ? (
-          <button key={i} onClick={act(() => removeFromGroup(i, props.name))} title={`Take ${props.name} out of ${g.name}`}>
+          <MenuItem key={i} onClick={act(() => removeFromGroup(i, props.name))} title={`Take ${props.name} out of ${g.name}`}>
             ✓ In {g.name}: remove
-          </button>
+          </MenuItem>
         ) : (
-          <button key={i} onClick={act(() => addToGroup(i, props.name))}>
+          <MenuItem key={i} onClick={act(() => addToGroup(i, props.name))}>
             Add to {g.name}
-          </button>
+          </MenuItem>
         ),
       )}
       <hr />
-      <button onClick={act(() => void navigator.clipboard?.writeText(props.name))}>Copy name</button>
-    </div>
+      <MenuItem onClick={act(() => void navigator.clipboard?.writeText(props.name))}>Copy name</MenuItem>
+    </>
   );
 }
 

@@ -44,5 +44,5 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   its internal gridview so only the neighbor grows. Recheck it when upgrading dockview.
 - dockview keeps `renderer: "always"` panels (maps, HUD) in a transformed overlay layer, so a
   `position: fixed` element inside a panel is positioned relative to that layer, not the window.
-  Context menus / popups go through `createPortal(…, el.ownerDocument.body)` (also right for pop-outs).
+  Popups go through `createPortal(…, el.ownerDocument.body)` (right for pop-outs too; `ContextMenu` does).
 - dockview 8: React bindings are the separate `dockview-react` package.

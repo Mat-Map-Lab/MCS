@@ -452,6 +452,7 @@ src/                    web UI (TypeScript/React)
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
                         PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
                         planShortcuts, SetupScreen (grouped page list, Find; used by VehicleView and SystemView), ConnectionControls, SettingsMenu, ConfirmButton,
+                        ContextMenu (every right-click menu: MenuItem, SubMenu; on the window's body, kept on screen, arrow keys),
                         NetworkIndicator (the network status and its questions),
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)

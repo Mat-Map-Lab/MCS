@@ -15,7 +15,7 @@ const COMPAT_MS = 800;
 
 /** Install on a document (main window or a pop-out), before any menu is open; returns the
  *  uninstall. Listens on the window in the capture phase, ahead of the menus' own listeners
- *  (useMenuDismiss closes a menu on any mousedown there). */
+ *  (shell/ContextMenu.tsx closes a menu on any mousedown there). */
 export function installLongPress(doc: Document): () => void {
   const win = doc.defaultView ?? window;
   let timer: number | undefined;

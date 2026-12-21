@@ -5,12 +5,11 @@
 // (speed, time left) and can be cancelled; while the vehicle is armed a transfer asks first (it
 // shares the radio link).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { useStore, useThrottledStore } from "../core/store";
 import { componentLabel, linkStore, selectedComponentStore, selectedSysidStore, snapshotStore } from "../core/telemetry";
 import type { FtpEntry } from "../core/types";
-import { useMenuDismiss } from "../panels/map/useMenuDismiss";
+import { ContextMenu, MenuItem } from "../shell/ContextMenu";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import "./vehicleFiles.css";
@@ -80,7 +79,6 @@ export function VehicleFiles() {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "name", desc: false });
   const [menu, setMenu] = useState<{ x: number; y: number; doc: Document; onRow: boolean } | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  useMenuDismiss(!!menu, () => setMenu(null), pageRef);
   // The status line's speed / time left moves on its own while a transfer runs.
   const [now, setNow] = useState(() => performance.now());
   const running = s.transfer !== null;
@@ -291,9 +289,7 @@ export function VehicleFiles() {
       setSelected([name]);
     }
     if (name === null) setSelected([]);
-    const doc = e.currentTarget.ownerDocument;
-    const win = doc.defaultView ?? window;
-    setMenu({ x: Math.min(e.clientX, win.innerWidth - 240), y: Math.min(e.clientY, win.innerHeight - 300), doc, onRow: name !== null });
+    setMenu({ x: e.clientX, y: e.clientY, doc: e.currentTarget.ownerDocument, onRow: name !== null });
   };
   const sortBy = (key: SortKey) => setSort((cur) => ({ key, desc: cur.key === key ? !cur.desc : false }));
   const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ▾" : " ▴") : "");
@@ -560,71 +556,71 @@ export function VehicleFiles() {
         )}
       </div>
 
-      {menu &&
-        createPortal(
-          <div className="context-menu ftp-menu" style={{ left: menu.x, top: menu.y }} onContextMenu={(e) => e.preventDefault()}>
-            {menu.onRow && sel.length > 0 ? (
-              <>
-                <div className="menu-coords">{one ? one.name : `${sel.length} selected${selBytes ? `, ${formatSize(selBytes)}` : ""}`}</div>
-                {one?.kind === "dir" && <MenuItem label="Open" onClick={() => go(joinPath(s.path, one.name))} close={closeMenu} />}
-                {oneFile && (
-                  <MenuItem
-                    label="View as text"
-                    disabled={busy || oneFile.size > VIEW_MAX}
-                    title={oneFile.size > VIEW_MAX ? `Larger than ${VIEW_MAX / 1024} KB: download it` : undefined}
-                    onClick={() => void onView(oneFile, menu.doc)}
-                    close={closeMenu}
-                  />
-                )}
-                <MenuItem
-                  label={sel.some((e) => e.kind === "dir") ? "Download with folder contents…" : sel.length > 1 ? `Download ${sel.length} files…` : "Download…"}
-                  disabled={busy}
-                  onClick={() => void onDownload(sel, menu.doc)}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} container={pageRef.current} className="ftp-menu" onClose={() => setMenu(null)}>
+          {menu.onRow && sel.length > 0 ? (
+            <>
+              <div className="menu-coords">{one ? one.name : `${sel.length} selected${selBytes ? `, ${formatSize(selBytes)}` : ""}`}</div>
+              {one?.kind === "dir" && <Item label="Open" onClick={() => go(joinPath(s.path, one.name))} close={closeMenu} />}
+              {oneFile && (
+                <Item
+                  label="View as text"
+                  disabled={busy || oneFile.size > VIEW_MAX}
+                  title={oneFile.size > VIEW_MAX ? `Larger than ${VIEW_MAX / 1024} KB: download it` : undefined}
+                  onClick={() => void onView(oneFile, menu.doc)}
                   close={closeMenu}
                 />
-                <hr />
-                <MenuItem label="Rename" disabled={busy || !one} onClick={startRename} close={closeMenu} />
-                <MenuItem label={sel.length > 1 ? "Copy paths" : "Copy path"} onClick={() => onCopyPath(sel, menu.doc)} close={closeMenu} />
-                {oneFile && <MenuItem label="CRC32" disabled={busy} onClick={() => void onCrc(oneFile, menu.doc)} close={closeMenu} />}
-                <hr />
-                <ConfirmButton
-                  key={deleteKey}
-                  confirmId="ftpDelete"
-                  armed={armed}
-                  keepSize={false}
-                  label={sel.length > 1 ? `Delete ${sel.length} items` : "Delete"}
-                  confirmLabel={sel.length > 1 ? `Delete ${sel.length} items? Click again` : "Delete it? Click again"}
-                  className="danger-text"
-                  disabled={busy}
-                  title="Delete from the vehicle (folders only when empty)"
-                  onConfirm={() => {
-                    const items = sel;
-                    closeMenu();
-                    void onDelete(items, menu.doc);
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <div className="menu-coords">{s.path}</div>
-                <MenuItem label="Upload files here…" disabled={busy || !folderOk} onClick={() => void onUpload(menu.doc)} close={closeMenu} />
-                <MenuItem label="New folder" disabled={busy || !folderOk} onClick={startMkdir} close={closeMenu} />
-                <hr />
-                <MenuItem label="Select all" disabled={!rows.length} onClick={() => setSelected(rows.map((r) => r.name))} close={closeMenu} />
-                <MenuItem label="Copy folder path" onClick={() => onCopyPath([], menu.doc)} close={closeMenu} />
-                <MenuItem label="Refresh" disabled={busy} onClick={() => void refresh()} close={closeMenu} />
-              </>
-            )}
-          </div>,
-          menu.doc.body,
-        )}
+              )}
+              <Item
+                label={sel.some((e) => e.kind === "dir") ? "Download with folder contents…" : sel.length > 1 ? `Download ${sel.length} files…` : "Download…"}
+                disabled={busy}
+                onClick={() => void onDownload(sel, menu.doc)}
+                close={closeMenu}
+              />
+              <hr />
+              <Item label="Rename" disabled={busy || !one} onClick={startRename} close={closeMenu} />
+              <Item label={sel.length > 1 ? "Copy paths" : "Copy path"} onClick={() => onCopyPath(sel, menu.doc)} close={closeMenu} />
+              {oneFile && <Item label="CRC32" disabled={busy} onClick={() => void onCrc(oneFile, menu.doc)} close={closeMenu} />}
+              <hr />
+              <ConfirmButton
+                role="menuitem"
+                key={deleteKey}
+                confirmId="ftpDelete"
+                armed={armed}
+                keepSize={false}
+                label={sel.length > 1 ? `Delete ${sel.length} items` : "Delete"}
+                confirmLabel={sel.length > 1 ? `Delete ${sel.length} items? Click again` : "Delete it? Click again"}
+                className="danger-text"
+                disabled={busy}
+                title="Delete from the vehicle (folders only when empty)"
+                onConfirm={() => {
+                  const items = sel;
+                  closeMenu();
+                  void onDelete(items, menu.doc);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <div className="menu-coords">{s.path}</div>
+              <Item label="Upload files here…" disabled={busy || !folderOk} onClick={() => void onUpload(menu.doc)} close={closeMenu} />
+              <Item label="New folder" disabled={busy || !folderOk} onClick={startMkdir} close={closeMenu} />
+              <hr />
+              <Item label="Select all" disabled={!rows.length} onClick={() => setSelected(rows.map((r) => r.name))} close={closeMenu} />
+              <Item label="Copy folder path" onClick={() => onCopyPath([], menu.doc)} close={closeMenu} />
+              <Item label="Refresh" disabled={busy} onClick={() => void refresh()} close={closeMenu} />
+            </>
+          )}
+        </ContextMenu>
+      )}
     </div>
   );
 }
 
-function MenuItem(props: { label: string; onClick: () => void; close: () => void; disabled?: boolean; title?: string }) {
+/** An entry that closes the menu, then runs. */
+function Item(props: { label: string; onClick: () => void; close: () => void; disabled?: boolean; title?: string }) {
   return (
-    <button
+    <MenuItem
       disabled={props.disabled}
       title={props.title}
       onClick={() => {
@@ -633,7 +629,7 @@ function MenuItem(props: { label: string; onClick: () => void; close: () => void
       }}
     >
       {props.label}
-    </button>
+    </MenuItem>
   );
 }
 

@@ -7,7 +7,6 @@
 // nodes' debug log and, for MAVLink CAN, the forwarding filter. Rust does the protocol
 // (mcs-vehicle/src/dronecan, src-tauri/src/dronecan.rs); the page polls its state.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
@@ -29,7 +28,7 @@ import type {
   InspectField,
   PortInfo,
 } from "../core/types";
-import { useMenuDismiss } from "../panels/map/useMenuDismiss";
+import { ContextMenu, MenuItem } from "../shell/ContextMenu";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
@@ -101,7 +100,6 @@ export function DroneCan() {
   const [menu, setMenu] = useState<{ x: number; y: number; node: number; doc: Document } | null>(null);
   const [updatePick, setUpdatePick] = useState<UpdatePick | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  useMenuDismiss(!!menu, () => setMenu(null), pageRef);
   const snap = useThrottledStore(snapshotStore, 500);
   const vehicles = snap.vehicles;
   const armed = vehicles.some((v) => v.armed);
@@ -186,10 +184,8 @@ export function DroneCan() {
 
   const openMenu = (e: React.MouseEvent, node: number) => {
     e.preventDefault();
-    const doc = e.currentTarget.ownerDocument;
-    const win = doc.defaultView ?? window;
     setSelected(node);
-    setMenu({ x: Math.min(e.clientX, win.innerWidth - 260), y: Math.min(e.clientY, win.innerHeight - 330), node, doc });
+    setMenu({ x: e.clientX, y: e.clientY, node, doc: e.currentTarget.ownerDocument });
   };
   const showParams = (node: number) => {
     setParamNode(node);
@@ -390,11 +386,9 @@ export function DroneCan() {
         {tab === "filter" && !isMavCan(kind) && <div className="param-empty muted">The filter is for MAVLink CAN connections.</div>}
       </div>
 
-      {menu &&
-        createPortal(
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} container={pageRef.current} className="ftp-menu" onClose={() => setMenu(null)}>
           <NodeMenu
-            x={menu.x}
-            y={menu.y}
             node={nodes.find((n) => n.id === menu.node)}
             id={menu.node}
             close={() => setMenu(null)}
@@ -417,9 +411,9 @@ export function DroneCan() {
                 doc,
               );
             }}
-          />,
-          menu.doc.body,
-        )}
+          />
+        </ContextMenu>
+      )}
     </div>
   );
 }
@@ -688,9 +682,8 @@ function NodesTab(props: {
   );
 }
 
+/** The entries of a node's right-click menu (in a ContextMenu). */
 function NodeMenu(props: {
-  x: number;
-  y: number;
   node: CanNode | undefined;
   id: number;
   close: () => void;
@@ -704,7 +697,7 @@ function NodeMenu(props: {
   onPassthrough: (k: CanPassthroughKind) => void;
 }) {
   const item = (label: string, onClick: () => void, disabled = false, title?: string) => (
-    <button
+    <MenuItem
       disabled={disabled}
       title={title}
       onClick={() => {
@@ -713,10 +706,10 @@ function NodeMenu(props: {
       }}
     >
       {label}
-    </button>
+    </MenuItem>
   );
   return (
-    <div className="context-menu ftp-menu" style={{ left: props.x, top: props.y }} onContextMenu={(e) => e.preventDefault()}>
+    <>
       <div className="menu-coords">{nodeLabel(props.node, props.id)}</div>
       {item("Parameters", props.onParams)}
       <hr />
@@ -738,6 +731,7 @@ function NodeMenu(props: {
       )}
       <hr />
       <ConfirmButton
+        role="menuitem"
         confirmId="canRestart"
         armed={props.armed}
         keepSize={false}
@@ -750,7 +744,7 @@ function NodeMenu(props: {
           props.onRestart();
         }}
       />
-    </div>
+    </>
   );
 }
 
