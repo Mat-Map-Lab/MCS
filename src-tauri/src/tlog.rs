@@ -99,6 +99,16 @@ pub(crate) async fn tlog_set_playing(state: State<'_, AppState>, playing: bool) 
     Ok(())
 }
 
+/// Play the log at `path` from `position` seconds on its axis (`playing` false: paused there),
+/// replacing a log playing, never a vehicle link (refused while one is connected).
+#[tauri::command]
+pub(crate) async fn tlog_play(state: State<'_, AppState>, path: String, position: f64, playing: bool) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.play_log(std::path::Path::new(&path), position, playing))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Show the log from `position` seconds after its start.
 #[tauri::command]
 pub(crate) async fn tlog_seek(state: State<'_, AppState>, position: f64) -> Result<(), String> {

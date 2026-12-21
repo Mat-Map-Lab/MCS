@@ -83,6 +83,11 @@ export function setTlogDir(dir: string): Promise<TlogFolderInfo> {
 /** Play the log at `path` (replaces the link open now). */
 export const playLog = (path: string) => api.connect({ kind: "tlog", path });
 
+/** Play the log at `path` from `position` s (`playing` false: paused there), in one step: it
+ *  replaces a log playing or no link, never a vehicle link (Rust refuses, checked as the link
+ *  changes, so a vehicle connected meanwhile stays). */
+export const playLogFrom = (path: string, position: number, playing: boolean) => api.tlogPlay(path, position, playing);
+
 /** A log opened elsewhere (LOG REVIEW, Open with): ready on DATA > Log Playback as well, paused
  *  at its start, so Play is all that is left. Never replaces a vehicle link (false: one is
  *  connected); the log playing already is left as it is (true). */
@@ -90,8 +95,7 @@ export async function loadLogPaused(path: string): Promise<boolean> {
   if (samePath(tlogStore.get().playback?.path, path)) return true;
   const link = await api.linkStatus();
   if (link.connected && !link.playback) return false;
-  await playLog(path);
-  await api.tlogSetPlaying(false);
+  await playLogFrom(path, 0, false);
   return true;
 }
 

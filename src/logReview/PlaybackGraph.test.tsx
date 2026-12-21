@@ -115,9 +115,18 @@ describe("Log Graph", () => {
     expect(store.playheadAt()).toBeNull();
     expect(store.seekHere(50)).toBe(false);
     expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
-    // Closed on REVIEW and not playing: gone.
+    // Each log keeps its own: a bookmark of the one playing leaves REVIEW's alone.
+    tlog.addPlaybackBookmark();
+    expect(tlog.bookmarksOf("C:\\logs\\OTHER.tlog")).toEqual([{ n: 1, time: 100 }]);
+    expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
+    tlog.removeBookmark(PATH, 1);
+    expect(store.bookmarksHere()).toEqual([]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toHaveLength(1);
+    tlog.addBookmark(PATH, 100);
+    // Closed on REVIEW and not playing: gone; the one playing keeps its own.
     store.closeLog();
-    expect(tlog.bookmarkStore.get().list).toEqual([]);
+    expect(tlog.bookmarksOf(PATH)).toEqual([]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toHaveLength(1);
   });
 
   it("pages along while it plays, not when the user moved away or after a jump back", async () => {
@@ -177,9 +186,7 @@ describe("Log Graph", () => {
     const { PlaybackGraph } = await import("./PlaybackGraph");
     render(<PlaybackGraph />);
     fireEvent.click(screen.getByRole("button", { name: "▶ Play from here" }));
-    await waitFor(() => expect(sent("tlog_set_playing")).toEqual([{ playing: true }]));
-    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: PATH } }]);
-    expect(sent("tlog_seek")).toEqual([{ position: 0 }]);
+    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: 0, playing: true }]));
   });
 
   it("on REVIEW, bookmarks a moment clicked without playing, and plays from it", async () => {
@@ -201,9 +208,7 @@ describe("Log Graph", () => {
     expect(store.bookmarksHere()).toEqual([{ n: 1, time: t }]);
     // Its button plays the log from there.
     fireEvent.click(await screen.findByRole("button", { name: /Play from bookmark 1/ }));
-    await waitFor(() => expect(sent("tlog_set_playing")).toEqual([{ playing: true }]));
-    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: PATH } }]);
-    expect(sent("tlog_seek")).toEqual([{ position: t }]);
+    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: t, playing: true }]));
   });
 
   it("never replaces a vehicle link: Play from here says why, bookmarks still work", async () => {
@@ -213,7 +218,7 @@ describe("Log Graph", () => {
     render(<TimelineControls path={PATH} moment={() => 42} />);
     fireEvent.click(screen.getByRole("button", { name: "▶ Play from here" }));
     await waitFor(() => expect(screen.getByText(/A vehicle is connected/)).toBeInTheDocument());
-    expect(sent("connect")).toEqual([]);
+    expect(sent("tlog_play")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "+ Bookmark" }));
     expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 42 }]);
   });

@@ -105,8 +105,7 @@ describe("REVIEW", () => {
     await opened("00000004.BIN");
     expect(sent("review_open")).toEqual([{ path: SUMMARY.path, seq: expect.any(Number) }]);
     // Loaded on DATA > Log Playback as well, paused at its start.
-    await waitFor(() => expect(sent("tlog_set_playing")).toEqual([{ playing: false }]));
-    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: SUMMARY.path } }]);
+    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: SUMMARY.path, position: 0, playing: false }]));
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { filters: { extensions: string[] }[] } };
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
     expect(screen.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();

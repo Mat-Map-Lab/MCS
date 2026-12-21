@@ -237,6 +237,53 @@ mod tests {
         let _board = port.accept().unwrap().0;
     }
 
+    /// A log never replaces a vehicle link, open or waited for; with none, it plays from the moment
+    /// asked, paused there.
+    #[test]
+    fn a_log_plays_only_where_no_vehicle_is_connected() {
+        use crate::tlog::encode;
+        use mavlink::MavHeader;
+        use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+        let dir = std::env::temp_dir().join(format!("mcs-play-log-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("flight.tlog");
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA::default());
+        std::fs::write(
+            &path,
+            (0..10u64)
+                .flat_map(|i| encode(1_765_000_000_000_000 + i * 1_000_000, &h, &hb))
+                .collect::<Vec<u8>>(),
+        )
+        .unwrap();
+
+        let (hub, rx) = setup_without_thread();
+        let (port, board, _) = plug_in(&hub);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        assert_eq!(hub.play_log(&path, 3.0, true).unwrap_err(), crate::hub::NO_LOG_OVER_A_VEHICLE);
+        assert!(hub.is_connected() && hub.playback().is_none(), "the vehicle link stays");
+        drop(board);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        assert!(hub.play_log(&path, 3.0, true).is_err(), "nor while it is waited for");
+        assert!(hub.link_status().reconnecting);
+
+        hub.disconnect();
+        drop(port);
+        hub.play_log(&path, 3.0, false).unwrap();
+        let p = hub.playback().unwrap().status();
+        assert!(!p.playing);
+        std::thread::sleep(Duration::from_millis(200)); // the player takes the seek
+        assert!((hub.playback().unwrap().status().position - 3.0).abs() < 0.01);
+        // A log replaces a log.
+        hub.play_log(&path, 5.0, false).unwrap();
+        hub.disconnect();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     #[test]
     fn stopping_the_wait_leaves_a_link_that_is_back_alone() {
         let (hub, rx) = setup(WAIT);

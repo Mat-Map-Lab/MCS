@@ -227,6 +227,9 @@ impl Shared {
 /// How long [`Hub::recent_texts`] remembers a message.
 const RECENT_TEXTS_KEEP: Duration = Duration::from_secs(10);
 
+/// Why [`Hub::play_log`] refused: a log never replaces a vehicle link.
+pub const NO_LOG_OVER_A_VEHICLE: &str = "A vehicle is connected: disconnect it to play a log.";
+
 type MessageFilter = Box<dyn Fn(&MavHeader, &MavMessage) -> bool + Send>;
 
 struct Subscriber {
@@ -497,6 +500,39 @@ impl Hub {
 
     /// Open a link, replacing any existing one.
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
+        self.connect_if(config, |_| Ok(()), |_| {})
+    }
+
+    /// Play the log at `path` from `position` seconds on its axis (`playing` false: paused
+    /// there). It replaces a log playing or no link, never a vehicle link: one open, or one
+    /// waited for to come back, refuses it, checked with no link change possible, so a vehicle
+    /// connected while the log was read stays. The player starts at `position` before any other
+    /// connect can replace it.
+    pub fn play_log(&self, path: &Path, position: f64, playing: bool) -> Result<(), String> {
+        let config = LinkConfig::Tlog {
+            path: path.display().to_string(),
+        };
+        self.connect_if(
+            config,
+            |hub| {
+                let vehicle = hub.link.lock().unwrap().as_ref().is_some_and(|l| !l.config.is_playback());
+                if vehicle || hub.reconnect.waiting().is_some() {
+                    return Err(NO_LOG_OVER_A_VEHICLE.into());
+                }
+                Ok(())
+            },
+            |hub| {
+                if let Some(p) = hub.playback() {
+                    p.seek(position);
+                    p.set_playing(playing);
+                }
+            },
+        )
+    }
+
+    /// [`connect`](Self::connect) if `check` passes, run with no link change possible (a
+    /// refusal leaves the link as it was); then `opened`, still with none possible.
+    fn connect_if(&self, config: LinkConfig, check: impl FnOnce(&Hub) -> Result<(), String>, opened: impl FnOnce(&Hub)) -> Result<(), String> {
         // A log is read (a .bin converted) before the link changes, not while other connects
         // and disconnects wait: the open link stays open until the log is ready. A log that
         // can't be read changes nothing (other requests waiting go on as before).
@@ -516,8 +552,11 @@ impl Hub {
             log::info!("{}: not opened, the link changed while it was read", config.describe());
             return Err(format!("{}: not opened, the connection changed while the log was read", config.describe()));
         }
+        check(self)?;
         self.disconnect_now();
-        self.open(config, log)
+        self.open(config, log)?;
+        opened(self);
+        Ok(())
     }
 
     /// Open a link (`switching` held, no link open); a log to play already read, or read here.

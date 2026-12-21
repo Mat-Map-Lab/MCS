@@ -128,7 +128,7 @@ export function BookmarkList({ path, onShow }: { path: string; onShow?: (t: numb
           >
             <b>{b.n}</b> {formatDuration(b.time)}
           </button>
-          <button className="log-remove" onClick={() => removeBookmark(b.n)} title="Remove this bookmark" aria-label={`Remove bookmark ${b.n}`}>
+          <button className="log-remove" onClick={() => removeBookmark(path, b.n)} title="Remove this bookmark" aria-label={`Remove bookmark ${b.n}`}>
             ✕
           </button>
         </span>

@@ -11,7 +11,7 @@
 import { api } from "./api";
 import { createStore } from "./store";
 import { snapshotStore } from "./telemetry";
-import { playLog, samePath, tlogStore } from "./tlog";
+import { playLogFrom, samePath, tlogStore } from "./tlog";
 import type { PlaybackStatus } from "./types";
 
 /** The log open on REVIEW (null: none). */
@@ -23,8 +23,12 @@ export interface Bookmark {
   time: number;
 }
 
-/** The log the bookmarks are of, and the bookmarks in time order. */
-export const bookmarkStore = createStore<{ path: string | null; list: Bookmark[] }>({ path: null, list: [] });
+/** Each log's bookmarks in time order, by its path (lowercased: Windows paths match whatever
+ *  their case, as `samePath` matches them). One list per log, so REVIEW's log and the one
+ *  playing keep theirs when they differ. */
+export const bookmarkStore = createStore<Record<string, Bookmark[]>>({});
+
+const keyOf = (path: string) => path.toLowerCase();
 
 /** The player's status when `path` is the log playing; null: another log plays, or none. */
 export function playbackOf(path: string | null | undefined, playback = tlogStore.get().playback): PlaybackStatus | null {
@@ -41,16 +45,15 @@ export function shownPosition(p: PlaybackStatus): number {
 
 /** The bookmarks of `path` (none: they are of another log). */
 export function bookmarksOf(path: string | null | undefined): Bookmark[] {
-  const b = bookmarkStore.get();
-  return samePath(b.path, path) ? b.list : [];
+  return (path && bookmarkStore.get()[keyOf(path)]) || [];
 }
 
-/** Mark moment `time` of log `path` (once per moment; another log's bookmarks go). */
+/** Mark moment `time` of log `path` (once per moment). */
 export function addBookmark(path: string, time: number): void {
   const list = bookmarksOf(path);
   if (!Number.isFinite(time) || list.some((b) => Math.abs(b.time - time) < 0.05)) return;
   const n = list.reduce((m, b) => Math.max(m, b.n), 0) + 1;
-  bookmarkStore.set({ path, list: [...list, { n, time }].sort((a, b) => a.time - b.time) });
+  bookmarkStore.set({ ...bookmarkStore.get(), [keyOf(path)]: [...list, { n, time }].sort((a, b) => a.time - b.time) });
 }
 
 /** Mark the moment the player shows. */
@@ -59,9 +62,10 @@ export function addPlaybackBookmark(): void {
   if (p) addBookmark(p.path, shownPosition(p));
 }
 
-export function removeBookmark(n: number): void {
-  const s = bookmarkStore.get();
-  bookmarkStore.set({ ...s, list: s.list.filter((b) => b.n !== n) });
+/** Remove bookmark `n` of log `path`. */
+export function removeBookmark(path: string, n: number): void {
+  const list = bookmarksOf(path);
+  if (list.some((b) => b.n === n)) bookmarkStore.set({ ...bookmarkStore.get(), [keyOf(path)]: list.filter((b) => b.n !== n) });
 }
 
 const clamp = (t: number, p: PlaybackStatus | null) => Math.max(0, Math.min(t, p?.duration ?? t));
@@ -79,22 +83,23 @@ export async function whyNotPlayable(): Promise<string | null> {
 }
 
 /** Play log `path` from `time`: the player moves there if it has this log, else it is loaded
- *  (replacing a log playing, never a vehicle link) and starts there. */
+ *  there in one step (replacing a log playing; Rust refuses it while a vehicle is connected,
+ *  checked as the link changes). */
 export async function playFrom(path: string, time: number): Promise<void> {
   if (!playbackOf(path)) {
     const why = await whyNotPlayable();
     if (why) throw new Error(why);
-    await playLog(path);
+    return playLogFrom(path, Math.max(0, time), true);
   }
   await api.tlogSeek(clamp(time, playbackOf(path)));
   await api.tlogSetPlaying(true);
 }
 
-// Bookmarks go when their log is neither open on REVIEW nor playing.
+// A log's bookmarks go when it is neither open on REVIEW nor playing.
 function drop() {
-  const { path, list } = bookmarkStore.get();
-  if (!path && !list.length) return;
-  if (!samePath(path, reviewLogStore.get()) && !playbackOf(path)) bookmarkStore.set({ path: null, list: [] });
+  const all = bookmarkStore.get();
+  const keep = Object.keys(all).filter((k) => samePath(k, reviewLogStore.get()) || playbackOf(k));
+  if (keep.length < Object.keys(all).length) bookmarkStore.set(Object.fromEntries(keep.map((k) => [k, all[k]])));
 }
 tlogStore.subscribe(drop);
 reviewLogStore.subscribe(drop);

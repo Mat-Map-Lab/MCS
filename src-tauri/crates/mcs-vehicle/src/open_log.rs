@@ -80,12 +80,14 @@ impl OpenLog {
             return Ok(Self::new(path, LogSource::Bin(Log::parse(data).map_err(at)?)));
         }
         if dataflash_name(path) {
-            // Damaged at its start, or a telemetry log under that name: whichever reads.
-            let bin_error = match Log::parse(data.clone()) {
-                Ok(log) => return Ok(Self::new(path, LogSource::Bin(log))),
-                Err(e) => e,
-            };
-            return Self::tlog(path, data).map_err(|_| at(bin_error));
+            // Damaged at its start, or a telemetry log under that name: whichever reads. A
+            // DataFlash read with nothing but formats (a FMT record inside a telemetry message)
+            // is the telemetry log, if that reads.
+            let bin = Log::parse(data.clone()).map_err(at);
+            if bin.as_ref().is_ok_and(|log| !log.records(&[]).is_empty()) {
+                return Ok(Self::new(path, LogSource::Bin(bin?)));
+            }
+            return Self::tlog(path, data).or_else(|_| bin.map(|log| Self::new(path, LogSource::Bin(log))));
         }
         Self::tlog(path, data).map_err(at)
     }
@@ -195,9 +197,14 @@ fn registry() -> &'static Mutex<Registry> {
     REGISTRY.get_or_init(Mutex::default)
 }
 
-/// The key for a path: Windows paths match whatever their case.
+/// The key for a path: Windows paths match whatever their case; elsewhere case tells files
+/// apart.
 fn key(path: &Path) -> PathBuf {
-    PathBuf::from(path.to_string_lossy().to_lowercase())
+    if cfg!(windows) {
+        PathBuf::from(path.to_string_lossy().to_lowercase())
+    } else {
+        path.to_path_buf()
+    }
 }
 
 /// The log at `path`: the one open already (REVIEW's, the player's) if the file is unchanged,
@@ -292,9 +299,11 @@ mod tests {
         let path = temp("once.tlog");
         std::fs::write(&path, tlog_bytes(3)).unwrap();
         let a = open(&path).unwrap();
-        // Another case of the same path (Windows): the same log.
-        let b = open(Path::new(&path.to_string_lossy().to_uppercase())).unwrap();
+        let b = open(&path).unwrap();
         assert!(Arc::ptr_eq(&a, &b), "shared while held");
+        // Another case of the same path, on Windows: the same file, the same log.
+        #[cfg(windows)]
+        assert!(Arc::ptr_eq(&a, &open(Path::new(&path.to_string_lossy().to_uppercase())).unwrap()));
         // The player and REVIEW share the .tlog's index too.
         let LogSource::Tlog(review) = a.source() else { panic!("a .tlog") };
         assert!(Arc::ptr_eq(review.log_file(), &a.playback().unwrap()));
@@ -353,5 +362,34 @@ mod tests {
         std::fs::write(&path, b"neither").unwrap();
         assert!(open(&path).is_err());
         std::fs::remove_dir_all(path.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn a_format_record_inside_a_telemetry_message_is_not_a_bin() {
+        // A complete DataFlash FMT record carried in an FTP message's payload.
+        let mut w = mcs_dataflash::synth::Writer::new();
+        w.format("XYZ", "Q", "TimeUS", None);
+        let fmt = w.finish();
+        let mut payload = [0u8; 251];
+        payload[..fmt.len()].copy_from_slice(&fmt);
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let ftp = MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
+            target_network: 0,
+            target_system: 255,
+            target_component: 0,
+            payload,
+        });
+        let mut data = encode(1_765_000_000_000_000, &h, &heartbeat());
+        data.extend(encode(1_765_000_001_000_000, &h, &ftp));
+        data.extend(encode(1_765_000_002_000_000, &h, &heartbeat()));
+        for name in ["inside.bin", "inside.tlog"] {
+            let log = OpenLog::from_bytes(Path::new(name), data.clone()).unwrap();
+            assert!(matches!(log.source(), LogSource::Tlog(_)), "{name}: a telemetry log");
+            assert_eq!(log.playback().unwrap().len(), 3, "{name}: plays");
+        }
     }
 }
