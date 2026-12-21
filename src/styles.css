@@ -1190,9 +1190,11 @@ input[type="radio"] {
 }
 /* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
    Their style layers are hidden by MapLibre. */
-.hide-mission :is(.wp-marker, .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-mission :is(.wp-marker:not(.home), .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-mission:not(.editing-gcs) .wp-marker.home,
 .hide-fence :is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
 .hide-rally .rally-marker,
+.hide-gcs .gcs-plan-marker,
 .hide-survey :is(.survey-corner, .survey-insert),
 .hide-plugins .map-plugin-pin,
 .hide-heading .map-nav-line.heading,
@@ -4118,6 +4120,10 @@ button.fav.on {
 .mode-switch button.mode-survey.active {
   background: var(--survey);
 }
+/* GCS mode (ground stations): a lighter shade of home's GCS blue, for the black text. */
+.mode-switch button.mode-gcs.active {
+  background: #7ab8ff;
+}
 /* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
 .survey-panel .panel-toolbar {
   flex-wrap: wrap;
@@ -4280,6 +4286,84 @@ button.fav.on {
 }
 .overlay-table tr.hidden-overlay td {
   opacity: 0.55;
+}
+/* PLAN > GCS (GcsPanel): home's color, the position with its Pick button, the radio below. */
+.gcs-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.gcs-table input[type="text"]:not(.overlay-name) {
+  min-width: 190px;
+}
+.gcs-table input.invalid {
+  border-color: var(--danger);
+}
+.gcs-settings {
+  max-width: 520px;
+  margin: 10px 8px;
+}
+.gcs-settings input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* Antenna LOS hover (Map3dPanel): each ground station's line of sight at the point of the path
+   under the pointer. */
+.los-hover {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.los-hover-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.los-hover-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.los-hover-row .layer-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.los-hover-name {
+  min-width: 60px;
+  padding-left: 4px;
+  border-left: 3px solid;
+}
+/* The plan's ground stations on the PLAN map (gcsOverlay.ts): a tag standing on the antenna,
+   dragged in GCS mode. */
+.gcs-plan-marker {
+  padding: 0 5px;
+  height: 18px;
+  border-radius: 4px;
+  background: #1d1f22;
+  color: #fff;
+  border: 2px solid #fff;
+  font: 700 11px/18px var(--font);
+  white-space: nowrap;
+  cursor: grab;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+/* Outside GCS mode clicks pass through, as other inactive layers' (a waypoint added there). */
+.gcs-plan-marker.inactive {
+  pointer-events: none;
+}
+.gcs-plan-marker.off {
+  opacity: 0.5;
 }
 
 /* Tab-bar right-click menu: modules in one column per home screen (Data / Plan / Config). */

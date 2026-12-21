@@ -141,11 +141,17 @@ export class Scene3d implements CustomLayerInterface {
   /** The line from each antenna to the vehicle, in the color of its line of sight now (RGBA), or
    *  null (none drawn). */
   rayColors: (number[] | null)[] = [];
+  /** The point of the checked path under the pointer, with a line from each antenna to it in the
+   *  color of that one's line of sight there (null: none drawn), or null (nothing hovered). */
+  hover: { at: Point3; colors: (number[] | null)[] } | null = null;
   /** Where the text boxes go (Antenna LOS: the middle of each obstructed stretch and overlap; the
    *  expected path: each loiter too tight to fly); their places on screen go
    *  to onLosLabels every frame (null: behind the camera). */
   losLabels: Point3[] = [];
   onLosLabels: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** A point's place on screen as the last frame drew it (CSS pixels; null: behind the camera),
+   *  or null before a frame is drawn: what is under the pointer (Antenna LOS hover). */
+  toScreen: ((p: Point3) => [number, number] | null) | null = null;
   /** The ground check's marks (groundMarks3d.ts): lon, lat and how high the path is above the
    *  ground there (m), placed that high above the terrain drawn; their places on screen go to
    *  onGroundMarks every frame (null: behind the camera, or the terrain there isn't loaded). */
@@ -226,6 +232,7 @@ export class Scene3d implements CustomLayerInterface {
     const first = this.place ?? this.mission[0] ?? this.antennas.find((a) => a !== null);
     const origin = this.pose ?? (first ? { lon: first[0], lat: first[1], alt: first[2] } : null);
     if (!map || !this.meshProg || !this.lineProg || !origin) {
+      this.toScreen = null;
       this.onAntennas?.(this.antennas.map(() => null));
       this.onLosLabels?.(this.losLabels.map(() => null));
       this.onGroundMarks?.(this.groundMarks.map(() => null));
@@ -252,6 +259,11 @@ export class Scene3d implements CustomLayerInterface {
       return t;
     };
     const mo = from(o.x, o.y, 1);
+    {
+      const canvas = map.getCanvas();
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+      this.toScreen = (p) => project(mo, rel(...p), w, h);
+    }
     // The kept lines': from their anchor, heights in meters.
     if (!(Math.abs(nearestCopy(o.x - this.anchor.x)) < ANCHOR_MOVE && Math.abs(o.y - this.anchor.y) < ANCHOR_MOVE)) this.anchor = { x: o.x, y: o.y };
     // The copy of the world the origin is in.
@@ -329,6 +341,8 @@ export class Scene3d implements CustomLayerInterface {
         const top = rel(...a);
         const color = this.rayColors[i];
         if (color && this.pose) addFrame([[top, [0, 0, this.pose.alt * ex * unit]]], color, RAY_PX);
+        const hc = this.hover?.colors[i];
+        if (hc && this.hover) addFrame([[top, rel(...this.hover.at)]], hc, RAY_PX);
         return project(mo, top, canvas.clientWidth, canvas.clientHeight);
       });
       this.onAntennas?.(xy);

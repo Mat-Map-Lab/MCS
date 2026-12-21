@@ -24,6 +24,7 @@ import {
   CMD,
   type LockAttr,
   type PlanMode,
+  editsNoList,
   type RowKey,
   addCircle,
   addItem,
@@ -81,6 +82,7 @@ import {
   IconLasso,
   IconMore,
   IconPolygon,
+  IconAntenna,
   IconRally,
   IconReturn,
   IconSurvey,
@@ -100,6 +102,9 @@ import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
+import { gcsStore } from "../../mission/gcs";
+import { addGcsPoint, gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
+import { GcsOverlay } from "../map/gcsOverlay";
 import type { LatLonPair } from "../../mission/survey";
 import {
   addCorner,
@@ -171,10 +176,18 @@ const PLAN_LAYERS: DataLayer[] = [
   { id: "rally", label: "Rally points" },
   { id: "survey", label: "Survey areas", layers: ["plan-survey-"] },
   { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files (Overlay)" },
+  { id: "gcs", label: "Ground stations", title: "The plan's ground stations for Antenna LOS (GCS); home's is home" },
   { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
 ];
 /** The data layers each PLAN mode edits (a survey makes mission items). */
-const EDITED_LAYERS: Record<PlanMode, string[]> = { mission: ["mission"], fence: ["fence"], rally: ["rally"], survey: ["survey", "mission"], overlay: ["kml"] };
+const EDITED_LAYERS: Record<PlanMode, string[]> = {
+  mission: ["mission"],
+  fence: ["fence"],
+  rally: ["rally"],
+  survey: ["survey", "mission"],
+  overlay: ["kml"],
+  gcs: ["gcs"],
+};
 const EDITED_NOTE = "Being edited: pick another list (Mission, Fence, Rally…) to hide it";
 
 export function PlanMapPanel() {
@@ -194,6 +207,13 @@ export function PlanMapPanel() {
   // with "More" (folded away to keep the map clear).
   const [toolsOpen, setToolsOpen] = useState(false);
   const layers = useDataLayers(map, PLAN_LAYERS, "plan.hidden", EDITED_LAYERS[mode]);
+  // Home is a ground station too: shown while they are edited, the mission hidden or not.
+  useEffect(() => {
+    if (!map) return;
+    const el = map.getContainer();
+    el.classList.toggle("editing-gcs", mode === "gcs");
+    return () => el.classList.remove("editing-gcs");
+  }, [map, mode]);
   const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
   const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
@@ -255,11 +275,32 @@ export function PlanMapPanel() {
   }, [map]);
   useEffect(() => groundMarkers.current?.set(groundMarks, missionPlan.items, (i) => String(i + 1)), [groundMarks, missionPlan.items, map]);
 
-  // The select tools: crosshair cursor while one is picked; off in Overlay mode; Esc puts it down.
+  // The select tools: crosshair cursor while one is picked; off in Overlay and GCS mode; Esc puts it down.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);
   useEffect(() => {
-    if (mode === "overlay") setAreaTool(null);
+    if (editsNoList(mode)) setAreaTool(null);
   }, [mode]);
+  // Pick on map (PLAN > GCS): the next click places the ground station; a crosshair meanwhile, Esc
+  // cancels. The tools that take clicks are put down first (a measurement drawn stays), so the
+  // click reaches the pick.
+  const gcsPicking = useStore(gcsPickStore);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (gcsPicking === null || !m) return;
+    measureRef.current?.finish();
+    setAreaTool(null);
+    const el = m.getCanvasContainer();
+    el.style.cursor = "crosshair";
+    const win = el.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") gcsPickStore.set(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => {
+      el.style.cursor = "";
+      win.removeEventListener("keydown", onKey);
+    };
+  }, [gcsPicking, map]);
   useEffect(() => {
     if (areaTool === null) return;
     const win = containerRef.current?.ownerDocument.defaultView ?? window;
@@ -406,6 +447,10 @@ export function PlanMapPanel() {
       surveyOverlay.update(surveys, surveySelStore.get(), paths);
     };
 
+    // ---- ground stations (Antenna LOS): dragged in GCS mode.
+    const gcsOverlay = new GcsOverlay(m, { editable: planModeStore.get() === "gcs", onMove: (id, lat, lon) => updateGcsPoint(id, { lat, lon }) });
+    const redrawGcs = () => gcsOverlay.update(gcsStore.get().points);
+
     // What plugins draw (SYSTEM > Plugins, the "map" permission).
     const pluginOverlay = new PluginOverlay(m);
 
@@ -428,10 +473,10 @@ export function PlanMapPanel() {
     // ---- box / lasso select: the points of the list being edited inside the outline drawn.
     const area = new AreaSelect(m, {
       tool: () => live.current.areaTool,
-      enabled: () => planModeStore.get() !== "overlay" && planModeStore.get() !== "survey" && !measure.measuring,
+      enabled: () => !editsNoList(planModeStore.get()) && planModeStore.get() !== "survey" && !measure.measuring && gcsPickStore.get() === null,
       onSelect: (outline, add) => {
         const kind = planModeStore.get();
-        if (kind === "overlay" || kind === "survey") return;
+        if (editsNoList(kind) || kind === "survey") return;
         if (!outline.length) {
           if (!add) select(null, kind); // a click with the tool: clear the selection
           return;
@@ -457,6 +502,7 @@ export function PlanMapPanel() {
       fenceOverlay.setEditable(editing("fence"));
       rallyOverlay.setEditable(editing("rally"));
       surveyOverlay.setEditable(planModeStore.get() === "survey");
+      gcsOverlay.setEditable(planModeStore.get() === "gcs");
       redrawFence();
       redrawSurveys();
     };
@@ -464,6 +510,7 @@ export function PlanMapPanel() {
     redrawFence();
     redrawRally();
     redrawSurveys();
+    redrawGcs();
     // The Mission Graph's crosshair, as a point on the route.
     const cursorEl = document.createElement("div");
     cursorEl.className = "graph-cursor-marker";
@@ -482,6 +529,7 @@ export function PlanMapPanel() {
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
+      gcsStore.subscribe(redrawGcs),
       planModeStore.subscribe(onMode),
       planFitStore.subscribe(() => fitPlan()),
       overlayZoomStore.subscribe(() => {
@@ -502,6 +550,8 @@ export function PlanMapPanel() {
       setMenu(null);
       // While measuring, clicks add measure points (MeasureTool), not waypoints.
       if (onMarker(e) || measure.measuring) return;
+      // Pick on map (PLAN > GCS): the ground station goes here, whatever the tool (a leg too).
+      if (gcsPickStore.get() !== null) return placePicked(e.lngLat.lat, wrapLon(e.lngLat.lng));
       // A click on a leg selects its two waypoints (home isn't a row to select), as in the table.
       const leg = legUnder(e);
       if (leg !== null) {
@@ -523,6 +573,7 @@ export function PlanMapPanel() {
       if (kind === "survey") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
       if (!live.current.clickAdds) return;
       if (kind === "overlay") return; // overlays are reference lines: nothing to add
+      if (kind === "gcs") return void addGcsPoint(lat, lon);
       if (kind === "mission") addItem(newWaypoint(lat, lon), true, "mission");
       else if (kind === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
       else fenceClick(lat, lon);
@@ -538,7 +589,7 @@ export function PlanMapPanel() {
         lat: e.lngLat.lat,
         lon: wrapLon(e.lngLat.lng),
         index: null,
-        kind: kind === "overlay" || kind === "survey" ? null : kind,
+        kind: editsNoList(kind) || kind === "survey" ? null : kind,
         ...(leg !== null ? { leg } : {}),
       });
     });
@@ -610,6 +661,7 @@ export function PlanMapPanel() {
       rallyOverlay.remove();
       surveyOverlay.remove();
       pluginOverlay.remove();
+      gcsOverlay.remove();
       area.remove();
       areaRef.current = null;
       m.remove();
@@ -657,6 +709,12 @@ export function PlanMapPanel() {
         // Every area's longitudes continuous with the first corner's (areas across 180° stay small).
         const ref = getSurveys().find((v) => v.area.length)?.area[0][1] ?? 0;
         getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(unwrapLon(ref, lon), lat)));
+        return;
+      }
+      if (k === "gcs") {
+        const s = planStore.get();
+        if (gcsStore.get().home && s.home && (s.home.x !== 0 || s.home.y !== 0)) add(s.home.y, s.home.x);
+        gcsStore.get().points.forEach((p) => add(p.lon, p.lat));
         return;
       }
       if (k === "overlay") {
@@ -744,13 +802,13 @@ export function PlanMapPanel() {
             {/* The add tool: on, a left-click on the map adds one (the setting plan.clickAdds). Box or
                 Lasso picked up takes the click instead, so then it isn't shown on. In Fence mode the
                 shapes are the add tools. */}
-            {(mode === "mission" || mode === "rally" || mode === "survey") && (
+            {(mode === "mission" || mode === "rally" || mode === "survey" || mode === "gcs") && (
               <ToolButton
-                icon={mode === "mission" ? <IconWaypoint /> : mode === "rally" ? <IconRally /> : <IconSurvey />}
-                label={mode === "mission" ? "Waypoint" : mode === "rally" ? "Rally point" : "Survey area"}
+                icon={mode === "mission" ? <IconWaypoint /> : mode === "rally" ? <IconRally /> : mode === "gcs" ? <IconAntenna /> : <IconSurvey />}
+                label={mode === "mission" ? "Waypoint" : mode === "rally" ? "Rally point" : mode === "gcs" ? "GCS" : "Survey area"}
                 active={clickAdds && !areaTool}
                 onClick={() => pickAddTool(clickAdds && !areaTool ? null : undefined)}
-                title={`${mode === "mission" ? "Waypoint tool: a click on the map adds a waypoint at the end of the mission" : mode === "rally" ? "Rally point tool: a click on the map adds a rally point" : "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"}. Click again to put it down.`}
+                title={`${mode === "mission" ? "Waypoint tool: a click on the map adds a waypoint at the end of the mission" : mode === "rally" ? "Rally point tool: a click on the map adds a rally point" : mode === "gcs" ? "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it" : "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"}. Click again to put it down.`}
               />
             )}
             {mode === "survey" && surveyDrawing !== null && (
@@ -789,7 +847,7 @@ export function PlanMapPanel() {
                 </button>
               </span>
             )}
-            {mode !== "overlay" && mode !== "survey" && (
+            {!editsNoList(mode) && mode !== "survey" && (
               <div className="area-tools" role="group" aria-label="Select on the map">
                 <ToolButton
                   icon={<IconBox />}
@@ -807,7 +865,7 @@ export function PlanMapPanel() {
                 />
               </div>
             )}
-            {PHONE && mode !== "overlay" && mode !== "survey" && (
+            {PHONE && !editsNoList(mode) && mode !== "survey" && (
               <ToolButton
                 icon={<IconMore />}
                 label={toolsOpen ? "Less" : "More"}
@@ -828,7 +886,7 @@ export function PlanMapPanel() {
             label="Fit"
             icon={<IconFit />}
             onClick={fitPlan}
-            title={`Fit: zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}
+            title={`Fit: zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode === "gcs" ? "set of ground stations" : mode}`}
           />
         }
         layers={

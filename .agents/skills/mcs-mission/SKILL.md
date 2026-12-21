@@ -34,10 +34,10 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on
   every edit (UI `poly` id per vertex). Mode: `planModeStore` (`plan.mode`). `.waypoints` files
   hold all three (with home); loading sorts items by command.
-- **Map overlays** (`mission/overlays.ts`, in the plan): KML shapes as plain GeoJSON lines
-  under everything on both maps, not clickable, never sent. "Overlay" is a
-  fourth plan mode, not a vehicle list (`editingKind()` null). "Load KML"
-  (`mission/kmlImport.ts`) asks inclusion / exclusion / overlay in a plain-DOM dialog.
+- **Map overlays** (`mission/overlays.ts`): KML shapes under everything, not clickable;
+  "Load KML" (`kmlImport.ts`) asks inclusion / exclusion / overlay. **Ground stations**
+  (`mission/gcs.ts`, `GcsPanel`): home + placed points, radio, for 3D Antenna LOS. Both are
+  plan modes, not lists (`editsNoList`), never sent, no undo.
 - **Surveys** (`survey*.ts`): a block of rows tagged `survey`, one table row, no markers; `apply` keeps blocks whole, made from `PlanState.surveys` (`normalizeSurveyRows`).
 - **`.mission`** (`missionfile.rs`, versioned JSON): the plan. Files: `planFile.ts`;
   kept across restarts: `planAutosave.ts`. Never in settings.

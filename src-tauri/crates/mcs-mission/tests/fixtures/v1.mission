@@ -166,5 +166,26 @@
         }
       ]
     }
-  ]
+  ],
+  "gcs": {
+    "home": false,
+    "homeHeight": 2.0,
+    "points": [
+      {
+        "id": 1,
+        "name": "Ridge",
+        "lat": -35.35,
+        "lon": 149.17,
+        "height": 3.5,
+        "color": "#a44fd8",
+        "enabled": true
+      }
+    ],
+    "criterion": "f900",
+    "customMhz": 2400.0,
+    "customPct": 60.0,
+    "curvature": true,
+    "kFactor": 1.3333333333333333,
+    "cruise": 22.0
+  }
 }
