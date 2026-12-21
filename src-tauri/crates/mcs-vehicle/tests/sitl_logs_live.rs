@@ -125,13 +125,13 @@ fn real_arduplane_logs() {
 
     let (compid, _) = hub.vehicle_target(1).unwrap();
     let mut client = Ftp::new(&hub, 1, compid);
+    // The same log: its file is named by its number (`00000012.BIN`).
     let name = client
         .list("logs")
         .expect("list logs")
         .into_iter()
-        .filter(|e| e.name.ends_with(".BIN"))
-        .next_back()
-        .expect("a .BIN")
+        .find(|e| e.name.strip_suffix(".BIN").and_then(|n| n.parse::<u16>().ok()) == Some(log.id))
+        .unwrap_or_else(|| panic!("no .BIN for log {}", log.id))
         .name;
     let t = Instant::now();
     let by_ftp = client.read(&ftp::join("logs", &name), &|_, _| {}).expect("read over FTP");

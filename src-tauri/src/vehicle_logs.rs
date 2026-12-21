@@ -3,7 +3,7 @@
 //! folder inside the logs folder, beside the telemetry logs; one transfer at a time.
 
 use std::io::BufWriter;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use mcs_util::local_time::from_unix_local;
 use mcs_vehicle::hub::Hub;
@@ -86,8 +86,7 @@ pub(crate) async fn vehicle_log_download<R: Runtime>(
             if logs.cancelled() {
                 return Err("cancelled".to_string());
             }
-            let dest = free_path(&folder, &name, extension);
-            std::fs::rename(&part, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+            let dest = publish(&part, &folder, &name, extension)?;
             log::info!("downloaded an onboard log over MAVLink: {n} bytes in {:.1} s", started.elapsed().as_secs_f32());
             Ok(dest.display().to_string())
         })();
@@ -97,6 +96,40 @@ pub(crate) async fn vehicle_log_download<R: Runtime>(
         saved
     })
     .await
+}
+
+/// Move the whole `part` to a free name in `folder` (`name.extension`, else `name (2).extension`, ...),
+/// never over a file there: one that appears after the name was chosen means the next name.
+fn publish(part: &Path, folder: &Path, name: &str, extension: &str) -> Result<PathBuf, String> {
+    loop {
+        let dest = free_path(folder, name, extension);
+        match move_new(part, &dest) {
+            Ok(()) => return Ok(dest),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("{}: {e}", dest.display())),
+        }
+    }
+}
+
+/// Rename `from` to `to` only if no file is there (checked as it moves): `AlreadyExists` if one is.
+#[cfg(windows)]
+fn move_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{MOVEFILE_WRITE_THROUGH, MoveFileExW};
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
+    let (from, to) = (wide(from), wide(to));
+    // Without MOVEFILE_REPLACE_EXISTING (what std::fs::rename passes) a file at `to` stops it.
+    if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), MOVEFILE_WRITE_THROUGH) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+/// Rename `from` to `to` only if no file is there (checked as it moves): `AlreadyExists` if one is.
+#[cfg(not(windows))]
+fn move_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(from, to)?;
+    std::fs::remove_file(from)
 }
 
 /// `2026-12-08 14-03-22 log 12` (this PC's time zone), or `log 12` when the vehicle didn't know
@@ -113,4 +146,26 @@ fn file_name(log: &VehicleLog) -> String {
 pub(crate) async fn vehicle_logs_cancel(state: State<'_, AppState>) -> Result<(), String> {
     state.logs_cancel.cancel_all();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn publish_never_replaces_a_file() {
+        let dir = std::env::temp_dir().join(format!("mcs-publish-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("log 1.bin"), b"old").unwrap();
+        let part = dir.join("log 1.part");
+        std::fs::write(&part, b"new").unwrap();
+        // The name was free when chosen, then taken.
+        assert!(matches!(move_new(&part, &dir.join("log 1.bin")), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists));
+        let dest = publish(&part, &dir, "log 1", "bin").unwrap();
+        assert_eq!(dest, dir.join("log 1 (2).bin"));
+        assert_eq!(std::fs::read(dir.join("log 1.bin")).unwrap(), b"old");
+        assert_eq!(std::fs::read(&dest).unwrap(), b"new");
+        assert!(!part.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
