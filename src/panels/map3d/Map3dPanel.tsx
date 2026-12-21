@@ -440,6 +440,37 @@ export function followMission(
   });
 }
 
+/** The order of a view's followLatest calls: the last started, the last drawn. */
+export interface DrawOrder {
+  started: number;
+  drawn: number;
+}
+
+/** As followMission, for points that change faster than their ground is looked up (a drag: the
+ *  plan changes every frame, and with many waypoints the lookup takes longer): the stop returned
+ *  doesn't drop an answer on its way, it still draws unless a newer one (by `order`) has; else
+ *  each change would drop the one before and the markers stay where they were until the drag
+ *  stops. Only the latest looks again for ground that wasn't known. */
+export function followLatest(
+  order: DrawOrder,
+  home: MissionItem | null,
+  items: MissionItem[],
+  vehicleHomeAlt: number | null,
+  draw: (points: { marks: Mark[]; path: Point3[][]; partial: boolean }) => boolean,
+): () => void {
+  const seq = ++order.started;
+  let latest = true;
+  retryWhile(async () => {
+    const points = await missionPoints(home, items, vehicleHomeAlt);
+    if (seq < order.drawn || !draw(points)) return false;
+    order.drawn = seq;
+    return latest && points.unknown;
+  });
+  return () => {
+    latest = false;
+  };
+}
+
 /** Elevation colors: the relief on, every map layer and overlay (Terrain, a radar loop) off. A map:
  *  the relief off (useMapTypeSync shows the chosen type's layers and overlay), lighter shading
  *  over the imagery. */
@@ -1225,9 +1256,10 @@ function View3d({
   /** The line straight between the mission's points: while the route as flown can't be drawn
    *  (no home). */
   const [straight, setStraight] = useState<{ path: Point3[][]; partial: boolean }>({ path: [], partial: false });
+  const missionOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
   useEffect(
     () =>
-      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
+      followLatest(missionOrder.current, mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
         marksRef.current?.set(marks);
@@ -1428,9 +1460,10 @@ function View3d({
   // The rally points (the plan's, or the vehicle's) at their altitudes, and while editing the
   // ground stations on their antennas: the scene's pins, with their markers.
   const [rallyShown, setRallyShown] = useState<Mark[]>([]);
+  const rallyOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
   useEffect(
     () =>
-      followMission(mission?.home ?? null, rally ?? [], vehicleHomeAlt, ({ marks }) => {
+      followLatest(rallyOrder.current, mission?.home ?? null, rally ?? [], vehicleHomeAlt, ({ marks }) => {
         if (!sceneRef.current) return false;
         setRallyShown(marks.filter((m) => m.index >= 0).map((m) => ({ ...m, label: `R${m.index + 1}`, cls: "rally-marker" })));
         return true;

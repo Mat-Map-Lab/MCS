@@ -4,7 +4,7 @@ import type { MissionItem } from "../../core/types";
 /** terrain_elevations: the ground under each point asked for (null: unknown). */
 let ground: (number | null)[] = [];
 vi.mock("../../core/api", () => ({ api: { terrainElevations: (pts: unknown[]) => Promise.resolve(pts.map((_, i) => ground[i] ?? null)) } }));
-const { followMission, missionPoints } = await import("./Map3dPanel");
+const { followLatest, followMission, missionPoints } = await import("./Map3dPanel");
 
 const wp = (frame: number, lat: number, z: number): MissionItem =>
   ({ command: 16, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: -112, z, autocontinue: true }) as MissionItem;
@@ -96,5 +96,23 @@ describe("missionPoints", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("followLatest (a drag): a change doesn't drop the answer on its way, but an older one never draws over a newer", async () => {
+    ground = [1500];
+    const order = { started: 0, drawn: 0 };
+    const drawn: number[] = [];
+    // Three changes before any answer: each stopped by the next, all answer, in order.
+    const stops = [100, 200, 300].map((z) => followLatest(order, home, [wp(3, 36.01, z)], null, ({ marks }) => (drawn.push(marks[1].p[2]), true)));
+    stops.slice(0, 2).forEach((stop) => stop());
+    await vi.waitFor(() => expect(order.drawn).toBe(3));
+    expect(drawn).toEqual([2100, 2200, 2300]);
+    // A newer one drawn first: the older answer is left out.
+    drawn.length = 0;
+    const late = { started: 5, drawn: 7 };
+    followLatest(late, home, [wp(3, 36.01, 100)], null, ({ marks }) => (drawn.push(marks[1].p[2]), true));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(drawn).toEqual([]);
   });
 });
