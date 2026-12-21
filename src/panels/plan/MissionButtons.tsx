@@ -242,9 +242,9 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
     setAt(null);
     void runMissionAction(what, fn, doc);
   };
-  const exportOne = async () => {
+  const exportOne = (doc: Document) => async () => {
     const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: DEFAULT_NAME[kind] });
-    if (path) await exportList(kind, path);
+    if (path) showLosses(await exportList(kind, path), doc);
   };
   const exportAs = (format: ExportFormat, ext: string, doc: Document) => async () => {
     const plan = planFileStore.get();
@@ -255,7 +255,7 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
     });
     if (path) showLosses(await exportPlan(format, path), doc);
   };
-  const exportSet = async () => {
+  const exportSet = (doc: Document) => async () => {
     const plan = planFileStore.get();
     const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
     if (!path) return;
@@ -270,7 +270,7 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
       }))
     )
       return;
-    await exportMissionPlannerSet(path);
+    showLosses(await exportMissionPlannerSet(path), doc);
   };
   return (
     <div className="file-export" ref={ref}>
@@ -287,12 +287,16 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
       </button>
       {at && (
         <div className="settings-menu file-export-menu" style={{ left: at.left, top: at.top ?? "auto", bottom: at.bottom ?? "auto" }}>
-          <button className="settings-item" onClick={(e) => run(e, `Export ${noun}`, exportOne)} title={`The ${noun} only, as one .waypoints file`}>
+          <button
+            className="settings-item"
+            onClick={(e) => run(e, `Export ${noun}`, exportOne(e.currentTarget.ownerDocument))}
+            title={`The ${noun} only, as one .waypoints file`}
+          >
             This list ({noun}) as .waypoints…
           </button>
           <button
             className="settings-item"
-            onClick={(e) => run(e, "Export for Mission Planner", exportSet)}
+            onClick={(e) => run(e, "Export for Mission Planner", exportSet(e.currentTarget.ownerDocument))}
             title="Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally"
           >
             Mission Planner set (.waypoints, .fence, .rally)…

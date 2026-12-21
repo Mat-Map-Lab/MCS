@@ -299,6 +299,16 @@ describe("settings of an older MCS", () => {
     expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
   });
 
+  it("are removed at once when the kept plan holds them already, so they can't come back over a later choice", async () => {
+    localStorage.setItem("mcs.antennaLos.v1", JSON.stringify(OLD_LOS));
+    const moved = (await import("./gcsEdit")).gcsFromOldSetting(OLD_LOS)!;
+    await boot({ plan: { ...KEPT, gcs: moved }, problem: null });
+    await pa.startPlanAutosave();
+    expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
+    expect(app.commands().some((c) => c.cmd === "plan_keep_aside")).toBe(false);
+    expect(saves()).toHaveLength(0);
+  });
+
   it("puts the Antenna LOS antenna in a file of its own when the kept plan has ground stations", async () => {
     localStorage.setItem("mcs.antennaLos.v1", JSON.stringify(OLD_LOS));
     replies.plan_keep_aside = () => "C:\\MCS\\plan.older.mission";

@@ -66,6 +66,7 @@ import {
   type LiveLos,
   MIN_OVERLAP_S,
   overlaps,
+  overlapUnknownShare,
   unknownShare,
   TAKEOFF_S,
   antennaOf,
@@ -975,16 +976,21 @@ function View3d({
   const overlapped = useMemo(() => (losResult ? overlaps(losResult, cruise ? MIN_OVERLAP_S * cruise : 0) : []), [losResult, cruise]);
   /** The share of the path whose terrain isn't known yet (null: not checked yet). */
   const losUnknown = useMemo(() => (losResult ? unknownShare(losResult) : null), [losResult]);
+  const overlapUnknown = useMemo(() => (losResult ? overlapUnknownShare(losResult) : null), [losResult]);
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.los = losResult ? losLines(losResult) : [];
     mapRef.current?.triggerRepaint();
   }, [losResult, mapInstance]);
-  // Hovering the checked path: each station's line of sight there. The sample nearest the pointer
-  // as the last frame drew it, within HOVER_PX; looked for once per frame at most.
+  // Hovering the checked path: each station's line of sight there. The line between two samples
+  // nearest the pointer as the last frame drew it, within HOVER_PX (samples can be farther apart
+  // on screen than that, close up), and its sample nearer the pointer; looked for once per frame
+  // at most, and again when the check or the stations change under a still pointer.
   const [losHover, setLosHover] = useState<{ x: number; y: number; rows: { name: string; color: string; status: LosStatus | null }[] } | null>(null);
   const hoverData = useRef({ losResult, stations });
   hoverData.current = { losResult, stations };
+  const rehover = useRef<(() => void) | null>(null);
+  useEffect(() => rehover.current?.(), [losResult, stations]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !losShown) return setLosHover(null);
@@ -1007,12 +1013,32 @@ function View3d({
       // At most ~20,000 points looked at: a long path's samples are a few meters apart.
       const step = Math.max(1, Math.ceil(total / 20000));
       let best: { d: number; k: number; i: number } | null = null;
+      const near = (d: number, k: number, i: number) => {
+        if (d <= HOVER_PX && (!best || d < best.d)) best = { d, k, i };
+      };
+      const { x, y } = at;
       rs[0].paths.forEach((path, k) => {
-        for (let i = 0; i < path.length; i += step) {
+        let prev: { xy: [number, number]; i: number } | null = null;
+        for (let n = 0; n < path.length; n += step) {
+          // The last sample too, so the path's end is a line like the rest.
+          const i = n + step >= path.length ? path.length - 1 : n;
           const xy = toScreen([path[i].lon, path[i].lat, path[i].alt]);
-          if (!xy) continue;
-          const d = Math.hypot(xy[0] - at!.x, xy[1] - at!.y);
-          if (d <= HOVER_PX && (!best || d < best.d)) best = { d, k, i };
+          if (!xy) {
+            prev = null;
+            continue;
+          }
+          if (!prev) near(Math.hypot(xy[0] - x, xy[1] - y), k, i);
+          else {
+            // The nearest point of the line from the sample before: its sample nearer it.
+            const [ax, ay] = prev.xy;
+            const dx = xy[0] - ax;
+            const dy = xy[1] - ay;
+            const len2 = dx * dx + dy * dy;
+            const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / len2)) : 0;
+            near(Math.hypot(ax + t * dx - x, ay + t * dy - y), k, t < 0.5 ? prev.i : i);
+          }
+          prev = { xy, i };
+          if (i === path.length - 1) break;
         }
       });
       if (!best) return unhover();
@@ -1040,10 +1066,14 @@ function View3d({
       at = null;
       unhover();
     };
+    rehover.current = () => {
+      if (at && !raf) raf = requestAnimationFrame(find);
+    };
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(raf);
+      rehover.current = null;
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
       unhover();
@@ -1176,12 +1206,13 @@ function View3d({
         obstructed,
         overlapped,
         unknown: losUnknown,
+        overlapUnknown,
         partial: pathPartial,
         live: liveLos,
         vehicleCruise: planeCruise,
       },
     });
-  }, [losShown, stations, losError, obstructed, overlapped, losUnknown, pathPartial, liveLos, planeCruise, reportOwner]);
+  }, [losShown, stations, losError, obstructed, overlapped, losUnknown, overlapUnknown, pathPartial, liveLos, planeCruise, reportOwner]);
   useEffect(
     () => () => {
       if (losReportStore.get()?.owner === reportOwner) losReportStore.set(null);

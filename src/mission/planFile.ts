@@ -10,7 +10,7 @@ import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import type { ExportFormat, LockAttr, MissionItem, MissionKind, PlanFile, PlanRow, QgcFamily } from "../core/types";
 import { COPTER, PLANE, ROVER } from "./catalog";
-import { gcsStore } from "./gcs";
+import { gcsStore, replaceGcs } from "./gcs";
 import { overlayStore } from "./overlays";
 import { KINDS, currentFamily, docStore, markSavedAt, planMetaStore, requestPlanFit, restoreDoc, savePoint, toMission } from "./planStore";
 
@@ -74,7 +74,7 @@ export function applyPlanFile(p: PlanFile, history: "clear" | "keep", only: (k: 
   if (only("mission")) {
     restoreDoc("mission", p.home, p.mission, p.surveys, history);
     overlayStore.set(p.overlays);
-    gcsStore.set(p.gcs);
+    replaceGcs(p.gcs);
   }
   planMetaStore.set({ name: p.name, notes: p.notes });
   if (only("fence")) restoreDoc("fence", null, p.fence, undefined, history);
@@ -155,26 +155,40 @@ export function setPaths(path: string): Record<MissionKind, string> {
   return { mission: `${base}.${SET_EXTENSIONS.mission}`, fence: `${base}.${SET_EXTENSIONS.fence}`, rally: `${base}.${SET_EXTENSIONS.rally}` };
 }
 
+/** What .waypoints files written with the mission leave out, said like the other exports' losses
+ *  (convert.rs `waypoints_losses`): the plan's ground stations. */
+function waypointsLosses(): string[] {
+  return gcsStore.get().points.length ? ["Ground stations (Antenna LOS) aren't in .waypoints files."] : [];
+}
+
 /** Export every list as Mission Planner files (all three, an empty list too, so no older file of
- *  the set is left beside them). Surveys become plain rows; locks and overlays aren't in them. */
-export async function exportMissionPlannerSet(path: string) {
+ *  the set is left beside them). Surveys become plain rows; locks and overlays aren't in them.
+ *  Returns what the files couldn't hold (the ground stations). */
+export async function exportMissionPlannerSet(path: string): Promise<string[]> {
   const paths = setPaths(path);
   // Each list as it is now: one written while another is being written still matches its file.
   const lists = KINDS.map((k) => ({ kind: k.id, at: savePoint(k.id), mission: toMission(k.id) }));
+  const warnings = waypointsLosses();
   return inOrder(async () => {
     for (const l of lists) await api.missionSaveFile(paths[l.kind], l.mission);
     for (const l of lists) markSavedAt(l.kind, l.at);
     logMessage(`Exported for Mission Planner: ${KINDS.map((k) => paths[k.id]).join(", ")}`);
+    for (const w of warnings) logMessage(`${fileName(paths.mission)}: ${w}`, 4);
+    return warnings;
   });
 }
 
-/** Export one list as a .waypoints file (Mission Planner's format). */
-export async function exportList(kind: MissionKind, path: string) {
+/** Export one list as a .waypoints file (Mission Planner's format); what it couldn't hold (the
+ *  mission's: the ground stations). */
+export async function exportList(kind: MissionKind, path: string): Promise<string[]> {
   const at = savePoint(kind);
   const mission = toMission(kind);
+  const warnings = kind === "mission" ? waypointsLosses() : [];
   return inOrder(async () => {
     await api.missionSaveFile(path, mission);
     markSavedAt(kind, at);
     logMessage(`Exported the ${KINDS.find((k) => k.id === kind)!.noun} to ${path}`);
+    for (const w of warnings) logMessage(`${fileName(path)}: ${w}`, 4);
+    return warnings;
   });
 }

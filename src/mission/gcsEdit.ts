@@ -4,7 +4,7 @@
 // startup.
 import { wrapLon } from "./greatCircle";
 import { createStore } from "../core/store";
-import { DEFAULT_GCS, type GcsPoint, type GroundStations, type LosCriterion, HOME_GCS_COLOR, gcsStore, setGcs } from "./gcs";
+import { DEFAULT_GCS, type GcsPoint, type GroundStations, type LosCriterion, HOME_GCS_COLOR, gcsReplacedStore, gcsStore, setGcs } from "./gcs";
 
 /** New points' colors, in turn: apart from the path's green / yellow / red, the mission's yellow
  *  and home's blue. */
@@ -13,13 +13,24 @@ const PALETTE = ["#a44fd8", "#17b8c9", "#e05fb8", "#8d6e63", "#5c6bc0", "#ffffff
 /** A new ground station at `lat`, `lon` ("GCS 2", "GCS 3"…: home is the first), on. */
 export function addGcsPoint(lat: number, lon: number): GcsPoint {
   const g = gcsStore.get();
-  const id = Math.max(0, ...g.points.map((p) => p.id)) + 1;
+  const id = freeId(g.points.map((p) => p.id));
   const names = new Set(g.points.map((p) => p.name));
   let n = g.points.length + 2;
   while (names.has(`GCS ${n}`)) n++;
   const p: GcsPoint = { id, name: `GCS ${n}`, lat, lon: wrapLon(lon), height: g.homeHeight, color: PALETTE[g.points.length % PALETTE.length], enabled: true };
   setGcs({ points: [...g.points, p] });
   return p;
+}
+
+/** The ids are a file's u32: one past the highest while that fits, else the lowest free one. */
+const MAX_ID = 0xffff_ffff;
+export function freeId(ids: number[]): number {
+  const top = Math.max(0, ...ids);
+  if (top < MAX_ID) return top + 1;
+  const used = new Set(ids);
+  let id = 1;
+  while (used.has(id)) id++;
+  return id;
 }
 
 export function updateGcsPoint(id: number, patch: Partial<Omit<GcsPoint, "id">>) {
@@ -36,6 +47,9 @@ export function removeGcsPoint(id: number) {
 /** "Pick on map": the next click on the PLAN map or a 3D map's terrain places this point ("new":
  *  adds one there). Null: not picking. Esc on either map cancels. */
 export const gcsPickStore = createStore<number | "new" | null>(null);
+// A pick belongs to the plan it started in: another plan opened ends it (a point of the same id
+// there isn't the one picked for).
+gcsReplacedStore.subscribe(() => gcsPickStore.set(null));
 
 /** A pick landed at `lat`, `lon`: the point picked for moves there (or a new one is added). */
 export function placePicked(lat: number, lon: number) {

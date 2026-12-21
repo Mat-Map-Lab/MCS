@@ -103,12 +103,13 @@ function sameSamples(r: LosResult, r2: LosResult | null | undefined): LosResult 
 }
 
 /** A piece of the path between two samples: the best line any station has there (each one's the
- *  worse of its ends), and how many see it clearly. */
+ *  worse of its ends), how many see it clearly, and over how many the terrain isn't known. */
 interface Piece {
   a: LosSample;
   b: LosSample;
   status: LosStatus;
   clear: number;
+  unknown: number;
 }
 
 /** Each path's pieces, from the stations' checks (`rs`, the first's sampling; a check of other
@@ -121,7 +122,13 @@ function pieces(rs: readonly LosResult[]): Piece[][] {
     const out: Piece[] = [];
     for (let i = 0; i + 1 < path.length; i++) {
       const st = all.map((x) => (x ? worse(x.paths[k][i].status, x.paths[k][i + 1].status) : null));
-      out.push({ a: path[i], b: path[i + 1], status: bestOf(st), clear: st.filter((x) => x === "clear").length });
+      out.push({
+        a: path[i],
+        b: path[i + 1],
+        status: bestOf(st),
+        clear: st.filter((x) => x === "clear").length,
+        unknown: st.filter((x) => x === "unknown").length,
+      });
     }
     return out;
   });
@@ -273,16 +280,27 @@ export function overlaps(rs: readonly LosResult[], min = 0): Overlap[] {
 /** The share (0..1) of the checked paths' length whose terrain isn't known (yet), as losLines
  *  colors them: none found obstructed there means nothing about it. */
 export function unknownShare(rs: readonly LosResult[]): number {
+  return shareWhere(rs, (p) => p.status === "unknown");
+}
+
+/** The share (0..1) of the checked paths' length where a handover window could still be, once
+ *  the terrain is known: fewer than two stations see it clearly, but two would with those whose
+ *  terrain isn't known (one clear link there says nothing of a second). */
+export function overlapUnknownShare(rs: readonly LosResult[]): number {
+  return shareWhere(rs, (p) => p.clear < 2 && p.clear + p.unknown >= 2);
+}
+
+function shareWhere(rs: readonly LosResult[], counts: (p: Piece) => boolean): number {
   let all = 0;
-  let unknown = 0;
+  let some = 0;
   for (const path of pieces(rs)) {
-    for (const { a, b, status } of path) {
-      const d = Math.hypot(distanceM(a.lat, a.lon, b.lat, b.lon), b.alt - a.alt);
+    for (const p of path) {
+      const d = Math.hypot(distanceM(p.a.lat, p.a.lon, p.b.lat, p.b.lon), p.b.alt - p.a.alt);
       all += d;
-      if (status === "unknown") unknown += d;
+      if (counts(p)) some += d;
     }
   }
-  return all > 0 ? unknown / all : 0;
+  return all > 0 ? some / all : 0;
 }
 
 /** The point `len` (running lengths) puts halfway along `pts` (the short way across the
@@ -311,6 +329,8 @@ export interface LosReport {
   overlapped: Overlap[];
   /** The share (0..1) of the path whose terrain isn't known yet; null while not checked yet. */
   unknown: number | null;
+  /** The same for the overlaps: where a second clear link isn't known yet (overlapUnknownShare). */
+  overlapUnknown: number | null;
   /** Parts of the path are missing from the check: their altitude isn't known. */
   partial: boolean;
   /** The line to the vehicle now from each station. */

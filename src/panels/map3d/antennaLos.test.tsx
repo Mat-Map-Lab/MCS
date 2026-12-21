@@ -11,6 +11,7 @@ import {
   antennaOf,
   halfway,
   overlaps,
+  overlapUnknownShare,
   unknownShare,
   homePosition,
   losLines,
@@ -175,6 +176,11 @@ describe("obstructed stretches", () => {
     expect(unknownShare([result(["clear", "clear", "clear"]), result(["clear", "clear", "unknown"])])).toBe(0);
     expect(unknownShare([result(["blocked", "blocked", "blocked"]), result(["clear", "clear", "unknown"])])).toBeCloseTo(0.5, 6);
     expect(unknownShare([{ antennaGround: 0, pending: false, paths: [] }])).toBe(0);
+    // The overlaps: one clear and one not known yet could still be a handover window (the best
+    // line is known there, the second link isn't).
+    expect(overlapUnknownShare([result(["clear", "clear", "clear"]), result(["clear", "clear", "unknown"])])).toBeCloseTo(0.5, 6);
+    expect(overlapUnknownShare([result(["clear", "clear", "clear"]), result(["blocked", "blocked", "blocked"])])).toBe(0);
+    expect(overlapUnknownShare([result(["blocked", "blocked", "blocked"]), result(["clear", "clear", "unknown"])])).toBe(0);
     // 179.9°E to 179.9°W: halfway is on the antimeridian, not at 0°.
     const [lon, lat] = halfway(
       [

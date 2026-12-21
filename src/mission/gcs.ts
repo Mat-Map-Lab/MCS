@@ -35,6 +35,16 @@ export function setGcs(patch: Partial<GroundStations>) {
   gcsStore.set({ ...gcsStore.get(), ...patch });
 }
 
+/** Counts each time another plan's ground stations replace these (a file opened, the kept plan
+ *  restored): a pick started for the plan before ends then (gcsEdit.ts), never landing in this one. */
+export const gcsReplacedStore = createStore(0);
+
+/** Another plan's ground stations in place of these (mission/planFile.ts). */
+export function replaceGcs(g: GroundStations) {
+  gcsStore.set(g);
+  gcsReplacedStore.set(gcsReplacedStore.get() + 1);
+}
+
 /** Before plans held their ground stations, the 3D Flight Map kept one antenna (and an optional
  *  second) per PC in this setting. Read once into the plan (mission/planAutosave.ts, with
  *  gcsEdit.ts `gcsFromOldSetting`), then removed; profile.test.ts lists it as retired. */

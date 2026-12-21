@@ -163,10 +163,25 @@ export async function startPlanAutosave() {
   } catch (e) {
     r = { plan: null, problem: `The plan from the last run couldn't be read: ${e}` };
   }
-  const editedMeanwhile = JSON.stringify(toPlanFile()) !== before;
   // Settings of an older MCS: moved into the plan when none was kept, and removed only once a
-  // plan holding them is kept.
-  let old = r.problem ? null : await planFromOldSettings();
+  // plan holding them is kept. If they can't be read (their reader didn't load) they stay as they
+  // are, for the next run, and the plan is restored and kept as usual.
+  let old: PlanFile | null = null;
+  if (!r.problem) {
+    try {
+      old = await planFromOldSettings();
+    } catch (e) {
+      void api.systemLogWrite("warn", `settings of an older MCS not read into the plan, kept for the next run: ${e}`).catch(() => {});
+    }
+  }
+  // After every wait above: an edit made during any of them is kept at once.
+  const editedMeanwhile = JSON.stringify(toPlanFile()) !== before;
+  // A kept plan holding them already (moved in by an earlier run whose removal didn't last):
+  // removed now, so they can't come back over a later choice (ground stations set back to none).
+  if (r.plan && old && holdsOld(r.plan, old)) {
+    forgetOldSettings();
+    old = null;
+  }
   // The old Antenna LOS antenna joins a kept plan that has no ground stations of its own (it was
   // this PC's, as the kept plan is): no file of its own for it.
   let merged = false;

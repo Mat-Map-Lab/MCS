@@ -1,7 +1,7 @@
 // Overlay mode of the Mission panel: the KML overlays drawn on the maps, with show / hide,
 // line color, name, zoom-to and remove. Overlays are reference lines only (see
 // mission/overlays.ts): nothing here touches the mission, fence or rally points.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "../../core/store";
 import { describeShapes, overlayStore, removeOverlay, updateOverlay, zoomToOverlay } from "../../mission/overlays";
 import { ConfirmButton } from "../../shell/ConfirmButton";
@@ -12,7 +12,13 @@ import { PlanModeSwitch } from "./PlanModeSwitch";
  *  ground stations' (GcsPanel). */
 export function NameCell({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
+  const cancelled = useRef(false);
   const commit = () => {
+    // Escape blurs before its draft is cleared: the blur that follows isn't a commit.
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     if (text !== null && text.trim() && text !== value) onCommit(text.trim());
     setText(null);
   };
@@ -29,6 +35,7 @@ export function NameCell({ value, onCommit }: { value: string; onCommit: (v: str
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") {
+          cancelled.current = true;
           setText(null);
           (e.target as HTMLInputElement).blur();
         }

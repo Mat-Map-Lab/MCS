@@ -5,7 +5,7 @@
 // obstructed stretches are timed at, and what the 3D map found (map3d/antennaLos.ts
 // losReportStore): the obstructed stretches, the handover windows and the line to the vehicle now.
 // All of it is in the plan (.mission), never sent to the vehicle.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatPosition, parsePosition, useCoordFormat } from "../../core/coords";
 import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
@@ -278,7 +278,7 @@ function Findings({
           <span className="layers-field-label" title="Where two or more ground stations see the path clearly: the windows to hand the link over in">
             Overlap
           </span>
-          <span className="layers-los-now">{withUnknown(overlapText(report.overlapped, cruise, units), report.unknown, report.partial)}</span>
+          <span className="layers-los-now">{withUnknown(overlapText(report.overlapped, cruise, units), report.overlapUnknown, report.partial)}</span>
         </>
       )}
     </>
@@ -292,12 +292,18 @@ function PositionInput(props: { name: string; at: { lat: number; lon: number }; 
   const shownText = formatPosition(props.at.lat, props.at.lon, 6, format);
   const [draft, setDraft] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
+  const cancelled = useRef(false);
   // Another position (picked, dragged): what was being typed goes.
   useEffect(() => {
     setDraft(null);
     setBad(false);
   }, [shownText]);
   const commit = () => {
+    // Escape blurs before its draft is cleared: the blur that follows isn't a commit.
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     if (draft === null) return;
     const t = draft.trim();
     if (t === shownText || t === "") {
@@ -328,6 +334,7 @@ function PositionInput(props: { name: string; at: { lat: number; lon: number }; 
       onKeyDown={(e) => {
         if (e.key === "Enter") commit();
         if (e.key === "Escape") {
+          cancelled.current = true;
           setDraft(null);
           setBad(false);
           (e.target as HTMLInputElement).blur();
@@ -370,7 +377,13 @@ function overlapText(overlapped: Overlap[], cruise: number | null, units: Return
 /** A plain number (not a unit quantity), taken on Enter or blur; out-of-range values are clamped. */
 function NumberField(props: { value: number; min?: number; max?: number; step?: number; aria: string; disabled?: boolean; onChange: (v: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const cancelled = useRef(false);
   const commit = () => {
+    // Escape blurs before its draft is cleared: the blur that follows isn't a commit.
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     if (draft === null) return;
     const n = Number(draft.trim().replace(",", "."));
     if (draft.trim() !== "" && Number.isFinite(n)) props.onChange(Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, n)));
@@ -391,6 +404,7 @@ function NumberField(props: { value: number; min?: number; max?: number; step?: 
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") {
+          cancelled.current = true;
           setDraft(null);
           (e.target as HTMLInputElement).blur();
         }

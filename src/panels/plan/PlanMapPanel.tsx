@@ -207,6 +207,13 @@ export function PlanMapPanel() {
   // with "More" (folded away to keep the map clear).
   const [toolsOpen, setToolsOpen] = useState(false);
   const layers = useDataLayers(map, PLAN_LAYERS, "plan.hidden", EDITED_LAYERS[mode]);
+  // Home is a ground station too: shown while they are edited, the mission hidden or not.
+  useEffect(() => {
+    if (!map) return;
+    const el = map.getContainer();
+    el.classList.toggle("editing-gcs", mode === "gcs");
+    return () => el.classList.remove("editing-gcs");
+  }, [map, mode]);
   const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
   const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
@@ -274,11 +281,14 @@ export function PlanMapPanel() {
     if (editsNoList(mode)) setAreaTool(null);
   }, [mode]);
   // Pick on map (PLAN > GCS): the next click places the ground station; a crosshair meanwhile, Esc
-  // cancels.
+  // cancels. The tools that take clicks are put down first (a measurement drawn stays), so the
+  // click reaches the pick.
   const gcsPicking = useStore(gcsPickStore);
   useEffect(() => {
     const m = mapRef.current;
     if (gcsPicking === null || !m) return;
+    measureRef.current?.finish();
+    setAreaTool(null);
     const el = m.getCanvasContainer();
     el.style.cursor = "crosshair";
     const win = el.ownerDocument.defaultView ?? window;
@@ -463,7 +473,7 @@ export function PlanMapPanel() {
     // ---- box / lasso select: the points of the list being edited inside the outline drawn.
     const area = new AreaSelect(m, {
       tool: () => live.current.areaTool,
-      enabled: () => !editsNoList(planModeStore.get()) && planModeStore.get() !== "survey" && !measure.measuring,
+      enabled: () => !editsNoList(planModeStore.get()) && planModeStore.get() !== "survey" && !measure.measuring && gcsPickStore.get() === null,
       onSelect: (outline, add) => {
         const kind = planModeStore.get();
         if (editsNoList(kind) || kind === "survey") return;
@@ -540,6 +550,8 @@ export function PlanMapPanel() {
       setMenu(null);
       // While measuring, clicks add measure points (MeasureTool), not waypoints.
       if (onMarker(e) || measure.measuring) return;
+      // Pick on map (PLAN > GCS): the ground station goes here, whatever the tool (a leg too).
+      if (gcsPickStore.get() !== null) return placePicked(e.lngLat.lat, wrapLon(e.lngLat.lng));
       // A click on a leg selects its two waypoints (home isn't a row to select), as in the table.
       const leg = legUnder(e);
       if (leg !== null) {
@@ -555,8 +567,6 @@ export function PlanMapPanel() {
       }
       const lat = e.lngLat.lat;
       const lon = wrapLon(e.lngLat.lng);
-      // Pick on map (PLAN > GCS): the ground station goes here, whatever the tool.
-      if (gcsPickStore.get() !== null) return placePicked(lat, lon);
       const kind = planModeStore.get();
       // Survey: a click adds a corner to the area being drawn (asked for: even with Click adds
       // off), selects the survey clicked, or starts a new one.

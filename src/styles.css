@@ -1190,7 +1190,8 @@ input[type="radio"] {
 }
 /* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
    Their style layers are hidden by MapLibre. */
-.hide-mission :is(.wp-marker, .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-mission :is(.wp-marker:not(.home), .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-mission:not(.editing-gcs) .wp-marker.home,
 .hide-fence :is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
 .hide-rally .rally-marker,
 .hide-gcs .gcs-plan-marker,
@@ -4357,8 +4358,9 @@ button.fav.on {
   cursor: grab;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
+/* Outside GCS mode clicks pass through, as other inactive layers' (a waypoint added there). */
 .gcs-plan-marker.inactive {
-  cursor: default;
+  pointer-events: none;
 }
 .gcs-plan-marker.off {
   opacity: 0.5;

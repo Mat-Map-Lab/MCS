@@ -29,6 +29,7 @@ function report(r: Partial<import("../map3d/antennaLos").LosReport>) {
         obstructed: [],
         overlapped: [],
         unknown: 0,
+        overlapUnknown: 0,
         partial: false,
         live: [],
         vehicleCruise: null,
@@ -71,6 +72,30 @@ describe("PLAN > GCS", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Remove?" }));
     expect(gcs.gcsStore.get().points).toEqual([]);
     expect(gcs.gcsPickStore.get()).toBeNull();
+  });
+
+  it("Escape puts back what was typed: the position, the name and the height aren't set", () => {
+    render(<GcsPanel />);
+    act(() => void gcs.addGcsPoint(41.8, -87.6));
+    const row = screen.getByRole("textbox", { name: "GCS 2 position" }).closest("tr")!;
+    const fields: [HTMLInputElement, string][] = [
+      [screen.getByRole("textbox", { name: "GCS 2 position" }) as HTMLInputElement, "42.1, -88.2"],
+      [screen.getByDisplayValue("GCS 2") as HTMLInputElement, "Ridge"],
+      [within(row).getByDisplayValue("1.5") as HTMLInputElement, "9"],
+    ];
+    for (const [field, typed] of fields) {
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: typed } });
+      act(() => void fireEvent.keyDown(field, { key: "Escape" }));
+      expect(document.activeElement).not.toBe(field);
+    }
+    expect(gcs.gcsStore.get().points[0]).toMatchObject({ lat: 41.8, lon: -87.6, name: "GCS 2", height: 1.524 });
+    // Enter still sets it.
+    const [name] = fields[1];
+    act(() => name.focus());
+    fireEvent.change(name, { target: { value: "Ridge" } });
+    act(() => void fireEvent.keyDown(name, { key: "Enter" }));
+    expect(gcs.gcsStore.get().points[0].name).toBe("Ridge");
   });
 
   it("Add on map picks a new one; again puts it down", () => {

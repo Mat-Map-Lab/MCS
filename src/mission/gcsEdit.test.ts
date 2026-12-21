@@ -1,8 +1,8 @@
 // The plan's ground stations (Antenna LOS): adding, editing and removing points, Pick on map, and
 // the 3D Flight Map's per-PC setting of an older MCS read into them.
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_GCS, gcsStore } from "./gcs";
-import { addGcsPoint, gcsFromOldSetting, gcsPickStore, placePicked, removeGcsPoint, updateGcsPoint } from "./gcsEdit";
+import { DEFAULT_GCS, gcsStore, replaceGcs } from "./gcs";
+import { addGcsPoint, freeId, gcsFromOldSetting, gcsPickStore, placePicked, removeGcsPoint, updateGcsPoint } from "./gcsEdit";
 
 beforeEach(() => {
   gcsStore.set(DEFAULT_GCS);
@@ -41,6 +41,22 @@ describe("ground stations", () => {
     gcsPickStore.set(a.id);
     removeGcsPoint(a.id);
     expect(gcsPickStore.get()).toBeNull();
+  });
+
+  it("a pick ends when another plan's ground stations replace these (one of the same id there isn't it)", () => {
+    const a = addGcsPoint(41, -87);
+    gcsPickStore.set(a.id);
+    replaceGcs({ ...DEFAULT_GCS, points: [{ ...a, name: "Other plan's", lat: 10, lon: 10 }] });
+    expect(gcsPickStore.get()).toBeNull();
+    placePicked(40.5, -86.5);
+    expect(gcsStore.get().points[0]).toMatchObject({ lat: 10, lon: 10 });
+  });
+
+  it("ids stay a file's u32: past the highest, else the lowest free one", () => {
+    expect(freeId([])).toBe(1);
+    expect(freeId([3, 7])).toBe(8);
+    expect(freeId([0xffff_fffe])).toBe(0xffff_ffff);
+    expect(freeId([1, 2, 0xffff_ffff])).toBe(3);
   });
 });
 
