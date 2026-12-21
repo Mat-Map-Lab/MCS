@@ -2122,6 +2122,12 @@ input[type="radio"] {
 .ground-mark.at-waypoint {
   z-index: 2;
 }
+/* The 3D Flight Map's (map3d/groundMarks3d.ts): over a box that lets clicks through to the camera,
+   each mark takes the pointer for its hover text; nothing to select there. */
+.ground-mark.ground-mark-3d {
+  pointer-events: auto;
+  cursor: help;
+}
 /* Locks (PLAN constraints): a small badge; a locked position stays put when dragged. */
 .wp-marker.locked::after {
   content: "";

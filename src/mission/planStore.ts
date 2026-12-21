@@ -1076,12 +1076,16 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
 /** Map drags of mission markers: one undo step per drag that moved something (call at its
  *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
 let dragUndoPending = false;
+/** A mission marker is being dragged on the map: the mission can change every frame. */
+export const pointDragStore = createStore(false);
 export function beginPointDrag() {
   dragUndoPending = true;
+  pointDragStore.set(true);
 }
 /** The drag ended (an undo step not taken by then is not taken). */
 export function endPointDrag() {
   dragUndoPending = false;
+  pointDragStore.set(false);
 }
 function dragUndoStep() {
   if (!dragUndoPending) return;
