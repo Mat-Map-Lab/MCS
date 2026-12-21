@@ -1,22 +1,4 @@
-/* LOG REVIEW screen (LogReview.tsx): its toolbar, workspace and panels. Colors are theme variables. */
-.log-review {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-.log-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-bar);
-  min-height: 34px;
-  flex-wrap: wrap;
-}
+/* The log panels (LogReview.tsx) and the top bar's LOG menu. Colors are theme variables. */
 .log-status {
   color: var(--text-muted);
 }
@@ -49,12 +31,7 @@
   color: var(--text-muted);
 }
 /* The page's dock workspace under the toolbar (hidden with no log open). */
-.log-workspace {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-}
-/* One of the page's panels (LOG_PANELS), filling its dock cell. */
+/* A log panel's content (LogReview.tsx withLog), filling its dock cell. */
 .log-panel {
   display: flex;
   flex-direction: column;
@@ -501,9 +478,6 @@
   color: var(--text-muted);
   font-size: 11px;
 }
-.log-recent-menu {
-  width: 100px;
-}
 
 /* A field's name and unit, and (found by it) what its documentation says it is. */
 .log-field-text {
@@ -556,4 +530,49 @@
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--row-line);
+}
+
+/* The top bar LOG chip's menu (LogMenu, loaded with import()). */
+.log-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.log-menu .log-info {
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.log-menu-recent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.log-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A context menu item with a submenu (▸): it opens beside the item, or left of it near the
+   window's right edge. */
+.menu-sub {
+  position: relative;
+}
+.menu-sub-arrow {
+  float: right;
+  color: var(--text-muted);
+}
+.context-menu.menu-flyout {
+  position: absolute;
+  top: -5px;
+  left: 100%;
+  min-width: 120px;
+}
+.context-menu.menu-flyout-left {
+  left: auto;
+  right: 100%;
 }

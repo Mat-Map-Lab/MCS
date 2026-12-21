@@ -22,11 +22,9 @@ import { moduleOf } from "./instances";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 import { mapVariants } from "./map/mapModes";
 import { MapTabSettings } from "./map/MapTabSettings";
-// The log open (the Log Graph's availability); already loaded at startup by the shell.
-import { docStore } from "../logReview/reviewStore";
 
-/** The screen a module belongs to (its column in the tab-bar right-click menu). "log": LOG
- *  REVIEW's own panels, which are not in MODULES (logReview/LogReview.tsx: offered there only). */
+/** The screen a module belongs to (its column in the tab-bar right-click menu). "log": REVIEW's
+ *  log panels (logReview/LogReview.tsx). */
 export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug" | "log";
 
 export interface PanelDef {
@@ -81,15 +79,16 @@ export interface PanelVariants {
   refresh?(): void;
 }
 
-/** Columns of the module menu, in order. */
-export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
+/** Columns of the module menu, in order. `under`: drawn below that one's column (when it shows),
+ *  to keep the columns about as long as each other. */
+export const MODULE_HOMES: { id: ModuleHome; label: string; under?: ModuleHome }[] = [
   { id: "data", label: "Flight" },
   { id: "plan", label: "Mission" },
   { id: "vehicle", label: "Vehicle" },
-  { id: "system", label: "Settings" },
+  { id: "system", label: "Settings", under: "vehicle" },
   { id: "sim", label: "Simulation" },
-  { id: "debug", label: "Debug" },
-  { id: "log", label: "Review" },
+  { id: "debug", label: "Debug", under: "sim" },
+  { id: "log", label: "Review", under: "plan" },
 ];
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
@@ -106,6 +105,8 @@ const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").
 const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
 const TlogPanel = lazyModule(() => import("./tlog/TlogPanel").then((m) => m.TlogPanel));
 const PlaybackGraph = lazyModule(() => import("../logReview/PlaybackGraph").then((m) => m.PlaybackGraph));
+const LogParamsPanel = lazyModule(() => import("../logReview/LogReview").then((m) => m.LogParamsPanel));
+const LogMessagesPanel = lazyModule(() => import("../logReview/LogReview").then((m) => m.LogMessagesPanel));
 const TuningPanel = lazyModule(() => import("./tuning/TuningPanel").then((m) => m.TuningPanel));
 const ImuPanel = lazyModule(() => import("./tuning/ImuPanel").then((m) => m.ImuPanel));
 const FullParamTree = lazyModule(() => import("../vehicle/FullParamTree").then((m) => m.FullParamTree));
@@ -120,14 +121,13 @@ const LinkStatsPanel = lazyModule(() => import("./linkStats/LinkStatsPanel").the
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
 const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((m) => m.JoystickPanel));
 
-/** Every module. Every workspace screen offers all of them (tab-bar right-click). REVIEW's
- *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
+/** Every module. Every workspace screen offers all of them (tab-bar right-click), REVIEW too. */
 export const MODULES: PanelDef[] = (
   [
     // ---- native to DATA
     { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
     // The map, one tab per mode it opens in: Flight Map, Mission Map (edit the plan), Start
-    // Position (map/mapModes.ts); the tab's settings change it.
+    // Position, Log Map (map/mapModes.ts); the tab's settings change it.
     {
       id: "omniMap",
       title: "Map",
@@ -147,17 +147,7 @@ export const MODULES: PanelDef[] = (
     { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
     { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
     // Play back a telemetry log; what is being recorded.
-    { id: "tlog", title: "Log Playback", component: TlogPanel, home: "data", notInDemo: true },
-    // The REVIEW graph of the log loaded, as the playback's timeline (controls, bookmarks).
-    {
-      id: "playbackGraph",
-      title: "Log Graph",
-      component: PlaybackGraph,
-      home: "data",
-      resizePriority: "high",
-      notInDemo: true,
-      unavailable: () => (docStore.get().summary ? null : "Load a log (Log Playback or REVIEW) to graph it"),
-    },
+    { id: "tlog", title: "Log Playback", component: TlogPanel, home: "log", notInDemo: true },
     // Live graphs of any of the vehicle's values; each copy picks its own. ("Data Graph": the id is
     // kept, it is saved in layouts; VEHICLE > Tuning's PID loop graph is the PID Graph panel.)
     { id: "tuning", title: "Data Graph", component: TuningPanel, home: "data", multi: true },
@@ -212,6 +202,11 @@ export const MODULES: PanelDef[] = (
     // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
     { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim", popoutSize: "content" },
     { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
+    // ---- native to REVIEW: the log open (logReview/), each under the log bar (open, close…).
+    // The graph, and the playback's timeline while its log plays (controls, bookmarks).
+    { id: "logGraph", title: "Log Graph", component: PlaybackGraph, home: "log", resizePriority: "high", notInDemo: true },
+    { id: "logParams", title: "Log Parameters", component: LogParamsPanel, home: "log", notInDemo: true },
+    { id: "logMessages", title: "Log Messages", component: LogMessagesPanel, home: "log", notInDemo: true },
     // ---- for finding problems (no screen of their own)
     // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.
     { id: "systemLog", title: "System Log", component: SystemLogPanel, home: "debug" },
@@ -227,5 +222,6 @@ export const panelDefIn = (panels: PanelDef[], id: string) => panels.find((m) =>
 /** A module of MODULES by its id, or by the id of one of its panel instances ("quick~…"). */
 export const moduleDef = (id: string) => panelDefIn(MODULES, id);
 
-/** Old panel ids in saved layouts → current ids (PLAN had its own copy of Messages). */
-export const MODULE_ID_ALIASES: Record<string, string> = { planMessages: "messages" };
+/** Old panel ids in saved layouts → current ids (PLAN had its own copy of Messages; FLIGHT its
+ *  own Log Graph, now REVIEW's on any screen). */
+export const MODULE_ID_ALIASES: Record<string, string> = { planMessages: "messages", playbackGraph: "logGraph" };

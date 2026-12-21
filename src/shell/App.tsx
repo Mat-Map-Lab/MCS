@@ -1,7 +1,6 @@
-// Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; VEHICLE, REVIEW, SETTINGS are built-in pages,
-// REVIEW a page with a dock workspace of its own panels) with
-// connection controls on the right. Screens stay mounted once shown, so switching is instant and
+// Application shell: top menu of screens (shell/screens.ts: FLIGHT, MISSION, SIMULATION, REVIEW and
+// the screens the user adds are dock workspaces; VEHICLE and SETTINGS are built-in pages), the
+// flight log open (LogChip) and connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
@@ -12,13 +11,14 @@ import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, openSystemPage, screenStore } from "./navigation";
 import { DEMO, PLANNER, WEB } from "../core/platform";
-import { notInDemoPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
+import { LogChip } from "./LogChip";
 import { DATA_WORKSPACE } from "./FlightDataView";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PLAN_WORKSPACE } from "./PlanView";
+import { REVIEW_WORKSPACE } from "./ReviewView";
 import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel, planningMapShown } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
@@ -38,10 +38,6 @@ refuseFileDrops(window);
 // (.agents/skills/mcs-startup/SKILL.md).
 const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
-// The web demo lists REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
-const LogReview = DEMO
-  ? notInDemoPanel("REVIEW")
-  : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
@@ -85,7 +81,17 @@ function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
   if (s.id === "data") return { ...DATA_WORKSPACE, label: s.label, resettable: true };
   if (s.id === "plan") return { ...PLAN_WORKSPACE, label: s.label, resettable: true };
   if (s.id === "sim") return { ...SIM_WORKSPACE, label: s.label, resettable: true };
-  const t = s.template === "data" ? DATA_WORKSPACE : s.template === "plan" ? PLAN_WORKSPACE : s.template === "sim" ? SIM_WORKSPACE : null;
+  if (s.id === "logReview") return { ...REVIEW_WORKSPACE, label: s.label, resettable: true };
+  const t =
+    s.template === "data"
+      ? DATA_WORKSPACE
+      : s.template === "plan"
+        ? PLAN_WORKSPACE
+        : s.template === "sim"
+          ? SIM_WORKSPACE
+          : s.template === "review"
+            ? REVIEW_WORKSPACE
+            : null;
   return {
     id: workspaceIdOf(s.id),
     label: s.label,
@@ -169,14 +175,11 @@ export function App() {
         <ScreenMenu />
         <VehicleTitle />
         <div className="brand">MCS</div>
-        {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
+        {/* The desktop: a 2 x 2 grid, network status | ⚙ over the flight log open | lock. */}
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
           {!WEB && <NetworkIndicator />}
-          {/* REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
-          <SettingsMenu
-            workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined}
-          />
-          {!WEB && <span className="topbar-reserved" aria-hidden />}
+          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
+          {!WEB && <LogChip />}
           <LockButton />
         </div>
         {PLANNER ? (
@@ -201,13 +204,6 @@ export function App() {
           <div className="screen" style={show("system")}>
             <PanelErrorBoundary name="Settings">
               <SystemView />
-            </PanelErrorBoundary>
-          </div>
-        )}
-        {visited.has("logReview") && (
-          <div className="screen" style={show("logReview")}>
-            <PanelErrorBoundary name="Review">
-              <LogReview />
             </PanelErrorBoundary>
           </div>
         )}

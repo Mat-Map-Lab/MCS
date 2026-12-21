@@ -1,0 +1,30 @@
+// The Log Map's right-click: each pass of the tracks near the point, to pick one where a track
+// loops (a loiter circle passes the same spot every lap).
+import { describe, expect, it } from "vitest";
+import { passesNear } from "./ReviewMode";
+
+/** A circle of radius 100 px round (0, 0), one point a second, `laps` times (60 s a lap). */
+const circle = (laps: number) => {
+  const time = Array.from({ length: laps * 60 }, (_, i) => i);
+  return { time, x: time.map((t) => 100 * Math.cos((t / 60) * 2 * Math.PI)), y: time.map((t) => 100 * Math.sin((t / 60) * 2 * Math.PI)) };
+};
+
+describe("passesNear", () => {
+  it("one moment where the track passes once", () => {
+    expect(passesNear([circle(1)], { x: 0, y: 100 }, 12)).toEqual([15]);
+  });
+
+  it("each lap of a loiter circle, in time order", () => {
+    expect(passesNear([circle(3)], { x: 0, y: 100 }, 12)).toEqual([15, 75, 135]);
+  });
+
+  it("the EKF and the GPS flying the same pass are one moment", () => {
+    const ekf = circle(2);
+    const gps = { ...ekf, time: ekf.time.map((t) => t + 0.4) };
+    expect(passesNear([ekf, gps], { x: 0, y: 100 }, 12)).toEqual([15, 75]);
+  });
+
+  it("none away from the track", () => {
+    expect(passesNear([circle(2)], { x: 0, y: 0 }, 12)).toEqual([]);
+  });
+});

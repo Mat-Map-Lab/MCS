@@ -1,4 +1,4 @@
-// Bookmarks of the log playing (DATA > Log Playback and the Log Graph tab): moments marked to go
+// Bookmarks of the log playing (Log Playback, drawn on the Log Graph): moments marked to go
 // back to, this session only (gone when another log plays, or none). Not on the first screen's
 // path: loaded with the panels that show them (.agents/skills/mcs-startup/SKILL.md).
 import { api } from "./api";
@@ -28,8 +28,15 @@ export function shownPosition(p: PlaybackStatus): number {
 /** Mark the moment shown (once per moment). */
 export function addBookmark(): void {
   const p = tlogStore.get().playback;
+  if (p) addBookmarkAt(shownPosition(p));
+}
+
+/** Mark the moment `position` s into the log playing (the Log Graph's right-click menu); once per
+ *  moment. */
+export function addBookmarkAt(position: number): void {
+  const p = tlogStore.get().playback;
   if (!p) return;
-  const at = shownPosition(p);
+  const at = Math.max(0, Math.min(position, p.duration));
   const { list } = bookmarkStore.get();
   if (list.some((b) => Math.abs(b.position - at) < 0.05)) return;
   const n = list.reduce((m, b) => Math.max(m, b.n), 0) + 1;

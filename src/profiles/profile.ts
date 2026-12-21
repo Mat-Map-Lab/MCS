@@ -35,6 +35,7 @@ import { type ScreenEntry, defaultScreens, screensStore, withoutMergedScreens, w
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
+import { REVIEW_WORKSPACE } from "../shell/ReviewView";
 import { workspaces } from "../shell/Workspace";
 import { locationOf } from "../shell/windowing";
 import { APPLIED_NOTE_KEY, type AppliedNote } from "./appliedNote";
@@ -347,7 +348,6 @@ export const NOT_IN_PROFILES = [
   "logReview.levels",
   "logReview.lastDir",
   "logReview.recent",
-  "logReview.view",
   "logic.selected",
   "controls.selected",
   "plan.lastHome",
@@ -375,7 +375,7 @@ export const NOT_IN_PROFILES = [
   "firmware.bootloaderSource",
 ];
 
-const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
+const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE, REVIEW_WORKSPACE];
 
 /** The key a workspace's layout is saved under (as Workspace does; user screens are v2). */
 export function layoutKeyOf(workspaceId: string): string {
@@ -593,7 +593,7 @@ export function isKnownPart(p: ProfilePart): boolean {
   if (p.id === LOGIC_PART.id || p.id === PARAM_DOCS_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
   if (!p.id.startsWith("screen:") || p.screen?.kind !== "workspace") return false;
   // A built-in screen this version doesn't have can't be made: built-ins come from the code.
-  return !p.screen.builtIn || ["data", "plan", "sim"].includes(p.id.slice(7));
+  return !p.screen.builtIn || BUILT_IN_WORKSPACES.some((d) => d.id === workspaceIdOf(p.id.slice(7)));
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

@@ -2,7 +2,7 @@
 // ArduPilot DataFlash log (.bin, turned into the telemetry the vehicle would have sent), as if the
 // vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed, bookmarks and a position slider, whether logic
-// functions pause meanwhile (PlaybackControls.tsx, shared with the Log Graph tab); and what is
+// functions pause meanwhile (PlaybackControls.tsx); and what is
 // being recorded now. "Download via MAVLink…" (shared with REVIEW: vehicle/VehicleLogsButton.tsx)
 // fetches the connected vehicle's onboard logs. A log loaded here opens on REVIEW too, and one
 // opened there is loaded here, paused (logReview/reviewStore.ts). A log is a link

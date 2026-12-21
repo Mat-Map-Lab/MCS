@@ -24,7 +24,9 @@ function useBlocked(): string | null {
 
 const percent = (done: number, total: number) => (total ? Math.min(100, Math.floor((100 * done) / total)) : 0);
 
-export function VehicleLogsButton() {
+/** `onOpen`: who shows the window instead (the top bar's LOG menu: the window outlives the menu,
+ *  VehicleLogsWindow). */
+export function VehicleLogsButton({ onOpen, className }: { onOpen?: (doc: Document) => void; className?: string } = {}) {
   const [doc, setDoc] = useState<Document | null>(null);
   const { transfer } = useStore(vehicleLogsStore);
   const blocked = useBlocked();
@@ -33,7 +35,8 @@ export function VehicleLogsButton() {
   return (
     <>
       <button
-        onClick={(e) => setDoc(e.currentTarget.ownerDocument)}
+        className={className}
+        onClick={(e) => (onOpen ?? setDoc)(e.currentTarget.ownerDocument)}
         disabled={!!blocked && !transfer}
         title={
           transfer
@@ -51,6 +54,11 @@ export function VehicleLogsButton() {
       {doc && <VehicleLogsDialog doc={doc} blocked={blocked} onClose={() => setDoc(null)} />}
     </>
   );
+}
+
+/** The download window, shown by its own owner (VehicleLogsButton's `onOpen`). */
+export function VehicleLogsWindow({ doc, onClose }: { doc: Document; onClose: () => void }) {
+  return <VehicleLogsDialog doc={doc} blocked={useBlocked()} onClose={onClose} />;
 }
 
 function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: string | null; onClose: () => void }) {

@@ -1,27 +1,21 @@
 // REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
-// or a telemetry log (.tlog, what the ground station received). A toolbar (open, download from the
-// vehicle (shared with DATA > Log Playback: vehicle/VehicleLogsButton.tsx), recent, close,
-// the log's details, its .tlog link) over a dock workspace of this page's own panels: the fields,
-// the graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or
-// fit a line), the map of the flight paths (GPS and EKF), the parameters the log recorded and its
-// messages. Drag them into tabs and splits or pop them out like any panel; they are not in the
-// registry (MODULES), so no other screen offers them and this page offers no other module. A
-// .bin's messages carry no severity: link the .tlog of the same flight to take them from it.
-import { type FunctionComponent, useEffect, useMemo, useRef, useState } from "react";
-import type { DockviewApi } from "dockview-react";
+// or a telemetry log (.tlog, what the ground station received), in the log panels (Review column
+// of the add-panel menu, offered on every screen like any module): Log Graph (its field list beside
+// it; left and right axes, flight modes, waypoints, messages; select a stretch to zoom or fit a
+// line; PlaybackGraph.tsx), Log Map (the flight paths, GPS and EKF), Log Parameters and Log Messages.
+// One log open for all of them, in the top bar (shell/LogChip.tsx; its menu here, LogMenu: open,
+// download from the vehicle (shared with FLIGHT > Log Playback: vehicle/VehicleLogsButton.tsx),
+// recent, close, the log's details).
+// REVIEW (shell/ReviewView.tsx) is a workspace screen of them by default. A .bin's messages
+// carry no severity: link the .tlog of the same flight to take them from it (Log Messages).
+import { type FunctionComponent, type ReactNode, useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { tlogFolderStore, tlogStore } from "../core/tlog";
 import { LAST_LOG_DIR_KEY, dirOf, pickLog } from "../core/logPicker";
-import { lazyRetry } from "../core/lazyRetry";
-import type { PanelDef } from "../panels/registry";
 import { useLineColors } from "../panels/tuning/LivePlot";
-import { screensStore } from "../shell/screens";
-import { Workspace, type WorkspaceDef, addModule } from "../shell/Workspace";
 import { VehicleLogsButton } from "../vehicle/VehicleLogsButton";
-import { LogFields } from "./LogFields";
-import { LogGraph } from "./LogGraph";
 import { LogParams } from "./LogParams";
 import {
   ALL_LEVELS,
@@ -63,9 +57,6 @@ import {
 import { playbackHere } from "./timeline";
 import "./logReview.css";
 
-// MapLibre is large: loaded when the map is first shown.
-const LogMap = lazyRetry(() => import("./LogMap").then((m) => m.LogMap), <div className="panel-empty">Loading map…</div>).component;
-
 /** Bytes skipped worth a warning. */
 const SKIPPED_WARN = 4096;
 
@@ -94,14 +85,104 @@ async function pickAndLinkTlog() {
 
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
-// ------------------------------------------------------------------ the page's own panels
+// ------------------------------------------------------------------ the log panels
 
-/** A panel's content once a log is open (the workspace is hidden until then, but a popped-out
- *  panel stays open after the log is closed). */
+/** The top bar's log menu (shell/LogChip.tsx): the log open and its details, open another (a
+ *  file, one downloaded from the vehicle, a recent one), close it. `done` closes the menu;
+ *  `onDownload` shows the download window (kept by the chip: it outlives the menu). */
+export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (doc: Document) => void }) {
+  const doc = useStore(docStore);
+  const [recent] = useSetting<string[]>(RECENT_KEY, []);
+  return (
+    <div className="log-menu">
+      {doc.summary && !doc.opening && <LogInfo />}
+      {doc.opening && <div className="log-status">Opening {fileName(doc.opening)}…</div>}
+      {doc.error && <div className="log-status bad">{doc.error}</div>}
+      <button
+        className="settings-item"
+        onClick={() => {
+          done();
+          void pickAndOpenLog();
+        }}
+        disabled={!!doc.opening}
+        title="Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+      >
+        Open log…
+      </button>
+      <VehicleLogsButton
+        className="settings-item"
+        onOpen={(d) => {
+          done();
+          onDownload(d);
+        }}
+      />
+      {recent.length > 0 && (
+        <>
+          <div className="settings-title">Recent</div>
+          {recent.map((p) => (
+            <button
+              key={p}
+              className="settings-item log-menu-recent"
+              onClick={() => {
+                done();
+                void openLogForBoth(p);
+              }}
+              disabled={!!doc.opening}
+              title={p}
+            >
+              {fileName(p)}
+            </button>
+          ))}
+        </>
+      )}
+      <hr />
+      <button
+        className="settings-item"
+        onClick={() => {
+          done();
+          closeLog();
+        }}
+        disabled={!doc.summary}
+        title="Close the log (every log panel shows the one open)"
+      >
+        Close log
+      </button>
+    </div>
+  );
+}
+
+/** What a log panel shows with no log open: the kinds of log, and the ones opened last. */
+export function LogIntro() {
+  const doc = useStore(docStore);
+  const folder = useStore(tlogFolderStore);
+  return (
+    <div className="log-empty">
+      <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
+      <ul className="log-kinds">
+        <li>
+          <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink, in the top bar's LOG menu), or from a simulator.
+          Every field, at full rate.
+        </li>
+        <li>
+          <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received, with
+          each message&apos;s severity.
+        </li>
+      </ul>
+      <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
+      <button className="primary" onClick={() => pickAndOpenLog()} disabled={!!doc.opening}>
+        Open log…
+      </button>
+      <RecentList />
+    </div>
+  );
+}
+
+/** A log panel: its content once a log is open (the top bar's LOG names it); else a line saying
+ *  none is, with Open log…. */
 const withLog = (Content: FunctionComponent): FunctionComponent =>
   function LogPanel() {
     const { summary } = useStore(docStore);
-    if (!summary) return <div className="panel-empty">No log open: open one in REVIEW.</div>;
+    if (!summary) return <NoLog />;
     return (
       <div className="log-panel">
         <Content />
@@ -109,120 +190,23 @@ const withLog = (Content: FunctionComponent): FunctionComponent =>
     );
   };
 
-/** The graph with its bar, legend and the selection's tools. */
-function GraphContent() {
-  return (
-    <>
-      <GraphBar />
-      <LogLegend />
-      <LogGraph />
-    </>
-  );
-}
-
-/** The map, made the first time its tab is shown (MapLibre is slow to start), then kept (the
- *  panel's renderer is "always"). */
-function MapContent() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [made, setMade] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || made) return;
-    if (el.clientWidth > 0) return setMade(true);
-    const ro = new ResizeObserver(() => el.clientWidth > 0 && setMade(true));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [made]);
-  return (
-    <div className="log-map-host" ref={ref}>
-      {made && <LogMap />}
-    </div>
-  );
-}
-
-/** REVIEW's panels: offered by its workspace only (its add-panel menu, "Review" column). */
-export const LOG_PANELS: PanelDef[] = [
-  { id: "logGraph", title: "Graph", component: withLog(GraphContent), home: "log", resizePriority: "high" },
-  { id: "logFields", title: "Fields", component: withLog(LogFields), home: "log", resizePriority: "low" },
-  { id: "logMap", title: "Map", component: withLog(MapContent), home: "log", renderer: "always" },
-  { id: "logParams", title: "Parameters", component: withLog(LogParams), home: "log" },
-  { id: "logMessages", title: "Messages", component: withLog(LogMessages), home: "log" },
-];
-
-const FIELDS_WIDTH = 250;
-const MESSAGES_WIDTH = 400;
-
-/** The fields down the left, the messages down the right, the graph over the map between them.
- *  Parameters isn't open at first: add it from the window menu. */
-function defaultLayout(api: DockviewApi) {
-  api.clear();
-  const add = (id: string, opts: Parameters<typeof addModule>[2] = {}) => addModule(api, id, opts, LOG_PANELS);
-  add("logGraph");
-  add("logFields", { position: { referencePanel: "logGraph", direction: "left" }, initialWidth: FIELDS_WIDTH });
-  // Beside the graph before the map goes under it, so the messages run the full height.
-  add("logMessages", { position: { referencePanel: "logGraph", direction: "right" }, initialWidth: MESSAGES_WIDTH });
-  add("logMap", { position: { referencePanel: "logGraph", direction: "below" } });
-  // Splitting re-flows the grid: size the side columns and the map afterwards.
-  api.getPanel("logFields")?.group.api.setSize({ width: FIELDS_WIDTH });
-  api.getPanel("logMessages")?.group.api.setSize({ width: MESSAGES_WIDTH });
-  api.getPanel("logMap")?.group.api.setSize({ height: Math.round(api.height / 2) });
-}
-
-export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
-
-// ------------------------------------------------------------------ the page
-
-export function LogReview() {
+/** A log panel with no log open. */
+export function NoLog() {
   const doc = useStore(docStore);
-  const { summary } = doc;
-  const folder = useStore(tlogFolderStore);
-  // Pop-out titles and "Reset … layout" carry the screen's name (it can be renamed).
-  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "REVIEW";
-  const def = useMemo(() => ({ ...LOG_WORKSPACE, label }), [label]);
-
   return (
-    <div className="log-review">
-      <div className="log-toolbar">
-        <button onClick={() => pickAndOpenLog()} disabled={!!doc.opening} title="Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)">
-          Open log…
-        </button>
-        <VehicleLogsButton />
-        <RecentMenu />
-        <button onClick={closeLog} disabled={!summary}>
-          Close
-        </button>
-        {doc.opening && <span className="log-status">Opening {fileName(doc.opening)}…</span>}
-        {doc.error && <span className="log-status bad">{doc.error}</span>}
-        {summary && !doc.opening && <LogInfo />}
-        {summary && !doc.opening && <LinkControl />}
-      </div>
-      {!summary && (
-        <div className="log-empty">
-          <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
-          <ul className="log-kinds">
-            <li>
-              <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink above), or from a simulator. Every field, at full
-              rate.
-            </li>
-            <li>
-              <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received,
-              with each message&apos;s severity.
-            </li>
-          </ul>
-          <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
-          <button className="primary" onClick={() => pickAndOpenLog()} disabled={!!doc.opening}>
-            Open log…
-          </button>
-          <RecentList />
-        </div>
-      )}
-      {/* Mounted from the start (its layout waits until it is first shown), hidden with no log. */}
-      <div className="log-workspace" style={summary ? undefined : { display: "none" }}>
-        <Workspace def={def} />
-      </div>
+    <div className="panel-empty muted log-none">
+      <span>{doc.opening ? `Opening ${fileName(doc.opening)}…` : "No log open."}</span>
+      <button onClick={() => pickAndOpenLog()} disabled={!!doc.opening}>
+        Open log…
+      </button>
     </div>
   );
 }
+
+/** The log panels (registry.ts: Review column; Log Graph is PlaybackGraph.tsx, Log Map a Map
+ *  panel in Review mode). */
+export const LogParamsPanel = withLog(LogParams);
+export const LogMessagesPanel = withLog(LogMessages);
 
 function LogInfo() {
   const { summary } = useStore(docStore);
@@ -247,7 +231,9 @@ function LogInfo() {
 }
 
 /** The time shown and the zoom buttons. */
-export function GraphBar() {
+/** The graph's bar: what is shown, the moment pointed at, Waypoints / Messages, zoom. `before`:
+ *  first in it (the Log Graph's Fields button). */
+export function GraphBar({ before }: { before?: ReactNode } = {}) {
   const view = useStore(viewStore);
   const at = useStore(cursorStore);
   const { summary } = useStore(docStore);
@@ -263,6 +249,7 @@ export function GraphBar() {
   const text = at === null || !messages ? null : textNear(summary, at, near, levels);
   return (
     <div className="log-graph-bar">
+      {before}
       <span>
         {fmtTime(view.from)} – {fmtTime(view.to)} ({fmtTime(view.to - view.from)})
       </span>
@@ -413,7 +400,7 @@ function LogMessages() {
 }
 
 /** A .bin's link to the .tlog of the same flight (its texts' severities): the one found, another
- *  picked, or unlink. The same in the toolbar and the Messages panel. */
+ *  picked, or unlink (in Log Messages: what the severities are for). */
 function LinkControl() {
   const { summary } = useStore(docStore);
   const link = useStore(linkStore);
@@ -485,29 +472,5 @@ function RecentList() {
         </div>
       ))}
     </div>
-  );
-}
-
-/** The recent logs, from the toolbar. */
-function RecentMenu() {
-  const [recent] = useSetting<string[]>(RECENT_KEY, []);
-  const doc = useStore(docStore);
-  if (!recent.length) return null;
-  return (
-    <select
-      className="log-recent-menu"
-      value=""
-      disabled={!!doc.opening}
-      onChange={(e) => e.target.value && openLogForBoth(e.target.value)}
-      aria-label="Open a recent log"
-      title="Open a recent log"
-    >
-      <option value="">Recent…</option>
-      {recent.map((p) => (
-        <option key={p} value={p} title={p}>
-          {fileName(p)}
-        </option>
-      ))}
-    </select>
   );
 }

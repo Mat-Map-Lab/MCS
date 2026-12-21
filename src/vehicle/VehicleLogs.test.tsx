@@ -1,11 +1,12 @@
-// "Download via MAVLink…": the same button and window on DATA > Log Playback and REVIEW; logs listed
+// "Download via MAVLink…": the same button and window on FLIGHT > Log Playback and the top bar's LOG menu; logs listed
 // when it opens, ticked ones downloaded oldest first, opened on REVIEW; a download started on one
 // page shows on the other; nothing while armed, playing a log or not connected.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startApp, vehicle, type App } from "../test/harness";
 
-vi.mock("../logReview/LogMap", () => ({ LogMap: () => null }));
+vi.mock("../panels/map/MapView", () => ({ MapPanel: () => null }));
 
 const LOGS = [
   { id: 3, size: 0, timeUtc: null },
@@ -41,8 +42,19 @@ async function show(page: "tlog" | "review") {
     const { TlogPanel } = await import("../panels/tlog/TlogPanel");
     render(<TlogPanel />);
   } else {
-    const { LogReview } = await import("../logReview/LogReview");
-    render(<LogReview />);
+    // The top bar's LOG menu (as LogChip shows it: the window outlives the menu).
+    const { LogMenu } = await import("../logReview/LogReview");
+    const { VehicleLogsWindow } = await import("./VehicleLogsButton");
+    function Menu() {
+      const [doc, setDoc] = useState<Document | null>(null);
+      return (
+        <>
+          <LogMenu done={() => {}} onDownload={setDoc} />
+          {doc && <VehicleLogsWindow doc={doc} onClose={() => setDoc(null)} />}
+        </>
+      );
+    }
+    render(<Menu />);
   }
 }
 

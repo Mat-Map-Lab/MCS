@@ -49,10 +49,6 @@ function addScreen(source: { template: TemplateId } | { copyOf: ScreenEntry }): 
   return id;
 }
 
-/** REVIEW's own workspace (a page, not a workspace screen): its layout resets with the
- *  built-in screens'. */
-const LOG_REVIEW_WORKSPACE = "logReview";
-
 /**
  * ⚙ > Reset all UI: every screen you made deleted (with its layout and panel-copy settings), the
  * built-in screens back to default (shown, names, order) and DATA / PLAN / SIMULATION / REVIEW
@@ -71,7 +67,6 @@ export function resetAllUi() {
       .get()
       .filter((s) => s.kind === "workspace")
       .map((s) => workspaceIdOf(s.id)),
-    LOG_REVIEW_WORKSPACE,
   ]);
 }
 
@@ -307,7 +302,6 @@ export function ScreenMenu() {
                     .get()
                     .filter((s) => s.kind === "workspace" && s.builtIn)
                     .map((s) => workspaceIdOf(s.id)),
-                  LOG_REVIEW_WORKSPACE,
                 ]);
               }}
             />

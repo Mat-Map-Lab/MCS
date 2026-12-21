@@ -1,4 +1,5 @@
-// LOG REVIEW map: where the vehicle went, as each GPS recorded it and as the EKF estimated it
+// The map's Review mode (panels/map/MapView.tsx; the Log Map: a Map panel opening in it, REVIEW's
+// by default): where the vehicle went, as each GPS recorded it and as the EKF estimated it
 // (POS), with a dot on each track at the moment pointed at (graph, messages, map). With Waypoints
 // on: the mission as the vehicle stored it, and a mark where the vehicle was as each item started
 // (.bin) or was reached (.tlog). With Messages on: a dot where the vehicle was at each text,
@@ -6,14 +7,17 @@
 // moment everywhere (hoverMoment); a click keeps it there (showMoment, the graph pans to it). The
 // map follows the moment too: the item the vehicle was on is lit, the latest message's dot ringed.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Feature, FeatureCollection } from "geojson";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker, type PointLike } from "maplibre-gl";
 import { useSetting } from "../core/settings";
 import { themeStore } from "../core/theme";
 import { useStore } from "../core/store";
 import type { ReviewPath } from "../core/types";
-import { createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
 import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapControls";
+import type { ModeChrome } from "../panels/map/MapView";
+import { onStyleReady } from "../panels/map/styleReady";
+import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import {
   ALL_LEVELS,
@@ -35,9 +39,14 @@ import {
   positionAt,
   showMoment,
 } from "./reviewStore";
+import { bookmarkHere, playbackHere } from "./timeline";
+import "./logReview.css";
 
-/** Where the map was last (center, zoom). */
-const VIEW_KEY = "logReview.view";
+/** The log each map last moved to (a .tlog linked is the same log: the view stays; a map back in
+ *  Review mode doesn't move again). */
+const fittedTo = new WeakMap<MlMap, number>();
+/** The sources and layers this mode adds (taken off when the map leaves it). */
+const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-cursor"];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 /** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
 const MAX_HITS = 500;
@@ -60,6 +69,28 @@ interface Tip {
 
 /** How near the pointer must be to a track to pick its moment (px). */
 const PICK_PX = 12;
+/** Moments nearer than this are one pass (the EKF and each GPS fly it together), s. */
+const SAME_PASS_S = 5;
+
+/** Each pass of these tracks (screen points) within `px` of `pt`: the moment of its nearest point,
+ *  in time order. A track that loops (a loiter circle) passes the same spot more than once. */
+export function passesNear(tracks: { x: number[]; y: number[]; time: number[] }[], pt: { x: number; y: number }, px: number): number[] {
+  const found: number[] = [];
+  for (const tr of tracks) {
+    let best: { d: number; t: number } | null = null;
+    for (let i = 0; i <= tr.time.length; i++) {
+      const d = i < tr.time.length ? Math.hypot(tr.x[i] - pt.x, tr.y[i] - pt.y) : Infinity;
+      if (d < px) {
+        if (!best || d < best.d) best = { d, t: tr.time[i] };
+      } else if (best) {
+        found.push(best.t);
+        best = null;
+      }
+    }
+  }
+  found.sort((a, b) => a - b);
+  return found.filter((t, i) => i === 0 || t - found[i - 1] >= SAME_PASS_S);
+}
 
 /** A track's color: the EKF's the first line color, each GPS the next ones. */
 export function pathColor(paths: ReviewPath[], i: number, colors: string[]): string {
@@ -67,26 +98,35 @@ export function pathColor(paths: ReviewPath[], i: number, colors: string[]): str
   return isEkfPath(paths[i].name) ? colors[0] : colors[(1 + gps) % colors.length];
 }
 
-export function LogMap() {
+export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: string; chrome: ModeChrome }) {
   const { summary, id: logId } = useStore(docStore);
   const theme = useStore(themeStore);
   const colors = useLineColors();
-  const container = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<MlMap | null>(null);
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  /** The log the map last moved to (a .tlog linked is the same log: the view stays). */
-  const fitted = useRef<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
-  useMapTypeSync(map);
+  // Right-click: a menu for the moment there (a track's point, a message dot), as the Log Graph's.
+  // `passes`: the moments there (none: off the tracks); more than one: a submenu to pick one.
+  const [menu, setMenu] = useState<{ x: number; y: number; passes: number[] } | null>(null);
+  const [flyout, setFlyout] = useState(false);
+  const container = useRef<HTMLElement | null>(map.getContainer());
+  useMenuDismiss(
+    menu !== null,
+    () => {
+      hoverMoment(null);
+      setMenu(null);
+    },
+    container,
+  );
   const paths = summary?.paths ?? [];
   const shown = paths.map((p, i) => ({ p, color: pathColor(paths, i, colors) })).filter(({ p }) => !hidden.has(p.name));
   const shownRef = useRef(shown);
   shownRef.current = shown;
 
   useEffect(() => {
-    const m = createBaseMap(container.current!, VIEW_KEY);
-    m.on("load", () => {
+    const m = map;
+    const subs: { unsubscribe(): void }[] = [];
+    const cancel = onStyleReady(m, () => {
       m.addSource("log-paths", { type: "geojson", data: EMPTY });
       m.addLayer({
         id: "log-paths",
@@ -104,25 +144,29 @@ export function LogMap() {
         source: "log-texts",
         paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-width": 1, "circle-stroke-color": themeStore.get().colors.bg },
       });
-      m.on("mousemove", "log-texts", (e) => {
-        m.getCanvas().style.cursor = "pointer";
-        const seen = new Set<string>();
-        const all = (e.features ?? [])
-          .map((f) => f.properties as { time: number; severity: string; level: string; text: string })
-          .sort((a, b) => a.time - b.time)
-          .filter((l) => {
-            const k = `${l.time}|${l.text}`;
-            return !seen.has(k) && !!seen.add(k);
-          });
-        if (all.length) hoverMoment(all[0].time);
-        const c = m.getContainer();
-        setTip({ x: e.point.x, y: e.point.y, w: c.clientWidth, h: c.clientHeight, lines: all.slice(0, MAX_TIP), more: Math.max(0, all.length - MAX_TIP) });
-      });
-      m.on("mouseleave", "log-texts", () => {
-        m.getCanvas().style.cursor = "";
-        setTip(null);
-        hoverMoment(null);
-      });
+      subs.push(
+        m.on("mousemove", "log-texts", (e) => {
+          m.getCanvas().style.cursor = "pointer";
+          const seen = new Set<string>();
+          const all = (e.features ?? [])
+            .map((f) => f.properties as { time: number; severity: string; level: string; text: string })
+            .sort((a, b) => a.time - b.time)
+            .filter((l) => {
+              const k = `${l.time}|${l.text}`;
+              return !seen.has(k) && !!seen.add(k);
+            });
+          if (all.length) hoverMoment(all[0].time);
+          const c = m.getContainer();
+          setTip({ x: e.point.x, y: e.point.y, w: c.clientWidth, h: c.clientHeight, lines: all.slice(0, MAX_TIP), more: Math.max(0, all.length - MAX_TIP) });
+        }),
+      );
+      subs.push(
+        m.on("mouseleave", "log-texts", () => {
+          m.getCanvas().style.cursor = "";
+          setTip(null);
+          hoverMoment(null);
+        }),
+      );
       // A ring round the latest message's dot at the moment pointed at.
       m.addSource("log-text-now", { type: "geojson", data: EMPTY });
       m.addLayer({
@@ -165,17 +209,37 @@ export function LogMap() {
       }
       return best?.t ?? null;
     };
-    m.on("click", (e: MapMouseEvent) => {
-      // A message dot, else a track: its moment, kept (one handler, so nothing carries over).
-      const at = dotAt(e.point) ?? trackAt(e.point);
-      if (at !== null) showMoment(at);
-    });
+    // Right-click: the moment there; where the tracks pass more than once (a loiter circle), each
+    // pass, to pick one first.
+    subs.push(
+      m.on("contextmenu", (e: MapMouseEvent) => {
+        e.preventDefault();
+        const dot = dotAt(e.point);
+        let passes = dot !== null ? [dot] : [];
+        if (dot === null && trackAt(e.point) !== null) {
+          const tracks = shownRef.current.map(({ p }) => {
+            const q = p.time.map((_, i) => m.project([p.lon[i], p.lat[i]]));
+            return { x: q.map((v) => v.x), y: q.map((v) => v.y), time: p.time };
+          });
+          passes = passesNear(tracks, e.point, PICK_PX);
+        }
+        setFlyout(false);
+        setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, passes });
+      }),
+    );
+    subs.push(
+      m.on("click", (e: MapMouseEvent) => {
+        // A message dot, else a track: its moment, kept (one handler, so nothing carries over).
+        const at = dotAt(e.point) ?? trackAt(e.point);
+        if (at !== null) showMoment(at);
+      }),
+    );
     // Along a track: its moment pointed at as the pointer moves (at most once a frame; a message
     // dot's own handler has it while on one).
     let onTrack = false;
     let frame = 0;
     let last: { x: number; y: number } | null = null;
-    const win = container.current!.ownerDocument.defaultView ?? window;
+    const win = m.getContainer().ownerDocument.defaultView ?? window;
     const scrub = () => {
       frame = 0;
       if (!last) return;
@@ -190,25 +254,36 @@ export function LogMap() {
         if (dotAt([last.x, last.y]) === null) hoverMoment(null);
       }
     };
-    m.on("mousemove", (e: MapMouseEvent) => {
-      // On a marker (a mission item, a mark): its own handlers have it.
-      if (e.originalEvent.target !== m.getCanvas()) return;
-      last = e.point;
-      if (!frame) frame = win.requestAnimationFrame(scrub);
-    });
-    m.on("mouseout", () => {
-      last = null;
-      if (frame) win.cancelAnimationFrame(frame);
-      frame = 0;
-      if (onTrack) hoverMoment(null);
-      onTrack = false;
-    });
-    setMap(m);
+    subs.push(
+      m.on("mousemove", (e: MapMouseEvent) => {
+        // On a marker (a mission item, a mark): its own handlers have it.
+        if (e.originalEvent.target !== m.getCanvas()) return;
+        last = e.point;
+        if (!frame) frame = win.requestAnimationFrame(scrub);
+      }),
+    );
+    subs.push(
+      m.on("mouseout", () => {
+        last = null;
+        if (frame) win.cancelAnimationFrame(frame);
+        frame = 0;
+        if (onTrack) hoverMoment(null);
+        onTrack = false;
+      }),
+    );
+    // The map leaves Review mode (or the tab closes): its layers and handlers go with it.
     return () => {
+      cancel();
       if (frame) win.cancelAnimationFrame(frame);
-      m.remove();
+      subs.forEach((s) => s.unsubscribe());
+      if (onTrack) hoverMoment(null);
+      m.getCanvas().style.cursor = "";
+      for (const id of [...SOURCES].reverse()) {
+        if (m.getLayer(id)) m.removeLayer(id);
+        if (m.getSource(id)) m.removeSource(id);
+      }
     };
-  }, []);
+  }, [map]);
 
   // The theme changed: the outlines follow it (the dots' own colors are set with their data).
   useEffect(() => {
@@ -226,8 +301,8 @@ export function LogMap() {
       geometry: { type: "LineString", coordinates: p.lon.map((lon, i) => [lon, p.lat[i]]) },
     }));
     (map.getSource("log-paths") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
-    if (summary && fitted.current !== logId && paths.length) {
-      fitted.current = logId;
+    if (summary && fittedTo.get(map) !== logId && paths.length) {
+      fittedTo.set(map, logId);
       const b = new LngLatBounds();
       for (const p of paths) p.lon.forEach((lon, i) => b.extend([lon, p.lat[i]]));
       map.fitBounds(b, { padding: 40, duration: 0, maxZoom: 18 });
@@ -362,9 +437,63 @@ export function LogMap() {
     return cursorStore.subscribe(update);
   }, [map, ready, hidden, colors, summary]);
 
+  const playing = menu !== null && !!playbackHere();
   return (
-    <div className="map-panel log-map">
-      <div ref={container} className="map-canvas" />
+    <>
+      {/* In the page's body: a panel kept rendered sits in a transformed layer, where a fixed
+          menu would be placed from the layer's corner, not the window's. */}
+      {menu &&
+        createPortal(
+          <div className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+            {menu.passes.length === 1 && <div className="menu-coords">{fmtTime(menu.passes[0], 1)}</div>}
+            {menu.passes.length > 1 && playing ? (
+              // Passed here more than once (a loiter circle): which pass, in a submenu.
+              <div className="menu-sub" onMouseEnter={() => setFlyout(true)} onMouseLeave={() => setFlyout(false)}>
+                <button role="menuitem" aria-haspopup="menu" aria-expanded={flyout} onClick={() => setFlyout(true)}>
+                  Add bookmark here <span className="menu-sub-arrow">▸</span>
+                </button>
+                {flyout && (
+                  <div className={`context-menu menu-flyout${menu.x > window.innerWidth - 420 ? " menu-flyout-left" : ""}`} role="menu">
+                    {menu.passes.map((t) => (
+                      <button
+                        key={t}
+                        role="menuitem"
+                        onMouseEnter={() => hoverMoment(t)}
+                        onMouseLeave={() => hoverMoment(null)}
+                        onClick={() => {
+                          hoverMoment(null);
+                          bookmarkHere(t);
+                          setMenu(null);
+                        }}
+                      >
+                        {fmtTime(t, 1)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                role="menuitem"
+                disabled={!menu.passes.length || !playing}
+                title={
+                  !menu.passes.length
+                    ? "Right-click a track or a message dot: its moment"
+                    : playing
+                      ? undefined
+                      : "Bookmarks are of the log playing: load this log in Log Playback first"
+                }
+                onClick={() => {
+                  bookmarkHere(menu.passes[0]);
+                  setMenu(null);
+                }}
+              >
+                Add bookmark here
+              </button>
+            )}
+          </div>,
+          map.getContainer().ownerDocument.body,
+        )}
       {tip && (
         <div
           className="log-map-tip"
@@ -387,6 +516,10 @@ export function LogMap() {
       )}
       <MapControls
         map={map}
+        typeKey={typeKey}
+        tools={chrome.tools}
+        view={chrome.view}
+        layersTop={chrome.layersTop}
         layers={
           paths.length > 0 && (
             <LayersSection title="Log tracks">
@@ -410,8 +543,9 @@ export function LogMap() {
           )
         }
       >
+        {!summary && <div className="map-status">No log open: LOG in the top bar opens one</div>}
         {summary && paths.length === 0 && <div className="map-status">No positions in this log</div>}
       </MapControls>
-    </div>
+    </>
   );
 }

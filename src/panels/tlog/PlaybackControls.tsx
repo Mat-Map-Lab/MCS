@@ -1,9 +1,8 @@
-// The controls of the log playing, one set shared by DATA > Log Playback and the Log Graph tab
-// (logReview/PlaybackGraph.tsx), so both offer the same: back to the start, back 10 s, play /
+// The controls of the log playing (Log Playback, panels/tlog/TlogPanel.tsx): back to the start, back 10 s, play /
 // pause, speed, the time, a bookmark of the moment shown, Stop, whether logic functions pause,
 // whether the HUD smooths the playback;
 // the bookmarks (click: play from there). Log Playback adds the position slider, with the
-// bookmarks marked on it; on the Log Graph the graph is the timeline.
+// bookmarks marked on it; the Log Graph (no controls of its own) is the timeline.
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";

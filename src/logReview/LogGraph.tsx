@@ -6,6 +6,7 @@
 // is the one in DATA > Log Playback the graph is its timeline too: the moment playing and the
 // bookmarks drawn, a click plays from there (timeline.ts).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
@@ -13,7 +14,8 @@ import { themeStore } from "../core/theme";
 import { bookmarkStore } from "../core/logBookmarks";
 import { snapshotStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
-import { bookmarksHere, playheadAt, seekHere } from "./timeline";
+import { bookmarkHere, bookmarksHere, playbackHere, playheadAt, seekHere } from "./timeline";
+import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import type { ReviewFit, ReviewSeries, ReviewSummary } from "../core/types";
 import { axisRange, useLineColors } from "../panels/tuning/LivePlot";
 import { GraphTip } from "../panels/graph/GraphTip";
@@ -498,6 +500,11 @@ export function LogGraph() {
     };
   }, []);
 
+  // Right-click: a menu for the moment there (Add bookmark here).
+  const box = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; t: number } | null>(null);
+  useMenuDismiss(menu !== null, () => setMenu(null), box);
+
   // Pointer → moment.
   const timeAt = (clientX: number) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -572,12 +579,17 @@ export function LogGraph() {
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  const playing = menu !== null && !!playbackHere();
   return (
-    <div className="log-graph">
+    <div className="log-graph" ref={box}>
       <canvas
         ref={canvas}
         role="img"
         aria-label="Log graph"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (summary) setMenu({ x: e.clientX, y: e.clientY, t: timeAt(e.clientX) });
+        }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -593,6 +605,29 @@ export function LogGraph() {
       )}
       <SelectionOverlay width={width} colors={colors} />
       {hovering && !press.current?.pan && <LogGraphTip width={width} drawn={drawn} colors={colors} stats={stats} />}
+      {/* In the page's body: a panel kept rendered sits in a transformed layer (see ReviewMode). */}
+      {menu &&
+        createPortal(
+          <div className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+            <div className="menu-coords">{fmtTime(menu.t, 1)}</div>
+            <button
+              role="menuitem"
+              disabled={!playing}
+              title={
+                playing
+                  ? "Bookmark this moment of the log playing (Log Playback lists it)"
+                  : "Bookmarks are of the log playing: load this log in Log Playback first"
+              }
+              onClick={() => {
+                bookmarkHere(menu.t);
+                setMenu(null);
+              }}
+            >
+              Add bookmark here
+            </button>
+          </div>,
+          box.current!.ownerDocument.body,
+        )}
     </div>
   );
 }

@@ -342,6 +342,49 @@ input[type="radio"] {
   position: relative;
   align-self: center;
 }
+/* The flight log open (shell/LogChip.tsx), under the network status and as wide: a fixed size
+   whatever it says; its menu under it. */
+.log-chip {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.log-chip-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 21px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.log-chip-button.open {
+  border-color: var(--accent);
+}
+.log-chip-button.bad {
+  border-color: var(--danger);
+}
+.log-chip-kind {
+  flex: none;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.log-chip-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.log-chip .settings-menu.log-chip-menu {
+  top: 26px;
+  width: 300px;
+}
 .settings-button {
   font-size: 18px;
   padding: 2px 9px;
@@ -449,7 +492,7 @@ input[type="radio"] {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* The desktop's tools: a 2 x 2 grid (App.tsx), the network status (shell/NetworkIndicator.tsx) over
-   a cell kept free for later, ⚙ over the lock; rows as high as the ⚙ and lock buttons. */
+   the flight log open (shell/LogChip.tsx), ⚙ over the lock; rows as high as the ⚙ and lock buttons. */
 .topbar-grid {
   display: grid;
   grid-template-columns: 136px 34px;
@@ -4402,27 +4445,30 @@ button.fav.on {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.module-home + .module-home {
+  margin-top: 8px;
+}
 .module-column .settings-title {
   border-bottom: 1px solid var(--border);
   padding-bottom: 2px;
   margin-bottom: 2px;
 }
-.module-column.home-data .settings-title {
+.module-home.home-data .settings-title {
   color: #8cc63f;
 }
-.module-column.home-plan .settings-title {
+.module-home.home-plan .settings-title {
   color: #ffe14d;
 }
-.module-column.home-config .settings-title {
+.module-home.home-config .settings-title {
   color: #7fd0ff;
 }
-.module-column.home-sim .settings-title {
+.module-home.home-sim .settings-title {
   color: var(--warn);
 }
-.module-column.home-debug .settings-title {
+.module-home.home-debug .settings-title {
   color: var(--text-muted);
 }
-.module-column.home-log .settings-title {
+.module-home.home-log .settings-title {
   color: var(--accent);
 }
 

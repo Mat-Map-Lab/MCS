@@ -112,10 +112,12 @@ describe("the web demo's pages it can't run", () => {
     const { MODULES } = await import("../panels/registry");
     expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual([
       "tlog",
-      "playbackGraph",
       "linkStats",
       "logicControls",
       "joystick",
+      "logGraph",
+      "logParams",
+      "logMessages",
       "mavlinkInspector",
     ]);
     for (const m of MODULES.filter((m) => m.notInDemo)) {

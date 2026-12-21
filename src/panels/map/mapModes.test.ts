@@ -28,7 +28,7 @@ describe("Map tabs", () => {
     expect(mapModeOf(id)).toBe("plan");
     expect(mapVariants.titleOf("plan")).toBe("Mission Map");
     expect(mapVariants.titleOf("flight")).toBe("Flight Map");
-    expect(mapVariants.list().map((v) => v.title)).toEqual(["Flight Map", "Mission Map", "Start Position"]);
+    expect(mapVariants.list().map((v) => v.title)).toEqual(["Flight Map", "Mission Map", "Start Position", "Log Map"]);
   });
 
   it("opens in Flight when it has no mode, or one MCS doesn't know", () => {

@@ -1,6 +1,6 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (VEHICLE, REVIEW, SETTINGS) is a fixed page, shown locked for now.
+// a page screen (VEHICLE, SETTINGS) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { PLANNER } from "../core/platform";
@@ -8,12 +8,13 @@ import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
 /** Default layouts a workspace screen starts from (and returns to on "Reset layout"). */
-export type TemplateId = "data" | "plan" | "sim" | "empty";
+export type TemplateId = "data" | "plan" | "sim" | "review" | "empty";
 
 export const TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: "data", label: "FLIGHT layout" },
   { id: "plan", label: "MISSION layout" },
   { id: "sim", label: "SIMULATION layout" },
+  { id: "review", label: "REVIEW layout" },
   { id: "empty", label: "Empty" },
 ];
 
@@ -37,9 +38,9 @@ const ALL_BUILT_IN: ScreenEntry[] = [
   { id: "data", label: "FLIGHT", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
   { id: "plan", label: "MISSION", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
   { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
-  // ArduPilot DataFlash logs (.bin) from disk: graphs, flight paths, parameters (needs the app's
-  // Rust side, so not in a browser).
-  { id: "logReview", label: "REVIEW", icon: "∿", kind: "page", builtIn: true },
+  // Flight logs (.bin, .tlog) from disk: the log panels (graphs, flight paths, parameters,
+  // messages; they need the app's Rust side, so not in a browser).
+  { id: "logReview", label: "REVIEW", icon: "∿", kind: "workspace", builtIn: true, template: "review" },
   // The aircraft: its setup, parameters and files.
   { id: "vehicle", label: "VEHICLE", icon: "⚒", kind: "page", builtIn: true },
   // This program on this PC: buttons, logic functions, the HUD and Actions tab, plugins, settings.
@@ -47,14 +48,14 @@ const ALL_BUILT_IN: ScreenEntry[] = [
 ];
 
 /** The web planner has PLAN and SETTINGS (its Settings page) only: the others need a vehicle or the
- *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; REVIEW is listed,
- *  marked "Not available in the web demo", shell/App.tsx.) */
+ *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; REVIEW's log panels say
+ *  "Not available in the web demo", shell/NotInDemo.tsx.) */
 const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
 
 /** The built-in screens as they come (names, icons, order, all shown): the "MCS defaults" profile. */
 export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));
 
-/** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
+/** Templates a new screen can start from (the web planner has no DATA, SIMULATION or REVIEW). */
 export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
 
 /** Icons offered for workspace screens. */

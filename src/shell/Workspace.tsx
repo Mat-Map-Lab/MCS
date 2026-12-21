@@ -359,8 +359,14 @@ const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (W
 const menuRowsIn = (p: PanelDef, home: ModuleHome) =>
   p.variants ? p.variants.list().filter((v) => (v.home ?? p.home) === home).length : p.home === home ? 1 : 0;
 
-/** How many add-panel menu columns these panels fill (one per home). */
-const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => menuRowsIn(p, h.id) > 0)).length;
+/** The add-panel menu's columns for these panels: the homes they come from, each home `under`
+ *  another below it when that one shows too. */
+const menuColumnsOf = (panels: PanelDef[]): ModuleHome[][] => {
+  const shown = MODULE_HOMES.filter((h) => panels.some((p) => menuRowsIn(p, h.id) > 0));
+  const top = shown.filter((h) => !h.under || !shown.some((o) => o.id === h.under));
+  return top.map((t) => [t.id, ...shown.filter((h) => h.under === t.id).map((h) => h.id)]);
+};
+const menuColumnsFor = (panels: PanelDef[]) => menuColumnsOf(panels).length;
 
 /** The add-panel menu's width for these panels: MENU_W for every column, narrower for fewer (a
  *  page's own panels: one column). */
@@ -431,7 +437,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   const menuW = useMemo(() => menuWidthFor(def.panels), [def.panels]);
   // Fewer columns than the grid's five (styles.css): the ones there share the menu's width.
-  const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
+  const menuColumns = useMemo(() => menuColumnsOf(def.panels), [def.panels]);
+  const menuCols = menuColumns.length;
   const menuWRef = useRef(menuW);
   menuWRef.current = menuW;
   /** This workspace's open pop-out windows, each given MCS's title bar (PopoutTitleBar). */
@@ -805,16 +812,16 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
             <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
             {/* Modules in one column per screen they come from; any can be added to any screen. */}
             <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
-              {MODULE_HOMES.map((h) => {
-                const mods = def.panels.filter((p) => menuRowsIn(p, h.id) > 0);
-                if (!mods.length) return null;
-                return (
-                  <div key={h.id} className={`module-column home-${h.id}`}>
-                    <div className="settings-title">{h.label}</div>
-                    {mods.map((p) => (p.variants ? variantRows(p, h.id) : moduleRow(p)))}
-                  </div>
-                );
-              })}
+              {menuColumns.map((homes) => (
+                <div key={homes[0]} className="module-column">
+                  {homes.map((id) => (
+                    <div key={id} className={`module-home home-${id}`}>
+                      <div className="settings-title">{MODULE_HOMES.find((h) => h.id === id)!.label}</div>
+                      {def.panels.filter((p) => menuRowsIn(p, id) > 0).map((p) => (p.variants ? variantRows(p, id) : moduleRow(p)))}
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
             {def.resettable && (
               <>

@@ -268,6 +268,8 @@ describe("every setting has a place", () => {
       "map3d.type",
       "plan.view",
       "sim.view",
+      // REVIEW's own map: a Map tab in Review mode (Log Map) now, with its own view.
+      "logReview.view",
     ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
@@ -296,7 +298,13 @@ describe("export and import", () => {
     await boot({ rules: [r] });
 
     const choices = P.partChoices();
-    expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual(["FLY screen", "MISSION screen", "SIMULATION screen", "MINE screen"]);
+    expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual([
+      "FLY screen",
+      "MISSION screen",
+      "SIMULATION screen",
+      "REVIEW screen",
+      "MINE screen",
+    ]);
     expect(choices.find((c) => c.id === "connection")?.defaultOn).toBe(false); // machine-specific
 
     const chosen = choices.filter((c) => c.defaultOn).map((c) => c.id);

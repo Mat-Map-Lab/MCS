@@ -1,9 +1,9 @@
 // The log graph as the playback's timeline: when the log open on REVIEW is the one playing in
-// DATA > Log Playback, the graphs (REVIEW's and the Log Graph tab) draw the moment playing and
+// DATA > Log Playback, the Log Graph draws the moment playing and
 // the bookmarks, a click plays from there, and the view pages along while it plays. The player
 // counts from its first message; a .bin's starts after the log's first record, where the graph's
 // time axis starts: `logOffset` apart. Loaded with the graphs, not at startup.
-import { bookmarkStore, seekPlayback, shownPosition } from "../core/logBookmarks";
+import { addBookmarkAt, bookmarkStore, seekPlayback, shownPosition } from "../core/logBookmarks";
 import { logMessage, snapshotStore } from "../core/telemetry";
 import { samePath, tlogStore } from "../core/tlog";
 import type { ReviewSummary } from "../core/types";
@@ -27,6 +27,14 @@ export function bookmarksHere(): { n: number; time: number }[] {
   const marks = bookmarkStore.get();
   if (!here || !samePath(marks.path, here.playback.path)) return [];
   return marks.list.map((b) => ({ n: b.n, time: b.position + here.offset }));
+}
+
+/** Bookmark moment `t` of this log's time axis. False: the log isn't the one playing. */
+export function bookmarkHere(t: number): boolean {
+  const here = playbackHere();
+  if (!here) return false;
+  addBookmarkAt(t - here.offset);
+  return true;
 }
 
 /** Play from moment `t` of this log's time axis. False: the log isn't the one playing. */

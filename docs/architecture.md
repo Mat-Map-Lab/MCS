@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **SETTINGS** (this prog
 **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Tuning (every PID loop, attitude, L1 navigation, speed and height (TECS), position control and pilot feel, built from the parameters the vehicle has: `vehicle/tuningLayout.ts`; collapsible sections under one live PID_TUNING graph per page, its loops per firmware in `vehicle/pidLoops.ts`, GCS_PID_MASK ticked by the user only through `vehicle/PidStream.tsx`, also on DATA > Data Graph; any screen can add the PID Tuning (one section per copy) and PID Graph (the same graph, mirrored) panels: `vehicle/TuningPanels.tsx`), Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Tuning (every PID loop, attitude, L1 navigation, speed and height (TECS), position control and pilot feel, built from the parameters the vehicle has: `vehicle/tuningLayout.ts`; collapsible sections under one live PID_TUNING graph per page, its loops per firmware in `vehicle/pidLoops.ts`, GCS_PID_MASK ticked by the user only through `vehicle/PidStream.tsx`, also on DATA > Data Graph; any screen can add the PID Tuning (one section per copy) and PID Graph (the same graph, mirrored) panels: `vehicle/TuningPanels.tsx`), Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; a workspace screen like FLIGHT (shell/ReviewView.tsx): its Log Graph (with the log's field list), Log Map (a Map panel in Review mode), Log Parameters and Log Messages panels are modules like any other, so any screen can show them; the log open is the top bar's LOG, under the network status, on every screen (shell/LogChip.tsx: open, recent, download, close)). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -365,8 +365,9 @@ src/                    web UI (TypeScript/React)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                MapView (one map for every job: makes the map once and runs its mode on it,
                         mapModes: Flight = FlightMode, Plan = plan/PlanMode, Start position =
-                        sim/SimMode; each Map tab opens in its own mode, its variant: Flight Map,
-                        Mission Map, Start Position, set in its tab settings, MapTabSettings; in
+                        sim/SimMode, Review = logReview/ReviewMode; each Map tab opens in its own
+                        mode, its variant: Flight Map, Mission Map, Start Position, Log Map, set in
+                        its tab settings, MapTabSettings; in
                         Flight, Edit plan / Done; the 3D button, per tab, shows
                         map3d/Map3dPanel Map3dView over the hidden 2D map; in Plan it
                         edits the plan: waypoints, rally points, GCS, fence and survey
@@ -422,11 +423,11 @@ src/                    web UI (TypeScript/React)
   layout/               SETTINGS's editors of how things look (HudLayoutEditor, AdsbEditor: ADS-B traffic)
   logReview/            REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
                         LogGraph (canvas: two axes, mode bands; values asked of Rust per stretch shown),
-                        LogFields (fieldSearch, on core/fuzzy.ts as the setup screens' Find: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
-                        (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level);
+                        LogFields (fieldSearch, on core/fuzzy.ts as the setup screens' Find: fuzzy over names, units, the log docs, typos and our own synonyms), ReviewMode (the Map's Review mode, the Log Map: GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
+                        (paramTree groups + docs); LogReview (the top bar's LOG menu, the log panels' intro, the Log Parameters / Messages panels, messages by level);
                         timeline (the graph as the playback's timeline: playhead, bookmarks, click to play from there,
-                        paging along; logOffset maps the player's positions to the log's axis); PlaybackGraph ("Log Graph",
-                        a DATA tab: the same graph + the playback controls; greyed out in the menu with no log)
+                        paging along; logOffset maps the player's positions to the log's axis); PlaybackGraph (the Log Graph
+                        panel: the graph, and the playback controls while its log plays; FLIGHT's old playbackGraph is an alias)
   vehicle/              VEHICLE pages (everything set on the vehicle): Preflight (pre-arm failures,
                         each page's status, battery, vibration, EKF) + prearmFixes (the page that
                         fixes a failure); ServoOutput
@@ -457,7 +458,7 @@ src/                    web UI (TypeScript/React)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
-                        PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
+                        PlanView / SimView / ReviewView (DATA / PLAN / SIMULATION / REVIEW default layouts = templates),
                         planShortcuts, SetupScreen (grouped page list, Find; used by VehicleView and SystemView), ConnectionControls, SettingsMenu, ConfirmButton,
                         NetworkIndicator (the network status and its questions),
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
