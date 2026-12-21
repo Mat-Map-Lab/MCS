@@ -45,7 +45,9 @@ const phoneError = (e: Error) => (
   <div className="panel-error">
     <div className="panel-error-title">The planner couldn't load</div>
     <div className="muted">{e.message}</div>
-    <button className="big" onClick={() => location.reload()}>Reload</button>
+    <button className="big" onClick={() => location.reload()}>
+      Reload
+    </button>
   </div>
 );
 
@@ -59,7 +61,11 @@ function PhoneLoading() {
   return (
     <div className="panel-empty">
       <div>Loading…</div>
-      {slow && <button className="big" onClick={() => location.reload()}>Reload</button>}
+      {slow && (
+        <button className="big" onClick={() => location.reload()}>
+          Reload
+        </button>
+      )}
     </div>
   );
 }
@@ -80,7 +86,7 @@ if (!WEB) {
   installLinkGuard(window);
 }
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
-// web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
+// web demo has a pretend vehicle, which its SIMULATE screen runs (src/demo/), but nothing else
 // that runs on the PC.
 // Done once the telemetry listeners are on and the link status has been read.
 let telemetryStarted: Promise<void> = Promise.resolve();
@@ -98,7 +104,9 @@ if (!WEB) {
   installEditMenu(window);
   startLogic();
   // The Joystick panel: Rust reads the gamepad; the UI gives it the setup and hears when it stops.
-  startJoystickEvents().catch((e) => void api.systemLogWrite("error", `Joystick: listening to the joystick failed (its on / off state may not show): ${e}`).catch(() => {}));
+  startJoystickEvents().catch(
+    (e) => void api.systemLogWrite("error", `Joystick: listening to the joystick failed (its on / off state may not show): ${e}`).catch(() => {}),
+  );
   // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
   // the link status is read, so a log being played back (after a reload) is never read out.
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));

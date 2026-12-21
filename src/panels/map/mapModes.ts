@@ -25,7 +25,7 @@ export const MAP_MODES: { id: MapMode; label: string; tab: string; home: ModuleH
       title: "Flight: the vehicles, their track, mission and traffic; nothing on the map can be edited",
     },
     { id: "plan", label: "Plan", tab: "Mission Map", home: "plan", title: "Plan: edit the plan (mission, geofence, rally points, surveys) on the map" },
-    { id: "sim", label: "Start position", tab: "Start Position", home: "sim", title: "Start position: where the simulated vehicle starts (SIMULATION)" },
+    { id: "sim", label: "Start position", tab: "Start Position", home: "sim", title: "Start position: where the simulated vehicle starts (SIMULATE)" },
     {
       id: "review",
       label: "Review",

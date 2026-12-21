@@ -33,7 +33,7 @@ export function setSimStart(lat: number, lon: number) {
 export const SIM_START_LAYER: DataLayer = {
   id: "simstart",
   label: "Simulator start",
-  title: "Where SIMULATION starts the simulated vehicle (right-click the map: Set simulator start here)",
+  title: "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)",
   off: true,
 };
 
@@ -54,7 +54,7 @@ export function useSimStartFlag(map: MlMap | null, shown: boolean) {
 export function SimStartMenuItem(props: { lat: number; lon: number; done: () => void }) {
   return (
     <button
-      title="Start the simulated vehicle here (SIMULATION; a running simulator uses it the next time it starts)"
+      title="Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
       onClick={() => {
         setSimStart(props.lat, props.lon);
         props.done();

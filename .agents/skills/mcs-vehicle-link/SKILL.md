@@ -61,5 +61,5 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 
 ## Trying it
 - No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
-  or real SITL from the SIMULATION screen.
+  or real SITL from the SIMULATE screen.
 - `cargo run -p mcs-vehicle --example vehicle_lists`: mission / fence / rally as stored (SITL 5762).

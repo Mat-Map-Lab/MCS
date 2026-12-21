@@ -218,7 +218,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "sim",
     label: "Simulator options",
-    hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments",
+    hint: "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments",
     group: "Settings",
     keys: ["sim.options"],
     defaultOn: true,

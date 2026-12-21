@@ -2,10 +2,10 @@
 // are more than fit (mouse wheel, the ‹ › arrows shown at an edge while more is hidden there, or
 // drag near an edge); +,
 // the ▾ list of every screen and RESET SCREENS stay outside it, always visible. Drag a screen to reorder. Right-click a screen for its
-// menu: rename, icon, duplicate, delete (screens you added) or reset (DATA / PLAN / SIMULATION: only built-in
+// menu: rename, icon, duplicate, delete (screens you added) or reset (DATA / PLAN / SIMULATE: only built-in
 // screens have a default layout to go back to). The built-in pages
 // (VEHICLE, SYSTEM, LAYOUT) are locked for now. "+" at the end adds a screen:
-// a copy of the one shown, or one started from the DATA / PLAN / SIMULATION layout or empty.
+// a copy of the one shown, or one started from the DATA / PLAN / SIMULATE layout or empty.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { removeSettings } from "../core/settings";
 import { useStore } from "../core/store";
@@ -51,7 +51,7 @@ function addScreen(source: { template: TemplateId } | { copyOf: ScreenEntry }): 
 
 /**
  * ⚙ > Reset all UI: every screen you made deleted (with its layout and panel-copy settings), the
- * built-in screens back to default (shown, names, order) and DATA / PLAN / SIMULATION / REVIEW
+ * built-in screens back to default (shown, names, order) and DATA / PLAN / SIMULATE / REVIEW
  * in their default layouts with every pop-out closed. Units, HUD layout, logic functions, parameter groups and the data
  * folder are not touched.
  */
@@ -276,7 +276,7 @@ export function ScreenMenu() {
                   <span className="menu-label">CONFIRM</span>
                 </>
               }
-              title="Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, SIMULATION and REVIEW in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+              title="Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, REVIEW and SIMULATE in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
               onConfirm={() => {
                 scrollHome.current = true;
                 resetBuiltInScreens();

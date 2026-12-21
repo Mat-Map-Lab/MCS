@@ -1,4 +1,4 @@
-// The map's Start position mode (panels/map/MapView.tsx; SIMULATION's Start Position panel is a
+// The map's Start position mode (panels/map/MapView.tsx; SIMULATE's Start Position panel is a
 // map locked to it): the start flag; click the map or drag the marker to choose where the simulated
 // vehicle starts (a new spot takes its ground altitude from terrain).
 import { useEffect, useRef } from "react";

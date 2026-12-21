@@ -3,7 +3,7 @@ import type { SitlFrame } from "./SitlFrame";
 import type { SitlVehicle } from "./SitlVehicle";
 
 /**
- * A physics model the SIMULATION screen offers for a vehicle.
+ * A physics model the SIMULATE screen offers for a vehicle.
  */
 export type SitlFrameInfo = { frame: SitlFrame, vehicle: SitlVehicle, label: string, 
 /**

@@ -86,7 +86,7 @@ export const MODULE_HOMES: { id: ModuleHome; label: string; under?: ModuleHome }
   { id: "plan", label: "Mission" },
   { id: "vehicle", label: "Vehicle" },
   { id: "system", label: "Settings", under: "vehicle" },
-  { id: "sim", label: "Simulation" },
+  { id: "sim", label: "Simulate" },
   { id: "debug", label: "Debug", under: "sim" },
   { id: "log", label: "Review", under: "plan" },
 ];
@@ -199,7 +199,7 @@ export const MODULES: PanelDef[] = (
     // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
     // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.
     ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
-    // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
+    // ---- native to SIMULATE (ArduPilot SITL; options shared through the `sim.options` setting)
     { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim", popoutSize: "content" },
     { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
     // ---- native to REVIEW: the log open (logReview/), each under the log bar (open, close…).

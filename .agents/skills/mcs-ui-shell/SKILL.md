@@ -8,7 +8,7 @@ description: "Use when changing the screen buttons, adding or renaming a panel m
 The top menu, the dockable panels (modules) and their copies. Windows and pop-outs: `mcs-windows`.
 
 - **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
-  workspace screens (FLIGHT, MISSION, SIMULATION, REVIEW and screens the user adds with "+": a copy of a screen, or a
+  workspace screens (FLIGHT, MISSION, SIMULATE, REVIEW and screens the user adds with "+": a copy of a screen, or a
   template) and built-in pages (VEHICLE, SETTINGS: drawn with 🔒,
   special-cased in App). Screen buttons scroll sideways when they don't fit (wheel, ‹ › arrows, ▾ lists all); +, ▾,
   RESET SCREENS stay outside, always visible. Drag screen buttons to reorder. Right-click a screen:

@@ -301,8 +301,8 @@ describe("export and import", () => {
     expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual([
       "FLY screen",
       "MISSION screen",
-      "SIMULATION screen",
       "REVIEW screen",
+      "SIMULATE screen",
       "MINE screen",
     ]);
     expect(choices.find((c) => c.id === "connection")?.defaultOn).toBe(false); // machine-specific
@@ -333,8 +333,8 @@ describe("export and import", () => {
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
       "data:FLY",
       "plan:MISSION",
-      "sim:SIMULATION",
       "logReview:REVIEW",
+      "sim:SIMULATE",
       "vehicle:VEHICLE",
       "system:SETTINGS",
       "s1:MINE",

@@ -1,4 +1,4 @@
-// The SIMULATION screen's default layout: simulator options on the left with the log under them,
+// The SIMULATE screen's default layout: simulator options on the left with the log under them,
 // the start-position map on the right (as the page was before it became a workspace). Every
 // panel can be moved, popped out or added to other screens; see Workspace.
 import type { DockviewApi } from "dockview-react";
@@ -17,4 +17,4 @@ function defaultLayout(api: DockviewApi) {
 }
 
 // layoutVersion 3: a Map panel (its tab opens in Start position) instead of the Start Position panel.
-export const SIM_WORKSPACE: WorkspaceDef = { id: "sim", label: "SIMULATION", panels: MODULES, defaultLayout, layoutVersion: 3 };
+export const SIM_WORKSPACE: WorkspaceDef = { id: "sim", label: "SIMULATE", panels: MODULES, defaultLayout, layoutVersion: 3 };

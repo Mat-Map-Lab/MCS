@@ -8,13 +8,13 @@ are in the skills that `AGENTS.md` routes to; this page is the map.
 **MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
 Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
 for its users: faster, less crash-prone, easier to customize, with a familiar layout
-(DATA / PLAN / VEHICLE / SETTINGS / SIMULATION top menu, HUD + tabs + map on the DATA screen).
+(DATA / PLAN / VEHICLE / SETTINGS / SIMULATE top menu, HUD + tabs + map on the DATA screen).
 
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
 Done: **DATA** (flight data), **PLAN** (mission editor), **SETTINGS** (this program on this PC: Buttons & Switches, Logic Functions, Actions tab, Confirmations, HUD, ADS-B traffic, GCS Relay, Online services, Settings, Profiles, Plugins),
-**SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
+**SIMULATE** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
 through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Tuning (every PID loop, attitude, L1 navigation, speed and height (TECS), position control and pilot feel, built from the parameters the vehicle has: `vehicle/tuningLayout.ts`; collapsible sections under one live PID_TUNING graph per page, its loops per firmware in `vehicle/pidLoops.ts`, GCS_PID_MASK ticked by the user only through `vehicle/PidStream.tsx`, also on DATA > Data Graph; any screen can add the PID Tuning (one section per copy) and PID Graph (the same graph, mirrored) panels: `vehicle/TuningPanels.tsx`), Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; a workspace screen like FLIGHT (shell/ReviewView.tsx): its Log Graph (with the log's field list), Log Map (a Map panel in Review mode), Log Parameters and Log Messages panels are modules like any other, so any screen can show them; the log open is the top bar's LOG, under the network status, on every screen (shell/LogChip.tsx: open, recent, download, close)). Future requirement: an **offline installer** (bundle
@@ -68,7 +68,7 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
-  src/plan.rs, sim.rs   PLAN and SIMULATION commands; plan.rs: the kept plan, plan files, the .mission file
+  src/plan.rs, sim.rs   PLAN and SIMULATE commands; plan.rs: the kept plan, plan files, the .mission file
                         MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
@@ -151,7 +151,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
                         `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
-                        and `extra_args` (appended, `split_args`) from the SIMULATION page
+                        and `extra_args` (appended, `split_args`) from the SIMULATE page
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked
@@ -326,7 +326,7 @@ src/                    web UI (TypeScript/React)
                         (a pretend vehicle's commands and the hub's events, the rest to web/backend),
                         vehicle (an ArduPlane flying its mission, simple kinematics; readouts from
                         test/readoutReference.ts), data (modes, parameters, a small dictionary), DemoBar;
-                        SIMULATION is the desktop's screen, its Start / Stop run the plane (sitl_*)
+                        SIMULATE is the desktop's screen, its Start / Stop run the plane (sitl_*)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),
@@ -420,7 +420,7 @@ src/                    web UI (TypeScript/React)
                         position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
                         back 10 s, speed, + Bookmark, Stop, the log's bookmarks (Log Playback's alone: the Log Graph
                         and Log Map have no controls, their right-click menu plays from a moment or bookmarks it)
-    sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMode
+    sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMode
                         (the map's Start position mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
                         simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
@@ -468,7 +468,7 @@ src/                    web UI (TypeScript/React)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
-                        PlanView / SimView / ReviewView (DATA / PLAN / SIMULATION / REVIEW default layouts = templates),
+                        PlanView / SimView / ReviewView (DATA / PLAN / SIMULATE / REVIEW default layouts = templates),
                         planShortcuts, SetupScreen (grouped page list, Find; used by VehicleView and SystemView), ConnectionControls, SettingsMenu, ConfirmButton,
                         ContextMenu (every right-click menu: MenuItem, SubMenu; on the window's body, kept on screen, arrow keys),
                         NetworkIndicator (the network status and its questions),

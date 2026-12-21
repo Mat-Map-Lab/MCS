@@ -1,4 +1,4 @@
-// Application shell: top menu of screens (shell/screens.ts: FLIGHT, MISSION, SIMULATION, REVIEW and
+// Application shell: top menu of screens (shell/screens.ts: FLIGHT, MISSION, REVIEW, SIMULATE and
 // the screens the user adds are dock workspaces; VEHICLE and SETTINGS are built-in pages), the
 // flight log open (LogChip) and connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).

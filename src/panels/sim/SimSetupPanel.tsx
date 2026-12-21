@@ -1,4 +1,4 @@
-// SIMULATION "Simulator" panel: start ArduPilot SITL (bundled with the installer, else downloaded
+// SIMULATE "Simulator" panel: start ArduPilot SITL (bundled with the installer, else downloaded
 // on first use, like Mission Planner; or the user's own program) at the home position picked on
 // the Start Position map, with optional extra command-line arguments, then connect to it
 // automatically. Its messages go to the Simulator Log panel.

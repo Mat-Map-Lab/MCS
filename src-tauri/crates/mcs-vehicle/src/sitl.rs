@@ -28,20 +28,13 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-
 const BASE_URL: &str = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
 const PARAMS_URL: &str = "https://raw.githubusercontent.com/ArduPilot/ardupilot/master/Tools/autotest/";
 /// The Cygwin DLLs the 64-bit SITL builds load (stable, beta and latest import cygwin1,
 /// cyggcc_s-seh-1 and cygstdc++-6; cygstdc++-6 needs cygiconv-2 and cygintl-8). The server's
 /// folders also hold 32-bit DLLs (cygatomic-1, cyggcc_s-1, cyggomp-1, cygquadmath-0, cygssp-0)
 /// that these programs never load: not fetched.
-const DLLS: &[&str] = &[
-    "cyggcc_s-seh-1.dll",
-    "cygiconv-2.dll",
-    "cygintl-8.dll",
-    "cygstdc++-6.dll",
-    "cygwin1.dll",
-];
+const DLLS: &[&str] = &["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
 
 /// The TCP port SITL's first serial port listens on (`--serial0 tcp:0`).
 pub const SITL_TCP_PORT: u16 = 5760;
@@ -77,12 +70,36 @@ struct Preset {
 
 fn preset(v: SitlVehicle) -> Preset {
     match v {
-        SitlVehicle::Plane => Preset { binary: "ArduPlane", default_frame: SitlFrame::Plane, stable_dir: "PlaneStable" },
-        SitlVehicle::QuadPlane => Preset { binary: "ArduPlane", default_frame: SitlFrame::QuadPlane, stable_dir: "PlaneStable" },
-        SitlVehicle::Copter => Preset { binary: "ArduCopter", default_frame: SitlFrame::Quad, stable_dir: "CopterStable" },
-        SitlVehicle::Heli => Preset { binary: "ArduHeli", default_frame: SitlFrame::Heli, stable_dir: "CopterStable" },
-        SitlVehicle::Rover => Preset { binary: "ArduRover", default_frame: SitlFrame::Rover, stable_dir: "RoverStable" },
-        SitlVehicle::Boat => Preset { binary: "ArduRover", default_frame: SitlFrame::Motorboat, stable_dir: "RoverStable" },
+        SitlVehicle::Plane => Preset {
+            binary: "ArduPlane",
+            default_frame: SitlFrame::Plane,
+            stable_dir: "PlaneStable",
+        },
+        SitlVehicle::QuadPlane => Preset {
+            binary: "ArduPlane",
+            default_frame: SitlFrame::QuadPlane,
+            stable_dir: "PlaneStable",
+        },
+        SitlVehicle::Copter => Preset {
+            binary: "ArduCopter",
+            default_frame: SitlFrame::Quad,
+            stable_dir: "CopterStable",
+        },
+        SitlVehicle::Heli => Preset {
+            binary: "ArduHeli",
+            default_frame: SitlFrame::Heli,
+            stable_dir: "CopterStable",
+        },
+        SitlVehicle::Rover => Preset {
+            binary: "ArduRover",
+            default_frame: SitlFrame::Rover,
+            stable_dir: "RoverStable",
+        },
+        SitlVehicle::Boat => Preset {
+            binary: "ArduRover",
+            default_frame: SitlFrame::Motorboat,
+            stable_dir: "RoverStable",
+        },
     }
 }
 
@@ -189,7 +206,7 @@ fn frame_info(frame: SitlFrame) -> &'static FrameInfo {
     FRAMES.iter().find(|f| f.frame == frame).expect("every SitlFrame is in FRAMES (test)")
 }
 
-/// A physics model the SIMULATION screen offers for a vehicle.
+/// A physics model the SIMULATE screen offers for a vehicle.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -246,9 +263,9 @@ fn flightaxis_host(model: &str) -> Option<&str> {
 /// Is RealFlight's link listening at `host:port`? SITL itself waits silently when it isn't, so
 /// say what to change in RealFlight instead.
 fn check_flightaxis(host: &str, port: u16) -> Result<(), String> {
-    let ip: std::net::IpAddr = host.parse().map_err(|_| {
-        format!("RealFlight's address \"{host}\" must be an IP address such as 192.168.1.20 (ArduPilot can't use a computer name).")
-    })?;
+    let ip: std::net::IpAddr = host
+        .parse()
+        .map_err(|_| format!("RealFlight's address \"{host}\" must be an IP address such as 192.168.1.20 (ArduPilot can't use a computer name)."))?;
     let addr = std::net::SocketAddr::new(ip, port);
     std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(2)).map(drop).map_err(|e| {
         format!(
@@ -460,9 +477,7 @@ impl Sitl {
                 }
                 if opts.update || !exe.exists() {
                     let url = format!("{BASE_URL}{url_dir}{}.elf", p.binary);
-                    self.download(&url, &exe, &|frac| {
-                        status(format!("Downloading {} simulator", p.binary), Some(frac))
-                    })?;
+                    self.download(&url, &exe, &|frac| status(format!("Downloading {} simulator", p.binary), Some(frac)))?;
                 }
                 exe
             }
@@ -499,10 +514,7 @@ impl Sitl {
         // --- launch
         let run_dir = self.run_dir(opts);
         fs::create_dir_all(&run_dir).map_err(|e| e.to_string())?;
-        let alt = opts
-            .home_alt
-            .or_else(|| elevation(opts.home_lat, opts.home_lon))
-            .unwrap_or(0.0);
+        let alt = opts.home_alt.or_else(|| elevation(opts.home_lat, opts.home_lon)).unwrap_or(0.0);
         // RealFlight flies in real time: a speed-up would only scale SITL's clock against it.
         let speedup = if realflight.is_some() { 1 } else { opts.speedup.max(1) };
         if realflight.is_some() && opts.speedup > 1 {
@@ -520,9 +532,7 @@ impl Sitl {
         ]);
         if !param_paths.is_empty() {
             args.push("--defaults".into());
-            args.push(
-                param_paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(","),
-            );
+            args.push(param_paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(","));
         }
         if opts.wipe {
             args.push("--wipe".into());
@@ -531,11 +541,7 @@ impl Sitl {
 
         let log_path = run_dir.join("sitl.log");
         let log = File::create(&log_path).map_err(|e| format!("{}: {e}", log_path.display()))?;
-        let path_env = format!(
-            "{};{}",
-            bin_dir.display(),
-            std::env::var("PATH").unwrap_or_default()
-        );
+        let path_env = format!("{};{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
         let mut cmd = Command::new(&exe);
         cmd.args(&args)
             .current_dir(&run_dir)
@@ -558,7 +564,13 @@ impl Sitl {
                 log::warn!("could not tie the simulator to MCS's lifetime (job object)");
             }
         }
-        let quote = |s: &str| if s.is_empty() || s.contains(char::is_whitespace) { format!("\"{s}\"") } else { s.to_string() };
+        let quote = |s: &str| {
+            if s.is_empty() || s.contains(char::is_whitespace) {
+                format!("\"{s}\"")
+            } else {
+                s.to_string()
+            }
+        };
         let command = std::iter::once(quote(&exe.display().to_string()))
             .chain(args.iter().map(|a| quote(a)))
             .collect::<Vec<_>>()
@@ -704,7 +716,10 @@ mod tests {
     #[test]
     fn extra_arguments_split_like_a_command_line() {
         assert_eq!(split_args(""), Vec::<String>::new());
-        assert_eq!(split_args("  --serial1 udpclient:127.0.0.1:14560  "), ["--serial1", "udpclient:127.0.0.1:14560"]);
+        assert_eq!(
+            split_args("  --serial1 udpclient:127.0.0.1:14560  "),
+            ["--serial1", "udpclient:127.0.0.1:14560"]
+        );
         assert_eq!(
             split_args(r#"--defaults "C:\My Params\a.parm",b.parm -s2"#),
             [r"--defaults", r"C:\My Params\a.parm,b.parm", "-s2"]
@@ -760,7 +775,10 @@ mod tests {
         }
 
         // A missing custom program is a clear error, not a download.
-        let missing = SitlOptions { custom_binary: Some(base.join("nope.exe").display().to_string()), ..opts };
+        let missing = SitlOptions {
+            custom_binary: Some(base.join("nope.exe").display().to_string()),
+            ..opts
+        };
         let err = sitl.start(&missing, &|_, _| None, &|_| {}).unwrap_err();
         assert!(err.contains("not found"), "{err}");
         let _ = fs::remove_dir_all(&base);
@@ -785,7 +803,11 @@ mod tests {
             let name = serde_json::to_value(f.frame).unwrap();
             let expected = if f.frame == SitlFrame::Quad { "quad" } else { f.model };
             assert_eq!(name, expected, "{:?}", f.frame);
-            assert!(f.params.iter().all(|p| p.starts_with("models/") || p.starts_with("default_params/")), "{:?}", f.frame);
+            assert!(
+                f.params.iter().all(|p| p.starts_with("models/") || p.starts_with("default_params/")),
+                "{:?}",
+                f.frame
+            );
         }
         for v in vehicles {
             let default = preset(v).default_frame;
@@ -807,7 +829,11 @@ mod tests {
         assert_eq!(model_arg(&args("--model=flightaxis")), Some("flightaxis"));
         assert_eq!(model_arg(&args("-M plane-jet")), Some("plane-jet"));
         assert_eq!(model_arg(&args("-Mplane-3d -s2")), Some("plane-3d"));
-        assert_eq!(model_arg(&args("-M plane --model flightaxis:10.0.0.2")), Some("flightaxis:10.0.0.2"), "last wins");
+        assert_eq!(
+            model_arg(&args("-M plane --model flightaxis:10.0.0.2")),
+            Some("flightaxis:10.0.0.2"),
+            "last wins"
+        );
 
         assert_eq!(flightaxis_host("flightaxis"), Some("127.0.0.1"));
         assert_eq!(flightaxis_host("flightaxis:192.168.1.20"), Some("192.168.1.20"));
@@ -850,9 +876,15 @@ mod tests {
         let err = sitl.start(&opts, &|_, _| None, &|_| {}).unwrap_err();
         assert!(err.contains("Hexa"), "{err}");
 
-        let jet = SitlOptions { frame: Some(SitlFrame::PlaneJet), ..opts.clone() };
+        let jet = SitlOptions {
+            frame: Some(SitlFrame::PlaneJet),
+            ..opts.clone()
+        };
         assert!(sitl.run_dir(&jet).ends_with(Path::new("run").join("plane-jet")));
-        let plane = SitlOptions { frame: Some(SitlFrame::Plane), ..opts.clone() };
+        let plane = SitlOptions {
+            frame: Some(SitlFrame::Plane),
+            ..opts.clone()
+        };
         assert_eq!(sitl.run_dir(&plane), sitl.run_dir(&SitlOptions { frame: None, ..opts }));
     }
 }

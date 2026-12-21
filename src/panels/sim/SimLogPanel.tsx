@@ -1,4 +1,4 @@
-// SIMULATION "Simulator Log" panel: what the simulator start / download / stop reported.
+// SIMULATE "Simulator Log" panel: what the simulator start / download / stop reported.
 import { useEffect, useRef } from "react";
 import { useStore } from "../../core/store";
 import { sitlStore } from "../../sim/sitlStore";
@@ -21,7 +21,9 @@ export function SimLogPanel() {
             : "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."}
         </div>
       )}
-      {log.map((l, i) => <div key={i}>{l}</div>)}
+      {log.map((l, i) => (
+        <div key={i}>{l}</div>
+      ))}
     </div>
   );
 }
