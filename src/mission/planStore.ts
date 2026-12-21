@@ -4,7 +4,7 @@
 // edit; every action works on the active document unless given a kind.
 import { api } from "../core/api";
 import { getSetting, setSetting, useSetting } from "../core/settings";
-import { createStore, useStore } from "../core/store";
+import { createStore, useStore, useStoreValue } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
@@ -16,7 +16,7 @@ import { wrapLon } from "./greatCircle";
 import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
-import { type RowMaker, normalizeSurveyRows, surveyWays, withWholeBlocks } from "./surveyRows";
+import { type RowMaker, normalizeSurveyRows, surveysInMission, surveyWays, withWholeBlocks } from "./surveyRows";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -119,21 +119,24 @@ export const docStore = (kind: MissionKind) => docs[kind].store;
 
 // ---------------------------------------------------------------- mode
 /** What the PLAN table and map show: one of the vehicle lists, the map overlays (KML lines
- *  shown for reference; not a vehicle list, see mission/overlays.ts), or the survey areas (they
- *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts). */
-export type PlanMode = MissionKind | "overlay" | "survey";
+ *  shown for reference; not a vehicle list, see mission/overlays.ts), the survey areas (they
+ *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts), or the
+ *  ground stations (Antenna LOS; not a vehicle list, see mission/gcs.ts). */
+export type PlanMode = MissionKind | "overlay" | "survey" | "gcs";
+/** Modes that edit no vehicle list. */
+export const editsNoList = (mode: PlanMode): mode is "overlay" | "gcs" => mode === "overlay" || mode === "gcs";
 const MODE_KEY = "plan.mode";
 const savedMode = getSetting<PlanMode>(MODE_KEY, "mission");
-/** The vehicle list a mode edits: Survey edits the mission; Overlay none (null). */
-const listOf = (mode: PlanMode): MissionKind | null => (mode === "overlay" ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
+/** The vehicle list a mode edits: Survey edits the mission; Overlay and GCS none (null). */
+const listOf = (mode: PlanMode): MissionKind | null => (editsNoList(mode) ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
 /** Which document the table and map edit. Shared by PLAN and DATA, and remembered. */
-export const planModeStore = createStore<PlanMode>(savedMode === "overlay" || listOf(savedMode) ? savedMode : "mission");
-/** The list actions work on: the mode's list, or in Overlay mode the list last edited. */
+export const planModeStore = createStore<PlanMode>(editsNoList(savedMode) || listOf(savedMode) ? savedMode : "mission");
+/** The list actions work on: the mode's list, or in Overlay / GCS mode the list last edited. */
 let lastList: MissionKind = listOf(savedMode) ?? "mission";
 const active = (): MissionKind => lastList;
 export const usePlanMode = () => useStore(planModeStore);
-/** The vehicle list being edited, or null in Overlay mode. */
-export const editingKind = (): MissionKind | null => (planModeStore.get() === "overlay" ? null : lastList);
+/** The vehicle list being edited, or null in Overlay / GCS mode. */
+export const editingKind = (): MissionKind | null => (editsNoList(planModeStore.get()) ? null : lastList);
 
 export function setPlanMode(mode: PlanMode) {
   if (mode === planModeStore.get()) return;
@@ -181,8 +184,9 @@ export function checkpoint(kind: MissionKind = active(), whole = false) {
 /** How survey rows are made: the plan's waypoint defaults, the vehicle family as it is now. */
 const rowMaker = (): RowMaker => ({ family: currentFamily(), waypoint: newWaypoint, row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }) });
 
-/** Every change goes through here: fence polygons are kept consistent (vertex counts), and each
- *  survey's block of mission rows whole and as its survey makes it (mission/surveyRows.ts). */
+/** Every change goes through here: fence polygons are kept consistent (vertex counts), every
+ *  survey is in the mission (in when it has a path, deleted with its rows), and each survey's
+ *  block of mission rows whole and as its survey makes it (mission/surveyRows.ts). */
 function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, record = true) {
   if (record) checkpoint(kind);
   const store = docs[kind].store;
@@ -190,6 +194,10 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
   const next = { ...s, ...change(s), dirty: true };
   if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
   if (kind === "mission" && (next.items !== s.items || next.home !== s.home || next.surveys !== s.surveys)) {
+    const sync = surveysInMission(s, next, rowMaker());
+    // A survey put in moves the rows after it: DO_JUMPs follow them.
+    if (sync.items) sync.items = keepJumpTargets(next.items, sync.items);
+    Object.assign(next, sync);
     next.items = missionRows(next.home, next.items, next.surveys);
   }
   store.set(next);
@@ -317,9 +325,9 @@ export function currentFamily(): Family {
 }
 
 export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
-  const v = useStore(vehicleStore);
+  // Not useStore: the Mission table, the graph and the maps would render with every telemetry message.
+  const fromVehicle = useStoreValue(vehicleStore, (v) => (v ? familyOf(v.firmware) : null));
   const [manual] = useManualFamily();
-  const fromVehicle = v ? familyOf(v.firmware) : null;
   return { family: fromVehicle ?? manual, fromVehicle: fromVehicle !== null };
 }
 
@@ -355,9 +363,10 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   epoch++;
   const items = m.items.map(withUid);
   const store = docs[kind].store;
-  // The surveys stay (not in the mission: the rows they made are gone).
+  // The surveys were part of the mission it replaces: they go with it (undo brings them back).
   store.set({
     ...store.get(),
+    ...(kind === "mission" ? { surveys: undefined } : {}),
     home: kind === "mission" ? m.home && normalize(m.home) : null,
     items: kind === "fence" ? normalizeFence(assignPolygons(items)) : items,
     ...one(null),
@@ -476,7 +485,7 @@ function applyStructural(kind: MissionKind, change: (s: PlanState) => Partial<Pl
 
 /** A change to the mission and its surveys (mission/surveyStore.ts), as one undo step unless
  *  `record` is false (the later moves of a drag). Rows inserted / removed keep DO_JUMP targets
- *  right. A change that leaves the rows and home as they were (a survey not in the mission yet)
+ *  right. A change that leaves the rows and home as they were (a survey with no path yet, not in the mission)
  *  doesn't mark the mission unsaved. */
 export function editMission(change: (s: PlanState) => Partial<PlanState>, record = true) {
   const before = docs.mission.store.get();
@@ -1071,12 +1080,16 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
 /** Map drags of mission markers: one undo step per drag that moved something (call at its
  *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
 let dragUndoPending = false;
+/** A mission marker is being dragged on the map: the mission can change every frame. */
+export const pointDragStore = createStore(false);
 export function beginPointDrag() {
   dragUndoPending = true;
+  pointDragStore.set(true);
 }
 /** The drag ended (an undo step not taken by then is not taken). */
 export function endPointDrag() {
   dragUndoPending = false;
+  pointDragStore.set(false);
 }
 function dragUndoStep() {
   if (!dragUndoPending) return;

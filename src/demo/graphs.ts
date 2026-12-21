@@ -1,4 +1,4 @@
-// The live graphs' samples in the web demo (DATA > Tuning, Gyro / Accel): what Rust's graphs.rs
+// The live graphs' samples in the web demo (DATA > Data Graph, Gyro / Accel): what Rust's graphs.rs
 // does, from the pretend plane's 10 snapshots a second, with sensor values made up round how it flies.
 import type { GraphRequest, GraphSamples, VehicleState } from "../core/types";
 import type { DemoPlane } from "./vehicle";
@@ -28,12 +28,19 @@ export class DemoSensors {
     const acc = [G * Math.sin(p.pitch * rad), 0, (-G * Math.cos(p.pitch * rad)) / Math.cos(p.roll * rad)];
     const shake = p.throttle / 100;
     const out: Record<string, number> = {
-      navRoll: p.demanded.roll, navPitch: p.demanded.pitch,
-      rollRate: gyro[0] + noise(0.3), pitchRate: gyro[1] + noise(0.3), yawRate: gyro[2] + noise(0.3),
-      vibeX: v.vibration?.x ?? 0, vibeY: v.vibration?.y ?? 0, vibeZ: v.vibration?.z ?? 0,
+      navRoll: p.demanded.roll,
+      navPitch: p.demanded.pitch,
+      rollRate: gyro[0] + noise(0.3),
+      pitchRate: gyro[1] + noise(0.3),
+      yawRate: gyro[2] + noise(0.3),
+      vibeX: v.vibration?.x ?? 0,
+      vibeY: v.vibration?.y ?? 0,
+      vibeZ: v.vibration?.z ?? 0,
     };
     if (p.commanded) Object.assign(out, { targetAlt: p.commanded.alt - p.home.alt, targetAirspeed: p.commanded.speed });
-    v.servoOutputs.forEach((pwm, i) => { if (pwm) out[`servo${i + 1}`] = pwm; });
+    v.servoOutputs.forEach((pwm, i) => {
+      if (pwm) out[`servo${i + 1}`] = pwm;
+    });
     IMUS.forEach((imu, n) =>
       ["X", "Y", "Z"].forEach((axis, i) => {
         out[`imu${n + 1}Gyro${axis}`] = gyro[i] + imu.gyro[i] + noise(0.2 + 0.4 * shake);

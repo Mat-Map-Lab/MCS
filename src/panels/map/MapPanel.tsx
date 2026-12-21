@@ -1,5 +1,6 @@
 // Map panel: MapLibre (GPU) map over Mission Planner's tile cache, with vehicle icons, track,
-// home and heading / target-bearing lines. Updates happen in animation frames outside React.
+// home and heading / target-bearing lines. Updates happen in animation frames outside React; the
+// vehicles and their lines move every frame, smoothed between telemetry messages (motion.ts).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
@@ -7,6 +8,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
@@ -15,7 +17,10 @@ import type { MissionItem } from "../../core/types";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { firstSeq, usePlanFamily } from "../../mission/planStore";
 import { GroundMarkers } from "./groundMarks";
-import { MAP_TYPE_KEY, MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { MAP_TYPE_KEY, createBaseMap, useMapTypeSync } from "./baseMap";
+import { DataLayerToggles, IconCenter, IconFollow, LayerToggle, LayersSection, MapControls, ViewButton, useDataLayers } from "./MapControls";
+import type { DataLayer } from "./dataLayers";
+import { setAdsb, useAdsb } from "./adsb";
 import { usePanelKey } from "../instances";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import { PluginOverlay } from "./pluginOverlay";
@@ -23,6 +28,7 @@ import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
+import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
@@ -34,18 +40,37 @@ import { GuidedTargetOverlay } from "./guidedOverlay";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
 import { firstFixTracker } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
+import { Motion, TargetBearing } from "./motion";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Point `distM` meters from (lat, lon) along `bearingDeg`. */
-function project(lat: number, lon: number, bearingDeg: number, distM: number): [number, number] {
-  const b = (bearingDeg * Math.PI) / 180;
-  const dLat = (distM * Math.cos(b)) / 111320;
-  const dLon = (distM * Math.sin(b)) / (111320 * Math.cos((lat * Math.PI) / 180));
-  return [lon + dLon, lat + dLat];
-}
-
 const NO_ITEMS: MissionItem[] = [];
+
+// The heading and target-bearing lines are in the vehicle markers (styles.css, .map-nav-line).
+const HEADING_COLOR = "var(--nav-heading)";
+const BEARING_COLOR = "var(--nav-target)";
+const TRACK_COLOR = "#ff40ff";
+
+/** The track's length, at the right of its switch in Layers. */
+const TRACK_OPTION = { track: <TrackLengthOption /> };
+
+/** What the Flight Map draws that its Layers panel can hide (dataLayers.ts). The vehicles, their
+ *  homes and where Fly To Here sent them are always drawn. */
+const FLIGHT_LAYERS: DataLayer[] = [
+  { id: "track", label: "Track", swatch: TRACK_COLOR, layers: ["track"], title: "Where the vehicles have flown (Clear track empties it)" },
+  { id: "heading", label: "Heading", swatch: HEADING_COLOR, title: "A line ahead of each vehicle along its heading" },
+  {
+    id: "bearing",
+    label: "Target bearing",
+    swatch: BEARING_COLOR,
+    title: "A line toward the waypoint each armed vehicle is flying to",
+  },
+  { id: "mission", label: "Mission", swatch: "#ffe14d", layers: ["vmission-"], title: "The selected vehicle's mission, as read from it" },
+  { id: "fence", label: "Geofence", layers: ["vfence-"], title: "The selected vehicle's geofence, as read from it" },
+  { id: "rally", label: "Rally points", title: "The selected vehicle's rally points, as read from it" },
+  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the PLAN screen (Overlay)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
+];
 
 /** The ground check's marks (as on the PLAN map and in the mission table) for the selected
  *  vehicle's mission as read from it. Hover says why; there is no row to select here. */
@@ -71,7 +96,12 @@ function useGroundMarks(map: MlMap | null) {
     };
   }, [map]);
   useEffect(
-    () => markers.current?.set(marks, items.map((it, i) => ({ uid: i, x: it.x, y: it.y })), (i) => String(i + 1)),
+    () =>
+      markers.current?.set(
+        marks,
+        items.map((it, i) => ({ uid: i, x: it.x, y: it.y })),
+        (i) => String(i + 1),
+      ),
     [marks, items, map],
   );
 }
@@ -102,6 +132,8 @@ export function MapPanel() {
   followRef.current = follow;
   useMapTypeSync(mapInstance, typeKey);
   useGroundMarks(mapInstance);
+  const layers = useDataLayers(mapInstance, FLIGHT_LAYERS, "map.hidden");
+  const adsb = useAdsb();
 
   // Create the map once.
   useEffect(() => {
@@ -162,7 +194,16 @@ export function MapPanel() {
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting(followKey, false));
 
-    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; cls: string }>();
+    // The heading and target-bearing lines are inside the marker (`target`: the bearing line), so
+    // they move with the icon in the same frame (a GeoJSON layer is drawn frames later, from where
+    // the vehicle was). `shown`: what the marker was last placed at, so one at rest isn't touched.
+    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; target: HTMLDivElement; cls: string; shown: string }>();
+    // Each vehicle's smoothed motion, and its last state (what its bearing line needs besides the pose).
+    const motions = new Map<number, Motion>();
+    const bearings = new Map<number, TargetBearing>();
+    const latest = new Map<number, VehicleState>();
+    // Where Follow last centered the map ("" when not following).
+    let centered = "";
     const homes = new Map<number, Marker>();
     let ready = false;
     let dirty = true;
@@ -176,15 +217,8 @@ export function MapPanel() {
         id: "track",
         type: "line",
         source: "track",
-        paint: { "line-color": "#ff40ff", "line-width": 2 },
+        paint: { "line-color": TRACK_COLOR, "line-width": 2 },
         layout: { "line-join": "round", "line-cap": "round" },
-      });
-      map.addSource("navlines", { type: "geojson", data: EMPTY });
-      map.addLayer({
-        id: "navlines",
-        type: "line",
-        source: "navlines",
-        paint: { "line-color": ["get", "color"], "line-width": 2 },
       });
       ready = true;
       dirty = true;
@@ -194,31 +228,35 @@ export function MapPanel() {
       const snap = snapshotStore.get();
       const selected = selectedSysidStore.get();
       const seen = new Set<number>();
-      const navFeatures: Feature[] = [];
-      // Heading/bearing lines ~100 px long whatever the zoom.
-      const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom();
+      const now = performance.now();
 
       for (const v of snap.vehicles as VehicleState[]) {
         if (!v.hasPosition) continue;
         seen.add(v.sysid);
         const isSel = v.sysid === selected;
+        let motion = motions.get(v.sysid);
+        if (!motion) {
+          motions.set(v.sysid, (motion = new Motion()));
+          motion.setRate(playbackRate(), now);
+        }
+        motion.update(v, now);
+        let tb = bearings.get(v.sysid);
+        if (!tb) bearings.set(v.sysid, (tb = new TargetBearing()));
+        tb.update(v, motion.at(now), now);
+        latest.set(v.sysid, v);
         const color = !v.connected ? "#888888" : isSel ? "#ff2020" : "#ffd000";
         let m = markers.get(v.sysid);
         if (!m || m.cls !== v.vehicleClass + color) {
           m?.marker.remove();
           const el = document.createElement("div");
           el.className = "map-vehicle";
-          el.innerHTML = vehicleSvg(v.vehicleClass, color);
+          el.innerHTML = `<div class="map-nav-line heading"></div><div class="map-nav-line target"></div>${vehicleSvg(v.vehicleClass, color)}`;
           el.title = `System ${v.sysid}`;
           el.onclick = () => selectedSysidStore.set(v.sysid);
-          const marker = new Marker({ element: el, rotationAlignment: "map" })
-            .setLngLat([v.lon, v.lat])
-            .addTo(map);
-          m = { marker, el, cls: v.vehicleClass + color };
+          const marker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(map);
+          m = { marker, el, target: el.querySelector<HTMLDivElement>(".map-nav-line.target")!, cls: v.vehicleClass + color, shown: "" };
           markers.set(v.sysid, m);
         }
-        m.marker.setLngLat([v.lon, v.lat]);
-        m.marker.setRotation(v.heading);
 
         if (v.home) {
           let h: Marker | undefined = homes.get(v.sysid);
@@ -233,29 +271,16 @@ export function MapPanel() {
           h.setLngLat([v.home.lon, v.home.lat]);
         }
 
-        const len = 100 * mpp(v.lat);
-        navFeatures.push({
-          type: "Feature",
-          properties: { color: "#ff2020" },
-          geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.heading, len)] },
-        });
-        if (v.armed && v.wpDist > 0) {
-          navFeatures.push({
-            type: "Feature",
-            properties: { color: "#ff9a00" },
-            geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.targetBearing, len)] },
-          });
-        }
-
-        if (isSel && (followRef.current || firstFix.pending)) {
-          if (firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
-          else map.setCenter([v.lon, v.lat]);
-        }
+        // Follow keeps it centered from then on (place()).
+        if (isSel && firstFix.pending && firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
       }
       for (const [id, m] of markers) {
         if (!seen.has(id)) {
           m.marker.remove();
           markers.delete(id);
+          motions.delete(id);
+          bearings.delete(id);
+          latest.delete(id);
           homes.get(id)?.remove();
           homes.delete(id);
         }
@@ -272,32 +297,67 @@ export function MapPanel() {
       } else {
         missionOverlay.update(null, [], null);
       }
+    };
 
-      if (!ready) return;
-      (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
-      // The track can be thousands of points: push it at most 4x a second.
+    // The track can be thousands of points: push it at most 4x a second. Checked every frame, not
+    // only on new telemetry: Clear track (on either map) and a shorter track length change it with
+    // no new position, and a change that came too soon after the last push still goes out.
+    const pushTrack = () => {
       const now = performance.now();
-      if (trackStore.version() !== lastTrackVersion && now - lastTrackPush > 250) {
-        lastTrackVersion = trackStore.version();
-        lastTrackPush = now;
-        const features: Feature[] = [...trackStore.all().values()]
-          .filter((pts) => pts.length > 1)
-          .map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
-        (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
+      if (!ready || trackStore.version() === lastTrackVersion || now - lastTrackPush <= 250) return;
+      lastTrackVersion = trackStore.version();
+      lastTrackPush = now;
+      // One line per segment (a seek forward in a log starts another, never joined to the last).
+      const features: Feature[] = trackStore.lines().map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
+      (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
+    };
+
+    /** Every frame: each vehicle (its heading and target-bearing lines with it) and Follow's
+     *  center at the smoothed pose, so they move together between telemetry messages. */
+    const place = (now: number) => {
+      const selected = selectedSysidStore.get();
+      let follow = "";
+      for (const [sysid, m] of markers) {
+        const v = latest.get(sysid);
+        const pose = motions.get(sysid)?.at(now);
+        if (!v || !pose) continue;
+        const at = `${pose.lon},${pose.lat},${pose.yaw}`;
+        const bearing = v.armed && v.wpDist > 0 ? bearings.get(sysid)?.at(pose, now) : null;
+        const shown = `${at},${bearing ?? ""}`;
+        if (shown !== m.shown) {
+          m.shown = shown;
+          m.marker.setLngLat([pose.lon, pose.lat]).setRotation(pose.yaw);
+          // The marker is turned to the heading: the bearing line is turned by the rest.
+          m.target.style.display = bearing == null ? "none" : "";
+          if (bearing != null) m.target.style.transform = `rotate(${bearing - pose.yaw}deg)`;
+        }
+        if (sysid === selected && followRef.current && !firstFix.pending) {
+          follow = at;
+          if (at !== centered) map.setCenter([pose.lon, pose.lat]);
+        }
       }
+      centered = follow;
     };
 
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      if (!dirty) return;
-      dirty = false;
-      update();
+      if (dirty) {
+        dirty = false;
+        update();
+      }
+      place(performance.now());
+      pushTrack();
     };
     raf = requestAnimationFrame(frame);
     const unsubs = [
       snapshotStore.subscribe(() => (dirty = true)),
       selectedSysidStore.subscribe(() => (dirty = true)),
       vehicleMissionStore.subscribe(() => (dirty = true)),
+      // A log played fast carries the vehicles on at its pace; paused, they stay where drawn.
+      tlogStore.subscribe(() => {
+        const now = performance.now();
+        for (const m of motions.values()) m.setRate(playbackRate(), now);
+      }),
     ];
 
     return () => {
@@ -327,32 +387,50 @@ export function MapPanel() {
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
-      <div className="map-toolbar">
-        <MapTypeControls typeKey={typeKey} />
-        <label title="Keep the selected vehicle centered">
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
-        </label>
-        <button onClick={centerOnVehicle} title="Center on the selected vehicle">Center</button>
-        <button onClick={() => trackStore.clear()} title="Clear the flight track">Clear track</button>
-      </div>
-      <div className="map-legend">
-        <span style={{ color: "#ff4040" }}>━ Heading</span>
-        <span style={{ color: "#ff9a00" }}>━ Target bearing</span>
-        <span style={{ color: "#ff40ff" }}>━ Track</span>
-        <span style={{ color: "#ffe14d" }}>━ Mission</span>
-      </div>
+      <MapControls
+        map={mapInstance}
+        typeKey={typeKey}
+        tools={<ClearTrackTool />}
+        view={
+          <>
+            <ViewButton
+              label="Follow"
+              title="Follow: keep the selected vehicle centered (dragging the map stops it)"
+              icon={<IconFollow />}
+              active={follow}
+              onClick={() => setFollow(!follow)}
+            />
+            <ViewButton label="Center" title="Center on the selected vehicle" icon={<IconCenter />} onClick={centerOnVehicle} />
+          </>
+        }
+        layers={
+          <LayersSection title="On this map">
+            <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} options={TRACK_OPTION} />
+            {/* The same setting as LAYOUT > ADS-B traffic's "Display on Flight Map" (every Flight Map). */}
+            <LayerToggle
+              label="ADS-B traffic"
+              checked={adsb.show}
+              onChange={(show) => setAdsb({ show })}
+              title="Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+            />
+          </LayersSection>
+        }
+        besideView={<WindIndicator />}
+      />
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
-      <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
-      {menu && createPortal(
-        <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>{formatPosition(menu.lat, menu.lon, 7, coords)}</div>
-          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
-          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-        </div>,
-        containerRef.current?.ownerDocument.body ?? document.body,
-      )}
+      {menu &&
+        createPortal(
+          <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
+            <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
+              {formatPosition(menu.lat, menu.lon, 7, coords)}
+            </div>
+            <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
+            <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+            <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+          </div>,
+          containerRef.current?.ownerDocument.body ?? document.body,
+        )}
       {jumpOpen && (
         <JumpToDialog
           doc={containerRef.current?.ownerDocument ?? document}

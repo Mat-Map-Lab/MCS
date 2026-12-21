@@ -21,6 +21,12 @@
 //! * Readings for the pages, in `VehicleState`: `batteries` (SI: consumed charge in coulombs),
 //!   `mag_field` (tesla), `accel_cal`, `mag_cal`. While VEHICLE > Radio Calibration is shown the UI
 //!   asks for RC_CHANNELS at 10 Hz (`RcFast`).
+//! * Spektrum bind (VEHICLE > Radio Calibration): MAV_CMD_START_RX_PAIR, P1 RC_TYPE_SPEKTRUM (0),
+//!   P2 RC_SUB_TYPE (DSM2 0, DSMX 1, DSMX8 2; MAVLink common.xml). Satellite receivers have no
+//!   bind button, so the autopilot puts the one on its SPKT/DSM port into bind mode
+//!   (https://ardupilot.org/copter/docs/common-spektrum-rc.html: "Bind the satellite receiver
+//!   using Mission Planner to initiate the bind … in Radio Calibration"). The docs don't say
+//!   whether it works armed: MCS refuses while armed, as for the calibrations.
 //! * Motor test: MAV_CMD_DO_MOTOR_TEST. ArduCopter (and QuadPlane) spin one motor at a time, by
 //!   test order (A, B, C… clockwise from the front), not by output number; a second test
 //!   replaces the running one, and while a test runs the autopilot reports itself armed.
@@ -69,9 +75,13 @@ pub enum AccelCalStep {
     /// Asked to start; the autopilot hasn't named the first position yet.
     Starting,
     /// The autopilot waits for the vehicle to be put in `position` (and the user to say so).
-    Place { position: AccelPosition },
+    Place {
+        position: AccelPosition,
+    },
     /// The user said the vehicle is in `position`: the autopilot is sampling it.
-    Sampling { position: AccelPosition },
+    Sampling {
+        position: AccelPosition,
+    },
     Success,
     Failed,
 }
@@ -83,7 +93,10 @@ impl AccelCalStep {
         match param1 as u32 {
             16_777_215 => Some(Self::Success),
             16_777_216 => Some(Self::Failed),
-            n => AccelPosition::ALL.into_iter().find(|p| p.number() as u32 == n).map(|position| Self::Place { position }),
+            n => AccelPosition::ALL
+                .into_iter()
+                .find(|p| p.number() as u32 == n)
+                .map(|position| Self::Place { position }),
         }
     }
 
@@ -254,11 +267,37 @@ impl Battery {
         Self {
             id: b.id,
             voltage: total_mv as f32 / 1000.0,
-            cells: if per_cell { raw.iter().map(|&v| v as f32 / 1000.0).collect() } else { Vec::new() },
+            cells: if per_cell {
+                raw.iter().map(|&v| v as f32 / 1000.0).collect()
+            } else {
+                Vec::new()
+            },
             current: (b.current_battery >= 0).then(|| b.current_battery as f32 / 100.0),
             consumed: (b.current_consumed >= 0).then_some(b.current_consumed as f32 * 3.6),
             remaining: (0..=100).contains(&b.battery_remaining).then_some(b.battery_remaining as u8),
             temperature: (b.temperature != i16::MAX).then(|| b.temperature as f32 / 100.0 + 273.15),
+        }
+    }
+}
+
+/// The protocol a Spektrum satellite receiver binds with (MAVLink RC_SUB_TYPE).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum DsmProtocol {
+    Dsm2,
+    Dsmx,
+    /// RC_SUB_TYPE_SPEKTRUM_DSMX8 (Mission Planner's "DSM8").
+    Dsmx8,
+}
+
+impl DsmProtocol {
+    /// RC_SUB_TYPE value.
+    pub fn sub_type(self) -> f32 {
+        match self {
+            Self::Dsm2 => 0.0,
+            Self::Dsmx => 1.0,
+            Self::Dsmx8 => 2.0,
         }
     }
 }
@@ -277,32 +316,61 @@ pub enum SetupCommand {
     /// One-position accelerometer calibration, for vehicles too large to turn over.
     AccelSimple,
     /// The vehicle is in the position the autopilot asked for: sample it.
-    AccelPosition { position: AccelPosition },
+    AccelPosition {
+        position: AccelPosition,
+    },
     /// Barometer: take the ground pressure now.
     Baro,
     /// Start onboard calibration of every compass. `autosave`: save the result without Accept.
     /// `retry`: start again after a failure. `delay`: seconds before it starts.
-    CompassStart { autosave: bool, retry: bool, delay: u8 },
+    CompassStart {
+        autosave: bool,
+        retry: bool,
+        delay: u8,
+    },
     /// Save the compass calibration (when not autosaved).
     CompassAccept,
     CompassCancel,
     /// "Large vehicle" compass calibration: the vehicle's true heading in degrees, from the GPS
     /// position's expected field (needs a 3D fix), without turning the vehicle.
-    CompassFromHeading { heading: f32 },
+    CompassFromHeading {
+        heading: f32,
+    },
     /// Restart the autopilot (ArduPilot refuses while armed).
     Reboot,
     /// RC_CHANNELS fast (10 Hz) while radio calibration is shown, or back to normal (2 Hz).
-    RcFast { fast: bool },
+    RcFast {
+        fast: bool,
+    },
     /// VEHICLE > Motor Test (MAV_CMD_DO_MOTOR_TEST): spin the motor `motor` in the autopilot's
     /// test order (1 = A, the first one clockwise from the front) at `throttle` percent (0-100)
     /// for `duration` seconds (at most 600, ArduPilot's limit), then the next `count - 1` motors
     /// in turn, each for `duration` (count 0 or 1 = only this one). The autopilot spins one motor
     /// at a time: a new test replaces the running one.
-    MotorTest { motor: u8, throttle: f32, duration: f32, count: u8 },
+    MotorTest {
+        motor: u8,
+        throttle: f32,
+        duration: f32,
+        count: u8,
+    },
     /// Stop a running motor test now (a test of 0 s). Allowed while armed: the autopilot arms
     /// the motors itself while a test runs.
     MotorTestStop,
+    /// VEHICLE > Install Firmware: ArduPilot rewrites its own bootloader from the copy built into
+    /// its firmware (MAV_CMD_FLASH_BOOTLOADER, ardupilotmega.xml: param 5 "Magic number - set to
+    /// 290876 to actually flash"). GCS_Common.cpp answers only when done: ACCEPTED when written
+    /// or already up to date, FAILED otherwise (no copy built in, or the write failed after 10
+    /// tries), with the reason as a status text. ArduPilot only.
+    FlashBootloader,
+    /// Put the Spektrum satellite receiver on the autopilot's DSM port into bind mode
+    /// (MAV_CMD_START_RX_PAIR), to bind the transmitter with `protocol`.
+    SpektrumBind {
+        protocol: DsmProtocol,
+    },
 }
+
+/// MAV_CMD_FLASH_BOOTLOADER's magic number (param 5).
+pub const FLASH_BOOTLOADER_MAGIC: f32 = 290_876.0;
 
 /// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
 pub const MOTOR_TEST_MAX_S: f32 = 600.0;
@@ -331,7 +399,12 @@ impl SetupCommand {
             Self::Reboot => (MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, p([1., 0., 0., 0., 0., 0., 0.])),
             // P1 motor in test order, P2 throttle type (0 = percent), P3 throttle, P4 timeout (s),
             // P5 motor count, P6 test order (0 = the autopilot's default).
-            Self::MotorTest { motor, throttle, duration, count } => (
+            Self::MotorTest {
+                motor,
+                throttle,
+                duration,
+                count,
+            } => (
                 MavCmd::MAV_CMD_DO_MOTOR_TEST,
                 p([
                     f32::from(motor.max(1)),
@@ -346,6 +419,9 @@ impl SetupCommand {
             // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
             // the middle of a sequence (the new count of 1 replaces the old).
             Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
+            Self::FlashBootloader => (MavCmd::MAV_CMD_FLASH_BOOTLOADER, p([0., 0., 0., 0., FLASH_BOOTLOADER_MAGIC, 0., 0.])),
+            // P1 RC_TYPE_SPEKTRUM, P2 RC_SUB_TYPE.
+            Self::SpektrumBind { protocol } => (MavCmd::MAV_CMD_START_RX_PAIR, p([0., protocol.sub_type(), 0., 0., 0., 0., 0.])),
             Self::RcFast { .. } => return None,
         })
     }
@@ -356,6 +432,9 @@ impl SetupCommand {
         Duration::from_secs(match self {
             Self::Gyro | Self::Level | Self::AccelSimple | Self::Baro => 30,
             Self::CompassFromHeading { .. } => 10,
+            // Erase and write before the answer (Util.cpp expects up to 11 s, plus a second per
+            // page and per try).
+            Self::FlashBootloader => 60,
             _ => 5,
         })
     }
@@ -372,7 +451,12 @@ mod tests {
 
     #[test]
     fn accel_steps_from_the_vehicle() {
-        assert_eq!(AccelCalStep::from_vehicle(1.0), Some(AccelCalStep::Place { position: AccelPosition::Level }));
+        assert_eq!(
+            AccelCalStep::from_vehicle(1.0),
+            Some(AccelCalStep::Place {
+                position: AccelPosition::Level
+            })
+        );
         assert_eq!(AccelCalStep::from_vehicle(6.0), Some(AccelCalStep::Place { position: AccelPosition::Back }));
         assert_eq!(AccelCalStep::from_vehicle(16_777_215.0), Some(AccelCalStep::Success));
         assert_eq!(AccelCalStep::from_vehicle(16_777_216.0), Some(AccelCalStep::Failed));
@@ -391,39 +475,104 @@ mod tests {
         assert_eq!(p[4], 2.0);
         let (_, p) = SetupCommand::Gyro.command_long().unwrap();
         assert_eq!(p[0], 1.0);
-        let (c, p) = SetupCommand::CompassStart { autosave: true, retry: false, delay: 2 }.command_long().unwrap();
+        let (c, p) = SetupCommand::CompassStart {
+            autosave: true,
+            retry: false,
+            delay: 2,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!(c, MavCmd::MAV_CMD_DO_START_MAG_CAL);
         assert_eq!(&p[..5], &[0., 0., 1., 2., 0.]);
         let (_, p) = SetupCommand::CompassFromHeading { heading: -90.0 }.command_long().unwrap();
         assert_eq!(p[0], 270.0);
-        let (c, p) = SetupCommand::AccelPosition { position: AccelPosition::NoseUp }.command_long().unwrap();
+        let (c, p) = SetupCommand::AccelPosition {
+            position: AccelPosition::NoseUp,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!((c, p[0]), (MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS, 5.0));
         assert!(SetupCommand::RcFast { fast: true }.command_long().is_none());
     }
 
     #[test]
     fn motor_test_params() {
-        let (c, p) = SetupCommand::MotorTest { motor: 3, throttle: 7.5, duration: 2.0, count: 0 }.command_long().unwrap();
+        let (c, p) = SetupCommand::MotorTest {
+            motor: 3,
+            throttle: 7.5,
+            duration: 2.0,
+            count: 0,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!(c, MavCmd::MAV_CMD_DO_MOTOR_TEST);
         assert_eq!(p, [3., 0., 7.5, 2., 0., 0., 0.]);
         // All in sequence from A.
-        let (_, p) = SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 3., count: 6 }.command_long().unwrap();
+        let (_, p) = SetupCommand::MotorTest {
+            motor: 1,
+            throttle: 5.,
+            duration: 3.,
+            count: 6,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!(&p[..5], &[1., 0., 5., 3., 6.]);
         // Out of range or nonsense never reaches the vehicle as such.
-        let (_, p) = SetupCommand::MotorTest { motor: 0, throttle: 250., duration: 9999., count: 1 }.command_long().unwrap();
+        let (_, p) = SetupCommand::MotorTest {
+            motor: 0,
+            throttle: 250.,
+            duration: 9999.,
+            count: 1,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!(&p[..4], &[1., 0., 100., MOTOR_TEST_MAX_S]);
-        let (_, p) = SetupCommand::MotorTest { motor: 1, throttle: f32::NAN, duration: -1., count: 1 }.command_long().unwrap();
+        let (_, p) = SetupCommand::MotorTest {
+            motor: 1,
+            throttle: f32::NAN,
+            duration: -1.,
+            count: 1,
+        }
+        .command_long()
+        .unwrap();
         assert_eq!(&p[2..4], &[0., 0.]);
         // Stop: a 0 s test of one motor, allowed while armed (the test arms the motors).
         let (c, p) = SetupCommand::MotorTestStop.command_long().unwrap();
         assert_eq!((c, p), (MavCmd::MAV_CMD_DO_MOTOR_TEST, [1., 0., 0., 0., 1., 0., 0.]));
         assert!(!SetupCommand::MotorTestStop.needs_disarmed());
-        assert!(SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 2., count: 1 }.needs_disarmed());
+        let (c, p) = SetupCommand::FlashBootloader.command_long().unwrap();
+        assert_eq!((c, p), (MavCmd::MAV_CMD_FLASH_BOOTLOADER, [0., 0., 0., 0., 290_876., 0., 0.]));
+        assert!(SetupCommand::FlashBootloader.needs_disarmed());
+        assert!(
+            SetupCommand::MotorTest {
+                motor: 1,
+                throttle: 5.,
+                duration: 2.,
+                count: 1
+            }
+            .needs_disarmed()
+        );
+    }
+
+    #[test]
+    fn spektrum_bind_params() {
+        for (protocol, sub) in [(DsmProtocol::Dsm2, 0.), (DsmProtocol::Dsmx, 1.), (DsmProtocol::Dsmx8, 2.)] {
+            let (c, p) = SetupCommand::SpektrumBind { protocol }.command_long().unwrap();
+            assert_eq!((c, p), (MavCmd::MAV_CMD_START_RX_PAIR, [0., sub, 0., 0., 0., 0., 0.]));
+            assert!(SetupCommand::SpektrumBind { protocol }.needs_disarmed());
+        }
     }
 
     #[test]
     fn battery_cells_and_totals() {
-        let mut b = apm::BATTERY_STATUS_DATA { id: 1, current_battery: 1234, current_consumed: 500, battery_remaining: 77, temperature: i16::MAX, ..Default::default() };
+        let mut b = apm::BATTERY_STATUS_DATA {
+            id: 1,
+            current_battery: 1234,
+            current_consumed: 500,
+            battery_remaining: 77,
+            temperature: i16::MAX,
+            ..Default::default()
+        };
         b.voltages = [4100, 4050, 4000, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX];
         b.voltages_ext = [0; 4];
         let r = Battery::from_mavlink(&b);
@@ -446,7 +595,18 @@ mod tests {
         assert_eq!((r.current, r.consumed, r.remaining), (None, None, None));
 
         // Above 65.534 V: split over cells 0 and 1.
-        b.voltages = [u16::MAX - 1, 3000, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX, u16::MAX];
+        b.voltages = [
+            u16::MAX - 1,
+            3000,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+            u16::MAX,
+        ];
         let r = Battery::from_mavlink(&b);
         assert!((r.voltage - 68.534).abs() < 1e-3);
         assert!(r.cells.is_empty());
@@ -477,8 +637,15 @@ mod tests {
         assert!(r.autosaved);
         assert_eq!(r.offsets[0], 100.0);
         // A retry after a failure drops the failed result.
-        m.apply_report(&apm::MAG_CAL_REPORT_DATA { cal_status: apm::MagCalStatus::MAG_CAL_FAILED, ..Default::default() });
-        m.apply_progress(&apm::MAG_CAL_PROGRESS_DATA { cal_status: apm::MagCalStatus::MAG_CAL_RUNNING_STEP_ONE, attempt: 2, ..Default::default() });
+        m.apply_report(&apm::MAG_CAL_REPORT_DATA {
+            cal_status: apm::MagCalStatus::MAG_CAL_FAILED,
+            ..Default::default()
+        });
+        m.apply_progress(&apm::MAG_CAL_PROGRESS_DATA {
+            cal_status: apm::MagCalStatus::MAG_CAL_RUNNING_STEP_ONE,
+            attempt: 2,
+            ..Default::default()
+        });
         assert!(m.report.is_none());
         assert_eq!(m.attempt, 2);
     }

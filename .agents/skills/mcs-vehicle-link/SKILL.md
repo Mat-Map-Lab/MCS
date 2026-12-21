@@ -42,7 +42,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
   relay never sends the vehicle its own messages.
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
-- Recorded by default for every live link into Documents\MCS\logs (SYSTEM > Settings), Mission
+- Every live link is recorded by default to Documents\MCS\logs (SETTINGS > General), Mission
   Planner's format. Link threads only encode; a writer thread writes. On close the file moves
   to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
 - Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub

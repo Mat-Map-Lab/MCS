@@ -19,8 +19,8 @@ use serde::Serialize;
 use crate::mission::MissionItem;
 use crate::modes::Firmware;
 use crate::params::{decode_value, id_str};
-use crate::readouts::{self, distance_m, f, Quantity, ReadoutValue, GPS_FIX};
-use crate::vehicle::VehicleState;
+use crate::readouts::{self, GPS_FIX, Quantity, ReadoutValue, distance_m, f};
+use crate::vehicle::{Flight, VehicleState};
 
 /// A source as the UI lists it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -61,7 +61,14 @@ type Calc = fn(&Vehicle, usize) -> Option<ReadoutValue>;
 enum From {
     /// `path` in the latest message `msg` (of instance `inst`), times `scale`; `none`: the value
     /// that means "not known"; `strip`: the enum's prefix, for words.
-    Field { msg: u32, inst: u8, path: String, scale: f64, none: Option<f64>, strip: &'static str },
+    Field {
+        msg: u32,
+        inst: u8,
+        path: String,
+        scale: f64,
+        none: Option<f64>,
+        strip: &'static str,
+    },
     /// Worked out; the number is which one of a family (RC channel, cell…).
     Calc(Calc, usize),
 }
@@ -134,17 +141,39 @@ impl Table {
         self.group = name.into();
     }
     fn def(&self, id: impl Into<String>, label: impl Into<String>) -> SourceDef {
-        SourceDef { id: id.into(), label: label.into(), group: self.group.clone(), quantity: None, unit: None, decimals: 0, text: false, params: None }
+        SourceDef {
+            id: id.into(),
+            label: label.into(),
+            group: self.group.clone(),
+            quantity: None,
+            unit: None,
+            decimals: 0,
+            text: false,
+            params: None,
+        }
     }
     /// One field (`NAME.field`, `NAME.field.2` for an array's third value) of a message.
     fn field(&self, id: impl Into<String>, label: impl Into<String>, at: &str) -> Source {
         let (msg, path) = at.split_once('.').unwrap_or((at, ""));
         // An unknown name never matches a message; `every_field_exists` catches it.
         let msg = MavMessage::message_id_from_name(msg).unwrap_or(u32::MAX);
-        Source { def: self.def(id, label), from: From::Field { msg, inst: 0, path: path.into(), scale: 1.0, none: None, strip: "" } }
+        Source {
+            def: self.def(id, label),
+            from: From::Field {
+                msg,
+                inst: 0,
+                path: path.into(),
+                scale: 1.0,
+                none: None,
+                strip: "",
+            },
+        }
     }
     fn calc(&self, id: impl Into<String>, label: impl Into<String>, i: usize, c: Calc) -> Source {
-        Source { def: self.def(id, label), from: From::Calc(c, i) }
+        Source {
+            def: self.def(id, label),
+            from: From::Calc(c, i),
+        }
     }
     fn add(&mut self, s: Source) {
         if let From::Field { msg, .. } = s.from {
@@ -182,141 +211,335 @@ fn build() -> Table {
     let t = &mut b;
 
     t.group("Flight");
-    t.add(t.field("rollRate", "Roll rate", "ATTITUDE.rollspeed").scale(180.0 / std::f64::consts::PI).unit("°/s").decimals(1));
-    t.add(t.field("pitchRate", "Pitch rate", "ATTITUDE.pitchspeed").scale(180.0 / std::f64::consts::PI).unit("°/s").decimals(1));
-    t.add(t.field("yawRate", "Yaw rate", "ATTITUDE.yawspeed").scale(180.0 / std::f64::consts::PI).unit("°/s").decimals(1));
+    t.add(
+        t.field("rollRate", "Roll rate", "ATTITUDE.rollspeed")
+            .scale(180.0 / std::f64::consts::PI)
+            .unit("°/s")
+            .decimals(1),
+    );
+    t.add(
+        t.field("pitchRate", "Pitch rate", "ATTITUDE.pitchspeed")
+            .scale(180.0 / std::f64::consts::PI)
+            .unit("°/s")
+            .decimals(1),
+    );
+    t.add(
+        t.field("yawRate", "Yaw rate", "ATTITUDE.yawspeed")
+            .scale(180.0 / std::f64::consts::PI)
+            .unit("°/s")
+            .decimals(1),
+    );
     t.add(t.calc("turnRate", "Turn rate (from bank)", 0, |c, _| num(c.turn()?.0)).unit("°/s").decimals(1));
     t.add(t.calc("turnRadius", "Turn radius", 0, |c, _| num(c.turn()?.1)).quantity(Short));
-    t.add(t.calc("loadFactor", "Load factor in the turn", 0, |c, _| {
-        let cos = f(c.v.roll).to_radians().cos();
-        if cos > 0.05 { num(1.0 / cos) } else { None }
-    }).unit("g").decimals(2));
-    t.add(t.calc("glideRatio", "Glide ratio", 0, |c, _| {
-        let sink = -f(c.v.climb);
-        if sink > 0.1 { num(f(c.v.groundspeed) / sink) } else { None }
-    }).decimals(1));
-    t.add(t.calc("targetAlt", "Target altitude", 0, |c, _| num(f(c.v.target_alt_rel?))).quantity(Alt).decimals(1));
-    t.add(t.calc("targetAirspeed", "Target airspeed", 0, |c, _| num(f(c.v.target_airspeed?))).quantity(Speed).decimals(1));
-    t.add(t.field("speedNorth", "Speed north", "GLOBAL_POSITION_INT.vx").scale(0.01).quantity(Speed).decimals(1));
-    t.add(t.field("speedEast", "Speed east", "GLOBAL_POSITION_INT.vy").scale(0.01).quantity(Speed).decimals(1));
-    t.add(t.field("speedDown", "Speed down", "GLOBAL_POSITION_INT.vz").scale(0.01).quantity(Vspeed).decimals(1));
-    t.add(t.calc("speed3d", "Speed (3D)", 0, |c, _| {
-        num(c.length("GLOBAL_POSITION_INT", ["vx", "vy", "vz"])? / 100.0)
-    }).quantity(Speed).decimals(1));
-    t.add(t.calc("windVertical", "Wind, vertical", 0, |c, _| num(f(c.v.wind?.speed_z))).quantity(Vspeed).decimals(1));
-    t.add(t.calc("horizonDist", "Distance to the horizon", 0, |c, _| {
-        let h = f(c.v.alt_rel);
-        if h > 0.0 { num((2.0 * 6_371_000.0 * h).sqrt()) } else { None }
-    }).quantity(Dist));
-    t.add(t.calc("armed", "Armed / disarmed", 0, |c, _| word(if c.v.armed { "Armed" } else { "Disarmed" })).text());
-    t.add(t.field("vehicleState", "Vehicle state", "HEARTBEAT.system_status").words("MAV_STATE_"));
-    t.add(t.calc("landedState", "Landed state", 0, |c, _| word(match c.v.landed_state? {
-        1 => "On ground",
-        2 => "In air",
-        3 => "Takeoff",
-        4 => "Landing",
-        _ => return None,
-    })).text());
-    t.add(t.calc("vtolState", "VTOL state", 0, |c, _| {
-        let Some(MavMessage::EXTENDED_SYS_STATE(e)) = c.message("EXTENDED_SYS_STATE", 0) else { return None };
-        word(match e.vtol_state {
-            apm::MavVtolState::MAV_VTOL_STATE_TRANSITION_TO_FW => "To forward flight",
-            apm::MavVtolState::MAV_VTOL_STATE_TRANSITION_TO_MC => "To hover",
-            apm::MavVtolState::MAV_VTOL_STATE_MC => "Hover",
-            apm::MavVtolState::MAV_VTOL_STATE_FW => "Forward flight",
-            _ => return None,
+    t.add(
+        t.calc("loadFactor", "Load factor in the turn", 0, |c, _| {
+            let cos = f(c.v.roll).to_radians().cos();
+            if cos > 0.05 { num(1.0 / cos) } else { None }
         })
-    }).text());
-    t.add(t.calc("prearm", "Pre-arm checks", 0, |c, _| word(if c.v.prearm_ok? { "Ready to arm" } else { "Not ready to arm" })).text());
-    t.add(t.calc("safetySwitch", "Safety switch", 0, |c, _| word(if c.v.outputs_active? { "Off (outputs live)" } else { "Safe" })).text());
-    t.add(t.calc("lastMessage", "Last message", 0, |c, _| c.last_text.clone().map(ReadoutValue::Text)).text());
-    t.add(t.calc("lastWarning", "Last warning or error", 0, |c, _| c.last_warning.clone().map(ReadoutValue::Text)).text());
+        .unit("g")
+        .decimals(2),
+    );
+    t.add(
+        t.calc("glideRatio", "Glide ratio", 0, |c, _| {
+            let sink = -f(c.v.climb);
+            if sink > 0.1 { num(f(c.v.groundspeed) / sink) } else { None }
+        })
+        .decimals(1),
+    );
+    t.add(
+        t.calc("targetAlt", "Target altitude", 0, |c, _| num(f(c.v.target_alt_rel?)))
+            .quantity(Alt)
+            .decimals(1),
+    );
+    t.add(
+        t.calc("targetAirspeed", "Target airspeed", 0, |c, _| num(f(c.v.target_airspeed?)))
+            .quantity(Speed)
+            .decimals(1),
+    );
+    t.add(
+        t.field("speedNorth", "Speed north", "GLOBAL_POSITION_INT.vx")
+            .scale(0.01)
+            .quantity(Speed)
+            .decimals(1),
+    );
+    t.add(
+        t.field("speedEast", "Speed east", "GLOBAL_POSITION_INT.vy")
+            .scale(0.01)
+            .quantity(Speed)
+            .decimals(1),
+    );
+    t.add(
+        t.field("speedDown", "Speed down", "GLOBAL_POSITION_INT.vz")
+            .scale(0.01)
+            .quantity(Vspeed)
+            .decimals(1),
+    );
+    t.add(
+        t.calc("speed3d", "Speed (3D)", 0, |c, _| {
+            num(c.length("GLOBAL_POSITION_INT", ["vx", "vy", "vz"])? / 100.0)
+        })
+        .quantity(Speed)
+        .decimals(1),
+    );
+    t.add(
+        t.calc("windVertical", "Wind, vertical", 0, |c, _| num(f(c.v.wind?.speed_z)))
+            .quantity(Vspeed)
+            .decimals(1),
+    );
+    t.add(
+        t.calc("horizonDist", "Distance to the horizon", 0, |c, _| {
+            let h = f(c.v.alt_rel);
+            if h > 0.0 { num((2.0 * 6_371_000.0 * h).sqrt()) } else { None }
+        })
+        .quantity(Dist),
+    );
+    t.add(
+        t.calc("armed", "Armed / disarmed", 0, |c, _| word(if c.v.armed { "Armed" } else { "Disarmed" }))
+            .text(),
+    );
+    t.add(t.field("vehicleState", "Vehicle state", "HEARTBEAT.system_status").words("MAV_STATE_"));
+    t.add(
+        t.calc("landedState", "Landed state", 0, |c, _| {
+            word(match c.v.landed_state? {
+                1 => "On ground",
+                2 => "In air",
+                3 => "Takeoff",
+                4 => "Landing",
+                _ => return None,
+            })
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("vtolState", "VTOL state", 0, |c, _| {
+            let Some(MavMessage::EXTENDED_SYS_STATE(e)) = c.message("EXTENDED_SYS_STATE", 0) else {
+                return None;
+            };
+            word(match e.vtol_state {
+                apm::MavVtolState::MAV_VTOL_STATE_TRANSITION_TO_FW => "To forward flight",
+                apm::MavVtolState::MAV_VTOL_STATE_TRANSITION_TO_MC => "To hover",
+                apm::MavVtolState::MAV_VTOL_STATE_MC => "Hover",
+                apm::MavVtolState::MAV_VTOL_STATE_FW => "Forward flight",
+                _ => return None,
+            })
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("prearm", "Pre-arm checks", 0, |c, _| {
+            word(if c.v.prearm_ok? { "Ready to arm" } else { "Not ready to arm" })
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("safetySwitch", "Safety switch", 0, |c, _| {
+            word(if c.v.outputs_active? { "Off (outputs live)" } else { "Safe" })
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("lastMessage", "Last message", 0, |c, _| c.last_text.clone().map(ReadoutValue::Text))
+            .text(),
+    );
+    t.add(
+        t.calc("lastWarning", "Last warning or error", 0, |c, _| c.last_warning.clone().map(ReadoutValue::Text))
+            .text(),
+    );
 
     t.group("Time and distance");
     t.add(t.calc("flightTime", "Flight time (since arming)", 0, |c, _| time(c.track.air_ms)).text());
-    t.add(t.calc("flightTimeTotal", "Flight time (since connecting)", 0, |c, _| time(c.track.air_total_ms)).text());
-    t.add(t.calc("armedTime", "Time armed", 0, |c, _| time(u64::from(c.track.boot_ms?.saturating_sub(c.track.armed_at?)))).text());
-    t.add(t.calc("distTraveled", "Distance flown (since arming)", 0, |c, _| num(c.track.distance)).quantity(Dist));
+    t.add(
+        t.calc("flightTimeTotal", "Flight time (since connecting)", 0, |c, _| time(c.track.air_total_ms))
+            .text(),
+    );
+    t.add(
+        t.calc("armedTime", "Time armed", 0, |c, _| {
+            time(u64::from(c.track.boot_ms?.saturating_sub(c.track.armed_at?)))
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("distTraveled", "Distance flown (since arming)", 0, |c, _| num(c.track.distance))
+            .quantity(Dist),
+    );
     t.add(t.calc("timeToWp", "Time to waypoint", 0, |c, _| c.time_over(f(c.v.wp_dist))).text());
     t.add(t.calc("timeToHome", "Time to home", 0, |c, _| c.time_over(c.home_distance()?)).text());
     t.add(t.calc("bootTime", "Time since boot", 0, |c, _| time(u64::from(c.track.boot_ms?))).text());
-    t.add(t.calc("utcTime", "Vehicle's clock (UTC)", 0, |c, _| {
-        // 0 (or the time since boot) until it has the time from a GPS.
-        let s = c.number("SYSTEM_TIME", 0, "time_unix_usec").filter(|&us| us > 1e15)? as u64 / 1_000_000;
-        Some(ReadoutValue::Text(format!("{:02}:{:02}:{:02}", s / 3600 % 24, s / 60 % 60, s % 60)))
-    }).text());
+    t.add(
+        t.calc("utcTime", "Vehicle's clock (UTC)", 0, |c, _| {
+            // 0 (or the time since boot) until it has the time from a GPS.
+            let s = c.number("SYSTEM_TIME", 0, "time_unix_usec").filter(|&us| us > 1e15)? as u64 / 1_000_000;
+            Some(ReadoutValue::Text(format!("{:02}:{:02}:{:02}", s / 3600 % 24, s / 60 % 60, s % 60)))
+        })
+        .text(),
+    );
 
     t.group("Navigation");
     t.add(t.field("navRoll", "Demanded roll", "NAV_CONTROLLER_OUTPUT.nav_roll").unit("°").decimals(1));
     t.add(t.field("navPitch", "Demanded pitch", "NAV_CONTROLLER_OUTPUT.nav_pitch").unit("°").decimals(1));
     t.add(t.calc("homeAlt", "Home altitude (MSL)", 0, |c, _| num(c.v.home?.alt)).quantity(Alt).decimals(1));
-    t.add(t.calc("bearingToHome", "Bearing to home", 0, |c, _| {
-        let h = c.v.home?;
-        c.v.has_position.then(|| bearing(c.v.lat, c.v.lon, h.lat, h.lon)).and_then(num)
-    }).unit("°"));
-    t.add(t.calc("azimuthFromHome", "Azimuth from home to vehicle", 0, |c, _| {
-        let h = c.v.home?;
-        c.v.has_position.then(|| bearing(h.lat, h.lon, c.v.lat, c.v.lon)).and_then(num)
-    }).unit("°"));
-    t.add(t.calc("elevationFromHome", "Elevation from home to vehicle", 0, |c, _| {
-        num(f(c.v.alt_rel).atan2(c.home_distance()?).to_degrees())
-    }).unit("°").decimals(1));
+    t.add(
+        t.calc("bearingToHome", "Bearing to home", 0, |c, _| {
+            let h = c.v.home?;
+            c.v.has_position.then(|| bearing(c.v.lat, c.v.lon, h.lat, h.lon)).and_then(num)
+        })
+        .unit("°"),
+    );
+    t.add(
+        t.calc("azimuthFromHome", "Azimuth from home to vehicle", 0, |c, _| {
+            let h = c.v.home?;
+            c.v.has_position.then(|| bearing(h.lat, h.lon, c.v.lat, c.v.lon)).and_then(num)
+        })
+        .unit("°"),
+    );
+    t.add(
+        t.calc("elevationFromHome", "Elevation from home to vehicle", 0, |c, _| {
+            num(f(c.v.alt_rel).atan2(c.home_distance()?).to_degrees())
+        })
+        .unit("°")
+        .decimals(1),
+    );
     t.add(t.calc("lastWpReached", "Last waypoint reached", 0, |c, _| num(f64::from(c.v.last_wp_reached?))));
-    t.add(t.calc("fenceState", "Geofence", 0, |c, _| word(if c.v.fence_breached? { "Breached" } else { "Inside" })).text());
-    t.add(t.calc("fenceDist", "Geofence distance", 0, |c, _| num(c.fence_distance()?)).quantity(Dist).params(FENCE_PARAMS));
+    t.add(
+        t.calc("fenceState", "Geofence", 0, |c, _| {
+            word(if c.v.fence_breached? { "Breached" } else { "Inside" })
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("fenceDist", "Geofence distance", 0, |c, _| num(c.fence_distance()?))
+            .quantity(Dist)
+            .params(FENCE_PARAMS),
+    );
     t.add(t.field("fenceBreaches", "Geofence breaches", "FENCE_STATUS.breach_count"));
     t.add(t.field("fenceType", "Geofence, last breach", "FENCE_STATUS.breach_type").words("FENCE_BREACH_"));
-    t.add(t.field("terrainSpacing", "Terrain grid spacing", "TERRAIN_REPORT.spacing").quantity(Short).none(0));
+    t.add(
+        t.field("terrainSpacing", "Terrain grid spacing", "TERRAIN_REPORT.spacing")
+            .quantity(Short)
+            .none(0),
+    );
 
     for (g, m, p) in [(1, "GPS_RAW_INT", "gps1"), (2, "GPS2_RAW", "gps2")] {
         t.group(format!("GPS {g}"));
         let id = |s: &str| format!("{p}{s}");
         let label = |s: &str| format!("GPS {g} {s}");
         let at = |s: &str| format!("{m}.{s}");
-        t.add(t.calc(id("Fix"), label("fix"), g, |c, g| {
-            let fix = match (c.message("GPS_RAW_INT", 0), c.message("GPS2_RAW", 0)) {
-                (Some(MavMessage::GPS_RAW_INT(x)), _) if g == 1 => x.fix_type as usize,
-                (_, Some(MavMessage::GPS2_RAW(x))) if g == 2 => x.fix_type as usize,
-                _ => return None,
-            };
-            word(GPS_FIX.get(fix)?)
-        }).text());
+        t.add(
+            t.calc(id("Fix"), label("fix"), g, |c, g| {
+                let fix = match (c.message("GPS_RAW_INT", 0), c.message("GPS2_RAW", 0)) {
+                    (Some(MavMessage::GPS_RAW_INT(x)), _) if g == 1 => x.fix_type as usize,
+                    (_, Some(MavMessage::GPS2_RAW(x))) if g == 2 => x.fix_type as usize,
+                    _ => return None,
+                };
+                word(GPS_FIX.get(fix)?)
+            })
+            .text(),
+        );
         t.add(t.field(id("Sats"), label("satellites"), &at("satellites_visible")).none(255));
         t.add(t.field(id("Hdop"), label("HDOP"), &at("eph")).scale(0.01).none(U16_NONE).decimals(2));
         t.add(t.field(id("Vdop"), label("VDOP"), &at("epv")).scale(0.01).none(U16_NONE).decimals(2));
         t.add(t.calc(id("Lat"), label("latitude"), g, |c, g| num(c.gps_position(g)?.0)).decimals(7));
         t.add(t.calc(id("Lon"), label("longitude"), g, |c, g| num(c.gps_position(g)?.1)).decimals(7));
         t.add(t.field(id("Alt"), label("altitude (MSL)"), &at("alt")).scale(1e-3).quantity(Alt).decimals(1));
-        t.add(t.field(id("Speed"), label("ground speed"), &at("vel")).scale(0.01).none(U16_NONE).quantity(Speed).decimals(1));
+        t.add(
+            t.field(id("Speed"), label("ground speed"), &at("vel"))
+                .scale(0.01)
+                .none(U16_NONE)
+                .quantity(Speed)
+                .decimals(1),
+        );
         t.add(t.field(id("Course"), label("course"), &at("cog")).scale(0.01).none(U16_NONE).unit("°"));
         // 0: this GPS doesn't measure yaw; 65535: it does, but has none now.
-        t.add(t.calc(id("Yaw"), label("yaw"), g, |c, g| {
-            let yaw = c.number(if g == 1 { "GPS_RAW_INT" } else { "GPS2_RAW" }, 0, "yaw")?;
-            if yaw == 0.0 || yaw == f64::from(U16_NONE) { None } else { num(yaw / 100.0) }
-        }).unit("°"));
-        t.add(t.field(id("HAcc"), label("horizontal accuracy"), &at("h_acc")).scale(1e-3).none(0).quantity(Short).decimals(2));
-        t.add(t.field(id("VAcc"), label("vertical accuracy"), &at("v_acc")).scale(1e-3).none(0).quantity(Short).decimals(2));
-        t.add(t.field(id("SAcc"), label("speed accuracy"), &at("vel_acc")).scale(1e-3).none(0).quantity(Speed).decimals(2));
-        t.add(t.field(id("YawAcc"), label("yaw accuracy"), &at("hdg_acc")).scale(1e-5).none(0).unit("°").decimals(1));
+        t.add(
+            t.calc(id("Yaw"), label("yaw"), g, |c, g| {
+                let yaw = c.number(if g == 1 { "GPS_RAW_INT" } else { "GPS2_RAW" }, 0, "yaw")?;
+                if yaw == 0.0 || yaw == f64::from(U16_NONE) { None } else { num(yaw / 100.0) }
+            })
+            .unit("°"),
+        );
+        t.add(
+            t.field(id("HAcc"), label("horizontal accuracy"), &at("h_acc"))
+                .scale(1e-3)
+                .none(0)
+                .quantity(Short)
+                .decimals(2),
+        );
+        t.add(
+            t.field(id("VAcc"), label("vertical accuracy"), &at("v_acc"))
+                .scale(1e-3)
+                .none(0)
+                .quantity(Short)
+                .decimals(2),
+        );
+        t.add(
+            t.field(id("SAcc"), label("speed accuracy"), &at("vel_acc"))
+                .scale(1e-3)
+                .none(0)
+                .quantity(Speed)
+                .decimals(2),
+        );
+        t.add(
+            t.field(id("YawAcc"), label("yaw accuracy"), &at("hdg_acc"))
+                .scale(1e-5)
+                .none(0)
+                .unit("°")
+                .decimals(1),
+        );
     }
 
     t.group("Attitude and position estimates");
-    t.add(t.field("ahrs2Roll", "AHRS2 roll", "AHRS2.roll").scale(180.0 / std::f64::consts::PI).unit("°").decimals(1));
-    t.add(t.field("ahrs2Pitch", "AHRS2 pitch", "AHRS2.pitch").scale(180.0 / std::f64::consts::PI).unit("°").decimals(1));
-    t.add(t.calc("ahrs2Yaw", "AHRS2 yaw", 0, |c, _| num(c.number("AHRS2", 0, "yaw")?.to_degrees().rem_euclid(360.0))).unit("°"));
+    t.add(
+        t.field("ahrs2Roll", "AHRS2 roll", "AHRS2.roll")
+            .scale(180.0 / std::f64::consts::PI)
+            .unit("°")
+            .decimals(1),
+    );
+    t.add(
+        t.field("ahrs2Pitch", "AHRS2 pitch", "AHRS2.pitch")
+            .scale(180.0 / std::f64::consts::PI)
+            .unit("°")
+            .decimals(1),
+    );
+    t.add(
+        t.calc("ahrs2Yaw", "AHRS2 yaw", 0, |c, _| {
+            num(c.number("AHRS2", 0, "yaw")?.to_degrees().rem_euclid(360.0))
+        })
+        .unit("°"),
+    );
     t.add(t.field("ahrs2Alt", "AHRS2 altitude (MSL)", "AHRS2.altitude").quantity(Alt).decimals(1));
     t.add(t.calc("ahrs2Lat", "AHRS2 latitude", 0, |c, _| num(c.ahrs2_position()?.0)).decimals(7));
     t.add(t.calc("ahrs2Lon", "AHRS2 longitude", 0, |c, _| num(c.ahrs2_position()?.1)).decimals(7));
-    t.add(t.field("posNorth", "Position north of the origin", "LOCAL_POSITION_NED.x").quantity(Short).decimals(1));
-    t.add(t.field("posEast", "Position east of the origin", "LOCAL_POSITION_NED.y").quantity(Short).decimals(1));
-    t.add(t.field("posDown", "Position below the origin", "LOCAL_POSITION_NED.z").quantity(Short).decimals(1));
-    for (i, name) in ["velocity", "horizontal position", "vertical position", "compass", "terrain altitude"].iter().enumerate() {
-        t.add(t.calc(format!("ekf{i}"), format!("EKF {name} variance"), i, |c, i| {
-            let e = c.v.ekf?;
-            num(f([e.velocity, e.pos_horiz, e.pos_vert, e.compass, e.terrain][i]))
-        }).decimals(2));
+    t.add(
+        t.field("posNorth", "Position north of the origin", "LOCAL_POSITION_NED.x")
+            .quantity(Short)
+            .decimals(1),
+    );
+    t.add(
+        t.field("posEast", "Position east of the origin", "LOCAL_POSITION_NED.y")
+            .quantity(Short)
+            .decimals(1),
+    );
+    t.add(
+        t.field("posDown", "Position below the origin", "LOCAL_POSITION_NED.z")
+            .quantity(Short)
+            .decimals(1),
+    );
+    for (i, name) in ["velocity", "horizontal position", "vertical position", "compass", "terrain altitude"]
+        .iter()
+        .enumerate()
+    {
+        t.add(
+            t.calc(format!("ekf{i}"), format!("EKF {name} variance"), i, |c, i| {
+                let e = c.v.ekf?;
+                num(f([e.velocity, e.pos_horiz, e.pos_vert, e.compass, e.terrain][i]))
+            })
+            .decimals(2),
+        );
     }
-    t.add(t.field("ekfAirspeed", "EKF airspeed variance", "EKF_STATUS_REPORT.airspeed_variance").decimals(2));
+    t.add(
+        t.field("ekfAirspeed", "EKF airspeed variance", "EKF_STATUS_REPORT.airspeed_variance")
+            .decimals(2),
+    );
     t.add(t.calc("ekfFlags", "EKF status flags", 0, |c, _| num(f64::from(c.v.ekf?.flags))));
 
     for (i, m) in ["RAW_IMU", "SCALED_IMU2", "SCALED_IMU3"].into_iter().enumerate() {
@@ -324,23 +547,67 @@ fn build() -> Table {
         t.group(format!("IMU {n}"));
         for axis in ["x", "y", "z"] {
             let up = axis.to_uppercase();
-            t.add(t.field(format!("imu{n}Acc{up}"), format!("IMU {n} acceleration {up}"), &format!("{m}.{axis}acc")).scale(G / 1000.0).unit("m/s²").decimals(2));
-            t.add(t.field(format!("imu{n}Gyro{up}"), format!("IMU {n} gyro {up}"), &format!("{m}.{axis}gyro")).scale(0.18 / std::f64::consts::PI).unit("°/s").decimals(1));
-            t.add(t.field(format!("imu{n}Mag{up}"), format!("Compass {n} {up}"), &format!("{m}.{axis}mag")).unit("mG"));
+            t.add(
+                t.field(format!("imu{n}Acc{up}"), format!("IMU {n} acceleration {up}"), &format!("{m}.{axis}acc"))
+                    .scale(G / 1000.0)
+                    .unit("m/s²")
+                    .decimals(2),
+            );
+            t.add(
+                t.field(format!("imu{n}Gyro{up}"), format!("IMU {n} gyro {up}"), &format!("{m}.{axis}gyro"))
+                    .scale(0.18 / std::f64::consts::PI)
+                    .unit("°/s")
+                    .decimals(1),
+            );
+            t.add(
+                t.field(format!("imu{n}Mag{up}"), format!("Compass {n} {up}"), &format!("{m}.{axis}mag"))
+                    .unit("mG"),
+            );
         }
         const IMU: [&str; 3] = ["RAW_IMU", "SCALED_IMU2", "SCALED_IMU3"];
-        t.add(t.calc(format!("imu{n}Acc"), format!("IMU {n} acceleration, total"), i, |c, i| num(c.length(IMU[i], ["xacc", "yacc", "zacc"])? * G / 1000.0)).unit("m/s²").decimals(2));
-        t.add(t.calc(format!("imu{n}Gyro"), format!("IMU {n} gyro, total"), i, |c, i| num(c.length(IMU[i], ["xgyro", "ygyro", "zgyro"])? * 0.18 / std::f64::consts::PI)).unit("°/s").decimals(1));
-        t.add(t.calc(format!("imu{n}Mag"), format!("Compass {n} field strength"), i, |c, i| num(c.length(IMU[i], ["xmag", "ymag", "zmag"])?)).unit("mG"));
-        t.add(t.field(format!("imu{n}Temp"), format!("IMU {n} temperature"), &format!("{m}.temperature")).scale(0.01).none(0).unit("°C").decimals(1));
+        t.add(
+            t.calc(format!("imu{n}Acc"), format!("IMU {n} acceleration, total"), i, |c, i| {
+                num(c.length(IMU[i], ["xacc", "yacc", "zacc"])? * G / 1000.0)
+            })
+            .unit("m/s²")
+            .decimals(2),
+        );
+        t.add(
+            t.calc(format!("imu{n}Gyro"), format!("IMU {n} gyro, total"), i, |c, i| {
+                num(c.length(IMU[i], ["xgyro", "ygyro", "zgyro"])? * 0.18 / std::f64::consts::PI)
+            })
+            .unit("°/s")
+            .decimals(1),
+        );
+        t.add(
+            t.calc(format!("imu{n}Mag"), format!("Compass {n} field strength"), i, |c, i| {
+                num(c.length(IMU[i], ["xmag", "ymag", "zmag"])?)
+            })
+            .unit("mG"),
+        );
+        t.add(
+            t.field(format!("imu{n}Temp"), format!("IMU {n} temperature"), &format!("{m}.temperature"))
+                .scale(0.01)
+                .none(0)
+                .unit("°C")
+                .decimals(1),
+        );
     }
 
     t.group("Vibration");
     for (axis, up) in [("x", "X"), ("y", "Y"), ("z", "Z")] {
-        t.add(t.field(format!("vibe{up}"), format!("Vibration {up}"), &format!("VIBRATION.vibration_{axis}")).unit("m/s²").decimals(1));
+        t.add(
+            t.field(format!("vibe{up}"), format!("Vibration {up}"), &format!("VIBRATION.vibration_{axis}"))
+                .unit("m/s²")
+                .decimals(1),
+        );
     }
     for i in 0..3 {
-        t.add(t.field(format!("clip{i}"), format!("Accelerometer {} clipping", i + 1), &format!("VIBRATION.clipping_{i}")));
+        t.add(t.field(
+            format!("clip{i}"),
+            format!("Accelerometer {} clipping", i + 1),
+            &format!("VIBRATION.clipping_{i}"),
+        ));
     }
 
     for n in 1..=9u8 {
@@ -348,150 +615,384 @@ fn build() -> Table {
         let i = usize::from(n - 1);
         let id = |s: &str| format!("batt{n}{s}");
         let label = |s: &str| format!("Battery {n} {s}");
-        t.add(t.calc(id("Voltage"), label("voltage"), i, |c, i| num(f(c.battery(i)?.voltage))).unit("V").decimals(2));
-        t.add(t.calc(id("Current"), label("current"), i, |c, i| num(f(c.battery(i)?.current?))).unit("A").decimals(1));
-        t.add(t.calc(id("Power"), label("power"), i, |c, i| {
-            let b = c.battery(i)?;
-            num(f(b.voltage) * f(b.current?))
-        }).unit("W"));
-        t.add(t.calc(id("Remaining"), label("left"), i, |c, i| num(f64::from(c.battery(i)?.remaining?))).unit("%"));
+        t.add(
+            t.calc(id("Voltage"), label("voltage"), i, |c, i| num(f(c.battery(i)?.voltage)))
+                .unit("V")
+                .decimals(2),
+        );
+        t.add(
+            t.calc(id("Current"), label("current"), i, |c, i| num(f(c.battery(i)?.current?)))
+                .unit("A")
+                .decimals(1),
+        );
+        t.add(
+            t.calc(id("Power"), label("power"), i, |c, i| {
+                let b = c.battery(i)?;
+                num(f(b.voltage) * f(b.current?))
+            })
+            .unit("W"),
+        );
+        t.add(
+            t.calc(id("Remaining"), label("left"), i, |c, i| num(f64::from(c.battery(i)?.remaining?)))
+                .unit("%"),
+        );
         t.add(t.calc(id("Used"), label("used"), i, |c, i| num(c.used_mah(i)?)).unit("mAh"));
-        t.add(t.field(id("Energy"), label("energy used"), "BATTERY_STATUS.energy_consumed").inst(n - 1).scale(100.0 / 3600.0).none(-1).unit("Wh").decimals(1));
-        t.add(t.calc(id("TimeLeft"), label("time left"), i, |c, i| {
-            let s = c.number("BATTERY_STATUS", i as u8, "time_remaining").filter(|&s| s > 0.0)?;
-            time(s as u64 * 1000)
-        }).text());
-        t.add(t.calc(id("Temp"), label("temperature"), i, |c, i| num(f(c.battery(i)?.temperature?) - 273.15)).unit("°C").decimals(1));
+        t.add(
+            t.field(id("Energy"), label("energy used"), "BATTERY_STATUS.energy_consumed")
+                .inst(n - 1)
+                .scale(100.0 / 3600.0)
+                .none(-1)
+                .unit("Wh")
+                .decimals(1),
+        );
+        t.add(
+            t.calc(id("TimeLeft"), label("time left"), i, |c, i| {
+                let s = c.number("BATTERY_STATUS", i as u8, "time_remaining").filter(|&s| s > 0.0)?;
+                time(s as u64 * 1000)
+            })
+            .text(),
+        );
+        t.add(
+            t.calc(id("Temp"), label("temperature"), i, |c, i| num(f(c.battery(i)?.temperature?) - 273.15))
+                .unit("°C")
+                .decimals(1),
+        );
         for cell in 0..if n <= 2 { 14 } else { 0 } {
-            t.add(t.calc(format!("batt{n}Cell{}", cell + 1), format!("Battery {n} cell {}", cell + 1), i * 100 + cell, |c, k| {
-                num(f(*c.battery(k / 100)?.cells.get(k % 100)?))
-            }).unit("V").decimals(2));
+            t.add(
+                t.calc(
+                    format!("batt{n}Cell{}", cell + 1),
+                    format!("Battery {n} cell {}", cell + 1),
+                    i * 100 + cell,
+                    |c, k| num(f(*c.battery(k / 100)?.cells.get(k % 100)?)),
+                )
+                .unit("V")
+                .decimals(2),
+            );
         }
     }
     t.group("Battery use");
     t.add(t.calc("mahPerKm", "Battery used per km", 0, |c, _| num(c.mah_per_km()?)).unit("mAh/km"));
-    t.add(t.calc("distLeft", "Distance left on the battery", 0, |c, _| {
-        let left = f64::from(c.battery(0)?.remaining.filter(|&p| p < 100)?);
-        // What the used share was worth in mAh tells what the rest is worth.
-        num(c.used_mah(0)? * left / (100.0 - left) / c.mah_per_km()? * 1000.0)
-    }).quantity(Dist));
+    t.add(
+        t.calc("distLeft", "Distance left on the battery", 0, |c, _| {
+            let left = f64::from(c.battery(0)?.remaining.filter(|&p| p < 100)?);
+            // What the used share was worth in mAh tells what the rest is worth.
+            num(c.used_mah(0)? * left / (100.0 - left) / c.mah_per_km()? * 1000.0)
+        })
+        .quantity(Dist),
+    );
 
     t.group("Power and board");
-    t.add(t.field("boardVcc", "Board voltage", "POWER_STATUS.Vcc").scale(1e-3).none(0).unit("V").decimals(2));
-    t.add(t.field("servoVcc", "Servo rail voltage", "POWER_STATUS.Vservo").scale(1e-3).unit("V").decimals(2));
+    t.add(
+        t.field("boardVcc", "Board voltage", "POWER_STATUS.Vcc")
+            .scale(1e-3)
+            .none(0)
+            .unit("V")
+            .decimals(2),
+    );
+    t.add(
+        t.field("servoVcc", "Servo rail voltage", "POWER_STATUS.Vservo")
+            .scale(1e-3)
+            .unit("V")
+            .decimals(2),
+    );
     t.add(t.field("powerFlags", "Power status", "POWER_STATUS.flags").words("MAV_POWER_STATUS_"));
     t.add(t.field("hwVcc", "Hardware voltage", "HWSTATUS.Vcc").scale(1e-3).unit("V").decimals(2));
     t.add(t.field("i2cErrors", "I2C errors", "HWSTATUS.I2Cerr"));
-    t.add(t.field("mcuTemp", "Processor temperature", "MCU_STATUS.MCU_temperature").scale(0.01).unit("°C").decimals(1));
-    t.add(t.field("mcuVolt", "Processor voltage", "MCU_STATUS.MCU_voltage").scale(1e-3).unit("V").decimals(2));
-    t.add(t.field("mcuVoltMin", "Processor voltage, lowest", "MCU_STATUS.MCU_voltage_min").scale(1e-3).unit("V").decimals(2));
-    t.add(t.field("mcuVoltMax", "Processor voltage, highest", "MCU_STATUS.MCU_voltage_max").scale(1e-3).unit("V").decimals(2));
+    t.add(
+        t.field("mcuTemp", "Processor temperature", "MCU_STATUS.MCU_temperature")
+            .scale(0.01)
+            .unit("°C")
+            .decimals(1),
+    );
+    t.add(
+        t.field("mcuVolt", "Processor voltage", "MCU_STATUS.MCU_voltage")
+            .scale(1e-3)
+            .unit("V")
+            .decimals(2),
+    );
+    t.add(
+        t.field("mcuVoltMin", "Processor voltage, lowest", "MCU_STATUS.MCU_voltage_min")
+            .scale(1e-3)
+            .unit("V")
+            .decimals(2),
+    );
+    t.add(
+        t.field("mcuVoltMax", "Processor voltage, highest", "MCU_STATUS.MCU_voltage_max")
+            .scale(1e-3)
+            .unit("V")
+            .decimals(2),
+    );
     t.add(t.field("cpuLoad", "Processor load", "SYS_STATUS.load").scale(0.1).unit("%").decimals(1));
-    t.add(t.calc("freeMemory", "Free memory", 0, |c, _| {
-        // freemem stops at 65535: freemem32 has the rest (0 on firmware from before it).
-        let big = c.number("MEMINFO", 0, "freemem32").filter(|&x| x > 0.0);
-        num(big.or_else(|| c.number("MEMINFO", 0, "freemem"))? / 1000.0)
-    }).unit("kB"));
+    t.add(
+        t.calc("freeMemory", "Free memory", 0, |c, _| {
+            // freemem stops at 65535: freemem32 has the rest (0 on firmware from before it).
+            let big = c.number("MEMINFO", 0, "freemem32").filter(|&x| x > 0.0);
+            num(big.or_else(|| c.number("MEMINFO", 0, "freemem"))? / 1000.0)
+        })
+        .unit("kB"),
+    );
     for n in 1..=4 {
-        t.add(t.field(format!("errors{n}"), format!("Autopilot error count {n}"), &format!("SYS_STATUS.errors_count{n}")));
+        t.add(t.field(
+            format!("errors{n}"),
+            format!("Autopilot error count {n}"),
+            &format!("SYS_STATUS.errors_count{n}"),
+        ));
     }
-    t.add(t.calc("firmware", "Firmware version", 0, |c, _| {
-        Some(ReadoutValue::Text(c.v.firmware_version.as_ref()?.number()))
-    }).text());
+    t.add(
+        t.calc("firmware", "Firmware version", 0, |c, _| {
+            Some(ReadoutValue::Text(c.v.firmware_version.as_ref()?.number()))
+        })
+        .text(),
+    );
     t.add(t.calc("board", "Board", 0, |c, _| c.v.board.clone().map(ReadoutValue::Text)).text());
     t.add(t.field("boardUid", "Board id", "AUTOPILOT_VERSION.uid").none(0));
 
     t.group("Telemetry link");
-    for (i, (id, label)) in [("rssi", "Radio signal, ground"), ("remRssi", "Radio signal, vehicle"), ("noise", "Radio noise, ground"), ("remNoise", "Radio noise, vehicle"), ("rxErrors", "Radio receive errors"), ("fixedPackets", "Radio packets corrected")].into_iter().enumerate() {
+    for (i, (id, label)) in [
+        ("rssi", "Radio signal, ground"),
+        ("remRssi", "Radio signal, vehicle"),
+        ("noise", "Radio noise, ground"),
+        ("remNoise", "Radio noise, vehicle"),
+        ("rxErrors", "Radio receive errors"),
+        ("fixedPackets", "Radio packets corrected"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
         t.add(t.calc(id, label, i, |c, i| {
             let r = c.v.radio?;
-            num(f64::from([u16::from(r.rssi), u16::from(r.remrssi), u16::from(r.noise), u16::from(r.remnoise), r.rxerrors, r.fixed][i]))
+            num(f64::from(
+                [
+                    u16::from(r.rssi),
+                    u16::from(r.remrssi),
+                    u16::from(r.noise),
+                    u16::from(r.remnoise),
+                    r.rxerrors,
+                    r.fixed,
+                ][i],
+            ))
         }));
     }
-    t.add(t.calc("txBuffer", "Radio transmit buffer free", 0, |c, _| num(f64::from(c.v.radio?.txbuf))).unit("%"));
-    t.add(t.calc("localSnr", "Radio signal to noise, ground", 0, |c, _| num(c.snr()?.0)).unit("dB").decimals(1));
-    t.add(t.calc("remSnr", "Radio signal to noise, vehicle", 0, |c, _| num(c.snr()?.1)).unit("dB").decimals(1));
-    t.add(t.calc("radioRangeLeft", "Radio range left (estimate)", 0, |c, _| {
-        // In the open a signal loses 20 dB each time the distance grows tenfold.
-        let (a, b) = c.snr()?;
-        num(c.home_distance()? * (10f64.powf(a.min(b).max(0.0) / 20.0) - 1.0))
-    }).quantity(Dist));
-    t.add(t.field("vehicleDrop", "Packets the vehicle lost", "SYS_STATUS.drop_rate_comm").scale(0.01).unit("%").decimals(1));
+    t.add(
+        t.calc("txBuffer", "Radio transmit buffer free", 0, |c, _| num(f64::from(c.v.radio?.txbuf)))
+            .unit("%"),
+    );
+    t.add(
+        t.calc("localSnr", "Radio signal to noise, ground", 0, |c, _| num(c.snr()?.0))
+            .unit("dB")
+            .decimals(1),
+    );
+    t.add(
+        t.calc("remSnr", "Radio signal to noise, vehicle", 0, |c, _| num(c.snr()?.1))
+            .unit("dB")
+            .decimals(1),
+    );
+    t.add(
+        t.calc("radioRangeLeft", "Radio range left (estimate)", 0, |c, _| {
+            // In the open a signal loses 20 dB each time the distance grows tenfold.
+            let (a, b) = c.snr()?;
+            num(c.home_distance()? * (10f64.powf(a.min(b).max(0.0) / 20.0) - 1.0))
+        })
+        .quantity(Dist),
+    );
+    t.add(
+        t.field("vehicleDrop", "Packets the vehicle lost", "SYS_STATUS.drop_rate_comm")
+            .scale(0.01)
+            .unit("%")
+            .decimals(1),
+    );
     t.add(t.field("vehicleCommErrors", "Vehicle link errors", "SYS_STATUS.errors_comm"));
     t.add(t.calc("packetsReceived", "Packets received", 0, |c, _| num(c.v.packets_received as f64)));
 
     t.group("RC inputs");
-    t.add(t.field("rcRssi", "RC receiver signal", "RC_CHANNELS.rssi").scale(100.0 / 254.0).none(255).unit("%"));
-    // Mission Planner's name for it (user request). The stick, by its calibrated range.
-    t.add(t.calc("ch3percent", "ch3percent", 0, |c, _| {
-        let pwm = f64::from(*c.v.rc_channels.get(2).filter(|&&x| x > 0)?);
-        let (min, max) = (c.param("RC3_MIN")?, c.param("RC3_MAX")?);
-        (max > min).then_some(())?;
-        let part = ((pwm - min) / (max - min)).clamp(0.0, 1.0);
-        let reversed = c.param("RC3_REVERSED") == Some(1.0) || c.param("RC3_REV") == Some(-1.0);
-        num(100.0 * if reversed { 1.0 - part } else { part })
-    }).unit("%").params(CH3_PARAMS));
+    t.add(
+        t.field("rcRssi", "RC receiver signal", "RC_CHANNELS.rssi")
+            .scale(100.0 / 254.0)
+            .none(255)
+            .unit("%"),
+    );
+    // RC input 3 (the stick, not the throttle output: issue #199), by its calibrated range. Named
+    // after its RC3_* parameters; was Mission Planner's "ch3percent" (src/core/sourceRenames.ts).
+    t.add(
+        t.calc("rcin3Percent", "rcin3Percent", 0, |c, _| {
+            let pwm = f64::from(*c.v.rc_channels.get(2).filter(|&&x| x > 0)?);
+            let (min, max) = (c.param("RC3_MIN")?, c.param("RC3_MAX")?);
+            (max > min).then_some(())?;
+            let part = ((pwm - min) / (max - min)).clamp(0.0, 1.0);
+            let reversed = c.param("RC3_REVERSED") == Some(1.0) || c.param("RC3_REV") == Some(-1.0);
+            num(100.0 * if reversed { 1.0 - part } else { part })
+        })
+        .unit("%")
+        .params(CH3_PARAMS),
+    );
     for i in 0..18 {
-        t.add(t.calc(format!("rcIn{}", i + 1), format!("RC input {}", i + 1), i, |c, i| pwm(&c.v.rc_channels, i)).unit("µs"));
+        t.add(
+            t.calc(format!("rcIn{}", i + 1), format!("RC input {}", i + 1), i, |c, i| pwm(&c.v.rc_channels, i))
+                .unit("µs"),
+        );
     }
     t.group("Servo outputs");
     for i in 0..32 {
-        t.add(t.calc(format!("servo{}", i + 1), format!("Servo output {}", i + 1), i, |c, i| pwm(&c.v.servo_outputs, i)).unit("µs"));
+        t.add(
+            t.calc(format!("servo{}", i + 1), format!("Servo output {}", i + 1), i, |c, i| {
+                pwm(&c.v.servo_outputs, i)
+            })
+            .unit("µs"),
+        );
     }
 
     t.group("ESCs");
-    for (k, m) in ["ESC_TELEMETRY_1_TO_4", "ESC_TELEMETRY_5_TO_8", "ESC_TELEMETRY_9_TO_12", "ESC_TELEMETRY_13_TO_16"].into_iter().enumerate() {
+    for (k, m) in [
+        "ESC_TELEMETRY_1_TO_4",
+        "ESC_TELEMETRY_5_TO_8",
+        "ESC_TELEMETRY_9_TO_12",
+        "ESC_TELEMETRY_13_TO_16",
+    ]
+    .into_iter()
+    .enumerate()
+    {
         for j in 0..4 {
             let n = k * 4 + j + 1;
             t.add(t.field(format!("esc{n}Rpm"), format!("ESC {n} RPM"), &format!("{m}.rpm.{j}")).unit("rpm"));
-            t.add(t.field(format!("esc{n}Volt"), format!("ESC {n} voltage"), &format!("{m}.voltage.{j}")).scale(0.01).unit("V").decimals(2));
-            t.add(t.field(format!("esc{n}Curr"), format!("ESC {n} current"), &format!("{m}.current.{j}")).scale(0.01).unit("A").decimals(1));
-            t.add(t.field(format!("esc{n}Used"), format!("ESC {n} used"), &format!("{m}.totalcurrent.{j}")).unit("mAh"));
-            t.add(t.field(format!("esc{n}Temp"), format!("ESC {n} temperature"), &format!("{m}.temperature.{j}")).unit("°C"));
+            t.add(
+                t.field(format!("esc{n}Volt"), format!("ESC {n} voltage"), &format!("{m}.voltage.{j}"))
+                    .scale(0.01)
+                    .unit("V")
+                    .decimals(2),
+            );
+            t.add(
+                t.field(format!("esc{n}Curr"), format!("ESC {n} current"), &format!("{m}.current.{j}"))
+                    .scale(0.01)
+                    .unit("A")
+                    .decimals(1),
+            );
+            t.add(
+                t.field(format!("esc{n}Used"), format!("ESC {n} used"), &format!("{m}.totalcurrent.{j}"))
+                    .unit("mAh"),
+            );
+            t.add(
+                t.field(format!("esc{n}Temp"), format!("ESC {n} temperature"), &format!("{m}.temperature.{j}"))
+                    .unit("°C"),
+            );
         }
     }
 
     t.group("Sensors");
     for n in 1..=2u8 {
-        t.add(t.field(format!("airspeed{n}"), format!("Airspeed sensor {n}"), "AIRSPEED.airspeed").inst(n - 1).quantity(Speed).decimals(1));
-        t.add(t.field(format!("airspeed{n}Temp"), format!("Airspeed sensor {n} temperature"), "AIRSPEED.temperature").inst(n - 1).scale(0.01).none(I16_NONE).unit("°C").decimals(1));
+        t.add(
+            t.field(format!("airspeed{n}"), format!("Airspeed sensor {n}"), "AIRSPEED.airspeed")
+                .inst(n - 1)
+                .quantity(Speed)
+                .decimals(1),
+        );
+        t.add(
+            t.field(format!("airspeed{n}Temp"), format!("Airspeed sensor {n} temperature"), "AIRSPEED.temperature")
+                .inst(n - 1)
+                .scale(0.01)
+                .none(I16_NONE)
+                .unit("°C")
+                .decimals(1),
+        );
     }
     t.add(t.field("airspeedRatio", "Airspeed calibration ratio", "AIRSPEED_AUTOCAL.ratio").decimals(2));
     for (n, m) in [(1, "SCALED_PRESSURE"), (2, "SCALED_PRESSURE2"), (3, "SCALED_PRESSURE3")] {
-        t.add(t.field(format!("baro{n}"), format!("Barometer {n} pressure"), &format!("{m}.press_abs")).unit("hPa").decimals(1));
-        t.add(t.field(format!("baro{n}Diff"), format!("Differential pressure {n}"), &format!("{m}.press_diff")).unit("hPa").decimals(2));
-        t.add(t.field(format!("baro{n}Temp"), format!("Barometer {n} temperature"), &format!("{m}.temperature")).scale(0.01).unit("°C").decimals(1));
+        t.add(
+            t.field(format!("baro{n}"), format!("Barometer {n} pressure"), &format!("{m}.press_abs"))
+                .unit("hPa")
+                .decimals(1),
+        );
+        t.add(
+            t.field(format!("baro{n}Diff"), format!("Differential pressure {n}"), &format!("{m}.press_diff"))
+                .unit("hPa")
+                .decimals(2),
+        );
+        t.add(
+            t.field(format!("baro{n}Temp"), format!("Barometer {n} temperature"), &format!("{m}.temperature"))
+                .scale(0.01)
+                .unit("°C")
+                .decimals(1),
+        );
     }
-    t.add(t.calc("qnh", "Altimeter setting (QNH)", 0, |c, _| {
-        // The standard atmosphere's pressure at sea level for what is measured up here.
-        let p = c.number("SCALED_PRESSURE", 0, "press_abs").filter(|&p| p > 0.0)?;
-        num(p / (1.0 - 2.25577e-5 * f(c.v.alt_msl)).powf(5.25588))
-    }).unit("hPa").decimals(1));
+    t.add(
+        t.calc("qnh", "Altimeter setting (QNH)", 0, |c, _| {
+            // The standard atmosphere's pressure at sea level for what is measured up here.
+            let p = c.number("SCALED_PRESSURE", 0, "press_abs").filter(|&p| p > 0.0)?;
+            num(p / (1.0 - 2.25577e-5 * f(c.v.alt_msl)).powf(5.25588))
+        })
+        .unit("hPa")
+        .decimals(1),
+    );
     t.add(t.field("rangefinder", "Rangefinder", "RANGEFINDER.distance").quantity(Short).decimals(2));
     t.add(t.field("rangefinderVolt", "Rangefinder voltage", "RANGEFINDER.voltage").unit("V").decimals(2));
     for n in 1..=10u8 {
-        t.add(t.field(format!("distance{n}"), format!("Distance sensor {n}"), "DISTANCE_SENSOR.current_distance").inst(n - 1).scale(0.01).quantity(Short).decimals(2));
+        t.add(
+            t.field(format!("distance{n}"), format!("Distance sensor {n}"), "DISTANCE_SENSOR.current_distance")
+                .inst(n - 1)
+                .scale(0.01)
+                .quantity(Short)
+                .decimals(2),
+        );
     }
     for n in 1..=2u8 {
-        t.add(t.field(format!("hygro{n}Temp"), format!("Hygrometer {n} temperature"), "HYGROMETER_SENSOR.temperature").inst(n - 1).scale(0.01).unit("°C").decimals(1));
-        t.add(t.field(format!("hygro{n}Hum"), format!("Hygrometer {n} humidity"), "HYGROMETER_SENSOR.humidity").inst(n - 1).scale(0.01).unit("%").decimals(1));
+        t.add(
+            t.field(format!("hygro{n}Temp"), format!("Hygrometer {n} temperature"), "HYGROMETER_SENSOR.temperature")
+                .inst(n - 1)
+                .scale(0.01)
+                .unit("°C")
+                .decimals(1),
+        );
+        t.add(
+            t.field(format!("hygro{n}Hum"), format!("Hygrometer {n} humidity"), "HYGROMETER_SENSOR.humidity")
+                .inst(n - 1)
+                .scale(0.01)
+                .unit("%")
+                .decimals(1),
+        );
     }
     t.add(t.field("rpm1", "RPM sensor 1", "RPM.rpm1").unit("rpm"));
     t.add(t.field("rpm2", "RPM sensor 2", "RPM.rpm2").unit("rpm"));
     t.add(t.field("flowX", "Optical flow X", "OPTICAL_FLOW.flow_x"));
     t.add(t.field("flowY", "Optical flow Y", "OPTICAL_FLOW.flow_y"));
-    t.add(t.field("flowCompX", "Optical flow speed X", "OPTICAL_FLOW.flow_comp_m_x").quantity(Speed).decimals(2));
-    t.add(t.field("flowCompY", "Optical flow speed Y", "OPTICAL_FLOW.flow_comp_m_y").quantity(Speed).decimals(2));
+    t.add(
+        t.field("flowCompX", "Optical flow speed X", "OPTICAL_FLOW.flow_comp_m_x")
+            .quantity(Speed)
+            .decimals(2),
+    );
+    t.add(
+        t.field("flowCompY", "Optical flow speed Y", "OPTICAL_FLOW.flow_comp_m_y")
+            .quantity(Speed)
+            .decimals(2),
+    );
     t.add(t.field("flowQuality", "Optical flow quality (0-255)", "OPTICAL_FLOW.quality"));
 
     t.group("Camera and gimbal");
     for (i, name) in ["Roll", "Pitch", "Yaw"].iter().enumerate() {
-        t.add(t.calc(format!("gimbal{name}"), format!("Gimbal {}", name.to_lowercase()), i, |c, i| num(c.gimbal()?[i])).unit("°").decimals(1));
+        t.add(
+            t.calc(
+                format!("gimbal{name}"),
+                format!("Gimbal {}", name.to_lowercase()),
+                i,
+                |c, i| num(c.gimbal()?[i]),
+            )
+            .unit("°")
+            .decimals(1),
+        );
     }
-    t.add(t.calc("gimbalLat", "Gimbal ground point latitude", 0, |c, _| num(c.gimbal_point()?.0)).decimals(7));
-    t.add(t.calc("gimbalLon", "Gimbal ground point longitude", 0, |c, _| num(c.gimbal_point()?.1)).decimals(7));
+    t.add(
+        t.calc("gimbalLat", "Gimbal ground point latitude", 0, |c, _| num(c.gimbal_point()?.0))
+            .decimals(7),
+    );
+    t.add(
+        t.calc("gimbalLon", "Gimbal ground point longitude", 0, |c, _| num(c.gimbal_point()?.1))
+            .decimals(7),
+    );
     t.add(t.field("photoCount", "Photos taken", "CAMERA_FEEDBACK.img_idx"));
-    t.add(t.calc("photoAge", "Time since the last photo", 0, |c, _| time(u64::from(c.track.boot_ms?.saturating_sub(c.track.photo_at?)))).text());
+    t.add(
+        t.calc("photoAge", "Time since the last photo", 0, |c, _| {
+            time(u64::from(c.track.boot_ms?.saturating_sub(c.track.photo_at?)))
+        })
+        .text(),
+    );
 
     t.group("Engine (EFI)");
     for (id, label, field, unit, decimals) in [
@@ -515,42 +1016,137 @@ fn build() -> Table {
     t.add(t.field("efiHealth", "Engine health", "EFI_STATUS.health"));
 
     t.group("Generator");
-    t.add(t.field("genStatus", "Generator status", "GENERATOR_STATUS.status").words("MAV_GENERATOR_STATUS_FLAG_"));
-    t.add(t.field("genSpeed", "Generator speed", "GENERATOR_STATUS.generator_speed").none(U16_NONE).unit("rpm"));
-    t.add(t.field("genVolt", "Generator bus voltage", "GENERATOR_STATUS.bus_voltage").unit("V").decimals(1));
-    t.add(t.field("genCurrent", "Generator load current", "GENERATOR_STATUS.load_current").unit("A").decimals(1));
-    t.add(t.field("genBattCurrent", "Generator battery current", "GENERATOR_STATUS.battery_current").unit("A").decimals(1));
+    t.add(
+        t.field("genStatus", "Generator status", "GENERATOR_STATUS.status")
+            .words("MAV_GENERATOR_STATUS_FLAG_"),
+    );
+    t.add(
+        t.field("genSpeed", "Generator speed", "GENERATOR_STATUS.generator_speed")
+            .none(U16_NONE)
+            .unit("rpm"),
+    );
+    t.add(
+        t.field("genVolt", "Generator bus voltage", "GENERATOR_STATUS.bus_voltage")
+            .unit("V")
+            .decimals(1),
+    );
+    t.add(
+        t.field("genCurrent", "Generator load current", "GENERATOR_STATUS.load_current")
+            .unit("A")
+            .decimals(1),
+    );
+    t.add(
+        t.field("genBattCurrent", "Generator battery current", "GENERATOR_STATUS.battery_current")
+            .unit("A")
+            .decimals(1),
+    );
     t.add(t.field("genPower", "Generator power", "GENERATOR_STATUS.power_generated").unit("W"));
-    t.add(t.field("genTemp", "Generator temperature", "GENERATOR_STATUS.generator_temperature").none(I16_NONE).unit("°C"));
-    t.add(t.field("genRectTemp", "Generator rectifier temperature", "GENERATOR_STATUS.rectifier_temperature").none(I16_NONE).unit("°C"));
-    t.add(t.calc("genRuntime", "Generator run time", 0, |c, _| {
-        let s = c.number("GENERATOR_STATUS", 0, "runtime").filter(|&s| s != f64::from(u32::MAX))?;
-        time(s as u64 * 1000)
-    }).text());
-    t.add(t.calc("genMaintenance", "Generator hours to maintenance", 0, |c, _| {
-        let s = c.number("GENERATOR_STATUS", 0, "time_until_maintenance").filter(|&s| s != f64::from(i32::MAX))?;
-        num(s / 3600.0)
-    }).unit("h").decimals(1));
+    t.add(
+        t.field("genTemp", "Generator temperature", "GENERATOR_STATUS.generator_temperature")
+            .none(I16_NONE)
+            .unit("°C"),
+    );
+    t.add(
+        t.field("genRectTemp", "Generator rectifier temperature", "GENERATOR_STATUS.rectifier_temperature")
+            .none(I16_NONE)
+            .unit("°C"),
+    );
+    t.add(
+        t.calc("genRuntime", "Generator run time", 0, |c, _| {
+            let s = c.number("GENERATOR_STATUS", 0, "runtime").filter(|&s| s != f64::from(u32::MAX))?;
+            time(s as u64 * 1000)
+        })
+        .text(),
+    );
+    t.add(
+        t.calc("genMaintenance", "Generator hours to maintenance", 0, |c, _| {
+            let s = c
+                .number("GENERATOR_STATUS", 0, "time_until_maintenance")
+                .filter(|&s| s != f64::from(i32::MAX))?;
+            num(s / 3600.0)
+        })
+        .unit("h")
+        .decimals(1),
+    );
 
     t.group("Transponder");
-    t.add(t.calc("xpdrSquawk", "Transponder squawk", 0, |c, _| {
-        Some(ReadoutValue::Text(format!("{:04}", c.number("UAVIONIX_ADSB_OUT_STATUS", 0, "squawk")?)))
-    }).text());
+    t.add(
+        t.calc("xpdrSquawk", "Transponder squawk", 0, |c, _| {
+            Some(ReadoutValue::Text(format!("{:04}", c.number("UAVIONIX_ADSB_OUT_STATUS", 0, "squawk")?)))
+        })
+        .text(),
+    );
     t.add(t.field("xpdrFlight", "Transponder flight id", "UAVIONIX_ADSB_OUT_STATUS.flight_id").words(""));
-    t.add(t.field("xpdrState", "Transponder state", "UAVIONIX_ADSB_OUT_STATUS.state").words("UAVIONIX_ADSB_OUT_STATUS_STATE_"));
-    t.add(t.field("xpdrFault", "Transponder faults", "UAVIONIX_ADSB_OUT_STATUS.fault").words("UAVIONIX_ADSB_OUT_STATUS_FAULT_"));
-    t.add(t.field("xpdrAccuracy", "Transponder position accuracy", "UAVIONIX_ADSB_OUT_STATUS.NIC_NACp").words("UAVIONIX_ADSB_"));
+    t.add(
+        t.field("xpdrState", "Transponder state", "UAVIONIX_ADSB_OUT_STATUS.state")
+            .words("UAVIONIX_ADSB_OUT_STATUS_STATE_"),
+    );
+    t.add(
+        t.field("xpdrFault", "Transponder faults", "UAVIONIX_ADSB_OUT_STATUS.fault")
+            .words("UAVIONIX_ADSB_OUT_STATUS_FAULT_"),
+    );
+    t.add(
+        t.field("xpdrAccuracy", "Transponder position accuracy", "UAVIONIX_ADSB_OUT_STATUS.NIC_NACp")
+            .words("UAVIONIX_ADSB_"),
+    );
     t.add(t.field("xpdrTemp", "Transponder temperature", "UAVIONIX_ADSB_OUT_STATUS.boardTemp").unit("°C"));
 
     t.group("PID tuning");
-    for (axis, name) in [(1u8, "Roll"), (2, "Pitch"), (3, "Yaw"), (4, "Vertical acceleration"), (5, "Steering"), (6, "Landing")] {
-        for (field, what) in [("desired", "desired"), ("achieved", "achieved"), ("FF", "feed-forward"), ("P", "P"), ("I", "I"), ("D", "D"), ("SRate", "slew rate"), ("PDmod", "P/D modifier")] {
-            t.add(t.field(format!("pid{axis}{field}"), format!("{name} PID {what}"), &format!("PID_TUNING.{field}")).inst(axis).decimals(2));
+    // MAVLink's PID_TUNING_AXIS, named for every firmware at once (this table is): Rover sends its
+    // throttle (speed) loop as axis 4, Plane its quadplane rate PIDs as 1-3 in VTOL modes. The UI
+    // names each loop for the firmware (src/vehicle/pidLoops.ts).
+    for (axis, name) in [
+        (1u8, "Roll"),
+        (2, "Pitch"),
+        (3, "Yaw"),
+        (4, "Vertical accel / speed"),
+        (5, "Steering"),
+        (6, "Landing"),
+        (7, "Left wheel"),
+        (8, "Right wheel"),
+        (9, "Sail heel"),
+        (10, "Velocity north"),
+        (11, "Velocity east"),
+        (12, "Velocity down"),
+        (13, "Position north"),
+        (14, "Position east"),
+        (15, "Position down"),
+        (16, "Yaw angle"),
+    ] {
+        for (field, what) in [
+            ("desired", "desired"),
+            ("achieved", "achieved"),
+            ("FF", "feed-forward"),
+            ("P", "P"),
+            ("I", "I"),
+            ("D", "D"),
+            ("SRate", "slew rate"),
+            ("PDmod", "P/D modifier"),
+        ] {
+            t.add(
+                t.field(format!("pid{axis}{field}"), format!("{name} PID {what}"), &format!("PID_TUNING.{field}"))
+                    .inst(axis)
+                    .decimals(2),
+            );
         }
     }
 
     // Read by the `calc` rows (a `field` row keeps its own message).
-    for m in ["EXTENDED_SYS_STATE", "SYSTEM_TIME", "GPS_RAW_INT", "GPS2_RAW", "AHRS2", "BATTERY_STATUS", "MEMINFO", "SCALED_PRESSURE", "GENERATOR_STATUS", "UAVIONIX_ADSB_OUT_STATUS", "GIMBAL_DEVICE_ATTITUDE_STATUS", "MOUNT_STATUS", "MOUNT_ORIENTATION"] {
+    for m in [
+        "EXTENDED_SYS_STATE",
+        "SYSTEM_TIME",
+        "GPS_RAW_INT",
+        "GPS2_RAW",
+        "AHRS2",
+        "BATTERY_STATUS",
+        "MEMINFO",
+        "SCALED_PRESSURE",
+        "GENERATOR_STATUS",
+        "UAVIONIX_ADSB_OUT_STATUS",
+        "GIMBAL_DEVICE_ATTITUDE_STATUS",
+        "MOUNT_STATUS",
+        "MOUNT_ORIENTATION",
+    ] {
         if let Some(id) = MavMessage::message_id_from_name(m) {
             b.messages.insert(id);
         }
@@ -577,7 +1173,10 @@ fn pwm(all: &[u16], i: usize) -> Option<ReadoutValue> {
 /// Initial great-circle bearing, 0-360°.
 fn bearing(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     let (a, b, d) = (lat1.to_radians(), lat2.to_radians(), (lon2 - lon1).to_radians());
-    (d.sin() * b.cos()).atan2(a.cos() * b.sin() - a.sin() * b.cos() * d.cos()).to_degrees().rem_euclid(360.0)
+    (d.sin() * b.cos())
+        .atan2(a.cos() * b.sin() - a.sin() * b.cos() * d.cos())
+        .to_degrees()
+        .rem_euclid(360.0)
 }
 
 /// Which of several senders of one message type this is (battery, distance sensor, PID axis…);
@@ -659,6 +1258,14 @@ impl Track {
         }
         self.last = Some((at, here));
     }
+
+    /// The flight so far, for the readouts; None until a position was heard.
+    fn flight(&self) -> Option<Flight> {
+        self.last.map(|_| Flight {
+            air_s: (self.air_ms / 1000) as f64,
+            distance: self.distance,
+        })
+    }
 }
 
 /// The charge battery `i` (from 0) has given since the vehicle booted.
@@ -697,7 +1304,11 @@ struct Zone {
 enum Shape {
     /// Corners (lat, lon).
     Polygon(Vec<(f64, f64)>),
-    Circle { lat: f64, lon: f64, radius: f64 },
+    Circle {
+        lat: f64,
+        lon: f64,
+        radius: f64,
+    },
 }
 
 /// The areas of a fence list: a polygon is a run of corners, each with their number in P1.
@@ -711,10 +1322,20 @@ fn zones(items: &[MissionItem]) -> Vec<Zone> {
                 let corners: Vec<_> = items[i..i + n].iter().filter(|c| c.command == it.command).map(|c| (c.x, c.y)).collect();
                 (n, (corners.len() >= 3).then_some(Shape::Polygon(corners)))
             }
-            5003 | 5004 => (1, (it.param1 > 0.0).then_some(Shape::Circle { lat: it.x, lon: it.y, radius: it.param1 })),
+            5003 | 5004 => (
+                1,
+                (it.param1 > 0.0).then_some(Shape::Circle {
+                    lat: it.x,
+                    lon: it.y,
+                    radius: it.param1,
+                }),
+            ),
             _ => (1, None), // the return point
         };
-        out.extend(shape.map(|shape| Zone { inclusion: matches!(it.command, 5001 | 5003), shape }));
+        out.extend(shape.map(|shape| Zone {
+            inclusion: matches!(it.command, 5001 | 5003),
+            shape,
+        }));
         i += count;
     }
     out
@@ -729,7 +1350,11 @@ impl Zone {
             Shape::Polygon(corners) => {
                 let corners = plane::polygon(corners, at);
                 let nearest = plane::edges(&corners).map(|(a, b)| plane::distance_to(a, b)).fold(f64::INFINITY, f64::min);
-                if plane::Area::Polygon(corners).contains((0.0, 0.0)) { nearest } else { -nearest }
+                if plane::Area::Polygon(corners).contains((0.0, 0.0)) {
+                    nearest
+                } else {
+                    -nearest
+                }
             }
         };
         if self.inclusion { inside } else { -inside }
@@ -770,7 +1395,15 @@ mod plane {
     /// Corners (lat, lon) seen from `at`. Each follows on from the one before, the short way, so
     /// an area across the 180° meridian stays in one piece.
     pub fn polygon(corners: &[Point], at: Point) -> Vec<Point> {
-        let short = |d: f64| if d > 180.0 { d - 360.0 } else if d < -180.0 { d + 360.0 } else { d };
+        let short = |d: f64| {
+            if d > 180.0 {
+                d - 360.0
+            } else if d < -180.0 {
+                d + 360.0
+            } else {
+                d
+            }
+        };
         let (mut before, mut east) = (at.1, 0.0);
         let per_lon = at.0.to_radians().cos() * M_PER_DEG;
         corners
@@ -808,7 +1441,11 @@ mod plane {
         if qa == 0.0 || root < 0.0 {
             return Vec::new();
         }
-        [-1.0, 1.0].map(|s| (-qb + s * root.sqrt()) / (2.0 * qa)).into_iter().filter(|t| (0.0..=1.0).contains(t)).collect()
+        [-1.0, 1.0]
+            .map(|s| (-qb + s * root.sqrt()) / (2.0 * qa))
+            .into_iter()
+            .filter(|t| (0.0..=1.0).contains(t))
+            .collect()
     }
 
     impl Area {
@@ -935,7 +1572,11 @@ impl Vehicle<'_> {
     /// A gimbal message: the autopilot's own, else one from a gimbal on the same vehicle.
     fn gimbal_message(&self, name: &str) -> Option<&MavMessage> {
         let id = MavMessage::message_id_from_name(name)?;
-        self.latest.iter().filter(|((m, _), _)| *m == id).min_by_key(|((_, from), _)| *from).map(|(_, m)| m)
+        self.latest
+            .iter()
+            .filter(|((m, _), _)| *m == id)
+            .min_by_key(|((_, from), _)| *from)
+            .map(|(_, m)| m)
     }
     /// The length of a vector of three fields.
     fn length(&self, name: &str, axes: [&str; 3]) -> Option<f64> {
@@ -988,16 +1629,28 @@ impl Vehicle<'_> {
         // In any one of the inclusion areas (PX4, or ArduPilot's option), or in all of them.
         let any = self.v.firmware == Firmware::Px4 || self.param("FENCE_OPTIONS").is_some_and(|o| o as u32 & 2 != 0);
         let inclusion: Vec<&Zone> = areas.iter().filter(|z| z.inclusion).collect();
-        let inclusion = if any { union_margin(&inclusion, at) } else { inclusion.iter().map(|z| z.margin(at)).reduce(f64::min) };
+        let inclusion = if any {
+            union_margin(&inclusion, at)
+        } else {
+            inclusion.iter().map(|z| z.margin(at)).reduce(f64::min)
+        };
         let exclusion = areas.iter().filter(|z| !z.inclusion).map(|z| z.margin(at));
-        let radius = if kinds & 2 != 0 { self.param("FENCE_RADIUS") } else { self.param("GF_MAX_HOR_DIST") };
+        let radius = if kinds & 2 != 0 {
+            self.param("FENCE_RADIUS")
+        } else {
+            self.param("GF_MAX_HOR_DIST")
+        };
         let circle = radius.filter(|&r| r > 0.0).and_then(|r| Some(r - self.home_distance()?));
         inclusion.into_iter().chain(exclusion).chain(circle).reduce(f64::min)
     }
     /// How long `meters` take at the ground speed now.
     fn time_over(&self, meters: f64) -> Option<ReadoutValue> {
         let speed = f(self.v.groundspeed);
-        if speed > 0.5 && meters.is_finite() { time((meters / speed * 1000.0) as u64) } else { None }
+        if speed > 0.5 && meters.is_finite() {
+            time((meters / speed * 1000.0) as u64)
+        } else {
+            None
+        }
     }
     /// Rate (°/s) and radius (m) of a level turn at this bank and speed.
     fn turn(&self) -> Option<(f64, f64)> {
@@ -1078,11 +1731,22 @@ fn value(id: &str, v: &Vehicle) -> Option<ReadoutValue> {
     let s = &t.sources[*t.by_id.get(id)?];
     match &s.from {
         From::Calc(c, i) => c(v, *i),
-        From::Field { msg, inst, path, scale, none, strip } => {
+        From::Field {
+            msg,
+            inst,
+            path,
+            scale,
+            none,
+            strip,
+        } => {
             let x = field(v.latest.get(&(*msg, *inst))?, path)?;
             if s.def.text {
                 let words = x.get("type").unwrap_or(&x).as_str()?;
-                let words = if strip.is_empty() { words.trim().to_string() } else { words.replace(strip, "").replace('_', " ") };
+                let words = if strip.is_empty() {
+                    words.trim().to_string()
+                } else {
+                    words.replace(strip, "").replace('_', " ")
+                };
                 return (!words.is_empty()).then_some(ReadoutValue::Text(words));
             }
             let x = x.as_f64()?;
@@ -1104,7 +1768,11 @@ enum Carrier<'a> {
     Various,
 }
 
-const IMU: [&[u32]; 3] = [&[apm::RAW_IMU_DATA::ID, apm::SCALED_IMU_DATA::ID], &[apm::SCALED_IMU2_DATA::ID], &[apm::SCALED_IMU3_DATA::ID]];
+const IMU: [&[u32]; 3] = [
+    &[apm::RAW_IMU_DATA::ID, apm::SCALED_IMU_DATA::ID],
+    &[apm::SCALED_IMU2_DATA::ID],
+    &[apm::SCALED_IMU3_DATA::ID],
+];
 /// Messages only PX4 sends, and the ones ArduPilot sends in their place.
 const PX4_ONLY: &[u32] = &[apm::SCALED_IMU_DATA::ID, apm::WIND_COV_DATA::ID, apm::ESTIMATOR_STATUS_DATA::ID];
 const NOT_PX4: &[u32] = &[apm::RAW_IMU_DATA::ID, apm::WIND_DATA::ID, apm::EKF_STATUS_REPORT_DATA::ID];
@@ -1118,7 +1786,11 @@ fn carrier(id: &str) -> Carrier<'_> {
     let t = table();
     if let Some(From::Field { msg, inst, .. }) = t.by_id.get(id).map(|&i| &t.sources[i].from) {
         // IMU 1 comes in another message from PX4.
-        return if *msg == apm::RAW_IMU_DATA::ID { Carrier::Messages(IMU[0], None) } else { Carrier::Field(*msg, *inst) };
+        return if *msg == apm::RAW_IMU_DATA::ID {
+            Carrier::Messages(IMU[0], None)
+        } else {
+            Carrier::Field(*msg, *inst)
+        };
     }
     /// The number after `prefix`, from 1 ("batt2Voltage": 2).
     fn nth(id: &str, prefix: &str) -> Option<usize> {
@@ -1141,7 +1813,7 @@ fn carrier(id: &str) -> Carrier<'_> {
         "gps2Lat" | "gps2Lon" | "gps2Yaw" => one(&[apm::GPS2_RAW_DATA::ID]),
         "ahrs2Yaw" | "ahrs2Lat" | "ahrs2Lon" => one(&[apm::AHRS2_DATA::ID]),
         "ekf0" | "ekf1" | "ekf2" | "ekf3" | "ekf4" | "ekfFlags" => one(&[apm::EKF_STATUS_REPORT_DATA::ID, apm::ESTIMATOR_STATUS_DATA::ID]),
-        "ch3percent" => one(&[apm::RC_CHANNELS_DATA::ID]),
+        "rcin3Percent" => one(&[apm::RC_CHANNELS_DATA::ID]),
         _ => {
             if let Some(n) = nth(id, "batt") {
                 Carrier::Messages(&[apm::BATTERY_STATUS_DATA::ID], Some((n - 1) as u8))
@@ -1161,9 +1833,7 @@ fn carrier(id: &str) -> Carrier<'_> {
 /// A number that can be graphed (known, and not words).
 pub(crate) fn is_graphed(id: &str) -> bool {
     let t = table();
-    id.starts_with(NAMED_PREFIX)
-        || t.by_id.get(id).is_some_and(|&i| !t.sources[i].def.text)
-        || readouts::READOUTS.iter().any(|r| r.id == id && !r.text)
+    id.starts_with(NAMED_PREFIX) || t.by_id.get(id).is_some_and(|&i| !t.sources[i].def.text) || readouts::READOUTS.iter().any(|r| r.id == id && !r.text)
 }
 
 /// Whether `m` brings a new value of `id`; None: it is worked out from several messages.
@@ -1210,7 +1880,10 @@ pub struct Sources {
 impl Sources {
     /// The sources the UI shows from now on; unknown ids are ignored.
     pub fn watch(&mut self, ids: Vec<String>) {
-        self.watched = ids.into_iter().filter(|id| id.starts_with(NAMED_PREFIX) || table().by_id.contains_key(id)).collect();
+        self.watched = ids
+            .into_iter()
+            .filter(|id| id.starts_with(NAMED_PREFIX) || table().by_id.contains_key(id))
+            .collect();
     }
 
     /// Note a message the vehicle's autopilot sent, after `v` was updated with it.
@@ -1269,7 +1942,10 @@ impl Sources {
     /// must come from the autopilot). True when it was one.
     #[allow(deprecated)] // MOUNT_ORIENTATION: what older gimbals still send
     pub fn record_gimbal(&mut self, sysid: u8, compid: u8, m: &MavMessage) -> bool {
-        let gimbal = matches!(m, MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(_) | MavMessage::MOUNT_STATUS(_) | MavMessage::MOUNT_ORIENTATION(_));
+        let gimbal = matches!(
+            m,
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(_) | MavMessage::MOUNT_STATUS(_) | MavMessage::MOUNT_ORIENTATION(_)
+        );
         if gimbal {
             self.vehicles.entry(sysid).or_default().latest.insert((m.message_id(), compid), m.clone());
         }
@@ -1308,9 +1984,19 @@ impl Sources {
         self.vehicles.entry(sysid).or_default().fence = zones(items);
     }
 
-    /// Put the watched sources' values in a snapshot.
+    /// Put the flight so far (and its readouts) and the watched sources' values in a snapshot.
     pub fn fill(&self, v: &mut VehicleState) {
-        let Some(heard) = self.vehicles.get(&v.sysid).filter(|_| !self.watched.is_empty()) else { return };
+        let Some(heard) = self.vehicles.get(&v.sysid) else { return };
+        v.flight = heard.track.flight();
+        for id in readouts::FLIGHT_READOUTS {
+            match readouts::value(id, v) {
+                Some(x) => v.readouts.insert(id.into(), x),
+                None => v.readouts.remove(id),
+            };
+        }
+        if self.watched.is_empty() {
+            return;
+        }
         let vehicle = Vehicle { v, heard };
         let values = self.watched.iter().filter_map(|id| value(id, &vehicle).map(|x| (id.clone(), x))).collect();
         v.sources = values;
@@ -1327,7 +2013,9 @@ impl Sources {
         );
         let snapshot = fresh_only.then(snapshot);
         let v = snapshot.as_ref().unwrap_or(v);
-        let x = if readouts::READOUTS.iter().any(|r| r.id == id) {
+        let x = if readouts::FLIGHT_READOUTS.contains(&id) {
+            readouts::flight_value(id, self.vehicles.get(&v.sysid)?.track.flight())
+        } else if readouts::READOUTS.iter().any(|r| r.id == id) {
             readouts::value(id, v)
         } else {
             let heard = self.vehicles.get(&v.sysid)?;
@@ -1364,7 +2052,10 @@ mod tests {
     }
     impl Rig {
         fn new() -> Self {
-            Self { s: Sources::default(), v: VehicleState::new(1, 1) }
+            Self {
+                s: Sources::default(),
+                v: VehicleState::new(1, 1),
+            }
         }
         fn hear(&mut self, m: MavMessage) {
             self.v.update(&MavHeader::default(), &m);
@@ -1389,18 +2080,38 @@ mod tests {
             }
         }
         fn at(&mut self, ms: u32, lat: i32, relative_alt: i32) {
-            self.hear(MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { time_boot_ms: ms, lat, lon: -876_000_000, relative_alt, ..Default::default() }));
+            self.hear(MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                time_boot_ms: ms,
+                lat,
+                lon: -876_000_000,
+                relative_alt,
+                ..Default::default()
+            }));
         }
         fn arm(&mut self, armed: bool) {
-            let mode = if armed { apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { apm::MavModeFlag::empty() };
-            self.hear(MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { base_mode: mode, ..Default::default() }));
+            let mode = if armed {
+                apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+            } else {
+                apm::MavModeFlag::empty()
+            };
+            self.hear(MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                base_mode: mode,
+                ..Default::default()
+            }));
         }
     }
 
     #[test]
     fn graphs_leave_out_a_stale_terrain_report() {
         let mut r = Rig::new();
-        let report = apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height: 42.0, ..Default::default() };
+        let report = apm::TERRAIN_REPORT_DATA {
+            lat: 1,
+            lon: 1,
+            spacing: 100,
+            terrain_height: 180.0,
+            current_height: 42.0,
+            ..Default::default()
+        };
         r.hear(MavMessage::TERRAIN_REPORT(report));
         let number = |id, v: &VehicleState| r.s.number(id, v, || v.snapshot());
         assert_eq!(number("heightAboveTerrain", &r.v), Some(42.0));
@@ -1470,7 +2181,12 @@ mod tests {
                 }
             }
         }
-        let names = |id: &str, fw| messages_of(id, fw).iter().map(|&m| MavMessage::default_message_from_id(m).unwrap().message_name()).collect::<Vec<_>>();
+        let names = |id: &str, fw| {
+            messages_of(id, fw)
+                .iter()
+                .map(|&m| MavMessage::default_message_from_id(m).unwrap().message_name())
+                .collect::<Vec<_>>()
+        };
         let plane = Firmware::ArduPlane;
         for (id, message) in [
             ("pitch", "ATTITUDE"),
@@ -1495,10 +2211,16 @@ mod tests {
         assert!(is_graphed("distHome") && is_graphed("named:x") && !is_graphed("modeName") && !is_graphed("gps1Fix"));
         // Several senders of one message.
         let batt = |id| MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { id, ..Default::default() });
-        assert_eq!([carries(&batt(0), "batt2Voltage"), carries(&batt(1), "batt2Voltage")], [Some(false), Some(true)]);
+        assert_eq!(
+            [carries(&batt(0), "batt2Voltage"), carries(&batt(1), "batt2Voltage")],
+            [Some(false), Some(true)]
+        );
         let servo = |port| MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port, ..Default::default() });
         assert_eq!([carries(&servo(0), "servo17"), carries(&servo(1), "servo17")], [Some(false), Some(true)]);
-        let named = MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { name: "tank".into(), ..Default::default() });
+        let named = MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA {
+            name: "tank".into(),
+            ..Default::default()
+        });
         assert_eq!([carries(&named, "named:tank"), carries(&named, "named:other")], [Some(true), Some(false)]);
     }
 
@@ -1506,7 +2228,11 @@ mod tests {
     fn px4_sends_its_first_imu_as_scaled_imu() {
         let mut r = Rig::new();
         r.v.firmware = Firmware::Px4;
-        r.hear(MavMessage::SCALED_IMU(apm::SCALED_IMU_DATA { zacc: -1000, xgyro: 1000, ..Default::default() }));
+        r.hear(MavMessage::SCALED_IMU(apm::SCALED_IMU_DATA {
+            zacc: -1000,
+            xgyro: 1000,
+            ..Default::default()
+        }));
         assert!((r.number("imu1AccZ") + G).abs() < 1e-9);
         assert!((r.number("imu1GyroX") - 57.29578).abs() < 1e-4);
     }
@@ -1521,7 +2247,11 @@ mod tests {
             autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
             ..Default::default()
         }));
-        r.hear(MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { nav_pitch: 4.5, alt_error: 20.0, ..Default::default() }));
+        r.hear(MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
+            nav_pitch: 4.5,
+            alt_error: 20.0,
+            ..Default::default()
+        }));
         let number = |id| r.s.number(id, &r.v, || r.v.snapshot());
         for (id, x) in [("navPitch", 4.5), ("targetAlt", 20.0), ("altError", 20.0)] {
             assert_eq!(number(id), Some(x), "{id}");
@@ -1533,7 +2263,15 @@ mod tests {
     fn fields_are_scaled_and_unknown_ones_absent() {
         let mut r = Rig::new();
         assert_eq!(r.get("gps2Sats"), None, "nothing heard");
-        let gps = apm::GPS2_RAW_DATA { satellites_visible: 17, eph: 85, epv: U16_NONE, vel: 1250, yaw: 0, fix_type: apm::GpsFixType::GPS_FIX_TYPE_RTK_FIXED, ..Default::default() };
+        let gps = apm::GPS2_RAW_DATA {
+            satellites_visible: 17,
+            eph: 85,
+            epv: U16_NONE,
+            vel: 1250,
+            yaw: 0,
+            fix_type: apm::GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
+            ..Default::default()
+        };
         r.hear(MavMessage::GPS2_RAW(gps));
         assert_eq!(r.number("gps2Sats"), 17.0);
         assert!((r.number("gps2Hdop") - 0.85).abs() < 1e-9);
@@ -1546,14 +2284,30 @@ mod tests {
     fn senders_of_one_message_stay_apart() {
         let mut r = Rig::new();
         for (id, cm) in [(0, 250), (3, 900)] {
-            r.hear(MavMessage::DISTANCE_SENSOR(apm::DISTANCE_SENSOR_DATA { id, current_distance: cm, ..Default::default() }));
+            r.hear(MavMessage::DISTANCE_SENSOR(apm::DISTANCE_SENSOR_DATA {
+                id,
+                current_distance: cm,
+                ..Default::default()
+            }));
         }
         assert_eq!((r.number("distance1"), r.number("distance4")), (2.5, 9.0));
         assert_eq!(r.get("distance2"), None);
-        for (axis, p) in [(apm::PidTuningAxis::PID_TUNING_ROLL, 0.5), (apm::PidTuningAxis::PID_TUNING_PITCH, 0.25)] {
-            r.hear(MavMessage::PID_TUNING(apm::PID_TUNING_DATA { axis, P: p, ..Default::default() }));
+        for (axis, p) in [
+            (apm::PidTuningAxis::PID_TUNING_ROLL, 0.5),
+            (apm::PidTuningAxis::PID_TUNING_PITCH, 0.25),
+            // Rover's wheels and velocity loops (axes 7-11) are decoded too.
+            (apm::PidTuningAxis::PID_TUNING_WHEEL_LEFT, 0.125),
+            (apm::PidTuningAxis::PID_TUNING_VEL_EAST, 2.0),
+        ] {
+            r.hear(MavMessage::PID_TUNING(apm::PID_TUNING_DATA {
+                axis,
+                P: p,
+                ..Default::default()
+            }));
         }
         assert_eq!((r.number("pid1P"), r.number("pid2P")), (0.5, 0.25));
+        assert_eq!((r.number("pid7P"), r.number("pid11P")), (0.125, 2.0));
+        assert_eq!(r.get("pid10P"), None);
     }
 
     #[test]
@@ -1599,11 +2353,43 @@ mod tests {
     }
 
     #[test]
+    fn the_flights_readouts_are_in_every_snapshot_and_graph() {
+        let mut r = Rig::new();
+        let snapshot = |r: &Rig| {
+            let mut v = r.v.snapshot();
+            r.s.fill(&mut v); // nothing watched
+            v.readouts
+        };
+        assert_eq!(snapshot(&r).get("timeInAir"), None, "nothing heard");
+        r.at(10_000, 418_500_000, 0);
+        assert_eq!(snapshot(&r).get("timeInAirHms"), Some(&ReadoutValue::Text("0:0:00".into())));
+        r.arm(true);
+        for i in 1..=100 {
+            r.at(10_000 + i * 1000, 418_500_000 + i as i32 * 1000, 50_000);
+        }
+        let got = snapshot(&r);
+        assert_eq!(got.get("timeInAir"), Some(&ReadoutValue::Number(100.0)));
+        assert_eq!(got.get("timeInAirHms"), Some(&ReadoutValue::Text("0:1:40".into())));
+        let Some(&ReadoutValue::Number(d)) = got.get("distFlown") else {
+            panic!("{got:?}")
+        };
+        assert!((d - 1112.0).abs() < 15.0, "{d}");
+        assert_eq!(r.s.number("timeInAir", &r.v, || r.v.snapshot()), Some(100.0));
+        r.arm(false);
+        r.arm(true);
+        assert_eq!(snapshot(&r).get("timeInAir"), Some(&ReadoutValue::Number(0.0)), "counted from arming");
+    }
+
+    #[test]
     fn charge_per_km_counts_one_flight() {
         let mut r = Rig::new();
         // `mah` used since boot, `percent` left.
         fn battery(r: &mut Rig, mah: i32, percent: i8) {
-            r.hear(MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { current_consumed: mah, battery_remaining: percent, ..Default::default() }));
+            r.hear(MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA {
+                current_consumed: mah,
+                battery_remaining: percent,
+                ..Default::default()
+            }));
         }
         r.at(1000, 418_500_000, 0);
         battery(&mut r, 100, 98);
@@ -1639,11 +2425,23 @@ mod tests {
         assert!((r.number("turnRadius") - 40.8).abs() < 0.1);
         assert!((r.number("loadFactor") - 1.414).abs() < 0.001);
         assert_eq!(r.number("glideRatio"), 10.0);
-        r.v.home = Some(Home { lat: 41.85, lon: -87.6, alt: 180.0 });
+        r.v.home = Some(Home {
+            lat: 41.85,
+            lon: -87.6,
+            alt: 180.0,
+        });
         assert!((r.number("bearingToHome") - 180.0).abs() < 0.01);
         assert!(r.number("azimuthFromHome").abs() < 0.01);
         assert_eq!(r.text("timeToHome"), "0:55"); // 1112 m at 20 m/s
-        r.v.radio = Some(RadioStatus { rssi: 88, remrssi: 88, noise: 50, remnoise: 50, rxerrors: 0, fixed: 0, txbuf: 100 });
+        r.v.radio = Some(RadioStatus {
+            rssi: 88,
+            remrssi: 88,
+            noise: 50,
+            remnoise: 50,
+            rxerrors: 0,
+            fixed: 0,
+            txbuf: 100,
+        });
         assert_eq!(r.number("localSnr"), 20.0);
         assert!((r.number("radioRangeLeft") - 10_008.0).abs() < 20.0, "20 dB: ten times as far");
         r.v.roll = 0.2;
@@ -1651,18 +2449,23 @@ mod tests {
     }
 
     #[test]
-    fn ch3percent_is_the_stick_in_its_calibrated_range() {
+    fn rcin3_percent_is_the_stick_in_its_calibrated_range() {
         let mut r = Rig::new();
         r.v.rc_channels = vec![1500, 1500, 1400];
-        assert_eq!(r.get("ch3percent"), None, "range not read yet");
+        assert_eq!(r.get("rcin3Percent"), None, "range not read yet");
         r.s.param(1, "RC3_MIN", 1200.0);
-        let max = apm::PARAM_VALUE_DATA { param_id: "RC3_MAX".into(), param_value: 2000.0, param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32, ..Default::default() };
+        let max = apm::PARAM_VALUE_DATA {
+            param_id: "RC3_MAX".into(),
+            param_value: 2000.0,
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32,
+            ..Default::default()
+        };
         r.hear(MavMessage::PARAM_VALUE(max));
-        assert_eq!(r.number("ch3percent"), 25.0);
+        assert_eq!(r.number("rcin3Percent"), 25.0);
         r.s.param(1, "RC3_REVERSED", 1.0);
-        assert_eq!(r.number("ch3percent"), 75.0);
+        assert_eq!(r.number("rcin3Percent"), 75.0);
         r.v.rc_channels[2] = 950;
-        assert_eq!(r.number("ch3percent"), 100.0, "past its end");
+        assert_eq!(r.number("rcin3Percent"), 100.0, "past its end");
         r.s.param(1, "ARMING_CHECK", 1.0);
         assert!(!r.s.vehicles[&1].params.contains_key("ARMING_CHECK"), "only the ones used");
     }
@@ -1672,7 +2475,11 @@ mod tests {
         let mut r = Rig::new();
         r.at(1000, 418_500_000, 50_000); // 41.85, -87.6
         assert_eq!(r.get("fenceDist"), None, "no fence");
-        let item = |command, n: f64, lat, lon| MissionItem { command, param1: n, ..MissionItem::home(lat, lon, 0.0) };
+        let item = |command, n: f64, lat, lon| MissionItem {
+            command,
+            param1: n,
+            ..MissionItem::home(lat, lon, 0.0)
+        };
         // 0.02° (2224 m) high, 0.04° (3314 m) wide, the vehicle in the middle; a circle to avoid 890 m north.
         let square = |cmd| [(41.84, -87.62), (41.86, -87.62), (41.86, -87.58), (41.84, -87.58)].map(|(a, b)| item(cmd, 4.0, a, b));
         let mut fence = square(5001).to_vec();
@@ -1692,7 +2499,14 @@ mod tests {
         r.s.param(1, "FENCE_OPTIONS", 3.0);
         assert!((r.number("fenceDist") - 789.6).abs() < 1.0);
         // The circle around home only.
-        (r.v.home, r.v.has_position) = (Some(Home { lat: 41.85, lon: -87.6, alt: 0.0 }), true);
+        (r.v.home, r.v.has_position) = (
+            Some(Home {
+                lat: 41.85,
+                lon: -87.6,
+                alt: 0.0,
+            }),
+            true,
+        );
         r.s.param(1, "FENCE_TYPE", 2.0);
         r.s.param(1, "FENCE_RADIUS", 300.0);
         assert!((r.number("fenceDist") - 300.0).abs() < 1.0);
@@ -1708,7 +2522,11 @@ mod tests {
     fn a_geofence_across_the_180_meridian() {
         let mut r = Rig::new();
         (r.v.lat, r.v.lon, r.v.has_position) = (10.0, 180.0, true);
-        let item = |lat, lon| MissionItem { command: 5001, param1: 4.0, ..MissionItem::home(lat, lon, 0.0) };
+        let item = |lat, lon| MissionItem {
+            command: 5001,
+            param1: 4.0,
+            ..MissionItem::home(lat, lon, 0.0)
+        };
         r.s.fence(1, &[item(9.99, 179.99), item(10.01, 179.99), item(10.01, -179.99), item(9.99, -179.99)]);
         let east = 0.01 * M_PER_DEG * 10f64.to_radians().cos();
         assert!((r.number("fenceDist") - east).abs() < 1.0);
@@ -1726,7 +2544,10 @@ mod tests {
         };
         let square = |x: f64, y: f64, half: f64| Area::Polygon(vec![(x - half, y - half), (x - half, y + half), (x + half, y + half), (x + half, y - half)]);
         // Between the centers, 150 m apart: the edge is where the circles meet.
-        near(&[Area::Circle((-75.0, 0.0), 100.0), Area::Circle((75.0, 0.0), 100.0)], (100f64.powi(2) - 75f64.powi(2)).sqrt());
+        near(
+            &[Area::Circle((-75.0, 0.0), 100.0), Area::Circle((75.0, 0.0), 100.0)],
+            (100f64.powi(2) - 75f64.powi(2)).sqrt(),
+        );
         near(&[Area::Circle((0.0, 0.0), 10.0), Area::Circle((0.0, 0.0), 100.0)], 100.0);
         // Two squares side by side: not the edge they share. The same one twice: one.
         near(&[square(-40.0, 0.0, 50.0), square(60.0, 0.0, 50.0)], 50.0);
@@ -1738,7 +2559,11 @@ mod tests {
         let mut r = Rig::new();
         r.at(1000, 418_500_000, 50_000);
         let off = 75.0 / M_PER_DEG;
-        let circle = |lat| MissionItem { command: 5003, param1: 100.0, ..MissionItem::home(lat, -87.6, 0.0) };
+        let circle = |lat| MissionItem {
+            command: 5003,
+            param1: 100.0,
+            ..MissionItem::home(lat, -87.6, 0.0)
+        };
         r.s.fence(1, &[circle(41.85 - off), circle(41.85 + off)]);
         r.s.param(1, "FENCE_OPTIONS", 2.0);
         assert!((r.number("fenceDist") - 66.1).abs() < 0.5);
@@ -1747,33 +2572,65 @@ mod tests {
     #[test]
     fn positions_on_the_equator_and_the_greenwich_meridian() {
         let mut r = Rig::new();
-        let gps = |fix_type, lat, lon| MavMessage::GPS_RAW_INT(apm::GPS_RAW_INT_DATA { fix_type, lat, lon, ..Default::default() });
+        let gps = |fix_type, lat, lon| {
+            MavMessage::GPS_RAW_INT(apm::GPS_RAW_INT_DATA {
+                fix_type,
+                lat,
+                lon,
+                ..Default::default()
+            })
+        };
         r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 0, 300_000_000));
         assert_eq!((r.number("gps1Lat"), r.number("gps1Lon")), (0.0, 30.0));
         r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 0, 0));
         assert_eq!((r.get("gps1Lat"), r.get("gps1Lon")), (None, None));
         r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_NO_FIX, 10, 300_000_000));
         assert_eq!(r.get("gps1Lon"), None);
-        r.hear(MavMessage::AHRS2(apm::AHRS2_DATA { lat: 515_000_000, lng: 0, ..Default::default() }));
+        r.hear(MavMessage::AHRS2(apm::AHRS2_DATA {
+            lat: 515_000_000,
+            lng: 0,
+            ..Default::default()
+        }));
         assert_eq!((r.number("ahrs2Lat"), r.number("ahrs2Lon")), (51.5, 0.0));
     }
 
     /// After a jump in a played log, going through its past gives the totals playing it gives.
     #[test]
     fn history_rebuilds_the_flights_totals() {
-        let heartbeat = |armed| MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
-            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode: if armed { apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { apm::MavModeFlag::empty() },
-            ..Default::default()
-        });
-        let position = |s: u32| MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { time_boot_ms: s * 1000, lat: 418_500_000 + s as i32 * 1000, lon: -876_000_000, relative_alt: 50_000, ..Default::default() });
-        let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let heartbeat = |armed| {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode: if armed {
+                    apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                } else {
+                    apm::MavModeFlag::empty()
+                },
+                ..Default::default()
+            })
+        };
+        let position = |s: u32| {
+            MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                time_boot_ms: s * 1000,
+                lat: 418_500_000 + s as i32 * 1000,
+                lon: -876_000_000,
+                relative_alt: 50_000,
+                ..Default::default()
+            })
+        };
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
         let mut r = Rig::new();
         r.s.history(&h, &heartbeat(false));
         r.s.history(&h, &position(1));
         r.s.history(&h, &heartbeat(true));
-        let photo = MavMessage::CAMERA_FEEDBACK(apm::CAMERA_FEEDBACK_DATA { img_idx: 4, ..Default::default() });
+        let photo = MavMessage::CAMERA_FEEDBACK(apm::CAMERA_FEEDBACK_DATA {
+            img_idx: 4,
+            ..Default::default()
+        });
         for s in 2..=101 {
             r.s.history(&h, &position(s));
             if s == 91 {
@@ -1795,8 +2652,19 @@ mod tests {
     fn gimbal_ground_point() {
         let mut r = Rig::new();
         r.at(1000, 418_500_000, 100_000);
-        let mount = |pitch: f32, yaw: f32| MavMessage::MOUNT_STATUS(apm::MOUNT_STATUS_DATA { pointing_a: (pitch * 100.0) as i32, pointing_c: (yaw * 100.0) as i32, ..Default::default() });
-        let offset = |r: &mut Rig| ((r.number("gimbalLat") - 41.85) * M_PER_DEG, (r.number("gimbalLon") + 87.6) * M_PER_DEG * 41.85f64.to_radians().cos());
+        let mount = |pitch: f32, yaw: f32| {
+            MavMessage::MOUNT_STATUS(apm::MOUNT_STATUS_DATA {
+                pointing_a: (pitch * 100.0) as i32,
+                pointing_c: (yaw * 100.0) as i32,
+                ..Default::default()
+            })
+        };
+        let offset = |r: &mut Rig| {
+            (
+                (r.number("gimbalLat") - 41.85) * M_PER_DEG,
+                (r.number("gimbalLon") + 87.6) * M_PER_DEG * 41.85f64.to_radians().cos(),
+            )
+        };
         let near = |(a, b): (f64, f64), (c, d): (f64, f64)| assert!((a - c).abs() < 0.5 && (b - d).abs() < 0.5, "{a}, {b}");
         r.hear(mount(-90.0, 0.0));
         near(offset(&mut r), (0.0, 0.0));
@@ -1808,7 +2676,13 @@ mod tests {
         assert_eq!(r.get("gimbalLat"), None, "looking up");
         // The gimbal device message: 45° down, yaw 0 from the nose, then from north.
         let (s, c) = (-22.5f32.to_radians()).sin_cos();
-        let device = |flags| MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(apm::GIMBAL_DEVICE_ATTITUDE_STATUS_DATA { q: [c, 0.0, s, 0.0], flags, ..Default::default() });
+        let device = |flags| {
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(apm::GIMBAL_DEVICE_ATTITUDE_STATUS_DATA {
+                q: [c, 0.0, s, 0.0],
+                flags,
+                ..Default::default()
+            })
+        };
         r.hear(device(apm::GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME));
         near(offset(&mut r), (0.0, 100.0));
         r.hear(device(apm::GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_LOCK));
@@ -1826,11 +2700,20 @@ mod tests {
     #[test]
     fn words_and_times() {
         let mut r = Rig::new();
-        r.hear(MavMessage::POWER_STATUS(apm::POWER_STATUS_DATA { flags: apm::MavPowerStatus::MAV_POWER_STATUS_BRICK_VALID | apm::MavPowerStatus::MAV_POWER_STATUS_USB_CONNECTED, ..Default::default() }));
+        r.hear(MavMessage::POWER_STATUS(apm::POWER_STATUS_DATA {
+            flags: apm::MavPowerStatus::MAV_POWER_STATUS_BRICK_VALID | apm::MavPowerStatus::MAV_POWER_STATUS_USB_CONNECTED,
+            ..Default::default()
+        }));
         assert_eq!(r.text("powerFlags"), "BRICK VALID | USB CONNECTED");
-        r.hear(MavMessage::SYSTEM_TIME(apm::SYSTEM_TIME_DATA { time_unix_usec: 0, time_boot_ms: 5 }));
+        r.hear(MavMessage::SYSTEM_TIME(apm::SYSTEM_TIME_DATA {
+            time_unix_usec: 0,
+            time_boot_ms: 5,
+        }));
         assert_eq!(r.get("utcTime"), None, "no GPS time yet");
-        r.hear(MavMessage::SYSTEM_TIME(apm::SYSTEM_TIME_DATA { time_unix_usec: 1_700_000_000_000_000, time_boot_ms: 5 }));
+        r.hear(MavMessage::SYSTEM_TIME(apm::SYSTEM_TIME_DATA {
+            time_unix_usec: 1_700_000_000_000_000,
+            time_boot_ms: 5,
+        }));
         assert_eq!(r.text("utcTime"), "22:13:20");
         assert_eq!(time(3_725_000), word("1:02:05"));
     }

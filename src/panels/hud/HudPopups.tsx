@@ -1,10 +1,13 @@
 // Detail panels opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
 // Ordinary dock panels (DATA screen), so they move, tab, split or pop out like any other.
 // Text panels, so they refresh at a few Hz (useThrottledStore), not every telemetry frame.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../core/api";
 import { useThrottledStore } from "../../core/store";
 import { type LogMessage, messagesStore, vehicleStore } from "../../core/telemetry";
+import { openVehiclePage } from "../../shell/navigation";
+import { pageFixing } from "../../vehicle/prearmFixes";
+import { RECENT_CLIP_MS, emptyClipHistory, recentClips, recordClips } from "./clipping";
 import { terrainNote } from "./terrainNote";
 
 /** While the panel is open, ask the autopilot to re-run its checks this often. */
@@ -44,6 +47,17 @@ export function recentPrearmFailures(messages: readonly LogMessage[], sysid: num
   return out;
 }
 
+/** Opens the VEHICLE page where a failure is fixed, when there is one. */
+function FixLink({ failure }: { failure: string }) {
+  const page = pageFixing(failure);
+  if (!page) return null;
+  return (
+    <button className="prearm-fix" onClick={() => openVehiclePage(page)} title="Open the VEHICLE page for this">
+      Fix ›
+    </button>
+  );
+}
+
 export function PrearmPanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const messages = useThrottledStore(messagesStore, 250);
@@ -72,6 +86,7 @@ export function PrearmPanel() {
 
   let body: React.ReactNode;
   if (!v) body = <p className="muted">No vehicle connected.</p>;
+  else if (!v.connected) body = <p className="muted">No data from the vehicle: whether it is ready to arm isn't known.</p>;
   else if (v.armed) body = <p className="muted">The vehicle is armed.</p>;
   else if (failures.length) {
     // "Waiting for terrain data" and the like: say what MCS knows about it.
@@ -80,7 +95,9 @@ export function PrearmPanel() {
       <>
         <ul className="prearm-list">
           {failures.map((f) => (
-            <li key={f.text}>{f.text}</li>
+            <li key={f.text}>
+              {f.text} <FixLink failure={f.text} />
+            </li>
           ))}
         </ul>
         {terrain.map((t) => (
@@ -90,7 +107,9 @@ export function PrearmPanel() {
         ))}
       </>
     );
-  } else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
+  } else if (v.prearmOk === null) body = <p className="muted">Waiting for the vehicle's pre-arm state…</p>;
+  else if (!v.prearmEnabled) body = <p className="muted">The vehicle isn't running pre-arm checks, so nothing here says it is ready.</p>;
+  else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
   else body = <p className="muted">Pre-arm checks are failing. Waiting for the reasons from the vehicle…</p>;
 
   return (
@@ -98,7 +117,9 @@ export function PrearmPanel() {
       toolbar={
         canCheck && (
           <>
-            <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>
+            <button onClick={recheck} title="Ask the autopilot to run its checks now">
+              Re-check
+            </button>
             <span className="muted small">Re-checks every {PREARM_RECHECK_MS / 1000} s while open</span>
           </>
         )
@@ -179,6 +200,18 @@ export function VibePanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const vb = v?.vibration;
   const fmt = (n: number) => n.toFixed(1);
+  // Re-check every second too, so "+N in 10 s" clears once clipping stops, even with no new data.
+  const [, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const history = useRef(emptyClipHistory());
+  const counts = vb ? [vb.clip0, vb.clip1, vb.clip2] : null;
+  // recordClips is a no-op for counts already seen, so recording during render is safe.
+  if (counts) history.current = recordClips(history.current, v?.sysid, Date.now(), counts);
+  const recent = counts ? recentClips(history.current, Date.now()) : null;
+  const seconds = recent ? Math.max(1, Math.round(recent.spanMs / 1000)) : 0;
   return (
     <DetailPanel>
       {!vb ? (
@@ -190,11 +223,29 @@ export function VibePanel() {
           <LevelBar label="Z" value={vb.z} max={90} caution={30} bad={60} fmt={fmt} />
           <div className="clip-row">
             <span>Clipping</span>
-            <span className={vb.clip0 ? "bad-text" : ""}>IMU1 {vb.clip0}</span>
-            <span className={vb.clip1 ? "bad-text" : ""}>IMU2 {vb.clip1}</span>
-            <span className={vb.clip2 ? "bad-text" : ""}>IMU3 {vb.clip2}</span>
+            {[vb.clip0, vb.clip1, vb.clip2].map((count, i) => {
+              const rise = recent?.rise[i] ?? 0;
+              return (
+                <span
+                  key={i}
+                  className={count ? "bad-text" : ""}
+                  title={`IMU${i + 1}: clipped ${count} times since the vehicle started, ${rise} in the last ${seconds} s`}
+                >
+                  IMU{i + 1} {count}
+                  {rise > 0 && (
+                    <b className="clip-recent">
+                      {" "}
+                      +{rise} in {seconds} s
+                    </b>
+                  )}
+                </span>
+              );
+            })}
           </div>
-          <p className="muted small">Below 30 is good, above 60 is a problem. Clipping counts should stay at 0.</p>
+          <p className="muted small">
+            Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {RECENT_CLIP_MS / 1000} s means
+            that IMU is clipping now.
+          </p>
         </>
       )}
     </DetailPanel>

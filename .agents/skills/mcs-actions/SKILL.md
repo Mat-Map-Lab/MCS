@@ -1,13 +1,13 @@
 ---
 name: mcs-actions
-description: "Use when changing the DATA Actions tab: its tile grid and the LAYOUT editor for it, arm / mode / waypoint / speed / altitude / loiter actions, the hardware safety switch, or the DATA map's Fly To Here / Fly To Here Alt."
+description: "Use when changing the DATA Actions tab: its tile grid and that grid's editor, arm / mode / waypoint / speed / altitude / loiter actions, the hardware safety switch, or the DATA map's Fly To Here / Fly To Here Alt."
 ---
 
 # The Actions tab
 
 Commands the operator sends in flight, laid out as a grid of tiles.
 
-- **Actions tab = a grid of tiles (user requirement: arranged ONLY on LAYOUT > Actions tab, never
+- **Actions tab = a grid of tiles (user requirement: arranged ONLY on SETTINGS > Actions tab, never
   on the tab itself).** `panels/actions/actionsGrid.ts` (setting `actions.grid.v2`: cols × rows,
   `locked`, tiles with x / y / w / h; `fits` = inside and on free cells only), tiles in
   `actionTiles.tsx` (`TILE_DEFS`; a mode button is a quick slot of the firmware's `QUICK_MODES` or a fixed mode;
@@ -22,7 +22,7 @@ Commands the operator sends in flight, laid out as a grid of tiles.
   `control` tiles, one bank entry each; deleting one removes its tiles (`removeControlTiles`). A
   new action: add a tile type (the bank picks it up).
 - **Force is for one command (user requirement):** sending Arm / Disarm unticks it, accepted or not.
-  Reboot Vehicle = the VEHICLE pages' reboot. Do Action's list: `DO_ACTIONS` (`logic/commonCommands.ts`).
+  Reboot Vehicle = VEHICLE's reboot. Do Action's list: `DO_ACTIONS` (`logic/commonCommands.ts`).
 - **Button colors:** `GridTile.color` (tiles with `color` in `TILE_DEFS`; never Arm or the safety
   switch); a user's button has its own (`LogicControl.color`,
   everywhere it is). One editor: `ButtonColorField` (`shell/ColorPicker.tsx`).
@@ -33,7 +33,7 @@ Commands the operator sends in flight, laid out as a grid of tiles.
   Rust waits up to 3 s for the heartbeat to show it, else sends nothing), then MISSION_ITEM_INT
   `current = 2` (guided target) at the clicked point. Fly To Here = current altitude, relative
   frame, click twice by default; Alt… = a popup asking altitude + frame, frame starting as
-  `plan.defaultFrame` (Mission tab), its Fly button unconfirmed by default (both on LAYOUT >
+  `plan.defaultFrame` (Mission tab), its Fly button unconfirmed by default (both on SETTINGS >
   Confirmations, "Flight map"). The menu closes only on the user's own drag / zoom (`movestart`
   with `originalEvent`): Follow re-centers on every position update. Accepted point → green pin
   + dashed green loiter circle (`guidedOverlay.ts`; radius = `LOITER_RADIUS_PARAMS` from the

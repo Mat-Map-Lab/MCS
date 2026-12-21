@@ -16,7 +16,7 @@ export function terrainNote(v: VehicleState): string[] {
   if (offline.length)
     out.push(
       `MCS can't send terrain for ${names(offline)}: it isn't in the terrain folder, and MCS can't download it ` +
-        "(MCS is offline, ArduPilot terrain is off in SYSTEM > Online services, or there is no internet).",
+        "(MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet).",
     );
   if (downloading.length) out.push(`Downloading terrain for ${names(downloading)}; MCS sends it to the vehicle when it arrives.`);
   if (noData.length) out.push(`The terrain data has no height in ${names(noData)}.`);
@@ -28,12 +28,8 @@ export function terrainNote(v: VehicleState): string[] {
     // keeps "waiting for terrain data" with nothing pending until it has a position and a home.
     if (report.pending === 0) {
       if (!v.hasPosition || !v.home)
-        out.push(
-          `It has all the blocks it asked for. The autopilot also needs its own position and home ` +
-            `(a GPS fix) before this check passes.`,
-        );
-      else if (report.terrainHeight === null)
-        out.push("It has no terrain under its position yet: it will ask for it.");
+        out.push(`It has all the blocks it asked for. The autopilot also needs its own position and home ` + `(a GPS fix) before this check passes.`);
+      else if (report.terrainHeight === null) out.push("It has no terrain under its position yet: it will ask for it.");
     }
   }
   return out;

@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "node scripts/fetch-sitl.mjs && node scripts/build-convert.mjs && npm run build",
+    "beforeBuildCommand": "node scripts/fetch-sitl.mjs && node scripts/build-tools.mjs && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -45,16 +45,8 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis"
-    ],
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ],
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper"
@@ -77,7 +69,7 @@
     ],
     "resources": {
       "sitl-bundle/": "sitl/",
-      "convert-bundle/": "convert/",
+      "bin-bundle/": "bin/",
       "../LICENSE": "LICENSE.txt",
       "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
     }

@@ -1,5 +1,5 @@
 // SYSTEM > Settings: whether a telemetry log (.tlog) is recorded for each connection, and where
-// (core/tlog.ts; Rust records them, mcs_vehicle::tlog). Played back on DATA > Telemetry Logs.
+// (core/tlog.ts; Rust records them, mcs_vehicle::tlog). Played back on DATA > Log Playback.
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -46,10 +46,9 @@ export function TlogSetting() {
           <span className="system-choice-text">
             <b>Record a telemetry log (.tlog) while connected</b>
             <span className="muted small">
-              Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the
-              other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle
-              type and system id (e.g. <code>QUADROTOR\1\</code>) when the connection closes; a connection that heard no
-              vehicle leaves no file. Play them back on DATA &gt; Telemetry Logs. Applies from the next connection.
+              Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its
+              own file, named by the time it started, filed under the vehicle type and system id (e.g. <code>QUADROTOR\1\</code>) when the connection closes; a
+              connection that heard no vehicle leaves no file. Play them back on DATA &gt; Log Playback. Applies from the next connection.
             </span>
           </span>
         </label>

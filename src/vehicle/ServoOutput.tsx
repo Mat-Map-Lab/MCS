@@ -10,9 +10,24 @@ import type { Param, ParamMeta } from "../core/types";
 import { ValueInput, fmt, stepValue } from "./FullParamTree";
 import { toast } from "../shell/toast";
 import { fromAutopilot, listMeta, loadMeta, metaStore, paramStore, refreshParams } from "./paramStore";
-import { DEFAULT_STEPS, MAX_STEP, STEP_INDEX_KEY, STEPS_KEY, type ServoRow, barFraction, parseStep, servoRows, validSteps, writeServoParam } from "./servoParams";
+import {
+  BAR_MAX,
+  BAR_MIN,
+  DEFAULT_STEPS,
+  EQUIDISTANT_KEY,
+  MAX_STEP,
+  STEP_INDEX_KEY,
+  STEPS_KEY,
+  type ServoRow,
+  barFraction,
+  clampPwm,
+  equidistant,
+  parseStep,
+  servoRows,
+  validSteps,
+  writeServoParam,
+} from "./servoParams";
 import "./servo.css";
-
 
 /** How often the page redraws from the parameter list. */
 const PARAMS_REDRAW_MS = 100;
@@ -31,6 +46,7 @@ export function ServoOutput() {
   const steps = validSteps(savedSteps);
   const stepIdx = Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < steps.length ? savedIdx : 0;
   const mult = steps[stepIdx];
+  const [equi, setEqui] = useSetting<boolean>(EQUIDISTANT_KEY, false);
 
   const rows = useMemo(() => servoRows(s.byName), [s.byName]);
   const firmware = (vehicle?.connected ? vehicle.firmware : null) ?? s.firmware;
@@ -44,7 +60,7 @@ export function ServoOutput() {
   /** Parameters being written → the value to write next (null = none waiting). One write per
    *  parameter at a time: two at once could each see the other's echo. */
   const queue = useRef(new Map<string, number | null>());
-  const write = async (name: string, value: number) => {
+  const write = async (name: string, value: number, confirm = confirmWrite) => {
     setWriting((w) => new Map(w).set(name, value));
     if (queue.current.has(name)) {
       queue.current.set(name, value); // only the newest waiting value matters
@@ -55,7 +71,7 @@ export function ServoOutput() {
     let failed = false;
     try {
       for (;;) {
-        await writeServoParam(name, v, confirmWrite);
+        await writeServoParam(name, v, confirm);
         const next = queue.current.get(name);
         if (next === null || next === undefined) break;
         queue.current.set(name, null);
@@ -79,6 +95,22 @@ export function ServoOutput() {
     }
   };
 
+  /** Several parameters of one output at once (the trim slider with Equidistant): asks once
+   *  while armed, not once per parameter. The values are already within their documented ranges. */
+  const writeMany = async (changes: [string, number][]) => {
+    const todo = changes.filter(([n, v]) => (writing.get(n) ?? paramStore.get().byName.get(n)?.value) !== v);
+    if (todo.length <= 1) {
+      todo.forEach(([n, v]) => void write(n, v));
+      return;
+    }
+    let confirm = confirmWrite;
+    if (vehicleStore.get()?.armed) {
+      if (!(await confirmWrite(`Set ${todo.map(([n, v]) => `${n} to ${v}`).join(", ")}?\n\nThe vehicle is ARMED.`))) return;
+      confirm = async () => true;
+    }
+    for (const [n, v] of todo) void write(n, v, confirm);
+  };
+
   const onRefresh = async () => {
     if (vehicle?.armed && !(await ask("The vehicle is ARMED. Read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
     setReading(true);
@@ -95,8 +127,8 @@ export function ServoOutput() {
     return (
       <div className="param-page">
         <div className="panel-empty">
-          Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…):
-          see VEHICLE › Full Parameter Tree.
+          Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter
+          Tree.
         </div>
       </div>
     );
@@ -104,8 +136,14 @@ export function ServoOutput() {
 
   let note: React.ReactNode = null;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
-  else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
-  else if (!connected) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
+  else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
+  else if (!connected)
+    note = (
+      <span className="warn-text">
+        These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.
+      </span>
+    );
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
 
   return (
@@ -117,11 +155,22 @@ export function ServoOutput() {
         <span className="sep" />
         <StepSelector steps={steps} index={stepIdx} onPick={setStepIdx} onSave={setSteps} />
         <span className="sep" />
+        <button
+          className={`servo-equi ${equi ? "active" : ""}`}
+          aria-pressed={equi}
+          title={
+            equi
+              ? "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+              : "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+          }
+          onClick={() => setEqui(!equi)}
+        >
+          Equidistant
+        </button>
+        <span className="sep" />
         {note}
       </div>
-      {s.params.length > 0 && rows.length === 0 && (
-        <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>
-      )}
+      {s.params.length > 0 && rows.length === 0 && <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>}
       {rows.length > 0 && (
         <div className="servo-scroll">
           <table className="servo-table">
@@ -129,6 +178,7 @@ export function ServoOutput() {
               <tr>
                 <th>#</th>
                 <th>Position</th>
+                <th title={`Drag to set the trim (${BAR_MIN} … ${BAR_MAX} µs, the Position bar's scale); written when let go`}>Drag trim</th>
                 <th>Reverse</th>
                 <th>Function</th>
                 <th title="Lowest PWM the output sends (µs)">Min</th>
@@ -141,12 +191,14 @@ export function ServoOutput() {
                 <ServoRowView
                   key={r.n}
                   row={r}
-                  pwm={vehicle?.connected ? vehicle.servoOutputs[r.n - 1] ?? 0 : 0}
+                  pwm={vehicle?.connected ? (vehicle.servoOutputs[r.n - 1] ?? 0) : 0}
                   meta={meta?.params}
                   writing={writing}
                   editable={connected}
                   mult={mult}
+                  equidistant={equi}
                   onWrite={write}
+                  onWriteMany={writeMany}
                 />
               ))}
             </tbody>
@@ -237,13 +289,42 @@ function ServoRowView(props: {
   writing: Map<string, number>;
   editable: boolean;
   mult: number;
+  equidistant: boolean;
   onWrite: (name: string, value: number) => void;
+  onWriteMany: (changes: [string, number][]) => Promise<void>;
 }) {
   const { row, pwm, meta, writing, editable, mult, onWrite } = props;
-  const value = (p: Param | undefined) => (p ? writing.get(p.name) ?? p.value : undefined);
+  /** The value written (or being written). */
+  const stored = (p: Param | undefined) => (p ? (writing.get(p.name) ?? p.value) : undefined);
   // Not locked while writing: a change meanwhile is queued (see `write`).
   const off = (p: Param | undefined) => !p || !editable;
   const { REVERSED: rev, FUNCTION: func, MIN: min, TRIM: trim, MAX: max } = row.params;
+
+  /** The trim slider being dragged (not written yet); null = not dragging. */
+  const [drag, setDrag] = useState<number | null>(null);
+  const carry = props.equidistant && !off(min) && !off(max);
+  /** What a drag to `t` writes: the trim, and with Equidistant Min and Max too. */
+  const dragged = (t: number): [string, number][] => {
+    if (!trim) return [];
+    const tv = clampPwm(t, meta?.[trim.name]?.range);
+    if (!carry || !min || !max) return [[trim.name, tv]];
+    const e = equidistant(tv, stored(min)!, stored(max)!, meta?.[min.name]?.range, meta?.[max.name]?.range);
+    // The widening side first, so the vehicle's trim stays between its Min and Max meanwhile.
+    return tv >= stored(trim)!
+      ? [
+          [max.name, e.max],
+          [trim.name, tv],
+          [min.name, e.min],
+        ]
+      : [
+          [min.name, e.min],
+          [trim.name, tv],
+          [max.name, e.max],
+        ];
+  };
+  const preview = new Map(drag !== null ? dragged(drag) : []);
+  /** The value shown: the drag's while dragging. */
+  const value = (p: Param | undefined) => (p ? (preview.get(p.name) ?? stored(p)) : undefined);
   const [lo, mid, hi] = [value(min), value(trim), value(max)];
   const badTrim = lo !== undefined && hi !== undefined && mid !== undefined && (mid < lo || mid > hi);
   const badRange = lo !== undefined && hi !== undefined && lo >= hi;
@@ -271,6 +352,23 @@ function ServoRowView(props: {
       <td className="servo-n">{row.n}</td>
       <td>
         <PositionBar pwm={pwm} min={lo} trim={mid} max={hi} />
+      </td>
+      <td>
+        <TrimSlider
+          n={row.n}
+          value={stored(trim)}
+          drag={drag}
+          readOnly={off(trim)}
+          carry={carry}
+          onDrag={setDrag}
+          onCommit={async (t) => {
+            try {
+              await props.onWriteMany(dragged(t));
+            } finally {
+              setDrag(null);
+            }
+          }}
+        />
       </td>
       <td className="servo-rev">
         {rev ? (
@@ -358,10 +456,13 @@ function SpinBox(props: {
     }, SPIN_HOLD_MS);
   };
   // Leaving the page (or the vehicle going away) mid-wait still writes what was stepped to.
-  useEffect(() => () => {
-    stopHold();
-    if (draftRef.current !== null) flush();
-  }, []);
+  useEffect(
+    () => () => {
+      stopHold();
+      if (draftRef.current !== null) flush();
+    },
+    [],
+  );
 
   const arrow = (dir: 1 | -1) => (
     <button
@@ -412,7 +513,14 @@ function SpinBox(props: {
   );
 }
 
-function FunctionCell(props: { p: Param | undefined; value: number; meta: ParamMeta | undefined; disabled: boolean; n: number; onWrite: (name: string, value: number) => void }) {
+function FunctionCell(props: {
+  p: Param | undefined;
+  value: number;
+  meta: ParamMeta | undefined;
+  disabled: boolean;
+  n: number;
+  onWrite: (name: string, value: number) => void;
+}) {
   const { p, value, meta, disabled, onWrite } = props;
   if (!p) return <span className="muted">–</span>;
   if (!meta?.values.length) {
@@ -430,12 +538,67 @@ function FunctionCell(props: { p: Param | undefined; value: number; meta: ParamM
       title={meta.values.find(([v]) => v === value)?.[1]}
     >
       {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
+      {/* The function number beside its name ("Throttle - 70"), as in ArduPilot's docs. */}
       {meta.values.map(([v, label]) => (
         <option key={v} value={String(v)}>
-          {label}
+          {`${label} - ${v}`}
         </option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Drag to set an output's trim, on the Position bar's scale (so the thumb sits under its trim
+ * tick). Shown while dragging, written when let go; with the keyboard, SPIN_WRITE_DELAY_MS after
+ * the last key.
+ */
+function TrimSlider(props: {
+  n: number;
+  /** The trim written (undefined: no SERVOn_TRIM). */
+  value: number | undefined;
+  drag: number | null;
+  readOnly: boolean;
+  /** Equidistant: Min and Max move with it. */
+  carry: boolean;
+  onDrag: (v: number | null) => void;
+  onCommit: (v: number) => void;
+}) {
+  const { value, drag } = props;
+  const dragRef = useRef<number | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const latest = useRef(props.onCommit);
+  latest.current = props.onCommit;
+  const commit = () => {
+    window.clearTimeout(timer.current);
+    const v = dragRef.current;
+    dragRef.current = null;
+    if (v !== null) latest.current(v);
+  };
+  // Leaving the page mid-drag still writes where it was let go.
+  useEffect(() => () => commit(), []);
+  if (value === undefined) return <span className="muted">–</span>;
+  return (
+    <input
+      type="range"
+      className="servo-trim-slider"
+      aria-label={`Trim slider of output ${props.n}`}
+      min={BAR_MIN}
+      max={BAR_MAX}
+      step={1}
+      value={drag ?? value}
+      disabled={props.readOnly}
+      title={`${drag ?? value} µs${props.carry ? ": Min and Max move with it (Equidistant)" : ""}`}
+      onChange={(e) => {
+        const v = Number(e.target.value);
+        dragRef.current = v;
+        props.onDrag(v);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(commit, SPIN_WRITE_DELAY_MS); // keys, or a drag held still
+      }}
+      onPointerUp={commit}
+      onBlur={commit}
+    />
   );
 }
 
@@ -454,4 +617,3 @@ function PositionBar(props: { pwm: number; min?: number; trim?: number; max?: nu
     </div>
   );
 }
-

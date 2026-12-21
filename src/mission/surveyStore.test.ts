@@ -18,7 +18,18 @@ const pt = (e: number, n: number): LatLonPair => [LAT0 + n / M, LON0 + e / (M * 
 /** A 200 m square. */
 const SQUARE = [pt(0, 0), pt(200, 0), pt(200, 200), pt(0, 200)];
 const latLon = ([x, y]: LatLonPair) => ({ x, y });
-const wp = (n: number): MissionItem => ({ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0 + n / 1000, z: n, autocontinue: true });
+const wp = (n: number): MissionItem => ({
+  command: 16,
+  frame: 3,
+  param1: 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x: LAT0 - 0.01,
+  y: LON0 + n / 1000,
+  z: n,
+  autocontinue: true,
+});
 
 const items = () => ps.planStore.get().items;
 const survey = (id: number) => ss.getSurvey(id)!;
@@ -35,26 +46,45 @@ beforeEach(async () => {
     fields: [],
     commands: [
       { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },
-      { id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }] },
-      { id: 177, name: "DO_JUMP", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-        params: [{ field: "jumpTo", slot: 1, vehicles: ALL, choices: [] }, { field: "repeat", slot: 2, vehicles: ALL, choices: [] }] },
+      {
+        id: 206,
+        name: "DO_SET_CAM_TRIGG_DIST",
+        description: "",
+        kind: "mission",
+        vehicles: ALL,
+        hasLocation: false,
+        hasAlt: false,
+        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }],
+      },
+      {
+        id: 177,
+        name: "DO_JUMP",
+        description: "",
+        kind: "mission",
+        vehicles: ALL,
+        hasLocation: false,
+        hasAlt: false,
+        params: [
+          { field: "jumpTo", slot: 1, vehicles: ALL, choices: [] },
+          { field: "repeat", slot: 2, vehicles: ALL, choices: [] },
+        ],
+      },
     ],
   });
   ps.loadMission({ home: null, items: [wp(1), wp(2), wp(3)] }, false, "mission");
 });
 
-/** A survey of SQUARE at 50 m spacing and 60 m altitude, put in the mission after row `afterRow` (1-based). */
+/** A survey of SQUARE at 50 m spacing and 60 m altitude, made with row `afterRow` (1-based)
+ *  selected: it goes in the mission after it. */
 function addSurvey(afterRow: number) {
+  ps.select(items()[afterRow - 1].uid, "mission");
   const id = ss.newSurvey(SQUARE);
   ss.updateSurvey(id, { settings: { spacing: 50, alt: 60 } });
-  ps.select(items()[afterRow - 1].uid, "mission");
-  ss.addSurveyToMission(id);
   return id;
 }
 
 describe("a survey in the mission", () => {
-  it("goes in after the selected row as one block, selected", () => {
+  it("goes in as soon as it has a path, after the selected row as one block, selected", () => {
     const id = addSurvey(1);
     // 5 lines × 2 waypoints between rows 1 and 2.
     expect(alts()).toEqual([1, ...Array(10).fill(60), 2, 3]);
@@ -89,7 +119,12 @@ describe("a survey in the mission", () => {
     // Row 4 jumps back to row 3 (alt 3).
     ps.loadMission({ home: null, items: [wp(1), wp(2), wp(3), { ...wp(0), command: 177, param1: 3, x: 0, y: 0, z: 0 }] }, false, "mission");
     const id = addSurvey(1);
-    const target = () => getField(items().find((i) => i.command === 177)!, "jumpTo", PLANE);
+    const target = () =>
+      getField(
+        items().find((i) => i.command === 177)!,
+        "jumpTo",
+        PLANE,
+      );
     expect(target()).toBe(13); // rows 2-11 the survey; alt 3 is row 13
     ss.updateSurvey(id, { settings: { spacing: 100 } });
     expect(target()).toBe(9);
@@ -138,15 +173,26 @@ describe("a survey in the mission", () => {
     ps.selectMany([items()[0].uid, rows[0].uid, items()[11].uid], false, "mission");
     ps.reverseItems("mission");
     expect(alts()).toEqual([2, ...Array(10).fill(60), 1, 3]);
-    // Deleting one of its rows takes the survey out of the mission; it stays a survey.
+    // Deleting one of its rows deletes the survey (it is part of the mission); undo brings it back.
     ps.removeItems([rows[5].uid], "mission");
     expect(alts()).toEqual([2, 1, 3]);
-    expect(ss.inMission(id)).toBe(false);
-    expect(ss.getSurvey(id)).toBeDefined();
+    expect(ss.getSurvey(id)).toBeUndefined();
+    ps.undo("mission");
+    expect(ss.surveyRows(id).rows).toHaveLength(10);
   });
 
   it("starts nearest the waypoint before it, wherever it is moved", () => {
-    ps.loadMission({ home: null, items: [{ ...wp(1), ...latLon(pt(-50, -50)) }, { ...wp(2), ...latLon(pt(250, 250)) }] }, false, "mission");
+    ps.loadMission(
+      {
+        home: null,
+        items: [
+          { ...wp(1), ...latLon(pt(-50, -50)) },
+          { ...wp(2), ...latLon(pt(250, 250)) },
+        ],
+      },
+      false,
+      "mission",
+    );
     const id = addSurvey(1);
     const start = () => ss.surveyRows(id).rows[0];
     const near = (p: LatLonPair) => Math.hypot(start().x - p[0], start().y - p[1]) < 30 / M;
@@ -193,15 +239,17 @@ describe("a survey in the mission", () => {
     expect(ss.surveyRows(id).rows).toHaveLength(10);
   });
 
-  it("keeps its rows while it has no path, and isn't in a mission loaded since", () => {
+  it("keeps its rows while it has no path, and goes with the mission when another is loaded", () => {
     const id = addSurvey(1);
     ss.removeCorner(id, 3); // a triangle: still a path
     const n = items().length;
     ss.removeCorner(id, 2); // two corners: no path, rows kept
     expect(items()).toHaveLength(n);
     ps.loadMission({ home: null, items: [wp(1)] }, false, "mission");
-    expect(ss.inMission(id)).toBe(false);
-    expect(ss.getSurveys()).toHaveLength(1);
+    expect(ss.getSurveys()).toHaveLength(0);
+    ps.undo("mission");
+    expect(items()).toHaveLength(n);
+    expect(ss.inMission(id)).toBe(true);
   });
 
   it("without a path, keeps its last waypoints with the altitude and camera it has now", () => {
@@ -221,11 +269,25 @@ describe("a survey in the mission", () => {
     const cat = catalogStore.get();
     catalogStore.set(null);
     const id = ss.newSurvey(SQUARE);
-    ss.addSurveyToMission(id);
     expect(ss.inMission(id)).toBe(false);
     catalogStore.set(cat);
-    ss.addSurveyToMission(id);
+    ss.updateSurvey(id, { settings: { spacing: 50 } }); // the next edit puts it in
     expect(ss.inMission(id)).toBe(true);
+  });
+
+  it("goes in when its area gets a third corner, not before", () => {
+    const id = ss.newSurvey();
+    ss.addCorner(id, ...SQUARE[0]);
+    ss.addCorner(id, ...SQUARE[1]);
+    expect(ss.inMission(id)).toBe(false);
+    ss.addCorner(id, ...SQUARE[2]);
+    expect(ss.inMission(id)).toBe(true);
+  });
+
+  it("deleted with the Clear button's clear, with its rows", () => {
+    const id = addSurvey(1);
+    ps.clearMission("mission");
+    expect(ss.getSurvey(id)).toBeUndefined();
   });
 
   it("takes no locks on its legs, nor on the legs into and out of it", () => {
@@ -271,7 +333,6 @@ describe("a survey in the mission", () => {
     ps.loadMission({ home: null, items: [] }, false, "mission");
     const id = ss.newSurvey(SQUARE);
     ss.updateSurvey(id, { settings: { spacing: 50 } });
-    ss.addSurveyToMission(id);
     const far = pt(250, 250);
     ps.adoptVehicleHome(far[0], far[1], 180);
     const start = ss.surveyRows(id).rows[0];
@@ -282,9 +343,18 @@ describe("a survey in the mission", () => {
   it("is one stop in the shortest order, flown from the corner that makes it shortest", () => {
     // Rows: 1 (just south of the square's SW corner), the survey, then 2 and 3 far east: best is
     // 1, survey, 2, 3 with the survey ending on its east side.
-    ps.loadMission({ home: null, items: [
-      { ...wp(1), ...latLon(pt(0, -20)) }, { ...wp(3), ...latLon(pt(900, -20)) }, { ...wp(2), ...latLon(pt(500, -20)) },
-    ] }, false, "mission");
+    ps.loadMission(
+      {
+        home: null,
+        items: [
+          { ...wp(1), ...latLon(pt(0, -20)) },
+          { ...wp(3), ...latLon(pt(900, -20)) },
+          { ...wp(2), ...latLon(pt(500, -20)) },
+        ],
+      },
+      false,
+      "mission",
+    );
     const id = addSurvey(2); // 1, 3, survey, 2
     ps.selectMany([items()[0].uid, items()[1].uid, ss.surveyRows(id).rows[0].uid, items()[items().length - 1].uid], false, "mission");
     expect(ps.routeRun(ps.planStore.get())?.rows).toHaveLength(4);
@@ -303,9 +373,9 @@ describe("a survey in the mission", () => {
     expect(items().every((i) => i.frame === 0)).toBe(true);
   });
 
-  it("edits not in the mission yet don't mark it unsaved", () => {
+  it("edits not in the mission yet (fewer than 3 corners) don't mark it unsaved", () => {
     ps.markSaved("mission");
-    const id = ss.newSurvey(SQUARE);
+    const id = ss.newSurvey(SQUARE.slice(0, 2));
     ss.updateSurvey(id, { settings: { spacing: 80 } });
     expect(ps.planStore.get().dirty).toBe(false);
   });
@@ -313,12 +383,19 @@ describe("a survey in the mission", () => {
 
 describe("areas to start from", () => {
   it("lists the fence's polygons and the KML overlays' polygons, without a repeated closing point", () => {
-    const fence = ss.fenceAreas([
-      ...SQUARE.map(([lat, lon]) => ({ ...wp(0), command: 5001, param1: 4, x: lat, y: lon, uid: 0, poly: 7 })),
-    ]);
+    const fence = ss.fenceAreas([...SQUARE.map(([lat, lon]) => ({ ...wp(0), command: 5001, param1: 4, x: lat, y: lon, uid: 0, poly: 7 }))]);
     expect(fence).toHaveLength(1);
     expect(fence[0].area).toHaveLength(4);
-    const kml = ss.overlayAreas([{ id: 1, name: "Fields", shapes: [{ type: "polygon", name: "North", outer: [...SQUARE, SQUARE[0]], holes: [] }, { type: "line", name: "", points: [] }] }]);
+    const kml = ss.overlayAreas([
+      {
+        id: 1,
+        name: "Fields",
+        shapes: [
+          { type: "polygon", name: "North", outer: [...SQUARE, SQUARE[0]], holes: [] },
+          { type: "line", name: "", points: [] },
+        ],
+      },
+    ]);
     expect(kml.map((k) => [k.label, k.area.length])).toEqual([["Fields: North", 4]]);
   });
 });

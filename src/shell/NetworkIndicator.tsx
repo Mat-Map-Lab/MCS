@@ -75,7 +75,7 @@ export function NetworkAsk() {
         <p className="muted small">
           {ask.metered
             ? "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
-            : "Its setting is Ask first (SYSTEM > Online services)."}
+            : "Its setting is Ask first (SETTINGS > Online services)."}
         </p>
         <div className="confirm-dialog-buttons">
           {!ask.metered && (

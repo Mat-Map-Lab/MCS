@@ -30,10 +30,10 @@ fails.
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
      SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them (and
-     builds `mcs-convert`, the plan-file converter, into `convert\`: `scripts/build-convert.mjs`). The
+     builds the command-line tools `mcs-convert` and `mcs-flash` into `bin\`: `scripts/build-tools.mjs`). The
      build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
      `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
-     licenses, `sitl\` and `convert\` beside it, nothing to install);
+     licenses, `sitl\` and `bin\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
    - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s.
@@ -63,6 +63,7 @@ The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download
 published release or nightly by itself: nothing to update there.
 
 Publishing a release (not a nightly) also, by itself:
+
 - puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml` unpacks the
   release's `mcs-web-planner-<version>.zip`; a release without one leaves main's planner there),
   and its **web demo** at `/MCS/demo/` the same way (`mcs-web-demo-<version>.zip`);
@@ -73,6 +74,7 @@ Publishing a release (not a nightly) also, by itself:
   organization's Packages, `mcs-planner`, Package settings, Change visibility.
 
 ## Nightly builds
+
 `.github/workflows/nightly.yml` runs at 08:00 UTC (03:00 Eastern Standard Time / 04:00 Eastern
 Daylight Time), or by hand: Actions, "nightly", Run workflow; "force" builds even when nothing
 changed. When main has commits since the `nightly` tag, it runs every check, builds the same
@@ -86,6 +88,7 @@ and source packages are removed together. Nothing to do by hand (don't remove th
 `.tar.*` assets); a failed night leaves the previous nightly, with its source, in place.
 
 ## When the workflow fails
+
 - **Before "Commit the version, tag, publish"** (the checks, a build): nothing was committed,
   tagged or published. Fix it on main and run the release again.
 - **In "Commit the version, tag, publish"**: Re-run failed jobs. It finds the tag it made and
@@ -98,9 +101,11 @@ and source packages are removed together. Nothing to do by hand (don't remove th
 - Never delete a tag or a release once it is published.
 
 ## One-time setup: the release app
+
 The workflow pushes to main and publishes with a GitHub App's token: the workflow's own token
 can't push past main's required `check`, and a release it published wouldn't start `pages.yml`
 and `planner-image.yml` (GitHub starts no workflows for it).
+
 1. Organization settings, Developer settings, GitHub Apps, New GitHub App: any name (e.g.
    "MCS release"), no webhook, repository permission **Contents: Read and write**, only on
    this account. Install it on the MCS repository only.
@@ -116,6 +121,7 @@ and `planner-image.yml` (GitHub starts no workflows for it).
 A dry run needs none of this.
 
 ## Building on your own PC
+
 `npm run tauri build`. On Windows: first `node scripts/fetch-sitl.mjs --update` (read the
 `src-tauri/sitl-bundle/NOTICE.txt` it writes: it is what ships) and
 `node scripts/fetch-cygwin-sources.mjs` (run it again after every `--update`); the installer is in

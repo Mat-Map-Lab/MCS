@@ -10,6 +10,7 @@
 
 mod config;
 mod dronecan;
+mod firmware;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
@@ -18,34 +19,35 @@ mod keep_awake;
 mod logic;
 mod net;
 mod plan;
-mod review;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
+mod popouts;
+mod review;
 mod sim;
 mod startup;
 mod syslog;
 mod tlog;
+mod vehicle_logs;
 
 use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
 use crate::keep_awake::KeepAwake;
+use mcs_map::terrain_contours;
+use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
+use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
+use mcs_map::tiles::TileStore;
+use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
 use mcs_vehicle::link::{self, LinkConfig, PortInfo};
 use mcs_vehicle::modes::{self, ModeInfo};
 use mcs_vehicle::relay::{RelayConfig, RelayStatus};
 use mcs_vehicle::sitl::Sitl;
-use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
-use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
-use mcs_map::tiles::TileStore;
 use tauri::http::Response;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
-use tauri::{
-    AppHandle, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
-};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 /// UI update rate. 30 Hz is smooth for the HUD and costs very little.
 const TELEMETRY_HZ: u64 = 30;
@@ -66,6 +68,8 @@ pub(crate) struct AppState {
     pub param_busy: Arc<AtomicBool>,
     /// Stops the running MAVFTP transfer (VEHICLE > MAVFTP).
     pub ftp_cancel: Arc<ftp::FtpCancel>,
+    /// Stops the running onboard log list or download (vehicle_logs.rs).
+    pub logs_cancel: Arc<ftp::FtpCancel>,
     /// Keeps Windows awake while a vehicle is connected (SYSTEM > Settings).
     pub keep_awake: Arc<KeepAwake>,
 }
@@ -203,10 +207,7 @@ async fn watch_sources(state: State<'_, AppState>, ids: Vec<String>) -> Result<(
 
 /// New samples of the values a live graph shows (DATA > Tuning, Gyro / Accel).
 #[tauri::command]
-async fn graph_samples(
-    state: State<'_, AppState>,
-    request: mcs_vehicle::graphs::GraphRequest,
-) -> Result<mcs_vehicle::graphs::GraphSamples, String> {
+async fn graph_samples(state: State<'_, AppState>, request: mcs_vehicle::graphs::GraphRequest) -> Result<mcs_vehicle::graphs::GraphSamples, String> {
     Ok(state.hub.graph_samples(&request))
 }
 
@@ -220,7 +221,9 @@ async fn named_values(state: State<'_, AppState>, sysid: u8) -> Result<Vec<Strin
 #[tauri::command]
 async fn stop_reconnecting(state: State<'_, AppState>) -> Result<(), String> {
     let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || hub.stop_reconnecting()).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || hub.stop_reconnecting())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Open a serial link again by itself after it drops (SYSTEM > Settings setting, sent by the UI at
@@ -252,7 +255,9 @@ async fn relay_configure(state: State<'_, AppState>, config: RelayConfig) -> Res
 #[tauri::command]
 async fn relay_status(state: State<'_, AppState>) -> Result<RelayStatus, String> {
     let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || hub.relay().status()).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || hub.relay().status())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Disconnect a ground station from a server endpoint (kept out until the endpoint opens again).
@@ -329,7 +334,9 @@ async fn open_devtools(window: WebviewWindow) -> Result<(), String> {
 #[tauri::command]
 async fn chart_status(state: State<'_, AppState>) -> Result<mcs_map::tiles::ChartStatus, String> {
     let tiles = state.tiles.clone();
-    tauri::async_runtime::spawn_blocking(move || tiles.chart_status()).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || tiles.chart_status())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// For the maps' looping overlays (IEM / NOAA radar, a user's loop server): the frames now (the
@@ -337,7 +344,9 @@ async fn chart_status(state: State<'_, AppState>) -> Result<mcs_map::tiles::Char
 #[tauri::command]
 async fn loop_status(state: State<'_, AppState>, source: mcs_map::frame_loop::LoopSource) -> Result<mcs_map::frame_loop::LoopStatus, String> {
     let tiles = state.tiles.clone();
-    tauri::async_runtime::spawn_blocking(move || tiles.loop_status(&source)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || tiles.loop_status(&source))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -425,6 +434,7 @@ ui_events! {
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
     "ftp-progress" => ftp::FtpTransferProgress,
+    "vehicle-log-progress" => vehicle_logs::VehicleLogProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
@@ -458,7 +468,10 @@ fn terrain_source(terrain: Arc<TerrainSources>) -> mcs_vehicle::terrain::Terrain
     use mcs_map::srtm::{Terrain, tile_name};
     use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
     Arc::new(move |lat, lon| {
-        let gap = |gap| GroundHeight::Unavailable { area: tile_name(lat.floor() as i32, lon.floor() as i32), gap };
+        let gap = |gap| GroundHeight::Unavailable {
+            area: tile_name(lat.floor() as i32, lon.floor() as i32),
+            gap,
+        };
         match terrain.lookup(TerrainUse::Vehicle, lat, lon, true).terrain {
             Terrain::Height(h) => GroundHeight::Height(h),
             Terrain::Ocean => GroundHeight::Height(0.0),
@@ -501,12 +514,20 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
             let mut tlog_events = tlog::TlogEvents::default();
             loop {
                 let started = Instant::now();
-                if let Some(state) = tlog_events.next(tlog::state(&hub)) {
+                // The playback looked at before and after the snapshot, and sent before it: a
+                // snapshot is sent only when no seek finished meanwhile (the player moves the
+                // epoch between clearing the old moment and showing the new one), so the UI
+                // always knows which run of the log it is of (a seek never joins the flight
+                // track to where the vehicle was before it). Otherwise it goes next time.
+                let before = tlog::state(&hub);
+                let snap = hub.snapshot();
+                let after = tlog::state(&hub);
+                let one_run = tlog::same_run(&before, &after);
+                if let Some(state) = tlog_events.next(after) {
                     emit_ui(&app, state);
                 }
-                let snap = hub.snapshot();
                 keep_awake.update(snap.vehicles.iter().any(|v| v.connected));
-                if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
+                if one_run && (snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500)) {
                     last_version = snap.version;
                     last_sent = Instant::now();
                     emit_ui(&app, snap);
@@ -539,9 +560,13 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
     // Heatmap tiles change as terrain downloads and are quick to draw again: never cached by
     // the WebView (a tile drawn while a square downloaded would come back after a restart).
     let (tile, cache) = match parsed {
-        Some((terrain_heatmap::LAYER, z, x, y)) => {
-            (heatmap.tile(z, x, y).map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
-        }
+        Some((terrain_heatmap::LAYER, z, x, y)) => (
+            heatmap.tile(z, x, y).map(|bytes| mcs_map::tiles::Tile {
+                content_type: "image/png",
+                bytes,
+            }),
+            "no-store",
+        ),
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
         // The 3D views' terrain around one point: `Terrain3d/<lat>,<lon>/z/x/y`.
         None => match parts.as_slice() {
@@ -551,14 +576,39 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
                     (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
                     _ => None,
                 };
-                (tile.map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
+                (
+                    tile.map(|bytes| mcs_map::tiles::Tile {
+                        content_type: "image/png",
+                        bytes,
+                    }),
+                    "no-store",
+                )
+            }
+            // Contour lines over that terrain, every `interval` m: `TerrainContours/<lat>,<lon>/<interval>/z/x/y`.
+            [terrain_contours::LAYER, focus, interval, z, x, y] => {
+                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
+                let tile = match (focus, interval.parse::<f64>(), z.parse(), x.parse(), y.parse()) {
+                    (Some(f), Ok(i), Ok(z), Ok(x), Ok(y)) => terrain_contours::tile(heatmap, f, i, z, x, y),
+                    _ => None,
+                };
+                (
+                    tile.map(|bytes| mcs_map::tiles::Tile {
+                        content_type: "image/png",
+                        bytes,
+                    }),
+                    "no-store",
+                )
             }
             _ => (None, ""),
         },
     };
     let builder = Response::builder().header("Access-Control-Allow-Origin", "*");
     match tile {
-        Some(t) => builder.status(200).header("Content-Type", t.content_type).header("Cache-Control", cache).body(t.bytes),
+        Some(t) => builder
+            .status(200)
+            .header("Content-Type", t.content_type)
+            .header("Cache-Control", cache)
+            .body(t.bytes),
         None => builder.status(404).body(Vec::new()),
     }
     .unwrap_or_else(|_| Response::new(Vec::new()))
@@ -591,9 +641,7 @@ fn install_panic_log() {
         if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
             let dir = std::path::PathBuf::from(dir).join("MCS");
             let _ = std::fs::create_dir_all(&dir);
-            if let Ok(mut f) =
-                std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log"))
-            {
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log")) {
                 let _ = writeln!(f, "[{:?}] thread '{thread}': {info}{note}", std::time::SystemTime::now());
             }
         }
@@ -626,7 +674,12 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     if background {
         // Shown as it is created: only then does Windows show it without activating it (a
         // later show() takes the focus).
-        builder = builder.visible(true).focused(false).maximized(false).inner_size(1600.0, 900.0).always_on_bottom(true);
+        builder = builder
+            .visible(true)
+            .focused(false)
+            .maximized(false)
+            .inner_size(1600.0, 900.0)
+            .always_on_bottom(true);
     }
     let main = builder
         // Title from the page: "MCS - Mission Control System <version> - <firmware> on <board>" (VehicleTitle.tsx).
@@ -716,14 +769,13 @@ fn reveal_main_window(window: &WebviewWindow, maximized: bool) {
 const POPOUT_PREFIX: &str = "popout-";
 
 /// An empty window for `window.open` to load its page into, at the place it asked for.
-fn create_popout_window(
-    app: &AppHandle,
-    label: String,
-    features: NewWindowFeatures,
-) -> tauri::Result<WebviewWindow> {
+fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
     let blank = "about:blank".parse().expect("valid url");
+    // The UI asks Rust for things about this window (keep on top, size: popouts.rs) by its label.
+    let label_script = format!("window.__MCS_WINDOW_LABEL__ = {};", serde_json::to_string(&label).expect("a string"));
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
         .title("MCS")
+        .initialization_script(label_script)
         // Same dark background as the app (styles.css --bg), so no white flash while loading.
         .background_color(tauri::window::Color(0x1e, 0x20, 0x22, 0xff))
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
@@ -731,6 +783,11 @@ fn create_popout_window(
         .disable_drag_drop_handler()
         .enable_clipboard_access()
         .window_features(features)
+        // No Windows title bar: MCS draws its own, with the window's buttons (keep on top, return,
+        // menu) beside minimize / maximize / close (shell/PopoutTitleBar.tsx, popouts.rs). Tauri
+        // still resizes it from its edges; the shadow gives it Windows 11's frame and corners.
+        .decorations(false)
+        .shadow(true)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
@@ -747,8 +804,10 @@ fn create_popout_window(
     // Destroying the window outright skips the page's `beforeunload`, which is how dockview puts
     // the panel back in MCS. So close it from the page, and destroy it only if that doesn't work.
     let popout = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    window.on_window_event(move |event| match event {
+        WindowEvent::Focused(true) => popouts::focused(popout.app_handle(), popout.label()),
+        WindowEvent::Destroyed => popouts::forget(popout.label()),
+        WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = popout.eval("window.close()");
             let popout = popout.clone();
@@ -757,6 +816,7 @@ fn create_popout_window(
                 let _ = popout.destroy();
             });
         }
+        _ => {}
     });
     Ok(window)
 }
@@ -841,10 +901,7 @@ fn is_app_url(url: &tauri::Url) -> bool {
     match url.scheme() {
         "about" => url.path() == "blank",
         "tauri" => url.host_str() == Some("localhost"),
-        "http" | "https" => matches!(
-            (url.host_str(), url.port()),
-            (Some("tauri.localhost"), _) | (Some("localhost"), Some(1420))
-        ),
+        "http" | "https" => matches!((url.host_str(), url.port()), (Some("tauri.localhost"), _) | (Some("localhost"), Some(1420))),
         _ => false,
     }
 }
@@ -879,6 +936,7 @@ pub fn run() {
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(Arc::new(firmware::FirmwareHost::default()))
         .manage(review::OpenReview::default())
         .setup(move |app| {
             startup::mark("rust:setup");
@@ -910,14 +968,17 @@ pub fn run() {
                             log::warn!("auto-connect {description}: {e}");
                             return;
                         }
-                        forward_event(&handle, HubEvent::Link(LinkStatus {
-                            link: hub.link_id(),
-                            connected: false,
-                            description: format!("auto-connect {description}"),
-                            error: Some(e),
-                            playback,
-                            reconnecting: false,
-                        }));
+                        forward_event(
+                            &handle,
+                            HubEvent::Link(LinkStatus {
+                                link: hub.link_id(),
+                                connected: false,
+                                description: format!("auto-connect {description}"),
+                                error: Some(e),
+                                playback,
+                                reconnecting: false,
+                            }),
+                        );
                     }
                 });
             }
@@ -937,6 +998,7 @@ pub fn run() {
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
                 ftp_cancel: Arc::default(),
+                logs_cancel: Arc::default(),
                 keep_awake,
             });
             // The maps and terrain follow the saved network state; questions and status to the UI.
@@ -950,6 +1012,14 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             list_ports,
+            firmware::firmware_file_info,
+            firmware::firmware_builds,
+            firmware::firmware_versions,
+            firmware::firmware_flash,
+            firmware::firmware_state,
+            firmware::firmware_cancel,
+            firmware::firmware_dfu_devices,
+            firmware::firmware_install_bootloader,
             connect,
             disconnect,
             link_status,
@@ -993,6 +1063,9 @@ pub fn run() {
             set_custom_tile_servers,
             move_cursor_by,
             open_devtools,
+            popouts::set_popout_on_top,
+            popouts::resize_popout,
+            popouts::popout_window,
             config::params_download,
             dronecan::dronecan_connect,
             dronecan::dronecan_disconnect,
@@ -1022,6 +1095,9 @@ pub fn run() {
             ftp::ftp_rename,
             ftp::ftp_crc,
             ftp::ftp_cancel,
+            vehicle_logs::vehicle_logs,
+            vehicle_logs::vehicle_log_download,
+            vehicle_logs::vehicle_logs_cancel,
             config::param_set,
             config::param_read,
             config::params_commit,
@@ -1047,6 +1123,7 @@ pub fn run() {
             plan::plan_autosave,
             plan::plan_keep_aside,
             plan::terrain_elevations,
+            plan::antenna_los,
             plan::terrain_at,
             plan::terrain_range,
             plan::terrain_range_around,

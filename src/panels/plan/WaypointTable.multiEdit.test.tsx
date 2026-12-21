@@ -3,7 +3,7 @@
 // in a marked cell goes to every one, as one undo step; the wheel steps each by the same amount.
 // (The table reads the mission throttled: what it shows is awaited.)
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startApp } from "../../test/harness";
 
 let ps: typeof import("../../mission/planStore");
@@ -13,6 +13,8 @@ const ALL = 0xffff;
 
 beforeEach(async () => {
   Element.prototype.scrollIntoView ??= () => {}; // not in jsdom (the table scrolls the selected row into view)
+  // Not in jsdom either: the table fits its columns to their text a moment after it changes.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ measureText: () => ({ width: 40 }) } as unknown as GPUCanvasContext);
   await startApp({ connected: false });
   ps = await import("../../mission/planStore");
   const { catalogStore } = await import("../../mission/catalog");

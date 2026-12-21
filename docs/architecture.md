@@ -8,16 +8,16 @@ are in the skills that `AGENTS.md` routes to; this page is the map.
 **MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
 Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
 for its users: faster, less crash-prone, easier to customize, with a familiar layout
-(DATA / PLAN / VEHICLE / SYSTEM / SIMULATION top menu, HUD + tabs + map on the DATA screen).
+(DATA / PLAN / VEHICLE / SETTINGS / SIMULATION top menu, HUD + tabs + map on the DATA screen).
 
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this PC: Buttons & Switches, Logic Functions, GCS Relay, Plugins, Settings),
-**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
+Done: **DATA** (flight data), **PLAN** (mission editor), **SETTINGS** (this program on this PC: Buttons & Switches, Logic Functions, Actions tab, Confirmations, HUD, ADS-B traffic, GCS Relay, Online services, Settings, Profiles, Plugins),
+**SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. **LOG REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Tuning (every PID loop, attitude, L1 navigation, speed and height (TECS), position control and pilot feel, built from the parameters the vehicle has: `vehicle/tuningLayout.ts`; collapsible sections under one live PID_TUNING graph per page, its loops per firmware in `vehicle/pidLoops.ts`, GCS_PID_MASK ticked by the user only through `vehicle/PidStream.tsx`, also on DATA > Data Graph; any screen can add the PID Tuning (one section per copy) and PID Graph (the same graph, mirrored) panels: `vehicle/TuningPanels.tsx`), Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -29,21 +29,23 @@ target/ all live there; the library crates are members under `src-tauri/crates/`
 **Which crate a module goes in.** Each crate has one job, and a new module goes in the crate
 whose name it fits; if none fits, ask before stretching one or adding a crate:
 
-| Crate | Holds | Depends on |
-|---|---|---|
-| `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
-| `mcs-net` | the one gate for requests to outside services: the service table, the HTTP client (RFC #148) | nothing of ours |
-| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files | `mcs-util` |
-| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back) |
-| `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
-| `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
-| `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
-| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows | `mcs-mission` |
-| `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
-| `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
-| `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
-| `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle` |
-| `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
+| Crate                   | Holds                                                                                                                                                                                                                                         | Depends on                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcs-util`              | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle)                                                                                                                                                           | nothing of ours                                                                                                                               |
+| `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                               |
+| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-util`                                                                                                                                    |
+| `mcs-vehicle`           | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL                                                                                                                                                                 | `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-firmware` (.apj files and the manifest for DroneCAN updates) |
+| `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-util`, `mcs-net`                                                                                                                         |
+| `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                 |
+| `mcs-plugin`            | plugins: programs outside MCS that it starts, supervises and serves pages for                                                                                                                                                                 | `mcs-util`                                                                                                                                    |
+| `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                 |
+| `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                               |
+| `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                        |
+| `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                |
+| `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake)                                                                                                                                                         | all of them but `mcs-web`                                                                                                                     |
+| `mcs-web`               | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser                                                                                                                                                                      | `mcs-mission`                                                                                                                                 |
+| `mcs-convert`           | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog                                                                                | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle`                                                                                                 |
+| `mcs-serve`             | the web planner image's web server: static files over HTTP, std only                                                                                                                                                                          | nothing                                                                                                                                       |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
 npm commands run from the repo root; cargo commands run from `src-tauri/`.
@@ -56,7 +58,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick, crates/mcs-firmware, crates/mcs-flash) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -70,16 +72,18 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
+  src/vehicle_logs.rs   "Download via MAVLink" (DATA > Log Playback, REVIEW): list, download into the
+                        vehicle's folder in the logs folder, cancel; the `vehicle-log-progress` event
   src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
                         SLCAN on the autopilot's USB closes MAVLink and reopens it after Disconnect),
                         node table, inspector, stats, node params, restart, firmware update, passthroughs
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
-                        is connected and SYSTEM > Settings says so; updated by the telemetry pump
+                        is connected and SETTINGS > General says so; updated by the telemetry pump
   src/joystick.rs       Joystick panel commands (preset / state / setup / start / stop), the `joystick` event;
                         mcs-joystick's sender = `Hub::rc_override` / `Hub::manual_control` on the link it was turned on for
-  src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SYSTEM > Settings),
+  src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SETTINGS > General),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
-  src/review.rs         LOG REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
+  src/review.rs         REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
                         (mcs-vehicle tlog_review), one at a time, read and indexed off the UI thread; its
                         summary (modes named for its firmware), fields' values for the stretch a graph
                         shows, fits, parameter docs for its release, a .bin's message severities linked
@@ -110,12 +114,15 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
-  src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, locks;
+  src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, ground
+                        stations (Antenna LOS), locks;
                         tests/fixtures/ holds a file per version; parse_any tells opened files apart,
                         export writes the formats below
   src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
 src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
+src-tauri/crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
+src-tauri/bin-bundle/   the command-line tools, built by scripts/build-tools.mjs, installed as <install folder>/bin
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
 src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
@@ -123,12 +130,13 @@ src-tauri/crates/mcs-serve/  the web planner's container web server (docker/plan
 src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
                         mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
+  src/usb_autopilot.rs  an autopilot plugged in but not connected: heard by listening, restarted into its bootloader
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
                         every component heard but ground stations (`Snapshot.components`: the
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
-                        COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SYSTEM > Settings)
-  src/relay.rs          GCS relay (SYSTEM > GCS Relay): other ground stations share the link through
+                        COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SETTINGS > General)
+  src/relay.rs          GCS relay (SETTINGS > GCS Relay): other ground stations share the link through
                         endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
                         monitor (nothing to the vehicle, commands refused at once) or control (sent
                         under the secondary's ids, `Link::send_as`); parameter / mission / message
@@ -148,6 +156,11 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked
                         by the vehicle's CRC32), mkdir / rmdir / delete / rename, CRC32, cancel; one
                         conversation at a time (a lock; the param download only tries it)
+  src/log_download.rs   the vehicle's onboard logs over MAVLink's log messages (LOG_REQUEST_DATA: one request
+                        streams the whole log, some 4x MAVFTP's speed on USB): list, download, lost
+                        packets asked for again the quicker way for this link and vehicle; disarmed only
+  src/log_fake.rs       a vehicle's side of it (no I/O) for tests/log_download_loopback.rs, ipc_tests and
+                        sim_vehicle
   src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs, ipc_tests and
                         sim_vehicle's SD card
   src/dronecan/         DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,
@@ -167,7 +180,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept
-  src/graphs.rs         live graphs (DATA > Tuning, Gyro / Accel): the last 10 minutes of the values the
+  src/graphs.rs         live graphs (DATA > Data Graph, Gyro / Accel): the last 10 minutes of the values the
                         UI asks for, one sample per message carrying them (sources.rs `carrier`), at its
                         arrival (a played log's time); the rate graphs want of the vehicle
                         (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
@@ -187,7 +200,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/dataflash_playback.rs  a DataFlash .bin played back: its messages (mcs-dataflash) turned into the
                         MAVLink the vehicle would have sent, streams at most 10 Hz, as a .tlog's bytes
                         (heartbeats from MODE / EV, PARM as a parameter list, CMD as a mission download)
-  src/tlog_review.rs    a .tlog for LOG REVIEW (from playback's index): the vehicle's messages as
+  src/tlog_review.rs    a .tlog for REVIEW (from playback's index): the vehicle's messages as
                         fields, values, texts with severity, modes, parameters, GPS / EKF paths, the
                         mission sent and items reached
   src/log_meta.rs       onboard log docs: what each logged message and field is (ArduPilot's LogMessages.xml for
@@ -219,7 +232,7 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
   src/terrain_tiles.rs  the AWS Terrain Tiles (Mapzen Terrarium PNGs) in `<data>\terrarium\z\x\y.png`:
                         `lookup` (level 12), `tile` (any level); downloads on demand, a few at once,
                         through the gate (service TerrainTiles)
-  src/terrain_source.rs  which dataset answers (`TerrainSettings`, SYSTEM > Settings): every lookup
+  src/terrain_source.rs  which dataset answers (`TerrainSettings`, SETTINGS > General): every lookup
                         names its `TerrainUse` (maps, mission, vehicle, sitl); the other dataset
                         fills gaps per use when allowed. Plugins always get the SRTM folder
   src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) from
@@ -227,6 +240,19 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
                         for pixel; `range` = lowest / highest ground in a view for the color scale,
                         `generation` when terrain arrived or the setting changed
+  src/terrain_contours.rs  contour lines over the 3D views' terrain: transparent PNG tiles (levels
+                        11-16, `TerrainContours/<lat>,<lon>/<interval>/z/x/y`) from the same ground
+                        as their Terrain3d tiles; per-pixel distance to a level over the slope, so
+                        lines keep one width; crowded lines and the terrain's edge fade out
+  src/antenna_los.rs    the 3D Flight Map's Antenna LOS (from the Antenna LOS plugin): terrain between the
+                        GCS antenna and points along a path (geometric line, a part of the first Fresnel
+                        zone, Earth curvature with k); the `antenna_los` command (plan.rs) runs it on the
+                        maps' terrain, once per ground station. The ground stations and radio are the
+                        plan's (src/mission/gcs.ts, edited in PLAN > GCS: src/panels/plan/GcsPanel.tsx);
+                        the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
+                        (the Expected path above it is UI only: src/panels/map3d/expectedPath.ts flies the
+                        mission with the aircraft's L1 and TECS parameters). With no vehicle the 3D Flight
+                        Map shows the plan around its home, else the last home used: planView.ts
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
@@ -252,6 +278,21 @@ src-tauri/crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app 
                         stick → PWM in RCn_MIN / TRIM / MAX, MANUAL_CONTROL values, validation, the release
   src/runner.rs         the thread: 50 Hz read, 25 Hz send; off by itself (device, link, vehicle, setup,
                         button, panic) with the release sent; `Core` takes the clock, for tests
+src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
+  src/apj.rs            firmware files (.apj, .px4): board id, image (zlib + base64), refused when inconsistent
+  src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash
+  src/bootloader.rs     the protocol (sync, identify, erase, program, CRC, boot) and `flash`: checks the file
+                        fits the board before erasing, never boots unless the CRCs match
+  src/find.rs           scanning for the bootloader's port: a named port, one that appears, or one named "-BL" is probed
+  src/manifest.rs       ArduPilot's firmware manifest read as a stream (autopilot .apj builds per vehicle /
+                        release / board, AP_Periph for DroneCAN); `net` feature: the daily cache, downloads
+  src/fake.rs           a bootloader in memory for tests (faults: failed erase, flipped bit, pulled cable);
+                        tests/flash.rs
+  src/dfu.rs            installing a bootloader through the STM32 ROM's DFU mode (AN3156's DfuSe): checks
+                        the file is one, erases only its pages, writes, reads back and compares, then leaves
+  src/dfu_usb.rs        the DFU device over USB (nusb): finding it, its driver on Windows (WinUSB), its flash
+  src/fake_dfu.rs       an STM32 in DFU mode for tests (faults: read protection, failed erase, flipped bit,
+                        pulled cable); tests/dfu.rs
 src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
@@ -272,7 +313,7 @@ src/                    web UI (TypeScript/React)
                         Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
                         `WEB` hides what a browser can't do (data folder, Google / Bing, radar, Terrain
                         overlay, SITL, logic, plugins), `PLANNER` what needs a vehicle (DATA / VEHICLE);
-                        the web demo lists SYSTEM / VEHICLE pages, LOG REVIEW, settings and modules
+                        the web demo lists the setup screens' pages, REVIEW, settings and modules
                         (registry `notInDemo`) it can't run, disabled and marked (shell/NotInDemo.tsx);
                         everything else is the same code
   demo/                 the web demo (`npm run build:demo` / `dev:demo`: vite --mode demo, dist-demo/): the
@@ -288,7 +329,7 @@ src/                    web UI (TypeScript/React)
                         tlog (telemetry logs: recording settings, the log recorded / played),
                         speech (the one voice: spoken alerts and logic functions' Say),
                         spokenAlerts (armed, mode, battery, failsafes, messages, callouts read
-                        out; edited on SYSTEM > Settings > Spoken alerts),
+                        out; edited on SETTINGS > General > Spoken alerts),
                         network (online mode from Rust: state, questions, the old settings handed over),
                         externalLinks (outside links: opened, or their address copied while offline)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
@@ -315,9 +356,9 @@ src/                    web UI (TypeScript/React)
                         Actions tab buttons, with their confirmation; lazy)
   debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
                         new-issue link)
-  profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
+  profiles/             UI profiles (SETTINGS > Profiles): profile (parts, export, import plan, apply),
                         presets (up to 10 on this PC), appliedNote (shown after the applying reload)
-  logic/                logic functions (SYSTEM > Logic Functions; they run in Rust: mcs-logic): model
+  logic/                logic functions (SETTINGS > Logic Functions; they run in Rust: mcs-logic): model
                         (editor side of the generated catalog, examples), engine (client of the Rust
                         engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
@@ -344,7 +385,7 @@ src/                    web UI (TypeScript/React)
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
-    tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Tuning": any values, one graph
+    tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Data Graph": any values, one graph
                         per unit; series.ts: the lines and the sets offered) and ImuPanel ("Gyro / Accel":
                         each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
                         from the middle one, or with "ArduPilot check" ArduPilot's pre-arm rule:
@@ -352,21 +393,27 @@ src/                    web UI (TypeScript/React)
                         canvas outside React, controls.tsx: time shown, rate, pause
     joystick/           JoystickPanel ("Joystick", home System, lazy): each row's device, live axes, axes, buttons, checks, On / Off
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
-    tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
-                        position slider; what is being recorded
+    tlog/               TlogPanel ("Log Playback", a DATA tab): Load Log (opens it on LOG REVIEW too), the
+                        position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
+                        back 10 s, speed, + Bookmark, Stop, the bookmarks: one set, shared with the Log Graph tab
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to
-                        pick from, also DATA > Tuning's), drawHud
-                        (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
+                        pick from, also DATA > Data Graph's), drawHud
+                        (horizon background + widgets), HudCanvas (shared by DATA and the HUD editor),
                         HudPopups (pre-arm / EKF / VIBE details)
-  layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
-  logReview/            LOG REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
+  layout/               SETTINGS's editors of how things look (HudLayoutEditor, AdsbEditor: ADS-B traffic)
+  logReview/            REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
                         LogGraph (canvas: two axes, mode bands; values asked of Rust per stretch shown),
-                        LogFields (fieldSearch: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
-                        (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level)
-  vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
+                        LogFields (fieldSearch, on core/fuzzy.ts as the setup screens' Find: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
+                        (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level);
+                        timeline (the graph as the playback's timeline: playhead, bookmarks, click to play from there,
+                        paging along; logOffset maps the player's positions to the log's axis); PlaybackGraph ("Log Graph",
+                        a DATA tab: the same graph + the playback controls; greyed out in the menu with no log)
+  vehicle/              VEHICLE pages (everything set on the vehicle): Preflight (pre-arm failures,
+                        each page's status, battery, vibration, EKF) + prearmFixes (the page that
+                        fixes a failure); ServoOutput
                         (SERVOn_ function / reverse / min / trim / max, written straight away; live
                         SERVO_OUTPUT_RAW position), servoParams (rows, writes); AccelCalibration,
                         CompassCalibration, RadioCalibration, BatteryMonitor, Failsafes (their logic in
@@ -381,19 +428,21 @@ src/                    web UI (TypeScript/React)
                         VehicleFiles (VEHICLE > MAVFTP: the picked component's files; download files
                         or whole folders, upload, view as text, new folder, rename, delete, CRC32;
                         multi-select, right-click menu, sort, filter, progress with speed / cancel),
+                        vehicleLogs + VehicleLogsButton (the "Download via MAVLink…" button and window
+                        of DATA > Log Playback and REVIEW: one component on both),
                         DroneCan + dronecanUtil (VEHICLE > DroneCAN: connect bar, Nodes / Parameters /
                         Inspector / Stats / Debug log / Filter tabs; polls `dronecan_state`)
-  system/               SYSTEM pages (MCS on this PC, nothing sent to the vehicle): ButtonsSwitches,
-                        LogicFunctions, SystemSettings (SYSTEM > Settings: MCS's own settings, display
-                        units, map and terrain data folder, parameter docs), PluginsSettings (SYSTEM >
+  system/               SETTINGS pages (this program on this PC): ButtonsSwitches,
+                        LogicFunctions, SystemSettings (SETTINGS > General: MCS's own settings, display
+                        units, map and terrain data folder, parameter docs), PluginsSettings (SETTINGS >
                         Plugins: add a folder, turn on / off, settings in the user's units, run, log),
-                        OnlineServices (SYSTEM > Online services) and netSettings (its editors, shared
-                        with the top bar's NetworkIndicator, SYSTEM > Settings and the maps' Online box)
+                        OnlineServices (SETTINGS > Online services) and netSettings (its editors, shared
+                        with the top bar's NetworkIndicator, SETTINGS > General and the maps' Online box)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
                         PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
-                        planShortcuts, VehicleView, SystemView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        planShortcuts, SetupScreen (grouped page list, Find; used by VehicleView and SystemView), ConnectionControls, SettingsMenu, ConfirmButton,
                         NetworkIndicator (the network status and its questions),
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)

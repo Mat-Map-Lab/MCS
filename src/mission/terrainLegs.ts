@@ -138,8 +138,7 @@ export const CLEARANCE_KEY = "plan.clearance";
 export const CLEARANCE_MAX_M = 1000;
 
 /** A saved caution distance as used: a number from 0 to CLEARANCE_MAX_M, else the default. */
-export const clearanceOf = (v: unknown): number =>
-  typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(v, CLEARANCE_MAX_M) : CLEARANCE_M;
+export const clearanceOf = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(v, CLEARANCE_MAX_M) : CLEARANCE_M);
 
 /** The caution distance in use (m): the mission table's yellow marks and the Mission Graph's
  *  clearance line. Changes everywhere at once when set (setClearance). */
@@ -201,11 +200,24 @@ export const ALT_SLOPE_MIN_DEFAULT = 15;
  *  `slopeMin`: a plane's ALT_SLOPE_MIN (null: not a plane). ArduPlane's set_offset_altitude_location
  *  drops the slope when the change is under ALT_SLOPE_MIN (or it is ≤ 0) and goes to the new
  *  altitude straight away, so a small descent is checked at the lower altitude the whole leg. */
-export function straightClearance(a: LegEnd, b: LegEnd, samples: readonly Sample[], ground: readonly (number | null)[], homeAlt: number | null, slopeMin: number | null): Clearance | null {
+export function straightClearance(
+  a: LegEnd,
+  b: LegEnd,
+  samples: readonly Sample[],
+  ground: readonly (number | null)[],
+  homeAlt: number | null,
+  slopeMin: number | null,
+): Clearance | null {
   // The altitudes need the ground only at a Terrain start (and all along to a Terrain waypoint).
   if (a.frame === FRAME_TERRAIN && ground[0] === null) return null;
   if (!b.hold && b.frame === FRAME_TERRAIN && ground.some((h) => h === null)) return null;
-  let z = flownProfile(a, b, samples, ground.map((h) => h ?? 0), homeAlt);
+  let z = flownProfile(
+    a,
+    b,
+    samples,
+    ground.map((h) => h ?? 0),
+    homeAlt,
+  );
   if (!z) return null;
   const drop = z[0] - z[z.length - 1];
   if (slopeMin !== null && drop > 0 && (slopeMin <= 0 || drop < slopeMin)) z = z.map(() => z![z!.length - 1]);
@@ -218,7 +230,11 @@ export function knownLowest(samples: readonly Sample[], z: readonly number[], gr
   const k = ground.flatMap((h, i) => (h === null ? [] : [i]));
   if (!k.length) return null;
   if (k.length === samples.length) return lowestClearance(samples, z, ground as number[]);
-  return lowestClearance(k.map((i) => samples[i]), k.map((i) => z[i]), k.map((i) => ground[i]!));
+  return lowestClearance(
+    k.map((i) => samples[i]),
+    k.map((i) => z[i]),
+    k.map((i) => ground[i]!),
+  );
 }
 
 // ---------------------------------------------------------------- loiter circles
@@ -246,20 +262,37 @@ export function arcSamples(lat: number, lon: number, radius: number, from: numbe
  *  is the first). */
 export const circleSamples = (lat: number, lon: number, radius: number): Sample[] => arcSamples(lat, lon, radius, 0, 2 * Math.PI).slice(0, -1);
 
-/** A loiter circle flown round (missionRadii's, with a direction) and, when it leaves on the exit
- *  tangent, where (tangents.ts). */
+/** A loiter circle flown round (missionRadii's, with a direction) and where it is left
+ *  (tangents.ts). */
 export interface LoiterPath {
   circle: RadiusCircle;
   exit?: { lat: number; lon: number };
 }
 
-/** The loiter circles flown round, by the loiter's index, with their exit points. */
+/** The loiter circles flown round, by the loiter's index, with their exit points.
+ *
+ *  ArduPlane (ardupilot.org Plane mission commands, LOITER_TURNS / LOITER_TIME / LOITER_TO_ALT):
+ *  once done, "continue to loiter until heading points to next nav waypoint", then its "Exit
+ *  tangent" (XTrack Tangent, param4) says the line it tracks: 1, "the line tangent to the circle
+ *  to the next waypoint" (left at the tangent point, tangents.ts); 0, "the line from the center of
+ *  the circle to the next waypoint" (left where that line crosses the circle, as flight logs show).
+ *  It joins the circle the same way: where the line in toward the center reaches it (loiterEntry;
+ *  the docs don't say). A copter (Copter's circle) leaves on the tangent when set, else where it
+ *  joined. */
 export function loiterPaths(items: readonly MissionItem[], family: Family, circles: readonly RadiusCircle[]): Map<number, LoiterPath> {
   const exits = new Map(missionTangents(items, family, circles).map((t) => [t.index, { lat: t.from[1], lon: t.from[0] }]));
   const out = new Map<number, LoiterPath>();
   for (const c of circles) {
     if (c.kind !== "loiter" || !c.direction) continue;
-    const exit = exits.get(c.index);
+    let exit = exits.get(c.index);
+    if (!exit && family === PLANE) {
+      // Toward the next waypoint along the line from the center (none inside the circle).
+      const next = items.slice(c.index + 1).find(isPositional);
+      if (next && distanceM(c.lat, c.lon, next.x, next.y) > c.radius) {
+        const [lon, lat] = destination(c.lat, c.lon, c.radius, (bearingDeg(c.lat, c.lon, next.x, next.y) * Math.PI) / 180);
+        exit = { lat, lon };
+      }
+    }
     out.set(c.index, exit ? { circle: c, exit } : { circle: c });
   }
   return out;
@@ -367,7 +400,7 @@ export function rtlLeg(from: LegEnd, home: LegEnd, model: VehicleModel): { a: Le
   const cur = aboveHome(from);
   if (cur === null) return keep;
   const least = Math.max(RTL_ALT_MIN_M, cur + Math.max(0, climbMin));
-  let alt = Math.max(Math.max(rally === undefined ? 0 : aboveHome(end) ?? 0, 0), rtlAlt, least);
+  let alt = Math.max(Math.max(rally === undefined ? 0 : (aboveHome(end) ?? 0), 0), rtlAlt, least);
   if (slope >= RTL_MIN_CONE_SLOPE) alt = Math.min(alt, Math.max(dist * slope, least));
   alt = Math.max(alt, cur);
   return { a: { lat: from.lat, lon: from.lon, alt, frame: FRAME_REL }, b: { ...at, alt, frame: FRAME_REL }, ...tag };
@@ -477,7 +510,13 @@ export function flownVisits(
     const assumed = !!l?.circle.assumed;
     if (prev) {
       out.push({
-        from: prev.i, to: i, a: prev.end, b, leave, ...(jump === undefined ? {} : { jump }), ...(bearing === undefined ? {} : { bearing }),
+        from: prev.i,
+        to: i,
+        a: prev.end,
+        b,
+        leave,
+        ...(jump === undefined ? {} : { jump }),
+        ...(bearing === undefined ? {} : { bearing }),
         ...(assumed || prev.assumed ? { assumed: true } : {}),
       });
     }
@@ -486,7 +525,7 @@ export function flownVisits(
   /** A DO_JUMP just taken: the next leg flown is its leg. */
   let jumped: number | undefined;
   // Each jump is taken at most once, so this ends within (jumps + 1) × items steps.
-  for (let i = 0; i < items.length; ) {
+  for (let i = 0; i < items.length;) {
     const j = jumpAt.get(i);
     if (j && !taken.has(i)) {
       taken.add(i);
@@ -500,7 +539,13 @@ export function flownVisits(
       const leg = vehicle && prev && prev.i >= 0 && homeEnd ? rtlLeg(prev.end, homeEnd, vehicle) : null;
       if (leg && prev)
         out.push({
-          from: prev.i, to: i, rtl: true, a: leg.a, b: leg.b, leave: leg.b, ...(leg.rally === undefined ? {} : { rally: leg.rally }),
+          from: prev.i,
+          to: i,
+          rtl: true,
+          a: leg.a,
+          b: leg.b,
+          leave: leg.b,
+          ...(leg.rally === undefined ? {} : { rally: leg.rally }),
           ...(prev.assumed ? { assumed: true } : {}),
         });
       break;
@@ -517,13 +562,18 @@ export function flownVisits(
     // The legs flown one after another (each from where the one before is left). Not into the
     // RETURN_TO_LAUNCH leg: it has no location, so a spline waypoint before it stops there
     // (ModeAuto::get_spline_from_cmd aims only at a command with a location).
-    const joined = (k: number) =>
-      k > 0 && k < out.length && !out[k].rtl && out[k].a.lat === out[k - 1].leave.lat && out[k].a.lon === out[k - 1].leave.lon;
+    const joined = (k: number) => k > 0 && k < out.length && !out[k].rtl && out[k].a.lat === out[k - 1].leave.lat && out[k].a.lon === out[k - 1].leave.lon;
     const isSpline = (v: Visit) => items[v.to]?.command === SPLINE_WAYPOINT && !v.rtl;
     out.forEach((v, k) => {
       if (!isSpline(v)) return;
       const ends: SplineEnd[] = [];
-      const end = (e: LegEnd, spline: boolean, through: boolean): SplineEnd => ({ lat: e.lat, lon: e.lon, spline, through, terrain: e.frame === FRAME_TERRAIN });
+      const end = (e: LegEnd, spline: boolean, through: boolean): SplineEnd => ({
+        lat: e.lat,
+        lon: e.lon,
+        spline,
+        through,
+        terrain: e.frame === FRAME_TERRAIN,
+      });
       if (joined(k)) ends.push(end(out[k - 1].a, false, false));
       ends.push(end(v.a, joined(k) && isSpline(out[k - 1]), flownThrough(items[v.from])));
       ends.push(end(v.b, true, flownThrough(items[v.to])));
@@ -599,10 +649,14 @@ export function loitersOf(
     if (!it) continue;
     const at: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
     // A LOITER_TO_ALT: every leg in as flown (in order, by a DO_JUMP, again after one).
-    const from: LegEnd[] = it.command === LOITER_TO_ALT ? arrivals.get(c.index) ?? [] : [];
+    const from: LegEnd[] = it.command === LOITER_TO_ALT ? (arrivals.get(c.index) ?? []) : [];
     const ends = [at, ...from];
     out.push({
-      index: c.index, at, from, sources: from.map((e) => legSamples(e, e)[0]), samples: circleSamples(c.lat, c.lon, c.radius),
+      index: c.index,
+      at,
+      from,
+      sources: from.map((e) => legSamples(e, e)[0]),
+      samples: circleSamples(c.lat, c.lon, c.radius),
       checked: ends.some((e) => e.frame === FRAME_ABS || e.frame === FRAME_REL),
       terrain: ends.some((e) => e.frame === FRAME_TERRAIN),
       ...(c.assumed ? { assumed: true } : {}),
@@ -724,13 +778,22 @@ export function useLoiterClearances(
       const allArrivals: LoiterWant = { ...w, samples };
       // Where on the circle: from the whole circle's samples.
       const onCircle = (c: Clearance | null): CircleClearance | null =>
-        (c ? { ...c, bearing: circleBearing(w, c), ...(c.impacts ? { impacts: c.impacts.map((i) => ({ ...i, bearing: circleBearing(w, i) })) } : {}) } : null);
+        c ? { ...c, bearing: circleBearing(w, c), ...(c.impacts ? { impacts: c.impacts.map((i) => ({ ...i, bearing: circleBearing(w, i) })) } : {}) } : null;
       const clear = (want: LoiterWant, aboveHome: boolean, sourceGround: readonly number[]) =>
-        (samples.length ? onCircle(loiterClearance(want, g, homeAlt, aboveHome, sourceGround, samples.length === w.samples.length)) : null);
+        samples.length ? onCircle(loiterClearance(want, g, homeAlt, aboveHome, sourceGround, samples.length === w.samples.length)) : null;
       out.set(w.index, {
-        checked: w.checked, terrain: w.terrain, status, ...(w.assumed ? { assumed: true } : {}),
+        checked: w.checked,
+        terrain: w.terrain,
+        status,
+        ...(w.assumed ? { assumed: true } : {}),
         clearance: w.checked ? clear(known, false, sg) : null,
-        aboveHome: w.terrain ? clear(allArrivals, true, w.from.map(() => 0)) : null,
+        aboveHome: w.terrain
+          ? clear(
+              allArrivals,
+              true,
+              w.from.map(() => 0),
+            )
+          : null,
       });
     }
     return out;
@@ -758,9 +821,21 @@ export interface AboveHomeLeg {
 
 /** The leg as a plane flies it with Terrain altitudes taken above home, or null without home.
  *  `ground` as flownProfile, or null when not known (no clearance then). */
-export function aboveHomeLeg(a: LegEnd, b: LegEnd, samples: readonly Sample[], ground: readonly (number | null)[] | null, homeAlt: number | null): AboveHomeLeg | null {
+export function aboveHomeLeg(
+  a: LegEnd,
+  b: LegEnd,
+  samples: readonly Sample[],
+  ground: readonly (number | null)[] | null,
+  homeAlt: number | null,
+): AboveHomeLeg | null {
   // Above home no altitude needs the ground: only the clearance, over what is known of it.
-  const z = flownProfile(aboveHome(a), aboveHome(b), samples, samples.map(() => 0), homeAlt);
+  const z = flownProfile(
+    aboveHome(a),
+    aboveHome(b),
+    samples,
+    samples.map(() => 0),
+    homeAlt,
+  );
   if (!z) return null;
   const n = samples.length - 1;
   const aoc = samples[n].s > 0 ? Math.atan2(z[n] - z[0], samples[n].s) * DEG : 0;
@@ -1048,8 +1123,20 @@ export function legsOf(
     // After a takeoff only into the ground counts: a low first leg is often meant.
     const redOnly = !!f && TAKEOFFS.has(f.command);
     if (terrain || checked) {
-      out.push({ to: row, a: v.a, b: v.b, samples: visitSamples(v), terrain, follows, checked, ...(redOnly ? { redOnly: true } : {}), ...(extra ? { extra: true } : {}), ...(v.rally === undefined ? {} : { rally: v.rally }),
-        ...(id ? { curveId: id } : {}), ...(v.assumed ? { assumed: true } : {}) });
+      out.push({
+        to: row,
+        a: v.a,
+        b: v.b,
+        samples: visitSamples(v),
+        terrain,
+        follows,
+        checked,
+        ...(redOnly ? { redOnly: true } : {}),
+        ...(extra ? { extra: true } : {}),
+        ...(v.rally === undefined ? {} : { rally: v.rally }),
+        ...(id ? { curveId: id } : {}),
+        ...(v.assumed ? { assumed: true } : {}),
+      });
     }
   }
   return out;
@@ -1062,8 +1149,11 @@ const lower = (x: Clearance | null, y: Clearance | null) => (!x ? y : !y ? x : y
  *  its clearance is the worse of the known ones (one still loading or missing has none, so a
  *  known danger stays), its status the less known; each leg's own are kept in `passes`. */
 const passOf = (st: TerrainLegState): LegPass => ({
-  clearance: st.clearance, aboveHome: st.aboveHome?.clearance ?? null,
-  ...(st.start ? { start: st.start } : {}), ...(st.curveId ? { curveId: st.curveId } : {}), ...(st.assumed ? { assumed: true } : {}),
+  clearance: st.clearance,
+  aboveHome: st.aboveHome?.clearance ?? null,
+  ...(st.start ? { start: st.start } : {}),
+  ...(st.curveId ? { curveId: st.curveId } : {}),
+  ...(st.assumed ? { assumed: true } : {}),
 });
 
 function mergeDeparture(had: TerrainLegState, extra: TerrainLegState): TerrainLegState {
@@ -1075,9 +1165,10 @@ function mergeDeparture(had: TerrainLegState, extra: TerrainLegState): TerrainLe
     checked: had.checked || extra.checked,
     clearance: lower(had.clearance, extra.clearance),
     passes: [...(had.passes ?? [passOf(had)]), passOf(extra)],
-    aboveHome: had.aboveHome && extra.aboveHome
-      ? { ...had.aboveHome, clearance: lower(had.aboveHome.clearance, extra.aboveHome.clearance) }
-      : had.aboveHome ?? extra.aboveHome,
+    aboveHome:
+      had.aboveHome && extra.aboveHome
+        ? { ...had.aboveHome, clearance: lower(had.aboveHome.clearance, extra.aboveHome.clearance) }
+        : (had.aboveHome ?? extra.aboveHome),
   };
 }
 
@@ -1107,7 +1198,9 @@ export function useTerrainLegs(
     const flown = legsOf(home, items, check, missionJumps(home, items, family, seq0), paths, rtl);
     // Legs the route skips (a forward DO_JUMP): in list order, for their Angle cells only.
     const rows = new Set(flown.map((w) => w.to));
-    const skipped = legsOf(home, items, false, [], paths).filter((w) => !rows.has(w.to)).map((w) => ({ ...w, skipped: true }));
+    const skipped = legsOf(home, items, false, [], paths)
+      .filter((w) => !rows.has(w.to))
+      .map((w) => ({ ...w, skipped: true }));
     return [...flown, ...skipped];
   }, [home, items, enabled, check, family, seq0, circles, rtl]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
@@ -1129,8 +1222,17 @@ export function useTerrainLegs(
       }
       const known = gk.every((h) => h !== null);
       const g = gk as number[];
-      const base = { terrain: w.terrain, follows: w.follows, checked: w.checked, start: { lat: w.a.lat, lon: w.a.lon }, ...(w.skipped ? { skipped: true } : {}), ...(w.redOnly ? { redOnly: true } : {}), ...(w.rally === undefined ? {} : { rally: w.rally }),
-        ...(w.curveId ? { curveId: w.curveId } : {}), ...(w.assumed ? { assumed: true } : {}) };
+      const base = {
+        terrain: w.terrain,
+        follows: w.follows,
+        checked: w.checked,
+        start: { lat: w.a.lat, lon: w.a.lon },
+        ...(w.skipped ? { skipped: true } : {}),
+        ...(w.redOnly ? { redOnly: true } : {}),
+        ...(w.rally === undefined ? {} : { rally: w.rally }),
+        ...(w.curveId ? { curveId: w.curveId } : {}),
+        ...(w.assumed ? { assumed: true } : {}),
+      };
       // The clearance over what is known of the ground: a known danger shows while the rest loads.
       const above = w.terrain ? aboveHomeLeg(w.a, w.b, w.samples, gk, homeAlt) : null;
       const clearance = w.checked ? straightClearance(w.a, w.b, w.samples, gk, homeAlt, slopeMin) : null;
@@ -1142,7 +1244,7 @@ export function useTerrainLegs(
         if (leg && !w.extra) last.current.set(w.to, leg);
         st = { ...base, status: "ok", follow: leg, aboveHome: above, clearance };
       } else if (noGround) st = { ...base, status: "missing", follow: null, aboveHome: above, clearance };
-      else st = { ...base, status: "loading", follow: w.terrain && !w.extra ? last.current.get(w.to) ?? null : null, aboveHome: above, clearance };
+      else st = { ...base, status: "loading", follow: w.terrain && !w.extra ? (last.current.get(w.to) ?? null) : null, aboveHome: above, clearance };
       const had = w.extra ? out.get(w.to) : undefined;
       out.set(w.to, had ? mergeDeparture(had, st) : st);
     }

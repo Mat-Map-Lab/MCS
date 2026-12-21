@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { wrapLon } from "../../mission/greatCircle";
-import { MapTypeControls, createBaseMap, useMapTypeSync } from "../map/baseMap";
+import { createBaseMap, useMapTypeSync } from "../map/baseMap";
+import { MapControls } from "../map/MapControls";
 import { setSimOptions, useSimOptions } from "./simOptions";
 
 export function SimMapPanel() {
@@ -22,9 +23,7 @@ export function SimMapPanel() {
     const el = container.ownerDocument.createElement("div");
     el.className = "wp-marker home";
     el.textContent = "H";
-    const marker = new Marker({ element: el, draggable: true })
-      .setLngLat([optsRef.current.homeLon, optsRef.current.homeLat])
-      .addTo(m);
+    const marker = new Marker({ element: el, draggable: true }).setLngLat([optsRef.current.homeLon, optsRef.current.homeLat]).addTo(m);
     marker.on("dragend", () => {
       const p = marker.getLngLat();
       setSimOptions({ homeLat: p.lat, homeLon: wrapLon(p.lng), homeAlt: null }); // new spot: ground from terrain
@@ -44,7 +43,7 @@ export function SimMapPanel() {
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
-      <div className="map-toolbar"><MapTypeControls /></div>
+      <MapControls map={map} />
     </div>
   );
 }

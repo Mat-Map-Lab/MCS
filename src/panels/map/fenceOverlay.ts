@@ -4,14 +4,49 @@
 // and PLAN in other modes, where clicks pass through to the map).
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
-import { revealNearMouse } from "./insertReveal";
+import { type Reveal, revealNearMouse } from "./insertReveal";
 import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
 import { circleRing } from "../../mission/radii";
+import type { FeatureCollection, LineString, Polygon } from "geojson";
 
 const INCLUSION = "#3ddc84";
 const EXCLUSION = "#ff453a";
+/** Fence areas: inclusion faint green, exclusion red (map data colors). Shared with the 3D map. */
+export const FENCE_FILL_PAINT = {
+  "fill-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION],
+  "fill-opacity": ["case", ["get", "inclusion"], 0.07, 0.22],
+} as const;
+export const FENCE_LINE_PAINT = { "line-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION], "line-width": 2.2, "line-opacity": 0.95 } as const;
+
+/** A fence's polygons and circles as GeoJSON (`inclusion` on each); a polygon of 2 corners is a
+ *  line (the vehicle rejects it, but it is shown). */
+export function fenceFeatures(shapes: FenceShapes): FeatureCollection<Polygon | LineString, { inclusion: boolean }> {
+  return {
+    type: "FeatureCollection",
+    features: [
+      ...shapes.polygons
+        .filter((p) => p.vertices.length >= 2)
+        .map((p) => {
+          const ring = p.vertices.map((v): [number, number] => [v.lon, v.lat]);
+          ring.push(ring[0]);
+          return {
+            type: "Feature" as const,
+            properties: { inclusion: p.inclusion },
+            geometry: p.vertices.length >= 3 ? { type: "Polygon" as const, coordinates: [ring] } : { type: "LineString" as const, coordinates: ring },
+          };
+        }),
+      ...shapes.circles
+        .filter((c) => c.radius > 0)
+        .map((c) => ({
+          type: "Feature" as const,
+          properties: { inclusion: c.inclusion },
+          geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lon, c.radius)] },
+        })),
+    ],
+  };
+}
 /** ⊕ markers are hidden on edges shorter than this on screen. */
 const MIN_EDGE_PX = 40;
 
@@ -38,17 +73,20 @@ export class FenceOverlay {
   private markers: Marker[] = [];
   /** Per marker: how to place it from the current shapes. */
   private placers: ((s: FenceShapes) => void)[] = [];
-  private edges: { el: HTMLElement; a: [number, number]; b: [number, number] }[] = [];
+  private edges: { el: HTMLElement; marker: Marker; a: [number, number]; b: [number, number] }[] = [];
   private structure = "";
   private ready = false;
   private pending: (() => void) | null = null;
   private onZoom = () => this.updateEdgeVisibility();
-  /** Shows the edge ⊕s near the mouse. */
-  private unreveal: () => void;
+  /** Puts the edge ⊕s near the mouse on the map. */
+  private reveal: Reveal;
 
-  constructor(private map: MlMap, private opts: FenceOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: FenceOverlayOptions,
+  ) {
     map.on("zoom", this.onZoom);
-    this.unreveal = revealNearMouse(map, () => this.edges.map((e) => e.el));
+    this.reveal = revealNearMouse(map, () => this.edges.map((e) => e.marker));
     const init = () => {
       const src = `${opts.id}-fence`;
       if (!map.getSource(src)) {
@@ -57,16 +95,13 @@ export class FenceOverlay {
           id: `${src}-fill`,
           type: "fill",
           source: src,
-          paint: {
-            "fill-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION],
-            "fill-opacity": ["case", ["get", "inclusion"], 0.07, 0.22],
-          },
+          paint: FENCE_FILL_PAINT as never,
         });
         map.addLayer({
           id: `${src}-line`,
           type: "line",
           source: src,
-          paint: { "line-color": ["case", ["get", "inclusion"], INCLUSION, EXCLUSION], "line-width": 2.2, "line-opacity": 0.95 },
+          paint: FENCE_LINE_PAINT as never,
         });
       }
       this.ready = true;
@@ -99,31 +134,7 @@ export class FenceOverlay {
     }
     const shapes = fenceShapes(items);
 
-    (this.map.getSource(`${this.opts.id}-fence`) as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: [
-        ...shapes.polygons
-          .filter((p) => p.vertices.length >= 2)
-          .map((p) => {
-            const ring = p.vertices.map((v): [number, number] => [v.lon, v.lat]);
-            ring.push(ring[0]);
-            return {
-              type: "Feature" as const,
-              properties: { inclusion: p.inclusion },
-              geometry: p.vertices.length >= 3
-                ? { type: "Polygon" as const, coordinates: [ring] }
-                : { type: "LineString" as const, coordinates: ring },
-            };
-          }),
-        ...shapes.circles
-          .filter((c) => c.radius > 0)
-          .map((c) => ({
-            type: "Feature" as const,
-            properties: { inclusion: c.inclusion },
-            geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lon, c.radius)] },
-          })),
-      ],
-    });
+    (this.map.getSource(`${this.opts.id}-fence`) as GeoJSONSource | undefined)?.setData(fenceFeatures(shapes));
 
     // Markers: rebuilt when the shape structure changes, otherwise just moved (so a marker
     // being dragged is never replaced mid-drag).
@@ -144,6 +155,7 @@ export class FenceOverlay {
       el.classList.toggle("selected", el.dataset.index !== undefined && (selected?.has(Number(el.dataset.index)) ?? false));
     }
     this.updateEdgeVisibility();
+    this.reveal.refresh(); // new or moved ⊕s: on the map if near the mouse
   }
 
   private clear() {
@@ -175,8 +187,9 @@ export class FenceOverlay {
           const b = vs[(vi + 1) % vs.length];
           return { a, b };
         };
-        const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
-        const edge = { el, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };
+        // Off the map until the mouse comes near (revealNearMouse puts it on).
+        const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]);
+        const edge = { el, marker, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };
         this.edges.push(edge);
         this.markers.push(marker);
         let dragged = false;
@@ -304,7 +317,7 @@ export class FenceOverlay {
   remove() {
     this.clear();
     this.map.off("zoom", this.onZoom);
-    this.unreveal();
+    this.reveal.stop();
     const src = `${this.opts.id}-fence`;
     for (const id of [`${src}-fill`, `${src}-line`]) if (this.map.getLayer(id)) this.map.removeLayer(id);
     if (this.map.getSource(src)) this.map.removeSource(src);
@@ -323,7 +336,10 @@ export interface RallyOverlayOptions {
 export class RallyOverlay {
   private markers: Marker[] = [];
 
-  constructor(private map: MlMap, private opts: RallyOverlayOptions) {}
+  constructor(
+    private map: MlMap,
+    private opts: RallyOverlayOptions,
+  ) {}
 
   setEditable(editable: boolean) {
     if (editable === this.opts.editable) return;

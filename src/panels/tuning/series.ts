@@ -1,5 +1,6 @@
 // What a Tuning graph shows: the values the user picked, each with its line color, and the sets
 // offered to start from.
+import { currentSourceId } from "../../core/sourceRenames";
 
 /** A value on the graph; `color`: its line color's number, kept while others come and go. */
 export interface GraphLine {
@@ -32,6 +33,11 @@ export const LINE_SETS: LineSet[] = [
   ...pid(1, "Roll"),
   ...pid(2, "Pitch"),
   ...pid(3, "Yaw"),
+  // Axis 4 is Copter's / Sub's vertical acceleration and Rover's throttle (speed) loop.
+  ...pid(4, "Vertical accel / speed"),
+  ...pid(5, "Steering"),
+  ...pid(10, "Velocity north"),
+  ...pid(11, "Velocity east"),
 ];
 
 export const linesOf = (ids: string[]): GraphLine[] => ids.slice(0, MAX_LINES).map((id, color) => ({ id, color }));
@@ -50,8 +56,10 @@ export function cleanLines(saved: unknown): GraphLine[] {
   if (!Array.isArray(saved)) return DEFAULT_LINES;
   let out: GraphLine[] = [];
   for (const s of saved as Partial<GraphLine>[]) {
-    if (typeof s?.id !== "string" || !s.id || out.length >= MAX_LINES || out.some((l) => l.id === s.id)) continue;
-    const { id, color } = s;
+    if (typeof s?.id !== "string" || !s.id) continue;
+    const id = currentSourceId(s.id);
+    if (out.length >= MAX_LINES || out.some((l) => l.id === id)) continue;
+    const { color } = s;
     const usable = Number.isInteger(color) && color! >= 0 && color! < MAX_LINES && !out.some((l) => l.color === color);
     out = usable ? [...out, { id, color: color! }] : addLine(out, id);
   }

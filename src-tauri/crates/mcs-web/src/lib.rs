@@ -131,11 +131,17 @@ mod tests {
         assert_eq!(mission["items"].as_array().unwrap().len(), 1);
         assert_eq!(ok("wpfile_write", mission.to_string().as_bytes()), text);
 
-        let plan = serde_json::json!({ "name": "web", "notes": "", "home": null, "mission": [], "fence": [], "rally": [], "surveys": [], "overlays": [] });
+        // Ground stations as a plan without any has them: a file read back has them so.
+        let gcs = serde_json::to_value(missionfile::GroundStations::default()).unwrap();
+        let plan =
+            serde_json::json!({ "name": "web", "notes": "", "home": null, "mission": [], "fence": [], "rally": [], "surveys": [], "overlays": [], "gcs": gcs });
         let file = ok("missionfile_write", plan.to_string().as_bytes());
         assert!(file.as_str().unwrap().contains("\"generator\": \"MCS web planner\""));
         assert_eq!(ok("missionfile_parse", file.as_str().unwrap().as_bytes()), plan);
-        assert_eq!(ok("plan_load", file.as_str().unwrap().as_bytes()), serde_json::json!({ "kind": "plan", "plan": plan }));
+        assert_eq!(
+            ok("plan_load", file.as_str().unwrap().as_bytes()),
+            serde_json::json!({ "kind": "plan", "plan": plan })
+        );
         assert_eq!(ok("plan_load", text.as_bytes())["kind"], "waypoints");
         let x = serde_json::json!({ "plan": plan, "format": "qgc", "name": "web", "vehicle": { "family": "copter", "px4": true } });
         let out = ok("plan_export", x.to_string().as_bytes());

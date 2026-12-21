@@ -7,13 +7,11 @@
 use std::time::{Duration, Instant};
 
 use mavlink::MavHeader;
-use mavlink::dialects::ardupilotmega::{
-    self as apm, MavAutopilot, MavMessage, MavModeFlag, MavSysStatusSensor, MavType,
-};
+use mavlink::dialects::ardupilotmega::{self as apm, MavAutopilot, MavMessage, MavModeFlag, MavSysStatusSensor, MavType};
 use serde::Serialize;
 
 use crate::calibration::{AccelCalStep, Battery, MagCal};
-use crate::firmware_version::{board_from_banner, FirmwareVersion};
+use crate::firmware_version::{FirmwareVersion, board_from_banner};
 use crate::modes::{self, Firmware};
 use crate::readouts::{self, ReadoutValue};
 use crate::terrain::{TerrainReport, TerrainSupply};
@@ -39,6 +37,18 @@ pub struct Home {
     pub lon: f64,
     /// Meters above mean sea level.
     pub alt: f64,
+}
+
+/// The flight so far, since the vehicle was last armed (still readable after landing): what MCS
+/// counted while it was in the air (crate::sources).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Flight {
+    /// Whole seconds in the air.
+    pub air_s: f64,
+    /// Meters over the ground while in the air.
+    pub distance: f64,
 }
 
 /// EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
@@ -302,6 +312,9 @@ pub struct VehicleState {
     /// Pre-arm checks passing (SYS_STATUS pre-arm bit). None until SYS_STATUS arrives. When the
     /// autopilot doesn't run pre-arm checks at all it counts as passing (as Mission Planner does).
     pub prearm_ok: Option<bool>,
+    /// The autopilot runs pre-arm checks (SYS_STATUS pre-arm bit enabled). False = `prearm_ok` says
+    /// nothing about the vehicle: no check ran. None until SYS_STATUS arrives.
+    pub prearm_enabled: Option<bool>,
     /// Hardware safety switch (ArduPilot, SYS_STATUS motor outputs): true = servos / motors live
     /// (safety off), false = safed; None when the vehicle doesn't report it.
     pub outputs_active: Option<bool>,
@@ -335,6 +348,8 @@ pub struct VehicleState {
     pub terrain: Option<TerrainReport>,
     /// What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
     pub terrain_supply: Option<TerrainSupply>,
+    /// The flight so far (filled in by the hub); None until MCS has heard a position.
+    pub flight: Option<Flight>,
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
     /// The extra sources the UI shows now (crate::sources, HUD user items), by id; filled in by
@@ -465,6 +480,7 @@ impl VehicleState {
             packets_lost: 0,
             link_quality: 100.0,
             prearm_ok: None,
+            prearm_enabled: None,
             outputs_active: None,
             ekf: None,
             vibration: None,
@@ -479,6 +495,7 @@ impl VehicleState {
             landed_state: None,
             terrain: None,
             terrain_supply: None,
+            flight: None,
             readouts: BTreeMap::new(),
             sources: BTreeMap::new(),
             batteries: Vec::new(),
@@ -646,7 +663,11 @@ impl VehicleState {
     /// estimate. VFR_HUD shows the latter too, except while a sensor it doesn't use still reports.
     fn autopilot_airspeed_estimate(&self) -> f32 {
         let raw_but_unused = self.firmware == Firmware::ArduPlane && self.airspeed_sensor_reporting && self.airspeed_sensor_in_use == Some(false);
-        if raw_but_unused { self.synthetic_now().unwrap_or(self.airspeed) } else { self.airspeed }
+        if raw_but_unused {
+            self.synthetic_now().unwrap_or(self.airspeed)
+        } else {
+            self.airspeed
+        }
     }
 
     /// Copy for the UI with the time-dependent fields filled in.
@@ -760,17 +781,12 @@ impl VehicleState {
                 if s.voltage_battery != u16::MAX {
                     self.battery_voltage = s.voltage_battery as f32 / 1000.0;
                 }
-                self.battery_current = if s.current_battery < 0 {
-                    -1.0
-                } else {
-                    s.current_battery as f32 / 100.0
-                };
+                self.battery_current = if s.current_battery < 0 { -1.0 } else { s.current_battery as f32 / 100.0 };
                 self.battery_remaining = s.battery_remaining;
                 let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
-                self.prearm_ok = Some(
-                    !s.onboard_control_sensors_enabled.contains(prearm)
-                        || s.onboard_control_sensors_health.contains(prearm),
-                );
+                let enabled = s.onboard_control_sensors_enabled.contains(prearm);
+                self.prearm_enabled = Some(enabled);
+                self.prearm_ok = Some(!enabled || s.onboard_control_sensors_health.contains(prearm));
                 // ArduPilot: motor outputs "enabled" = the safety switch is off (servos live).
                 let outputs = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_MOTOR_OUTPUTS;
                 self.outputs_active = s
@@ -789,8 +805,7 @@ impl VehicleState {
                 // Not in use, "healthy" means the sensor itself is (health = all healthy and,
                 // if used, taken by the AHRS): VFR_HUD then shows its reading.
                 self.airspeed_sensor_fitted = s.onboard_control_sensors_present.contains(aspd);
-                self.airspeed_sensor_reporting =
-                    s.onboard_control_sensors_present.contains(aspd) && s.onboard_control_sensors_health.contains(aspd);
+                self.airspeed_sensor_reporting = s.onboard_control_sensors_present.contains(aspd) && s.onboard_control_sensors_health.contains(aspd);
                 self.update_airspeed_source();
             }
             MavMessage::PARAM_VALUE(p) => {
@@ -881,9 +896,24 @@ impl VehicleState {
             }
             MavMessage::RC_CHANNELS(r) => {
                 let all = [
-                    r.chan1_raw, r.chan2_raw, r.chan3_raw, r.chan4_raw, r.chan5_raw, r.chan6_raw, r.chan7_raw, r.chan8_raw,
-                    r.chan9_raw, r.chan10_raw, r.chan11_raw, r.chan12_raw, r.chan13_raw, r.chan14_raw, r.chan15_raw,
-                    r.chan16_raw, r.chan17_raw, r.chan18_raw,
+                    r.chan1_raw,
+                    r.chan2_raw,
+                    r.chan3_raw,
+                    r.chan4_raw,
+                    r.chan5_raw,
+                    r.chan6_raw,
+                    r.chan7_raw,
+                    r.chan8_raw,
+                    r.chan9_raw,
+                    r.chan10_raw,
+                    r.chan11_raw,
+                    r.chan12_raw,
+                    r.chan13_raw,
+                    r.chan14_raw,
+                    r.chan15_raw,
+                    r.chan16_raw,
+                    r.chan17_raw,
+                    r.chan18_raw,
                 ];
                 let n = (r.chancount as usize).min(all.len());
                 // UINT16_MAX = unused channel.
@@ -891,9 +921,22 @@ impl VehicleState {
             }
             MavMessage::SERVO_OUTPUT_RAW(s) if s.port <= 1 => {
                 let raw = [
-                    s.servo1_raw, s.servo2_raw, s.servo3_raw, s.servo4_raw, s.servo5_raw, s.servo6_raw, s.servo7_raw,
-                    s.servo8_raw, s.servo9_raw, s.servo10_raw, s.servo11_raw, s.servo12_raw, s.servo13_raw,
-                    s.servo14_raw, s.servo15_raw, s.servo16_raw,
+                    s.servo1_raw,
+                    s.servo2_raw,
+                    s.servo3_raw,
+                    s.servo4_raw,
+                    s.servo5_raw,
+                    s.servo6_raw,
+                    s.servo7_raw,
+                    s.servo8_raw,
+                    s.servo9_raw,
+                    s.servo10_raw,
+                    s.servo11_raw,
+                    s.servo12_raw,
+                    s.servo13_raw,
+                    s.servo14_raw,
+                    s.servo15_raw,
+                    s.servo16_raw,
                 ];
                 // ArduPilot sends port 1 (outputs 17-32) only on boards with more than 16.
                 let start = s.port as usize * 16;
@@ -981,9 +1024,15 @@ pub(crate) fn firmware_of(ap: MavAutopilot, t: MavType) -> Firmware {
             | MAV_TYPE_VTOL_FIXEDROTOR
             | MAV_TYPE_VTOL_TAILSITTER
             | MAV_TYPE_VTOL_TILTWING => Firmware::ArduPlane,
-            MAV_TYPE_QUADROTOR | MAV_TYPE_HEXAROTOR | MAV_TYPE_OCTOROTOR | MAV_TYPE_TRICOPTER
-            | MAV_TYPE_COAXIAL | MAV_TYPE_HELICOPTER | MAV_TYPE_DODECAROTOR
-            | MAV_TYPE_DECAROTOR | MAV_TYPE_GENERIC_MULTIROTOR => Firmware::ArduCopter,
+            MAV_TYPE_QUADROTOR
+            | MAV_TYPE_HEXAROTOR
+            | MAV_TYPE_OCTOROTOR
+            | MAV_TYPE_TRICOPTER
+            | MAV_TYPE_COAXIAL
+            | MAV_TYPE_HELICOPTER
+            | MAV_TYPE_DODECAROTOR
+            | MAV_TYPE_DECAROTOR
+            | MAV_TYPE_GENERIC_MULTIROTOR => Firmware::ArduCopter,
             MAV_TYPE_GROUND_ROVER | MAV_TYPE_SURFACE_BOAT => Firmware::ArduRover,
             MAV_TYPE_SUBMARINE => Firmware::ArduSub,
             _ => Firmware::Unknown,
@@ -1005,8 +1054,13 @@ fn class_of(t: MavType) -> VehicleClass {
         | MAV_TYPE_VTOL_TILTWING
         | MAV_TYPE_VTOL_GYRODYNE => Vtol,
         MAV_TYPE_HELICOPTER => Heli,
-        MAV_TYPE_QUADROTOR | MAV_TYPE_HEXAROTOR | MAV_TYPE_OCTOROTOR | MAV_TYPE_TRICOPTER
-        | MAV_TYPE_COAXIAL | MAV_TYPE_DODECAROTOR | MAV_TYPE_DECAROTOR
+        MAV_TYPE_QUADROTOR
+        | MAV_TYPE_HEXAROTOR
+        | MAV_TYPE_OCTOROTOR
+        | MAV_TYPE_TRICOPTER
+        | MAV_TYPE_COAXIAL
+        | MAV_TYPE_DODECAROTOR
+        | MAV_TYPE_DECAROTOR
         | MAV_TYPE_GENERIC_MULTIROTOR => Copter,
         MAV_TYPE_GROUND_ROVER => Rover,
         MAV_TYPE_SURFACE_BOAT => Boat,
@@ -1038,21 +1092,34 @@ mod tests {
     #[test]
     fn flight_path_shown_only_while_position_is_fresh() {
         let mut v = VehicleState::new(1, 1);
-        let pos = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 1000, ..Default::default() });
+        let pos = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+            vy: 1000,
+            ..Default::default()
+        });
         v.update(&MavHeader::default(), &pos);
         assert_eq!(v.snapshot().flight_path.map(|p| p.course), Some(90.0));
         // The position stream stopped (heartbeats still coming).
         v.last_position = Some(Instant::now() - POSITION_STALE - Duration::from_millis(1));
         assert_eq!(v.snapshot().flight_path, None);
         // Slowed below 1 m/s.
-        v.update(&MavHeader::default(), &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 50, ..Default::default() }));
+        v.update(
+            &MavHeader::default(),
+            &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 50, ..Default::default() }),
+        );
         assert_eq!(v.snapshot().flight_path, None);
     }
 
     #[test]
     fn terrain_report_marked_stale_when_reports_pause() {
         let mut v = VehicleState::new(1, 1);
-        let report = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height: 42.0, ..Default::default() });
+        let report = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA {
+            lat: 1,
+            lon: 1,
+            spacing: 100,
+            terrain_height: 180.0,
+            current_height: 42.0,
+            ..Default::default()
+        });
         v.update(&MavHeader::default(), &report);
         assert_eq!(v.snapshot().terrain.map(|t| (t.current_height, t.stale)), Some((Some(42.0), false)));
         // Reports paused: the last numbers stay, marked stale; the readouts have none.
@@ -1083,8 +1150,7 @@ mod tests {
             custom_mode: 19,
             mavtype: MavType::MAV_TYPE_VTOL_TILTROTOR,
             autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode: MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
-                | MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            base_mode: MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED | MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
             system_status: apm::MavState::MAV_STATE_ACTIVE,
             mavlink_version: 3,
         };
@@ -1102,12 +1168,20 @@ mod tests {
             MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
                 mavtype,
                 autopilot,
-                base_mode: if armed { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() },
+                base_mode: if armed {
+                    MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                } else {
+                    MavModeFlag::empty()
+                },
                 ..Default::default()
             })
         };
         let nav = |alt_error, aspd_error| {
-            MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { alt_error, aspd_error, ..Default::default() })
+            MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
+                alt_error,
+                aspd_error,
+                ..Default::default()
+            })
         };
         let ap = MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA;
         let mut v = VehicleState::new(1, 1);
@@ -1211,7 +1285,11 @@ mod tests {
             })
         };
         let hb = |mavtype, autopilot, _armed: bool| {
-            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype, autopilot, ..Default::default() })
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype,
+                autopilot,
+                ..Default::default()
+            })
         };
         let plane = || hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, true);
         let mut v = VehicleState::new(1, 1);
@@ -1252,9 +1330,25 @@ mod tests {
         let h = MavHeader::default();
         let mut v = VehicleState::new(1, 1);
         assert_eq!(v.velocity_ned, None);
-        v.update(&h, &MavMessage::ATTITUDE(apm::ATTITUDE_DATA { rollspeed: 0.5, pitchspeed: -0.25, yawspeed: 0.1, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
+                rollspeed: 0.5,
+                pitchspeed: -0.25,
+                yawspeed: 0.1,
+                ..Default::default()
+            }),
+        );
         assert!((v.roll_rate - 28.6479).abs() < 1e-3 && (v.pitch_rate + 14.3239).abs() < 1e-3 && (v.yaw_rate - 5.7296).abs() < 1e-3);
-        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vx: 1200, vy: -300, vz: 150, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                vx: 1200,
+                vy: -300,
+                vz: 150,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.velocity_ned, Some([12.0, -3.0, 1.5]));
     }
 
@@ -1272,19 +1366,47 @@ mod tests {
             })
         };
         let syn = |on: f32| {
-            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA { param_id: TECS_SYNAIRSPEED.into(), param_value: on, ..Default::default() })
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: TECS_SYNAIRSPEED.into(),
+                param_value: on,
+                ..Default::default()
+            })
         };
         let mut v = VehicleState::new(1, 1);
-        v.update(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            mavtype: MavType::MAV_TYPE_FIXED_WING,
-            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: MavType::MAV_TYPE_FIXED_WING,
+                autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                ..Default::default()
+            }),
+        );
         // 20 m/s north at sea level (alt 0: EAS = TAS) into a 5 m/s wind from the north.
-        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vx: 2000, lat: 418594300, lon: -876086870, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                vx: 2000,
+                lat: 418594300,
+                lon: -876086870,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.snapshot().synthetic_airspeed, None, "no wind estimate yet");
-        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: 0.0, speed: 5.0, speed_z: 0.0 }));
-        v.update(&h, &MavMessage::VFR_HUD(apm::VFR_HUD_DATA { airspeed: 30.0, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::WIND(apm::WIND_DATA {
+                direction: 0.0,
+                speed: 5.0,
+                speed_z: 0.0,
+            }),
+        );
+        v.update(
+            &h,
+            &MavMessage::VFR_HUD(apm::VFR_HUD_DATA {
+                airspeed: 30.0,
+                ..Default::default()
+            }),
+        );
         let s = v.snapshot();
         assert!((s.synthetic_airspeed.unwrap() - 25.0).abs() < 1e-3, "{:?}", s.synthetic_airspeed);
         assert_eq!(s.tecs_airspeed, None, "source unknown");
@@ -1296,7 +1418,13 @@ mod tests {
         let t = v.snapshot().tecs_airspeed.unwrap();
         assert!((t - 25.0).abs() < 1e-3, "{t}");
         // The speed target comes from the autopilot's estimate, not the unused sensor.
-        v.update(&h, &MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { aspd_error: 200.0, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
+                aspd_error: 200.0,
+                ..Default::default()
+            }),
+        );
         assert!((v.nav_target_airspeed - 27.0).abs() < 1e-3, "{}", v.nav_target_airspeed);
         v.update(&h, &status(aspd, aspd, none)); // SYN, sensor dead: VFR_HUD already shows the estimate
         assert_eq!(v.snapshot().tecs_airspeed, Some(30.0));
@@ -1312,18 +1440,28 @@ mod tests {
     fn synthetic_airspeed_uses_horizontal_wind_climb_and_air_density() {
         let h = MavHeader::default();
         let mut v = VehicleState::new(1, 1);
-        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
-            lat: 418594300,
-            lon: -876086870,
-            alt: 3000000,
-            vx: 1200,
-            vy: 900,
-            vz: -1200,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                lat: 418594300,
+                lon: -876086870,
+                alt: 3000000,
+                vx: 1200,
+                vy: 900,
+                vz: -1200,
+                ..Default::default()
+            }),
+        );
         // Wind from the west (its vertical part ignored): relative NED velocity (12, 1, -12),
         // TAS 17 m/s; at 3 km ISA density EAS is about 14.65 m/s.
-        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: 270.0, speed: 8.0, speed_z: 4.0 }));
+        v.update(
+            &h,
+            &MavMessage::WIND(apm::WIND_DATA {
+                direction: 270.0,
+                speed: 8.0,
+                speed_z: 4.0,
+            }),
+        );
         v.connected = true;
         v.show_flight_path(true);
         let synthetic = v.synthetic_airspeed.expect("fresh velocity and wind");
@@ -1337,22 +1475,46 @@ mod tests {
     fn expired_synthetic_is_not_replaced_by_the_unused_sensor() {
         let h = MavHeader::default();
         let mut v = VehicleState::new(1, 1);
-        v.update(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            mavtype: MavType::MAV_TYPE_FIXED_WING,
-            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: MavType::MAV_TYPE_FIXED_WING,
+                autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                ..Default::default()
+            }),
+        );
         v.apply_param(TECS_SYNAIRSPEED, 1.0);
         assert_eq!(v.airspeed_source, None, "parameter arrived before sensor status");
-        v.update(&h, &MavMessage::VFR_HUD(apm::VFR_HUD_DATA { airspeed: 31.0, ..Default::default() }));
-        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vx: 2000, ..Default::default() }));
-        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: 0.0, speed: 5.0, speed_z: 0.0 }));
+        v.update(
+            &h,
+            &MavMessage::VFR_HUD(apm::VFR_HUD_DATA {
+                airspeed: 31.0,
+                ..Default::default()
+            }),
+        );
+        v.update(
+            &h,
+            &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                vx: 2000,
+                ..Default::default()
+            }),
+        );
+        v.update(
+            &h,
+            &MavMessage::WIND(apm::WIND_DATA {
+                direction: 0.0,
+                speed: 5.0,
+                speed_z: 0.0,
+            }),
+        );
         let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
-        let status = |health| MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
-            onboard_control_sensors_present: aspd,
-            onboard_control_sensors_health: health,
-            ..Default::default()
-        });
+        let status = |health| {
+            MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: aspd,
+                onboard_control_sensors_health: health,
+                ..Default::default()
+            })
+        };
         v.connected = true;
         v.update(&h, &status(aspd)); // healthy and reporting, but not in use
         v.show_flight_path(true);
@@ -1370,15 +1532,29 @@ mod tests {
     fn tecs_synairspeed_keeps_the_newest_observation_and_is_forgotten_at_a_restart() {
         let h = MavHeader::default();
         let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
-        let attitude = |ms| MavMessage::ATTITUDE(apm::ATTITUDE_DATA { time_boot_ms: ms, ..Default::default() });
+        let attitude = |ms| {
+            MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
+                time_boot_ms: ms,
+                ..Default::default()
+            })
+        };
         let mut v = VehicleState::new(1, 1);
-        v.update(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            mavtype: MavType::MAV_TYPE_FIXED_WING,
-            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: MavType::MAV_TYPE_FIXED_WING,
+                autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                ..Default::default()
+            }),
+        );
         assert!(!v.airspeed_sensor_fitted);
-        v.update(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { onboard_control_sensors_present: aspd, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: aspd,
+                ..Default::default()
+            }),
+        );
         assert!(v.airspeed_sensor_fitted, "present bit: a sensor is set up, used or not");
 
         let read_started = Instant::now() - Duration::from_secs(5);
@@ -1407,13 +1583,15 @@ mod tests {
         let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
         let none = MavSysStatusSensor::empty();
         let mut v = VehicleState::new(1, 1);
-        assert_eq!(v.prearm_ok, None);
+        assert_eq!((v.prearm_ok, v.prearm_enabled), (None, None));
         v.update(&MavHeader::default(), &sys_status(prearm, none));
         assert_eq!(v.prearm_ok, Some(false), "checks enabled and failing");
         v.update(&MavHeader::default(), &sys_status(prearm, prearm));
         assert_eq!(v.prearm_ok, Some(true), "checks enabled and passing");
+        assert_eq!(v.prearm_enabled, Some(true));
         v.update(&MavHeader::default(), &sys_status(none, none));
         assert_eq!(v.prearm_ok, Some(true), "checks not run counts as passing");
+        assert_eq!(v.prearm_enabled, Some(false), "but the UI can tell");
         assert!((v.battery_voltage - 12.6).abs() < 1e-4);
         assert!((v.battery_current - 1.5).abs() < 1e-4);
     }
@@ -1422,29 +1600,38 @@ mod tests {
     fn ekf_vibration_and_radio_are_decoded() {
         let mut v = VehicleState::new(1, 1);
         let h = MavHeader::default();
-        v.update(&h, &MavMessage::EKF_STATUS_REPORT(apm::EKF_STATUS_REPORT_DATA {
-            velocity_variance: 0.1,
-            pos_horiz_variance: 0.2,
-            pos_vert_variance: 0.9,
-            compass_variance: 0.3,
-            terrain_alt_variance: 0.0,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::EKF_STATUS_REPORT(apm::EKF_STATUS_REPORT_DATA {
+                velocity_variance: 0.1,
+                pos_horiz_variance: 0.2,
+                pos_vert_variance: 0.9,
+                compass_variance: 0.3,
+                terrain_alt_variance: 0.0,
+                ..Default::default()
+            }),
+        );
         assert!((v.ekf.unwrap().worst() - 0.9).abs() < 1e-6);
-        v.update(&h, &MavMessage::VIBRATION(apm::VIBRATION_DATA {
-            vibration_x: 12.0,
-            vibration_y: 35.0,
-            vibration_z: 8.0,
-            clipping_1: 4,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::VIBRATION(apm::VIBRATION_DATA {
+                vibration_x: 12.0,
+                vibration_y: 35.0,
+                vibration_z: 8.0,
+                clipping_1: 4,
+                ..Default::default()
+            }),
+        );
         let vib = v.vibration.unwrap();
         assert_eq!((vib.y, vib.clip1), (35.0, 4));
-        v.update(&h, &MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
-            rssi: 180,
-            remrssi: 170,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
+                rssi: 180,
+                remrssi: 170,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.radio.map(|r| (r.rssi, r.remrssi)), Some((180, 170)));
     }
 
@@ -1452,7 +1639,13 @@ mod tests {
     fn position_near_zero_is_no_position() {
         let mut v = VehicleState::new(1, 1);
         let h = MavHeader::default();
-        let pos = |lat: i32, lon: i32| MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat, lon, ..Default::default() });
+        let pos = |lat: i32, lon: i32| {
+            MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon,
+                ..Default::default()
+            })
+        };
         // What ArduPilot SITL sent before it had a GPS fix: 0.0000013, 0.0000169.
         v.update(&h, &pos(13, 169));
         assert!(!v.has_position, "noise around 0,0 is not a position");
@@ -1466,9 +1659,23 @@ mod tests {
         v.update(&h, &pos(0, -3_000_000)); // on the equator, 0.3° W
         assert!(v.has_position);
         // A HOME_POSITION at 0,0 is ignored; a real one is kept.
-        v.update(&h, &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA { latitude: 4, longitude: -7, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA {
+                latitude: 4,
+                longitude: -7,
+                ..Default::default()
+            }),
+        );
         assert!(v.home.is_none());
-        v.update(&h, &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA { latitude: 418_594_300, longitude: -876_086_870, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA {
+                latitude: 418_594_300,
+                longitude: -876_086_870,
+                ..Default::default()
+            }),
+        );
         assert!(v.home.is_some());
     }
 
@@ -1478,21 +1685,44 @@ mod tests {
         let h = MavHeader::default();
         assert!(v.wind.is_none());
         // ArduPilot WIND: direction it comes from, can be sent as -180..180.
-        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: -90.0, speed: 7.5, speed_z: 0.4 }));
-        assert_eq!(v.wind, Some(Wind { direction: 270.0, speed: 7.5, speed_z: 0.4 }));
+        v.update(
+            &h,
+            &MavMessage::WIND(apm::WIND_DATA {
+                direction: -90.0,
+                speed: 7.5,
+                speed_z: 0.4,
+            }),
+        );
+        assert_eq!(
+            v.wind,
+            Some(Wind {
+                direction: 270.0,
+                speed: 7.5,
+                speed_z: 0.4
+            })
+        );
         // PX4 WIND_COV: air moving toward the south-east (N -3, E +3) comes from the north-west.
-        v.update(&h, &MavMessage::WIND_COV(apm::WIND_COV_DATA {
-            wind_x: -3.0,
-            wind_y: 3.0,
-            wind_z: -1.0,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::WIND_COV(apm::WIND_COV_DATA {
+                wind_x: -3.0,
+                wind_y: 3.0,
+                wind_z: -1.0,
+                ..Default::default()
+            }),
+        );
         let w = v.wind.unwrap();
         assert!((w.direction - 315.0).abs() < 1e-3, "{}", w.direction);
         assert!((w.speed - 18f32.sqrt()).abs() < 1e-5);
         assert!((w.speed_z - 1.0).abs() < 1e-6);
         // Unknown (NaN) components keep the last estimate.
-        v.update(&h, &MavMessage::WIND_COV(apm::WIND_COV_DATA { wind_x: f32::NAN, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::WIND_COV(apm::WIND_COV_DATA {
+                wind_x: f32::NAN,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.wind, Some(w));
         // Wind from due north: air moving south.
         assert!((Wind::from_ned(-5.0, 0.0, 0.0).direction - 0.0).abs() < 1e-3);
@@ -1506,45 +1736,104 @@ mod tests {
         assert_eq!((v.fence_breached, v.last_wp_reached, v.landed_state), (None, None, None));
 
         // 8 channels reported: 9-18 read as 0 (not present), and UINT16_MAX inside the count too.
-        v.update(&h, &MavMessage::RC_CHANNELS(apm::RC_CHANNELS_DATA {
-            chancount: 8,
-            chan1_raw: 1500,
-            chan7_raw: 1900,
-            chan8_raw: u16::MAX,
-            chan9_raw: 1234,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::RC_CHANNELS(apm::RC_CHANNELS_DATA {
+                chancount: 8,
+                chan1_raw: 1500,
+                chan7_raw: 1900,
+                chan8_raw: u16::MAX,
+                chan9_raw: 1234,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.rc_channels.len(), 18);
         assert_eq!((v.rc_channels[0], v.rc_channels[6], v.rc_channels[7], v.rc_channels[8]), (1500, 1900, 0, 0));
 
         // Port 0 = outputs 1-16, port 1 = 17-32 (only then the list grows to 32); other ports ignored.
-        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { servo3_raw: 1100, servo12_raw: 1700, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA {
+                servo3_raw: 1100,
+                servo12_raw: 1700,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.servo_outputs.len(), 16);
-        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port: 1, servo3_raw: 999, ..Default::default() }));
-        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port: 2, servo3_raw: 5, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA {
+                port: 1,
+                servo3_raw: 999,
+                ..Default::default()
+            }),
+        );
+        v.update(
+            &h,
+            &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA {
+                port: 2,
+                servo3_raw: 5,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.servo_outputs.len(), 32);
         assert_eq!((v.servo_outputs[2], v.servo_outputs[11], v.servo_outputs[18]), (1100, 1700, 999));
-        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { servo3_raw: 1200, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA {
+                servo3_raw: 1200,
+                ..Default::default()
+            }),
+        );
         assert_eq!((v.servo_outputs.len(), v.servo_outputs[2], v.servo_outputs[18]), (32, 1200, 999));
 
-        v.update(&h, &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA { breach_status: 1, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA {
+                breach_status: 1,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.fence_breached, Some(true));
-        v.update(&h, &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA { breach_status: 0, ..Default::default() }));
+        v.update(
+            &h,
+            &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA {
+                breach_status: 0,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.fence_breached, Some(false));
 
         v.update(&h, &MavMessage::MISSION_ITEM_REACHED(apm::MISSION_ITEM_REACHED_DATA { seq: 4 }));
         assert_eq!(v.last_wp_reached, Some(4));
 
-        v.update(&h, &MavMessage::EXTENDED_SYS_STATE(apm::EXTENDED_SYS_STATE_DATA {
-            landed_state: apm::MavLandedState::MAV_LANDED_STATE_IN_AIR,
-            ..Default::default()
-        }));
+        v.update(
+            &h,
+            &MavMessage::EXTENDED_SYS_STATE(apm::EXTENDED_SYS_STATE_DATA {
+                landed_state: apm::MavLandedState::MAV_LANDED_STATE_IN_AIR,
+                ..Default::default()
+            }),
+        );
         assert_eq!(v.landed_state, Some(2));
 
         assert_eq!((v.aoa, v.ssa), (None, None));
-        v.update(&h, &MavMessage::AOA_SSA(apm::AOA_SSA_DATA { time_usec: 1, AOA: 6.5, SSA: -1.25 }));
+        v.update(
+            &h,
+            &MavMessage::AOA_SSA(apm::AOA_SSA_DATA {
+                time_usec: 1,
+                AOA: 6.5,
+                SSA: -1.25,
+            }),
+        );
         assert_eq!((v.aoa, v.ssa), (Some(6.5), Some(-1.25)));
-        v.update(&h, &MavMessage::AOA_SSA(apm::AOA_SSA_DATA { time_usec: 2, AOA: f32::NAN, SSA: 0.0 }));
+        v.update(
+            &h,
+            &MavMessage::AOA_SSA(apm::AOA_SSA_DATA {
+                time_usec: 2,
+                AOA: f32::NAN,
+                SSA: 0.0,
+            }),
+        );
         assert_eq!((v.aoa, v.ssa), (None, Some(0.0)));
     }
 }

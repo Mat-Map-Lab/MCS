@@ -1,6 +1,6 @@
 // The plan kept across restarts: restored at startup (lists already filled left alone), kept a
-// moment after a change (once, not for a selection), surveys and overlays moved out of the
-// settings of an older MCS, problems shown and never lost.
+// moment after a change (once, not for a selection), surveys, overlays and the Antenna LOS antenna
+// moved out of the settings of an older MCS, problems shown and never lost.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem, PlanFile, PlanRestore, PlanRow } from "../core/types";
 import { type App, startApp } from "../test/harness";
@@ -13,9 +13,29 @@ let pa: PA;
 let ov: OV;
 let app: App;
 
-const item = (command: number, x: number, y: number, z = 100, p1 = 0): MissionItem => ({ command, frame: command >= 5000 && command < 5100 ? 0 : 3, param1: p1, param2: 0, param3: 0, param4: 0, x, y, z, autocontinue: true });
+const item = (command: number, x: number, y: number, z = 100, p1 = 0): MissionItem => ({
+  command,
+  frame: command >= 5000 && command < 5100 ? 0 : 3,
+  param1: p1,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x,
+  y,
+  z,
+  autocontinue: true,
+});
 const row = (it: MissionItem, extra: Partial<PlanRow> = {}): PlanRow => ({ ...it, ...extra });
-const SURVEY = { id: 3, name: "Field", area: [[40, -87], [40, -86.99], [40.01, -86.99]] as [number, number][], settings: { pattern: "lines", spacing: 30, angle: 0, overshoot: 0, margin: 0, start: "auto", rings: "inward", turn: "cw", alt: 60, frame: 3, camDist: 0 } } as const;
+const SURVEY = {
+  id: 3,
+  name: "Field",
+  area: [
+    [40, -87],
+    [40, -86.99],
+    [40.01, -86.99],
+  ] as [number, number][],
+  settings: { pattern: "lines", spacing: 30, angle: 0, overshoot: 0, margin: 0, start: "auto", rings: "inward", turn: "cw", alt: 60, frame: 3, camDist: 0 },
+} as const;
 const KEPT: PlanFile = {
   name: "Field 3",
   notes: "windy",
@@ -24,14 +44,76 @@ const KEPT: PlanFile = {
   fence: [0, 1, 2].map((i) => row(item(5001, 40 + i / 1000, -87, 0, 3))),
   rally: [row(item(5100, 40.005, -87.005, 80))],
   surveys: [{ ...SURVEY, settings: { ...SURVEY.settings } }],
-  overlays: [{ id: 1, name: "Edge", file: "edge.kml", color: "#ffffff", visible: true, shapes: [{ type: "line", name: "e", points: [[40, -87], [41, -87]] }] }],
+  overlays: [
+    {
+      id: 1,
+      name: "Edge",
+      file: "edge.kml",
+      color: "#ffffff",
+      visible: true,
+      shapes: [
+        {
+          type: "line",
+          name: "e",
+          points: [
+            [40, -87],
+            [41, -87],
+          ],
+        },
+      ],
+    },
+  ],
+  gcs: {
+    home: true,
+    homeHeight: 2,
+    points: [{ id: 1, name: "Ridge", lat: 40.01, lon: -87.01, height: 5, color: "#a44fd8", enabled: true }],
+    criterion: "f900",
+    customMhz: 2400,
+    customPct: 60,
+    curvature: true,
+    kFactor: 4 / 3,
+    cruise: null,
+  },
+};
+/** Ground stations as a plan without any has them (mission/gcs.ts DEFAULT_GCS). */
+const NO_GCS: PlanFile["gcs"] = {
+  home: true,
+  homeHeight: 1.524,
+  points: [],
+  criterion: "geometric",
+  customMhz: 2400,
+  customPct: 60,
+  curvature: true,
+  kFactor: 4 / 3,
+  cruise: null,
+};
+/** The 3D Flight Map's Antenna LOS setting of an older MCS: an antenna typed in, a second one on. */
+const OLD_LOS = {
+  source: "coords",
+  lat: 41.1,
+  lon: -87.2,
+  height: 3,
+  criterion: "f2400",
+  customMhz: 2400,
+  customPct: 60,
+  curvature: false,
+  kFactor: 1.2,
+  cruise: 20,
+  second: true,
+  lat2: 41.2,
+  lon2: -87.3,
+  height2: 4,
 };
 
 /** Answers for other commands, by name (reset for each test). */
 let replies: Record<string, () => unknown> = {};
 
 /** Start the UI with `plan_restore` answering `restore`; `saves` collects what is autosaved. */
-async function boot(restore: PlanRestore | (() => PlanRestore | Promise<PlanRestore>), saveFails: boolean | (() => unknown) = false, startedWith: { path: string; file: unknown } | null = null) {
+async function boot(
+  restore: PlanRestore | (() => PlanRestore | Promise<PlanRestore>),
+  saveFails: boolean | (() => unknown) = false,
+  startedWith: { path: string; file: unknown } | null = null,
+) {
   app = await startApp({
     connected: false,
     reply: (cmd) => {
@@ -48,7 +130,11 @@ async function boot(restore: PlanRestore | (() => PlanRestore | Promise<PlanRest
   pa = await import("./planAutosave");
   ov = await import("./overlays");
 }
-const saves = () => app.commands().filter((c) => c.cmd === "plan_autosave").map((c) => c.args.plan as PlanFile);
+const saves = () =>
+  app
+    .commands()
+    .filter((c) => c.cmd === "plan_autosave")
+    .map((c) => c.args.plan as PlanFile);
 const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
 
 beforeEach(() => {
@@ -65,7 +151,10 @@ describe("restore", () => {
     await pa.startPlanAutosave();
     const m = ps.planStore.get();
     expect(m.home).toMatchObject({ x: 40, locks: ["bearing"] });
-    expect(m.items.map((i) => [i.locks, i.survey])).toEqual([[["alt"], undefined], [undefined, 3]]);
+    expect(m.items.map((i) => [i.locks, i.survey])).toEqual([
+      [["alt"], undefined],
+      [undefined, 3],
+    ]);
     expect(m.surveys).toEqual(KEPT.surveys);
     expect(m.dirty).toBe(false);
     expect(ps.historyStore.get().canUndo).toBe(false);
@@ -74,6 +163,7 @@ describe("restore", () => {
     expect(new Set(fence.map((f) => f.poly)).size).toBe(1); // one polygon, from its vertex counts
     expect(ps.rallyStore.get().items[0]).toMatchObject({ command: 5100, z: 80 });
     expect(ov.overlayStore.get()).toEqual(KEPT.overlays);
+    expect((await import("./gcs")).gcsStore.get()).toEqual(KEPT.gcs);
     // Nothing changed: nothing written.
     await vi.advanceTimersByTimeAsync(5000);
     expect(saves()).toEqual([]);
@@ -177,6 +267,62 @@ describe("autosave", () => {
 });
 
 describe("settings of an older MCS", () => {
+  it("moves the Antenna LOS antenna into the plan's ground stations, keeps it at once, and removes the setting", async () => {
+    localStorage.setItem("mcs.antennaLos.v1", JSON.stringify(OLD_LOS));
+    await boot({ plan: null, problem: null });
+    await pa.startPlanAutosave();
+    const g = (await import("./gcs")).gcsStore.get();
+    // Typed in: not at home; the second one as it was.
+    expect(g).toMatchObject({ home: false, criterion: "f2400", curvature: false, kFactor: 1.2, cruise: 20 });
+    expect(g.points.map((p) => [p.name, p.lat, p.lon, p.height, p.enabled])).toEqual([
+      ["GCS", 41.1, -87.2, 3, true],
+      ["GCS 2", 41.2, -87.3, 4, true],
+    ]);
+    expect(saves()).toHaveLength(1);
+    expect(saves()[0].gcs).toEqual(g);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
+  });
+
+  it("puts the Antenna LOS antenna into a kept plan that has no ground stations, without a file of its own", async () => {
+    localStorage.setItem("mcs.antennaLos.v1", JSON.stringify({ ...OLD_LOS, source: "home", second: false }));
+    await boot({ plan: { ...KEPT, gcs: NO_GCS }, problem: null });
+    await pa.startPlanAutosave();
+    const g = (await import("./gcs")).gcsStore.get();
+    // At home: home stays the station, its height the antenna's; the positions typed are kept, off.
+    expect(g).toMatchObject({ home: true, homeHeight: 3 });
+    expect(g.points.map((p) => p.enabled)).toEqual([false, false]);
+    expect(ps.planStore.get().items).toHaveLength(2); // the kept plan's
+    expect(app.commands().some((c) => c.cmd === "plan_keep_aside")).toBe(false);
+    expect(saves()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
+  });
+
+  it("are removed at once when the kept plan holds them already, so they can't come back over a later choice", async () => {
+    localStorage.setItem("mcs.antennaLos.v1", JSON.stringify(OLD_LOS));
+    const moved = (await import("./gcsEdit")).gcsFromOldSetting(OLD_LOS)!;
+    await boot({ plan: { ...KEPT, gcs: moved }, problem: null });
+    await pa.startPlanAutosave();
+    expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
+    expect(app.commands().some((c) => c.cmd === "plan_keep_aside")).toBe(false);
+    expect(saves()).toHaveLength(0);
+  });
+
+  it("puts the Antenna LOS antenna in a file of its own when the kept plan has ground stations", async () => {
+    localStorage.setItem("mcs.antennaLos.v1", JSON.stringify(OLD_LOS));
+    replies.plan_keep_aside = () => "C:\\MCS\\plan.older.mission";
+    await boot({ plan: KEPT, problem: null });
+    await pa.startPlanAutosave();
+    expect((await import("./gcs")).gcsStore.get()).toEqual(KEPT.gcs);
+    const aside = app
+      .commands()
+      .filter((c) => c.cmd === "plan_keep_aside")
+      .map((c) => (c.args.plan as PlanFile).gcs.points.length);
+    expect(aside).toEqual([2]);
+    expect(localStorage.getItem("mcs.antennaLos.v1")).toBeNull();
+  });
+
   it("moves the surveys and overlays into the plan, keeps it at once, and removes the settings", async () => {
     localStorage.setItem("mcs.plan.surveys.v1", JSON.stringify([SURVEY, { id: "bad" }, SURVEY]));
     localStorage.setItem("mcs.map.overlays", JSON.stringify(KEPT.overlays));
@@ -207,7 +353,10 @@ describe("settings of an older MCS", () => {
     await boot({ plan: KEPT, problem: null });
     await pa.startPlanAutosave();
     expect(ov.overlayStore.get()[0].name).toBe("Edge");
-    const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => (c.args.plan as PlanFile).overlays);
+    const aside = app
+      .commands()
+      .filter((c) => c.cmd === "plan_keep_aside")
+      .map((c) => (c.args.plan as PlanFile).overlays);
     expect(aside).toEqual([older]);
     expect(localStorage.getItem("mcs.map.overlays")).toBeNull();
     expect(toasts().join()).toContain("plan.older.mission");
@@ -223,7 +372,10 @@ describe("settings of an older MCS", () => {
     replies.plan_keep_aside = () => "C:\\\\MCS\\\\plan.older.mission";
     await boot({ plan: KEPT, problem: null });
     await pa.startPlanAutosave();
-    const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => c.args.plan as PlanFile);
+    const aside = app
+      .commands()
+      .filter((c) => c.cmd === "plan_keep_aside")
+      .map((c) => c.args.plan as PlanFile);
     expect(aside.map((p) => [p.surveys, p.overlays])).toEqual([[[survey], [overlay]]]);
     expect(localStorage.getItem("mcs.plan.surveys.v1")).toBeNull();
   });
@@ -241,7 +393,10 @@ describe("settings of an older MCS", () => {
       await boot({ plan: null, problem: null }, false, started);
       await pa.startPlanAutosave();
       await vi.advanceTimersByTimeAsync(0);
-      const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => (c.args.plan as PlanFile).surveys);
+      const aside = app
+        .commands()
+        .filter((c) => c.cmd === "plan_keep_aside")
+        .map((c) => (c.args.plan as PlanFile).surveys);
       expect(aside, `fails ${fails}`).toEqual([[SURVEY]]);
       // The opened file is kept for the next run, either way.
       expect(saves().map((p) => p.name)).toEqual(["Opened"]);

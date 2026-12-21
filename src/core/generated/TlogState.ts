@@ -2,7 +2,7 @@
 import type { PlaybackStatus } from "./PlaybackStatus";
 
 /**
- * What the Telemetry Logs tab shows.
+ * What the Log Playback tab shows.
  */
 export type TlogState = { 
 /**

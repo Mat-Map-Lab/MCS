@@ -1,6 +1,8 @@
 // "Quick" tab: big readouts, like Mission Planner's. Right-click anywhere in the tab for
-// "Set view count…" (columns × rows); right-click a box for "Change color…" too. Click ✎ to
-// choose what each box shows. Everything is saved, per copy of the panel (panels/instances).
+// "Set view count…" (columns × rows) and "Text size…"; right-click a box for "Change color…"
+// too. Click ✎ to choose what each box shows. Everything is saved, per copy of the panel
+// (panels/instances). Label and number grow to fill their box (each box is a CSS size container,
+// see .quick-cell): the height sets the size, the text's length caps it so it never spills out.
 import { useEffect, useState } from "react";
 import { FIELDS, FIELD_BY_ID, fieldUnit, formatField } from "../../core/fields";
 import { usePanelSetting } from "../instances";
@@ -15,6 +17,15 @@ const COLORS = ["#e8e05a", "#6fd3ff", "#ff9a5a", "#9cff6f", "#ff7ad9", "#c9a6ff"
 const SWATCHES = [...COLORS, "#ffffff", "#ff5a5a", "#5aff9c", "#5a8cff", "#ffd700", "#a0a0a0"].map((color) => ({ color, label: color }));
 const MAX_COLUMNS = 6;
 const MAX_ROWS = 12;
+/** "Text size…" scale, in percent of the auto-fit size. */
+const MIN_SCALE = 50;
+const MAX_SCALE = 200;
+const SCALE_STEP = 10;
+/** A value is sized as if it had at least this many characters, so "0" isn't huge and "9.5" →
+ *  "10.5" doesn't jump. */
+const MIN_VALUE_CHARS = 4;
+/** Labels likewise, so one short label set ("Yaw") isn't shouted. */
+const MIN_LABEL_CHARS = 12;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n) || lo));
 const defaultColor = (i: number) => COLORS[i % COLORS.length];
@@ -34,7 +45,7 @@ type Menu = {
   /** Box that was right-clicked, if any. */
   cell: number | null;
   /** The item list, or one of the small editors it opens in place. */
-  view: "menu" | "count" | "color";
+  view: "menu" | "count" | "size" | "color";
 };
 
 export function QuickPanel() {
@@ -47,12 +58,21 @@ export function QuickPanel() {
   const [rows, setRows] = usePanelSetting<number>("quick.rows", Math.max(1, Math.ceil(fieldIds.length / columns)));
   /** Per-box color overrides, by box index (null/missing = default color). */
   const [colors, setColors] = usePanelSetting<(string | null)[]>("quick.colors", []);
+  const [scale, setScale] = usePanelSetting<number>("quick.textScale", 100);
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<Menu | null>(null);
 
   const count = columns * rows;
   const shown = fillTo(fieldIds, count).slice(0, count);
   const colorOf = (i: number) => colors[i] ?? defaultColor(i);
+  const fieldOf = (id: string) => FIELD_BY_ID.get(id) ?? FIELDS[0];
+  /** "Altitude (m)": label, space, unit in parentheses. */
+  const labelLength = (f: (typeof FIELDS)[number]) => {
+    const unit = fieldUnit(f, units);
+    return f.label.length + (unit ? unit.length + 3 : 0);
+  };
+  // Every label is sized for the longest one, so labels side by side match.
+  const labelChars = Math.max(MIN_LABEL_CHARS, ...shown.map((id) => labelLength(fieldOf(id))));
 
   const setGrid = (cols: number, rws: number) => {
     const c = clamp(cols, 1, MAX_COLUMNS);
@@ -111,34 +131,41 @@ export function QuickPanel() {
         <button className={editing ? "active" : ""} onClick={() => setEditing(!editing)} title="Choose readouts">
           ✎
         </button>
-        {editing && (
-          <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>Reset readouts</button>
-        )}
+        {editing && <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>Reset readouts</button>}
       </div>
       <div
         className="quick-grid"
         style={{
+          ["--quick-scale" as string]: scale / 100,
+          ["--label-chars" as string]: labelChars,
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${rows}, minmax(min-content, 1fr))`,
+          // A size container has no content height, so the floor is explicit: past it the grid scrolls.
+          gridTemplateRows: `repeat(${rows}, minmax(44px, 1fr))`,
         }}
       >
         {shown.map((id, i) => {
-          const f = FIELD_BY_ID.get(id) ?? FIELDS[0];
+          const f = fieldOf(id);
+          const unit = fieldUnit(f, units);
+          const value = formatField(f, v, units);
           return (
             <div className="quick-cell" key={i} data-cell={i}>
               {editing ? (
                 <div className="quick-edit">
                   <select value={f.id} onChange={(e) => setField(i, e.target.value)}>
-                    {FIELDS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    {FIELDS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               ) : (
                 <div className="quick-label">
-                  {f.label} {fieldUnit(f, units) && <span>({fieldUnit(f, units)})</span>}
+                  {f.label} {unit && <span>({unit})</span>}
                 </div>
               )}
-              <div className="quick-value" style={{ color: colorOf(i) }}>
-                {formatField(f, v, units)}
+              <div className="quick-value" style={{ color: colorOf(i), ["--chars" as string]: Math.max(value.length, MIN_VALUE_CHARS) }}>
+                {value}
               </div>
             </div>
           );
@@ -157,23 +184,35 @@ export function QuickPanel() {
               <button className="win-menu-item" onClick={() => setMenu({ ...menu, view: "count" })}>
                 Set view count…
               </button>
+              <button className="win-menu-item" onClick={() => setMenu({ ...menu, view: "size" })}>
+                Text size…
+              </button>
             </>
           )}
 
           {menu.view === "count" && (
             <div className="win-menu-form">
-              <GridStepper label="Columns" value={columns} max={MAX_COLUMNS} onChange={(c) => setGrid(c, rows)} />
-              <GridStepper label="Rows" value={rows} max={MAX_ROWS} onChange={(r) => setGrid(columns, r)} />
+              <Stepper label="Columns" value={columns} max={MAX_COLUMNS} onChange={(c) => setGrid(c, rows)} />
+              <Stepper label="Rows" value={rows} max={MAX_ROWS} onChange={(r) => setGrid(columns, r)} />
+            </div>
+          )}
+
+          {menu.view === "size" && (
+            <div className="win-menu-form">
+              <Stepper
+                label="Text size %"
+                value={scale}
+                min={MIN_SCALE}
+                max={MAX_SCALE}
+                step={SCALE_STEP}
+                titles={["Smaller text", "Larger text"]}
+                onChange={(n) => setScale(clamp(n, MIN_SCALE, MAX_SCALE))}
+              />
             </div>
           )}
 
           {menu.view === "color" && menu.cell !== null && (
-            <ColorPicker
-              swatches={SWATCHES}
-              value={colorOf(menu.cell)}
-              onPick={(c) => setColor(menu.cell!, c)}
-              onDefault={() => setColor(menu.cell!, null)}
-            />
+            <ColorPicker swatches={SWATCHES} value={colorOf(menu.cell)} onPick={(c) => setColor(menu.cell!, c)} onDefault={() => setColor(menu.cell!, null)} />
           )}
         </div>
       )}
@@ -181,14 +220,28 @@ export function QuickPanel() {
   );
 }
 
-function GridStepper(props: { label: string; value: number; max: number; onChange: (n: number) => void }) {
-  const { label, value, max, onChange } = props;
+function Stepper(props: {
+  label: string;
+  value: number;
+  min?: number;
+  max: number;
+  step?: number;
+  /** Tooltips of − and +; default "Fewer <label>" / "More <label>". */
+  titles?: [string, string];
+  onChange: (n: number) => void;
+}) {
+  const { label, value, min = 1, max, step = 1, onChange } = props;
+  const [less, more] = props.titles ?? [`Fewer ${label.toLowerCase()}`, `More ${label.toLowerCase()}`];
   return (
     <div className="quick-stepper">
       <span>{label}</span>
-      <button onClick={() => onChange(value - 1)} disabled={value <= 1} title={`Fewer ${label.toLowerCase()}`}>−</button>
-      <input type="number" min={1} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <button onClick={() => onChange(value + 1)} disabled={value >= max} title={`More ${label.toLowerCase()}`}>+</button>
+      <button onClick={() => onChange(value - step)} disabled={value <= min} title={less}>
+        −
+      </button>
+      <input type="number" min={min} max={max} step={step} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} />
+      <button onClick={() => onChange(value + step)} disabled={value >= max} title={more}>
+        +
+      </button>
     </div>
   );
 }

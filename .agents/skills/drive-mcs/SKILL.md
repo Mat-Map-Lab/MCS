@@ -50,6 +50,11 @@ page), but the map's edge wrap does (`move_cursor_by`): keep synthetic drags > 2
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).
 
+**The user's own session:** a plain `npm run tauri dev` opens debug port 9333 (`src-tauri/src/main.rs`;
+release builds never do). To look at what the user sees in it, run scripts with
+`MCS_CDP_PORT=9333`. It is their real profile: read and screenshot freely, but change settings or
+data there only when they ask. Your own test instances keep 9334 and a throwaway profile.
+
 ## 2. Drive it from a script
 
 ```js
@@ -84,8 +89,8 @@ module, `T.api(workspaceId)` (dockview api: "flightData", "plan", or a user scre
 
 A popped-out panel is its own CDP target: `const p = await connect(page.popout)`. Its DOM is
 still run by the main window's JS, so `p.ev("…click()")` on its buttons works. Give it a
-viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI (a single-panel pop-out's
-⇲ ▾ corner) needs `await p.hover(".dv-tabs-and-actions-container")`. Close it with
+viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI
+needs `await p.hover(selector)`. Close it with
 `group.element.ownerDocument.defaultView.close()` from the main window (returns the panel).
 
 ## 3. Look at the images

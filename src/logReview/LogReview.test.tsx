@@ -1,4 +1,4 @@
-// LOG REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
+// REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
 // and a right-click on the right (again: off); the graph asks for the fields it shows over the
 // stretch shown; a selection is fitted; the page's own dock panels (not in the registry) show the
 // parameters, what changed, and the messages by level, their severities linked from a .tlog. The
@@ -23,7 +23,16 @@ const SUMMARY: ReviewSummary = {
   firmware: "ArduPlane",
   skippedBytes: 0,
   messages: [
-    { name: "ATT", kind: "ATT", instance: null, count: 33027, fields: [{ name: "Roll", unit: "deg" }, { name: "Pitch", unit: "deg" }] },
+    {
+      name: "ATT",
+      kind: "ATT",
+      instance: null,
+      count: 33027,
+      fields: [
+        { name: "Roll", unit: "deg" },
+        { name: "Pitch", unit: "deg" },
+      ],
+    },
     { name: "RCOU", kind: "RCOU", instance: null, count: 33026, fields: [{ name: "C1", unit: "us" }] },
     { name: "GPS[0]", kind: "GPS", instance: 0, count: 6606, fields: [{ name: "Alt", unit: "m" }] },
   ],
@@ -70,8 +79,7 @@ async function start(picks: (string | null)[] = [SUMMARY.path], summary: ReviewS
       if (cmd === "review_find_tlogs") return found;
       if (cmd === "review_link_tlog") return LINKED;
       if (cmd === "review_param_docs") return { firmware: "ArduPlane", version: null, fileDate: "", params: {} };
-      if (cmd === "review_series")
-        return (args.ids as string[]).map((id) => ({ id, time: [0, 10], value: [1, 2], samples: 2 }));
+      if (cmd === "review_series") return (args.ids as string[]).map((id) => ({ id, time: [0, 10], value: [1, 2], samples: 2 }));
       if (cmd === "review_fit")
         return (args.ids as string[]).map((id) => ({ id, count: 50, min: 1, max: 2, mean: 1.5, slope: 0.25, intercept: 1, r2: 0.9876 }));
       return undefined;
@@ -82,23 +90,35 @@ async function start(picks: (string | null)[] = [SUMMARY.path], summary: ReviewS
   return import("./reviewStore");
 }
 
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 /** The log open: its name in the toolbar (the recent menu names it too). */
 const opened = (name: string) => screen.findByText(name, { selector: ".log-info b" });
 
-describe("LOG REVIEW", () => {
+describe("REVIEW", () => {
   it("opens the .bin picked and lists its messages, in the page's own panels", async () => {
     await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
     expect(sent("review_open")).toEqual([{ path: SUMMARY.path, seq: expect.any(Number) }]);
+    // Loaded on DATA > Log Playback as well, paused at its start.
+    await waitFor(() => expect(sent("tlog_set_playing")).toEqual([{ playing: false }]));
+    expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: SUMMARY.path } }]);
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { filters: { extensions: string[] }[] } };
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
     expect(screen.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
     expect(screen.getByText("DataFlash log")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /GPS\[0\]/ })).toBeInTheDocument();
     // Its own panels, each in its own group; parameters not open.
-    expect(screen.getAllByRole("tab").map((t) => t.textContent).sort()).toEqual(["Fields", "Graph", "Map", "Messages"]);
+    expect(
+      screen
+        .getAllByRole("tab")
+        .map((t) => t.textContent)
+        .sort(),
+    ).toEqual(["Fields", "Graph", "Map", "Messages"]);
     expect(screen.queryByText("RLL_RATE_P")).not.toBeInTheDocument();
   });
 
@@ -358,7 +378,10 @@ describe("LOG REVIEW", () => {
     await store.openLog(SUMMARY.path);
     expect(store.seriesStore.get().size).toBe(0);
     store.closeLog();
-    const seqs = app.commands().filter((c) => c.cmd === "review_open" || c.cmd === "review_close").map((c) => c.args.seq as number);
+    const seqs = app
+      .commands()
+      .filter((c) => c.cmd === "review_open" || c.cmd === "review_close")
+      .map((c) => c.args.seq as number);
     expect(seqs).toEqual([...seqs].sort((x, y) => x - y));
     expect(new Set(seqs).size).toBe(4);
   });

@@ -10,15 +10,15 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
+use mcs_map::srtm::Srtm;
+use mcs_map::terrain_source::TerrainSources;
+use mcs_map::terrain_tiles::TerrainTiles;
+use mcs_map::tiles::TileStore;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{Connectable, Connection, MavConnection, MavHeader, UdpConfig, UdpMode};
 use mcs_vehicle::sitl::Sitl;
-use mcs_map::srtm::Srtm;
-use mcs_map::terrain_source::TerrainSources;
-use mcs_map::terrain_tiles::TerrainTiles;
-use mcs_map::tiles::TileStore;
 use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets};
@@ -54,6 +54,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
             ftp_cancel: Arc::default(),
+            logs_cancel: Arc::default(),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
@@ -90,6 +91,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::ftp::ftp_rename,
             super::ftp::ftp_crc,
             super::ftp::ftp_cancel,
+            super::vehicle_logs::vehicle_logs,
+            super::vehicle_logs::vehicle_log_download,
+            super::vehicle_logs::vehicle_logs_cancel,
             super::plugins::plugins_list,
             super::plugins::plugin_add,
             super::plugins::plugin_set_enabled,
@@ -112,11 +116,18 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::joystick::joystick_start,
             super::joystick::joystick_stop,
             super::joystick::joystick_state,
+            super::firmware::firmware_file_info,
+            super::firmware::firmware_flash,
+            super::firmware::firmware_state,
+            super::firmware::firmware_cancel,
+            super::firmware::firmware_dfu_devices,
+            super::firmware::firmware_install_bootloader,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
         .manage(super::review::OpenReview::default())
+        .manage(Arc::new(super::firmware::FirmwareHost::default()))
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -170,7 +181,11 @@ fn vehicle(port: u16) -> (Arc<Connection<MavMessage>>, mpsc::Receiver<(MavMessag
     (conn, rx)
 }
 
-const H: MavHeader = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+const H: MavHeader = MavHeader {
+    system_id: 1,
+    component_id: 1,
+    sequence: 0,
+};
 
 fn heartbeat() -> MavMessage {
     MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
@@ -219,7 +234,11 @@ fn send_command_reaches_the_vehicle_as_command_long() {
     let (v, rx) = vehicle(port);
     discovered(&hub, &v);
 
-    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }));
+    let r = invoke(
+        &webview,
+        "send_command",
+        json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }),
+    );
     assert_eq!(r, Ok(Value::Null));
     let got = rx
         .iter()
@@ -234,6 +253,75 @@ fn send_command_reaches_the_vehicle_as_command_long() {
     assert_eq!((got.target_system, got.target_component), (1, 1));
 }
 
+/// Onboard logs (DATA > Log Playback, REVIEW): listed, downloaded into the vehicle's folder in the
+/// logs folder with `vehicle-log-progress`, never over a file there.
+#[test]
+fn vehicle_logs_are_listed_and_downloaded() {
+    use mcs_vehicle::log_fake::{FakeLog, FakeLogs};
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let data: Vec<u8> = (0..30_000u32).map(|i| (i * 7) as u8).collect();
+    let mut logs = FakeLogs::new(vec![
+        FakeLog {
+            data: data.clone(),
+            time_utc: 0,
+        },
+        FakeLog {
+            data: vec![1; 500],
+            time_utc: 1_796_738_602,
+        },
+    ]);
+    let vv = v.clone();
+    std::thread::spawn(move || {
+        for (m, _) in rx {
+            let mut answers = logs.handle(&m);
+            answers.extend(std::iter::from_fn(|| logs.send()));
+            for a in answers {
+                let _ = vv.send(&H, &a);
+            }
+        }
+    });
+    let progress = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let p = progress.clone();
+    app.listen("vehicle-log-progress", move |e| {
+        p.lock().unwrap().push(serde_json::from_str(e.payload()).unwrap())
+    });
+
+    let link = hub.link_id();
+    let list = invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link })).unwrap();
+    assert_eq!(
+        list,
+        json!([{ "id": 2, "size": 500, "timeUtc": 1_796_738_602 }, { "id": 1, "size": 30_000, "timeUtc": null }])
+    );
+    assert_eq!(
+        invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link + 1 })),
+        Err(json!("the link changed"))
+    );
+
+    let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/logs-{port}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let get = |i: usize| {
+        invoke(
+            &webview,
+            "vehicle_log_download",
+            json!({ "sysid": 1, "link": link, "log": list[i], "dir": dir }),
+        )
+    };
+    let folder = dir.join("FIXED_WING").join("1");
+    assert_eq!(get(1), Ok(json!(folder.join("log 1.bin"))));
+    assert_eq!(std::fs::read(folder.join("log 1.bin")).unwrap(), data);
+    assert_eq!(progress.lock().unwrap().last(), Some(&json!({ "id": 1, "done": 30_000, "total": 30_000 })));
+    assert_eq!(get(1), Ok(json!(folder.join("log 1 (2).bin"))), "a file there is kept");
+    let dated = get(0).unwrap();
+    assert!(
+        dated.as_str().unwrap().contains("2026-12-0") && dated.as_str().unwrap().ends_with(" log 2.bin"),
+        "{dated}"
+    );
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3, "no partial file left");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// VEHICLE > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
 /// rename, delete, all through the commands against a vehicle serving an in-memory file system.
 #[test]
@@ -243,14 +331,23 @@ fn ftp_commands_move_files_both_ways() {
     discovered(&hub, &v);
     let mut fs = mcs_vehicle::ftp_fake::FakeFtp::default();
     fs.put("/APM/LOGS/1.BIN", (0..3000u32).map(|i| i as u8).collect::<Vec<_>>());
-    fs.put("@SYS/uarts.txt", b"UARTV1
-SERIAL0 OTG1".to_vec());
+    fs.put(
+        "@SYS/uarts.txt",
+        b"UARTV1
+SERIAL0 OTG1"
+            .to_vec(),
+    );
     let vv = v.clone();
     std::thread::spawn(move || {
         for (m, _) in rx {
             if let MavMessage::FILE_TRANSFER_PROTOCOL(f) = m {
                 for payload in fs.handle(&f.payload) {
-                    let reply = apm::FILE_TRANSFER_PROTOCOL_DATA { target_network: 0, target_system: 255, target_component: 190, payload };
+                    let reply = apm::FILE_TRANSFER_PROTOCOL_DATA {
+                        target_network: 0,
+                        target_system: 255,
+                        target_component: 190,
+                        payload,
+                    };
                     let _ = vv.send(&H, &MavMessage::FILE_TRANSFER_PROTOCOL(reply));
                 }
             }
@@ -271,10 +368,22 @@ SERIAL0 OTG1".to_vec());
     let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/ftp-{port}"));
     std::fs::create_dir_all(&dir).unwrap();
     let dest = dir.join("1.BIN");
-    let n = invoke(&webview, "ftp_download", at(1, json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap(), "replace": true, "within": null }))).unwrap();
+    let n = invoke(
+        &webview,
+        "ftp_download",
+        at(
+            1,
+            json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap(), "replace": true, "within": null }),
+        ),
+    )
+    .unwrap();
     assert_eq!(n, json!(3000));
     assert_eq!(std::fs::read(&dest).unwrap(), (0..3000u32).map(|i| i as u8).collect::<Vec<_>>());
-    assert!(wait_until(Duration::from_secs(2), || progress.lock().unwrap().iter().any(|e| e["done"] == 3000)));
+    assert!(wait_until(Duration::from_secs(2), || progress
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| e["done"] == 3000)));
     assert_eq!(progress.lock().unwrap()[0]["direction"], "download");
     assert_eq!(progress.lock().unwrap()[0]["path"], "/APM/LOGS/1.BIN");
     assert_eq!(progress.lock().unwrap()[0]["total"], 3000);
@@ -290,25 +399,65 @@ SERIAL0 OTG1".to_vec());
     assert!(!outside.exists());
 
     let source = dir.join("script.lua");
-    std::fs::write(&source, "-- hello
-").unwrap();
+    std::fs::write(
+        &source,
+        "-- hello
+",
+    )
+    .unwrap();
     invoke(&webview, "ftp_create_dir", at(1, json!({ "path": "/APM/scripts" }))).unwrap();
-    invoke(&webview, "ftp_upload", at(1, json!({ "source": source.to_str().unwrap(), "path": "/APM/scripts/hello.lua" }))).unwrap();
-    assert_eq!(invoke(&webview, "ftp_read_text", at(1, json!({ "path": "/APM/scripts/hello.lua" }))), Ok(json!("-- hello
-")));
-    assert_eq!(invoke(&webview, "ftp_read_text", at(1, json!({ "path": "@SYS/uarts.txt" }))), Ok(json!("UARTV1
-SERIAL0 OTG1")));
+    invoke(
+        &webview,
+        "ftp_upload",
+        at(1, json!({ "source": source.to_str().unwrap(), "path": "/APM/scripts/hello.lua" })),
+    )
+    .unwrap();
+    assert_eq!(
+        invoke(&webview, "ftp_read_text", at(1, json!({ "path": "/APM/scripts/hello.lua" }))),
+        Ok(json!(
+            "-- hello
+"
+        ))
+    );
+    assert_eq!(
+        invoke(&webview, "ftp_read_text", at(1, json!({ "path": "@SYS/uarts.txt" }))),
+        Ok(json!(
+            "UARTV1
+SERIAL0 OTG1"
+        ))
+    );
     let crc = invoke(&webview, "ftp_crc", at(1, json!({ "path": "/APM/scripts/hello.lua" }))).unwrap();
-    assert_eq!(crc, json!(mcs_vehicle::ftp::crc32(0, b"-- hello
-")));
+    assert_eq!(
+        crc,
+        json!(mcs_vehicle::ftp::crc32(
+            0,
+            b"-- hello
+"
+        ))
+    );
 
-    invoke(&webview, "ftp_rename", at(1, json!({ "from": "/APM/scripts/hello.lua", "to": "/APM/scripts/bye.lua" }))).unwrap();
-    assert_eq!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM/scripts" }))).unwrap()[0]["name"], "bye.lua");
+    invoke(
+        &webview,
+        "ftp_rename",
+        at(1, json!({ "from": "/APM/scripts/hello.lua", "to": "/APM/scripts/bye.lua" })),
+    )
+    .unwrap();
+    assert_eq!(
+        invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM/scripts" }))).unwrap()[0]["name"],
+        "bye.lua"
+    );
     let err = invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts", "kind": "dir" }))).unwrap_err();
     assert_eq!(err, json!("delete folder /APM/scripts: failed"), "a folder with files stays");
     invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts/bye.lua", "kind": "file" }))).unwrap();
     invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts", "kind": "dir" }))).unwrap();
-    assert_eq!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM" }))).unwrap().as_array().unwrap().len(), 1);
+    assert_eq!(
+        invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM" })))
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 
     // A page that saw the files on another link gets nothing from this one.
     let stale = json!({ "path": "/APM", "link": hub.link_id() + 1 });
@@ -316,7 +465,10 @@ SERIAL0 OTG1")));
     assert!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM", "link": hub.link_id() }))).is_ok());
 
     // No such vehicle: a readable error, no wait.
-    assert_eq!(invoke(&webview, "ftp_list", at(9, json!({ "path": "/" }))), Err(json!("no vehicle with system id 9")));
+    assert_eq!(
+        invoke(&webview, "ftp_list", at(9, json!({ "path": "/" }))),
+        Err(json!("no vehicle with system id 9"))
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -332,13 +484,16 @@ fn param_read_asks_for_one_parameter_by_name() {
         for (m, _) in rx {
             if let MavMessage::PARAM_REQUEST_READ(r) = m {
                 if r.param_id.to_str().unwrap_or("") == "WP_LOITER_RAD" && r.param_index == -1 {
-                    let _ = vc.send(&H, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
-                        param_value: -80.0,
-                        param_count: 1,
-                        param_index: 0,
-                        param_id: "WP_LOITER_RAD".into(),
-                        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT16,
-                    }));
+                    let _ = vc.send(
+                        &H,
+                        &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                            param_value: -80.0,
+                            param_count: 1,
+                            param_index: 0,
+                            param_id: "WP_LOITER_RAD".into(),
+                            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT16,
+                        }),
+                    );
                 }
             }
         }
@@ -352,11 +507,19 @@ fn param_read_asks_for_one_parameter_by_name() {
 fn send_command_errors_reach_the_ui_as_text() {
     let (_app, webview, hub, port) = app();
     // No vehicle yet: the UI gets a readable error (the logic engine logs it).
-    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }));
+    let r = invoke(
+        &webview,
+        "send_command",
+        json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }),
+    );
     assert_eq!(r, Err(json!("no vehicle with system id 1")));
     let (v, _rx) = vehicle(port);
     discovered(&hub, &v);
-    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 65000, "params": [0, 0, 0, 0, 0, 0, 0] }));
+    let r = invoke(
+        &webview,
+        "send_command",
+        json!({ "sysid": 1, "command": 65000, "params": [0, 0, 0, 0, 0, 0, 0] }),
+    );
     assert!(r.is_err(), "unknown command number accepted: {r:?}");
     // Wrong argument shape (a UI bug): rejected, not sent.
     let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900] }));
@@ -398,14 +561,25 @@ fn mavlink_inspector_lists_messages_in_and_out() {
     let found = wait_until(Duration::from_secs(3), || {
         snap = invoke(&webview, "mavlink_inspector", json!({ "open": open })).unwrap();
         let names = |sysid: u64| -> Vec<String> {
-            snap["messages"].as_array().unwrap().iter().filter(|m| m["key"]["sysid"] == sysid).map(|m| m["name"].as_str().unwrap().to_string()).collect()
+            snap["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|m| m["key"]["sysid"] == sysid)
+                .map(|m| m["name"].as_str().unwrap().to_string())
+                .collect()
         };
         names(1).contains(&"SYS_STATUS".to_string()) && names(255).contains(&"HEARTBEAT".to_string())
     });
     assert!(found, "inspector never showed both directions: {snap}");
     let msgs = snap["messages"].as_array().unwrap();
     let sys_status = msgs.iter().find(|m| m["name"] == "SYS_STATUS").unwrap();
-    let remaining = sys_status["fields"].as_array().unwrap().iter().find(|f| f["name"] == "battery_remaining").unwrap();
+    let remaining = sys_status["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["name"] == "battery_remaining")
+        .unwrap();
     assert_eq!(remaining["value"], "77");
     let hb = msgs.iter().find(|m| m["name"] == "HEARTBEAT" && m["key"]["sysid"] == 1).unwrap();
     assert!(hb["fields"].is_null(), "not open, so no fields");
@@ -426,7 +600,14 @@ fn watched_sources_are_in_the_snapshot() {
     let found = wait_until(Duration::from_secs(3), || {
         let _ = v.send(&H, &battery(50));
         for name in ["other", "tank"] {
-            let _ = v.send(&H, &MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { time_boot_ms: 1, value: 2.5, name: name.into() }));
+            let _ = v.send(
+                &H,
+                &MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA {
+                    time_boot_ms: 1,
+                    value: 2.5,
+                    name: name.into(),
+                }),
+            );
         }
         hub.snapshot().vehicles[0].sources.contains_key("named:tank") && hub.named_values(1).len() == 2
     });
@@ -490,7 +671,11 @@ fn relay_shares_the_link_with_a_secondary_ground_station() {
     gcs.connect(("127.0.0.1", relay_port)).unwrap();
     gcs.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
     let gcs = UdpConfig::from_socket(gcs, UdpMode::Udpout).unwrap().connect::<MavMessage>().unwrap();
-    let me = MavHeader { system_id: 200, component_id: 190, sequence: 0 };
+    let me = MavHeader {
+        system_id: 200,
+        component_id: 190,
+        sequence: 0,
+    };
     let _ = gcs.send(&me, &heartbeat());
     let heard = wait_until(Duration::from_secs(5), || {
         let _ = v.send(&H, &battery(77));
@@ -508,7 +693,8 @@ fn relay_shares_the_link_with_a_secondary_ground_station() {
         ..Default::default()
     });
     let arm_at_vehicle = |rx: &mpsc::Receiver<(MavMessage, Instant)>| {
-        rx.try_iter().any(|(m, _)| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+        rx.try_iter()
+            .any(|(m, _)| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
     };
     // Monitor: kept from the vehicle.
     let _ = gcs.send(&me, &arm);
@@ -517,7 +703,10 @@ fn relay_shares_the_link_with_a_secondary_ground_station() {
     // Control: sent on.
     invoke(&webview, "relay_configure", endpoint("control")).unwrap();
     let _ = gcs.send(&me, &arm);
-    assert!(wait_until(Duration::from_secs(3), || arm_at_vehicle(&rx)), "the secondary's command never reached the vehicle");
+    assert!(
+        wait_until(Duration::from_secs(3), || arm_at_vehicle(&rx)),
+        "the secondary's command never reached the vehicle"
+    );
     invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
 }
 
@@ -537,7 +726,10 @@ fn telemetry_event_carries_what_logic_functions_read() {
 
     let with = |pct: i64| {
         move |frames: &Vec<(Value, Instant)>| {
-            frames.iter().find(|(s, _)| s["vehicles"][0]["batteryRemaining"] == json!(pct)).map(|(s, at)| (s.clone(), *at))
+            frames
+                .iter()
+                .find(|(s, _)| s["vehicles"][0]["batteryRemaining"] == json!(pct))
+                .map(|(s, at)| (s.clone(), *at))
         }
     };
     v.send(&H, &battery(80)).unwrap();
@@ -587,8 +779,20 @@ fn telemetry_event_carries_what_logic_functions_read() {
     let (snap, _) = with(49)(&frames.lock().unwrap()).unwrap();
     let veh = &snap["vehicles"][0];
     for key in [
-        "sysid", "connected", "armed", "modeName", "batteryRemaining", "batteryVoltage", "systemStatus",
-        "rcChannels", "servoOutputs", "fenceBreached", "lastWpReached", "landedState", "currentWp", "hasPosition",
+        "sysid",
+        "connected",
+        "armed",
+        "modeName",
+        "batteryRemaining",
+        "batteryVoltage",
+        "systemStatus",
+        "rcChannels",
+        "servoOutputs",
+        "fenceBreached",
+        "lastWpReached",
+        "landedState",
+        "currentWp",
+        "hasPosition",
     ] {
         assert!(veh.get(key).is_some(), "telemetry has no `{key}` (src/core/types.ts expects it)");
     }
@@ -627,7 +831,10 @@ fn logic_functions_from_the_ui_to_the_vehicle_and_back() {
 
     let _ = v.send(&H, &battery(15));
     let ask = |evs: &Vec<Value>| evs.iter().find(|e| e["type"] == json!("ask")).cloned();
-    assert!(wait_until(Duration::from_secs(2), || ask(&events.lock().unwrap()).is_some()), "no question asked");
+    assert!(
+        wait_until(Duration::from_secs(2), || ask(&events.lock().unwrap()).is_some()),
+        "no question asked"
+    );
     let ask = ask(&events.lock().unwrap()).unwrap();
     assert_eq!(ask["what"], json!("set servo 9 to 1900 µs"));
     // The state event with the HUD text may come after the question.
@@ -650,11 +857,9 @@ fn logic_functions_from_the_ui_to_the_vehicle_and_back() {
         })
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!((got.param1, got.param2), (9.0, 1900.0));
-    assert!(wait_until(Duration::from_secs(1), || events
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|e| e["type"] == json!("message") && e["text"] == json!("Logic \"Release\": sent: set servo 9 to 1900 µs"))));
+    assert!(wait_until(Duration::from_secs(1), || events.lock().unwrap().iter().any(|e| e["type"]
+        == json!("message")
+        && e["text"] == json!("Logic \"Release\": sent: set servo 9 to 1900 µs"))));
 
     // A rule the UI got wrong (unknown operator) is refused, not half-applied.
     let bad = json!({ "rules": [{ "id": "x", "name": "x", "conditions": [{ "id": "c", "input": "armed", "op": "maybe", "values": [] }] }] });
@@ -706,7 +911,11 @@ fn terrain_comes_from_the_chosen_dataset() {
     // A flat SRTM square (S36E149, 250 m) and a Terrain Tile at 610 m over the same spot.
     let dir = terrain.srtm().dir();
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("S36E149.hgt"), (0..1201 * 1201).flat_map(|_| 250i16.to_be_bytes()).collect::<Vec<u8>>()).unwrap();
+    std::fs::write(
+        dir.join("S36E149.hgt"),
+        (0..1201 * 1201).flat_map(|_| 250i16.to_be_bytes()).collect::<Vec<u8>>(),
+    )
+    .unwrap();
     let p = mcs_map::terrain_tiles::pixel_of(mcs_map::terrain_tiles::LOOKUP_LEVEL, -35.3, 149.1).unwrap();
     let tile = terrain.tiles().dir().join(p.key.0.to_string()).join(p.key.1.to_string());
     std::fs::create_dir_all(&tile).unwrap();
@@ -717,7 +926,10 @@ fn terrain_comes_from_the_chosen_dataset() {
         let mut enc = png::Encoder::new(&mut png_bytes, 256, 256);
         enc.set_color(png::ColorType::Rgb);
         enc.set_depth(png::BitDepth::Eight);
-        enc.write_header().unwrap().write_image_data(&(0..256 * 256).flat_map(|_| px).collect::<Vec<u8>>()).unwrap();
+        enc.write_header()
+            .unwrap()
+            .write_image_data(&(0..256 * 256).flat_map(|_| px).collect::<Vec<u8>>())
+            .unwrap();
     }
     std::fs::write(tile.join(format!("{}.png", p.key.2)), png_bytes).unwrap();
 
@@ -779,9 +991,7 @@ fn a_plugin_is_added_configured_and_run() {
     let no_mission = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": null })).unwrap_err();
     assert!(no_mission.as_str().unwrap().contains("needs a mission"), "{no_mission}");
 
-    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
-        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
-    };
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true });
     let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
     let done = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": mission })).unwrap();
     assert_eq!(done["page"], json!("dev-tool/out.html"));
@@ -837,7 +1047,11 @@ fn a_plugin_service_gets_what_it_was_granted_and_stops() {
 
     let status = || -> String {
         let list = invoke(&webview, "plugin_services", json!({})).unwrap();
-        list.as_array().unwrap().iter().find(|s| s["plugin"] == "dev-service").map_or(String::new(), |s| s["status"].as_str().unwrap().to_string())
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["plugin"] == "dev-service")
+            .map_or(String::new(), |s| s["status"].as_str().unwrap().to_string())
     };
     let wait_for = |want: &str| {
         let until = Instant::now() + Duration::from_secs(10);
@@ -857,9 +1071,7 @@ fn a_plugin_service_gets_what_it_was_granted_and_stops() {
     wait_for("line ");
     std::thread::sleep(Duration::from_millis(300));
     let before = status();
-    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
-        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
-    };
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true });
     let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
     invoke(&webview, "plugins_mission", json!({ "mission": mission })).unwrap();
     // Nothing else is sent to it: the next line is the mission it subscribed to.
@@ -886,7 +1098,11 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
     discovered(&hub, &v);
     let dir = plugin_home(port).join("dev-cmd");
     std::fs::create_dir_all(&dir).unwrap();
-    let cmd = if cfg!(windows) { std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into()) } else { "/bin/sh".into() };
+    let cmd = if cfg!(windows) {
+        std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into())
+    } else {
+        "/bin/sh".into()
+    };
     let manifest = json!({ "protocol": 1, "id": "dev-cmd", "name": "Dev cmd", "exe": cmd, "args": [], "permissions": ["command"] });
     std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
     let dir_s = dir.display().to_string();
@@ -911,10 +1127,18 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
         })
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!(got.param2, 1600.0);
-    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: MavCmd::MAV_CMD_DO_SET_SERVO, result: apm::MavResult::MAV_RESULT_ACCEPTED, ..Default::default() });
+    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+        command: MavCmd::MAV_CMD_DO_SET_SERVO,
+        result: apm::MavResult::MAV_RESULT_ACCEPTED,
+        ..Default::default()
+    });
     v.send(&H, &ack).unwrap();
     let r = call.join().unwrap();
-    assert_eq!((r["id"].clone(), r["ok"].clone(), r["detail"].clone()), (json!("c1"), json!(true), json!("accepted")), "{r}");
+    assert_eq!(
+        (r["id"].clone(), r["ok"].clone(), r["detail"].clone()),
+        (json!("c1"), json!(true), json!("accepted")),
+        "{r}"
+    );
     assert_eq!(r["what"], json!("set servo 9 to 1600 µs"));
 
     // Asking again: a question from the plugin, answered "don't send".
@@ -961,7 +1185,12 @@ fn review_bin_open_series_fit_close() {
     let att = summary["messages"].as_array().unwrap().iter().find(|m| m["name"] == "ATT").unwrap();
     assert_eq!(att["fields"], json!([{ "name": "Roll", "unit": "deg" }]));
 
-    let series = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll", "NOPE.X"], "from": 0.1, "to": 0.2, "columns": 800 })).unwrap();
+    let series = invoke(
+        &webview,
+        "review_series",
+        json!({ "ids": ["ATT.Roll", "NOPE.X"], "from": 0.1, "to": 0.2, "columns": 800 }),
+    )
+    .unwrap();
     assert_eq!(series.as_array().unwrap().len(), 1, "unknown fields left out");
     assert_eq!(series[0]["value"].as_array().unwrap().len(), 13, "the stretch, one past each edge");
     let fit = invoke(&webview, "review_fit", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0 })).unwrap();
@@ -970,7 +1199,12 @@ fn review_bin_open_series_fit_close() {
     invoke(&webview, "review_close", json!({ "seq": 2 })).unwrap();
     let err = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0, "columns": 10 })).unwrap_err();
     assert_eq!(err, "No log is open");
-    let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string(), "seq": 3 })).unwrap_err();
+    let err = invoke(
+        &webview,
+        "review_open",
+        json!({ "path": path.with_extension("missing").display().to_string(), "seq": 3 }),
+    )
+    .unwrap_err();
     assert!(err.as_str().unwrap().contains("log-"), "names the file: {err}");
     std::fs::remove_file(&path).ok();
 }
@@ -1027,7 +1261,13 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     assert_eq!(state["active"], Value::Null);
     assert_eq!(state["lastStop"][0], json!("user"));
     assert!(wait_until(Duration::from_secs(2), || events.lock().unwrap().len() >= 2));
-    let kinds: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["kind"] != json!("devices")).map(|e| e["kind"].clone()).collect();
+    let kinds: Vec<Value> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] != json!("devices"))
+        .map(|e| e["kind"].clone())
+        .collect();
     assert_eq!(kinds, vec![json!("started"), json!("stopped")]);
 
     // A "release" that isn't one is refused: only zeros (Sub: neutral) skip the heartbeat check.
@@ -1039,8 +1279,20 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     // start gets in until it is over. Here the takeover fails, so the link stays open.
     pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
     assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    // One whose check refuses (firmware: the link changed, or the vehicle armed) stops nothing.
+    let refused: Result<(), String> = hub.take_over_link_if(|_| Err("the connection changed".into()), |_| unreachable!("refused"));
+    assert!(refused.is_err());
+    assert_ne!(
+        invoke(&webview, "joystick_state", json!({})).unwrap()["active"],
+        Value::Null,
+        "still on after a refused takeover"
+    );
     let taken: Result<(), String> = hub.take_over_link(|_| {
-        assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null, "released before the takeover");
+        assert_eq!(
+            invoke(&webview, "joystick_state", json!({})).unwrap()["active"],
+            Value::Null,
+            "released before the takeover"
+        );
         let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
         assert!(refused.as_str().unwrap().contains("opening or closing"), "{refused}");
         Err("the autopilot has no SLCAN".into())
@@ -1060,7 +1312,105 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
             releases += 1;
         }
     }
-    assert_eq!(releases, mcs_joystick::runner::RELEASE_SENDS as usize, "the whole release before the link closed");
+    assert_eq!(
+        releases,
+        mcs_joystick::runner::RELEASE_SENDS as usize,
+        "the whole release before the link closed"
+    );
     let state = invoke(&webview, "joystick_state", json!({})).unwrap();
     assert_eq!(state["active"], Value::Null);
+}
+
+/// An .apj file: the image zlib-wrapped as stored (uncompressed) blocks, base64-encoded.
+fn apj_file(dir: &std::path::Path, board_id: u32, image: &[u8]) -> String {
+    let mut z = vec![0x78, 0x01];
+    let chunks: Vec<&[u8]> = image.chunks(65535).collect();
+    for (i, c) in chunks.iter().enumerate() {
+        z.push(u8::from(i + 1 == chunks.len()));
+        let n = c.len() as u16;
+        z.extend(n.to_le_bytes());
+        z.extend((!n).to_le_bytes());
+        z.extend_from_slice(c);
+    }
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in image {
+        a = (a + x as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    z.extend(((b << 16) | a).to_be_bytes());
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut b64 = String::new();
+    for c in z.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            b64.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    let path = dir.join(format!("fw-{board_id}.apj"));
+    std::fs::write(
+        &path,
+        format!(r#"{{"board_id": {board_id}, "summary": "TestBoard", "version": "0.1", "image": "{b64}"}}"#),
+    )
+    .unwrap();
+    path.to_string_lossy().into_owned()
+}
+
+/// VEHICLE > Install Firmware: what the page shows about a file, and the refusals it relies on
+/// (armed, a link that is not USB), each before anything starts.
+#[test]
+fn firmware_commands_check_before_starting() {
+    let (_app, webview, hub, port) = app();
+    let dir = std::env::temp_dir().join("mcs-ipc-tests").join(format!("firmware-{port}"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = apj_file(&dir, 140, &[0x5a; 5000]);
+
+    let info = invoke(&webview, "firmware_file_info", json!({ "path": path })).unwrap();
+    assert_eq!(
+        (info["boardId"].clone(), info["size"].clone(), info["summary"].clone()),
+        (json!(140), json!(5000), json!("TestBoard"))
+    );
+    let bad = dir.join("bad.apj");
+    std::fs::write(&bad, "{}").unwrap();
+    let e = invoke(&webview, "firmware_file_info", json!({ "path": bad.to_str().unwrap() })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("board_id"), "{e}");
+
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let link = hub.link_id();
+    assert_eq!(hub.snapshot().link, link, "the page pairs the vehicle with this link");
+    // Chosen on another link: refused (it may have brought another vehicle with the same ID).
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link + 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("connection changed"), "{e}");
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("no link"), "{e}");
+    // Connected over UDP: firmware goes over the board's USB cable.
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("USB"), "{e}");
+    // Armed: refused first.
+    let armed = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+        ..match heartbeat() {
+            MavMessage::HEARTBEAT(h) => h,
+            _ => unreachable!(),
+        }
+    });
+    let header = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
+    assert!(wait_until(Duration::from_secs(3), || {
+        v.send(&header, &armed).unwrap();
+        hub.vehicle_snapshot(1).is_some_and(|s| s.armed)
+    }));
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("armed"), "{e}");
+    // A bootloader file is checked before anything waits for a board: a firmware file is not one.
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": path, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains(".apj"), "{e}");
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": null, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("Choose"), "{e}");
+    // Nothing started.
+    let s = invoke(&webview, "firmware_state", json!({})).unwrap();
+    assert_eq!((s["phase"].clone(), s["job"].clone()), (json!("idle"), json!("firmware")));
 }

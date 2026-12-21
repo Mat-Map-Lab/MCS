@@ -2,12 +2,18 @@
 // (values of very different sizes side by side, e.g. airspeed and servo outputs), flight modes
 // shaded behind them. Drag: select a stretch (zoom to it, fit lines; drag its edges to change
 // it); Shift+drag: pan; wheel: zoom at the pointer; double-click: the whole log. Values are asked of Rust for the stretch
-// shown, thinned to the graph's width, so a long log draws as fast as a short one.
+// shown, thinned to the graph's width, so a long log draws as fast as a short one. When the log
+// is the one in DATA > Log Playback the graph is its timeline too: the moment playing and the
+// bookmarks drawn, a click plays from there (timeline.ts).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { themeStore } from "../core/theme";
+import { bookmarkStore } from "../core/logBookmarks";
+import { snapshotStore } from "../core/telemetry";
+import { tlogStore } from "../core/tlog";
+import { bookmarksHere, playheadAt, seekHere } from "./timeline";
 import type { ReviewFit, ReviewSeries, ReviewSummary } from "../core/types";
 import { axisRange, useLineColors } from "../panels/tuning/LivePlot";
 import { GraphTip } from "../panels/graph/GraphTip";
@@ -298,6 +304,47 @@ function draw(canvas: HTMLCanvasElement, summary: ReviewSummary | null, drawn: D
   }
   ctx.restore();
 
+  // Bookmarks of the log playing (DATA > Log Playback): a dashed line each, numbered at the top.
+  ctx.save();
+  ctx.strokeStyle = ink("--warn");
+  ctx.setLineDash([2, 3]);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (const b of bookmarksHere()) {
+    if (b.time < view.from || b.time > view.to) continue;
+    const px = Math.round(x(b.time)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(px, PAD.top);
+    ctx.lineTo(px, PAD.top + ph);
+    ctx.stroke();
+    const label = String(b.n);
+    const tw = Math.max(14, ctx.measureText(label).width + 6);
+    ctx.fillStyle = ink("--warn");
+    ctx.fillRect(px - tw / 2, PAD.top + 1, tw, 14);
+    ctx.fillStyle = ink("--bg-panel");
+    ctx.fillText(label, px, PAD.top + 2);
+  }
+  ctx.restore();
+
+  // The moment playing: a solid line, a mark at its top.
+  const head = playheadAt();
+  if (head !== null && head >= view.from && head <= view.to) {
+    const px = Math.round(x(head)) + 0.5;
+    ctx.strokeStyle = ink("--text");
+    ctx.fillStyle = ink("--text");
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px, PAD.top);
+    ctx.lineTo(px, PAD.top + ph);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px - 5, PAD.top - 6);
+    ctx.lineTo(px + 5, PAD.top - 6);
+    ctx.lineTo(px, PAD.top);
+    ctx.fill();
+    ctx.lineWidth = 1;
+  }
+
   // The moment pointed at.
   const at = cursorStore.get();
   if (at === null || at < view.from || at > view.to) return;
@@ -421,7 +468,24 @@ export function LogGraph() {
   useEffect(() => redraw.current());
   useEffect(() => {
     const go = () => redraw.current();
-    const off = [cursorStore.subscribe(go), selectionStore.subscribe(go), fitStore.subscribe(go)];
+    // The moment playing and the bookmarks move without React (a redraw only).
+    // Each snapshot moves the moment playing: redrawn only while this log plays.
+    let head: number | null = null;
+    const moved = () => {
+      const t = playheadAt();
+      if (t !== head) {
+        head = t;
+        go();
+      }
+    };
+    const off = [
+      cursorStore.subscribe(go),
+      selectionStore.subscribe(go),
+      fitStore.subscribe(go),
+      tlogStore.subscribe(go),
+      bookmarkStore.subscribe(go),
+      snapshotStore.subscribe(moved),
+    ];
     setWidth(canvas.current?.clientWidth ?? 0);
     const ro = new ResizeObserver(() => {
       setWidth(canvas.current?.clientWidth ?? 0);
@@ -487,7 +551,10 @@ export function LogGraph() {
   const onUp = () => {
     const p = press.current;
     press.current = null;
-    if (p && !p.moved && !p.pan && !p.edge) setSelection(null); // a click clears the selection
+    if (!p || p.moved || p.pan || p.edge) return;
+    // A click: plays from there when this log is the one in Log Playback (the selection stays:
+    // its ✕ clears it); else it clears the selection.
+    if (!seekHere(p.t)) setSelection(null);
   };
   useEffect(() => {
     // Wheel: zoom at the pointer (sideways wheel or Shift: pan). Not passive, to keep the page
@@ -681,12 +748,19 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
       )}
       <div className="log-selection-bar">
         <span>
-          {fmtTime(sel.to - sel.from, 2)} <span className="muted">({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})</span>
+          {fmtTime(sel.to - sel.from, 2)}{" "}
+          <span className="muted">
+            ({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})
+          </span>
         </span>
         <button onClick={() => showSpan(sel)} title="Show only the stretch selected">
           Zoom to selection
         </button>
-        <button onClick={doFit} disabled={!plotted.length || busy} title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope">
+        <button
+          onClick={doFit}
+          disabled={!plotted.length || busy}
+          title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+        >
           Fit line
         </button>
         <button className="log-remove" onClick={() => setSelection(null)} title="Clear the selection (or click the graph)" aria-label="Clear the selection">

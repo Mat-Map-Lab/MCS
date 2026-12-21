@@ -19,7 +19,7 @@ import "dockview-react/dist/styles/dockview.css";
 import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
-import { DEMO, NOT_IN_DEMO } from "../core/platform";
+import { DEMO, NOT_IN_DEMO, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -36,9 +36,11 @@ import {
   locationOf,
   onPopoutWindow,
   popOutGroup,
+  popoutSizing,
   returnToMcs,
   tiledLayout,
 } from "./windowing";
+import { lazyRetry } from "../core/lazyRetry";
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
 // Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
@@ -289,7 +291,13 @@ function addInstance(ws: WorkspaceDef, api: DockviewApi, def: PanelDef, id: stri
     title: def.title,
     renderer: def.renderer,
     // An empty screen takes the first panel without a placement.
-    ...(group ? { position: { referenceGroup: group } } : below ? { position: { referenceGroup: below, direction: "below" as const } } : api.groups.length ? { position: { direction: "right" as const } } : {}),
+    ...(group
+      ? { position: { referenceGroup: group } }
+      : below
+        ? { position: { referenceGroup: below, direction: "below" as const } }
+        : api.groups.length
+          ? { position: { direction: "right" as const } }
+          : {}),
   });
   renumberTitles(api, ws.panels);
 }
@@ -340,6 +348,11 @@ interface Menu {
 
 // Wide enough for the Data / Plan / Config module columns side by side.
 const MENU_W = 820;
+/** Keys for pop-out title bars (React portals). */
+let nextPopoutKey = 0;
+/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). In the
+ *  browser (web planner, demo) a pop-out keeps its browser title bar: only its title is set. */
+const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (WEB ? m.PopoutTitle : m.PopoutTitleBar))).component;
 
 /** How many add-panel menu columns these panels fill (one per home). */
 const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
@@ -400,10 +413,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   useEffect(() => {
     const stops = def.panels.flatMap((p) =>
       p.variants
-        ? [p.variants.subscribe(() => {
-            if (apiRef.current) renumberTitles(apiRef.current, def.panels);
-            setVariantsSeen((n) => n + 1);
-          })]
+        ? [
+            p.variants.subscribe(() => {
+              if (apiRef.current) renumberTitles(apiRef.current, def.panels);
+              setVariantsSeen((n) => n + 1);
+            }),
+          ]
         : [],
     );
     return () => stops.forEach((s) => s());
@@ -414,6 +429,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
   const menuWRef = useRef(menuW);
   menuWRef.current = menuW;
+  /** This workspace's open pop-out windows, each given MCS's title bar (PopoutTitleBar). */
+  const [popouts, setPopouts] = useState<{ win: Window; key: string }[]>([]);
   /** This workspace's module by panel id. */
   const defOf = (id: string) => panelDefIn(def.panels, id);
 
@@ -465,7 +482,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     const api = apiRef.current;
     if (!api || !target.closest(".dv-tabs-and-actions-container")) return;
     e.preventDefault();
-    openMenu(e.clientX, e.clientY, target.ownerDocument, api.groups.find((g) => g.element.contains(target)));
+    openMenu(
+      e.clientX,
+      e.clientY,
+      target.ownerDocument,
+      api.groups.find((g) => g.element.contains(target)),
+    );
   };
 
   /** Run an action, then close the menu. */
@@ -519,16 +541,36 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     onPopoutWindow(api, (win) => {
       const stopLockClass = lockClassFor(win.document);
       win.addEventListener("unload", stopLockClass);
+      // Titled after its panels; the desktop app's pop-outs have no Windows title bar, so MCS
+      // draws one (PopoutTitleBar). Called while the window still shows its first blank page:
+      // wait for popout.html.
+      win.addEventListener(
+        "load",
+        () => {
+          if (!WEB) {
+            win.document.body.classList.add("has-titlebar");
+            // Kept on top of MCS from the start (📌 lets it go behind).
+            void import("./onTop").then((m) => m.setOnTop(win, true));
+          }
+          const key = `popout-${nextPopoutKey++}`;
+          setPopouts((list) => [...list, { win, key }]);
+          win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
+        },
+        { once: true },
+      );
       win.document.addEventListener("contextmenu", (ev) => {
         const t = ev.target as HTMLElement;
         if (!t.closest?.(".dv-tabs-and-actions-container")) return;
         ev.preventDefault();
-        openMenuRef.current(ev.clientX, ev.clientY, win.document, api.groups.find((g) => g.element.contains(t)));
+        openMenuRef.current(
+          ev.clientX,
+          ev.clientY,
+          win.document,
+          api.groups.find((g) => g.element.contains(t)),
+        );
       });
       win.addEventListener("keydown", (ev) => {
-        const here = api.groups.some(
-          (g) => g.api.location.type === "popout" && g.api.location.getWindow() === win && g.panels.some((p) => isPlanPanel(p.id)),
-        );
+        const here = api.groups.some((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win && g.panels.some((p) => isPlanPanel(p.id)));
         handlePlanKey(ev, here);
       });
     });
@@ -614,11 +656,27 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       );
     }
     const open = api ? panelsOf(api, p.id) : [];
+    // Nothing to show yet (the Log Graph with no log): greyed out, saying why; one already open
+    // can still be shown or moved.
+    const why = !open.length ? (p.unavailable?.() ?? null) : null;
+    if (why) {
+      return (
+        <button key={p.id} className="module-row" disabled title={why}>
+          <span className="module-name">{p.title}</span>
+        </button>
+      );
+    }
     const here = !!menuGroup && open.some((x) => x.group === menuGroup);
     const badge = !open.length ? "" : p.multi ? `${open.length} open` : here ? "here" : "open";
     const hint = p.multi
-      ? open.length ? `Add another ${p.title} here (each copy has its own settings)` : `Add ${p.title} here`
-      : open.length ? (here ? `${p.title} is in this group: show it` : `Move ${p.title} here (only one per screen)`) : `Add ${p.title} here`;
+      ? open.length
+        ? `Add another ${p.title} here (each copy has its own settings)`
+        : `Add ${p.title} here`
+      : open.length
+        ? here
+          ? `${p.title} is in this group: show it`
+          : `Move ${p.title} here (only one per screen)`
+        : `Add ${p.title} here`;
     return (
       <button key={p.id} className="module-row" title={hint} onClick={() => act(() => addPanelHere(def.id, p.id, menuGroup))}>
         <span className="module-name">{p.title}</span>
@@ -644,94 +702,107 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu}>
       <WorkspaceContext.Provider value={workspaceCtx}>
         <EmptyContext.Provider value={emptyCtx}>
-        <WindowMenuContext.Provider value={openMenuFromButton}>
-          <DockviewReact
-            components={components}
-            defaultTabComponent={PanelTab}
-            rightHeaderActionsComponent={GroupActions}
-            watermarkComponent={EmptyScreen}
-            // Drops split or tab the group under the pointer, by VS Code's rules; no floating windows,
-            // and no extra whole-workspace drop zones along the outer edges.
-            disableFloatingGroups
-            dndEdges={false}
-            dropPositionResolver={resolver}
-            // Window resizes go to the map first and the HUD last (applyResizePriorities), instead of
-            // shrinking every panel in proportion.
-            proportionalLayout={false}
-            onReady={onReady}
-            theme={DOCK_THEME}
-          />
-        </WindowMenuContext.Provider>
+          <WindowMenuContext.Provider value={openMenuFromButton}>
+            <DockviewReact
+              components={components}
+              defaultTabComponent={PanelTab}
+              rightHeaderActionsComponent={GroupActions}
+              watermarkComponent={EmptyScreen}
+              // Drops split or tab the group under the pointer, by VS Code's rules; no floating windows,
+              // and no extra whole-workspace drop zones along the outer edges.
+              disableFloatingGroups
+              dndEdges={false}
+              dropPositionResolver={resolver}
+              // Window resizes go to the map first and the HUD last (applyResizePriorities), instead of
+              // shrinking every panel in proportion.
+              proportionalLayout={false}
+              onReady={onReady}
+              theme={DOCK_THEME}
+            />
+            {api && popouts.map((p) => createPortal(<PopoutTitleBar win={p.win} dock={api} />, p.win.document.body, p.key))}
+          </WindowMenuContext.Provider>
         </EmptyContext.Provider>
       </WorkspaceContext.Provider>
-      {menu && menuTab && api && createPortal(
-        <div className="context-menu panel-menu tab-menu" style={{ left: menu.x, top: menu.y }}>
-          <button onClick={() => act(() => menuTab.api.close())}>Close</button>
-          <button disabled={menuTab.group.panels.length < 2} onClick={() => act(() => menuTab.group.panels.filter((p) => p !== menuTab).forEach((p) => p.api.close()))}>
-            Close other tabs
-          </button>
-          <hr />
-          {locationOf(menuTab.group) === "grid" ? (
-            <button onClick={() => act(() => popOutGroup(api, menuTab))} title="This tab in its own OS window">Pop out this tab</button>
-          ) : (
-            <button onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">Return window to MCS</button>
-          )}
-          {defOf(menuTab.id)?.variants ? (
-            <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
-              Add another {baseTitle(defOf(menuTab.id)!, menuTab.id)}
+      {menu &&
+        menuTab &&
+        api &&
+        createPortal(
+          <div className="context-menu panel-menu tab-menu" style={{ left: menu.x, top: menu.y }}>
+            <button onClick={() => act(() => menuTab.api.close())}>Close</button>
+            <button
+              disabled={menuTab.group.panels.length < 2}
+              onClick={() => act(() => menuTab.group.panels.filter((p) => p !== menuTab).forEach((p) => p.api.close()))}
+            >
+              Close other tabs
             </button>
-          ) : defOf(menuTab.id)?.multi && (
-            <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
-              Add another {defOf(menuTab.id)!.title}
-            </button>
-          )}
-        </div>,
-        menu.doc.body,
-      )}
-      {menu && !menuTab && createPortal(
-        <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: menuW }}>
-          {menuGroup && api && (
-            <>
-              <div className="settings-title">Window</div>
-              <div className="window-actions">
-                {locationOf(menuGroup) === "grid" ? (
-                  <button onClick={() => act(() => popOutGroup(api, menuGroup))} title="Its own OS window: any monitor, Windows Snap">
-                    Pop out
-                  </button>
-                ) : (
-                  <button onClick={() => act(() => returnToMcs(menuGroup))} title="Closing the window does the same">
-                    Return to MCS
-                  </button>
-                )}
-              </div>
-              <hr />
-            </>
-          )}
-          <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
-          {/* Modules in one column per screen they come from; any can be added to any screen. */}
-          <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
-            {MODULE_HOMES.map((h) => {
-              const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
-              if (!mods.length) return null;
-              return (
-                <div key={h.id} className={`module-column home-${h.id}`}>
-                  <div className="settings-title">{h.label}</div>
-                  {mods.map((p) => (p.variants ? variantRows(p) : moduleRow(p)))}
-                </div>
-              );
-            })}
-          </div>
-          {def.resettable && (
-            <>
-              <hr />
-              <button onClick={() => act(() => resetLayout(def.id))} title="Put this screen's panels back in their default places">
-                Reset {def.label ?? "screen"} layout
+            <hr />
+            {locationOf(menuTab.group) === "grid" ? (
+              <button onClick={() => act(() => popOutGroup(api, menuTab))} title="This tab in its own OS window">
+                Pop out this tab
               </button>
-            </>
-          )}
-        </div>,
-        menu.doc.body,
-      )}
+            ) : (
+              <button onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">
+                Return window to MCS
+              </button>
+            )}
+            {defOf(menuTab.id)?.variants ? (
+              <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
+                Add another {baseTitle(defOf(menuTab.id)!, menuTab.id)}
+              </button>
+            ) : (
+              defOf(menuTab.id)?.multi && (
+                <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>Add another {defOf(menuTab.id)!.title}</button>
+              )
+            )}
+          </div>,
+          menu.doc.body,
+        )}
+      {menu &&
+        !menuTab &&
+        createPortal(
+          <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: menuW }}>
+            {menuGroup && api && (
+              <>
+                <div className="settings-title">Window</div>
+                <div className="window-actions">
+                  {locationOf(menuGroup) === "grid" ? (
+                    <button onClick={() => act(() => popOutGroup(api, menuGroup))} title="Its own OS window: any monitor, Windows Snap">
+                      Pop out
+                    </button>
+                  ) : (
+                    <button onClick={() => act(() => returnToMcs(menuGroup))} title="Closing the window does the same">
+                      Return to MCS
+                    </button>
+                  )}
+                </div>
+                <hr />
+              </>
+            )}
+            <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
+            {/* Modules in one column per screen they come from; any can be added to any screen. */}
+            <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
+              {MODULE_HOMES.map((h) => {
+                const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
+                if (!mods.length) return null;
+                return (
+                  <div key={h.id} className={`module-column home-${h.id}`}>
+                    <div className="settings-title">{h.label}</div>
+                    {mods.map((p) => (p.variants ? variantRows(p) : moduleRow(p)))}
+                  </div>
+                );
+              })}
+            </div>
+            {def.resettable && (
+              <>
+                <hr />
+                <button onClick={() => act(() => resetLayout(def.id))} title="Put this screen's panels back in their default places">
+                  Reset {def.label ?? "screen"} layout
+                </button>
+              </>
+            )}
+          </div>,
+          menu.doc.body,
+        )}
     </div>
   );
 }
@@ -763,6 +834,34 @@ function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }
     });
     return () => sub.dispose();
   }, [panel.api]);
+  // Just arrived in a pop-out: fit the window to the panel (popoutFit.ts), again as it loads (its
+  // first data), and again when its code arrives if that was still loading (the host is empty
+  // until then); never once the user has resized the window.
+  useEffect(() => {
+    const host = ref.current;
+    const win = host?.ownerDocument.defaultView;
+    if (!host || !win || win === window || popoutSizing(def) !== "content") return;
+    const timers: number[] = [];
+    let gone = false;
+    let loaded: MutationObserver | undefined;
+    void import("./popoutFit").then(({ fitPopout }) => {
+      if (gone) return;
+      const fits = () => timers.push(...[0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms)));
+      fits();
+      if (host.firstElementChild) return;
+      loaded = new win.MutationObserver(() => {
+        if (!host.firstElementChild) return;
+        loaded?.disconnect();
+        fits();
+      });
+      loaded.observe(host, { childList: true });
+    });
+    return () => {
+      gone = true;
+      loaded?.disconnect();
+      timers.forEach((t) => win.clearTimeout(t));
+    };
+  }, [generation, def]);
   return (
     <div ref={ref} className="panel-host">
       <PanelInstanceContext.Provider value={panel.api.id}>
