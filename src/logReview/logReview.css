@@ -229,6 +229,7 @@
   max-width: calc(100% - 16px);
   padding: 4px 6px;
   font-size: 12px;
+  background: var(--bg-raised);
   background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
   border: 1px solid var(--border);
   border-radius: 4px;

@@ -40,11 +40,7 @@ export function VehicleLogsButton() {
             ? `Downloading log ${transfer.id}: ${pct}%`
             : (blocked ?? "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)")
         }
-        style={
-          transfer
-            ? { backgroundImage: `linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent) ${pct}%, transparent ${pct}%)` }
-            : undefined
-        }
+        style={transfer ? { backgroundImage: `linear-gradient(to right, var(--logs-fill) ${pct}%, transparent ${pct}%)` } : undefined}
       >
         Download via MAVLink…
       </button>

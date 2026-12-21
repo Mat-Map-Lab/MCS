@@ -232,12 +232,23 @@ export function themeFromText(text: string): Theme {
 
 // ------------------------------------------------------------------ applying it
 
-function cssText(t: Theme): string {
+/** A `#rrggbb` color as rgba with this opacity. */
+export function tint(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Opacity of the --accent-tint, --warn-tint and --danger-tint fallbacks (styles.css :root). */
+export const TINT_ALPHA = 0.18;
+
+export function cssText(t: Theme): string {
   const vars = THEME_VARS.map((v) => `--${v.key}: ${t.colors[v.key]};`).join(" ");
   // Faint hover highlight: white on a dark theme, black on a light one.
   const hover = t.scheme === "light" ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.05)";
+  // Only for a WebView2 too old for color mixes (styles.css :root says where they are used).
+  const tints = (["accent", "warn", "danger"] as const).map((k) => `--${k}-tint: ${tint(t.colors[k], TINT_ALPHA)};`).join(" ");
   // html:root (more specific than the stylesheet's :root) so the theme wins wherever it's inserted.
-  return `html:root { ${vars} --hover: ${hover}; --font-size: ${t.fontSize}px; color-scheme: ${t.scheme}; }`;
+  return `html:root { ${vars} ${tints} --hover: ${hover}; --font-size: ${t.fontSize}px; color-scheme: ${t.scheme}; }`;
 }
 
 const STYLE_ID = "mcs-theme";
