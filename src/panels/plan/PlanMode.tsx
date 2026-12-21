@@ -86,6 +86,7 @@ import type { ModeChrome } from "../map/MapView";
 import type { Emphasis } from "../map/layerGroups";
 import { LIST_LAYER_IDS, PLAN_RENAME, listLayers } from "../map/listLayers";
 import { VIEW_IDS, useListGroups } from "../map/listGroups";
+import { ListsLegend } from "../map/ListsLegend";
 import {
   DataLayerToggles,
   IconBox,
@@ -303,7 +304,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   // The vehicle's lists beside the plan, and the note comparing them.
   // (Those being edited are drawn whatever their switches say.)
   const drawnHidden = new Set([...layers.hidden].filter((id) => !EDITED_LAYERS[mode].includes(id)));
-  const listsNote = useListGroups(map, "plan", drawnHidden, (kind, e) => {
+  const lists = useListGroups(map, "plan", drawnHidden, (kind, e) => {
     if (kind === "rally") return;
     emphasis.current[kind] = e;
     planLines.current?.[kind].setEmphasis(e);
@@ -1063,7 +1064,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         }
       >
         <SelectionChips />
-        {listsNote && <div className="map-lists-note">{listsNote}</div>}
+        <ListsLegend state={lists} />
       </MapControls>
       <CursorReadout map={map} pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a

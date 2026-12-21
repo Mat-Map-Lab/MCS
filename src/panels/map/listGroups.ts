@@ -24,6 +24,18 @@ export interface ListsData {
   rally: MissionItem[] | null;
 }
 
+/** The vehicle's mission color, for MapLibre (which takes no CSS variables). */
+export const vehicleMissionColor = () => getComputedStyle(document.documentElement).getPropertyValue("--mission-vehicle").trim() || "#36e2e2";
+
+/** What the map's legend shows (ListsLegend.tsx): the groups drawn, and how they compare. */
+export interface ListsLegendState {
+  vehicle: boolean;
+  plan: boolean;
+  /** Both drawn: the plan's lines are dashed. */
+  both: boolean;
+  note: string | null;
+}
+
 /** One group's lists drawn read-only. */
 export class ListsView {
   readonly mission: MissionOverlay;
@@ -32,7 +44,9 @@ export class ListsView {
 
   constructor(map: MlMap, group: LayerGroup) {
     const ids = VIEW_IDS[group];
-    this.mission = new MissionOverlay(map, { id: ids.mission, editable: false, showHome: false, group });
+    // The vehicle's mission in its own color (theme variable --mission-vehicle), the plan's yellow.
+    const lineColor = group === "vehicle" ? vehicleMissionColor() : undefined;
+    this.mission = new MissionOverlay(map, { id: ids.mission, editable: false, showHome: false, group, lineColor });
     this.fence = new FenceOverlay(map, { id: ids.fence, editable: false, group });
     this.rally = new RallyOverlay(map, { editable: false, group });
   }
@@ -77,16 +91,16 @@ function currentItem(): number | null {
 /**
  * Keeps the groups drawn on `map` in `mode` as the lists, the selected vehicle and the layer
  * switches (`hidden`: the hidden layer ids) change. Flight mode draws both groups; Plan mode the
- * vehicle's, calling `planEmphasis` for how to draw its own. Returns the note for the map
- * (listsNote), or null.
+ * vehicle's, calling `planEmphasis` for how to draw its own (always drawn there). Returns what the
+ * map's legend shows.
  */
 export function useListGroups(
   map: MlMap,
   mode: "flight" | "plan",
   hidden: ReadonlySet<string>,
   planEmphasis?: (kind: MissionKind, e: Emphasis) => void,
-): string | null {
-  const [note, setNote] = useState<string | null>(null);
+): ListsLegendState {
+  const [legend, setLegend] = useState<ListsLegendState>({ vehicle: false, plan: mode === "plan", both: false, note: null });
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
   const emphRef = useRef(planEmphasis);
@@ -116,11 +130,14 @@ export function useListGroups(
       const itemsOf = (d: ListsData, k: MissionKind) => (k === "mission" ? (d.mission?.items ?? null) : d[k]);
       const draws = {} as Record<MissionKind, ListDraw>;
       const nonEmpty = {} as Record<MissionKind, boolean>;
+      const has = { vehicle: {}, plan: {} } as Record<LayerGroup, Record<MissionKind, boolean>>;
       for (const k of LIST_KINDS) {
         const v = itemsOf(vehicle, k);
         const p = itemsOf(plan, k) ?? [];
         draws[k] = listDraw(mode, { vehicle: shown("vehicle", k), plan: shown("plan", k) }, v, p);
-        nonEmpty[k] = (v?.length ?? 0) > 0 || p.length > 0;
+        has.vehicle[k] = (v?.length ?? 0) > 0;
+        has.plan[k] = p.length > 0;
+        nonEmpty[k] = has.vehicle[k] || has.plan[k];
       }
       const drawOf = (g: LayerGroup) => Object.fromEntries(LIST_KINDS.map((k) => [k, draws[k][g]])) as Record<MissionKind, boolean>;
       vehicleView.update(vehicle, drawOf("vehicle"));
@@ -132,7 +149,14 @@ export function useListGroups(
         // Marker styles for a list drawn twice (styles.css).
         el.classList.toggle(`lists-both-${k}`, draws[k].both);
       }
-      setNote(listsNote(draws, nonEmpty));
+      const drawn = (g: LayerGroup) => LIST_KINDS.some((k) => draws[k][g] && has[g][k]);
+      const next: ListsLegendState = {
+        vehicle: drawn("vehicle"),
+        plan: mode === "plan" || drawn("plan"),
+        both: LIST_KINDS.some((k) => draws[k].both),
+        note: listsNote(draws, nonEmpty),
+      };
+      setLegend((l) => (l.vehicle === next.vehicle && l.plan === next.plan && l.both === next.both && l.note === next.note ? l : next));
     };
     redrawRef.current = redraw;
     redraw();
@@ -169,5 +193,5 @@ export function useListGroups(
   // A layer switched on or off: draw again (a list shown in both groups may now be drawn once).
   useEffect(() => redrawRef.current?.(), [hiddenKey]);
 
-  return note;
+  return legend;
 }

@@ -28,6 +28,7 @@ import type { ModeChrome } from "./MapView";
 import { PluginOverlay } from "./pluginOverlay";
 import { FLIGHT_RENAME, listLayers } from "./listLayers";
 import { VIEW_IDS, useListGroups } from "./listGroups";
+import { ListsLegend } from "./ListsLegend";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
@@ -153,7 +154,7 @@ export function FlightMode({
   useGroundMarks(mapInstance);
   const layers = useDataLayers(mapInstance, ALL_LAYERS, hiddenKey, undefined, FLIGHT_RENAME);
   // The vehicle's and the plan's mission, geofence and rally points (listGroups.ts).
-  const listsNote = useListGroups(map, "flight", layers.hidden);
+  const lists = useListGroups(map, "flight", layers.hidden);
   useSimStartFlag(map, !layers.hidden.has(SIM_START_LAYER.id));
   const adsb = useAdsb();
 
@@ -430,7 +431,7 @@ export function FlightMode({
         }
         besideView={<WindIndicator />}
       >
-        {listsNote && <div className="map-lists-note">{listsNote}</div>}
+        <ListsLegend state={lists} />
       </MapControls>
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}

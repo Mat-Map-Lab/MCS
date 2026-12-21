@@ -69,9 +69,7 @@ describe("the note", () => {
   });
 
   it("says which is which when one differs", () => {
-    expect(listsNote(draws({ mission: listDraw("flight", BOTH, A, A), fence: listDraw("flight", BOTH, A, []) }), full)).toBe(
-      "Plan (dashed) differs from vehicle",
-    );
+    expect(listsNote(draws({ mission: listDraw("flight", BOTH, A, A), fence: listDraw("flight", BOTH, A, []) }), full)).toBe("Plan differs from vehicle");
   });
 
   it("says nothing when nothing is compared, or the lists are empty", () => {

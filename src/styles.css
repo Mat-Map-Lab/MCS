@@ -34,6 +34,8 @@
   --loiter: #e879f9;
   /* Survey areas (PLAN's Survey mode). */
   --survey: #ff9f43;
+  /* The mission as read from the vehicle (the On vehicle layers): never the plan's yellow. */
+  --mission-vehicle: #36e2e2;
   /* The Flight Map's heading and target-bearing lines (Mission Planner's red and orange). */
   --nav-heading: #ff2020;
   --nav-target: #ff9a00;

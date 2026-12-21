@@ -28,6 +28,9 @@ export const LIST_LAYER_IDS: Record<LayerGroup, Record<MissionKind, string>> = {
 export const FLIGHT_RENAME: Record<string, string> = { mission: "vmission", fence: "vfence", rally: "vrally" };
 export const PLAN_RENAME: Record<string, string> = { mission: "pmission", fence: "pfence", rally: "prally" };
 
+/** Each group's mission color (CSS): the plan's yellow, the vehicle's own (theme variable). */
+export const MISSION_COLORS: Record<LayerGroup, string> = { vehicle: "var(--mission-vehicle)", plan: "#ffe14d" };
+
 /** A group's list layers. `prefixes`: the style layer prefixes of its mission and fence overlays;
  *  `off`: hidden until switched on. */
 export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fence: string[] }, off: boolean): DataLayer[] {
@@ -35,7 +38,7 @@ export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fen
   const whose = group === "vehicle" ? "The selected vehicle's" : "The plan's";
   const how = group === "vehicle" ? ", as read from it" : " (PLAN, the Mission panel)";
   return [
-    { id: ids.mission, label: "Mission", swatch: "#ffe14d", layers: prefixes.mission, title: `${whose} mission${how}`, off },
+    { id: ids.mission, label: "Mission", swatch: MISSION_COLORS[group], layers: prefixes.mission, title: `${whose} mission${how}`, off },
     { id: ids.fence, label: "Geofence", layers: prefixes.fence, title: `${whose} geofence${how}`, off },
     { id: ids.rally, label: "Rally points", title: `${whose} rally points${how}`, off },
   ];
@@ -105,5 +108,5 @@ export const emphasisOf = (d: ListDraw, group: LayerGroup): Emphasis => (!d.both
 export function listsNote(draws: Readonly<Record<MissionKind, ListDraw>>, nonEmpty: Readonly<Record<MissionKind, boolean>>): string | null {
   const compared = LIST_KINDS.filter((k) => (draws[k].same || draws[k].both) && nonEmpty[k]);
   if (!compared.length) return null;
-  return compared.every((k) => draws[k].same) ? "Plan matches vehicle" : "Plan (dashed) differs from vehicle";
+  return compared.every((k) => draws[k].same) ? "Plan matches vehicle" : "Plan differs from vehicle";
 }

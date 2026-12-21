@@ -91,9 +91,14 @@
   padding: 1px 6px;
 }
 
-/* A list drawn in both groups, the plan's differing from the vehicle's (panels/map/listLayers.ts):
-   only the plan's waypoints keep their numbers (as in the Mission table); the vehicle's are dots
-   on its louder path. The plan's markers are outlined dashed, as its lines. */
+/* The vehicle's mission in its own color (--mission-vehicle; the plan's is yellow). */
+.wp-marker.lg-vehicle:not(.current) {
+  color: var(--mission-vehicle);
+  border-color: var(--mission-vehicle);
+}
+/* A list drawn in both groups (panels/map/listLayers.ts): only the plan's waypoints keep their
+   numbers (as in the Mission table), drawn above; the vehicle's are dots on its louder path, under
+   them. The plan's markers are outlined dashed, as its lines. */
 .lists-both-mission .lg-vehicle.wp-marker {
   min-width: 10px;
   width: 10px;
@@ -101,19 +106,41 @@
   padding: 0;
   font-size: 0;
   border-width: 2px;
+  z-index: 0;
+}
+.lists-both-mission .lg-plan.wp-marker {
+  z-index: 2;
 }
 .lists-both-mission .lg-plan.wp-marker,
 .lists-both-fence .lg-plan:is(.fence-vertex, .fence-center, .fence-return),
 .lists-both-rally .lg-plan.rally-marker {
   border-style: dashed;
 }
-/* Under the tools: whether the plan matches what is on the vehicle (listLayers.ts). */
-.map-lists-note {
-  padding: 2px 8px;
+/* Under the tools: which line is which (ListsLegend.tsx), and whether they match. */
+.map-lists-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   color: var(--text);
   font-size: 12px;
+}
+.map-lists-legend .legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-lists-legend .legend-line {
+  width: 22px;
+  border-top: 3px solid;
+}
+.map-lists-legend .legend-line.dashed {
+  border-top-style: dashed;
+}
+.map-lists-legend .legend-note {
+  color: var(--text-muted);
 }
 
 /* The simulator's start position (sim/SimMode.tsx): a flag, not a home "H". */
