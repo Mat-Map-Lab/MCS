@@ -367,8 +367,9 @@ src/                    web UI (TypeScript/React)
                         mapModes: Flight = FlightMode, Plan = plan/PlanMode, Start position =
                         sim/SimMode; each Map tab opens in its own mode, its variant: Flight Map,
                         Mission Map, Start Position, set in its tab settings, MapTabSettings; in
-                        Flight, Edit plan / Done; Flight's 3D button, per tab, shows
-                        map3d/Map3dPanel Map3dView over the hidden 2D map),
+                        Flight, Edit plan / Done; the 3D button, per tab, shows
+                        map3d/Map3dPanel Map3dView over the hidden 2D map; in Plan it
+                        edits the waypoints: waypoints3d markers, scene3d toAltitude),
                         listLayers + listGroups (the mission lists as two layer groups on every
                         map: On vehicle, read-only, and Plan; one the same as the other is drawn
                         once, different ones both, the vehicle's in its own color (--mission-vehicle)

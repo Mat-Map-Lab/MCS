@@ -1123,6 +1123,11 @@ export function endPointDrag() {
   dragUndoPending = false;
   pointDragStore.set(false);
 }
+/** This drag's undo step was taken another way (a 3D map's altitude change in the same drag):
+ *  none more for it. */
+export function pointDragStepTaken() {
+  dragUndoPending = false;
+}
 function dragUndoStep() {
   if (!dragUndoPending) return;
   dragUndoPending = false;

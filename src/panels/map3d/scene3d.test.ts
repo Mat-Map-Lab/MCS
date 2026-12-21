@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Point3, Scene3d, behindCamera } from "./scene3d";
+import { type Point3, Scene3d, behindCamera, invert4, rayAtHeight } from "./scene3d";
+import { project } from "./waypoints3d";
 
 // Points: x east, y south, z up (height from sea level); the camera at x = y = 0, height 100.
 describe("behindCamera", () => {
@@ -105,5 +106,29 @@ describe("the lines", () => {
     expect(colors[1][3]).toBeLessThan(colors[0][3]);
     expect(rgb[2]).toBe(rgb[3]);
     expect(rgb[2]).not.toBe(rgb[0]);
+  });
+});
+
+// Dragging a waypoint in 3D: the line of sight through the pointer, where it is at the waypoint's height.
+describe("rayAtHeight", () => {
+  // A camera at height 10 looking straight down (perspective: 90° field of view, near 1, far 100).
+  const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -101 / 99, -1, 0, 0, 810 / 99, 10];
+
+  it("finds the point under the pointer at a height, and projects back to the pointer", () => {
+    const inv = invert4(m)!;
+    expect(rayAtHeight(inv, 0, 0, 0)).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+    const [x0, y0] = rayAtHeight(inv, 0.5, 0, 0)!;
+    expect(x0).toBeCloseTo(5, 6);
+    expect(y0).toBeCloseTo(0, 6);
+    // Higher up, nearer the camera: the same pointer is over a point nearer the middle.
+    expect(rayAtHeight(inv, 0.5, 0, 2)![0]).toBeCloseTo(4, 6);
+    const back = project(m, [4, 0, 2], 200, 100)!;
+    expect(back[0]).toBeCloseTo(150, 6);
+    expect(back[1]).toBeCloseTo(50, 6);
+  });
+
+  it("none behind the camera, and no inverse for a flat matrix", () => {
+    expect(rayAtHeight(invert4(m)!, 0, 0, 20)).toBeNull();
+    expect(invert4(new Array(16).fill(0))).toBeNull();
   });
 });

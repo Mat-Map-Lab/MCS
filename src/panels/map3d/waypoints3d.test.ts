@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WaypointMarks, project } from "./waypoints3d";
 
 describe("project", () => {
@@ -45,5 +45,32 @@ describe("WaypointMarks", () => {
     expect(box.children.length).toBe(1);
     marks.dispose();
     expect(box.children.length).toBe(0);
+  });
+});
+
+describe("WaypointMarks editable (a map in 3D editing the plan)", () => {
+  it("a press on a marker goes to onDown, read-only lets it through; the selected are highlighted", () => {
+    const box = document.createElement("div");
+    const marks = new WaypointMarks(box);
+    marks.set([
+      { p: [0, 0, 0], label: "H", index: -1 },
+      { p: [1, 1, 10], label: "1", index: 0 },
+    ]);
+    const els = [...box.children] as HTMLElement[];
+    const down = (el: HTMLElement) => el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    const onDown = vi.fn();
+    down(els[1]);
+    marks.setEditable(onDown);
+    expect(els[1].classList.contains("editable")).toBe(true);
+    down(els[1]);
+    expect(onDown).toHaveBeenCalledTimes(1);
+    expect(onDown.mock.calls[0][0]).toMatchObject({ label: "1", index: 0 });
+    marks.setSelected(new Set([0]));
+    expect(els.map((e) => e.classList.contains("selected"))).toEqual([false, true]);
+    marks.setEditable(null);
+    down(els[1]);
+    expect(onDown).toHaveBeenCalledTimes(1);
+    expect(els[1].classList.contains("editable")).toBe(false);
+    marks.dispose();
   });
 });

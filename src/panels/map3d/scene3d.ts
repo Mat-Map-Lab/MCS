@@ -152,6 +152,10 @@ export class Scene3d implements CustomLayerInterface {
   /** A point's place on screen as the last frame drew it (CSS pixels; null: behind the camera),
    *  or null before a frame is drawn: what is under the pointer (Antenna LOS hover). */
   toScreen: ((p: Point3) => [number, number] | null) | null = null;
+  /** As last drawn: where the line of sight through screen point x, y (CSS pixels) is at `alt`
+   *  m AMSL, as [lon, lat] (null: it never gets there in front of the camera). Dragging a
+   *  waypoint moves it over the ground at its altitude. */
+  toAltitude: ((x: number, y: number, alt: number) => [number, number] | null) | null = null;
   /** The ground check's marks (groundMarks3d.ts): lon, lat and how high the path is above the
    *  ground there (m), placed that high above the terrain drawn; their places on screen go to
    *  onGroundMarks every frame (null: behind the camera, or the terrain there isn't loaded). */
@@ -233,6 +237,7 @@ export class Scene3d implements CustomLayerInterface {
     const origin = this.pose ?? (first ? { lon: first[0], lat: first[1], alt: first[2] } : null);
     if (!map || !this.meshProg || !this.lineProg || !origin) {
       this.toScreen = null;
+      this.toAltitude = null;
       this.onAntennas?.(this.antennas.map(() => null));
       this.onLosLabels?.(this.losLabels.map(() => null));
       this.onGroundMarks?.(this.groundMarks.map(() => null));
@@ -263,6 +268,12 @@ export class Scene3d implements CustomLayerInterface {
       const canvas = map.getCanvas();
       const [w, h] = [canvas.clientWidth, canvas.clientHeight];
       this.toScreen = (p) => project(mo, rel(...p), w, h);
+      const inv = invert4(mo);
+      this.toAltitude = (x, y, alt) => {
+        if (!inv) return null;
+        const hit = rayAtHeight(inv, (2 * x) / w - 1, 1 - (2 * y) / h, alt * ex * unit);
+        return hit ? toLonLat(new MercatorCoordinate(o.x + hit[0], o.y + hit[1], 0).toLngLat()) : null;
+      };
     }
     // The kept lines': from their anchor, heights in meters.
     if (!(Math.abs(nearestCopy(o.x - this.anchor.x)) < ANCHOR_MOVE && Math.abs(o.y - this.anchor.y) < ANCHOR_MOVE)) this.anchor = { x: o.x, y: o.y };
@@ -514,4 +525,48 @@ function vehicleMesh(cls: VehicleClass, v: Pose, size: number, ex: number, unit:
     }
   }
   return out;
+}
+
+const toLonLat = (l: { lng: number; lat: number }): [number, number] => [l.lng, l.lat];
+
+/** The inverse of column-major 4×4 `m` (null: it has none). */
+export function invert4(m: ArrayLike<number>): number[] | null {
+  const a = Array.from(m);
+  const inv = new Array<number>(16);
+  inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+  inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+  inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+  inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+  inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+  inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+  inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+  inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+  inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+  inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+  inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+  inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+  inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+  inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+  inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+  inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+  const det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
+  if (!det || !Number.isFinite(det)) return null;
+  return inv.map((v) => v / det);
+}
+
+/** Through clip-space point nx, ny (−1..1), with `inv` the inverse of the view's matrix: where the
+ *  line of sight reaches height z (the scene's units), as its x, y; null where it doesn't in
+ *  front of the camera. */
+export function rayAtHeight(inv: readonly number[], nx: number, ny: number, z: number): [number, number] | null {
+  const at = (nz: number) => {
+    const c = (r: number) => inv[r] * nx + inv[4 + r] * ny + inv[8 + r] * nz + inv[12 + r];
+    const w = c(3);
+    return [c(0) / w, c(1) / w, c(2) / w];
+  };
+  const [a, b] = [at(-1), at(1)];
+  const dz = b[2] - a[2];
+  if (Math.abs(dz) < 1e-15) return null;
+  const t = (z - a[2]) / dz;
+  if (!(t > 0) || !Number.isFinite(t)) return null;
+  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
 }

@@ -8,6 +8,9 @@
 // and so can the ground check's (CFIT) marks, the same as the 2D maps' (groundMarks3d.ts).
 // With no vehicle the view is around the plan's home (or the last one used) and shows the plan
 // being edited (planView.ts), with the Orbit camera.
+// In Plan mode (`editing`) the view shows the plan and edits its waypoints: a click on the
+// terrain adds one (the Waypoint tool), a marker drags over the ground at its altitude, Shift+drag
+// changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts).
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
@@ -25,7 +28,25 @@ import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMiss
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
-import { firstSeq, usePlanFamily } from "../../mission/planStore";
+import {
+  type RowKey,
+  addItem,
+  beginPointDrag,
+  dragPoint,
+  editPoint,
+  endPointDrag,
+  firstSeq,
+  newWaypoint,
+  planModeStore,
+  pointDragStepTaken,
+  planStore,
+  select,
+  selectedUids,
+  setPlanMode,
+  toggleSelect,
+  usePlanFamily,
+} from "../../mission/planStore";
+import { wrapLon } from "../../mission/greatCircle";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
 import { ALT_SLOPE_MIN_DEFAULT, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
@@ -36,7 +57,19 @@ import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
-import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
+import {
+  IconCenter,
+  IconChase,
+  IconCockpit,
+  IconHud,
+  IconOrbit,
+  IconWaypoint,
+  LayerToggle,
+  LayersSection,
+  MapControls,
+  ToolButton,
+  ViewButton,
+} from "../map/MapControls";
 import { syncLoopLayers } from "../map/loopOverlay";
 import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
@@ -50,11 +83,11 @@ import { Fence3d, noVehicle } from "./fence3d";
 import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
-import { planPlace, usePlanShown } from "./planView";
+import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
-import { decimalsFor, formatQ, unit, useUnits } from "../../core/units";
+import { decimalsFor, formatQ, getUnits, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
@@ -107,6 +140,17 @@ const COCKPIT_LOOK_M = 50;
 const ORBIT_CLEAR_M = 25;
 /** A double-click is on the terrain when the point found under it projects back this close. */
 const PICK_PX = 3;
+/** A press that moves less than this (CSS px) before it is let go is a click, not a drag. */
+const CLICK_PX = 5;
+/** Shift+drag: meters of altitude per pixel when the view gives no scale (looking straight down). */
+const ALT_M_PER_PX = 1;
+
+/** Editing: a waypoint added where the terrain was clicked (after the selected one, as on the 2D
+ *  map); the table shows the mission. */
+function addWaypoint(lat: number, lon: number) {
+  if (planModeStore.get() !== "mission") setPlanMode("mission");
+  addItem(newWaypoint(lat, lon), false, "mission");
+}
 /** Antenna LOS: how near the pointer a point of the checked path is hovered, CSS px. */
 const HOVER_PX = 12;
 /** Antenna LOS: how often the line to the vehicle is checked again, ms. */
@@ -268,7 +312,20 @@ function foldAttribution(map: MlMap) {
 /** A Map tab in 3D (MapView.tsx's 3D button): its settings are the tab's (map3d.*, per copy) and
  *  its map type the tab's 2D one (`typeKey`). `tools` and `view` come first in its Tools and View
  *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
-export function Map3dView({ typeKey, tools, view, hostPanel }: { typeKey: string; tools?: ReactNode; view?: ReactNode; hostPanel: string }) {
+export function Map3dView({
+  typeKey,
+  tools,
+  view,
+  hostPanel,
+  editing = false,
+}: {
+  typeKey: string;
+  tools?: ReactNode;
+  view?: ReactNode;
+  hostPanel: string;
+  /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
+  editing?: boolean;
+}) {
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
@@ -293,6 +350,7 @@ export function Map3dView({ typeKey, tools, view, hostPanel }: { typeKey: string
       extraTools={tools}
       extraView={view}
       hostPanel={hostPanel}
+      editing={editing}
     />
   );
 }
@@ -327,6 +385,7 @@ function View3d({
   extraTools,
   extraView,
   hostPanel = "synthVision",
+  editing = false,
 }: {
   settings: View3dSettings;
   camera: CameraMode;
@@ -338,6 +397,7 @@ function View3d({
   extraTools?: ReactNode;
   extraView?: ReactNode;
   hostPanel?: string;
+  editing?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const {
@@ -399,8 +459,15 @@ function View3d({
   /** The vehicle state VehicleFeed last accepted (null: none from this vehicle and link yet). */
   const fedVehicle = useRef<VehicleState | null>(null);
   const playback = useStore(linkStore).playback;
-  /** No vehicle: the plan being edited (null: the vehicle's lists are shown). */
-  const plan = usePlanShown(!synthetic && selected === null && !playback);
+  /** No vehicle, or editing: the plan (null: the vehicle's lists are shown). Editing, it follows
+   *  a drag closely. */
+  const plan = usePlanShown(editing || (!synthetic && selected === null && !playback), editing ? PLAN_EDIT_MS : PLAN_MS);
+  /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
+  const [adding, setAdding] = useState(true);
+  const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
+  addRef.current = editing && adding ? (lat, lon) => addWaypoint(lat, lon) : null;
+  /** A marker being dragged: its altitude, shown beside it. */
+  const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
   const mission = plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
 
@@ -643,6 +710,21 @@ function View3d({
       orbit.stop();
     };
     const noMenu = (e: Event) => orbiting() && e.preventDefault();
+    // Editing: a click (not a drag) on the terrain adds a waypoint there.
+    let press: { x: number; y: number } | null = null;
+    const onPress = (e: PointerEvent) => {
+      press = e.button === 0 && !pickRef.current && addRef.current ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onRelease = (e: PointerEvent) => {
+      const add = addRef.current;
+      if (!press || !add || Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_PX) return void (press = null);
+      press = null;
+      const r = el.getBoundingClientRect();
+      const at = pickGround(map, e.clientX - r.left, e.clientY - r.top);
+      if (at) add(at[1], wrapLon(at[0]));
+    };
+    el.addEventListener("pointerdown", onPress);
+    el.addEventListener("pointerup", onRelease);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
@@ -802,6 +884,8 @@ function View3d({
       unsubLength();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointerdown", onPress);
+      el.removeEventListener("pointerup", onRelease);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
@@ -890,6 +974,107 @@ function View3d({
       }),
     [mission, tileKey, vehicleHomeAlt, generation],
   );
+
+  // Editing: the markers take the pointer. A press selects (Ctrl: adds to the selection or takes
+  // out), a drag moves the waypoint over the ground at its altitude (locked legs pull their
+  // neighbors, as on the 2D map), Shift+drag changes its altitude; one undo step each.
+  useEffect(() => {
+    const marks = marksRef.current;
+    const map = mapRef.current;
+    if (!marks || !map || !editing) return;
+    marks.setEditable((mark, e) => {
+      const scene = sceneRef.current;
+      if (e.button !== 0 || !scene) return;
+      e.preventDefault();
+      const s = planStore.get();
+      const item = mark.index < 0 ? null : s.items[mark.index];
+      const key: RowKey | undefined = mark.index < 0 ? "home" : item?.uid;
+      if (key === undefined) return;
+      if (planModeStore.get() !== "mission") setPlanMode("mission");
+      if (key !== "home") {
+        if (e.ctrlKey || e.metaKey) return toggleSelect(key, "mission");
+        if (!selectedUids(s).includes(key)) select(key, "mission");
+      }
+      const box = map.getContainer().getBoundingClientRect();
+      const [lon0, lat0, alt0] = mark.p;
+      const uid = item?.uid ?? null;
+      /** Where the waypoint is now (it moves under the drag): lon, lat and m AMSL as drawn. */
+      const now = (): Point3 => {
+        const it = uid === null ? planStore.get().home : planStore.get().items.find((x) => x.uid === uid);
+        return it ? [it.y, it.x, alt] : [lon0, lat0, alt];
+      };
+      let alt = alt0;
+      // Shift is read on every move: pressing or letting it go mid-drag switches between moving
+      // over the ground and changing the altitude, each from where the waypoint is then.
+      let mode: "move" | "lift" | null = null;
+      let off: [number, number] = [0, 0];
+      let liftFrom = { y: 0, z: 0, alt: 0, pxPerM: 1 / ALT_M_PER_PX };
+      const begin = (lift: boolean, x: number, y: number) => {
+        mode = lift ? "lift" : "move";
+        const p = now();
+        const at = scene.toScreen?.(p) ?? null;
+        if (lift) {
+          // Pixels per meter of altitude where the marker is.
+          const up = scene.toScreen?.([p[0], p[1], alt + 10]) ?? null;
+          const z = (uid !== null ? planStore.get().items.find((x) => x.uid === uid)?.z : undefined) ?? 0;
+          liftFrom = { y, z, alt, pxPerM: at && up && at[1] - up[1] > 0.5 ? (at[1] - up[1]) / 10 : 1 / ALT_M_PER_PX };
+          setDragTip({ x: x - box.left, y: y - box.top, text: `${formatQ("alt", alt, 0, getUnits())} AMSL` });
+        } else {
+          // The pointer's offset from the marker's center, kept while it moves over the ground.
+          off = at ? [x - box.left - at[0], y - box.top - at[1]] : [0, 0];
+          setDragTip(null);
+        }
+      };
+      /** One undo step for the whole drag: the first change takes it. */
+      let changed = false;
+      beginPointDrag();
+      begin(e.shiftKey && item !== null, e.clientX, e.clientY);
+      const win = (e.target as HTMLElement).ownerDocument.defaultView ?? window;
+      const move = (ev: PointerEvent) => {
+        const lift = ev.shiftKey && item !== null;
+        if (mode !== (lift ? "lift" : "move")) begin(lift, ev.clientX, ev.clientY);
+        if (lift && uid !== null) {
+          const dz = Math.round((liftFrom.y - ev.clientY) / liftFrom.pxPerM);
+          if (editPoint(uid, { alt: liftFrom.z + dz }, !changed)) {
+            changed = true;
+            alt = liftFrom.alt + dz;
+          }
+          setDragTip({ x: ev.clientX - box.left, y: ev.clientY - box.top, text: `${formatQ("alt", alt, 0, getUnits())} AMSL` });
+          return;
+        }
+        const to = scene.toAltitude?.(ev.clientX - box.left - off[0], ev.clientY - box.top - off[1], alt);
+        if (to) {
+          if (changed) pointDragStepTaken(); // already taken (an altitude change)
+          dragPoint(key, to[1], wrapLon(to[0]));
+          changed = true;
+        }
+      };
+      const up2 = () => {
+        win.removeEventListener("pointermove", move);
+        win.removeEventListener("pointerup", up2);
+        win.removeEventListener("pointercancel", up2);
+        endPointDrag();
+        setDragTip(null);
+      };
+      win.addEventListener("pointermove", move);
+      win.addEventListener("pointerup", up2);
+      win.addEventListener("pointercancel", up2);
+    });
+    return () => marks.setEditable(null);
+  }, [editing, mapInstance]);
+  // Editing: the selected waypoints highlighted, as in the table.
+  useEffect(() => {
+    const marks = marksRef.current;
+    if (!marks) return;
+    if (!editing) return marks.setSelected(new Set());
+    const sync = () => {
+      const s = planStore.get();
+      const sel = new Set(selectedUids(s));
+      marks.setSelected(new Set(s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []))));
+    };
+    sync();
+    return planStore.subscribe(sync);
+  }, [editing, mapInstance]);
 
   // The route as flown (as the Mission Graph draws it: flownPath.ts): loiter circles at their
   // altitude, each leg and circle once, a LOITER_TO_ALT's turns. Home: the mission's, else the
@@ -1355,6 +1540,11 @@ function View3d({
           ))}
         </div>
       )}
+      {dragTip && (
+        <div className="los-hover" style={{ left: dragTip.x + 14, top: dragTip.y + 14 }} role="status">
+          {dragTip.text}
+        </div>
+      )}
       {losHover && (
         <div className="los-hover" style={{ left: losHover.x + 14, top: losHover.y + 14 }} role="tooltip">
           <div className="los-hover-title">
@@ -1393,6 +1583,15 @@ function View3d({
           synthetic ? undefined : (
             <>
               {extraTools}
+              {editing && (
+                <ToolButton
+                  icon={<IconWaypoint />}
+                  label="Waypoint"
+                  title="Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+                  active={adding}
+                  onClick={() => setAdding(!adding)}
+                />
+              )}
               <ClearTrackTool />
             </>
           )

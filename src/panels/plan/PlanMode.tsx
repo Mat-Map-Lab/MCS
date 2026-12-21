@@ -1042,12 +1042,15 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           </>
         }
         view={
-          <ViewButton
-            label="Fit"
-            icon={<IconFit />}
-            onClick={fitPlan}
-            title="Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-          />
+          <>
+            {chrome.view}
+            <ViewButton
+              label="Fit"
+              icon={<IconFit />}
+              onClick={fitPlan}
+              title="Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+            />
+          </>
         }
         layers={
           <>

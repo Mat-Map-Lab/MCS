@@ -1,7 +1,8 @@
 // The 3D Flight Map's waypoint markers: numbered as on the 2D maps (the same .wp-marker look; home
 // is H, the current item green while armed), HTML over the map at each waypoint's altitude. The
-// scene projects the points every frame (Scene3d.onMarks) and they are moved there; read-only, so
-// clicks pass through to the camera controls.
+// scene projects the points every frame (Scene3d.onMarks) and they are moved there. Read-only
+// (clicks pass through to the camera controls) unless editable (the map in Plan mode): then a
+// marker takes the pointer (onDown) and the selected ones are highlighted.
 import type { Point3 } from "./scene3d";
 
 /** A mission point and its marker's label ("H", or the item number as in the table). */
@@ -24,8 +25,29 @@ export function project(m: ArrayLike<number>, p: readonly [number, number, numbe
 export class WaypointMarks {
   private els: HTMLDivElement[] = [];
   private marks: Mark[] = [];
+  /** Editable: a press on a marker (its mark, the event); null: read-only. */
+  private onDown: ((mark: Mark, e: PointerEvent) => void) | null = null;
+  private selected: ReadonlySet<number> = new Set();
 
   constructor(private box: HTMLElement) {}
+
+  /** Editable (`onDown` for a press on a marker) or read-only (null). */
+  setEditable(onDown: ((mark: Mark, e: PointerEvent) => void) | null) {
+    this.onDown = onDown;
+    this.els.forEach((el, i) => this.style(el, this.marks[i]));
+  }
+
+  /** The selected items (their indexes in the mission; -1: home). */
+  setSelected(indexes: ReadonlySet<number>) {
+    this.selected = indexes;
+    this.els.forEach((el, i) => this.style(el, this.marks[i]));
+  }
+
+  private style(el: HTMLDivElement, m: Mark | undefined) {
+    if (!m) return;
+    el.classList.toggle("editable", this.onDown !== null);
+    el.classList.toggle("selected", this.selected.has(m.index));
+  }
 
   set(marks: Mark[]) {
     this.marks = marks;
@@ -37,11 +59,19 @@ export class WaypointMarks {
         el.style.position = "absolute";
         el.style.left = el.style.top = "0";
         el.style.display = "none";
+        const at = this.els.length;
+        el.addEventListener("pointerdown", (e) => {
+          const mark = this.marks[at];
+          if (!this.onDown || !mark) return;
+          e.stopPropagation();
+          this.onDown(mark, e);
+        });
         this.box.appendChild(el);
         this.els.push(el);
       }
       el.className = m.index < 0 ? "wp-marker home" : "wp-marker";
       el.textContent = m.label;
+      this.style(el, m);
     });
   }
 

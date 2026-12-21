@@ -155,3 +155,11 @@
   position: absolute;
   inset: 0;
 }
+/* A map in 3D editing the plan: its waypoint markers take the pointer (map3d/waypoints3d.ts). */
+.wp-marker.editable {
+  pointer-events: auto;
+  cursor: grab;
+}
+.wp-marker.editable:active {
+  cursor: grabbing;
+}
