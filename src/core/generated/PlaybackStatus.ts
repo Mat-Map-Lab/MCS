@@ -13,11 +13,12 @@ path: string,
  */
 startTime: number, 
 /**
- * Seconds from the log's start to the moment shown.
+ * Seconds from the log's time zero to the moment shown: LOG REVIEW's time axis (a .bin's
+ * first record, a .tlog's first message).
  */
 position: number, 
 /**
- * Seconds from the log's first message to its last.
+ * Seconds from the log's time zero to its last message.
  */
 duration: number, playing: boolean, 
 /**
@@ -37,11 +38,6 @@ epoch: number,
  * passed, or a seek): read them again.
  */
 generation: number, 
-/**
- * Seconds on the file's own clock at `position` 0 (LOG REVIEW's time axis): a DataFlash
- * log's playback begins at its first message made, after its first record; a .tlog's: 0.
- */
-logOffset: number, 
 /**
  * Messages in the log.
  */

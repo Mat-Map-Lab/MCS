@@ -268,6 +268,7 @@ export interface Commands {
   text_file_read: { args: { path: string }; result: string };
   text_file_write: { args: { path: string; text: string }; result: void };
   tile_policy: { args: { }; result: TilePolicy };
+  tlog_play: { args: { path: string; position: number; playing: boolean }; result: void };
   tlog_seek: { args: { position: number }; result: void };
   tlog_set_playing: { args: { playing: boolean }; result: void };
   tlog_set_speed: { args: { speed: number }; result: void };

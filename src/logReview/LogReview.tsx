@@ -37,6 +37,7 @@ import {
   fmtValue,
   forgetRecent,
   hoverMoment,
+  keptMoment,
   latestAt,
   levelOf,
   linkStore,
@@ -61,6 +62,7 @@ import {
   zoomAt,
 } from "./reviewStore";
 import { playbackHere } from "./timeline";
+import { TimelineControls } from "../panels/tlog/PlaybackControls";
 import "./logReview.css";
 
 // MapLibre is large: loaded when the map is first shown.
@@ -109,10 +111,17 @@ const withLog = (Content: FunctionComponent): FunctionComponent =>
     );
   };
 
-/** The graph with its bar, legend and the selection's tools. */
+/** The graph with its bar, legend and the selection's tools; over it the log's playback controls
+ *  and bookmarks (the same as the Log Graph tab's). */
 function GraphContent() {
+  const { summary } = useStore(docStore);
   return (
     <>
+      {summary && (
+        <div className="log-timeline">
+          <TimelineControls path={summary.path} moment={keptMoment} onShow={showMoment} />
+        </div>
+      )}
       <GraphBar />
       <LogLegend />
       <LogGraph />

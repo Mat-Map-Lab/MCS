@@ -534,7 +534,8 @@
   background: var(--bg-panel);
   color: var(--text);
 }
-.playback-graph-controls {
+.playback-graph-controls,
+.log-timeline {
   display: flex;
   flex-direction: column;
   gap: 6px;

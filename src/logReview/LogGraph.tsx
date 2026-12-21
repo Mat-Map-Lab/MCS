@@ -10,7 +10,7 @@ import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { themeStore } from "../core/theme";
-import { bookmarkStore } from "../core/logBookmarks";
+import { bookmarkStore } from "../core/openLog";
 import { snapshotStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import { bookmarksHere, playheadAt, seekHere } from "./timeline";
@@ -43,6 +43,7 @@ import {
   seriesStore,
   setSelection,
   showAll,
+  showMoment,
   showSpan,
   textNear,
   unitOf,
@@ -553,8 +554,12 @@ export function LogGraph() {
     press.current = null;
     if (!p || p.moved || p.pan || p.edge) return;
     // A click: plays from there when this log is the one in Log Playback (the selection stays:
-    // its ✕ clears it); else it clears the selection.
-    if (!seekHere(p.t)) setSelection(null);
+    // its ✕ clears it); else it clears the selection and keeps the moment (Play from here and
+    // + Bookmark act on it).
+    if (!seekHere(p.t)) {
+      setSelection(null);
+      showMoment(p.t);
+    }
   };
   useEffect(() => {
     // Wheel: zoom at the pointer (sideways wheel or Shift: pan). Not passive, to keep the page

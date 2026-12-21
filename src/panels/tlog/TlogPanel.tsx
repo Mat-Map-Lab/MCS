@@ -11,7 +11,7 @@ import { useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, useThrottledStore } from "../../core/store";
 import { linkStore, logMessage } from "../../core/telemetry";
-import { seekPlayback } from "../../core/logBookmarks";
+import { seekPlayback } from "../../core/openLog";
 import { pickLog } from "../../core/logPicker";
 import { logName, playLog, tlogFolderStore, tlogStore } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
@@ -122,7 +122,7 @@ function Player({ p }: { p: PlaybackStatus }) {
       </div>
       <PlaybackBar p={p} dragging={dragging} />
       <div className="tlog-seek-wrap">
-        <SliderBookmarks duration={p.duration} />
+        <SliderBookmarks path={p.path} duration={p.duration} />
         <input
           className="tlog-seek"
           type="range"
@@ -138,7 +138,7 @@ function Player({ p }: { p: PlaybackStatus }) {
           title="Drag to move in the log"
         />
       </div>
-      <BookmarkList />
+      <BookmarkList path={p.path} />
       {p.ended && <div className="muted small">End of the log. Play starts it over; drag the slider to see another moment.</div>}
     </div>
   );

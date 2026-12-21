@@ -84,7 +84,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SETTINGS > General),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
   src/review.rs         REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
-                        (mcs-vehicle tlog_review), one at a time, read and indexed off the UI thread; its
+                        (mcs-vehicle tlog_review), one at a time, read and indexed off the UI thread
+                        (mcs-vehicle open_log: shared with the player when the same file plays); its
                         summary (modes named for its firmware), fields' values for the stretch a graph
                         shows, fits, parameter docs for its release, a .bin's message severities linked
                         from a .tlog (texts matched in order; the .tlogs recorded during the .bin found by
@@ -192,6 +193,10 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
                         MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
                         <vehicle type>\<sysid>\ on close), the frame reader (skips damaged bytes)
+  src/open_log.rs       a flight log opened from disk, read once and shared by REVIEW and the player: the
+                        .bin parsed (mcs-dataflash) or the .tlog indexed, its playback made from that on
+                        first ask; `open` hands out the one open already (weakly held, per path, re-read
+                        when the file changed); one time axis (a .bin's first record, a .tlog's first message)
   src/playback.rs       playing a .tlog (or a .bin, below) as a link (`LinkConfig::Tlog`, nothing sent): the log indexed
                         once (mission / fence / rally transfers and parameters, PARAM_VALUE and FTP
                         param.pck, found in it answer the usual reads), the Player thread (pace,
@@ -327,6 +332,8 @@ src/                    web UI (TypeScript/React)
                         settings (localStorage), units, fields (registry of readouts),
                         dataDir (map + terrain data folder, applied before the UI renders),
                         tlog (telemetry logs: recording settings, the log recorded / played),
+                        openLog (the log open on REVIEW and playing: one time axis, its bookmarks
+                        (session only, kept while it is open or playing), Play from here),
                         speech (the one voice: spoken alerts and logic functions' Say),
                         spokenAlerts (armed, mode, battery, failsafes, messages, callouts read
                         out; edited on SETTINGS > General > Spoken alerts),
@@ -395,7 +402,9 @@ src/                    web UI (TypeScript/React)
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     tlog/               TlogPanel ("Log Playback", a DATA tab): Load Log (opens it on LOG REVIEW too), the
                         position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
-                        back 10 s, speed, + Bookmark, Stop, the bookmarks: one set, shared with the Log Graph tab
+                        back 10 s, speed, + Bookmark, Stop, the log's bookmarks: one set, shared with the Log Graph
+                        tab and REVIEW's graph (TimelineControls: those, or Play from here / + Bookmark at the
+                        moment clicked when the log isn't playing)
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
@@ -409,7 +418,7 @@ src/                    web UI (TypeScript/React)
                         LogFields (fieldSearch, on core/fuzzy.ts as the setup screens' Find: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
                         (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level);
                         timeline (the graph as the playback's timeline: playhead, bookmarks, click to play from there,
-                        paging along; logOffset maps the player's positions to the log's axis); PlaybackGraph ("Log Graph",
+                        paging along; the player counts on the log's axis); PlaybackGraph ("Log Graph",
                         a DATA tab: the same graph + the playback controls; greyed out in the menu with no log)
   vehicle/              VEHICLE pages (everything set on the vehicle): Preflight (pre-arm failures,
                         each page's status, battery, vibration, EKF) + prearmFixes (the page that

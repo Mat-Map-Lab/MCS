@@ -12,7 +12,6 @@ const playback = (o: Partial<PlaybackStatus>): PlaybackStatus => ({
   ended: false,
   epoch: 0,
   generation: 0,
-  logOffset: 0,
   messages: 100,
   ...o,
 });

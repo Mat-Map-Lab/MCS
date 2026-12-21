@@ -1177,6 +1177,7 @@ pub fn run() {
             tlog::tlog_state,
             tlog::tlog_set_playing,
             tlog::tlog_seek,
+            tlog::tlog_play,
             tlog::tlog_set_speed,
             review::review_open,
             review::review_close,
