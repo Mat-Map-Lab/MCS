@@ -21,6 +21,7 @@ import { FlightMode } from "./FlightMode";
 import { IconWaypoint, LayersSection, ToolButton } from "./MapControls";
 import { markPlanning } from "../../shell/planShortcuts";
 import { CLASSIC_MAPS, MAP_KEYS, MAP_MODES, MAP_MODULE, type MapMode, modeLabel, unlockSettings } from "./mapModes";
+import "./mapView.css";
 
 // Plan and Start position load when a map first shows them (the Flight Map is on the first screen).
 const PlanMode = lazyRetry(() => import("../plan/PlanMode").then((m) => m.PlanMode)).component;
