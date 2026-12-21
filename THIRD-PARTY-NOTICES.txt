@@ -131,7 +131,7 @@ kdbush 4.1.0 (npm package)
   Source: git://github.com/mourner/kdbush.git
   License files: LICENSE [T20]
 
-maplibre-gl 6.21.0 (npm package)
+maplibre-gl 6.22.0 (npm package)
   License: BSD-3-Clause
   Source: https://github.com/maplibre/maplibre-gl-js
   License files: LICENSE.txt [T21]
