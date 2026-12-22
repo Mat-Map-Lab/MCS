@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::MavMessage;
-use mcs_vehicle::mavlink::{Connectable, Connection, UdpConfig, UdpMode};
+use mcs_vehicle::mavlink::{Connectable, Connection, MavConnection, UdpConfig, UdpMode};
 
 /// A free local UDP port (bind to :0, read it back, release it). Another test running in
 /// parallel can take it before it is used: to listen on it, use `listen`.
@@ -38,12 +38,25 @@ pub fn gcs_config(port: u16) -> LinkConfig {
     LinkConfig::UdpIn { port, local_only: true }
 }
 
-/// The fake vehicle's side: a loopback UDP socket sending to the GCS port.
+/// The fake vehicle's side: a loopback UDP socket sending to the GCS port. Read it with [`recv`].
 pub fn fake_vehicle(gcs_port: u16) -> Connection<MavMessage> {
     let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
     sock.connect(("127.0.0.1", gcs_port)).unwrap();
-    sock.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
     UdpConfig::from_socket(sock, UdpMode::Udpout).unwrap().connect::<MavMessage>().unwrap()
+}
+
+/// The next message a fake vehicle received, if any; None after a short wait otherwise, so the
+/// caller can check whether to stop. Polls without blocking instead of a read timeout: on
+/// Windows a datagram that arrives as a timed-out receive is cancelled can be lost (seen on a
+/// loaded CI runner: a command the hub sent never reached the vehicle).
+pub fn recv(v: &Connection<MavMessage>) -> Option<MavMessage> {
+    match v.try_recv() {
+        Ok((_, m)) => Some(m),
+        Err(_) => {
+            std::thread::sleep(Duration::from_millis(2));
+            None
+        }
+    }
 }
 
 pub fn wait_for(timeout: Duration, mut f: impl FnMut() -> bool) -> bool {
