@@ -50,8 +50,15 @@ export async function writeSetupParam(
 }
 
 /** Written parameters that take effect only after a reboot, though their docs may not say so
- *  (or there are no docs): battery monitor type and pins, compass priorities and use, stick channels (RCMAP). */
-const REBOOT_NEEDED = [/^BATT[2-9A-G]?_(MONITOR|VOLT_PIN|CURR_PIN)$/, /^COMPASS_PRIO\d_ID$/, /^RCMAP_(ROLL|PITCH|THROTTLE|YAW)$/, /^COMPASS_(USE\d?|ENABLE)$/];
+ *  (or there are no docs): battery monitor type and pins, compass priorities and use, stick channels (RCMAP),
+ *  the OSD type. */
+const REBOOT_NEEDED = [
+  /^BATT[2-9A-G]?_(MONITOR|VOLT_PIN|CURR_PIN)$/,
+  /^COMPASS_PRIO\d_ID$/,
+  /^RCMAP_(ROLL|PITCH|THROTTLE|YAW)$/,
+  /^COMPASS_(USE\d?|ENABLE)$/,
+  /^OSD_TYPE2?$/,
+];
 
 export interface RebootNeeded {
   sysid: number;

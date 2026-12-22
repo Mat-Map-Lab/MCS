@@ -1,0 +1,132 @@
+/* VEHICLE > OSD. Loaded with the page. The preview's own black and white are the video's, not
+   the theme's. */
+.osd-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2px 24px;
+}
+.osd-fields .setup-field {
+  display: flex;
+  min-width: 0;
+}
+.osd-fields .setup-field-label {
+  width: 170px;
+  flex: none;
+}
+.osd-fields .setup-select {
+  min-width: 0;
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+}
+.osd-fields .setup-field:has(.setup-bits) {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+}
+.osd-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+}
+.osd-editor > div:first-child {
+  /* The preview's width: the notes under it wrap instead of pushing the list below. */
+  width: 660px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.osd-stage {
+  position: relative;
+  overflow: hidden;
+  background-color: #20262c;
+  background-image: linear-gradient(to right, #ffffff12 1px, transparent 1px), linear-gradient(to bottom, #ffffff12 1px, transparent 1px);
+  color: #fff;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  user-select: none;
+  touch-action: none;
+}
+.osd-stage:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.osd-ntsc {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed #f0b030;
+  pointer-events: none;
+}
+.osd-item {
+  position: absolute;
+  cursor: move;
+}
+.osd-item span {
+  position: absolute;
+  text-align: center;
+  overflow: visible;
+}
+.osd-item:hover {
+  outline: 1px solid #ffffff80;
+}
+.osd-item.selected {
+  outline: 2px solid #8cc63f;
+}
+.osd-item.outside {
+  opacity: 0.55;
+}
+.osd-caption {
+  min-height: 20px;
+  margin-top: 6px;
+}
+.osd-list {
+  flex: 1 1 380px;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.osd-rows {
+  max-height: 520px;
+  overflow: auto;
+  border: 1px solid var(--border);
+}
+.osd-rows table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.osd-rows th:last-child {
+  width: 100%;
+}
+.osd-rows th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-raised);
+  text-align: start;
+  padding: 3px 6px;
+}
+.osd-rows td {
+  padding: 1px 6px;
+  border-bottom: 1px solid var(--row-line);
+}
+.osd-rows tr.selected td {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.osd-rows .setup-field {
+  margin: 0;
+}
+.osd-rows .setup-num {
+  width: 52px;
+}
+.osd-rows input.pending {
+  outline: 1px solid var(--warn);
+}
+.osd-name {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  cursor: pointer;
+}
+.osd-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.osd-copy-progress {
+  min-width: 64px;
+}

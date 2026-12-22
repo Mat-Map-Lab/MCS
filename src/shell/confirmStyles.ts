@@ -453,6 +453,25 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     },
   },
   {
+    id: "osdCopy",
+    get label() {
+      return t`Copy an OSD screen's layout (VEHICLE > OSD)`;
+    },
+    where: "Vehicle setup",
+    get hint() {
+      return t`Overwrites the other screen's items and positions on the vehicle`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t({ message: "Copy", context: "button: copy an OSD screen's layout" });
+      },
+      get confirmLabel() {
+        return t`Overwrite?`;
+      },
+    },
+  },
+  {
     id: "spektrumBind",
     get label() {
       return t`Bind a Spektrum satellite (VEHICLE > Radio Calibration)`;

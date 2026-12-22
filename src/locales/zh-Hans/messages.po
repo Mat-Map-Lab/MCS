@@ -68,6 +68,12 @@ msgstr "确认？"
 msgid "Physics model"
 msgstr "物理模型"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "复制"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
 msgstr "以 0.05 为步长增大阻尼，直到尾部摆动，然后减半。仅在调好阻尼后再调节侧滑积分器。"
@@ -110,6 +116,10 @@ msgstr "电机仍按字母测试：A 是从机头起顺时针方向的第一个�
 #: src/layout/TapesEditor.tsx
 msgid "Other speeds (m/s)"
 msgstr "其他速度（m/s）"
+
+#: src/vehicle/osd.ts
+msgid "Resting cell voltage"
+msgstr "单节静置电压"
 
 #: src/vehicle/ftpStore.ts
 msgid "@PARAM: packed parameters"
@@ -196,6 +206,10 @@ msgstr "箭头"
 #: src/panels/map/missionOverlay.ts
 msgid "Locked: {locked}"
 msgstr "已锁定：{locked}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Second OSD"
+msgstr "第二 OSD"
 
 #: src/shell/ScreenMenu.tsx
 msgid "CONFIRM"
@@ -1303,6 +1317,11 @@ msgstr "超出两公里"
 msgid "Scale {scale}"
 msgstr "比例 {scale}"
 
+#: src/vehicle/osd.ts
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "显示"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Open"
 msgstr "打开"
@@ -1332,6 +1351,10 @@ msgstr "仅错误"
 #: src/system/LogicFunctions.tsx
 msgid "No"
 msgstr "否"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "复制到屏幕 {to} 已停止：已写入 {done} / {total} 项设置"
 
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
@@ -1416,6 +1439,10 @@ msgstr "正常"
 #: src/logic/commonCommands.ts
 msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
 msgstr "SCRIPTING（ArduPilot），P1 = 2：停止 Lua 脚本"
+
+#: src/vehicle/osd.ts
+msgid "Screen on disarming"
+msgstr "上锁时的屏幕"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
@@ -1893,6 +1920,10 @@ msgstr "仅主要数值（如 Mission Planner 的 Link Stats），适合小窗�
 msgid "Current mode"
 msgstr "当前模式"
 
+#: src/vehicle/osd.ts
+msgid "Horizontal offset"
+msgstr "水平偏移"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload into {folder}"
 msgstr "上传到 {folder}"
@@ -2219,6 +2250,11 @@ msgstr "在文件夹中显示文件"
 msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
 msgstr "PREFLIGHT_REBOOT_SHUTDOWN，P1 = 1（重启）。ArduPilot 在已解锁时拒绝执行。"
 
+#: src/vehicle/osd.ts
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "选项"
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Min of output {n}"
 msgstr "输出 {n} 的最小值"
@@ -2296,6 +2332,10 @@ msgstr "在 {repo} 上新建 issue"
 #: src/vehicle/CompassCalibration.tsx
 msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
 msgstr "已采样的球面区域：{filled} / 80（每个方格代表载具周围的一个方向）"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "<0>{selName}</0>: column {column}, row {row}"
+msgstr "<0>{selName}</0>：第 {column} 列，第 {row} 行"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
@@ -2677,6 +2717,10 @@ msgstr "本机已有"
 #: src/vehicle/setupKit.tsx
 msgid "⟳ Reboot autopilot"
 msgstr "⟳ 重启飞控"
+
+#: src/vehicle/osd.ts
+msgid "Screen on failsafe"
+msgstr "失控保护时的屏幕"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -3292,6 +3336,10 @@ msgstr "Google 和 Microsoft 只通过其自有的付费密钥 API 向其他程�
 msgid "Confirm"
 msgstr "确认"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar height"
+msgstr "侧边栏高度"
+
 #: src/panels/map/adsb.ts
 msgid "Callsign"
 msgstr "呼号"
@@ -3566,6 +3614,10 @@ msgstr "载具消息"
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed max"
 msgstr "最大空速"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screen preview"
+msgstr "OSD 屏幕预览"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "no mission read"
@@ -4079,6 +4131,10 @@ msgstr "降落伞：释放"
 #: src/logReview/LogReview.tsx
 msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
 msgstr ".bin 记录其错误（ERR）和事件（EV）的严重程度，但不记录文本消息的严重程度：在关联同一次飞行的 .tlog 之前，这些消息均计为“信息”。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Disarm first: this writes many parameters"
+msgstr "请先上锁：此操作会写入许多参数"
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: write to the vehicle"
@@ -4648,6 +4704,11 @@ msgstr "地面车辆、障碍物、航天器"
 msgctxt "plugin state"
 msgid "Problem"
 msgstr "问题"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: shown or not"
+msgid "Show"
+msgstr "显示"
 
 #: src/system/LogicFunctions.tsx
 msgid "Added {functions} and {buttons}"
@@ -5952,6 +6013,10 @@ msgstr "逻辑功能…"
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "允许该端点上的地面站解锁、切换模式、写入任务和参数"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "此载具的列表中没有 OSD 参数（OSD_TYPE）：其固件编译时未包含 OSD 支持。"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle mix manual"
 msgstr "手动油门混合"
@@ -6145,6 +6210,10 @@ msgstr "目标高度及其参考系"
 #: src/system/PluginsSettings.tsx
 msgid "{page}: right-click a tab bar, Mission > {name}"
 msgstr "{page}：右键单击标签栏，任务 > {name}"
+
+#: src/shell/confirmStyles.ts
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "复制 OSD 屏幕布局（载具 > OSD）"
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Download via MAVLink…"
@@ -6545,6 +6614,11 @@ msgstr "夹持器：抓取"
 msgctxt "spoken alert: distance from home callout"
 msgid "Distance {length}"
 msgstr "距离 {length}"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "字体"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "MAVLink options"
@@ -6951,6 +7025,10 @@ msgstr "正在下载固件…"
 msgid "Export mission"
 msgstr "导出任务"
 
+#: src/shell/VehicleView.tsx
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "叠加在 FPV 视频上的显示：每个屏幕显示什么、在哪里"
+
 #: src/layout/ConfirmationsEditor.tsx
 msgid "How long to hold"
 msgstr "按住时长"
@@ -7087,6 +7165,10 @@ msgstr "强调色"
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Download # file…} other {Download # files…}}"
 msgstr "{selCount, plural, other {下载 # 个文件…}}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Read the parameters to see the OSD settings."
+msgstr "读取参数以查看 OSD 设置。"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -7953,6 +8035,10 @@ msgstr "最新 ArduPilot"
 msgid "Altitude of every survey waypoint"
 msgstr "所有测绘航点的高度"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "ESC shown"
+msgstr "显示的电调"
+
 #: src/system/LogicFunctions.tsx
 msgid "Conditions met, waiting {hold} s"
 msgstr "条件已满足，等待 {hold} s"
@@ -8765,6 +8851,10 @@ msgstr "任务航点处的编号标记，每个都有一条连到地面的线"
 msgid "Outside {min} … {max}"
 msgstr "超出 {min} … {max}"
 
+#: src/vehicle/osd.ts
+msgid "Cell voltage"
+msgstr "单节电压"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgctxt "the ground radio"
 msgid "Ground"
@@ -8821,6 +8911,11 @@ msgstr "返航"
 #: src/profiles/profile.ts
 msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
 msgstr "{n, plural, other {{label}：此版本中没有的 # 个动作图块（{items}）已略过。}}"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "goggles overlay msp displayport dji walksnail hdzero max7456"
+msgstr "眼镜 叠加 msp displayport dji walksnail hdzero max7456"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -8909,6 +9004,10 @@ msgstr "执行上一航点"
 #: src/panels/map/loopOverlay.ts
 msgid "⚠ Radar: offline, no frames loaded"
 msgstr "⚠ 雷达：离线，未加载帧"
+
+#: src/vehicle/osd.ts
+msgid "Link SNR"
+msgstr "链路信噪比"
 
 #: src/vehicle/DroneCan.tsx
 msgid "DroneCAN connected: {description}"
@@ -9066,6 +9165,7 @@ msgstr "开启时"
 
 #: src/layout/HudPresets.tsx
 #: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
 msgid "Overwrite?"
 msgstr "覆盖？"
 
@@ -9421,6 +9521,10 @@ msgctxt "scatter plot: every position kept"
 msgid "All"
 msgstr "全部"
 
+#: src/vehicle/osd.ts
+msgid "Battery voltage"
+msgstr "电池电压"
+
 #: src/layout/HudPresets.tsx
 msgid "Replace {name} (saved {saved}) with the current layout"
 msgstr "用当前布局替换 {name}（保存于 {saved}）"
@@ -9584,6 +9688,10 @@ msgstr "无匹配项。"
 msgid "Hex"
 msgstr "十六进制"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Font (DisplayPort)"
+msgstr "字体（DisplayPort）"
+
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "非默认值或在飞行中更改"
@@ -9603,6 +9711,10 @@ msgstr "仅在解锁时询问：勾选后，该按钮仅在载具解锁时询问
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Throughput"
 msgstr "吞吐量"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Give screen {to} the same items at the same positions"
+msgstr "让屏幕 {to} 在相同位置显示相同项目"
 
 #: src/logic/engine.ts
 msgid "Imported"
@@ -9942,6 +10054,10 @@ msgstr "陀螺仪：无可比较项"
 msgid "Saved"
 msgstr "已保存"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Find an item…"
+msgstr "查找项目…"
+
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start of the log"
 msgstr "回到日志开头"
@@ -9967,6 +10083,10 @@ msgstr "电机测试会真实转动电机，即使载具放在工作台上，并
 msgctxt "Actions tab button group"
 msgid "Layout"
 msgstr "布局"
+
+#: src/vehicle/osd.ts
+msgid "Screen on arming"
+msgstr "解锁时的屏幕"
 
 #: src/shell/SettingsMenu.tsx
 msgid "A bug report with MCS's version and recent log, for GitHub"
@@ -10049,6 +10169,11 @@ msgstr "VFR 航图 {edition}，有效期至 {validToShort}"
 #: src/panels/map/WindIndicator.tsx
 msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
 msgstr "风来自 {direction}°，风速 {windSpeed}（飞控估计）"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "项目"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion polygon"
@@ -10234,6 +10359,10 @@ msgstr "保存"
 #: src/panels/hud/terrainNote.ts
 msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
 msgstr "它已拥有所请求的全部数据块。飞控还需要自身位置和家位置（GPS 定位）后，此检查才能通过。"
+
+#: src/vehicle/osd.ts
+msgid "Resting voltage"
+msgstr "静置电压"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Connect"
@@ -10603,6 +10732,10 @@ msgstr "已打开 {count} 个"
 #: src/shell/Workspace.tsx
 msgid "Close other tabs"
 msgstr "关闭其他标签页"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD setup"
+msgstr "OSD 设置"
 
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
@@ -11651,6 +11784,10 @@ msgstr "最大倾斜角"
 msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
 msgstr "路径中有 {length} 被两个或以上地面站清晰看到（部分时间巡航速度未知）"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD type"
+msgstr "OSD 类型"
+
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "读取参数以查看传感器。"
@@ -11999,6 +12136,10 @@ msgctxt "a fence with nothing in it"
 msgid "empty"
 msgstr "空"
 
+#: src/vehicle/osd.ts
+msgid "Battery cells"
+msgstr "电池节数"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "将整个计划保存到另一个 .mission 文件，之后“保存”将写入该文件"
@@ -12036,6 +12177,10 @@ msgstr "将家设在此处"
 #: src/joystick/padActions.ts
 msgid "no mission read from the vehicle"
 msgstr "未从载具读取任务"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "此屏幕的项目尚未出现在参数列表中：请使用 刷新参数。"
 
 #: src/shell/SystemView.tsx
 msgid "Programs that add to MCS: add their folder, set them up, run them"
@@ -12092,6 +12237,10 @@ msgstr "从此处播放"
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
 msgstr "积分限幅"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
+msgstr "OSD 已关闭，飞控隐藏了其他设置。设置方法：选择类型，重启飞控，然后使用 刷新参数。串口上的 OSD（MSP、DisplayPort） 还需要设置该端口的 SERIALn_PROTOCOL。"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
@@ -12241,6 +12390,10 @@ msgstr "默认"
 msgid "Larger text"
 msgstr "放大文字"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {from} copied to screen {to}"
+msgstr "屏幕 {from} 已复制到屏幕 {to}"
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "DroneCAN node health"
 msgid "Health"
@@ -12303,6 +12456,11 @@ msgstr "横滚和俯仰联动"
 #: src/core/relay.ts
 msgid "UDP server"
 msgstr "UDP 服务器"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD type field"
+msgid "Type"
+msgstr "类型"
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Sends nothing to the vehicle yet, so it doesn't ask"
@@ -12424,6 +12582,10 @@ msgstr "（在读取载具的值之前，与盘旋圆的交汇处按 ArduPlane �
 #: src/panels/hud/hudWidgets.ts
 msgid "Distance to the current waypoint > its number"
 msgstr "到当前航点的距离 > 其编号"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown up to (switch PWM)"
+msgstr "显示上限（开关 PWM）"
 
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
@@ -12552,6 +12714,10 @@ msgstr "开关"
 #: src/layout/TapesEditor.tsx
 msgid "Airspeed target style"
 msgstr "空速目标样式"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Outside the screen: not drawn"
+msgstr "超出屏幕：不绘制"
 
 #: src/logReview/LogReview.tsx
 msgid "Other .tlog…"
@@ -13348,6 +13514,10 @@ msgctxt "tuning field: speed"
 msgid "Speed"
 msgstr "速度"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "OSD 设置尚未出现在参数列表中：请重启飞控，然后使用 刷新参数。"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, other {IMU{imu}：自载具启动以来削波 # 次，最近 {seconds} 秒内 {rise}}}"
@@ -13574,6 +13744,10 @@ msgstr "无任何动作"
 #: src/panels/map/MapView.tsx
 msgid "Back to Flight mode"
 msgstr "返回飞行模式"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copy layout to"
+msgstr "复制布局到"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Log tracks"
@@ -13823,6 +13997,10 @@ msgstr "失速空速"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
 msgstr "回到开头"
+
+#: src/vehicle/osd.ts
+msgid "Vertical offset"
+msgstr "垂直偏移"
 
 #: src/system/RtkInject.tsx
 msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
@@ -14630,6 +14808,10 @@ msgstr "则"
 msgid "Fixed wing"
 msgstr "固定翼"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "模拟 NTSC 画面只显示虚线以上的行；PAL 显示全部 16 行。"
+
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
 msgstr "保存失败：{why}"
@@ -15231,6 +15413,10 @@ msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "集结点"
 
+#: src/vehicle/osd.ts
+msgid "Switch channel"
+msgstr "切换通道"
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
 msgstr "{cells}S（推测）"
@@ -15284,6 +15470,11 @@ msgstr "服务器提供的最高瓦片级别；更高级别时地图会将其放
 #: src/vehicle/PidStream.tsx
 msgid "Put GCS_PID_MASK back to {old}, the value it had before you changed it here"
 msgstr "将 GCS_PID_MASK 恢复为 {old}，即你在此处更改前的值"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD screen tab: this screen is off"
+msgid "(off)"
+msgstr "（关）"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
@@ -15381,6 +15572,10 @@ msgstr "高亮"
 #: src/vehicle/failsafeFlow.ts
 msgid "Geofence"
 msgstr "电子围栏"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "覆盖载具上另一屏幕的项目和位置"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points; empty = clears them)"
@@ -15649,6 +15844,10 @@ msgstr "根据航向校准"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "具有地图权限的插件所绘制的内容（设置 > 插件）"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Use this screen"
+msgstr "使用此屏幕"
+
 #: src/shell/SetupScreen.tsx
 msgid "Find a page in {screenTitle}"
 msgstr "在 {screenTitle} 中查找页面"
@@ -15699,6 +15898,7 @@ msgstr "正在连接到 {source}…"
 #: src/profiles/profile.ts
 #: src/system/SystemSettings.tsx
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/osd.ts
 msgid "Units"
 msgstr "单位"
 
@@ -15953,6 +16153,10 @@ msgstr "延迟 <0/> 分钟"
 #: src/logReview/LogGraph.tsx
 msgid "Clear the selection (or click the graph)"
 msgstr "清除选择（或点击图表）"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "拖动项目，或点击后使用方向键（Shift：每次 5 格）。"
 
 #: src/logic/model.ts
 msgid "ABOVE 400 FT"
@@ -16317,6 +16521,7 @@ msgid "Start mission"
 msgstr "开始任务"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
+#: src/vehicle/osd.ts
 msgid "Link quality"
 msgstr "链路质量"
 
@@ -16338,6 +16543,10 @@ msgstr "命令"
 #: src/vehicle/Preflight.tsx
 msgid "EKF status"
 msgstr "EKF 状态"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Text resolution (DisplayPort)"
+msgstr "文本分辨率（DisplayPort）"
 
 #: src/logic/model.ts
 msgid "True for a moment each time the button is pressed"
@@ -16646,6 +16855,10 @@ msgstr "L1 阻尼"
 msgid "MCS is offline, so the link wasn't opened: {url}"
 msgstr "MCS 处于离线状态，因此未打开链接：{url}"
 
+#: src/vehicle/osd.ts
+msgid "Message time"
+msgstr "消息显示时间"
+
 #: src/vehicle/tuningLayout.ts
 msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
 msgstr "内环。ArduPilot 的顺序：设置电机和滤波器，实现稳定悬停，设置陷波滤波器，手动调横滚和俯仰（增大 D 直到振荡再回退，然后调 P，I 等于 P），然后 AUTOTUNE，最后输入整形。请在地面上修改数值。"
@@ -16894,6 +17107,10 @@ msgstr "所选载具在地面上的电子围栏（无载具时：计划的围栏
 msgid "Send with this id from now on"
 msgstr "从现在起使用此 ID 发送"
 
+#: src/vehicle/osd.ts
+msgid "Warning levels (the item blinks)"
+msgstr "警告阈值（项目闪烁）"
+
 #: src/shell/VehicleView.tsx
 msgid "Every parameter, grouped by prefix"
 msgstr "全部参数，按前缀分组"
@@ -17001,6 +17218,7 @@ msgstr "最新帧：雷达，截至 {time}（当地时间 {local}）。"
 msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
 msgstr "另一台电脑上的其他地面站（Mission Planner、QGroundControl、MAVProxy…）连接到 MCS 而不是载具，并能看到载具发送的所有内容。每个端点决定其上的地面站是否可以控制载具。无论如何，MCS 都保留自己的控制权。"
 
+#: src/vehicle/OsdSetup.tsx
 #: src/vehicle/setupParams.ts
 msgid "Another vehicle or parameter list is shown now: not written"
 msgstr "当前显示的是另一个载具或参数列表：未写入"
@@ -18069,6 +18287,10 @@ msgstr "水平"
 msgid "commit <0>{hash}</0>"
 msgstr "提交 <0>{hash}</0>"
 
+#: src/vehicle/osd.ts
+msgid "Switching screens"
+msgstr "切换屏幕"
+
 #: src/panels/actions/actionTiles.tsx
 msgid "No safety switch"
 msgstr "无安全开关"
@@ -18555,6 +18777,7 @@ msgid "Survey areas: draw an area on the map (or start from a fence or KML polyg
 msgstr "测绘区域：在地图上绘制区域（或从围栏或 KML 多边形开始），并用平行线、交叉网格或环形航点覆盖"
 
 #: src/panels/graph/graphs.ts
+#: src/vehicle/osd.ts
 msgid "Height above terrain"
 msgstr "离地高度"
 
@@ -18740,6 +18963,14 @@ msgstr "已发送"
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "暂无：先进行 survey-in，再点“保存位置”。仅当基准站天线恰好位于该处时才使用。"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "近似预览：位置与 OSD 一致，但文字为示例，OSD 的符号和字体看起来不同。变暗的项目超出了屏幕边缘。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD settings"
+msgstr "OSD 设置"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr "正在读取 ArduPilot 固件列表…"
@@ -18893,6 +19124,10 @@ msgstr "Guided 目标（系统 {sysid}）：{position}，高度 {alt} m（{frame
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Waypoint reached"
 msgstr "已到达航点"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "此屏幕已关闭，飞控隐藏了其项目。请启用后使用 刷新参数。"
 
 #: src/mission/kmlImport.ts
 msgid "Load as inclusion zone"
@@ -19750,6 +19985,10 @@ msgstr "{n} px（默认）"
 msgid "Compass heading along the top"
 msgstr "顶部的罗盘航向"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screens"
+msgstr "OSD 屏幕"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Synthetic airspeed"
 msgstr "合成空速"
@@ -20440,6 +20679,7 @@ msgid "Couldn't copy to the clipboard"
 msgstr "无法复制到剪贴板"
 
 #: src/system/GpsPlot.tsx
+#: src/vehicle/osd.ts
 msgid "Satellites"
 msgstr "卫星"
 
@@ -20516,6 +20756,10 @@ msgstr "DO_ADSB_OUT_IDENT。仅在空中交通管制要求时使用。"
 msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "最短"
+
+#: src/vehicle/osd.ts
+msgid "Switch method"
+msgstr "切换方式"
 
 #: src/vehicle/CompassCalibration.tsx
 msgctxt "button: cancel compass calibration"
@@ -21273,6 +21517,10 @@ msgstr "滑翔机、超轻型机 / 悬挂滑翔机 / 滑翔伞、跳伞者"
 msgid "Log Parameters"
 msgstr "日志参数"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar spacing"
+msgstr "侧边栏间距"
+
 #: src/vehicle/DroneCan.tsx
 msgid "{label}: parameters saved to flash"
 msgstr "{label}：参数已保存到闪存"
@@ -21311,6 +21559,10 @@ msgstr "样本数"
 #: src/vehicle/setupKit.tsx
 msgid "Disarm first: the autopilot calibrates only while disarmed"
 msgstr "请先上锁：飞控仅在上锁时校准"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {n}"
+msgstr "屏幕 {n}"
 
 #: src/plugins/pluginStore.ts
 msgctxt "plugin run status"
@@ -22011,6 +22263,10 @@ msgstr "解锁前检查 就绪 解锁 振动 电池 清单 pre-arm prearm ready 
 #: src/panels/hud/HudPopups.tsx
 msgid "Attitude"
 msgstr "姿态"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown from (switch PWM)"
+msgstr "显示下限（开关 PWM）"
 
 #: src/panels/actions/actionsGrid.ts
 msgctxt "kind of vehicle"
