@@ -5201,6 +5201,10 @@ msgstr "La espera más larga por un paquete cada segundo: las caídas aparecen c
 msgid "{rssi} / noise {noise}"
 msgstr "{rssi} / ruido {noise}"
 
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "¿Usarla?"
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not copy."
 msgstr "No se pudo copiar."
@@ -5506,6 +5510,7 @@ msgid "VTOL Position controller"
 msgstr "Controlador de posición VTOL"
 
 #: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Restart it?"
 msgstr "¿Reiniciarlo?"
@@ -20172,6 +20177,10 @@ msgstr "{pwm} µs: Mín y Máx se mueven con él (Equidistante)"
 msgid "TX buffer"
 msgstr "Búfer TX"
 
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "Reiniciar el survey-in de la base RTK o fijarla en una posición guardada (SETTINGS > RTK / GPS Inject)"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Effective Earth radius factor k"
 msgstr "Factor de radio terrestre efectivo k"
@@ -20699,6 +20708,7 @@ msgstr "Subir estos puntos de reunión al vehículo (reemplaza sus puntos de reu
 msgid "Hide the other mission tools"
 msgstr "Ocultar las demás herramientas de misión"
 
+#: src/shell/confirmStyles.ts
 #: src/system/RtkInject.tsx
 msgid "Restart survey-in"
 msgstr "Reiniciar survey-in"
@@ -21422,6 +21432,10 @@ msgstr "Gráfica de PID"
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgid "No messages match."
 msgstr "Ningún mensaje coincide."
+
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "Las correcciones se detienen o cambian mientras la base vuelve a empezar: un vehículo que las usa pierde RTK fijo"
 
 #: src/layout/TapesEditor.tsx
 msgid "Altitude shown"

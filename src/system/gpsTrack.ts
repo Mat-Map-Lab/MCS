@@ -70,11 +70,14 @@ export interface Spread {
 /** The samples as meters from their average position (a flat earth: fine over a few km). */
 export function spread(samples: GpsSample[]): Spread | null {
   if (!samples.length) return null;
+  // Longitudes taken near the first one, so a track across 180° isn't averaged to 0°.
+  const ref = samples[0].lon;
+  const near = (lon: number) => ref + ((((lon - ref + 180) % 360) + 360) % 360) - 180;
   const lat0 = samples.reduce((a, s) => a + s.lat, 0) / samples.length;
-  const lon0 = samples.reduce((a, s) => a + s.lon, 0) / samples.length;
+  const lon0 = samples.reduce((a, s) => a + near(s.lon), 0) / samples.length;
   const k = EARTH_R * RAD;
   const cos = Math.cos(lat0 * RAD);
-  const points = samples.map((s) => ({ e: (s.lon - lon0) * k * cos, n: (s.lat - lat0) * k, sample: s }));
+  const points = samples.map((s) => ({ e: (near(s.lon) - lon0) * k * cos, n: (s.lat - lat0) * k, sample: s }));
   const radii = points.map((p) => Math.hypot(p.e, p.n)).sort((a, b) => a - b);
   const at = (q: number) => radii[Math.min(radii.length - 1, Math.floor(q * radii.length))];
   return { points, cep50: at(0.5), r95: at(0.95), max: radii[radii.length - 1] };
@@ -95,8 +98,10 @@ const STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 5
 /** The plot's radius (a round number a little past the farthest point) and the rings drawn inside
  *  it: the radius and up to two rounder steps below it. */
 export function rings(max: number): { extent: number; rings: number[] } {
-  const extent = STEPS.find((s) => s >= max * 1.15) ?? STEPS[STEPS.length - 1];
-  const below = STEPS.filter((s) => s < extent && s >= extent / 12);
+  const steps = [...STEPS];
+  while (steps[steps.length - 1] < max * 1.15) steps.push(steps[steps.length - 3] * 10);
+  const extent = steps.find((s) => s >= max * 1.15)!;
+  const below = steps.filter((s) => s < extent && s >= extent / 12);
   const inner = [below[0], below[below.length - 1]].filter((v, i, a) => v !== undefined && a.indexOf(v) === i);
   return { extent, rings: [...inner, extent] };
 }

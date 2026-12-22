@@ -1321,7 +1321,7 @@ impl Hub {
         let slot = self.link.lock().unwrap();
         let Some(link) = slot.as_ref() else { return Err("no vehicle link".into()) };
         for m in &msgs {
-            link.send(m).map_err(|e| e.to_string())?;
+            link.send_checked(m).map_err(|e| e.to_string())?;
         }
         Ok(())
     }

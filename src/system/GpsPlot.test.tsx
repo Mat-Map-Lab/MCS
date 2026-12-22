@@ -37,6 +37,20 @@ describe("gpsTrack", () => {
     expect(rings(0.004).extent).toBe(0.01);
   });
 
+  it("puts positions either side of 180 degrees next to each other", () => {
+    const s = spread([
+      { t: 0, lat: 10, lon: 179.99999, fix: 3, sats: 12, hdop: 1 },
+      { t: 1, lat: 10, lon: -179.99999, fix: 3, sats: 12, hdop: 1 },
+    ])!;
+    expect(s.max).toBeLessThan(2);
+  });
+
+  it("rings past the table for a long track", () => {
+    const r = rings(6000);
+    expect(r.extent).toBeGreaterThanOrEqual(6000 * 1.15);
+    expect(r.extent).toBe(10_000);
+  });
+
   it("this fix: the samples since the fix class last changed", () => {
     const s = [at(0, 0, 0, 3), at(1, 0, 0, 6), at(2, 0, 0, 3), at(3, 0, 0, 2), at(4, 0, 0, 3)];
     expect(currentRun(s).map((x) => x.t)).toEqual([2, 3, 4]); // 2D and 3D share a class

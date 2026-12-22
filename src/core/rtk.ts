@@ -82,7 +82,8 @@ export function toConnect(s: RtkSettings): RtkConnect {
 /** A caster address as Mission Planner and others write it, `http://user:pass@host:port/mount`
  *  (ardupilot.org's form; ntrip:// and no scheme too): its parts, or null if it isn't one. */
 export function parseNtripUrl(text: string): { caster: Caster; mountpoint: string } | null {
-  const m = /^\s*(?:(?:https?|ntrip):\/\/)?(?:([^:@/\s]*)(?::([^@/\s]*))?@)?(\[[^\]\s]+\]|[^:/@\s]+)(?::(\d{1,5}))?(?:\/([^/\s?#]*))?\s*$/i.exec(text);
+  // https:// isn't taken: MCS talks to casters without TLS, and the password would go in the clear.
+  const m = /^\s*(?:(?:http|ntrip):\/\/)?(?:([^:@/\s]*)(?::([^@/\s]*))?@)?(\[[^\]\s]+\]|[^:/@\s]+)(?::(\d{1,5}))?(?:\/([^/\s?#]*))?\s*$/i.exec(text);
   if (!m) return null;
   const port = m[4] ? Number(m[4]) : NTRIP_PORT;
   if (!port || port > 65535) return null;

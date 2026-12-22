@@ -6,28 +6,45 @@
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { vehicleStore } from "../core/telemetry";
+import { snapshotStore, vehicleStore } from "../core/telemetry";
 import { formatQ, useUnits } from "../core/units";
 import { currentRun, fixClass, fixLegend, HISTORY_S, MAX_SAMPLES, ringDecimals, rings, SAMPLE_HZ, spread, type GpsSample, type LocalPoint } from "./gpsTrack";
 
 let history: GpsSample[] = [];
-let historyOf: number | null = null;
+/** Whose history it is: the connection and the vehicle's system id (another vehicle with the same
+ *  id on a later connection starts over). */
+let historyOf: string | null = null;
 
-function sample() {
-  const v = vehicleStore.get();
-  if (!v?.connected || !v.hasPosition) return;
-  if (historyOf !== v.sysid) {
-    history = [];
-    historyOf = v.sysid;
-  }
-  history.push({ t: Date.now(), lat: v.lat, lon: v.lon, fix: v.gpsFix, sats: v.gpsSats, hdop: v.gpsHdop });
+function ownerOf(sysid: number): string {
+  return `${snapshotStore.get().link}:${sysid}`;
+}
+
+/** Drop what is older than HISTORY_S (the page may have been closed a while) or past MAX_SAMPLES. */
+function prune(now: number) {
+  const from = now - HISTORY_S * 1000;
+  let old = 0;
+  while (old < history.length && history[old].t < from) old++;
+  if (old) history.splice(0, old);
   if (history.length > MAX_SAMPLES) history.splice(0, history.length - MAX_SAMPLES);
 }
 
-/** Test hook: start over with these samples. */
+function sample() {
+  const v = vehicleStore.get();
+  // Only a current position: the last one heard, repeated, would look like a perfect fix.
+  if (!v?.connected || !v.positionFresh) return;
+  const owner = ownerOf(v.sysid);
+  if (historyOf !== owner) {
+    history = [];
+    historyOf = owner;
+  }
+  history.push({ t: Date.now(), lat: v.lat, lon: v.lon, fix: v.gpsFix, sats: v.gpsSats, hdop: v.gpsHdop });
+  prune(Date.now());
+}
+
+/** Test hook: start over with these samples, for vehicle `sysid` on the current connection. */
 export function setGpsHistory(samples: GpsSample[], sysid: number | null) {
   history = samples;
-  historyOf = sysid;
+  historyOf = sysid === null ? null : ownerOf(sysid);
 }
 
 const SIZE = 240;
@@ -47,7 +64,8 @@ export function GpsPlot() {
   }, []);
 
   const v = vehicleStore.get();
-  const samples = v && historyOf === v.sysid ? history : [];
+  if (v) prune(Date.now());
+  const samples = v && historyOf === ownerOf(v.sysid) ? history : [];
   const last = samples[samples.length - 1];
   const now = fixClass(v?.connected ? v.gpsFix : 0);
 
@@ -250,7 +268,7 @@ function Timeline({ samples }: { samples: GpsSample[] }) {
     const f = fixClass(s.fix);
     const prev = runs[runs.length - 1];
     const next = samples[i + 1]?.t ?? s.t + 1000 / SAMPLE_HZ;
-    if (prev && prev.cls === f.cls && s.t - prev.to < gap) prev.to = Math.min(next, s.t + gap);
+    if (prev && prev.cls === f.cls && i > 0 && s.t - samples[i - 1].t <= gap) prev.to = Math.min(next, s.t + gap);
     else runs.push({ from: s.t, to: Math.min(next, s.t + gap), cls: f.cls, label: f.label });
   });
   let path = "";

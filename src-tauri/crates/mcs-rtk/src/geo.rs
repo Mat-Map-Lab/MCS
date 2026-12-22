@@ -25,8 +25,10 @@ pub fn ecef_to_llh([x, y, z]: [f64; 3]) -> (f64, f64, f64) {
     let mut lat = z.atan2(p * (1.0 - E2));
     let mut height = 0.0;
     for _ in 0..10 {
-        let n = A / (1.0 - E2 * lat.sin().powi(2)).sqrt();
-        height = p / lat.cos() - n;
+        let s2 = lat.sin().powi(2);
+        let n = A / (1.0 - E2 * s2).sqrt();
+        // Not p / cos(lat) - n: that divides by zero at a pole and loses precision near one.
+        height = p * lat.cos() + z * lat.sin() - A * (1.0 - E2 * s2).sqrt();
         lat = z.atan2(p * (1.0 - E2 * n / (n + height)));
     }
     (lat.to_degrees(), lon.to_degrees(), height)
@@ -46,6 +48,14 @@ mod tests {
                 assert!((e[i] - back[i]).abs() < 1e-4, "{lat},{lon}: {e:?} vs {back:?}");
             }
             assert!((h - h2).abs() < 1e-4);
+        }
+        // The poles, and just off one.
+        for (lat, lon, h) in [(90.0, 0.0, 0.0), (-90.0, 0.0, 30.0), (89.999999, 0.0, 30.0)] {
+            let e = llh_to_ecef(lat, lon, h);
+            let (lat2, _, h2) = ecef_to_llh(e);
+            assert!((lat - lat2).abs() < 1e-9 && (h - h2).abs() < 1e-4, "{lat}: {lat2}, {h2}");
+            let back = llh_to_ecef(lat2, lon, h2);
+            assert!((0..3).all(|i| (e[i] - back[i]).abs() < 1e-4), "{lat}: {e:?} vs {back:?}");
         }
         // On the equator at the prime meridian, ECEF x is the semi-major axis.
         assert!((llh_to_ecef(0.0, 0.0, 0.0)[0] - A).abs() < 1e-6);

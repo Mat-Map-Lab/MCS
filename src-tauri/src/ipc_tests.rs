@@ -1473,8 +1473,11 @@ fn rtk_corrections_reach_the_vehicle() {
     assert_eq!(got[1..].iter().map(|g| g.1).collect::<Vec<_>>(), vec![180, 180, 46]);
     assert_eq!(got[1..].iter().map(|g| (g.0 >> 1) & 3).collect::<Vec<_>>(), vec![0, 1, 2]);
     assert!(got[1..].iter().all(|g| g.0 & 1 == 1 && g.0 >> 3 == got[1].0 >> 3));
-    let s = invoke(&webview, "rtk_status", json!({})).unwrap();
-    assert_eq!((s["frames"].clone(), s["sent"].clone()), (json!(2), json!(2)));
+    // The counters change after the frame is sent: wait for them, not only for the vehicle.
+    assert!(wait_until(Duration::from_secs(5), || {
+        let s = invoke(&webview, "rtk_status", json!({})).unwrap();
+        (s["frames"].clone(), s["sent"].clone()) == (json!(2), json!(2))
+    }));
 
     // Sending off: counted, not sent.
     assert_eq!(invoke(&webview, "rtk_set_inject", json!({ "on": false })).unwrap()["inject"], json!(false));

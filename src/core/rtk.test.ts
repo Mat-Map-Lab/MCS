@@ -24,6 +24,11 @@ describe("parseNtripUrl", () => {
     expect(parseNtripUrl("two words")).toBeNull();
     expect(parseNtripUrl("host:99999/M")).toBeNull();
   });
+
+  it("refuses https: no TLS, so the password would go in the clear", () => {
+    expect(parseNtripUrl("https://me:secret@caster.example:443/M")).toBeNull();
+    expect(parseNtripUrl("HTTPS://caster.example/M")).toBeNull();
+  });
 });
 
 describe("toConnect", () => {

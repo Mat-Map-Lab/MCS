@@ -139,7 +139,11 @@ describe("RTK / GPS Inject page", () => {
     expect(screen.getByText("GPS MSM4")).toBeInTheDocument();
     expect(screen.getByText("12 sent to the vehicle", { exact: false })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Restart survey-in" }));
+    // Rewriting the base takes a second click (LAYOUT > Confirmations, "rtkBase").
+    fireEvent.click(screen.getByRole("button", { name: /Restart survey-in/ }));
+    await settle();
+    expect(app.commands().some((c) => c.cmd === "rtk_survey_in")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Restart it\?/ }));
     await settle();
     expect(app.commands().find((c) => c.cmd === "rtk_survey_in")?.args.settings).toEqual({ accuracyM: 2, durationS: 60 });
 
@@ -149,7 +153,9 @@ describe("RTK / GPS Inject page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save position" }));
     await settle();
     const row = screen.getByText("North field").closest("tr")!;
-    fireEvent.click(within(row).getByRole("button", { name: "Use" }));
+    fireEvent.click(within(row).getByRole("button", { name: /Use/ }));
+    await settle();
+    fireEvent.click(within(row).getByRole("button", { name: /Use it\?/ }));
     await settle();
     expect(app.commands().find((c) => c.cmd === "rtk_use_position")?.args.position).toEqual(surveyed);
 

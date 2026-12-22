@@ -20,12 +20,16 @@ pub(crate) fn start(hub: Arc<Hub>) -> RtkApp {
     RtkApp(Arc::new(rtk))
 }
 
-/// The first vehicle with a position: the rover the corrections are for.
+/// The first live vehicle with a current position: the rover the corrections are for. None while
+/// a log plays or when no position is current (never the last one heard, sent as now).
 fn rover_position(hub: &Hub) -> Option<RoverPosition> {
+    if hub.playback().is_some() {
+        return None;
+    }
     hub.vehicle_ids()
         .into_iter()
         .filter_map(|id| hub.vehicle_snapshot(id))
-        .find(|v| v.has_position)
+        .find(|v| v.position_fresh)
         .map(|v| RoverPosition {
             lat: v.lat,
             lon: v.lon,

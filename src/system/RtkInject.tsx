@@ -5,7 +5,7 @@
 // stream; or TCP / UDP. Sending to the vehicle can be turned off while the stream is still shown.
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { formatPosition, useCoordFormat } from "../core/coords";
 import { distanceM } from "../core/fields";
@@ -116,7 +116,7 @@ export function RtkInject() {
                 key={k}
                 className={settings.kind === k ? "active" : ""}
                 aria-pressed={settings.kind === k}
-                disabled={connected}
+                disabled={connected || busy}
                 title={connected ? t`Disconnect to change the source` : undefined}
                 onClick={() => update({ kind: k })}
               >
@@ -125,7 +125,7 @@ export function RtkInject() {
             ))}
           </span>
         </div>
-        <SourceFields settings={settings} ports={ports} disabled={connected} update={update} />
+        <SourceFields settings={settings} ports={ports} disabled={connected || busy} update={update} />
         <div className="relay-row">
           <button
             className={connected ? "" : "primary"}
@@ -142,7 +142,7 @@ export function RtkInject() {
             </span>
           </button>
           <label className="relay-check">
-            <input type="checkbox" checked={settings.inject} onChange={(e) => setInject(e.target.checked)} />
+            <input type="checkbox" checked={settings.inject} disabled={busy} onChange={(e) => setInject(e.target.checked)} />
             <Trans>Send corrections to the vehicle</Trans>
           </label>
           <StateText status={status} />
@@ -309,22 +309,33 @@ function NtripFields(props: { settings: RtkSettings; disabled: boolean; update: 
   const setCaster = (p: Partial<RtkSettings["ntrip"]["caster"]>) => set({ caster: { ...n.caster, ...p } });
   const [list, setList] = useState<Mountpoint[] | null>(null);
   const [loading, setLoading] = useState(false);
+  /** Counts caster changes and requests: an answer for an earlier one is dropped. */
+  const asked = useRef(0);
+  const { host, port, username, password } = n.caster;
+  useEffect(() => {
+    asked.current++;
+    setList(null);
+    setLoading(false);
+  }, [host, port, username, password]);
   const vehicle = useStore(vehicleStore);
   const here = vehicle?.hasPosition ? { lat: vehicle.lat, lon: vehicle.lon } : null;
 
   const getList = (doc: Document) => {
+    const request = ++asked.current;
     setLoading(true);
     api
       .ntripMountpoints({ ...n.caster, host: n.caster.host.trim() })
       .then((m) => {
+        if (request !== asked.current) return;
         setList(m);
         if (m.length === 0) toast(t`The caster listed no streams`, { severity: "warn", doc });
       })
       .catch((e) => {
+        if (request !== asked.current) return;
         const error = String(e);
         toast(t`Couldn't get the mountpoints: ${error}`, { doc });
       })
-      .finally(() => setLoading(false));
+      .finally(() => request === asked.current && setLoading(false));
   };
 
   return (
@@ -630,9 +641,11 @@ function SurveyIn(props: {
   const base = props.status?.base ?? null;
   const [name, setName] = useState("");
   const observations = sv?.observations ?? 0;
+  /** For the toast's window (the page may be in a pop-out). */
+  const section = useRef<HTMLElement>(null);
   const set = (p: Partial<RtkSettings["surveyIn"]>) => props.update({ surveyIn: { ...s, ...p } });
   return (
-    <section className="rtk-stream" aria-label={t`Survey-in`}>
+    <section className="rtk-stream" aria-label={t`Survey-in`} ref={section}>
       <h3>
         <Trans>Survey-in</Trans>
       </h3>
@@ -660,13 +673,14 @@ function SurveyIn(props: {
             set({ durationS: v });
           }}
         />
-        <button
+        <ConfirmButton
+          label={t`Restart survey-in`}
+          confirmLabel={t`Restart it?`}
+          confirmId="rtkBase"
           disabled={!props.status?.canConfigure}
           title={props.status?.canConfigure ? t`Start the survey-in again with these limits` : t`Connect the base GPS first`}
-          onClick={(e) => props.onRun((error) => t`Couldn't start the survey-in: ${error}`, api.rtkSurveyIn(s), e.currentTarget.ownerDocument)}
-        >
-          <Trans>Restart survey-in</Trans>
-        </button>
+          onConfirm={() => props.onRun((error) => t`Couldn't start the survey-in: ${error}`, api.rtkSurveyIn(s), section.current?.ownerDocument)}
+        />
       </div>
       <div className="system-status">
         {sv ? (
@@ -721,11 +735,13 @@ function SavedPositions(props: {
   positions: SavedBase[];
   canUse: boolean;
   inUse: BasePosition | null;
-  onUse: (p: BasePosition, doc: Document) => void;
+  onUse: (p: BasePosition, doc?: Document) => void;
   onRemove: (id: string) => void;
 }) {
+  /** For the toast's window (the page may be in a pop-out). */
+  const section = useRef<HTMLElement>(null);
   return (
-    <section className="rtk-stream" aria-label={t`Saved base positions`}>
+    <section className="rtk-stream" aria-label={t`Saved base positions`} ref={section}>
       <h3>
         <Trans>Saved base positions</Trans>
       </h3>
@@ -757,13 +773,14 @@ function SavedPositions(props: {
                     <PositionText p={p} />
                   </td>
                   <td>
-                    <button
+                    <ConfirmButton
+                      label={t({ message: "Use", context: "button: use this base position" })}
+                      confirmLabel={t`Use it?`}
+                      confirmId="rtkBase"
                       disabled={!props.canUse}
                       title={props.canUse ? t`Make the base a fixed station here: corrections start at once` : t`Connect the base GPS first`}
-                      onClick={(e) => props.onUse({ lat: p.lat, lon: p.lon, heightM: p.heightM, accuracyM: p.accuracyM }, e.currentTarget.ownerDocument)}
-                    >
-                      <Trans context="button: use this base position">Use</Trans>
-                    </button>
+                      onConfirm={() => props.onUse({ lat: p.lat, lon: p.lon, heightM: p.heightM, accuracyM: p.accuracyM }, section.current?.ownerDocument)}
+                    />
                   </td>
                   <td>
                     <ConfirmButton label={t`Remove`} confirmLabel={t`Remove it?`} confirmId="delete" onConfirm={() => props.onRemove(p.id)} />

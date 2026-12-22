@@ -12,9 +12,10 @@
 //! MCS sends a 1.0 request and reads either answer: 1.0's status line ("ICY 200 OK", data
 //! straight after) or an HTTP one with headers (chunked or not).
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant, SystemTime};
 
 use mcs_net::Service;
 use serde::{Deserialize, Serialize};
@@ -58,6 +59,11 @@ pub struct Mountpoint {
 
 /// Longest answer head (status line and headers) MCS reads.
 const MAX_HEAD: usize = 16 * 1024;
+/// How long the caster has to answer a request (status line and headers).
+const HEAD_DEADLINE: Duration = Duration::from_secs(15);
+/// How often a wait for the answer looks at its stop flag.
+const HEAD_POLL: Duration = Duration::from_millis(250);
+
 /// Largest source table MCS reads (big networks list a few thousand streams).
 const MAX_TABLE: usize = 4 << 20;
 
@@ -79,6 +85,13 @@ impl Caster {
         }
         r += "Connection: close\r\n\r\n";
         r
+    }
+
+    /// A refusal in the answer (429) holds the caster back in MCS's gate, as for any request.
+    fn note_status(&self, mount: &str, head: &Head) {
+        if let Some(code) = head.code {
+            mcs_net::note_stream_status(Service::NtripCasters, &self.url(mount), code, head.retry_after);
+        }
     }
 
     fn connect(&self, mount: &str) -> Result<TcpStream, String> {
@@ -105,13 +118,14 @@ pub struct Stream {
     pub first: Vec<u8>,
 }
 
-/// Open `mount` on `caster`.
-pub fn open(caster: &Caster, mount: &str) -> Result<Stream, String> {
+/// Open `mount` on `caster`; `stop` ends the wait for the caster's answer.
+pub fn open(caster: &Caster, mount: &str, stop: &AtomicBool) -> Result<Stream, String> {
     if mount.is_empty() {
         return Err("pick a mountpoint".into());
     }
     let mut socket = caster.connect(mount)?;
-    let (head, rest) = read_head(&mut socket)?;
+    let (head, rest) = read_head(&mut socket, stop)?;
+    caster.note_status(mount, &head);
     match head.kind {
         HeadKind::Ok => {
             let mut body = if head.chunked { Body::chunked() } else { Body::Plain };
@@ -127,8 +141,9 @@ pub fn open(caster: &Caster, mount: &str) -> Result<Stream, String> {
 /// The streams `caster` offers.
 pub fn mountpoints(caster: &Caster) -> Result<Vec<Mountpoint>, String> {
     let mut socket = caster.connect("")?;
+    let (head, rest) = read_head(&mut socket, &AtomicBool::new(false))?;
+    caster.note_status("", &head);
     let _ = socket.set_read_timeout(Some(Duration::from_secs(15)));
-    let (head, rest) = read_head(&mut socket)?;
     match head.kind {
         HeadKind::Ok | HeadKind::SourceTable => {}
         HeadKind::Unauthorized => return Err("the caster refused the username or password".into()),
@@ -189,31 +204,48 @@ struct Head {
     status: String,
     kind: HeadKind,
     chunked: bool,
+    /// The HTTP status code (none for Ntrip 1.0's "ICY 200 OK" or "SOURCETABLE 200 OK").
+    code: Option<u16>,
+    /// Its Retry-After header.
+    retry_after: Option<Duration>,
 }
 
-/// The answer's status line and headers, and what came after them.
-fn read_head(socket: &mut TcpStream) -> Result<(Head, Vec<u8>), String> {
+/// The answer's status line and headers, and what came after them: within [`HEAD_DEADLINE`], and
+/// given up as soon as `stop` is set (a disconnect never waits for a silent caster).
+fn read_head(socket: &mut TcpStream, stop: &AtomicBool) -> Result<(Head, Vec<u8>), String> {
     let mut got = Vec::new();
     let mut buf = [0u8; 2048];
-    loop {
+    let deadline = Instant::now() + HEAD_DEADLINE;
+    let restore = socket.read_timeout().ok().flatten();
+    let _ = socket.set_read_timeout(Some(HEAD_POLL));
+    let result = loop {
         if let Some(head) = parse_head(&got) {
-            return Ok(head);
+            break Ok(head);
         }
         if got.len() > MAX_HEAD {
-            return Err("the caster's answer isn't NTRIP".into());
+            break Err("the caster's answer isn't NTRIP".into());
+        }
+        if stop.load(Ordering::SeqCst) {
+            break Err("stopped".into());
+        }
+        if Instant::now() >= deadline {
+            break Err(format!("no answer from the caster in {} s", HEAD_DEADLINE.as_secs()));
         }
         match socket.read(&mut buf) {
             Ok(0) => {
-                return Err(if got.is_empty() {
+                break Err(if got.is_empty() {
                     "the caster closed the connection without answering".into()
                 } else {
                     format!("the caster answered \"{}\"", first_line(&got))
                 });
             }
             Ok(n) => got.extend_from_slice(&buf[..n]),
-            Err(e) => return Err(format!("no answer from the caster: {e}")),
+            Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
+            Err(e) => break Err(format!("no answer from the caster: {e}")),
         }
-    }
+    };
+    let _ = socket.set_read_timeout(restore);
+    result
 }
 
 fn first_line(b: &[u8]) -> String {
@@ -232,6 +264,8 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
             status,
             kind: HeadKind::Ok,
             chunked: false,
+            code: None,
+            retry_after: None,
         };
         return Some((head, got[line_end + 2..].to_vec()));
     }
@@ -241,7 +275,12 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
     let chunked = headers
         .lines()
         .any(|h| h.split_once(':').is_some_and(|(k, v)| k.trim() == "transfer-encoding" && v.contains("chunked")));
+    let retry_after = headers.lines().find_map(|h| {
+        let (k, v) = h.split_once(':')?;
+        (k.trim() == "retry-after").then(|| mcs_net::backoff::parse_retry_after(v.trim(), SystemTime::now()))?
+    });
     let code = upper.split_whitespace().nth(1).unwrap_or("");
+    let http_code = if upper.starts_with("HTTP/") { code.parse::<u16>().ok() } else { None };
     let kind = if upper.starts_with("SOURCETABLE 200") {
         HeadKind::SourceTable
     } else if code == "401" {
@@ -256,7 +295,16 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
     } else {
         HeadKind::Other
     };
-    Some((Head { status, kind, chunked }, got[end + 4..].to_vec()))
+    Some((
+        Head {
+            status,
+            kind,
+            chunked,
+            code: http_code,
+            retry_after,
+        },
+        got[end + 4..].to_vec(),
+    ))
 }
 
 /// How a caster's body is framed: plain bytes, or HTTP/1.1 chunks (Ntrip 2.0).
@@ -362,6 +410,27 @@ fn base64(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refusal_keeps_its_code_and_retry_after() {
+        let (head, _) = parse_head(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 120\r\n\r\n").unwrap();
+        assert_eq!(head.kind, HeadKind::Other);
+        assert_eq!(head.code, Some(429));
+        assert_eq!(head.retry_after, Some(Duration::from_secs(120)));
+        let (icy, _) = parse_head(b"ICY 200 OK\r\n").unwrap();
+        assert_eq!((icy.code, icy.retry_after), (None, None));
+    }
+
+    #[test]
+    fn waiting_for_a_silent_caster_stops_when_asked() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let _held = listener.accept().unwrap(); // accepted, never answered
+        let stop = AtomicBool::new(true);
+        let started = Instant::now();
+        assert_eq!(read_head(&mut socket, &stop).unwrap_err(), "stopped");
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
 
     #[test]
     fn base64_matches_rfc_4648_vectors() {

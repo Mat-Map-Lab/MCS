@@ -5201,6 +5201,10 @@ msgstr "每秒内等待数据包的最长时间：中断显示为尖峰"
 msgid "{rssi} / noise {noise}"
 msgstr "{rssi} / 噪声 {noise}"
 
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "使用它？"
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not copy."
 msgstr "无法复制。"
@@ -5506,6 +5510,7 @@ msgid "VTOL Position controller"
 msgstr "VTOL 位置控制器"
 
 #: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Restart it?"
 msgstr "重启它？"
@@ -20171,6 +20176,10 @@ msgstr "{pwm} µs：最小值和最大值随之移动（等距）"
 msgid "TX buffer"
 msgstr "发送缓冲"
 
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "重新开始 RTK 基准站的 survey-in，或将其设为已保存的位置（SETTINGS > RTK / GPS Inject）"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Effective Earth radius factor k"
 msgstr "等效地球半径系数 k"
@@ -20698,6 +20707,7 @@ msgstr "将这些集结点上传到载具（替换其集结点）"
 msgid "Hide the other mission tools"
 msgstr "隐藏其他任务工具"
 
+#: src/shell/confirmStyles.ts
 #: src/system/RtkInject.tsx
 msgid "Restart survey-in"
 msgstr "重新开始 survey-in"
@@ -21421,6 +21431,10 @@ msgstr "PID 图表"
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgid "No messages match."
 msgstr "没有匹配的消息。"
+
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "基准站重新开始时改正数会中断或改变：正在使用它们的载具会失去 RTK 固定解"
 
 #: src/layout/TapesEditor.tsx
 msgid "Altitude shown"

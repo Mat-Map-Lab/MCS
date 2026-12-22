@@ -587,6 +587,17 @@ pub fn connect_tcp(service: Service, url: &str) -> Result<std::net::TcpStream, N
     Err(failed(last))
 }
 
+/// A stream opened with [`connect_tcp`] was answered with HTTP `status` (an NTRIP caster's
+/// answer): a refusal (429, or 403 where the service refuses that way) holds `url`'s server back
+/// for `retry_after` (or the default), as a refused request would.
+pub fn note_stream_status(service: Service, url: &str, status: u16, retry_after: Option<std::time::Duration>) {
+    if backoff::is_refusal(service, status)
+        && let Some(authority) = authority_of(url)
+    {
+        backoff::note_refused(service, &authority, status, retry_after);
+    }
+}
+
 pub struct Request {
     service: Service,
     url: String,
@@ -942,9 +953,10 @@ mod tests {
         let after = stats().into_iter().find(|(s, _)| *s == Service::NtripCasters).unwrap().1.requests;
         assert_eq!(after, before + 1);
         assert_eq!(connect_tcp(Service::NtripCasters, "caster.example:2101").unwrap_err(), NetError::BadUrl);
-        // A service with hosts of its own keeps to them for streams too.
+        // A service with hosts of its own keeps to them for streams too (not NoaaRadar: another
+        // test counts its refusals exactly, and tests run in parallel).
         assert_eq!(
-            connect_tcp(Service::NoaaRadar, "http://example.com:80/").unwrap_err(),
+            connect_tcp(Service::IemRadar, "http://example.com:80/").unwrap_err(),
             NetError::Refused(Refusal::NotItsAddress)
         );
     }

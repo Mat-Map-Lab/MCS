@@ -5189,6 +5189,10 @@ msgstr ""
 msgid "{rssi} / noise {noise}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr ""
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not copy."
 msgstr ""
@@ -5494,6 +5498,7 @@ msgid "VTOL Position controller"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Restart it?"
 msgstr ""
@@ -20153,6 +20158,10 @@ msgstr ""
 msgid "TX buffer"
 msgstr ""
 
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr ""
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Effective Earth radius factor k"
 msgstr ""
@@ -20680,6 +20689,7 @@ msgstr ""
 msgid "Hide the other mission tools"
 msgstr ""
 
+#: src/shell/confirmStyles.ts
 #: src/system/RtkInject.tsx
 msgid "Restart survey-in"
 msgstr ""
@@ -21400,6 +21410,10 @@ msgstr ""
 
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgid "No messages match."
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
 msgstr ""
 
 #: src/layout/TapesEditor.tsx

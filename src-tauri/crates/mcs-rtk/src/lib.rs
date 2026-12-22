@@ -359,13 +359,17 @@ impl Rtk {
     }
 
     pub fn disconnect(&self) -> RtkStatus {
-        let had = self.worker.lock().unwrap().take();
+        // Held until the old worker has stopped and the state is reset: a connect meanwhile
+        // waits, so this never clears what it opened.
+        let mut worker = self.worker.lock().unwrap();
+        let had = worker.take();
         if had.is_some() {
             log::info!("RTK: disconnected");
         }
         stop(had);
         *self.shared.base_writer.lock().unwrap() = None;
         *self.shared.live.lock().unwrap() = Live::new(RtkState::Off, None);
+        drop(worker);
         self.status()
     }
 
@@ -564,7 +568,7 @@ impl Conn {
     }
 }
 
-fn open(config: &RtkConnect) -> Result<Conn, String> {
+fn open(config: &RtkConnect, stop: &AtomicBool) -> Result<Conn, String> {
     match &config.source {
         RtkSource::Serial { port, baud } => {
             let p = serialport::new(port, *baud)
@@ -601,7 +605,7 @@ fn open(config: &RtkConnect) -> Result<Conn, String> {
             mountpoint,
             send_position,
         } => {
-            let stream = ntrip::open(caster, mountpoint.trim())?;
+            let stream = ntrip::open(caster, mountpoint.trim(), stop)?;
             let _ = stream.socket.set_read_timeout(Some(READ_WAIT));
             Ok(Conn::Ntrip {
                 stream,
@@ -616,7 +620,7 @@ fn run(shared: &Shared, config: &RtkConnect, stop: &AtomicBool) {
     let mut last_error: Option<String> = None;
     while !stop.load(Ordering::SeqCst) {
         set(shared, |l| l.state = RtkState::Connecting);
-        let result = catch_unwind(AssertUnwindSafe(|| match open(config) {
+        let result = catch_unwind(AssertUnwindSafe(|| match open(config, stop) {
             Ok(conn) => {
                 set(shared, |l| {
                     l.state = RtkState::Connected;
@@ -662,10 +666,6 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
     let mut last_gga: Option<Instant> = None;
 
     if let Conn::Serial(p) = &mut conn {
-        if let Ok(w) = p.try_clone() {
-            *shared.base_writer.lock().unwrap() = Some(Box::new(w));
-            set(shared, |l| l.can_configure = true);
-        }
         if config.ublox_setup {
             let mut frames = ubx::base_output();
             frames.push(ubx::survey_in(config.survey_in.duration_s, config.survey_in.accuracy_m));
@@ -678,9 +678,17 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
                 config.survey_in.duration_s
             );
         }
+        // Only now: a Use or Restart survey-in sent before the setup would be undone by it.
+        if let Ok(w) = p.try_clone() {
+            *shared.base_writer.lock().unwrap() = Some(Box::new(w));
+            set(shared, |l| l.can_configure = true);
+        }
     }
     if let Conn::Ntrip { stream, .. } = &mut conn {
         let first = std::mem::take(&mut stream.first);
+        if !first.is_empty() {
+            set(shared, |l| l.received(first.len(), last_data));
+        }
         handle(shared, &mut splitter, &first);
     }
 
@@ -705,6 +713,7 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
         match conn.read(&mut buf)? {
             Got::Data(n) => {
                 last_data = Instant::now();
+                set(shared, |l| l.received(n, last_data));
                 let data = match &mut conn {
                     Conn::Ntrip { stream, .. } => {
                         let d = stream.body.push(&buf[..n]);
@@ -716,7 +725,6 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
                     }
                     _ => buf[..n].to_vec(),
                 };
-                set(shared, |l| l.received(n, last_data));
                 handle(shared, &mut splitter, &data);
             }
             Got::Nothing => {}

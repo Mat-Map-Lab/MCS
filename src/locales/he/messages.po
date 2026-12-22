@@ -5201,6 +5201,10 @@ msgstr "ההמתנה הארוכה ביותר לחבילה בכל שנייה: נ�
 msgid "{rssi} / noise {noise}"
 msgstr "{rssi} / רעש {noise}"
 
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "להשתמש בו?"
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not copy."
 msgstr "לא ניתן להעתיק."
@@ -5506,6 +5510,7 @@ msgid "VTOL Position controller"
 msgstr "בקר מיקום VTOL"
 
 #: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Restart it?"
 msgstr "להפעיל אותו מחדש?"
@@ -20173,6 +20178,10 @@ msgstr "{pwm} µs: מינ׳ ומקס׳ זזים איתו (שווה מרחק)"
 msgid "TX buffer"
 msgstr "מאגר TX"
 
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "התחלת survey-in של בסיס ה-RTK מחדש או קביעתו למיקום שמור (SETTINGS > RTK / GPS Inject)"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Effective Earth radius factor k"
 msgstr "מקדם רדיוס כדור הארץ האפקטיבי k"
@@ -20700,6 +20709,7 @@ msgstr "העלאת נקודות התכנסות אלה לכלי (מחליפות �
 msgid "Hide the other mission tools"
 msgstr "הסתרת שאר כלי המשימה"
 
+#: src/shell/confirmStyles.ts
 #: src/system/RtkInject.tsx
 msgid "Restart survey-in"
 msgstr "התחלת survey-in מחדש"
@@ -21423,6 +21433,10 @@ msgstr "גרף PID"
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgid "No messages match."
 msgstr "אין הודעות תואמות."
+
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "התיקונים נעצרים או משתנים בזמן שהבסיס מתחיל מחדש: כלי שמשתמש בהם מאבד RTK Fixed"
 
 #: src/layout/TapesEditor.tsx
 msgid "Altitude shown"

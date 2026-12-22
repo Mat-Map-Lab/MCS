@@ -494,6 +494,7 @@ export class DemoPlane {
       lat: this.lat,
       lon: this.lon,
       hasPosition: true,
+      positionFresh: true,
       altMsl: this.alt,
       altRel: this.alt - this.home.alt,
       heading: this.heading,
