@@ -215,8 +215,8 @@ export async function openLog(path: string): Promise<void> {
 }
 
 /** Open a log from LOG REVIEW or at startup (Open with): shown here, and loaded, paused, on
- *  DATA > Log Playback as well (not while a vehicle is connected). Log Playback's own Load Log
- *  plays it and opens it here with `openLog`. */
+ *  DATA > Log Playback as well (not while a vehicle is connected). Log Playback's own Open log
+ *  (LogStart.tsx, `open`) plays it and opens it here with `openLog`. */
 export function openLogForBoth(path: string): Promise<void> {
   loadLogPaused(path).catch((err) => {
     const name = logName(path);

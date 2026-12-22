@@ -37,17 +37,71 @@ pub const MAX_LEVEL: u32 = 14;
 /// below any ground, so the UI's color ramp makes it transparent.
 pub const NO_DATA: f64 = -12000.0;
 /// The 3D views' terrain (3D map, synthetic vision): the same tiles, around one point only
-/// (`mcstile://localhost/Terrain3d/<lat>,<lon>/z/x/y`, [`TerrainHeatmap::tile_3d`]).
+/// (`mcstile://localhost/Terrain3d/<lat>,<lon>[,<radius m>]/z/x/y`, [`TerrainHeatmap::tile_3d`]).
 pub const LAYER_3D: &str = "Terrain3d";
 /// A view at the horizon asks for coarser tiles than a map does: one level more than the
-/// maps' covers [`RADIUS_3D_M`] (a level-8 tile is ~127 km wide at 36° N).
+/// maps' (a level-8 tile is ~127 km wide at 36° N).
 pub const MIN_LEVEL_3D: u32 = 8;
-/// The 3D views show terrain this far from their point (the vehicle) and no further: beyond
-/// it is a flat plane, and its squares are the only ones read or downloaded.
+/// The 3D views show terrain this far from their point (the vehicle) unless the user chose
+/// another radius (SETTINGS > General, [`Radius3d`]): beyond it is a flat plane, and its
+/// squares are the only ones read or downloaded.
 pub const RADIUS_3D_M: f64 = 30_000.0;
-/// Over this last stretch of [`RADIUS_3D_M`] the 3D terrain eases into the plane, so its edge
-/// is a gentle slope and never a wall.
+/// The radii the user may choose: from a close look around to the 1° squares of a wide region
+/// (each one more is a download of its own).
+pub const MIN_RADIUS_3D_M: f64 = 5_000.0;
+pub const MAX_RADIUS_3D_M: f64 = 100_000.0;
+/// Over this last stretch of the radius (at most a third of it) the 3D terrain eases into the
+/// plane, so its edge is a gentle slope and never a wall.
 pub const FADE_3D_M: f64 = 5_000.0;
+
+/// How far from their point the 3D views show terrain, m: within
+/// [`MIN_RADIUS_3D_M`]..=[`MAX_RADIUS_3D_M`] (anything else, or not a number, is brought there
+/// or to [`RADIUS_3D_M`]), so a tile URL can never ask for a continent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Radius3d(f64);
+
+impl Radius3d {
+    pub const DEFAULT: Self = Self(RADIUS_3D_M);
+
+    pub fn new(m: f64) -> Self {
+        if m.is_finite() {
+            Self(m.clamp(MIN_RADIUS_3D_M, MAX_RADIUS_3D_M))
+        } else {
+            Self::DEFAULT
+        }
+    }
+
+    /// The radius, m.
+    pub fn m(self) -> f64 {
+        self.0
+    }
+
+    /// The stretch at its edge where the terrain eases into the plane, m.
+    pub fn fade(self) -> f64 {
+        FADE_3D_M.min(self.0 / 3.0)
+    }
+
+    /// 0 within the terrain, rising to 1 at its edge over [`Self::fade`] (smoothstep: no kink
+    /// where the easing starts or ends); `d`: m from the point.
+    pub fn edge(self, d: f64) -> f64 {
+        let fade = self.fade();
+        let t = ((d - (self.0 - fade)) / fade).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    }
+
+    /// A tile URL's point: `<lat>,<lon>` or `<lat>,<lon>,<radius m>` (the default radius when
+    /// left out).
+    pub fn parse_focus(s: &str) -> Option<((f64, f64), Self)> {
+        let mut it = s.split(',').map(str::parse::<f64>);
+        let lat = it.next()?.ok()?;
+        let lon = it.next()?.ok()?;
+        let radius = match it.next() {
+            Some(r) => Self::new(r.ok()?),
+            None => Self::DEFAULT,
+        };
+        it.next().is_none().then_some(((lat, lon), radius))
+    }
+}
 const EARTH_RADIUS_M: f64 = 6_371_000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
@@ -196,16 +250,16 @@ impl TerrainHeatmap {
     }
 
     /// A tile of the 3D views' terrain ([`LAYER_3D`]) around `focus` (lat, lon), from level
-    /// [`MIN_LEVEL_3D`]: the ground within [`RADIUS_3D_M`], easing over its last [`FADE_3D_M`]
+    /// [`MIN_LEVEL_3D`]: the ground within `radius`, easing over its last [`Radius3d::fade`]
     /// into a flat plane at the ground's height at the focus ([`Self::plane_3d`]), which is all
     /// there is beyond (never read or downloaded). Where nothing is known (downloading, a void,
     /// a square SRTM leaves out as all water: a lake may be far above the sea) it is the plane
     /// too: no holes or steps. Every tile is drawn, even one wholly beyond.
-    pub fn tile_3d(&self, focus: (f64, f64), z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+    pub fn tile_3d(&self, focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
         if z < MIN_LEVEL_3D || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
             return None;
         }
-        self.draw(z, x, y, Some((focus, self.plane_3d(focus))))
+        self.draw(z, x, y, Some((focus, radius, self.plane_3d(focus))))
     }
 
     /// The height of the 3D views' plane around `focus`: the ground there (read at one detail,
@@ -217,14 +271,14 @@ impl TerrainHeatmap {
             .round()
     }
 
-    /// `focus`: the 3D views' point and plane height (see [`Self::tile_3d`]).
-    fn draw(&self, z: u32, x: u32, y: u32, focus: Option<((f64, f64), f64)>) -> Option<Vec<u8>> {
+    /// `focus`: the 3D views' point, radius and plane height (see [`Self::tile_3d`]).
+    fn draw(&self, z: u32, x: u32, y: u32, focus: Option<((f64, f64), Radius3d, f64)>) -> Option<Vec<u8>> {
         if z > MAX_LEVEL || x >= 1 << z || y >= 1 << z {
             return None;
         }
         let n = f64::from(1u32 << z);
-        if let Some((f, plane)) = focus
-            && beyond_3d(f, z, x, y)
+        if let Some((f, radius, plane)) = focus
+            && beyond_3d(f, radius, z, x, y)
         {
             return Some(png_rgb(TILE_PX, TILE_PX, &terrarium(plane).repeat(TILE_PX * TILE_PX)));
         }
@@ -239,17 +293,17 @@ impl TerrainHeatmap {
         let mut known = false;
         for &lat in &lats {
             for &lon in &lons {
-                let Some((f, plane)) = focus else {
+                let Some((f, radius, plane)) = focus else {
                     let h = self.height_in(&mut seen, lat, lon);
                     known |= h.is_some();
                     rgb.extend_from_slice(&terrarium(h.unwrap_or(NO_DATA)));
                     continue;
                 };
                 let d = distance_m(f, (lat, lon));
-                let h = if d >= RADIUS_3D_M {
+                let h = if d >= radius.m() {
                     plane
                 } else {
-                    faded(self.height_in(&mut seen, lat, lon).unwrap_or(plane), plane, d)
+                    faded(self.height_in(&mut seen, lat, lon).unwrap_or(plane), plane, radius.edge(d))
                 };
                 rgb.extend_from_slice(&terrarium(h));
             }
@@ -262,12 +316,12 @@ impl TerrainHeatmap {
     /// edge, `(TILE_PX + 2)²` values, rows north → south. Read as [`Self::tile_3d`] reads it (at
     /// most [`MAX_LEVEL`]'s detail; deeper levels are the same ground, finer), but ground that is
     /// not known is `None`, not the plane, and nothing is faded. `None` when the whole tile is
-    /// beyond [`RADIUS_3D_M`], below [`MIN_LEVEL_3D`] or `focus` is not a point.
-    pub(crate) fn ground_3d(&self, focus: (f64, f64), z: u32, x: u32, y: u32) -> Option<Vec<(Option<f64>, f64)>> {
+    /// beyond `radius`, below [`MIN_LEVEL_3D`] or `focus` is not a point.
+    pub(crate) fn ground_3d(&self, focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> Option<Vec<(Option<f64>, f64)>> {
         if !(MIN_LEVEL_3D..=22).contains(&z) || x >= 1 << z || y >= 1 << z || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
             return None;
         }
-        if beyond_3d(focus, z, x, y) {
+        if beyond_3d(focus, radius, z, x, y) {
             return None;
         }
         let world = (TILE_PX as f64) * f64::from(1u32 << z);
@@ -280,7 +334,7 @@ impl TerrainHeatmap {
         for &lat in &lats {
             for &lon in &lons {
                 let d = distance_m(focus, (lat, lon));
-                out.push(((d < RADIUS_3D_M).then(|| self.height_in(&mut seen, lat, lon)).flatten(), d));
+                out.push(((d < radius.m()).then(|| self.height_in(&mut seen, lat, lon)).flatten(), d));
             }
         }
         Some(out)
@@ -316,11 +370,11 @@ impl TerrainHeatmap {
         out
     }
 
-    /// The lowest and highest ground within [`RADIUS_3D_M`] of (`lat`, `lon`): the 3D views' color
+    /// The lowest and highest ground within `radius` of (`lat`, `lon`): the 3D views' color
     /// scale, which follows the vehicle. Sampled as [`Self::range`] at the detail of tile `level`
     /// (from [`MIN_LEVEL_3D`]); squares within the circle start downloading. Water SRTM leaves
     /// out is not known here, as in [`Self::tile_3d`].
-    pub fn range_around(&self, lat: f64, lon: f64, level: u32) -> TerrainRange {
+    pub fn range_around(&self, lat: f64, lon: f64, radius: Radius3d, level: u32) -> TerrainRange {
         let generation = self.settle_pending();
         let mut out = TerrainRange {
             min: None,
@@ -331,23 +385,36 @@ impl TerrainHeatmap {
         };
         if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
             let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
-            let dlat = (RADIUS_3D_M / EARTH_RADIUS_M).to_degrees();
+            let dlat = (radius.m() / EARTH_RADIUS_M).to_degrees();
             let dlon = dlat / lat.to_radians().cos();
-            self.sample_range(&mut out, &mut seen, (lat - dlat, lat + dlat), (lon - dlon, lon + dlon), Some((lat, lon)));
+            self.sample_range(
+                &mut out,
+                &mut seen,
+                (lat - dlat, lat + dlat),
+                (lon - dlon, lon + dlon),
+                Some(((lat, lon), radius)),
+            );
         }
         out.downloading = self.waiting();
         out
     }
 
     /// Lowest, highest and the share known on a [`RANGE_SAMPLES`]² grid over the box, only the
-    /// points within [`RADIUS_3D_M`] of `circle` when given.
-    fn sample_range(&self, out: &mut TerrainRange, seen: &mut Seen, (south, north): (f64, f64), (west, east): (f64, f64), circle: Option<(f64, f64)>) {
+    /// points within the circle (center, radius) when given.
+    fn sample_range(
+        &self,
+        out: &mut TerrainRange,
+        seen: &mut Seen,
+        (south, north): (f64, f64),
+        (west, east): (f64, f64),
+        circle: Option<((f64, f64), Radius3d)>,
+    ) {
         let (mut asked, mut found) = (0u32, 0u32);
         for i in 0..RANGE_SAMPLES {
             let lat = south + (north - south) * (i as f64 + 0.5) / RANGE_SAMPLES as f64;
             for j in 0..RANGE_SAMPLES {
                 let lon = west + (east - west) * (j as f64 + 0.5) / RANGE_SAMPLES as f64;
-                if circle.is_some_and(|c| distance_m(c, (lat, lon)) > RADIUS_3D_M) {
+                if circle.is_some_and(|(c, r)| distance_m(c, (lat, lon)) > r.m()) {
                     continue;
                 }
                 asked += 1;
@@ -694,15 +761,14 @@ fn wrap_lon(lon: f64) -> f64 {
     (lon + 180.0).rem_euclid(360.0) - 180.0
 }
 
-/// Ground `h` at `d` m from the 3D views' point, eased into the `plane` over the last
-/// [`FADE_3D_M`] of [`RADIUS_3D_M`] (smoothstep: no kink where the easing starts or ends).
-fn faded(h: f64, plane: f64, d: f64) -> f64 {
-    let t = ((d - (RADIUS_3D_M - FADE_3D_M)) / FADE_3D_M).clamp(0.0, 1.0);
-    h + (plane - h) * t * t * (3.0 - 2.0 * t)
+/// Ground `h` eased into the `plane` over the last
+/// [`Radius3d::fade`] of the radius: `edge` is [`Radius3d::edge`] there (0 within, 1 at the edge).
+fn faded(h: f64, plane: f64, edge: f64) -> f64 {
+    h + (plane - h) * edge
 }
 
-/// Whether tile `z/x/y` lies wholly beyond [`RADIUS_3D_M`] of the 3D views' `focus`.
-fn beyond_3d(focus: (f64, f64), z: u32, x: u32, y: u32) -> bool {
+/// Whether tile `z/x/y` lies wholly beyond `radius` of the 3D views' `focus`.
+fn beyond_3d(focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> bool {
     let n = f64::from(1u32 << z);
     // The tile's nearest point to the focus (close enough at these distances).
     let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
@@ -710,7 +776,7 @@ fn beyond_3d(focus: (f64, f64), z: u32, x: u32, y: u32) -> bool {
     // The tile's copy nearest the focus: across the antimeridian it is a world away.
     let shift = ((focus.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
     let (west, east) = (west + shift, east + shift);
-    distance_m(focus, (focus.0.clamp(south, north), focus.1.clamp(west, east))) > RADIUS_3D_M
+    distance_m(focus, (focus.0.clamp(south, north), focus.1.clamp(west, east))) > radius.m()
 }
 
 /// Great-circle distance between two (lat, lon) points, m.
@@ -897,18 +963,44 @@ mod tests {
 
     #[test]
     fn fades_3d_terrain_into_the_plane() {
+        let r = Radius3d::DEFAULT;
+        let at = |d: f64| faded(500.0, 100.0, r.edge(d));
         let edge = RADIUS_3D_M - FADE_3D_M;
-        assert_eq!(faded(500.0, 100.0, 0.0), 500.0);
-        assert_eq!(faded(500.0, 100.0, edge), 500.0);
-        assert!((faded(500.0, 100.0, edge + FADE_3D_M / 2.0) - 300.0).abs() < 1e-9);
-        assert_eq!(faded(500.0, 100.0, RADIUS_3D_M), 100.0);
+        assert_eq!(at(0.0), 500.0);
+        assert_eq!(at(edge), 500.0);
+        assert!((at(edge + FADE_3D_M / 2.0) - 300.0).abs() < 1e-9);
+        assert_eq!(at(RADIUS_3D_M), 100.0);
         // Steady: never past either end.
         let mut last = 500.0;
         for i in 0..=100 {
-            let h = faded(500.0, 100.0, edge + FADE_3D_M * f64::from(i) / 100.0);
+            let h = at(edge + FADE_3D_M * f64::from(i) / 100.0);
             assert!(h <= last && h >= 100.0);
             last = h;
         }
+    }
+
+    #[test]
+    fn keeps_the_3d_radius_within_its_limits() {
+        assert_eq!(Radius3d::new(50_000.0).m(), 50_000.0);
+        assert_eq!(Radius3d::new(1.0).m(), MIN_RADIUS_3D_M);
+        assert_eq!(Radius3d::new(1e9).m(), MAX_RADIUS_3D_M);
+        assert_eq!(Radius3d::new(f64::NAN), Radius3d::DEFAULT);
+        assert_eq!(Radius3d::new(f64::INFINITY), Radius3d::DEFAULT);
+        // The easing is at most a third of a small radius, the full stretch of a large one.
+        assert_eq!(Radius3d::new(6_000.0).fade(), 2_000.0);
+        assert_eq!(Radius3d::new(90_000.0).fade(), FADE_3D_M);
+        let small = Radius3d::new(6_000.0);
+        assert_eq!(small.edge(4_000.0), 0.0);
+        assert!((small.edge(5_000.0) - 0.5).abs() < 1e-9);
+        assert_eq!(small.edge(6_000.0), 1.0);
+        // In a tile URL: the radius may be left out.
+        assert_eq!(Radius3d::parse_focus("41.5,-87.5"), Some(((41.5, -87.5), Radius3d::DEFAULT)));
+        assert_eq!(Radius3d::parse_focus("41.5,-87.5,60000"), Some(((41.5, -87.5), Radius3d::new(60_000.0))));
+        assert_eq!(Radius3d::parse_focus("41.5,-87.5,9e9"), Some(((41.5, -87.5), Radius3d::new(MAX_RADIUS_3D_M))));
+        assert_eq!(Radius3d::parse_focus("41.5"), None);
+        assert_eq!(Radius3d::parse_focus("41.5,x"), None);
+        assert_eq!(Radius3d::parse_focus("41.5,-87.5,x"), None);
+        assert_eq!(Radius3d::parse_focus("41.5,-87.5,1,2"), None);
     }
 
     #[test]
@@ -922,13 +1014,23 @@ mod tests {
         // Level 12 tile 1050/1522 (lat 41.84…41.90) is ~38 km from the focus: all plane, though
         // the maps' layer has the ground there; around a focus inside it, it is the ground.
         assert!(h.tile(12, 1050, 1522).is_some());
-        let far = unpng(&h.tile_3d(focus, 12, 1050, 1522).expect("a tile beyond"));
+        let r = Radius3d::DEFAULT;
+        let far = unpng(&h.tile_3d(focus, r, 12, 1050, 1522).expect("a tile beyond"));
         assert!(far.as_chunks::<3>().0.iter().all(|p| unterrarium(p) == plane));
-        let near = unpng(&h.tile_3d((41.87, -87.66), 12, 1050, 1522).unwrap());
+        let near = unpng(&h.tile_3d((41.87, -87.66), r, 12, 1050, 1522).unwrap());
         assert!(near.as_chunks::<3>().0.iter().any(|p| unterrarium(p) != plane));
+        // A larger radius reaches it from the same focus; a smaller one leaves out what 30 km had.
+        let wide = unpng(&h.tile_3d(focus, Radius3d::new(60_000.0), 12, 1050, 1522).unwrap());
+        assert!(wide.as_chunks::<3>().0.iter().any(|p| unterrarium(p) != plane));
+        // From ~7.5 km west of the tile (lon -87.71…-87.63): ground within 30 km, plane within 5.
+        let west = (41.87, -87.80);
+        let at30 = unpng(&h.tile_3d(west, r, 12, 1050, 1522).unwrap());
+        assert!(at30.as_chunks::<3>().0.iter().any(|p| unterrarium(p) != h.plane_3d(west)));
+        let at5 = unpng(&h.tile_3d(west, Radius3d::new(5_000.0), 12, 1050, 1522).unwrap());
+        assert!(at5.as_chunks::<3>().0.iter().all(|p| unterrarium(p) == h.plane_3d(west)));
         // Level 8 (one below the maps'): tile 65/95 (lon -88.59…-87.19) holds the focus.
         assert!(h.tile(8, 65, 95).is_none());
-        let rgb = unpng(&h.tile_3d(focus, 8, 65, 95).expect("a level-8 tile"));
+        let rgb = unpng(&h.tile_3d(focus, r, 8, 65, 95).expect("a level-8 tile"));
         let world = 256.0 * 256.0;
         let col = ((focus.1 + 180.0) / 360.0 * world - 65.0 * 256.0) as usize;
         let row = (0..TILE_PX)
@@ -942,8 +1044,8 @@ mod tests {
         // The west edge (in N41W089, ~75 km away) is the plane although the file is there.
         assert_eq!(at(row, 0), plane);
         // Bad focus or out of levels: nothing.
-        assert!(h.tile_3d((f64::NAN, 0.0), 8, 65, 95).is_none());
-        assert!(h.tile_3d(focus, 7, 32, 47).is_none());
+        assert!(h.tile_3d((f64::NAN, 0.0), r, 8, 65, 95).is_none());
+        assert!(h.tile_3d(focus, r, 7, 32, 47).is_none());
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -955,7 +1057,7 @@ mod tests {
         // lat 0…1.4) is next to it, not a world away.
         let focus = (0.5, -179.9);
         let plane = h.plane_3d(focus);
-        let rgb = unpng(&h.tile_3d(focus, 8, 255, 127).expect("a tile"));
+        let rgb = unpng(&h.tile_3d(focus, Radius3d::DEFAULT, 8, 255, 127).expect("a tile"));
         assert!(rgb.as_chunks::<3>().0.iter().any(|p| unterrarium(p) > plane + 50.0));
         // A focus past ±180 (a view panned around the world) is the same place.
         std::fs::write(dir.join("N00W180.hgt"), ramp_tile()).unwrap();
@@ -982,15 +1084,20 @@ mod tests {
         let (h, dir) = heatmap("around");
         std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
         // 30 km at 41.5° N is ±0.36° of longitude: 100 m + 1 m per 3" east of -88°.
-        let r = h.range_around(41.5, -87.5, 12);
+        let d = Radius3d::DEFAULT;
+        let r = h.range_around(41.5, -87.5, d, 12);
         let (min, max) = (r.min.unwrap(), r.max.unwrap());
         assert!((min - (100.0 + 0.14 * 1200.0)).abs() < 30.0, "{min}");
         assert!((max - (100.0 + 0.86 * 1200.0)).abs() < 30.0, "{max}");
         assert_eq!(r.known, 1.0);
+        // 10 km is ±0.12°: a narrower range.
+        let close = h.range_around(41.5, -87.5, Radius3d::new(10_000.0), 12);
+        assert!((close.min.unwrap() - (100.0 + 0.38 * 1200.0)).abs() < 30.0, "{:?}", close.min);
+        assert!((close.max.unwrap() - (100.0 + 0.62 * 1200.0)).abs() < 30.0, "{:?}", close.max);
         // Half the circle over a square that isn't there: half known.
-        let half = h.range_around(41.5, -87.0, 12);
+        let half = h.range_around(41.5, -87.0, d, 12);
         assert!((half.known - 0.5).abs() < 0.1, "{}", half.known);
-        assert_eq!(h.range_around(f64::NAN, 0.0, 12).known, 0.0);
+        assert_eq!(h.range_around(f64::NAN, 0.0, d, 12).known, 0.0);
         // The maps' range says how much of the view is known too.
         assert_eq!(h.range(-87.75, 41.5, -87.25, 41.6, 11).known, 1.0);
         let _ = std::fs::remove_dir_all(dir);

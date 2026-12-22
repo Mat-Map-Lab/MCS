@@ -1,4 +1,4 @@
-// The file dialog behind Load Log, on DATA > Log Playback and on REVIEW alike: it opens in
+// The file dialog behind Open log, on DATA > Log Playback and on REVIEW alike: it opens in
 // the folder the last log was picked from (until there is one, the telemetry log folder), and
 // remembers the folder of the log picked. Lazy: only those two pages import it.
 import { t } from "@lingui/core/macro";

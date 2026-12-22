@@ -57,7 +57,7 @@ export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
   {
     id: "mission",
     get label() {
-      return t({ message: "Mission", context: "plan list: the mission" });
+      return t({ message: "Command", context: "plan list: the mission (its commands)" });
     },
     get noun() {
       return t({ message: "mission", context: "plan list, in a sentence" });

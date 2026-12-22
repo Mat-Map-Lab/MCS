@@ -310,8 +310,9 @@ export const api = {
    *  checked for terrain between it and the antenna; missing terrain starts downloading
    *  (`pending`: ask again). */
   antennaLos: (antenna: LosAntenna, radio: LosRadio, paths: [number, number, number][][]) => call("antenna_los", { antenna, radio, paths }),
-  /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
-  terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
+  /** Lowest / highest ground within `radius` m of a point (the view's, terrainRadius.ts), and how
+   *  much of it has terrain (3D views). */
+  terrainRangeAround: (lat: number, lon: number, radius: number, level: number) => call("terrain_range_around", { lat, lon, radius, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
   /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */

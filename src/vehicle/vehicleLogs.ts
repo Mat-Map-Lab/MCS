@@ -87,7 +87,7 @@ export async function downloadLogs(logs: VehicleLog[]): Promise<LogsResult> {
         const path = await api.vehicleLogDownload(sysid, link, log, tlogFolderStore.get()?.dir ?? null);
         r.saved.push(path);
         update({ saved: { ...vehicleLogsStore.get().saved, [log.id]: path } });
-        // Load Log and Open log start there next.
+        // Open log (on every log page) starts there next.
         setSetting(LAST_LOG_DIR_KEY, dirOf(path));
       } catch (e) {
         if (String(e) === "cancelled") break;

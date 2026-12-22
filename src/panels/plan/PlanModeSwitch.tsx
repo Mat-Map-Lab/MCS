@@ -1,4 +1,4 @@
-// Mission / Fence / Rally / Overlay / Survey / GCS switch (like Mission Planner's mission-type
+// Command (the mission) / Fence / Rally / Overlay / Survey / GCS switch (like Mission Planner's mission-type
 // drop-down, plus map overlays, survey areas and the ground stations for Antenna LOS). One shared mode: switching it in any Mission panel (PLAN or the DATA screen)
 // switches what the PLAN map and table show everywhere. A dot marks a vehicle
 // list with unsaved changes.

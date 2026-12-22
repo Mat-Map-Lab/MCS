@@ -2,7 +2,7 @@
 // the Rust player, a seek is sent once when the slider is let go, a live vehicle link is never
 // replaced by a log, and what the panels show follows the log (the track goes back with a seek back,
 // the mission is read again when the log passes a mission transfer).
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlaybackStatus, TlogState } from "../../core/types";
 import { startApp, vehicle, type App } from "../../test/harness";
@@ -62,7 +62,7 @@ afterEach(() => {
 describe("Log Playback tab", () => {
   it("plays the log picked: a tlog link", async () => {
     await start({ pick: "C:\\logs\\flight.tlog" });
-    fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open log/ }));
     await waitFor(() => expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\flight.tlog" } }]));
     // Opened on REVIEW as well.
     await waitFor(() => expect(sent("review_open").map((a) => (a as { path: string }).path)).toEqual(["C:\\logs\\flight.tlog"]));
@@ -73,9 +73,9 @@ describe("Log Playback tab", () => {
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
   });
 
-  it("opens Load Log where the last log was picked, here or on REVIEW", async () => {
+  it("opens Open log where the last log was picked, here or on REVIEW", async () => {
     await start({ pick: "D:\\flights\\strato\\flight.tlog" });
-    fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open log/ }));
     await waitFor(() => expect(sent("connect")).toHaveLength(1));
     const { getSetting } = await import("../../core/settings");
     expect(getSetting("logReview.lastDir", "")).toBe("D:\\flights\\strato");
@@ -86,10 +86,24 @@ describe("Log Playback tab", () => {
     expect(asked).toEqual(["C:\\Users\\pilot\\Documents\\MCS\\logs", "D:\\flights\\strato"]);
   });
 
-  it("never replaces a live vehicle link with a log", async () => {
-    await start({ connected: true });
-    expect(screen.getByRole("button", { name: /Load Log/ })).toBeDisabled();
-    expect(screen.getByText(/Disconnect to play back a log/)).toBeInTheDocument();
+  it("never replaces a live vehicle link with a log: connected, a log only opens on REVIEW", async () => {
+    await start({ connected: true, pick: "C:\\logs\\flight.tlog" });
+    expect(screen.getByText(/plays back once you disconnect/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Open log/ }));
+    await waitFor(() => expect(sent("review_open").map((a) => (a as { path: string }).path)).toEqual(["C:\\logs\\flight.tlog"]));
+    expect(sent("connect")).toEqual([]);
+  });
+
+  it("with no log playing shows the same start screen as Log Graph", async () => {
+    await start();
+    const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
+    const here = buttons();
+    for (const name of ["Open log…", "Download via MAVLink…", "Logs folder"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    expect(screen.getByText(/Open a flight log/)).toBeInTheDocument();
+    cleanup();
+    const { PlaybackGraph } = await import("../../logReview/PlaybackGraph");
+    render(<PlaybackGraph />);
+    expect(buttons()).toEqual(here);
   });
 
   it("shows the log playing and drives the player", async () => {
@@ -97,7 +111,7 @@ describe("Log Playback tab", () => {
     await screen.findByText("2026-12-08 14-03-22.tlog");
     expect(screen.getByText("1:05 / 10:00")).toBeInTheDocument();
     // A log playing may be replaced by another one.
-    expect(screen.getByRole("button", { name: /Load Log/ })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /Open log/ })).not.toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /Pause/ }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "10" } });

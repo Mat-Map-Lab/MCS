@@ -1,4 +1,4 @@
-// The Map panel's 3D view (issue #154; its 3D button, MapView.tsx): the terrain within 30 km of the vehicle, easing into a flat plane
+// The Map panel's 3D view (issue #154; its 3D button, MapView.tsx): the terrain within its radius of the vehicle (terrainRadius.ts, SETTINGS > General), easing into a flat plane
 // at its edge (Rust's Terrain3d tiles, terrain3d.ts), colored on a hypsometric scale from the lowest to the highest ground in that
 // circle or covered with the map type chosen as on the 2D maps, with the vehicle, its trail, the
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
@@ -151,6 +151,7 @@ import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
+import { type TerrainView, formatRadius, getTerrainRadius, subscribeTerrainRadius, useTerrainRadius } from "./terrainRadius";
 import { decimalsFor, formatQ, getUnits, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
@@ -652,6 +653,8 @@ interface View3dSettings {
   /** Antenna LOS shown (the 3D Flight Map's; Synthetic Vision has none). Its antenna and radio
    *  are one setting for every copy (ANTENNA_LOS_KEY). */
   antennaLos?: Setting<boolean>;
+  /** Whose terrain radius it shows (SETTINGS > General, terrainRadius.ts): one for every copy. */
+  terrainView: TerrainView;
 }
 
 /** A compact attribution starts open, and MapLibre folds it only when the map is dragged (never,
@@ -771,6 +774,7 @@ export function Map3dView({
     overlayKey: usePanelKey("map3d.overlay"),
     expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
+    terrainView: "map3d",
   };
   // Review: no mission of its own to check.
   if (review) {
@@ -809,6 +813,7 @@ export function SyntheticVisionPanel() {
     hidden: usePanelSetting<string[]>("synthVision.hidden", NO_TRACK),
     typeKey: usePanelKey("synthVision.type"),
     overlayKey: usePanelKey("synthVision.overlay"),
+    terrainView: "synthVision",
   };
   return <View3d settings={settings} camera="cockpit" showHud synthetic />;
 }
@@ -848,7 +853,9 @@ function View3d({
     hidden: [hiddenList, setHiddenList],
     typeKey,
     overlayKey,
+    terrainView,
   } = settings;
+  const terrainRadius = useTerrainRadius(terrainView);
   const expectedSetting = settings.expectedPath;
   const losSetting = settings.antennaLos;
   const losShown = losSetting?.[0] ?? false;
@@ -1115,6 +1122,7 @@ function View3d({
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
+      radius: () => getTerrainRadius(terrainView), // then followed below
       ramp: (r) => (r.min !== null && r.max !== null ? reliefRamp(r.min, r.max) : null),
       onRange: (r) => {
         setRange(r);
@@ -1485,6 +1493,12 @@ function View3d({
   const showGrid = !hidden.has("grid");
   useEffect(() => terrainRef.current?.setContours(showContours, interval), [showContours, interval, mapInstance]);
   useEffect(() => terrainRef.current?.setGrid(showGrid), [showGrid, mapInstance]);
+  // The radius chosen on SETTINGS > General: the terrain reaches that far at once.
+  useEffect(() => {
+    const sync = () => terrainRef.current?.setRadius(getTerrainRadius(terrainView));
+    sync();
+    return subscribeTerrainRadius(terrainView, sync);
+  }, [terrainView, mapInstance]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -2482,6 +2496,7 @@ function View3d({
 
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
   const unknownPct = range ? Math.round((1 - range.known) * 100) : 0;
+  const radius = formatRadius(terrainRadius);
   const note = review
     ? !logSummary
       ? t`No log open: LOG in the top bar opens one`
@@ -2500,8 +2515,8 @@ function View3d({
           ? t`Terrain downloading…`
           : range && range.known < 1
             ? atHome
-              ? t`No terrain for ${unknownPct}% of the 30 km around home`
-              : t`No terrain for ${unknownPct}% of the 30 km around the vehicle`
+              ? t`No terrain for ${unknownPct}% of the ${radius} around home`
+              : t`No terrain for ${unknownPct}% of the ${radius} around the vehicle`
             : planning && !hasPose
               ? homePosition(null, mission?.home)
                 ? editing

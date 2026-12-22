@@ -1,5 +1,6 @@
 // 3D terrain around the vehicle for the 3D Flight Map: Rust's
-// Terrain3d tiles (within 30 km of a point, re-centered as the vehicle flies), colored by a ramp the
+// Terrain3d tiles (within the view's radius of a point, terrainRadius.ts, 30 km unless the user
+// chose another; re-centered as the vehicle flies), colored by a ramp the
 // caller picks, with hill shading. The ground range
 // within the circle comes from `terrain_range_around` and follows the vehicle. In the browser (web
 // planner, demo) the AWS Terrain Tiles straight from their source instead, uncut, and the range
@@ -18,8 +19,10 @@ import { chartReloadStore } from "../map/baseMap";
 /** Rust's terrain_heatmap::LAYER_3D and NO_DATA. */
 export const LAYER_3D = "Terrain3d";
 const NO_DATA = -12000;
-/** A new terrain center once the vehicle is this far from the last (tiles reach 30 km). */
+/** A new terrain center once the vehicle is this far from the last, or a fifth of the radius if
+ *  that is less (the terrain's edge stays well ahead with a small one). */
 const REFOCUS_M = 3000;
+export const refocusM = (radius: number) => Math.min(REFOCUS_M, radius / 5);
 /** Ask for the color range this often while terrain downloads, */
 const RANGE_POLL_MS = 2000;
 /** and this often otherwise: tiles MapLibre asks for later (the camera turned toward a square not
@@ -69,20 +72,27 @@ export function reliefRamp(min: number, max: number): unknown[] {
   return ramp;
 }
 
-/** `generation`: Rust's (terrain arrived); `reload`: ours (another folder, back online, another
- *  terrain setting): a new URL either way, so the tiles are asked for again. */
-function demUrl(focus: [number, number], generation: number, reload: number): string {
-  return `${TILE_BASE}/${LAYER_3D}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
+/** The tiles' point and radius (m): `<lat>,<lon>,<radius>` (Rust's Radius3d::parse_focus). */
+const focusPath = (focus: [number, number], radius: number) => `${focus[0].toFixed(4)},${focus[1].toFixed(4)},${Math.round(radius)}`;
+
+/** The terrain within `radius` m of `focus`. `generation`: Rust's (terrain arrived); `reload`:
+ *  ours (another folder, back online, another terrain setting): a new URL either way, so the
+ *  tiles are asked for again. */
+export function demUrl(focus: [number, number], radius: number, generation: number, reload: number): string {
+  return `${TILE_BASE}/${LAYER_3D}/${focusPath(focus, radius)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
 }
 
-/** Contour tiles every `interval` m around `focus` (Rust's terrain_contours.rs), as demUrl. */
-export function contourUrl(focus: [number, number], interval: number, generation: number, reload: number): string {
-  return `${TILE_BASE}/${LAYER_CONTOURS}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/${+interval.toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
+/** Contour tiles every `interval` m within `radius` of `focus` (Rust's terrain_contours.rs), as demUrl. */
+export function contourUrl(focus: [number, number], radius: number, interval: number, generation: number, reload: number): string {
+  return `${TILE_BASE}/${LAYER_CONTOURS}/${focusPath(focus, radius)}/${+interval.toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
 }
 
 export interface TerrainFollowerOptions {
   /** Read when the terrain is put on the map (after that the caller sets it). */
   exaggeration: () => number;
+  /** How far from the vehicle the terrain reaches, m (terrainRadius.ts); read at the start,
+   *  then the caller sets it (setRadius). */
+  radius: () => number;
   /** The relief colors for a ground range; null leaves them as they are. */
   ramp: (r: TerrainRange) => unknown[] | null;
   onRange?: (r: TerrainRange) => void;
@@ -118,11 +128,13 @@ export class TerrainFollower {
   private gridOn = true;
   private disposed = false;
   private unsubs: (() => void)[];
+  private radius: number;
 
   constructor(
     private map: MlMap,
     private opts: TerrainFollowerOptions,
   ) {
+    this.radius = opts.radius();
     let tileKey = dataDirStore.get().tileKey;
     this.unsubs = [
       dataDirStore.subscribe(() => {
@@ -135,17 +147,17 @@ export class TerrainFollower {
     ];
   }
 
-  /** The vehicle is here: load terrain around it (again once it is REFOCUS_M from the last center). */
+  /** The vehicle is here: load terrain around it (again once it is refocusM from the last center). */
   follow(lat: number, lon: number) {
-    if (this.focus && distM([lat, lon], this.focus) <= REFOCUS_M) return;
+    if (this.focus && distM([lat, lon], this.focus) <= refocusM(this.radius)) return;
     this.focus = [lat, lon];
     const map = this.map;
     const src = map.getSource(LAYER_3D) as RasterDEMTileSource | undefined;
     if (src) {
       this.repoint();
-      (map.getSource(GRID) as GeoJSONSource | undefined)?.setData(gridLines(lat, lon));
+      (map.getSource(GRID) as GeoJSONSource | undefined)?.setData(gridLines(lat, lon, this.radius));
     } else {
-      // In the browser there is no Rust to cut the terrain at 30 km: the Terrain Tiles as they are
+      // In the browser there is no Rust to cut the terrain at its radius: the Terrain Tiles as they are
       // (all the way to the horizon), which the browser may read (web/terrain.ts).
       map.addSource(
         LAYER_3D,
@@ -187,7 +199,7 @@ export class TerrainFollower {
         );
       }
       // Its own tiles to level 23 (GeoJSON's default stops at 18), where the cockpit camera drapes.
-      map.addSource(GRID, { type: "geojson", data: gridLines(lat, lon), maxzoom: 23 });
+      map.addSource(GRID, { type: "geojson", data: gridLines(lat, lon, this.radius), maxzoom: 23 });
       for (const l of GRID_LAYERS)
         map.addLayer(
           {
@@ -226,6 +238,17 @@ export class TerrainFollower {
     if (this.map.getLayer(CONTOURS)) this.map.setLayoutProperty(CONTOURS, "visibility", this.contoursVisibility());
   }
 
+  /** The terrain reaches this far now, m (the user changed it): its tiles, grid and range again
+   *  around the same center. */
+  setRadius(m: number) {
+    if (m === this.radius) return;
+    this.radius = m;
+    if (!this.focus || this.disposed) return;
+    this.repoint();
+    (this.map.getSource(GRID) as GeoJSONSource | undefined)?.setData(gridLines(this.focus[0], this.focus[1], m));
+    void this.askRange();
+  }
+
   /** The ground grid on or off. */
   setGrid(on: boolean) {
     this.gridOn = on;
@@ -259,12 +282,12 @@ export class TerrainFollower {
   }
 
   private url(focus: [number, number]): string {
-    return demUrl(focus, this.generation, this.reload);
+    return demUrl(focus, this.radius, this.generation, this.reload);
   }
 
   /** The contour tiles around `focus` (any interval until one is chosen: hidden meanwhile). */
   private contourUrl(focus: [number, number]): string {
-    return contourUrl(focus, this.interval ?? 10, this.generation, this.reload);
+    return contourUrl(focus, this.radius, this.interval ?? 10, this.generation, this.reload);
   }
 
   private async askRange() {
@@ -272,7 +295,7 @@ export class TerrainFollower {
     const focus = this.focus;
     if (!focus || this.disposed) return;
     const seq = ++this.seq;
-    const r = await api.terrainRangeAround(focus[0], focus[1], 12).catch(() => null);
+    const r = await api.terrainRangeAround(focus[0], focus[1], this.radius, 12).catch(() => null);
     if (!r || this.disposed || seq !== this.seq) return;
     this.range = r;
     this.opts.onRange?.(r);

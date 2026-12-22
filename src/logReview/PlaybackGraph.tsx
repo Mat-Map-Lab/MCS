@@ -10,7 +10,8 @@ import { useState } from "react";
 import { useStore } from "../core/store";
 import { LogFields } from "./LogFields";
 import { LogGraph } from "./LogGraph";
-import { GraphBar, LogIntro, LogLegend } from "./LogReview";
+import { GraphBar, LogLegend } from "./LogReview";
+import { LogStart } from "./LogStart";
 import { docStore } from "./reviewStore";
 
 export function PlaybackGraph() {
@@ -19,7 +20,7 @@ export function PlaybackGraph() {
   if (!summary)
     return (
       <div className="playback-graph">
-        <LogIntro />
+        <LogStart />
       </div>
     );
   return (
