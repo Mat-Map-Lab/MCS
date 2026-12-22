@@ -2,7 +2,8 @@
 // puts in its DOM (e2e/README.md), never against its source modules: the same calls work on the
 // web demo, the web planner, a dev build and a release. When the UI changes, this file changes and
 // every test and drive script follows.
-import { type Locator, type Page, expect } from "@playwright/test";
+import { type Browser, type Locator, type Page, expect } from "@playwright/test";
+import { attachTarget, popoutTargets } from "./attach.ts";
 
 /** The built-in screens' English names, as the catalog has them (context "screen name"). */
 export const SCREEN_NAMES: Record<string, string> = {
@@ -14,8 +15,25 @@ export const SCREEN_NAMES: Record<string, string> = {
   system: "SETTINGS",
 };
 
+/** `text` as a literal in a RegExp. */
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export class Mcs {
-  constructor(readonly page: Page) {}
+  readonly page: Page;
+  /** The app's debug port (attached over CDP); undefined in a web build. */
+  readonly cdpPort?: number;
+  /** Extra connections made for pop-out windows, closed by dispose(). */
+  private readonly extra: Browser[] = [];
+
+  constructor(page: Page, opts: { cdpPort?: number } = {}) {
+    this.page = page;
+    this.cdpPort = opts.cdpPort;
+  }
+
+  /** Close the connections made for pop-out windows (MCS keeps running). */
+  async dispose() {
+    await Promise.all(this.extra.splice(0).map((b) => b.close()));
+  }
 
   /** The top menu's button for screen `id` (data, plan, sim, system, … or a user screen's id). */
   screenButton(id: string): Locator {
@@ -60,6 +78,76 @@ export class Mcs {
     const maps = this.screenContent(id).locator(".map-canvas:visible");
     await expect(maps.first()).toBeVisible();
     for (const map of await maps.all()) await expect(map).toHaveAttribute("data-ready", "true");
+  }
+
+  /** Back to MCS's defaults: every setting cleared, the page loaded again. Only with a throwaway
+   *  profile (the launcher's, or a test's browser), never the user's own MCS. */
+  async reset() {
+    await this.page.evaluate(() => localStorage.clear());
+    await this.page.reload();
+    await expect(this.page.locator("header .menu-strip")).toBeVisible();
+  }
+
+  /** The panel tab titled `title` (the tab text: "Map", "Quick 2"…), in any window of this page. */
+  tab(title: string): Locator {
+    return this.page.locator(".dv-tab").filter({ hasText: new RegExp(`^\\s*${literal(title)}\\s*$`) });
+  }
+
+  /** The group (tab bar and content) holding the panel titled `title`. */
+  group(title: string): Locator {
+    return this.page.locator(".dv-groupview").filter({ has: this.tab(title) });
+  }
+
+  /** The tab titles on screen `id`, in the order shown. */
+  panelTitles(id: string): Promise<string[]> {
+    return this.screenContent(id).locator(".dv-tab").allInnerTexts();
+  }
+
+  /** Open the window menu (▾) of the group holding `title`; returns the menu. */
+  async windowMenu(title: string): Promise<Locator> {
+    await this.group(title).locator(".group-actions button", { hasText: "▾" }).click();
+    return this.openMenu();
+  }
+
+  /** Right-click the tab titled `title`; returns its menu. */
+  async tabMenu(title: string): Promise<Locator> {
+    await this.tab(title).click({ button: "right" });
+    return this.openMenu();
+  }
+
+  /** The open context menu (the top one). */
+  openMenu(): Locator {
+    return this.page.locator('[role="menu"]').last();
+  }
+
+  /** Close an open menu (Escape, as a user would). */
+  async closeMenu() {
+    await this.page.keyboard.press("Escape");
+    await expect(this.page.locator('[role="menu"]')).toHaveCount(0);
+  }
+
+  /** Pop the group holding `title` out into its own window; returns that window. */
+  async popOut(title: string): Promise<Page> {
+    const button = this.group(title).locator(".group-actions button", { hasText: "⇱" });
+    let win: Page;
+    if (this.cdpPort === undefined) {
+      // A browser: window.open, announced as a new page.
+      const opened = this.page.context().waitForEvent("page", (p) => p.url().includes("popout.html"));
+      await button.click();
+      win = await opened;
+    } else {
+      // The app: a new WebView2 window, found in CDP's target list (attach.ts).
+      const port = this.cdpPort;
+      const before = new Set(await popoutTargets(port));
+      await button.click();
+      let id: string | undefined;
+      await expect.poll(async () => (id = (await popoutTargets(port)).find((t) => !before.has(t))), { message: "a pop-out window opens" }).toBeTruthy();
+      const found = await attachTarget(port, id!);
+      this.extra.push(found.browser);
+      win = found.page;
+    }
+    await expect(win.locator(".dv-tab").first()).toBeVisible();
+    return win;
   }
 
   /** Panels that crashed and show their error boundary. */

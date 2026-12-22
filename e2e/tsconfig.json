@@ -7,6 +7,10 @@
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "noEmit": true,
+    // Node runs the driver as it is (drive scripts, the launcher): imports name the .ts file, and
+    // only syntax Node can strip.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

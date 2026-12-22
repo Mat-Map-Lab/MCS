@@ -1,14 +1,15 @@
 ---
 name: drive-mcs
-description: Launch MCS (the Tauri desktop app) and drive it from a script - click through the UI, read state, take screenshots of the main window and pop-out windows. Use to check a UI change in the real app or to make screenshots (e.g. for a PR) and attach them to the PR. No Playwright needed.
+description: Launch MCS (the Tauri desktop app) and drive it from a script with the e2e driver (Playwright over CDP) - click through the UI, read state, take screenshots of the main window and pop-out windows. Use to check a UI change in the real app or to make screenshots (e.g. for a PR) and attach them to the PR.
 ---
 
 # Driving MCS
 
 MCS's UI runs in WebView2 (Chromium). Started with a debug port, every MCS window is a Chrome
-DevTools Protocol (CDP) target. `cdp.mjs` (next to this file) is a tiny CDP client using
-Node's built-in `fetch` / `WebSocket` (Node 22+): connect, evaluate JS in the page, screenshot.
-Run everything from Git Bash; prepend `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH.
+DevTools Protocol (CDP) target, and Playwright attaches to it (no browser download). Scripts use
+the end-to-end tests' driver (`e2e/README.md`): the page object `e2e/driver/mcs.ts`, which waits
+on MCS's readiness markers, never on a sleep. Run everything from Git Bash; prepend
+`$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH.
 
 ## 1. Launch (throwaway profile + debug port)
 
@@ -29,74 +30,72 @@ MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-vehicle --exa
 MCS_AUTOCONNECT=udp:14560 node .agents/skills/drive-mcs/launch.mjs "$S"
 ```
 
-`launch.mjs` runs `tauri dev` with the profile (`$S\wv2`), the logic file (`$S\logic.json`) and
-the debug port 9334, logs to `$S\mcs.log`, and exits 0 with `READY in … s`. **MCS starts in about
-a second:** once `mcs.exe` runs, the launcher gives the window 15 s, and stops after 20 s with no
-output, 180 s of silent compiling, or the first compile error, a locked exe, or a busy port. On
-failure it prints `FAILED: <why>` and the log tail, and stops what it started. Read that message
-and fix the cause: don't retry the same command, and don't wait on the app with your own loop. An
-up-to-date build is ready in ~7 s; only a cold build takes minutes, with compile lines coming in.
-Stop it with `node .agents/skills/drive-mcs/launch.mjs --stop "$S"` (launching again with the
-same `$S` restarts it).
+`launch.mjs` (the command line of `e2e/driver/launch.ts`) runs `tauri dev` with the profile
+(`$S\wv2`), the logic file (`$S\logic.json`) and the debug port 9334, logs to `$S\mcs.log`, and
+exits 0 with `READY in … s`. **MCS starts in about a second:** once `mcs.exe` runs, the launcher
+gives the window 15 s, and stops after 20 s with no output, 180 s of silent compiling, or the
+first compile error, a locked exe, or a busy port. On failure it prints `FAILED: <why>` and the
+log tail, and stops what it started. Read that message and fix the cause: don't retry the same
+command, and don't wait on the app with your own loop. An up-to-date build is ready in ~7 s; only
+a cold build takes minutes. Stop it with `node .agents/skills/drive-mcs/launch.mjs --stop "$S"`
+(launching again with the same `$S` restarts it).
 
 **Background launch (opt-in, for now):** `launch.mjs --background "$S"` opens the window
 1600 × 900 behind every other window; it never takes the focus (no console window either) and
 keeps its full frame rate while covered, so the user keeps working undisturbed. Use it only when
 the user asks: "test in the background", "background testing", "don't steal my mouse / focus",
-or a standing instruction (CLAUDE.md, memory). Otherwise launch as above. It may become the
-default once it has proven itself. Scripts never move the real cursor (CDP input goes to the
-page), but the map's edge wrap does (`move_cursor_by`): keep synthetic drags > 2 px inside the map.
+or a standing instruction (CLAUDE.md, memory). Otherwise launch as above. Scripts never move the
+real cursor (CDP input goes to the page), but the map's edge wrap does (`move_cursor_by`): keep
+drags more than 2 px inside the map.
 
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).
 
 **The user's own session:** a plain `npm run tauri dev` opens debug port 9333 (`src-tauri/src/main.rs`;
 release builds never do). To look at what the user sees in it, run scripts with
-`MCS_CDP_PORT=9333`. It is their real profile: read and screenshot freely, but change settings or
-data there only when they ask. Your own test instances keep 9334 and a throwaway profile.
+`MCS_CDP_PORT=9333`, without `--reset`. It is their real profile: read and screenshot freely, but
+change settings or data there only when they ask. Your own instances keep 9334.
 
 ## 2. Drive it from a script
 
-```js
-// shots.mjs: node shots.mjs <outdir>
-import { connect, page, INSTALL_HELPERS, sleep } from "file:///<repo>/.agents/skills/drive-mcs/cdp.mjs";
-const out = process.argv[2];
-let m = await connect();                                   // main window
-await m.ev(`localStorage.clear(); location.reload()`);    // start clean (throwaway profile only!)
-m.close(); await sleep(7000); m = await connect();
-// The window may be maximized (2560 px): fix the viewport for consistent images.
-await m.cmd("Emulation.setDeviceMetricsOverride", { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
-await m.ev(INSTALL_HELPERS);                               // window.T, see cdp.mjs
-await m.ev(`T.screen("data")`);
-await sleep(4000);                                         // map tiles, telemetry
-await m.shot(`${out}/data.png`);
-await m.ev(`T.click(".group-actions button", "▾", T.group("Quick"))`);   // window menu of a group
-await m.shot(`${out}/menu.png`, { clip: { x: 0, y: 0, width: 800, height: 500 } });
-await m.ev(`T.escape()`);
-await m.ev(`T.rightClick(".dv-tab", "Quick")`);           // tab menu
-console.log(await m.ev(`JSON.stringify(T.api("flightData").panels.map(p => p.id))`));
+```sh
+node e2e/drive.ts --reset e2e/scripts/example.mjs "$S\\shots"   # --reset: MCS's defaults first
+node e2e/drive.ts --trace "$S\\run.zip" my-script.mjs            # every step kept: npx playwright show-trace
 ```
 
-`T` (installed by `INSTALL_HELPERS`) imports MCS's own modules from the Vite dev server:
-`T.W` (shell/Workspace: `workspaces`, `addPanelHere`, `resetLayout`…), `T.S` (shell/screens),
-`T.nav`, `T.settings` (`setSetting`), `T.inst` (`newCopyId`), `T.load("/src/…")` for any other
-module, `T.api(workspaceId)` (dockview api: "flightData", "plan", or a user screen's id),
-`T.screen(id)`, `T.q / T.click / T.rightClick(selector, text?, root?)`, `T.group(tabTitle)`,
-`T.escape()`. Building a layout directly is often simplest:
-`T.api("flightData").addPanel({ id, component: "quick", title: "Quick", position: { referencePanel: "hud", direction: "right" } })`.
+A script exports one function; `e2e/scripts/example.mjs` is a complete one (copy it to the
+scratchpad):
 
-### Pop-out windows
+```js
+export default async ({ mcs, page, shot, expect, args }) => {
+  await mcs.screen("data");                            // shown, laid out, code loaded, maps drawn
+  await shot(page, `${args[0]}/flight.png`);
+  const menu = await mcs.windowMenu("Quick");          // the ▾ menu of the group holding Quick
+  await menu.getByRole("menuitem", { name: "Pop out" }).click();
+};
+```
 
-A popped-out panel is its own CDP target: `const p = await connect(page.popout)`. Its DOM is
-still run by the main window's JS, so `p.ev("…click()")` on its buttons works. Give it a
-viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI
-needs `await p.hover(selector)`. Close it with
-`group.element.ownerDocument.defaultView.close()` from the main window (returns the panel).
+- `mcs` (`e2e/driver/mcs.ts`): `screen(id)`, `ready(id)`, `mapsDrawn(id)`, `tab(title)`,
+  `group(title)`, `panelTitles(id)`, `windowMenu(title)`, `tabMenu(title)`, `closeMenu()`,
+  `popOut(title)` (returns the window's page), `settingsPage(name)`, `setLanguage(locale)`,
+  `reset()`. Anything else: Playwright locators on `mcs.page` (`getByRole`, `getByText`,
+  `locator`), which wait until the element is visible, enabled and still before acting, and
+  send real mouse events (right-click: `click({ button: "right" })`; drag: `dragTo`; hover:
+  `hover()`). A two-click confirm button is two clicks.
+- Check state with `expect(locator).toHaveText(…)` and the like: they retry until true.
+- `shot(pageOrLocator, file, { clip })` (`e2e/driver/shot.ts`): animations off, caret hidden,
+  taken again until two frames match. Wait for what it shows first (`mcs.screen`, `mapsDrawn`).
+- What a script needs often belongs in the page object: add it there, not in the script.
+
+**Pop-out windows** are pages of their own: `const win = await mcs.popOut("Quick")`, then
+locators and `shot` on `win`; `win.setViewportSize(…)` sizes it, `win.close()` closes it (the
+panel goes back). Their DOM is still run by the main window's JS.
 
 ## 3. Look at the images
 
-Read every screenshot before using it. A blank or gray frame means the screen wasn't laid out
-yet (workspaces lay out only when visible) or the map had no time to load tiles.
+Read every screenshot before using it. A blank or gray area means something wasn't ready: wait
+for it with a locator or a readiness marker (`e2e/README.md`), and add a marker to MCS when there
+is none.
 
 ## 4. Put them on the pull request
 
@@ -122,24 +121,14 @@ them for a maintainer. Never commit images as a workaround.
 ## Pitfalls (each cost time once)
 
 - **The user's own MCS dev build:** every dev mcs.exe loads its screens from the one Vite server
-  on :1420. A launch beside a running one used to replace that server, and `--stop` then left
-  the user's window blank (lazy screens fail to load). `scripts/dev.mjs` now refuses ("MCS is
-  already running from this repository"): close that MCS first, with the user's leave.
-- **Same module instance:** after a hot reload Vite imports a module as `…/Workspace.tsx?t=…`;
-  a plain `import("/src/shell/Workspace.tsx")` then loads a *second, empty* copy (stores look
-  empty). `T.load` imports the exact URL the app loaded. Reload the page after editing code.
+  on :1420. `scripts/dev.mjs` refuses a second launch ("MCS is already running from this
+  repository"): close that MCS first, with the user's leave.
 - **React StrictMode (dev):** every component mounts, unmounts and mounts again. Code that
   registers in a callback that fires once (dockview's `onReady`) and unregisters on unmount
   must register again on the second mount (see `Workspace`).
-- **Events go to the innermost element:** a `contextmenu` dispatched on dockview's `.dv-tab`
-  never reaches MCS's tab component inside it. `T.rightClick` fires on the element under the
-  target's center, as a real click does.
-- **Menus** close on Escape (window keydown) or a mousedown elsewhere; close one before taking
-  the next shot. Two-click buttons (RESET SCREENS, Reset all UI, Delete screen) need two
-  `T.click`s within 3 s.
-- **Drag and drop** (screen buttons): dispatch `dragstart` / `dragover` / `drop` / `dragend`
-  `DragEvent`s sharing one `new DataTransfer()`.
-- Only works with `npm run tauri dev` (the Vite dev server serves the modules `T` imports).
+- **Menus** close on Escape or a mousedown elsewhere: `mcs.closeMenu()` before the next shot.
+- **A window opened after attaching** isn't announced by WebView2: `mcs.popOut` finds it in the
+  CDP target list. A pop-out opened some other way: `attachTarget` in `e2e/driver/attach.ts`.
 
 ## 5. Stop
 

@@ -7,7 +7,7 @@
 // MCS_E2E_CDP_PORT) and runs only when asked for by name.
 import { defineConfig } from "@playwright/test";
 import path from "node:path";
-import type { McsOptions } from "./driver/fixtures";
+import type { McsOptions } from "./driver/fixtures.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DEMO_PORT = 4311;

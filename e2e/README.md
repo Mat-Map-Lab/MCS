@@ -34,6 +34,27 @@ npm run e2e -- --project=app-dev
 It clears the window's localStorage before each test: use it only with the launcher's throwaway
 profile, never the user's own MCS (port 9333).
 
+## Driving MCS from a script
+
+The same driver runs outside the test runner, for checking a change by hand and for PR
+screenshots (`.agents/skills/drive-mcs/SKILL.md`):
+
+```sh
+node .agents/skills/drive-mcs/launch.mjs "<scratch folder>"    # e2e/driver/launch.ts
+node e2e/drive.ts --reset e2e/scripts/example.mjs <out folder>   # a script on the page object
+```
+
+A script that proves useful can become a test with little change: same page object, same waits.
+
+| File                 | What                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| `driver/launch.ts`   | start `tauri dev` isolated (profile, logic and plan files, debug port) |
+| `driver/attach.ts`   | attach to a running MCS over CDP; pop-out windows opened later         |
+| `driver/mcs.ts`      | the page object: screens, panels, menus, pop-outs, settings            |
+| `driver/shot.ts`     | settled screenshots (animations off, two equal frames)                 |
+| `driver/fixtures.ts` | the tests' `mcs` and `problems` fixtures                               |
+| `drive.ts`           | runs a drive script; `--reset`, `--trace <zip>`                        |
+
 ## Tags
 
 `@smoke`: every PR and every release (fast, no vehicle). Later: `@full` nightly on the release app

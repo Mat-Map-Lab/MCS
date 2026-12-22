@@ -1,8 +1,8 @@
 // What every pull request and every release checks on a production build: it starts, each screen
 // opens, it shows real text in each language, and nothing throws. Runs on every target.
-import { test, expect } from "../driver/fixtures";
-import { messageIds, translate } from "../driver/catalog";
-import { SCREEN_NAMES } from "../driver/mcs";
+import { test, expect } from "../driver/fixtures.ts";
+import { messageIds, translate } from "../driver/catalog.ts";
+import { SCREEN_NAMES } from "../driver/mcs.ts";
 
 test.describe("@smoke", () => {
   test("each screen opens and is ready", async ({ mcs }) => {

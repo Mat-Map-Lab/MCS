@@ -4,7 +4,8 @@
 //             CSP refusing something, a panel's error boundary): the test fails if any is left.
 // A test asks for `mcs` and doesn't know which build it runs against (the project's `target`).
 import { test as base, expect, type Page } from "@playwright/test";
-import { Mcs } from "./mcs";
+import { attach } from "./attach.ts";
+import { Mcs } from "./mcs.ts";
 
 export interface McsOptions {
   /** The build under test: a web build served on 127.0.0.1, or the app attached over CDP. */
@@ -52,40 +53,31 @@ function watch(page: Page, problems: string[]) {
   });
 }
 
-/** The main window of the app at `port` (not a pop-out or the map's worker). */
-async function appPage(page: Page, port: number): Promise<Page> {
-  const browser = await page.context().browser()!.browserType().connectOverCDP(`http://127.0.0.1:${port}`);
-  const main = browser
-    .contexts()
-    .flatMap((c) => c.pages())
-    .find((p) => !/popout\.html/.test(p.url()));
-  if (!main) throw new Error(`No MCS window on port ${port}: start one with node .agents/skills/drive-mcs/launch.mjs <scratch folder>`);
-  return main;
-}
-
 export const test = base.extend<Fixtures & McsOptions>({
   target: ["web-demo", { option: true }],
   cdpPort: [9334, { option: true }],
 
   problems: async ({}, use) => use([]),
 
-  // For the app, `page` (a headless browser) only lends its browser type for the CDP connection.
+  // For the app, the test's own `page` (a headless browser) goes unused.
   mcs: async ({ page, target, cdpPort, problems, viewport }, use, testInfo) => {
     const blocked = new Set<string>();
     let p = page;
+    let disconnect = async () => {};
     if (target === "app") {
-      p = await appPage(page, cdpPort);
+      const app = await attach(cdpPort);
+      disconnect = () => app.browser.close();
+      p = app.page;
       if (viewport) await p.setViewportSize(viewport);
       watch(p, problems);
       // A throwaway profile (the launcher's): start from MCS's defaults.
-      await p.evaluate(() => localStorage.clear());
-      await p.reload();
+      await new Mcs(p).reset();
     } else {
       await stayLocal(p, blocked);
       watch(p, problems);
       await p.goto("./");
     }
-    const mcs = new Mcs(p);
+    const mcs = new Mcs(p, { cdpPort: target === "app" ? cdpPort : undefined });
     // The app shell is up; if it never comes, say what the page reported meanwhile.
     try {
       await expect(p.locator("header .menu-strip")).toBeVisible();
@@ -95,6 +87,8 @@ export const test = base.extend<Fixtures & McsOptions>({
     await use(mcs);
     if (blocked.size) testInfo.annotations.push({ type: "outside requests refused", description: [...blocked].join(", ") });
     for (const text of await mcs.errorBoundaries().allInnerTexts()) problems.push(`Panel error boundary: ${text.replace(/\s+/g, " ").trim()}`);
+    await mcs.dispose();
+    await disconnect();
     expect(problems, "problems in the page during the test").toEqual([]);
   },
 });
