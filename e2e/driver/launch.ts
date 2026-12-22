@@ -14,13 +14,17 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const ANSI = /\x1b\[[0-9;]*m/g;
 
 export interface LaunchOptions {
-  /** Scratch folder: the profile (wv2), logic.json, plan.mission, mcs.log, mcs.pid. */
+  /** Scratch folder: the profile (wv2), logic.json, plan.mission, the data folder (data), logs
+   *  (tlogs), mcs.log, mcs.pid; for a release also its LOCALAPPDATA (appdata). */
   dir: string;
+  /** A release mcs.exe (installed, or unpacked from the portable zip) instead of `tauri dev`. */
+  exe?: string;
   /** WebView2 debug port (default 9334; the user's own `tauri dev` has 9333). */
   port?: number;
   /** Open the window 1600 x 900 behind every other window, never taking the focus. */
   background?: boolean;
-  /** Seconds for the window to render once mcs.exe runs (default 15). */
+  /** Seconds for the window to render once mcs.exe runs (default 15; a release: 30, the first
+   *  start of WebView2 on a fresh runner is slow). */
   appS?: number;
   /** Seconds the build may go quiet before the launch counts as stuck (default 180). */
   stallS?: number;
@@ -150,15 +154,27 @@ foreach ($m in @($p.Values | Where-Object Name -eq 'mcs.exe')) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Start MCS (`tauri dev`) isolated in `dir`, and resolve once its main window has rendered. */
+/** The main window's target: a dev build's (Vite on :1420) or a release's (tauri.localhost). */
+const isMain = (t: Target) => t.type === "page" && !t.url.includes("popout.html") && /^http:\/\/(localhost:1420|tauri\.localhost)\//.test(t.url);
+
+/**
+ * Start MCS isolated in `dir` (`tauri dev`, or the release `exe`), and resolve once its main
+ * window has rendered. Nothing it does reaches the user's own MCS: settings (the WebView2
+ * profile), logic functions, the plan, the data folder and telemetry logs all go to `dir`; a
+ * release also gets its own LOCALAPPDATA (system log, network settings, plugins, crash log).
+ */
 export async function launchApp(o: LaunchOptions): Promise<Launched> {
   const dir = path.resolve(o.dir);
   const port = o.port ?? 9334;
-  const appS = o.appS ?? 15;
+  const exe = o.exe && path.resolve(o.exe);
+  if (exe && !fs.existsSync(exe)) throw new LaunchError(`no such program: ${exe}`);
+  const appS = o.appS ?? (exe ? 30 : 15);
   const stallS = o.stallS ?? 180;
   const progress = o.progress ?? (() => {});
   fs.mkdirSync(dir, { recursive: true });
-  const logFile = path.join(dir, "mcs.log");
+  // A release writes its log itself, under its LOCALAPPDATA; tauri dev's output goes to mcs.log.
+  const appData = path.join(dir, "appdata");
+  const logFile = exe ? path.join(appData, "MCS", "mcs.log") : path.join(dir, "mcs.log");
   const pidFile = pidFileOf(dir);
   const t0 = Date.now();
   const secs = () => ((Date.now() - t0) / 1000).toFixed(1);
@@ -180,6 +196,10 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
     WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? path.join(dir, "wv2"),
     MCS_LOGIC_FILE: process.env.MCS_LOGIC_FILE ?? path.join(dir, "logic.json"),
     MCS_PLAN_FILE: process.env.MCS_PLAN_FILE ?? path.join(dir, "plan.mission"),
+    MCS_DATA_DIR: process.env.MCS_DATA_DIR ?? path.join(dir, "data"),
+    MCS_TLOG_DIR: process.env.MCS_TLOG_DIR ?? path.join(dir, "tlogs"),
+    // Not for tauri dev: the build tools keep their own caches there.
+    ...(exe ? { LOCALAPPDATA: appData } : {}),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
       `--remote-debugging-port=${port}`,
       // Behind other windows, Chromium would slow the page down (timers, frames) as if hidden.
@@ -199,7 +219,15 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
   let exited: string | number | null = null;
   let pid: number;
   let unref = () => {};
-  if (o.background) {
+  if (exe) {
+    // A release is a windowed program: no console to hide, nothing to build.
+    fs.mkdirSync(appData, { recursive: true });
+    const child = spawn(exe, [], { cwd: path.dirname(exe), env, detached: true, stdio: "ignore" });
+    child.on("exit", (code) => (exited = code ?? "signal"));
+    child.on("error", (e) => (exited = e.message));
+    pid = child.pid!;
+    unref = () => child.unref();
+  } else if (o.background) {
     // A detached process has no console, so cargo and mcs.exe (console programs it starts) would
     // each open a new, visible console window that takes the focus. Start-Process -WindowStyle
     // Hidden gives cmd a console whose window stays hidden; everything under it shares that console.
@@ -231,7 +259,8 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
   }
   fs.writeFileSync(pidFile, String(pid));
 
-  const tail = (n = 40) => fs.readFileSync(logFile, "utf8").replace(ANSI, "").split(/\r?\n/).filter(Boolean).slice(-n).join("\n");
+  const read = () => (fs.existsSync(logFile) ? fs.readFileSync(logFile, "utf8") : "");
+  const tail = (n = 40) => read().replace(ANSI, "").split(/\r?\n/).filter(Boolean).slice(-n).join("\n");
   const fail = (why: string): never => {
     killTree(pid);
     fs.rmSync(pidFile, { force: true });
@@ -246,17 +275,17 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
   let runningAt: number | null = null;
   for (;;) {
     await sleep(250);
-    const text = fs.readFileSync(logFile, "utf8").replace(ANSI, "");
+    const text = read().replace(ANSI, "");
     if (text.length !== size) {
       size = text.length;
       lastGrowth = Date.now();
     }
-    const fatal = FATAL.find((re) => re.test(text));
+    const fatal = !exe && FATAL.find((re) => re.test(text));
     if (fatal) fail(`the log shows an error (${fatal})`);
-    if (exited !== null) fail(`tauri dev exited (code ${exited})`);
+    if (exited !== null) fail(`${exe ? "mcs.exe" : "tauri dev"} exited (code ${exited})`);
 
     // Ready is checked whatever the log says: the window is the proof.
-    const main = (await cdpTargets(port))?.find((t) => t.type === "page" && t.url.startsWith("http://localhost:1420/"));
+    const main = (await cdpTargets(port))?.find(isMain);
     if (main) {
       const st = await pageState(main);
       if (st.viteError) fail(`Vite shows an error in the window: ${st.viteError.split("\n")[0]}`);
@@ -266,6 +295,7 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
       }
     }
 
+    if (exe) runningAt ??= t0;
     if (runningAt === null) {
       if (size === 0 && Date.now() - t0 > 20000) fail("no output at all in 20 s: the launch is not running");
       if (/Running `[^`]*mcs(\.exe)?`/.test(text) || (++tick % 4 === 0 && exeRunning(pid))) {

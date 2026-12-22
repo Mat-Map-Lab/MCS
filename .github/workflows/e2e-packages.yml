@@ -1,0 +1,110 @@
+# The end-to-end @smoke tests (e2e/README.md) on the packages build.yml made, as users get them:
+# the Windows app from the portable zip and from the setup exe (installed silently), and the web
+# demo and planner from their zips. Called by release.yml (a failure stops the release before
+# anything is committed, tagged or published; dry runs too) and nightly.yml (a failure shows on the
+# run and blocks nothing). The traces, screenshots and the report of a failure are kept.
+name: e2e-packages
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version the packages were stamped with (build.yml's input)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: End-to-end (Windows app, ${{ matrix.package }})
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [portable, setup]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: assets
+      - run: npm ci
+      # Playwright attaches to the app's own WebView2; its Chromium only backs the test fixtures.
+      - run: npx playwright install --only-shell chromium
+      # The runner images list Microsoft Edge, not the WebView2 Runtime. The setup exe installs it
+      # itself (its bootstrapper); for the portable zip, install it here when missing (Microsoft's
+      # Evergreen bootstrapper).
+      - name: WebView2 Runtime
+        if: ${{ matrix.package == 'portable' }}
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $pv = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
+          if ($pv) { "WebView2 Runtime $pv"; exit 0 }
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile "$env:RUNNER_TEMP\webview2-setup.exe"
+          Start-Process "$env:RUNNER_TEMP\webview2-setup.exe" -ArgumentList '/silent', '/install' -Wait
+          "WebView2 Runtime $((Get-ItemProperty $key).pv)"
+      - name: Install (setup exe, silent)
+        if: ${{ matrix.package == 'setup' }}
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem assets/nsis/*-setup.exe | Select-Object -First 1
+          # NSIS: /D= is the install folder, last and unquoted.
+          Start-Process $setup.FullName -ArgumentList '/S', '/D=C:\mcs-e2e' -Wait
+          if (-not (Test-Path C:\mcs-e2e\mcs.exe)) { Get-ChildItem C:\mcs-e2e -ErrorAction SilentlyContinue; throw "the installer put no mcs.exe in C:\mcs-e2e" }
+          Get-ChildItem C:\mcs-e2e
+      - name: Smoke tests
+        shell: bash
+        env:
+          MCS_E2E_VERSION: ${{ inputs.version }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          if [ "$PACKAGE" = portable ]; then export MCS_E2E_APP_EXE="$(ls assets/portable/*.zip)"; else export MCS_E2E_APP_EXE='C:\mcs-e2e\mcs.exe'; fi
+          npm run e2e -- --project=app-release --grep @smoke
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-app-${{ matrix.package }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+
+  web:
+    name: End-to-end (web demo, web planner zips)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: assets
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Smoke tests
+        env:
+          MCS_E2E_VERSION: ${{ inputs.version }}
+        run: |
+          unzip -q assets/mcs-web-demo-*.zip -d "$RUNNER_TEMP/demo"
+          unzip -q assets/mcs-web-planner-*.zip -d "$RUNNER_TEMP/planner"
+          MCS_E2E_DEMO_DIR="$RUNNER_TEMP/demo" MCS_E2E_PLANNER_DIR="$RUNNER_TEMP/planner" npm run e2e -- --grep @smoke
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-web-packages
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14

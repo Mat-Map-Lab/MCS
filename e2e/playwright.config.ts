@@ -3,8 +3,9 @@
 //   npm run e2e -- --project web-demo --grep @smoke
 // The web projects serve a production build on 127.0.0.1 in Playwright's headless Chromium;
 // MCS_E2E_DEMO_DIR / MCS_E2E_PLANNER_DIR point them at another build (a release's unpacked zip).
-// app-dev attaches to an MCS started with the drive-mcs launcher (its debug port, 9334 or
-// MCS_E2E_CDP_PORT) and runs only when asked for by name.
+// The app projects run only when asked for by name: app-dev attaches to an MCS started with the
+// drive-mcs launcher (its debug port, 9334 or MCS_E2E_CDP_PORT); app-release starts the release
+// that MCS_E2E_APP_EXE names (mcs.exe or a portable zip; global-setup.ts) on port 9335.
 import { defineConfig } from "@playwright/test";
 import path from "node:path";
 import type { McsOptions } from "./driver/fixtures.ts";
@@ -41,9 +42,16 @@ export default defineConfig<McsOptions>({
   projects: [
     { name: "web-demo", use: { baseURL: `http://127.0.0.1:${DEMO_PORT}/`, target: "web-demo" } },
     { name: "web-planner", use: { baseURL: `http://127.0.0.1:${PLANNER_PORT}/`, target: "web-planner" } },
-    // Only by name (it needs a running MCS): --project=app-dev. One window: one test at a time.
-    ...(onlyApp ? [{ name: "app-dev", workers: 1, use: { target: "app" as const, cdpPort: Number(process.env.MCS_E2E_CDP_PORT ?? 9334) } }] : []),
+    // Only by name (they need a running MCS). One window: one test at a time.
+    ...(onlyApp
+      ? [
+          { name: "app-dev", workers: 1, use: { target: "app" as const, cdpPort: Number(process.env.MCS_E2E_CDP_PORT ?? 9334) } },
+          { name: "app-release", workers: 1, use: { target: "app" as const, cdpPort: 9335 } }, // RELEASE_PORT
+        ]
+      : []),
   ],
+  // The release under test, when MCS_E2E_APP_EXE names one.
+  globalSetup: "./global-setup.ts",
   // The web builds, served (not when only the app is tested).
   webServer: onlyApp
     ? []

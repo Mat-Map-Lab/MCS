@@ -17,7 +17,8 @@ Always give WebView2 its own profile folder in the scratchpad. MCS keeps every s
 (screens, layouts, units…) in the WebView's localStorage: with the user's real profile, driving
 the app would change their setup. Logic functions are saved by Rust outside the profile: give them
 a scratch file too (`MCS_LOGIC_FILE`), or the run edits the user's own functions; the same for
-the plan (`MCS_PLAN_FILE`, else the run changes the plan the user left). `launch.mjs` sets both.
+the plan (`MCS_PLAN_FILE`, else the run changes the plan the user left), the data folder
+(`MCS_DATA_DIR`: tile cache, terrain) and telemetry logs (`MCS_TLOG_DIR`). `launch.mjs` sets them all.
 
 ```sh
 S="<scratchpad, Windows path>\\mcs"                # e.g. C:\Users\…\scratchpad\mcs
@@ -47,6 +48,9 @@ the user asks: "test in the background", "background testing", "don't steal my m
 or a standing instruction (CLAUDE.md, memory). Otherwise launch as above. Scripts never move the
 real cursor (CDP input goes to the page), but the map's edge wrap does (`move_cursor_by`): keep
 drags more than 2 px inside the map.
+
+`launch.mjs --exe <mcs.exe> "$S"` starts a release build instead (an install, or the portable
+zip unpacked), isolated the same way; check a CSP or packaging change there.
 
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).

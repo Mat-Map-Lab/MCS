@@ -36,8 +36,12 @@ pub struct TlogState {
     pub playback: Option<PlaybackStatus>,
 }
 
-/// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it).
+/// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it), or `MCS_TLOG_DIR`
+/// (a test or script run, so the user's own logs are never touched).
 pub(crate) fn default_dir<R: Runtime>(app: &AppHandle<R>) -> PathBuf {
+    if let Some(dir) = std::env::var_os("MCS_TLOG_DIR").filter(|d| !d.is_empty()) {
+        return PathBuf::from(dir);
+    }
     let base = app
         .path()
         .document_dir()

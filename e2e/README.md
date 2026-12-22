@@ -17,11 +17,12 @@ The first run needs Playwright's Chromium: `npx playwright install chromium`.
 
 A project in `playwright.config.ts` names the build. A test doesn't know which one it runs on.
 
-| Project       | Build                                                       | When                   |
-| ------------- | ----------------------------------------------------------- | ---------------------- |
-| `web-demo`    | `dist-demo` (`npm run build:demo`), served on 127.0.0.1     | every PR (`check.yml`) |
-| `web-planner` | `dist-web` (`npm run build:web`), served on 127.0.0.1       | every PR (`check.yml`) |
-| `app-dev`     | an MCS started with the drive-mcs launcher, attached on CDP | by hand, by name only  |
+| Project       | Build                                                       | When                             |
+| ------------- | ----------------------------------------------------------- | -------------------------------- |
+| `web-demo`    | `dist-demo` (`npm run build:demo`), served on 127.0.0.1     | every PR (`check.yml`)           |
+| `web-planner` | `dist-web` (`npm run build:web`), served on 127.0.0.1       | every PR (`check.yml`)           |
+| `app-dev`     | an MCS started with the drive-mcs launcher, attached on CDP | by hand, by name only            |
+| `app-release` | a release mcs.exe or portable zip (`MCS_E2E_APP_EXE`)       | nightly (`nightly.yml`), by name |
 
 `MCS_E2E_DEMO_DIR` / `MCS_E2E_PLANNER_DIR` point the web projects at another build (a release's
 unpacked zip). `app-dev` attaches to port 9334 (`MCS_E2E_CDP_PORT`):
@@ -33,6 +34,19 @@ npm run e2e -- --project=app-dev
 
 It clears the window's localStorage before each test: use it only with the launcher's throwaway
 profile, never the user's own MCS (port 9333).
+
+`app-release` starts the release itself (`global-setup.ts`), unpacking a zip first, on port 9335:
+
+```sh
+MCS_E2E_APP_EXE=src-tauri/target/release/bundle/portable/MCS_0.9.2_x64-portable.zip npm run e2e -- --project=app-release
+```
+
+A release needs no change to be driven: WebView2 appends `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
+(the debug port) to its own arguments. The launcher keeps a run away from the user's MCS: the
+WebView2 profile, `LOCALAPPDATA` (system log, network settings, plugins), the logic and plan files
+(`MCS_LOGIC_FILE`, `MCS_PLAN_FILE`), the data folder (`MCS_DATA_DIR`) and telemetry logs
+(`MCS_TLOG_DIR`) all go to its scratch folder. `MCS_E2E_VERSION` names the version a build was
+stamped with when it isn't package.json's (a nightly).
 
 ## Driving MCS from a script
 

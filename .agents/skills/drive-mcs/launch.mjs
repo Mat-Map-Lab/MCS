@@ -6,6 +6,7 @@
 //   node .agents/skills/drive-mcs/launch.mjs --stop <scratch dir>   stop what it started
 //   … --background <scratch dir>: the window opens 1600 × 900 behind every other window and never
 //   takes the focus (MCS_BACKGROUND=1), so the person at the PC keeps working undisturbed
+//   … --exe <path to mcs.exe> <scratch dir>: a release build instead of `tauri dev`
 //
 // Other env vars (MCS_AUTOCONNECT, MCS_START_SCREEN…) pass through to the app. MCS_CDP_PORT,
 // MCS_LAUNCH_APP_S and MCS_LAUNCH_STALL_S change the port and the deadlines.
@@ -13,10 +14,12 @@ import { LaunchError, launchApp, stopApp } from "../../../e2e/driver/launch.ts";
 
 const background = process.argv.includes("--background");
 const args = process.argv.slice(2).filter((a) => a !== "--background");
+const exeAt = args.indexOf("--exe");
+const exe = exeAt < 0 ? undefined : args.splice(exeAt, 2)[1];
 const stopOnly = args[0] === "--stop";
 const dir = stopOnly ? args[1] : args[0];
 if (!dir) {
-  console.error("usage: node launch.mjs [--stop] [--background] <scratch dir>");
+  console.error("usage: node launch.mjs [--stop] [--background] [--exe <mcs.exe>] <scratch dir>");
   process.exit(2);
 }
 
@@ -29,6 +32,7 @@ const num = (v) => (v === undefined ? undefined : Number(v));
 try {
   const app = await launchApp({
     dir,
+    exe,
     background,
     port: num(process.env.MCS_CDP_PORT),
     appS: num(process.env.MCS_LAUNCH_APP_S),
