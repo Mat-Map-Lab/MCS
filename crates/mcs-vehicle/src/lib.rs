@@ -1,0 +1,45 @@
+//! MCS vehicle: everything that talks to vehicles (and the simulator that stands in for one),
+//! with no UI dependency.
+//!
+//! Data flows one way: **link → hub (vehicle state) → UI snapshots/events**. Commands go the
+//! other way through [`hub::Hub`] methods. Keeping this crate free of Tauri means it can be unit
+//! tested, reused by other tools, and a UI crash can never corrupt link state.
+
+pub mod adsb;
+pub mod calibration;
+pub mod dataflash_playback;
+pub mod dronecan;
+pub mod firmware_version;
+pub mod ftp;
+pub mod ftp_fake;
+pub mod graphs;
+pub mod hub;
+pub mod inspector;
+pub mod link;
+pub mod link_stats;
+pub mod log_download;
+pub mod log_fake;
+pub mod log_meta;
+pub mod mission;
+pub mod modes;
+pub mod open_log;
+pub mod param_meta;
+pub mod params;
+pub mod playback;
+pub mod readouts;
+pub mod reconnect;
+pub mod relay;
+pub mod rtcm_inject;
+pub mod sitl;
+pub mod sources;
+pub mod terrain;
+pub mod tlog;
+pub mod tlog_review;
+pub mod usb_autopilot;
+pub mod vehicle;
+
+/// Re-export so the app crate uses the same MAVLink version and dialect.
+pub use mavlink;
+/// The mission data model, catalog and files live in mcs-mission (no I/O, also built for the
+/// web planner); re-exported here under their old paths.
+pub use mcs_mission::{convert, kml, mission_commands, missionfile, qgcplan, wpfile};

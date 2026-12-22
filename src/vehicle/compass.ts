@@ -1,5 +1,6 @@
 // VEHICLE > Compass, the logic: ArduPilot's compasses from its parameters (in priority order),
 // what each device id says (bus, address, chip: sensorIds.ts), and how good a calibration result is.
+import { t } from "@lingui/core/macro";
 import type { MagCalStatus } from "../core/types";
 
 export { decodeDeviceId, describeCompass, type DeviceId } from "./sensorIds";
@@ -21,7 +22,9 @@ export interface CompassSlot {
 
 /** The compass slots the parameters describe, in priority order. Empty slots are left out. */
 export function compassSlots(get: (name: string) => number | undefined): CompassSlot[] {
-  const detectedIds = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => get(n === 1 ? "COMPASS_DEV_ID" : `COMPASS_DEV_ID${n}`)).filter((v): v is number => v !== undefined && v !== 0);
+  const detectedIds = [1, 2, 3, 4, 5, 6, 7, 8]
+    .map((n) => get(n === 1 ? "COMPASS_DEV_ID" : `COMPASS_DEV_ID${n}`))
+    .filter((v): v is number => v !== undefined && v !== 0);
   const hasPrio = get("COMPASS_PRIO1_ID") !== undefined;
   const out: CompassSlot[] = [];
   for (let n = 1; n <= 3; n++) {
@@ -49,9 +52,7 @@ export function compassSlots(get: (name: string) => number | undefined): Compass
 export function unusedCompasses(get: (name: string) => number | undefined, slots: CompassSlot[]): number[] {
   if (get("COMPASS_PRIO1_ID") === undefined) return [];
   const used = new Set(slots.map((s) => s.devId));
-  return [1, 2, 3, 4, 5, 6, 7, 8]
-    .map((n) => get(n === 1 ? "COMPASS_DEV_ID" : `COMPASS_DEV_ID${n}`) ?? 0)
-    .filter((id) => id !== 0 && !used.has(id));
+  return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => get(n === 1 ? "COMPASS_DEV_ID" : `COMPASS_DEV_ID${n}`) ?? 0).filter((id) => id !== 0 && !used.has(id));
 }
 
 /** Offsets larger than this (milligauss, any axis) suggest metal or wiring near the compass. */
@@ -61,17 +62,39 @@ export const LARGE_OFFSET = 600;
 export const FIELD_OK_MG: [number, number] = [200, 800];
 
 export const STATUS_TEXT: Record<MagCalStatus, string> = {
-  notStarted: "Not started",
-  waitingToStart: "Waiting to start",
-  runningStepOne: "Collecting (step 1)",
-  runningStepTwo: "Collecting (step 2)",
-  success: "Done",
-  failed: "Failed",
-  failedOrientation: "Failed: orientation (COMPASS_ORIENT looks wrong)",
-  failedRadius: "Failed: field strength far from expected here",
-  failedOffsets: "Failed: offsets too large (interference)",
-  failedDiagScaling: "Failed: scaling out of range",
-  failedResidualsHigh: "Failed: fit too poor (interference, or not turned enough)",
+  get notStarted() {
+    return t`Not started`;
+  },
+  get waitingToStart() {
+    return t`Waiting to start`;
+  },
+  get runningStepOne() {
+    return t`Collecting (step 1)`;
+  },
+  get runningStepTwo() {
+    return t`Collecting (step 2)`;
+  },
+  get success() {
+    return t({ message: "Done", context: "compass calibration status" });
+  },
+  get failed() {
+    return t({ message: "Failed", context: "compass calibration status" });
+  },
+  get failedOrientation() {
+    return t`Failed: orientation (COMPASS_ORIENT looks wrong)`;
+  },
+  get failedRadius() {
+    return t`Failed: field strength far from expected here`;
+  },
+  get failedOffsets() {
+    return t`Failed: offsets too large (interference)`;
+  },
+  get failedDiagScaling() {
+    return t`Failed: scaling out of range`;
+  },
+  get failedResidualsHigh() {
+    return t`Failed: fit too poor (interference, or not turned enough)`;
+  },
 };
 
 export const isRunning = (s: MagCalStatus) => s === "waitingToStart" || s === "runningStepOne" || s === "runningStepTwo";

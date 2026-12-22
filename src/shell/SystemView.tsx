@@ -1,115 +1,200 @@
-// SYSTEM screen: MCS itself on this PC, nothing here talks to the vehicle (that is VEHICLE):
-// your buttons and switches, logic functions, plugins and settings. A list of pages on the left
-// and the chosen page on the right; pages are entries in PAGES (and imported above).
+// SETTINGS screen: this program on this PC, never the vehicle's own setup (that is VEHICLE,
+// VehicleView): your buttons and logic functions, how the HUD and the Actions tab look, sharing
+// the link, plugins and settings. Pages are entries in ALL, shown by SetupScreen.
+import { useMemo } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { lazyRetry } from "../core/lazyRetry";
+import { PLANNER, REMOTE, WEB } from "../core/platform";
+import { useSetting } from "../core/settings";
+import { ConfirmationsEditor } from "../layout/ConfirmationsEditor"; // Buttons & Switches uses it too
 import { ButtonsSwitches } from "../system/ButtonsSwitches";
 import { GcsRelay } from "../system/GcsRelay";
 import { LogicFunctions } from "../system/LogicFunctions";
 import { OnlineServices } from "../system/OnlineServices";
 import { PluginsSettings } from "../system/PluginsSettings";
 import { SystemSettings } from "../system/SystemSettings";
-import { ON_THE_PC, PLANNER, REMOTE, WEB } from "../core/platform";
-import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "./NotInDemo";
-import { useSetting } from "../core/settings";
-import { PanelErrorBoundary } from "./PanelErrorBoundary";
+import { type SetupGroup, type SetupPage, SetupScreen } from "./SetupScreen";
+import "../layout/layout.css";
 
-interface SystemPage {
-  id: string;
-  label: string;
-  description: string;
-  page: () => React.ReactElement;
-  /** Runs on the PC only (logic engine, relay, network, plugins): not in a browser. */
-  desktopOnly?: boolean;
-  /** Sets up MCS on the PC: a web browser showing that PC's MCS lists it, not opened (set there). */
-  pcOnly?: boolean;
+// The editors of how things look: loaded when first opened.
+const loading = (
+  <div className="panel-empty">
+    <Trans>Loading…</Trans>
+  </div>
+);
+const HudLayoutEditor = lazyRetry(() => import("../layout/HudLayoutEditor").then((m) => m.HudLayoutEditor), loading).component;
+const ActionsLayoutEditor = lazyRetry(() => import("../layout/ActionsLayoutEditor").then((m) => m.ActionsLayoutEditor), loading).component;
+const ProfilesEditor = lazyRetry(() => import("../layout/ProfilesEditor").then((m) => m.ProfilesEditor), loading).component;
+const AdsbEditor = lazyRetry(() => import("../layout/AdsbEditor").then((m) => m.AdsbEditor), loading).component;
+const RtkInject = lazyRetry(() => import("../system/RtkInject").then((m) => m.RtkInject), loading).component;
+
+interface McsPage extends SetupPage {
+  /** Not in the web planner. "pc": it runs on the PC (logic engine, relay, network, plugins), so
+   *  the web demo and a web browser showing this PC's MCS list it, marked and not opened; "vehicle": about flying, the demo has it. */
+  needs?: "pc" | "vehicle";
 }
 
-const ALL_PAGES: SystemPage[] = [
+// A function: `t` runs when the screen is drawn, in the language of the moment.
+const all = (): { label: string; pages: McsPage[] }[] => [
   {
-    id: "controls",
-    label: "Buttons & Switches",
-    description: "Your own buttons and switches: modes, commands, reboot…",
-    page: ButtonsSwitches,
-    desktopOnly: true,
-    pcOnly: true,
+    label: t`Controls`,
+    pages: [
+      {
+        id: "controls",
+        label: t`Buttons & Switches`,
+        description: t`Your own buttons and switches: modes, commands, reboot…`,
+        page: ButtonsSwitches,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "logic",
+        label: t`Logic Functions`,
+        description: t`When … then …: HUD text, speech, sounds, commands`,
+        keywords: t({ message: "automation rules conditions", comment: "search words for Find (not shown)" }),
+        page: LogicFunctions,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "actions",
+        label: t`Actions tab`,
+        description: t`The tab's button grid (lockable); how its buttons confirm`,
+        keywords: t({ message: "layout tiles presets", comment: "search words for Find (not shown)" }),
+        page: () => <ActionsLayoutEditor />,
+        ownTitle: true,
+        needs: "vehicle",
+      },
+      {
+        id: "confirm",
+        label: t`Confirmations`,
+        description: t`How every risky button asks: click twice, hold, window…`,
+        page: ConfirmationsEditor,
+        ownTitle: true,
+        needs: "vehicle",
+      },
+    ],
   },
   {
-    id: "logic",
-    label: "Logic Functions",
-    description: "When … then …: HUD text, speech, sounds, commands",
-    page: LogicFunctions,
-    desktopOnly: true,
-    pcOnly: true,
+    label: t`Display`,
+    pages: [
+      {
+        id: "hud",
+        label: t`AHRS / HUD`,
+        description: t`Move, resize, show or hide the HUD's elements`,
+        keywords: t({ message: "layout horizon tapes airspeed altitude user items", comment: "search words for Find (not shown)" }),
+        page: () => <HudLayoutEditor />,
+        needs: "vehicle",
+      },
+      {
+        id: "adsb",
+        label: t`ADS-B traffic`,
+        description: t`Aircraft on the Flight Map: on / off, icons, range, altitude, types`,
+        page: () => <AdsbEditor />,
+        ownTitle: true,
+        needs: "vehicle",
+      },
+    ],
   },
   {
-    id: "relay",
-    label: "GCS Relay",
-    description: "Share the vehicle link with other ground stations, with or without control",
-    page: GcsRelay,
-    desktopOnly: true,
-    pcOnly: true,
+    label: t`Connections`,
+    pages: [
+      {
+        id: "relay",
+        label: t`GCS Relay`,
+        description: t`Share the vehicle link with other ground stations, with or without control`,
+        keywords: t({ message: "forward udp tcp serial", comment: "search words for Find (not shown)" }),
+        page: GcsRelay,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "rtk",
+        label: t`RTK / GPS Inject`,
+        description: t`Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP`,
+        keywords: t({
+          message: "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p",
+          comment: "search words for Find (not shown)",
+        }),
+        page: () => <RtkInject />,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "net",
+        label: t`Online services`,
+        description: t`Online, mirrors only or offline; each outside service, its mirror and what was sent`,
+        keywords: t({
+          message: "internet network proxy tile servers maps terrain downloads parameter dictionaries",
+          comment: "search words for Find (not shown)",
+        }),
+        page: OnlineServices,
+        ownTitle: true,
+        needs: "pc",
+      },
+    ],
   },
   {
-    id: "net",
-    label: "Online services",
-    description: "Online, mirrors only or offline; each outside service, its mirror and what was sent",
-    page: OnlineServices,
-    desktopOnly: true,
-    pcOnly: true,
+    label: t`Program`,
+    pages: [
+      {
+        id: "settings",
+        label: t`General`,
+        description: t`Units, map and terrain data, connection, logs, spoken alerts, theme`,
+        keywords: t({
+          message:
+            "settings colors position format coordinates utm mgrs gcs id data folder telemetry logs recording spoken alerts voice speech sleep reconnect caution distance",
+          comment: "search words for Find (not shown)",
+        }),
+        page: SystemSettings,
+        ownTitle: true,
+      },
+      {
+        id: "profiles",
+        label: t`Profiles`,
+        description: t`Save, load, import and export your whole setup (or parts of it)`,
+        keywords: t({ message: "backup presets share", comment: "search words for Find (not shown)" }),
+        page: () => <ProfilesEditor />,
+        ownTitle: true,
+        needs: "vehicle",
+      },
+      {
+        id: "plugins",
+        label: t`Plugins`,
+        description: t`Programs that add to MCS: add their folder, set them up, run them`,
+        keywords: t({ message: "extensions python", comment: "search words for Find (not shown)" }),
+        page: PluginsSettings,
+        needs: "pc",
+      },
+    ],
   },
-  {
-    id: "plugins",
-    label: "Plugins",
-    description: "Programs that add to MCS: add their folder, set them up, run them",
-    page: PluginsSettings,
-    desktopOnly: true,
-    pcOnly: true,
-  },
-  { id: "settings", label: "Settings", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
 
 /** The web planner has Settings only (units, positions, theme). The web demo lists every page so
- *  they are seen, the desktop-only ones marked and not opened. */
-const PAGES = PLANNER ? ALL_PAGES.filter((p) => !p.desktopOnly) : ALL_PAGES;
-const unavailable = (p: SystemPage) => (WEB && !!p.desktopOnly) || (REMOTE && !!p.pcOnly);
+ *  they are seen, the ones that need the PC marked and not opened; so does a web browser showing
+ *  a PC's MCS (they are set on that PC). */
+const closed = (): Partial<SetupPage> => (REMOTE ? { closed: true, onThePc: true } : { closed: true, notInDemo: true });
+const groups = (): SetupGroup[] =>
+  all()
+    .map((g) => ({
+      label: g.label,
+      pages: g.pages.filter((p) => !PLANNER || !p.needs).map((p) => ((WEB || REMOTE) && p.needs === "pc" ? { ...p, ...closed() } : p)),
+    }))
+    .filter((g) => g.pages.length);
 
 export function SystemView() {
-  const openable = PAGES.filter((p) => !unavailable(p));
-  const [current, setCurrent] = useSetting<string>("system.page", openable[0].id);
-  const page = openable.find((p) => p.id === current) ?? openable[0];
-  const Page = page.page;
+  const [current, setCurrent] = useSetting<string>("system.page", WEB || REMOTE ? "settings" : "controls");
+  // Built once per language (main.tsx LocaleRoot draws the UI again on a change).
+  const pageGroups = useMemo(groups, []);
   return (
-    <div className="layout-screen">
-      <nav className="layout-nav">
-        <div className="layout-nav-title">System</div>
-        {PAGES.map((p) => {
-          const off = unavailable(p);
-          return (
-            <button
-              key={p.id}
-              className={`layout-nav-item ${p.id === page.id ? "active" : ""}`}
-              disabled={off}
-              title={off ? (REMOTE ? ON_THE_PC : NOT_IN_DEMO_TITLE) : undefined}
-              onClick={() => setCurrent(p.id)}
-            >
-              <span className="layout-nav-label">{p.label}</span>
-              <span className="layout-nav-desc">{p.description}</span>
-              {off &&
-                (REMOTE ? (
-                  <span className="not-in-demo" title={ON_THE_PC}>
-                    On the MCS PC
-                  </span>
-                ) : (
-                  <NotInDemoTag />
-                ))}
-            </button>
-          );
-        })}
-      </nav>
-      <section className="layout-body">
-        <PanelErrorBoundary name={page.label} key={page.id}>
-          <Page />
-        </PanelErrorBoundary>
-      </section>
-    </div>
+    <SetupScreen
+      kind="mcs"
+      title={t`Settings`}
+      subject={WEB || REMOTE ? t`This program, not the vehicle` : t`This program on this PC, not the vehicle`}
+      groups={pageGroups}
+      current={current}
+      onSelect={setCurrent}
+    />
   );
 }

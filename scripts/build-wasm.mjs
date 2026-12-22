@@ -6,16 +6,15 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const RUST = path.join(ROOT, "src-tauri");
 const TARGET = "wasm32-unknown-unknown";
 
 try {
-  execFileSync("cargo", ["build", "-p", "mcs-web", "--release", "--target", TARGET], { cwd: RUST, stdio: "inherit" });
+  execFileSync("cargo", ["build", "-p", "mcs-web", "--release", "--target", TARGET], { cwd: ROOT, stdio: "inherit" });
 } catch {
   console.error(`build-wasm: cargo failed (see above). Missing target? rustup target add ${TARGET}`);
   process.exit(1);
 }
-const targetDir = process.env.CARGO_TARGET_DIR ? path.resolve(RUST, process.env.CARGO_TARGET_DIR) : path.join(RUST, "target");
+const targetDir = process.env.CARGO_TARGET_DIR ? path.resolve(ROOT, process.env.CARGO_TARGET_DIR) : path.join(ROOT, "target");
 const built = path.join(targetDir, TARGET, "release", "mcs_web.wasm");
 const out = path.join(ROOT, "src", "web", "wasm");
 fs.mkdirSync(out, { recursive: true });

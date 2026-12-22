@@ -19,6 +19,7 @@ import type { StatusText } from "./StatusText";
 import type { TlogState } from "./TlogState";
 import type { TransferProgress } from "./TransferProgress";
 import type { VehicleFound } from "./VehicleFound";
+import type { VehicleLogProgress } from "./VehicleLogProgress";
 
 /** Every event Rust sends to the UI: name → payload. */
 export interface Events {
@@ -30,6 +31,7 @@ export interface Events {
   "vehicle-found": VehicleFound;
   "param-progress": ParamProgress;
   "ftp-progress": FtpTransferProgress;
+  "vehicle-log-progress": VehicleLogProgress;
   "mission-progress": TransferProgress;
   "sitl-event": SitlEvent;
   "logic": LogicEvent;

@@ -1,6 +1,8 @@
 // LOG REVIEW parameters: the parameters the log recorded (PARM), grouped by prefix like the Full
 // Parameter Tree (paramTree.ts), with the firmware's documentation when there is some. Read
 // only: these are the vehicle's values when it flew, not the vehicle's now.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useStore } from "../core/store";
 import type { ReviewParam } from "../core/types";
@@ -32,29 +34,56 @@ export function LogParams() {
     [params, prefix, q, changedOnly],
   );
   if (!summary) return null;
-  if (!params.length) return <div className="panel-empty">This log recorded no parameters.</div>;
+  if (!params.length)
+    return (
+      <div className="panel-empty">
+        <Trans>This log recorded no parameters.</Trans>
+      </div>
+    );
+  const shownCount = rows.length;
+  const totalCount = params.length;
   return (
     <div className="log-params">
-      <nav className="log-params-tree" aria-label="Parameter groups">
+      <nav className="log-params-tree" aria-label={t`Parameter groups`}>
         <TreeRow node={tree} depth={0} selected={prefix} onSelect={setPrefix} />
       </nav>
       <div className="log-params-main">
         <div className="log-params-bar">
-          <input type="search" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter parameters" />
+          <input
+            type="search"
+            placeholder={t({ message: "Filter", context: "placeholder: filter parameters by name" })}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            aria-label={t`Filter parameters`}
+          />
           <label>
-            <input type="checkbox" checked={changedOnly} onChange={(e) => setChangedOnly(e.target.checked)} /> Not default or changed in flight
+            <input type="checkbox" checked={changedOnly} onChange={(e) => setChangedOnly(e.target.checked)} /> <Trans>Not default or changed in flight</Trans>
           </label>
-          <span className="log-params-count">{rows.length} of {params.length}</span>
+          <span className="log-params-count">
+            <Trans>
+              {shownCount} of {totalCount}
+            </Trans>
+          </span>
         </div>
         <div className="log-params-scroll">
           <table className="log-params-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Value</th>
-                <th>Default</th>
-                <th>Units</th>
-                <th>Description</th>
+                <th>
+                  <Trans context="table column: parameter name">Name</Trans>
+                </th>
+                <th>
+                  <Trans context="table column">Value</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: default value">Default</Trans>
+                </th>
+                <th>
+                  <Trans context="table column">Units</Trans>
+                </th>
+                <th>
+                  <Trans context="table column">Description</Trans>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -69,14 +98,28 @@ export function LogParams() {
   );
 }
 
-function ParamRow({ p, meta }: { p: ReviewParam; meta: { displayName: string; description: string; units: string; values: Array<[number, string]> } | undefined }) {
+function ParamRow({
+  p,
+  meta,
+}: {
+  p: ReviewParam;
+  meta: { displayName: string; description: string; units: string; values: Array<[number, string]> } | undefined;
+}) {
   const notDefault = p.default !== null && p.default !== p.value;
+  const first = p.first === null ? null : fmtValue(p.first);
   return (
     <tr className={notDefault ? "not-default" : undefined}>
-      <td className="log-param-name" title={meta?.displayName}>{p.name}</td>
+      <td className="log-param-name" title={meta?.displayName}>
+        {p.name}
+      </td>
       <td>
         {described(p.value, meta?.values)}
-        {p.first !== null && <span className="log-param-changed" title="Changed during the log"> (was {fmtValue(p.first)})</span>}
+        {first !== null && (
+          <span className="log-param-changed" title={t`Changed during the log`}>
+            {" "}
+            <Trans>(was {first})</Trans>
+          </span>
+        )}
       </td>
       <td>{p.default === null ? "" : fmtValue(p.default)}</td>
       <td>{meta?.units ?? ""}</td>
@@ -89,7 +132,11 @@ function TreeRow({ node, depth, selected, onSelect }: { node: TreeNode; depth: n
   const [open, setOpen] = useState(depth === 0);
   return (
     <>
-      <button className={`log-tree-row ${selected === node.prefix ? "active" : ""}`} style={{ paddingLeft: 6 + depth * 12 }} onClick={() => onSelect(node.prefix)}>
+      <button
+        className={`log-tree-row ${selected === node.prefix ? "active" : ""}`}
+        style={{ paddingInlineStart: 6 + depth * 12 }}
+        onClick={() => onSelect(node.prefix)}
+      >
         <span
           className="log-caret"
           onClick={(e) => {

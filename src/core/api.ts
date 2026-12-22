@@ -10,12 +10,17 @@ import type {
   ServiceGroup,
   CanConnectOptions,
   CanParamOpcode,
+  PopoutWindowAction,
   CanParamValue,
   CanPassthroughKind,
   CanTransferKind,
   CustomTileServer,
   DocsFile,
+  FirmwareBuild,
+  FirmwareRelease,
+  FirmwareVehicle,
   FtpEntryKind,
+  VehicleLog,
   GraphRequest,
   InspectorKey,
   JoystickConfig,
@@ -34,10 +39,16 @@ import type {
   PluginParamValue,
   PluginPermission,
   RelayConfig,
+  BasePosition,
+  Caster,
+  RtkConnect,
+  SurveyInSettings,
   SetupCommand,
   SitlOptions,
   StartupMark,
   SwitchState,
+  LosAntenna,
+  LosRadio,
   TerrainSettings,
   TerrainUse,
 } from "./types";
@@ -107,6 +118,18 @@ export const api = {
   relayStatus: () => call("relay_status"),
   /** Disconnect a ground station from a server endpoint (kept out until the endpoint reopens). */
   relayKick: (endpoint: string, client: number) => call("relay_kick", { endpoint, client }),
+  /** SETTINGS > RTK / GPS Inject: connect to a correction source (closing the open one). */
+  rtkConnect: (config: RtkConnect, inject: boolean) => call("rtk_connect", { config, inject }),
+  rtkDisconnect: () => call("rtk_disconnect"),
+  /** Send what arrives to the vehicle, or only show it. */
+  rtkSetInject: (on: boolean) => call("rtk_set_inject", { on }),
+  rtkStatus: () => call("rtk_status"),
+  /** Start the base's survey-in again (a base on a serial port). */
+  rtkSurveyIn: (settings: SurveyInSettings) => call("rtk_survey_in", { settings }),
+  /** Make the base a fixed station at a saved position. */
+  rtkUsePosition: (position: BasePosition) => call("rtk_use_position", { position }),
+  /** The streams an NTRIP caster offers (its source table). */
+  ntripMountpoints: (caster: Caster) => call("ntrip_mountpoints", { caster }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
@@ -121,6 +144,12 @@ export const api = {
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
   /** ⚙ > Inspect: the WebView's developer tools (dev builds only; rejects in a release build). */
   openDevtools: () => call("open_devtools"),
+  /** 📌 in a pop-out: keep that window (by its label, shell/onTop.ts) above the others, or stop. */
+  setPopoutOnTop: (label: string, on: boolean) => call("set_popout_on_top", { label, on }),
+  /** Size a pop-out's page area (physical px; kept on its monitor): shell/popoutFit.ts. */
+  resizePopout: (label: string, width: number, height: number) => call("resize_popout", { label, width, height }),
+  /** A pop-out's own title bar (shell/PopoutTitleBar.tsx): drag, minimize, maximize; resolves to whether it is maximized. */
+  popoutWindow: (label: string, action: PopoutWindowAction) => call("popout_window", { label, action }),
 
   // Logic functions (run in Rust: mcs-logic)
   logicState: () => call("logic_state"),
@@ -218,6 +247,42 @@ export const api = {
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
 
+  // DATA > Log Playback and REVIEW, "Download via MAVLink": the vehicle's onboard logs over MAVLink's
+  // log messages, on link `link` (`LinkStatus.link`); one transfer at a time, disarmed only.
+  vehicleLogs: (sysid: number, link: number) => call("vehicle_logs", { sysid, link }),
+  /** Save `log` (as listed) in the vehicle's folder inside `dir` (null: the default logs folder);
+   *  resolves to the file. Reports `vehicle-log-progress`. */
+  vehicleLogDownload: (sysid: number, link: number, log: VehicleLog, dir: string | null) => call("vehicle_log_download", { sysid, link, log, dir }),
+  /** Stop the list or download running. */
+  vehicleLogsCancel: () => call("vehicle_logs_cancel"),
+
+  // VEHICLE > Install Firmware (src-tauri/src/firmware.rs): one update at a time, polled by the page.
+  /** What a firmware file (.apj / .px4) is for. */
+  firmwareFileInfo: (path: string) => call("firmware_file_info", { path }),
+  /** ArduPilot's published .apj builds, one per board (the manifest, downloaded at most daily). */
+  firmwareBuilds: (vehicle: FirmwareVehicle, release: FirmwareRelease) => call("firmware_builds", { vehicle, release }),
+  /** The stable versions ArduPilot publishes for a vehicle, newest first (each one a release
+   *  `{ version }` for `firmwareBuilds`). */
+  firmwareVersions: (vehicle: FirmwareVehicle) => call("firmware_versions", { vehicle }),
+  /** Start flashing a file or a published build (downloaded first). `vehicle`: the connected
+   *  vehicle, restarted into its bootloader first, only on link `vehicle.link` (`LinkStatus.link`
+   *  it was chosen on; fails once another link is open). Without it, Rust scans for the board:
+   *  a bootloader, or an autopilot plugged in over USB (restarted into its bootloader). */
+  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, vehicle: { link: number; sysid: number } | null) =>
+    call("firmware_flash", {
+      path: "path" in from ? from.path : null,
+      build: "build" in from ? from.build : null,
+      sysid: vehicle?.sysid ?? null,
+      link: vehicle?.link ?? null,
+    }),
+  firmwareState: () => call("firmware_state"),
+  firmwareCancel: () => call("firmware_cancel"),
+  /** Boards in the STM32 chip's own DFU mode now, with what keeps MCS from using each. */
+  firmwareDfuDevices: () => call("firmware_dfu_devices"),
+  /** Install a bootloader through DFU mode: a `_bl.bin` file, or ArduPilot's for the board `platform`. Progress in firmwareState. */
+  firmwareInstallBootloader: (from: { path: string } | { platform: string }) =>
+    call("firmware_install_bootloader", { path: "path" in from ? from.path : null, platform: "platform" in from ? from.platform : null }),
+
   // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
   dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),
   dronecanDisconnect: () => call("dronecan_disconnect"),
@@ -258,12 +323,19 @@ export const api = {
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) => call("terrain_range", { west, south, east, north, level }),
-  /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
-  terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
+  /** The 3D Flight Map's Antenna LOS: `paths` (lat, lon, m AMSL) resampled along them, each point
+   *  checked for terrain between it and the antenna; missing terrain starts downloading
+   *  (`pending`: ask again). */
+  antennaLos: (antenna: LosAntenna, radio: LosRadio, paths: [number, number, number][][]) => call("antenna_los", { antenna, radio, paths }),
+  /** Lowest / highest ground within `radius` m of a point (the view's, terrainRadius.ts), and how
+   *  much of it has terrain (3D views). */
+  terrainRangeAround: (lat: number, lon: number, radius: number, level: number) => call("terrain_range_around", { lat, lon, radius, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
   /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */
   setTerrainSettings: (settings: TerrainSettings) => call("set_terrain_settings", { settings }),
+  /** How much memory loaded SRTM squares may take, MB (core/terrainMemory.ts). */
+  setTerrainMemory: (megabytes: number) => call("set_terrain_memory", { megabytes }),
 
   // Telemetry logs (src-tauri/src/tlog.rs). A log is played with `connect({ kind: "tlog", path })`
   // and stopped with `disconnect`, like any link.
@@ -275,6 +347,7 @@ export const api = {
   tlogSetPlaying: (playing: boolean) => call("tlog_set_playing", { playing }),
   /** Show the log from `position` seconds after its start. */
   tlogSeek: (position: number) => call("tlog_seek", { position }),
+  tlogPlay: (path: string, position: number, playing: boolean) => call("tlog_play", { path, position, playing }),
   /** 1 = as recorded (0.1 to 100). */
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
   // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
@@ -294,7 +367,7 @@ export const api = {
   /** A .bin or .tlog MCS was started with (Open with), once. */
   reviewStartupFile: () => call("review_startup_file"),
 
-  // SIMULATION
+  // SIMULATE
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),
   sitlStop: () => call("sitl_stop"),
   sitlStatus: () => call("sitl_status"),

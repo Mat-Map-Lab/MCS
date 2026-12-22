@@ -3,22 +3,35 @@
 // into it (red), the same marks the mission table puts on the waypoint's Alt. Hover: why; click:
 // selects the waypoint it was drawn for (by its uid, so an edit since doesn't move the click to
 // another row). Rebuilt when the marks change (a handful at most).
+import { t } from "@lingui/core/macro";
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import type { GroundMark } from "../../mission/groundCheck";
+import { type LayerGroup, groupClass } from "./layerGroups";
 
 /** A mark this close (m) to a waypoint is at it (the leg's lowest point is its end): shown as a
  *  badge on the waypoint's corner, above it, so the waypoint neither hides it nor stops being
  *  draggable by its middle. */
 const AT_WAYPOINT_M = 25;
 /** Where the badge sits from the waypoint's center (px): its top-right corner. */
-const BADGE_OFFSET: [number, number] = [13, -13];
+export const BADGE_OFFSET: [number, number] = [13, -13];
+
+/** `lat`, `lon` is at one of `items`' waypoints (AT_WAYPOINT_M; 0, 0: no position). */
+export function atWaypoint(lat: number, lon: number, items: readonly { x: number; y: number }[]): boolean {
+  const cos = Math.cos((lat * Math.PI) / 180);
+  return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
+}
 
 export class GroundMarkers {
   private markers: Marker[] = [];
   private key = "";
   private active = true;
 
-  constructor(private map: MlMap, private onSelect: (uid: number) => void) {}
+  /** `group`: the mission's group (layerGroups.ts), for hiding the marks with it. */
+  constructor(
+    private map: MlMap,
+    private onSelect: (uid: number) => void,
+    private group?: LayerGroup,
+  ) {}
 
   /** Off while the PLAN map edits another list (fence, rally): shown faded, clicks pass through to
    *  the map, as the mission's own markers (MissionOverlay.setEditable). */
@@ -31,13 +44,10 @@ export class GroundMarkers {
   /** Shows `marks` (by item index, in `items`' mission: its items, from the same snapshot, for
    *  their uids and where the waypoints are); `row` names an item as the table numbers it. */
   set(marks: ReadonlyMap<number, readonly GroundMark[]>, items: readonly { uid: number; x: number; y: number }[], row: (index: number) => string) {
-    const atWaypoint = (lat: number, lon: number) => {
-      const cos = Math.cos((lat * Math.PI) / 180);
-      return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
-    };
     const shown = [...marks].flatMap(([index, ms]) =>
-      ms.filter((m) => m.lat !== undefined && m.lon !== undefined)
-        .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!) })),
+      ms
+        .filter((m) => m.lat !== undefined && m.lon !== undefined)
+        .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!, items) })),
     );
     const key = JSON.stringify(shown.map((m) => [m.index, m.uid, m.level, m.lat, m.lon, m.badge, m.text, row(m.index)]));
     if (key === this.key) return;
@@ -45,9 +55,11 @@ export class GroundMarkers {
     this.clear();
     for (const m of shown) {
       const el = document.createElement("div");
-      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}`;
+      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}${groupClass(this.group)}`;
       el.textContent = "!";
-      el.title = `Item ${row(m.index)}: ${m.text}`;
+      const item = row(m.index);
+      const why = m.text;
+      el.title = t`Item ${item}: ${why}`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         if (m.uid !== undefined) this.onSelect(m.uid);

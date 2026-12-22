@@ -9,7 +9,9 @@ fails.
 
 1. **Startup time (optional):** `npm run check:startup` on a release build, on your own PC:
    CI runners are too noisy to time startup.
-2. **Run it:** Actions, "release", Run workflow, branch main (or
+2. **Translations:** `npm run i18n:missing` lists the messages a language still lacks. Pull requests
+   may leave them (they are shown in English); a release may not, so have them translated first.
+3. **Run it:** Actions, "release", Run workflow, branch main (or
    `gh workflow run release.yml -f bump=minor`):
    - **bump**: `minor` (0.5.0 → 0.6.0), `patch` (→ 0.5.1) or `major` (→ 1.0.0), from
      `package.json`'s version;
@@ -19,7 +21,9 @@ fails.
      form; edit the published release to add more);
    - **dry run**: build everything and write the notes, publish nothing (the packages are the
      run's artifacts). It may run on any branch.
-3. **What the workflow does:**
+4. **What the workflow does:**
+   - stops at once if a message is untranslated (`npm run check:i18n:release`; a dry run only lists
+     them);
    - checks the version (never older than main's, not already tagged);
    - runs every check of `check.yml`, unless main's head already passed it (every push to main
      runs it; one still running is waited for);
@@ -30,13 +34,17 @@ fails.
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
      SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them (and
-     builds `mcs-convert`, the plan-file converter, into `convert\`: `scripts/build-convert.mjs`). The
+     builds the command-line tools `mcs-convert` and `mcs-flash` into `bin\`: `scripts/build-tools.mjs`). The
      build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
      `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
-     licenses, `sitl\` and `convert\` beside it, nothing to install);
+     licenses, `sitl\` and `bin\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
    - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s.
+   - tests the packages (`e2e-packages.yml`, `e2e/README.md`): the end-to-end smoke tests on the
+     Windows app from the portable zip and from the setup exe (installed silently), and on the web
+     demo and planner zips. A failure stops the release here, like a failed build; dry runs test
+     too. Nightlies run the same tests, beside publishing;
    - attests the installer, the portable zip, the Linux packages and the web zips
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
      each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);
@@ -63,6 +71,7 @@ The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download
 published release or nightly by itself: nothing to update there.
 
 Publishing a release (not a nightly) also, by itself:
+
 - puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml` unpacks the
   release's `mcs-web-planner-<version>.zip`; a release without one leaves main's planner there),
   and its **web demo** at `/MCS/demo/` the same way (`mcs-web-demo-<version>.zip`);
@@ -73,6 +82,7 @@ Publishing a release (not a nightly) also, by itself:
   organization's Packages, `mcs-planner`, Package settings, Change visibility.
 
 ## Nightly builds
+
 `.github/workflows/nightly.yml` runs at 08:00 UTC (03:00 Eastern Standard Time / 04:00 Eastern
 Daylight Time), or by hand: Actions, "nightly", Run workflow; "force" builds even when nothing
 changed. When main has commits since the `nightly` tag, it runs every check, builds the same
@@ -86,6 +96,7 @@ and source packages are removed together. Nothing to do by hand (don't remove th
 `.tar.*` assets); a failed night leaves the previous nightly, with its source, in place.
 
 ## When the workflow fails
+
 - **Before "Commit the version, tag, publish"** (the checks, a build): nothing was committed,
   tagged or published. Fix it on main and run the release again.
 - **In "Commit the version, tag, publish"**: Re-run failed jobs. It finds the tag it made and
@@ -98,9 +109,11 @@ and source packages are removed together. Nothing to do by hand (don't remove th
 - Never delete a tag or a release once it is published.
 
 ## One-time setup: the release app
+
 The workflow pushes to main and publishes with a GitHub App's token: the workflow's own token
 can't push past main's required `check`, and a release it published wouldn't start `pages.yml`
 and `planner-image.yml` (GitHub starts no workflows for it).
+
 1. Organization settings, Developer settings, GitHub Apps, New GitHub App: any name (e.g.
    "MCS release"), no webhook, repository permission **Contents: Read and write**, only on
    this account. Install it on the MCS repository only.
@@ -116,13 +129,14 @@ and `planner-image.yml` (GitHub starts no workflows for it).
 A dry run needs none of this.
 
 ## Building on your own PC
+
 `npm run tauri build`. On Windows: first `node scripts/fetch-sitl.mjs --update` (read the
 `src-tauri/sitl-bundle/NOTICE.txt` it writes: it is what ships) and
 `node scripts/fetch-cygwin-sources.mjs` (run it again after every `--update`); the installer is in
-`src-tauri/target/release/bundle/nsis/`, the source packages in
-`src-tauri/target/release/bundle/third-party-source/`. On Linux, install the packages in
+`target/release/bundle/nsis/`, the source packages in
+`target/release/bundle/third-party-source/`. On Linux, install the packages in
 `.github/actions/linux-deps/action.yml` first; the packages are in
-`src-tauri/target/release/bundle/deb/` and `rpm/`. On macOS (Xcode command line tools):
-`npm run tauri build` makes the `.dmg` for your Mac in `src-tauri/target/release/bundle/dmg/`;
+`target/release/bundle/deb/` and `rpm/`. On macOS (Xcode command line tools):
+`npm run tauri build` makes the `.dmg` for your Mac in `target/release/bundle/dmg/`;
 for the other one, `rustup target add <target>` and `npm run tauri build -- --target <target>`
-(in `src-tauri/target/<target>/release/bundle/dmg/`).
+(in `target/<target>/release/bundle/dmg/`).

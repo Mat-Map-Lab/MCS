@@ -2,9 +2,10 @@
 // documents, one per vehicle list (mission, geofence, rally points), each with its own items,
 // selection, unsaved flag and undo history. The "plan mode" picks which one the table and map
 // edit; every action works on the active document unless given a kind.
+import { plural, t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { getSetting, setSetting, useSetting } from "../core/settings";
-import { createStore, useStore } from "../core/store";
+import { createStore, useStore, useStoreValue } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
@@ -16,7 +17,7 @@ import { wrapLon } from "./greatCircle";
 import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
-import { type RowMaker, normalizeSurveyRows, surveyWays, withWholeBlocks } from "./surveyRows";
+import { type RowMaker, normalizeSurveyRows, surveysInMission, surveyWays, withWholeBlocks } from "./surveyRows";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -53,9 +54,33 @@ export interface PlanState {
 }
 
 export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
-  { id: "mission", label: "Mission", noun: "mission" },
-  { id: "fence", label: "Fence", noun: "fence" },
-  { id: "rally", label: "Rally", noun: "rally points" },
+  {
+    id: "mission",
+    get label() {
+      return t({ message: "Command", context: "plan list: the mission (its commands)" });
+    },
+    get noun() {
+      return t({ message: "mission", context: "plan list, in a sentence" });
+    },
+  },
+  {
+    id: "fence",
+    get label() {
+      return t({ message: "Fence", context: "plan list: the geofence" });
+    },
+    get noun() {
+      return t({ message: "fence", context: "plan list, in a sentence" });
+    },
+  },
+  {
+    id: "rally",
+    get label() {
+      return t({ message: "Rally", context: "plan list: the rally points" });
+    },
+    get noun() {
+      return t({ message: "rally points", context: "plan list, in a sentence" });
+    },
+  },
 ];
 export const kindNoun = (k: MissionKind) => KINDS.find((x) => x.id === k)!.noun;
 
@@ -119,21 +144,24 @@ export const docStore = (kind: MissionKind) => docs[kind].store;
 
 // ---------------------------------------------------------------- mode
 /** What the PLAN table and map show: one of the vehicle lists, the map overlays (KML lines
- *  shown for reference; not a vehicle list, see mission/overlays.ts), or the survey areas (they
- *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts). */
-export type PlanMode = MissionKind | "overlay" | "survey";
+ *  shown for reference; not a vehicle list, see mission/overlays.ts), the survey areas (they
+ *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts), or the
+ *  ground stations (Antenna LOS; not a vehicle list, see mission/gcs.ts). */
+export type PlanMode = MissionKind | "overlay" | "survey" | "gcs";
+/** Modes that edit no vehicle list. */
+export const editsNoList = (mode: PlanMode): mode is "overlay" | "gcs" => mode === "overlay" || mode === "gcs";
 const MODE_KEY = "plan.mode";
 const savedMode = getSetting<PlanMode>(MODE_KEY, "mission");
-/** The vehicle list a mode edits: Survey edits the mission; Overlay none (null). */
-const listOf = (mode: PlanMode): MissionKind | null => (mode === "overlay" ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
+/** The vehicle list a mode edits: Survey edits the mission; Overlay and GCS none (null). */
+const listOf = (mode: PlanMode): MissionKind | null => (editsNoList(mode) ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
 /** Which document the table and map edit. Shared by PLAN and DATA, and remembered. */
-export const planModeStore = createStore<PlanMode>(savedMode === "overlay" || listOf(savedMode) ? savedMode : "mission");
-/** The list actions work on: the mode's list, or in Overlay mode the list last edited. */
+export const planModeStore = createStore<PlanMode>(editsNoList(savedMode) || listOf(savedMode) ? savedMode : "mission");
+/** The list actions work on: the mode's list, or in Overlay / GCS mode the list last edited. */
 let lastList: MissionKind = listOf(savedMode) ?? "mission";
 const active = (): MissionKind => lastList;
 export const usePlanMode = () => useStore(planModeStore);
-/** The vehicle list being edited, or null in Overlay mode. */
-export const editingKind = (): MissionKind | null => (planModeStore.get() === "overlay" ? null : lastList);
+/** The vehicle list being edited, or null in Overlay / GCS mode. */
+export const editingKind = (): MissionKind | null => (editsNoList(planModeStore.get()) ? null : lastList);
 
 export function setPlanMode(mode: PlanMode) {
   if (mode === planModeStore.get()) return;
@@ -181,8 +209,9 @@ export function checkpoint(kind: MissionKind = active(), whole = false) {
 /** How survey rows are made: the plan's waypoint defaults, the vehicle family as it is now. */
 const rowMaker = (): RowMaker => ({ family: currentFamily(), waypoint: newWaypoint, row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }) });
 
-/** Every change goes through here: fence polygons are kept consistent (vertex counts), and each
- *  survey's block of mission rows whole and as its survey makes it (mission/surveyRows.ts). */
+/** Every change goes through here: fence polygons are kept consistent (vertex counts), every
+ *  survey is in the mission (in when it has a path, deleted with its rows), and each survey's
+ *  block of mission rows whole and as its survey makes it (mission/surveyRows.ts). */
 function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, record = true) {
   if (record) checkpoint(kind);
   const store = docs[kind].store;
@@ -190,6 +219,10 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
   const next = { ...s, ...change(s), dirty: true };
   if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
   if (kind === "mission" && (next.items !== s.items || next.home !== s.home || next.surveys !== s.surveys)) {
+    const sync = surveysInMission(s, next, rowMaker());
+    // A survey put in moves the rows after it: DO_JUMPs follow them.
+    if (sync.items) sync.items = keepJumpTargets(next.items, sync.items);
+    Object.assign(next, sync);
     next.items = missionRows(next.home, next.items, next.surveys);
   }
   store.set(next);
@@ -204,7 +237,6 @@ function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[]
   return dropTerrainAngleLocks(home, dropSurveyLegLocks(out));
 }
 
-const SURVEY_LEG = "A survey's waypoints are made from its settings, so the legs into and out of it can't be locked";
 const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
 
 /** The leg to item `i` starts or ends at a survey's waypoint (mission/surveyRows.ts). */
@@ -227,7 +259,14 @@ function dropSurveyLegLocks(items: PlanItem[]): PlanItem[] {
     return { ...it, locks: keep.length ? keep : undefined };
   });
   if (!dropped.length) return items;
-  note(`${SURVEY_LEG}: unlocked ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  const rows = dropped.join(", ");
+  note(
+    plural(dropped.length, {
+      one: `A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked row ${rows}.`,
+      other: `A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked rows ${rows}.`,
+    }),
+    "info",
+  );
   return out;
 }
 
@@ -240,7 +279,7 @@ export function adoptVehicleHome(lat: number, lon: number, alt: number) {
   docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
 
-const TERRAIN_ANGLE = "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked";
+const terrainAngleNote = () => t`A leg with a Terrain end follows the ground, so its climb angle can't be set or locked.`;
 
 /** A climb-angle lock on a leg with a Terrain end can't be held (constraints.ts `altOffsets`): when
  *  an edit makes one (a frame changed, rows reordered), it is removed, with a note. */
@@ -257,7 +296,14 @@ function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): Pla
     return { ...it, locks: locks.length ? locks : undefined };
   });
   if (!dropped.length) return items;
-  note(`${TERRAIN_ANGLE}: unlocked the climb angle on ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  const rows = dropped.join(", ");
+  note(
+    plural(dropped.length, {
+      one: `A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on row ${rows}.`,
+      other: `A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on rows ${rows}.`,
+    }),
+    "info",
+  );
   return out;
 }
 
@@ -317,9 +363,9 @@ export function currentFamily(): Family {
 }
 
 export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
-  const v = useStore(vehicleStore);
+  // Not useStore: the Mission table, the graph and the maps would render with every telemetry message.
+  const fromVehicle = useStoreValue(vehicleStore, (v) => (v ? familyOf(v.firmware) : null));
   const [manual] = useManualFamily();
-  const fromVehicle = v ? familyOf(v.firmware) : null;
   return { family: fromVehicle ?? manual, fromVehicle: fromVehicle !== null };
 }
 
@@ -355,9 +401,10 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   epoch++;
   const items = m.items.map(withUid);
   const store = docs[kind].store;
-  // The surveys stay (not in the mission: the rows they made are gone).
+  // The surveys were part of the mission it replaces: they go with it (undo brings them back).
   store.set({
     ...store.get(),
+    ...(kind === "mission" ? { surveys: undefined } : {}),
     home: kind === "mission" ? m.home && normalize(m.home) : null,
     items: kind === "fence" ? normalizeFence(assignPolygons(items)) : items,
     ...one(null),
@@ -383,7 +430,13 @@ export function toMission(kind: MissionKind = active()): Mission {
  *  "keep" for a file the user opened (one undo step takes the list back, as `loadMission`). The
  *  rows keep their locks and survey tags; a survey's rows are not made again (the next edit of
  *  the mission does that). */
-export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[], history: "clear" | "keep" = "clear") {
+export function restoreDoc(
+  kind: MissionKind,
+  home: PlanHome | null,
+  items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[],
+  surveys?: Survey[],
+  history: "clear" | "keep" = "clear",
+) {
   const d = docs[kind];
   // The mission's step holds the overlays, name and notes too (applyPlanFile replaces them).
   if (history === "keep") checkpoint(kind, kind === "mission");
@@ -458,15 +511,19 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
 
 /** Like apply(), for changes that insert/remove/reorder items: keeps DO_JUMP targets right. */
 function applyStructural(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, record = true) {
-  apply(kind, (s) => {
-    const r = change(s);
-    return r.items && kind === "mission" ? { ...r, items: keepJumpTargets(s.items, r.items) } : r;
-  }, record);
+  apply(
+    kind,
+    (s) => {
+      const r = change(s);
+      return r.items && kind === "mission" ? { ...r, items: keepJumpTargets(s.items, r.items) } : r;
+    },
+    record,
+  );
 }
 
 /** A change to the mission and its surveys (mission/surveyStore.ts), as one undo step unless
  *  `record` is false (the later moves of a drag). Rows inserted / removed keep DO_JUMP targets
- *  right. A change that leaves the rows and home as they were (a survey not in the mission yet)
+ *  right. A change that leaves the rows and home as they were (a survey with no path yet, not in the mission)
  *  doesn't mark the mission unsaved. */
 export function editMission(change: (s: PlanState) => Partial<PlanState>, record = true) {
   const before = docs.mission.store.get();
@@ -556,7 +613,12 @@ export function addVertex(lat: number, lon: number, poly: number, inclusion: boo
   apply("fence", (s) => {
     const items = [...s.items];
     let at = afterUid !== undefined ? items.findIndex((i) => i.uid === afterUid) : -1;
-    if (at < 0) for (let k = items.length - 1; k >= 0; k--) if (items[k].poly === poly) { at = k; break; }
+    if (at < 0)
+      for (let k = items.length - 1; k >= 0; k--)
+        if (items[k].poly === poly) {
+          at = k;
+          break;
+        }
     // Same type as the polygon it joins.
     const first = items.find((i) => i.poly === poly);
     if (first) v.command = first.command;
@@ -579,20 +641,22 @@ export function setReturnPoint(lat: number, lon: number) {
 
 /** Change a fence row's type. A vertex's whole polygon changes with it (inclusion ↔ exclusion);
  *  a vertex turned into anything else leaves its polygon. */
-export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem) {
-  apply("fence", (s) => {
-    const row = s.items.find((i) => i.uid === uid);
-    if (!row) return {};
-    const toVertex = command === CMD.POLY_IN || command === CMD.POLY_OUT;
-    if (isVertex(row) && toVertex) {
-      return { items: s.items.map((it) => (it.poly === row.poly ? { ...it, command } : it)) };
-    }
-    return {
-      items: s.items.map((it) =>
-        it.uid === uid ? { ...change(it, command), uid, poly: toVertex ? nextPoly++ : undefined } : it,
-      ),
-    };
-  });
+export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem, record = true) {
+  apply(
+    "fence",
+    (s) => {
+      const row = s.items.find((i) => i.uid === uid);
+      if (!row) return {};
+      const toVertex = command === CMD.POLY_IN || command === CMD.POLY_OUT;
+      if (isVertex(row) && toVertex) {
+        return { items: s.items.map((it) => (it.poly === row.poly ? { ...it, command } : it)) };
+      }
+      return {
+        items: s.items.map((it) => (it.uid === uid ? { ...change(it, command), uid, poly: toVertex ? nextPoly++ : undefined } : it)),
+      };
+    },
+    record,
+  );
 }
 
 /** Turn a polygon (by any of its vertices) into an inclusion or exclusion polygon. */
@@ -627,7 +691,11 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey } : it)) }), record);
+  apply(
+    kind,
+    (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey } : it)) }),
+    record,
+  );
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
@@ -752,15 +820,18 @@ export function shortestRoute(kind: MissionKind = active()) {
     return start == null || start === v.settings.start ? v : { ...v, settings: { ...v.settings, start } };
   });
   const was = missionLength(s.home, s.items);
-  const options = [{ surveys: s.surveys, items }, ...(pinned?.some((v, i) => v !== s.surveys![i]) ? [{ surveys: pinned, items }] : [])]
-    .map((o) => ({ ...o, length: missionLength(s.home, missionRows(s.home, o.items, o.surveys)) }));
+  const options = [{ surveys: s.surveys, items }, ...(pinned?.some((v, i) => v !== s.surveys![i]) ? [{ surveys: pinned, items }] : [])].map((o) => ({
+    ...o,
+    length: missionLength(s.home, missionRows(s.home, o.items, o.surveys)),
+  }));
   const best = options.reduce((a, o) => (o.length < a.length - 0.01 ? o : a));
-  if (best.length >= was - 0.01) return note("Already the shortest order for these rows", "info");
+  if (best.length >= was - 0.01) return note(t`Already the shortest order for these rows`, "info");
   // Shorter by a share of the run's own path (start → run → end).
   const xy = (p: LatLon | null) => (p ? [{ x: p.lat, y: p.lon }] : []);
   const runWas = pathM([...xy(run.start), ...s.items.slice(run.from, run.from + run.count).filter(isPositional), ...xy(run.end)]);
   applyStructural(kind, () => ({ items: best.items, ...(best.surveys !== s.surveys ? { surveys: best.surveys } : {}) }));
-  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - best.length)) / Math.max(runWas, was - best.length)))}% shorter`, "info");
+  const percent = Math.max(1, Math.round((100 * (was - best.length)) / Math.max(runWas, was - best.length)));
+  note(t`Shortest order: the path is ${percent}% shorter`, "info");
 }
 
 /** Move a row one place up (delta -1) or down (+1). A survey's block is one row: it moves
@@ -799,9 +870,13 @@ export function setAllFrames(frame: number, kind: MissionKind = active()) {
   apply(kind, (s) => ({
     items: s.items.map((it) => (hasAltitude(it) && it.frame !== frame ? { ...it, frame } : it)),
     // Surveys in the mission too: their rows are made with their own frame.
-    ...(s.surveys?.length ? {
-      surveys: s.surveys.map((v) => (v.settings.frame === frame || !s.items.some((it) => it.survey === v.id) ? v : { ...v, settings: { ...v.settings, frame } })),
-    } : {}),
+    ...(s.surveys?.length
+      ? {
+          surveys: s.surveys.map((v) =>
+            v.settings.frame === frame || !s.items.some((it) => it.survey === v.id) ? v : { ...v, settings: { ...v.settings, frame } },
+          ),
+        }
+      : {}),
   }));
 }
 
@@ -811,10 +886,14 @@ export function clearMission(kind: MissionKind = active()) {
 
 /** Home belongs to the mission document. */
 export function setHome(lat: number, lon: number, alt?: number, record = true) {
-  apply("mission", (s) => {
-    const base = s.home ?? blank(16, 0, 0, 0, 0);
-    return { home: { ...base, x: lat, y: wrapLon(lon), z: alt ?? base.z } };
-  }, record);
+  apply(
+    "mission",
+    (s) => {
+      const base = s.home ?? blank(16, 0, 0, 0, 0);
+      return { home: { ...base, x: lat, y: wrapLon(lon), z: alt ?? base.z } };
+    },
+    record,
+  );
 }
 
 /** "Set home here" on the map: home there, on the ground (groundHome). */
@@ -857,8 +936,7 @@ export function groundHome() {
           t = await api.terrainAt(h.x, h.y, true, "mission");
         }
         const now = docs.mission.store.get().home;
-        if (!homeGroundAgain && t.elevation !== null && now && now.x === h.x && now.y === h.y && now.z !== t.elevation)
-          setHome(h.x, h.y, t.elevation, false);
+        if (!homeGroundAgain && t.elevation !== null && now && now.x === h.x && now.y === h.y && now.z !== t.elevation) setHome(h.x, h.y, t.elevation, false);
       } while (homeGroundAgain);
     } catch {
       // Not running in the app (tests) or the lookup failed: home keeps its altitude.
@@ -883,8 +961,17 @@ const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "sele
   store.set({ ...s, ...sel, selection });
 };
 
-/** Select just `uid` (null: nothing). */
+/** A selection holds one list's items unless made across lists on purpose (Ctrl+click on the
+ *  map, Box / Lasso: selectAcross): a plain selection in one list clears the others'. */
+function clearOthers(kind: MissionKind) {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    if (k !== kind && docs[k].store.get().selection.length) setSelection(k, one(null));
+  }
+}
+
+/** Select just `uid` (null: nothing in this list). */
 export function select(uid: number | null, kind: MissionKind = active()) {
+  if (uid !== null) clearOthers(kind);
   setSelection(kind, one(uid));
 }
 
@@ -895,7 +982,7 @@ export function toggleSelect(uid: number, kind: MissionKind = active()) {
   if (!sel.includes(uid)) return setSelection(kind, { selected: uid, selection: [...sel, uid] });
   const gone = new Set(wholeBlocks(kind, [uid]));
   const left = sel.filter((u) => !gone.has(u));
-  setSelection(kind, { selected: s.selected === uid ? left[left.length - 1] ?? null : s.selected, selection: left });
+  setSelection(kind, { selected: s.selected === uid ? (left[left.length - 1] ?? null) : s.selected, selection: left });
 }
 
 /** Shift+click: select the rows from the last clicked one to `uid` (Ctrl too: add them). */
@@ -903,18 +990,46 @@ export function selectRange(uid: number, add = false, kind: MissionKind = active
   const s = docs[kind].store.get();
   const a = s.items.findIndex((i) => i.uid === s.selected);
   const b = s.items.findIndex((i) => i.uid === uid);
-  if (a < 0 || b < 0) return select(uid, kind);
+  // No row to range from: just this one (Ctrl too: added, the other lists' selections kept).
+  if (a < 0 || b < 0) return add ? selectMany([uid], true, kind) : select(uid, kind);
   const range = s.items.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.uid);
+  if (!add) clearOthers(kind);
   const selection = add ? [...new Set([...selectedUids(s), ...range])] : range;
   setSelection(kind, { selected: s.selected, selection });
 }
 
 /** Select these items (map box / lasso, Ctrl+A); `add` keeps what was selected already. */
 export function selectMany(uids: number[], add = false, kind: MissionKind = active()) {
+  if (!add) clearOthers(kind);
   const s = docs[kind].store.get();
   const selection = add ? [...new Set([...selectedUids(s), ...uids])] : uids;
-  const selected = s.selected !== null && selection.includes(s.selected) ? s.selected : selection[selection.length - 1] ?? null;
+  const selected = s.selected !== null && selection.includes(s.selected) ? s.selected : (selection[selection.length - 1] ?? null);
   setSelection(kind, { selected, selection });
+}
+
+/** Select items of several lists at once (the map's Box / Lasso); `add` keeps what was selected
+ *  already, else every other list's selection is cleared. */
+export function selectAcross(uids: Partial<Record<MissionKind, number[]>>, add = false) {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    const s = docs[k].store.get();
+    const mine = uids[k] ?? [];
+    const selection = add ? [...new Set([...selectedUids(s), ...mine])] : mine;
+    if (!add || mine.length) setSelection(k, { selected: selection[selection.length - 1] ?? null, selection });
+  }
+}
+
+/** How many items of each list are selected. */
+export function selectedCounts(): Record<MissionKind, number> {
+  const n = (k: MissionKind) => selectedUids(docs[k].store.get()).length;
+  return { mission: n("mission"), fence: n("fence"), rally: n("rally") };
+}
+
+/** Delete the selected items of every list (each list's deletion is one undo step of its own). */
+export function removeAllSelected() {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    const sel = selectedUids(docs[k].store.get());
+    if (sel.length) removeItems(sel, k);
+  }
 }
 
 /** Append several items as one undo step (imports). Vertices keep their `poly` ids. */
@@ -975,21 +1090,25 @@ function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: b
   const moved = new Map(res.moved.map((i) => [keys[i], res.points[i]]));
   if (!moved.size) return true;
   if (!record) dragUndoStep();
-  apply("mission", (s) => {
-    const h = moved.get("home");
-    return {
-      // Home's altitude is its ground height: never solved.
-      home: h && s.home ? normalize({ ...s.home, x: h.lat, y: h.lon }) : s.home,
-      items: s.items.map((it) => {
-        const p = moved.get(it.uid);
-        return p ? normalize({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
-      }),
-    };
-  }, record);
+  apply(
+    "mission",
+    (s) => {
+      const h = moved.get("home");
+      return {
+        // Home's altitude is its ground height: never solved.
+        home: h && s.home ? normalize({ ...s.home, x: h.lat, y: h.lon }) : s.home,
+        items: s.items.map((it) => {
+          const p = moved.get(it.uid);
+          return p ? normalize({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
+        }),
+      };
+    },
+    record,
+  );
   return true;
 }
 
-const REFUSED = "That conflicts with the locked values: unlock one of them first.";
+const refusedNote = () => t`That conflicts with the locked values: unlock one of them first.`;
 
 /** (`record` false: part of the same undo step as the edit before, e.g. mouse-wheel ticks.)
  *  A latitude, longitude or altitude typed into a mission row: set exactly (even over its own
@@ -1006,7 +1125,7 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
     if (homeMoved) groundHome();
     return true;
   }
-  if (!r) note(REFUSED);
+  if (!r) note(refusedNote());
   else if (homeMoved) groundHome();
   return r;
 }
@@ -1023,25 +1142,34 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
     const p = keys.indexOf(key);
     if (p > 0 && !altOffsets(points[p - 1], points[p], homeAlt)) {
       const terrain = points[p - 1].frame === FRAME_TERRAIN || points[p].frame === FRAME_TERRAIN;
-      note(terrain ? `${TERRAIN_ANGLE}.` : "Can't compare these altitude frames without home: set home first.");
+      note(terrain ? terrainAngleNote() : t`Can't compare these altitude frames without home: set home first.`);
       return false;
     }
   }
   const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
   const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
   if (r === true) return true;
-  note(r === false ? REFUSED : "This row has no leg there.");
+  note(r === false ? refusedNote() : t`This row has no leg there.`);
   return false;
 }
 
 /** Map drags of mission markers: one undo step per drag that moved something (call at its
  *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
 let dragUndoPending = false;
+/** A mission marker is being dragged on the map: the mission can change every frame. */
+export const pointDragStore = createStore(false);
 export function beginPointDrag() {
   dragUndoPending = true;
+  pointDragStore.set(true);
 }
 /** The drag ended (an undo step not taken by then is not taken). */
 export function endPointDrag() {
+  dragUndoPending = false;
+  pointDragStore.set(false);
+}
+/** This drag's undo step was taken another way (a 3D map's altitude change in the same drag):
+ *  none more for it. */
+export function pointDragStepTaken() {
   dragUndoPending = false;
 }
 function dragUndoStep() {

@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.
 import type { ActionDef } from "./ActionDef";
 import type { InputDef } from "./InputDef";
 
@@ -574,6 +574,22 @@ export const INPUTS: InputDef[] = [
   {
     "id": "field:distHome",
     "label": "Dist to Home",
+    "group": "Readouts",
+    "type": "number",
+    "quantity": "dist",
+    "decimals": 0
+  },
+  {
+    "id": "field:timeInAir",
+    "label": "Time in Air",
+    "group": "Readouts",
+    "type": "number",
+    "unit": "sec",
+    "decimals": 0
+  },
+  {
+    "id": "field:distFlown",
+    "label": "Total Dist Flown",
     "group": "Readouts",
     "type": "number",
     "quantity": "dist",

@@ -1,16 +1,26 @@
 // Overlay mode of the Mission panel: the KML overlays drawn on the maps, with show / hide,
 // line color, name, zoom-to and remove. Overlays are reference lines only (see
 // mission/overlays.ts): nothing here touches the mission, fence or rally points.
-import { useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useRef, useState } from "react";
 import { useStore } from "../../core/store";
 import { describeShapes, overlayStore, removeOverlay, updateOverlay, zoomToOverlay } from "../../mission/overlays";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { LoadKmlButton } from "./MissionButtons";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 
-function NameCell({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+/** A name, edited in place (taken on Enter or blur; Esc and an empty one keep the old). Also the
+ *  ground stations' (GcsPanel). */
+export function NameCell({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
+  const cancelled = useRef(false);
   const commit = () => {
+    // Escape blurs before its draft is cleared: the blur that follows isn't a commit.
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     if (text !== null && text.trim() && text !== value) onCommit(text.trim());
     setText(null);
   };
@@ -18,12 +28,19 @@ function NameCell({ value, onCommit }: { value: string; onCommit: (v: string) =>
     <input
       className="overlay-name"
       value={text ?? value}
-      onFocus={(e) => { setText(value); e.target.select(); }}
+      onFocus={(e) => {
+        setText(value);
+        e.target.select();
+      }}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") { setText(null); (e.target as HTMLInputElement).blur(); }
+        if (e.key === "Escape") {
+          cancelled.current = true;
+          setText(null);
+          (e.target as HTMLInputElement).blur();
+        }
       }}
     />
   );
@@ -31,6 +48,7 @@ function NameCell({ value, onCommit }: { value: string; onCommit: (v: string) =>
 
 export function OverlayListPanel() {
   const overlays = useStore(overlayStore);
+  const shown = overlays.filter((o) => o.visible).length;
   return (
     <div className="wp-table-panel">
       <div className="panel-toolbar">
@@ -38,7 +56,10 @@ export function OverlayListPanel() {
         <span className="toolbar-sep" />
         <LoadKmlButton compact />
         <span className="muted">
-          {overlays.length} overlay{overlays.length === 1 ? "" : "s"}, {overlays.filter((o) => o.visible).length} shown · lines for reference only, never sent to the vehicle
+          {plural(overlays.length, {
+            one: `# overlay, ${shown} shown · lines for reference only, never sent to the vehicle`,
+            other: `# overlays, ${shown} shown · lines for reference only, never sent to the vehicle`,
+          })}
         </span>
       </div>
       <div className="wp-table-scroll">
@@ -46,11 +67,21 @@ export function OverlayListPanel() {
           <table className="wp-table overlay-table">
             <thead>
               <tr>
-                <th title="Show on the maps">Show</th>
-                <th>Color</th>
-                <th>Name</th>
-                <th>Contents</th>
-                <th>File</th>
+                <th title={t`Show on the maps`}>
+                  <Trans context="column: show on the maps">Show</Trans>
+                </th>
+                <th>
+                  <Trans>Color</Trans>
+                </th>
+                <th>
+                  <Trans>Name</Trans>
+                </th>
+                <th>
+                  <Trans>Contents</Trans>
+                </th>
+                <th>
+                  <Trans>File</Trans>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -61,14 +92,27 @@ export function OverlayListPanel() {
                     <input type="checkbox" checked={o.visible} onChange={(e) => updateOverlay(o.id, { visible: e.target.checked })} />
                   </td>
                   <td className="center">
-                    <input type="color" value={o.color} title="Line color" onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
+                    <input type="color" value={o.color} title={t`Line color`} onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
                   </td>
-                  <td><NameCell value={o.name} onCommit={(name) => updateOverlay(o.id, { name })} /></td>
+                  <td>
+                    <NameCell value={o.name} onCommit={(name) => updateOverlay(o.id, { name })} />
+                  </td>
                   <td className="muted">{describeShapes(o.shapes)}</td>
-                  <td className="muted overlay-file" title={o.file}>{o.file.split(/[\/]/).pop()}</td>
+                  <td className="muted overlay-file" title={o.file}>
+                    {o.file.split(/[\/]/).pop()}
+                  </td>
                   <td className="row-actions">
-                    <button title="Zoom the maps to this overlay" onClick={() => zoomToOverlay(o.id)}>Zoom</button>
-                    <ConfirmButton keepSize={false} confirmId="delete" label="✕" confirmLabel="Remove?" title="Remove this overlay from the maps" onConfirm={() => removeOverlay(o.id)} />
+                    <button title={t`Zoom the maps to this overlay`} onClick={() => zoomToOverlay(o.id)}>
+                      <Trans context="button: zoom the maps to it">Zoom</Trans>
+                    </button>
+                    <ConfirmButton
+                      keepSize={false}
+                      confirmId="delete"
+                      label="✕"
+                      confirmLabel={t`Remove?`}
+                      title={t`Remove this overlay from the maps`}
+                      onConfirm={() => removeOverlay(o.id)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -77,8 +121,10 @@ export function OverlayListPanel() {
         )}
         {overlays.length === 0 && (
           <div className="panel-empty">
-            No overlays. <b>Load KML</b> and choose <b>Load as overlay</b> to draw a Google Earth file on the maps as fixed lines
-            (airspace, boundaries, roads…).
+            <Trans>
+              No overlays. <b>Load KML</b> and choose <b>Load as overlay</b> to draw a Google Earth file on the maps as fixed lines (airspace, boundaries,
+              roads…).
+            </Trans>
           </div>
         )}
       </div>

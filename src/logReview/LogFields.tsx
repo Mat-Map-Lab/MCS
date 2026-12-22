@@ -3,6 +3,8 @@
 // tooltip). Click a field: plot it on the left axis; right-click: the right axis; again on the
 // same axis: off. The search is forgiving (fieldSearch.ts): a field found by its documentation
 // shows it under its name.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useStore } from "../core/store";
 import { useLineColors } from "../panels/tuning/LivePlot";
@@ -20,6 +22,9 @@ export function LogFields() {
   const shown = useMemo(() => searchFields(summary?.messages ?? [], docs, q), [summary, docs, q]);
   if (!summary) return null;
   const byId = new Map(plotted.map((p) => [p.id, p]));
+  const clickHint = t`Click for the left axis, right-click for the right`;
+  const leftTag = t({ message: "L", context: "graph axis tag: left axis" });
+  const rightTag = t({ message: "R", context: "graph axis tag: right axis" });
   const toggle = (name: string) =>
     setOpen((s) => {
       const n = new Set(s);
@@ -31,21 +36,33 @@ export function LogFields() {
       <input
         className="log-fields-filter"
         type="search"
-        placeholder="Search (GPS.Alt, altitude, elevator…)"
+        placeholder={t`Search (GPS.Alt, altitude, elevator…)`}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        aria-label="Search fields"
-        title="Names, units and what each field is; typos and abbreviations are fine"
+        aria-label={t`Search fields`}
+        title={t`Names, units and what each field is; typos and abbreviations are fine`}
       />
-      <div className="log-fields-hint">Click: left axis · right-click: right axis</div>
+      <div className="log-fields-hint">
+        <Trans>Click: left axis · right-click: right axis</Trans>
+      </div>
       <div className="log-fields-list" role="tree">
         {shown.map(({ m, doc, fields }) => {
           const expanded = !!q || open.has(m.name);
           const count = fields.filter((f) => byId.has(fieldId(m.name, f.name))).length;
+          const messages = m.count.toLocaleString();
+          const messageCount = plural(m.count, { one: `${messages} message`, other: `${messages} messages` });
           return (
             <div key={m.name} role="treeitem" aria-expanded={expanded}>
-              <button className="log-msg" onClick={() => toggle(m.name)} title={`${doc ? `${doc}
-` : ""}${m.count.toLocaleString()} messages`}>
+              <button
+                className="log-msg"
+                onClick={() => toggle(m.name)}
+                title={`${
+                  doc
+                    ? `${doc}
+`
+                    : ""
+                }${messageCount}`}
+              >
                 <span className="log-caret">{expanded ? "▾" : "▸"}</span>
                 {m.name}
                 {count > 0 && <span className="log-msg-count">{count}</span>}
@@ -64,7 +81,7 @@ export function LogFields() {
                         togglePlot(id, "right");
                       }}
                       title={`${id}${f.unit ? ` (${f.unit})` : ""}${f.doc ? `: ${f.doc}` : ""}
-Click for the left axis, right-click for the right`}
+${clickHint}`}
                     >
                       <span className="log-swatch" style={{ background: p ? colors[p.color] : "transparent" }} />
                       <span className="log-field-text">
@@ -74,14 +91,18 @@ Click for the left axis, right-click for the right`}
                         </span>
                         {q && f.byDoc && f.doc && <span className="log-field-doc">{f.doc}</span>}
                       </span>
-                      <span className="log-axis-tag">{p ? (p.axis === "left" ? "L" : "R") : ""}</span>
+                      <span className="log-axis-tag">{p ? (p.axis === "left" ? leftTag : rightTag) : ""}</span>
                     </button>
                   );
                 })}
             </div>
           );
         })}
-        {!shown.length && <div className="panel-empty">No field matches.</div>}
+        {!shown.length && (
+          <div className="panel-empty">
+            <Trans>No field matches.</Trans>
+          </div>
+        )}
       </div>
     </div>
   );

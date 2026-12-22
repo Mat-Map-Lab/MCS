@@ -5,7 +5,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 
 # The vehicle link
 
-`src-tauri/crates/mcs-vehicle/`: `link.rs` (transports, reader + GCS heartbeat threads,
+`crates/mcs-vehicle/`: `link.rs` (transports, reader + GCS heartbeat threads,
 `LinkConfig`), `hub.rs` (owns the link, per-vehicle state, commands, events), `vehicle.rs`
 (`VehicleState`: telemetry decoded into SI), `modes.rs` (flight modes per firmware). Map:
 `docs/architecture.md`.
@@ -16,7 +16,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - **Nothing blocks the UI thread:** Tauri commands are `async`; blocking work uses
   `spawn_blocking`.
 - **Never crash:** link callbacks run inside `catch_unwind`; release builds keep
-  `panic = "unwind"` (`src-tauri/Cargo.toml`), never abort. Panics are appended to
+  `panic = "unwind"` (the root `Cargo.toml`), never abort. Panics are appended to
   `%LOCALAPPDATA%\MCS\crash.log`.
 - GCS identity sysid 255 (user's choice: `link::gcs_sysid()`, never a literal) / compid 190.
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
@@ -41,7 +41,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
   control: `Link::send_as`. Answers come from what MCS overheard (browsers too).
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
-- Recorded by default for every live link into Documents\MCS\logs (SYSTEM > Settings), Mission
+- Every live link is recorded by default to Documents\MCS\logs (SETTINGS > General), Mission
   Planner's format. Link threads only encode; a writer thread writes. On close the file moves
   to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
 - Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub
@@ -59,6 +59,6 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - Serial `recv()` retries timeouts forever: the serial reader uses `try_recv()`.
 
 ## Trying it
-- No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
-  or real SITL from the SIMULATION screen.
+- No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane),
+  or real SITL from the SIMULATE screen.
 - `cargo run -p mcs-vehicle --example vehicle_lists`: mission / fence / rally as stored (SITL 5762).

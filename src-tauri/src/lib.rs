@@ -10,6 +10,7 @@
 
 mod config;
 mod dronecan;
+mod firmware;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
@@ -21,12 +22,15 @@ mod plan;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
+mod popouts;
 mod remote;
 mod review;
+mod rtk;
 mod sim;
 mod startup;
 mod syslog;
 mod tlog;
+mod vehicle_logs;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -34,6 +38,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::keep_awake::KeepAwake;
+use mcs_map::terrain_contours;
 use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
 use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
 use mcs_map::tiles::TileStore;
@@ -65,6 +70,8 @@ pub(crate) struct AppState {
     pub param_busy: Arc<AtomicBool>,
     /// Stops the running MAVFTP transfer (VEHICLE > MAVFTP).
     pub ftp_cancel: Arc<ftp::FtpCancel>,
+    /// Stops the running onboard log list or download (vehicle_logs.rs).
+    pub logs_cancel: Arc<ftp::FtpCancel>,
     /// Keeps Windows awake while a vehicle is connected (SYSTEM > Settings).
     pub keep_awake: Arc<KeepAwake>,
 }
@@ -418,6 +425,14 @@ async fn set_terrain_settings(state: State<'_, AppState>, settings: TerrainSetti
     Ok(())
 }
 
+/// How much memory (MB) loaded SRTM squares may take (SETTINGS > General > Map and terrain data;
+/// the UI sends the saved choice as it starts).
+#[tauri::command]
+async fn set_terrain_memory(state: State<'_, AppState>, megabytes: u32) -> Result<(), String> {
+    state.terrain.srtm().set_cache_limit((megabytes as usize).saturating_mul(1 << 20));
+    Ok(())
+}
+
 // ------------------------------------------------------------------ events to the UI
 
 /// An event the UI listens to. Every event is declared once, in `ui_events!` below (name =>
@@ -445,6 +460,7 @@ ui_events! {
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
     "ftp-progress" => ftp::FtpTransferProgress,
+    "vehicle-log-progress" => vehicle_logs::VehicleLogProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
@@ -543,12 +559,20 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
             let mut tlog_events = tlog::TlogEvents::default();
             loop {
                 let started = Instant::now();
-                if let Some(state) = tlog_events.next(tlog::state(&hub)) {
+                // The playback looked at before and after the snapshot, and sent before it: a
+                // snapshot is sent only when no seek finished meanwhile (the player moves the
+                // epoch between clearing the old moment and showing the new one), so the UI
+                // always knows which run of the log it is of (a seek never joins the flight
+                // track to where the vehicle was before it). Otherwise it goes next time.
+                let before = tlog::state(&hub);
+                let snap = hub.snapshot();
+                let after = tlog::state(&hub);
+                let one_run = tlog::same_run(&before, &after);
+                if let Some(state) = tlog_events.next(after) {
                     emit_ui(&app, state);
                 }
-                let snap = hub.snapshot();
                 keep_awake.update(snap.vehicles.iter().any(|v| v.connected));
-                if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
+                if one_run && (snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500)) {
                     last_version = snap.version;
                     last_sent = Instant::now();
                     emit_ui(&app, snap);
@@ -589,12 +613,32 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
             "no-store",
         ),
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
-        // The 3D views' terrain around one point: `Terrain3d/<lat>,<lon>/z/x/y`.
+        // The 3D views' terrain around one point, within a radius (m, the default left out):
+        // `Terrain3d/<lat>,<lon>[,<radius>]/z/x/y`.
         None => match parts.as_slice() {
             [terrain_heatmap::LAYER_3D, focus, z, x, y] => {
-                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
-                let tile = match (focus, z.parse(), x.parse(), y.parse()) {
-                    (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
+                let tile = match (terrain_heatmap::Radius3d::parse_focus(focus), z.parse(), x.parse(), y.parse()) {
+                    (Some((f, r)), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, r, z, x, y),
+                    _ => None,
+                };
+                (
+                    tile.map(|bytes| mcs_map::tiles::Tile {
+                        content_type: "image/png",
+                        bytes,
+                    }),
+                    "no-store",
+                )
+            }
+            // Contour lines over that terrain, every `interval` m: `TerrainContours/<lat>,<lon>[,<radius>]/<interval>/z/x/y`.
+            [terrain_contours::LAYER, focus, interval, z, x, y] => {
+                let tile = match (
+                    terrain_heatmap::Radius3d::parse_focus(focus),
+                    interval.parse::<f64>(),
+                    z.parse(),
+                    x.parse(),
+                    y.parse(),
+                ) {
+                    (Some((f, r)), Ok(i), Ok(z), Ok(x), Ok(y)) => terrain_contours::tile(heatmap, f, r, i, z, x, y),
                     _ => None,
                 };
                 (
@@ -777,8 +821,11 @@ const POPOUT_PREFIX: &str = "popout-";
 /// An empty window for `window.open` to load its page into, at the place it asked for.
 fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
     let blank = "about:blank".parse().expect("valid url");
+    // The UI asks Rust for things about this window (keep on top, size: popouts.rs) by its label.
+    let label_script = format!("window.__MCS_WINDOW_LABEL__ = {};", serde_json::to_string(&label).expect("a string"));
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
         .title("MCS")
+        .initialization_script(label_script)
         // Same dark background as the app (styles.css --bg), so no white flash while loading.
         .background_color(tauri::window::Color(0x1e, 0x20, 0x22, 0xff))
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
@@ -786,6 +833,11 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
         .disable_drag_drop_handler()
         .enable_clipboard_access()
         .window_features(features)
+        // No Windows title bar: MCS draws its own, with the window's buttons (keep on top, return,
+        // menu) beside minimize / maximize / close (shell/PopoutTitleBar.tsx, popouts.rs). Tauri
+        // still resizes it from its edges; the shadow gives it Windows 11's frame and corners.
+        .decorations(false)
+        .shadow(true)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
@@ -802,8 +854,10 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
     // Destroying the window outright skips the page's `beforeunload`, which is how dockview puts
     // the panel back in MCS. So close it from the page, and destroy it only if that doesn't work.
     let popout = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    window.on_window_event(move |event| match event {
+        WindowEvent::Focused(true) => popouts::focused(popout.app_handle(), popout.label()),
+        WindowEvent::Destroyed => popouts::forget(popout.label()),
+        WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = popout.eval("window.close()");
             let popout = popout.clone();
@@ -812,6 +866,7 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
                 let _ = popout.destroy();
             });
         }
+        _ => {}
     });
     Ok(window)
 }
@@ -931,6 +986,7 @@ pub fn run() {
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(Arc::new(firmware::FirmwareHost::default()))
         .manage(review::OpenReview::default())
         .manage(Arc::new(remote::Remote::default()))
         .manage(remote::SourceWatch::default())
@@ -981,6 +1037,7 @@ pub fn run() {
             let mission_busy = Arc::new(AtomicBool::new(false));
             app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
             app.manage(joystick::start(app.handle(), hub.clone(), Box::new(mcs_joystick::pad::SystemPads::default())));
+            app.manage(rtk::start(hub.clone()));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -994,6 +1051,7 @@ pub fn run() {
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
                 ftp_cancel: Arc::default(),
+                logs_cancel: Arc::default(),
                 keep_awake,
             });
             // The maps and terrain follow the saved network state; questions and status to the UI.
@@ -1013,6 +1071,14 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             list_ports,
+            firmware::firmware_file_info,
+            firmware::firmware_builds,
+            firmware::firmware_versions,
+            firmware::firmware_flash,
+            firmware::firmware_state,
+            firmware::firmware_cancel,
+            firmware::firmware_dfu_devices,
+            firmware::firmware_install_bootloader,
             connect,
             disconnect,
             link_status,
@@ -1056,6 +1122,9 @@ pub fn run() {
             set_custom_tile_servers,
             move_cursor_by,
             open_devtools,
+            popouts::set_popout_on_top,
+            popouts::resize_popout,
+            popouts::popout_window,
             config::params_download,
             dronecan::dronecan_connect,
             dronecan::dronecan_disconnect,
@@ -1085,6 +1154,9 @@ pub fn run() {
             ftp::ftp_rename,
             ftp::ftp_crc,
             ftp::ftp_cancel,
+            vehicle_logs::vehicle_logs,
+            vehicle_logs::vehicle_log_download,
+            vehicle_logs::vehicle_logs_cancel,
             config::param_set,
             config::param_read,
             config::params_commit,
@@ -1110,6 +1182,7 @@ pub fn run() {
             plan::plan_autosave,
             plan::plan_keep_aside,
             plan::terrain_elevations,
+            plan::antenna_los,
             plan::terrain_at,
             plan::terrain_range,
             plan::terrain_range_around,
@@ -1117,6 +1190,7 @@ pub fn run() {
             plan::fly_to,
             set_data_dir,
             set_terrain_settings,
+            set_terrain_memory,
             sim::sitl_start,
             sim::sitl_stop,
             sim::sitl_status,
@@ -1140,6 +1214,13 @@ pub fn run() {
             joystick::joystick_set_config,
             joystick::joystick_start,
             joystick::joystick_stop,
+            rtk::rtk_connect,
+            rtk::rtk_disconnect,
+            rtk::rtk_set_inject,
+            rtk::rtk_status,
+            rtk::rtk_survey_in,
+            rtk::rtk_use_position,
+            rtk::ntrip_mountpoints,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,
@@ -1163,6 +1244,7 @@ pub fn run() {
             tlog::tlog_state,
             tlog::tlog_set_playing,
             tlog::tlog_seek,
+            tlog::tlog_play,
             tlog::tlog_set_speed,
             review::review_open,
             review::review_close,

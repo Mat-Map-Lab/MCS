@@ -13,11 +13,12 @@ path: string,
  */
 startTime: number, 
 /**
- * Seconds from the log's start to the moment shown.
+ * Seconds from the log's time zero to the moment shown: LOG REVIEW's time axis (a .bin's
+ * first record, a .tlog's first message).
  */
 position: number, 
 /**
- * Seconds from the log's first message to its last.
+ * Seconds from the log's time zero to its last message.
  */
 duration: number, playing: boolean, 
 /**

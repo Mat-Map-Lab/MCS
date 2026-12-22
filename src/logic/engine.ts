@@ -1,4 +1,4 @@
-// The UI side of logic functions. They run in Rust (src-tauri/crates/mcs-logic: evaluated beside
+// The UI side of logic functions. They run in Rust (crates/mcs-logic: evaluated beside
 // the link, so a reload or a busy WebView doesn't stop them); this module mirrors their state
 // into stores (editor, Logic Controls, HUD), sends edits / presses / the selected vehicle to
 // Rust, and carries out what only the UI can: messages, speech, sounds, switching screens,
@@ -6,6 +6,7 @@
 //
 // Started once, in the main window (main.tsx). Every action that does something is written to the
 // Messages tab by Rust.
+import { plural, t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { onEvent } from "../core/events";
 import { getSetting, isSettingSaved } from "../core/settings";
@@ -14,12 +15,12 @@ import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
 import type { ActionOutcome, Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
 import { noteParamWritten } from "../vehicle/paramStore";
-import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStore";
+import { loadMission, markSaved, toMission } from "../mission/planStore";
 import { vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
 import { validColor } from "../shell/buttonColor";
-import { screenById } from "../shell/screens";
+import { currentScreenId, screenById } from "../shell/screens";
 import { toast } from "../shell/toast";
 import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
 
@@ -51,19 +52,26 @@ export const hudTextStore = createStore<HudLogicText[]>([]);
 
 // Edits go to Rust one after another, in order (each saved there at once).
 let queue: Promise<unknown> = Promise.resolve();
-function send(what: string, f: () => Promise<unknown>) {
-  queue = queue.then(f).catch((e) => logMessage(`Logic functions: could not ${what}: ${e}`, 3));
+// `failed`: the Messages line for a failure, given the error.
+function send(failed: (error: string) => string, f: () => Promise<unknown>) {
+  queue = queue.then(f).catch((e) => logMessage(failed(String(e)), 3));
   return queue;
 }
 
 export function saveRules(rules: LogicRule[]) {
   rulesStore.set(rules);
-  return send("save the functions", () => api.logicSetRules(rules));
+  return send(
+    (error) => t`Logic functions: could not save the functions: ${error}`,
+    () => api.logicSetRules(rules),
+  );
 }
 
 export function saveControls(controls: LogicControl[]) {
   controlsStore.set(controls);
-  return send("save the buttons / switches", () => api.logicSetControls(controls));
+  return send(
+    (error) => t`Logic functions: could not save the buttons / switches: ${error}`,
+    () => api.logicSetControls(controls),
+  );
 }
 
 /** What became of a button's / switch's own actions the last time it was used (shown on it for
@@ -90,7 +98,7 @@ async function runControl(id: string, f: () => Promise<ActionOutcome[]>): Promis
   try {
     outcomes = (await queue.then(f)) ?? [];
   } catch (e) {
-    outcomes = [{ what: c?.name ?? "the button", ok: false, detail: String(e) }];
+    outcomes = [{ what: c?.name ?? t`the button`, ok: false, detail: String(e) }];
   }
   if (own || outcomes.length) {
     const at = Date.now();
@@ -140,7 +148,7 @@ function onLogic(e: LogicEvent) {
       break;
     case "screen":
       // A screen the user has deleted since: nothing to switch to.
-      if (screenById(e.screen)) screenStore.set(e.screen);
+      if (screenById(currentScreenId(e.screen))) screenStore.set(currentScreenId(e.screen));
       break;
     case "ask":
       showAsk(e);
@@ -153,7 +161,8 @@ function onLogic(e: LogicEvent) {
       try {
         m = toMission("mission");
       } catch (err) {
-        logMessage(`Logic functions: could not read the planned mission: ${err}`, 3);
+        const error = String(err);
+        logMessage(t`Logic functions: could not read the planned mission: ${error}`, 3);
       }
       void api.logicPlanReply(e.request, m);
       break;
@@ -163,13 +172,13 @@ function onLogic(e: LogicEvent) {
       vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
       if (!e.plan) break;
       loadMission(e.mission, false, "mission");
-      logMessage(`${capital(kindNoun("mission"))} read from vehicle: ${e.mission.items.length} items`);
+      logMessage(missionMessage("read", e.mission.items.length));
       break;
     case "missionWritten":
       vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
       if (!e.plan) break;
       markSaved("mission");
-      logMessage(`${capital(kindNoun("mission"))} written to vehicle: ${e.mission.items.length} items`);
+      logMessage(missionMessage("written", e.mission.items.length));
       break;
     case "paramWritten":
       noteParamWritten(e.sysid, e.name, e.value);
@@ -177,7 +186,11 @@ function onLogic(e: LogicEvent) {
   }
 }
 
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** The Messages line for a mission a plugin read or wrote into PLAN. */
+const missionMessage = (how: "read" | "written", count: number) =>
+  how === "read"
+    ? plural(count, { one: "Mission read from vehicle: # item", other: "Mission read from vehicle: # items" })
+    : plural(count, { one: "Mission written to vehicle: # item", other: "Mission written to vehicle: # items" });
 
 let started = false;
 /** Connect to the Rust engine (once, in the main window). */
@@ -193,7 +206,12 @@ export async function startLogic() {
     rules = getSetting<LogicRule[]>(OLD_RULES_KEY, []).map((r) => ({ ...r, confirm: r.confirm !== false }));
     await api.logicSetControls(controls);
     await api.logicSetRules(rules);
-    logMessage(`Logic functions: ${rules.length} moved to MCS's own file (they now run in the background, beside the link)`);
+    logMessage(
+      plural(rules.length, {
+        one: "Logic functions: # moved to MCS's own file (they now run in the background, beside the link)",
+        other: "Logic functions: # moved to MCS's own file (they now run in the background, beside the link)",
+      }),
+    );
   }
   controlsStore.set(controls);
   rulesStore.set(rules);
@@ -208,27 +226,78 @@ export async function startLogic() {
 export function describeAction(a: Action): string {
   const p = a.params;
   switch (a.kind) {
-    case "hudText": return `show "${p.text}" on the HUD`;
-    case "message": return `show the message "${p.text}"`;
-    case "say": return `say "${p.text}"`;
-    case "sound": return `play the ${p.sound} sound`;
-    case "setMode": return `change mode to ${p.mode || "?"}`;
-    case "rtl": return "return to launch (RTL)";
-    case "gotoWp": return `go to waypoint ${p.seq}`;
-    case "command": return `send MAV_CMD ${p.command} (${[1, 2, 3, 4, 5, 6, 7].map((i) => p[`p${i}`] ?? 0).join(", ")})`;
-    case "setServo": return `set servo ${p.servo} to ${p.pwm} µs`;
-    case "setRelay": return `turn relay ${p.relay} ${p.state}`;
-    case "setParam": return `set parameter ${p.name || "?"} to ${p.value}`;
-    case "arm": return "ARM the vehicle";
-    case "disarm": return "DISARM the vehicle";
-    case "readMission": return "read the mission from the vehicle";
-    case "writeMission": return "write the mission to the vehicle";
+    case "hudText": {
+      const text = String(p.text);
+      return t`show "${text}" on the HUD`;
+    }
+    case "message": {
+      const text = String(p.text);
+      return t`show the message "${text}"`;
+    }
+    case "say": {
+      const text = String(p.text);
+      return t`say "${text}"`;
+    }
+    case "sound": {
+      // The sound's name is its stored value (alert, alarm, chime).
+      const sound = String(p.sound);
+      return t`play the ${sound} sound`;
+    }
+    case "setMode": {
+      const mode = String(p.mode || "?");
+      return t`change mode to ${mode}`;
+    }
+    case "rtl":
+      return t`return to launch (RTL)`;
+    case "gotoWp": {
+      const seq = String(p.seq);
+      return t`go to waypoint ${seq}`;
+    }
+    case "command": {
+      const command = String(p.command);
+      const params = [1, 2, 3, 4, 5, 6, 7].map((i) => p[`p${i}`] ?? 0).join(", ");
+      return t`send MAV_CMD ${command} (${params})`;
+    }
+    case "setServo": {
+      const servo = String(p.servo);
+      const pwm = String(p.pwm);
+      return t`set servo ${servo} to ${pwm} µs`;
+    }
+    case "setRelay": {
+      const relay = String(p.relay);
+      if (p.state === "on") return t`turn relay ${relay} on`;
+      if (p.state === "off") return t`turn relay ${relay} off`;
+      const state = String(p.state);
+      return t`turn relay ${relay} ${state}`;
+    }
+    case "setParam": {
+      const name = String(p.name || "?");
+      const value = String(p.value);
+      return t`set parameter ${name} to ${value}`;
+    }
+    case "arm":
+      return t`ARM the vehicle`;
+    case "disarm":
+      return t`DISARM the vehicle`;
+    case "readMission":
+      return t`read the mission from the vehicle`;
+    case "writeMission":
+      return t`write the mission to the vehicle`;
     case "setSwitch": {
       const c = controlsStore.get().find((x) => x.id === p.control);
-      return `${p.state === "toggle" ? "toggle" : `turn ${p.state}`} the switch "${c?.name ?? "?"}"`;
+      const name = c?.name ?? "?";
+      if (p.state === "toggle") return t`toggle the switch "${name}"`;
+      if (p.state === "on") return t`turn on the switch "${name}"`;
+      if (p.state === "off") return t`turn off the switch "${name}"`;
+      const state = String(p.state);
+      return t`turn ${state} the switch "${name}"`;
     }
-    case "screen": return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
-    default: return a.kind;
+    case "screen": {
+      const screen = SCREEN_CHOICES().find((s) => s.value === currentScreenId(String(p.screen)))?.label ?? String(p.screen);
+      return t`switch to ${screen}`;
+    }
+    default:
+      return a.kind;
   }
 }
 
@@ -238,18 +307,20 @@ const FILE_FORMAT = "mcs-logic-functions";
 
 /** The given functions (all by default) and every button / switch, as a file's text. */
 export function exportText(rules = rulesStore.get()): string {
-  const used = new Set(rules.flatMap((r) => [
-    ...r.conditions.filter((c) => c.input.startsWith("ctrl:")).map((c) => c.input.slice(5)),
-    ...r.actions.filter((a) => a.kind === "setSwitch").map((a) => String(a.params.control)),
-  ]));
+  const used = new Set(
+    rules.flatMap((r) => [
+      ...r.conditions.filter((c) => c.input.startsWith("ctrl:")).map((c) => c.input.slice(5)),
+      ...r.actions.filter((a) => a.kind === "setSwitch").map((a) => String(a.params.control)),
+    ]),
+  );
   const controls = rules === rulesStore.get() ? controlsStore.get() : controlsStore.get().filter((c) => used.has(c.id));
   return JSON.stringify({ format: FILE_FORMAT, version: 1, rules, controls }, null, 2);
 }
 
 function importTarget(v: unknown): VehicleTarget {
-  const t = v as { kind?: string; sysid?: unknown } | undefined;
-  const sysid = Number(t?.sysid);
-  return t?.kind === "sysid" && Number.isInteger(sysid) && sysid >= 1 && sysid <= 255 ? { kind: "sysid", sysid } : { kind: "selected" };
+  const target = v as { kind?: string; sysid?: unknown } | undefined;
+  const sysid = Number(target?.sysid);
+  return target?.kind === "sysid" && Number.isInteger(sysid) && sysid >= 1 && sysid <= 255 ? { kind: "sysid", sysid } : { kind: "selected" };
 }
 
 /** Functions and buttons / switches read from a file (a logic functions file or a UI profile),
@@ -275,7 +346,8 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
   /** An action as this version has it, or null (named in `unknown`). */
   const cleanAction = (a: Partial<Action>, unknown: string[]): Action | null => {
     if (!a || !ACTION_BY_KIND.has(a.kind as Action["kind"])) {
-      unknown.push(`action "${a?.kind}"`);
+      const kind = String(a?.kind);
+      unknown.push(t`action "${kind}"`);
       return null;
     }
     return {
@@ -307,21 +379,24 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
       allowArmed: c.allowArmed !== false,
       color: validColor(c.color),
     };
-    if (unknown.length) leftOut.push({ name: `${type === "button" ? "Button" : "Switch"} "${control.name}"`, unknown });
+    const name = control.name;
+    if (unknown.length) leftOut.push({ name: type === "button" ? t`Button "${name}"` : t`Switch "${name}"`, unknown });
     return control;
   });
   const raw = (Array.isArray(d.rules) ? d.rules : []) as Partial<LogicRule>[];
   for (const r of raw) ruleIds.set(String(r.id), idFor(r.id));
   const remap = (input: string) =>
-    input.startsWith("rule:") ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input.startsWith("ctrl:") ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input;
+    input.startsWith("rule:")
+      ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
+      : input.startsWith("ctrl:")
+        ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
+        : input;
   const disabled: CleanLogic["disabled"] = [];
   const rules: LogicRule[] = raw.map((r) => {
     const unknown: string[] = [];
     const rule: LogicRule = {
       id: ruleIds.get(String(r.id))!,
-      name: String(r.name ?? "Imported"),
+      name: String(r.name ?? t`Imported`),
       enabled: r.enabled !== false,
       confirm: r.confirm !== false,
       match: r.match === "any" ? "any" : "all",
@@ -333,7 +408,8 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
     };
     for (const c of Array.isArray(r.conditions) ? r.conditions : []) {
       if (!(String(c.op) in OP_LABEL)) {
-        unknown.push(`operator "${c.op}"`);
+        const op = c.op;
+        unknown.push(t`operator "${op}"`);
         continue;
       }
       rule.conditions.push({
@@ -362,7 +438,12 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
     rule.conditions = rule.conditions.filter((c) => !bad.includes(c));
     rule.enabled = false;
     const entry = disabled.find((x) => x.name === rule.name) ?? disabled[disabled.push({ name: rule.name, unknown: [] }) - 1];
-    entry.unknown.push(...bad.map((c) => `input "${c.input}"`));
+    entry.unknown.push(
+      ...bad.map((c) => {
+        const input = c.input;
+        return t`input "${input}"`;
+      }),
+    );
   }
   return { rules, controls, disabled, leftOut };
 }
@@ -374,15 +455,14 @@ export function importText(text: string): { rules: number; controls: number; dis
   try {
     d = JSON.parse(text);
   } catch {
-    throw new Error("this isn't an MCS logic functions file");
+    throw new Error(t`this isn't an MCS logic functions file`);
   }
-  if (d.format !== FILE_FORMAT || !Array.isArray(d.rules)) throw new Error("this isn't an MCS logic functions file");
+  if (d.format !== FILE_FORMAT || !Array.isArray(d.rules)) throw new Error(t`this isn't an MCS logic functions file`);
   const { rules, controls, disabled, leftOut } = cleanLogic(d, true);
   saveControls([...controlsStore.get(), ...controls]);
   saveRules([...rulesStore.get(), ...rules]);
   return { rules: rules.length, controls: controls.length, disabled, leftOut };
 }
-
 
 // ------------------------------------------------------------------ questions
 
@@ -409,7 +489,8 @@ function showAsk(a: Ask, sound = true) {
   box.className = "logic-ask";
   const title = doc.createElement("div");
   title.className = "logic-ask-title";
-  title.textContent = `${a.from === "plugin" ? "Plugin" : "Logic function"} "${a.rule}" wants to:`;
+  const rule = a.rule;
+  title.textContent = a.from === "plugin" ? t`Plugin "${rule}" wants to:` : t`Logic function "${rule}" wants to:`;
   const body = doc.createElement("div");
   body.className = "logic-ask-what";
   body.textContent = a.what[0].toUpperCase() + a.what.slice(1);
@@ -417,17 +498,17 @@ function showAsk(a: Ask, sound = true) {
   buttons.className = "logic-ask-buttons";
   const yes = doc.createElement("button");
   yes.className = "primary";
-  yes.textContent = "Send";
+  yes.textContent = t({ message: "Send", context: "logic function question: send the command to the vehicle" });
   const no = doc.createElement("button");
   let left = a.secondsLeft;
-  no.textContent = `Don't send (${left})`;
+  no.textContent = t`Don't send (${left})`;
   buttons.append(yes, no);
   box.append(title, body, buttons);
   host.appendChild(box);
   if (sound) chime();
   const timer = window.setInterval(() => {
     left = Math.max(0, left - 1);
-    no.textContent = `Don't send (${left})`;
+    no.textContent = t`Don't send (${left})`;
   }, 1000);
   asks.set(a.id, { box, timer });
   const answer = (sendIt: boolean) => {
@@ -460,14 +541,14 @@ export function playSound(kind: string) {
     const g = ac.createGain();
     o.type = type;
     o.frequency.value = freq;
-    const t = ac.currentTime + start;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.01);
-    g.gain.setValueAtTime(vol, t + dur - 0.03);
-    g.gain.linearRampToValueAtTime(0, t + dur);
+    const at = ac.currentTime + start;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.01);
+    g.gain.setValueAtTime(vol, at + dur - 0.03);
+    g.gain.linearRampToValueAtTime(0, at + dur);
     o.connect(g).connect(ac.destination);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+    o.start(at);
+    o.stop(at + dur + 0.02);
   };
   if (kind === "alert") [0, 0.25, 0.5].forEach((s) => tone(1000, s, 0.15, "square", 0.12));
   else if (kind === "alarm") [0, 0.4, 0.8, 1.2].forEach((s, i) => tone(i % 2 ? 660 : 880, s, 0.38, "sawtooth", 0.1));

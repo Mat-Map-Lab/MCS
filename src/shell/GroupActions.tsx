@@ -1,9 +1,10 @@
 // Tab-bar parts rendered by dockview inside each group's header:
 //  - GroupActions, the buttons at the right of every tab bar: pop the group out into its own OS
-//    window (⇱) or, in a popped-out window, return it (⇲); ▾ opens the window menu (pop out /
-//    return, add panels here).
+//    window (⇱) or, in a split pop-out window, return it (⇲); ▾ opens the window menu (pop out,
+//    add panels here; not in pop-outs). A pop-out with one group has ⇲ in its title bar.
 //  - PanelTab, every tab: right-click for its menu (close, close others, pop out this tab, add
 //    another copy); middle-click closes it.
+import { t } from "@lingui/core/macro";
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   DockviewDefaultTab,
@@ -12,7 +13,7 @@ import {
   type IDockviewPanel,
   type IDockviewPanelHeaderProps,
 } from "dockview-react";
-import { type GroupLocation, locationOf, popOutGroup, returnToMcs } from "./windowing";
+import { type GroupLocation, groupsIn, locationOf, popOutGroup, returnToMcs } from "./windowing";
 
 /** Opens the window menu at (x, y) in `doc` (the window the click happened in). */
 export const WindowMenuContext = createContext<(x: number, y: number, group: DockviewGroupPanel, doc: Document) => void>(() => {});
@@ -56,7 +57,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps) {
 
 export function GroupActions(props: IDockviewHeaderActionsProps) {
   const openMenu = useContext(WindowMenuContext);
-  const { label, locked } = useContext(WorkspaceContext);
+  const { locked } = useContext(WorkspaceContext);
   const [location, setLocation] = useState<GroupLocation>(() => locationOf(props.group));
   useEffect(() => {
     setLocation(locationOf(props.group));
@@ -64,29 +65,23 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
     return () => sub.dispose();
   }, [props.api, props.group]);
 
-  // A popped-out window is titled after the panels showing in it, one per group if it is split
-  // (Rust copies document.title to the OS window title).
-  const { activePanel, containerApi } = props;
+  // In a pop-out, how many groups share its window: with one, its ⇲ ▾ are in the window's title
+  // bar (PopoutTitleBar) instead.
+  const { containerApi } = props;
+  const [shared, setShared] = useState(false);
   useEffect(() => {
     const at = props.api.location;
     if (location !== "popout" || at.type !== "popout") return;
     const win = at.getWindow();
-    const update = () => {
-      if (win.closed) return;
-      const titles = containerApi.groups
-        .filter((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win)
-        .flatMap((g) => (g.activePanel ? [g.activePanel.title ?? g.activePanel.id] : []));
-      if (titles.length) win.document.title = `${titles.join(", ")}${label ? ` (${label})` : ""} - MCS`;
-    };
+    const update = () => setShared(groupsIn(containerApi, win).length > 1);
     update();
-    const subs = [containerApi.onDidLayoutChange(update), containerApi.onDidRemoveGroup(update)];
-    if (activePanel) subs.push(activePanel.api.onDidTitleChange(update));
+    const subs = [containerApi.onDidLayoutChange(update), containerApi.onDidAddGroup(update), containerApi.onDidRemoveGroup(update)];
     return () => subs.forEach((s) => s.dispose());
-  }, [location, props.api, containerApi, activePanel, label]);
+  }, [location, props.api, containerApi]);
 
   const menuButton = (
     <button
-      title="Window: pop out / return, add panels here"
+      title={t`Window: pop out / return, add panels here`}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         openMenu(r.right, r.bottom + 2, props.group, e.currentTarget.ownerDocument);
@@ -99,16 +94,18 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
   // Locked: no pop out / return / window menu (dockview still asks for the component).
   if (locked) return <div className="group-actions" />;
   if (location === "popout") {
+    if (!shared) return <div className="group-actions" />;
     return (
       <div className="group-actions">
-        <button title="Return to the MCS window (closing this window does the same)" onClick={() => returnToMcs(props.group)}>⇲</button>
-        {menuButton}
+        <button title={t`Return to the MCS window (closing this window does the same)`} onClick={() => returnToMcs(props.group)}>
+          ⇲
+        </button>
       </div>
     );
   }
   return (
     <div className="group-actions">
-      <button title="Pop out into its own window (drag it anywhere, even to another monitor)" onClick={() => popOutGroup(props.containerApi, props.group)}>
+      <button title={t`Pop out into its own window (drag it anywhere, even to another monitor)`} onClick={() => popOutGroup(props.containerApi, props.group)}>
         ⇱
       </button>
       {menuButton}

@@ -6,6 +6,9 @@
 // every module (MODULES); LOG REVIEW has panels of its own that no other screen offers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { ContextMenu, MenuItem } from "./ContextMenu";
 import {
   DockviewReact,
   type DockviewApi,
@@ -16,16 +19,16 @@ import {
   themeAbyss,
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
-import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
+import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type ModuleHome, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
-import { DEMO, NOT_IN_DEMO } from "../core/platform";
-import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
+import { DEMO, REMOTE, WEB, notInDemo } from "../core/platform";
+import { notInDemoTitle } from "./NotInDemo";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { GroupActions, PanelTab, WindowMenuContext, WorkspaceContext } from "./GroupActions";
-import { handlePlanKey, isPlanPanel } from "./planShortcuts";
+import { handlePlanKey, isPlanPanel, planningMapShown } from "./planShortcuts";
 import { isUiLocked, lockClassFor, uiLockStore, useUiLocked } from "./uiLock";
 import { reportFirstFrame, startupAwait, startupMark } from "../core/startup";
 import {
@@ -36,9 +39,11 @@ import {
   locationOf,
   onPopoutWindow,
   popOutGroup,
+  popoutSizing,
   returnToMcs,
   tiledLayout,
 } from "./windowing";
+import { lazyRetry } from "../core/lazyRetry";
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
 // Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
@@ -53,13 +58,17 @@ function EmptyScreen() {
   const locked = useUiLocked();
   return (
     <div className="workspace-empty">
-      <div className="placeholder-title">{label ?? "Empty screen"}</div>
-      <div>This screen has no panels yet.</div>
+      <div className="placeholder-title">{label ?? t`Empty screen`}</div>
+      <div>
+        <Trans>This screen has no panels yet.</Trans>
+      </div>
       {locked ? (
-        <div className="muted">Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.</div>
+        <div className="muted">
+          <Trans>Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.</Trans>
+        </div>
       ) : (
         <button className="big" onClick={(e) => openAddMenu(e.currentTarget)}>
-          Add panel…
+          <Trans>Add panel…</Trans>
         </button>
       )}
     </div>
@@ -239,12 +248,13 @@ export function resetLayout(id: string) {
   });
 }
 
-/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout. */
+/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout
+ *  (every version of it: an unmounted screen's layoutVersion isn't known here). */
 export function resetLayouts(ids: string[]) {
   for (const id of ids) {
     const ws = workspaces.get()[id];
     if (ws) resetLayout(id);
-    else setSetting(`layout.${id}.v2`, null);
+    else removeSettings((k) => k.startsWith(`layout.${id}.v`));
   }
 }
 
@@ -289,7 +299,13 @@ function addInstance(ws: WorkspaceDef, api: DockviewApi, def: PanelDef, id: stri
     title: def.title,
     renderer: def.renderer,
     // An empty screen takes the first panel without a placement.
-    ...(group ? { position: { referenceGroup: group } } : below ? { position: { referenceGroup: below, direction: "below" as const } } : api.groups.length ? { position: { direction: "right" as const } } : {}),
+    ...(group
+      ? { position: { referenceGroup: group } }
+      : below
+        ? { position: { referenceGroup: below, direction: "below" as const } }
+        : api.groups.length
+          ? { position: { direction: "right" as const } }
+          : {}),
   });
   renumberTitles(api, ws.panels);
 }
@@ -340,9 +356,24 @@ interface Menu {
 
 // Wide enough for the Data / Plan / Config module columns side by side.
 const MENU_W = 820;
+/** Keys for pop-out title bars (React portals). */
+let nextPopoutKey = 0;
+/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). In the
+ *  browser (web planner, demo, one showing a PC's MCS) a pop-out keeps its browser title bar: only its title is set. */
+const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (WEB || REMOTE ? m.PopoutTitle : m.PopoutTitleBar))).component;
 
-/** How many add-panel menu columns these panels fill (one per home). */
-const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
+/** A module's rows in the add-panel menu column `home`: one, or one per variant under it. */
+const menuRowsIn = (p: PanelDef, home: ModuleHome) =>
+  p.variants ? p.variants.list().filter((v) => (v.home ?? p.home) === home).length : p.home === home ? 1 : 0;
+
+/** The add-panel menu's columns for these panels: the homes they come from, each home `under`
+ *  another below it when that one shows too. */
+const menuColumnsOf = (panels: PanelDef[]): ModuleHome[][] => {
+  const shown = MODULE_HOMES.filter((h) => panels.some((p) => menuRowsIn(p, h.id) > 0));
+  const top = shown.filter((h) => !h.under || !shown.some((o) => o.id === h.under));
+  return top.map((t) => [t.id, ...shown.filter((h) => h.under === t.id).map((h) => h.id)]);
+};
+const menuColumnsFor = (panels: PanelDef[]) => menuColumnsOf(panels).length;
 
 /** The add-panel menu's width for these panels: MENU_W for every column, narrower for fewer (a
  *  page's own panels: one column). */
@@ -393,6 +424,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const resolver = useMemo(() => dropZones(() => apiRef.current), []);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // Laid out (data-ready, for scripts and the e2e tests: e2e/README.md).
+  const [laidOut, setLaidOut] = useState(false);
 
   // Variants (one menu row per plugin, a plugin's name as its tab title) can change any time:
   // retitle the panels and redraw an open menu.
@@ -400,10 +433,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   useEffect(() => {
     const stops = def.panels.flatMap((p) =>
       p.variants
-        ? [p.variants.subscribe(() => {
-            if (apiRef.current) renumberTitles(apiRef.current, def.panels);
-            setVariantsSeen((n) => n + 1);
-          })]
+        ? [
+            p.variants.subscribe(() => {
+              if (apiRef.current) renumberTitles(apiRef.current, def.panels);
+              setVariantsSeen((n) => n + 1);
+            }),
+          ]
         : [],
     );
     return () => stops.forEach((s) => s());
@@ -411,25 +446,21 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   const menuW = useMemo(() => menuWidthFor(def.panels), [def.panels]);
   // Fewer columns than the grid's five (styles.css): the ones there share the menu's width.
-  const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
+  const menuColumns = useMemo(() => menuColumnsOf(def.panels), [def.panels]);
+  const menuCols = menuColumns.length;
   const menuWRef = useRef(menuW);
   menuWRef.current = menuW;
+  /** This workspace's open pop-out windows, each given MCS's title bar (PopoutTitleBar). */
+  const [popouts, setPopouts] = useState<{ win: Window; key: string }[]>([]);
   /** This workspace's module by panel id. */
   const defOf = (id: string) => panelDefIn(def.panels, id);
-
-  /** A module's rows in the add-panel menu: one, or one per variant. */
-  const menuRows = (p: PanelDef) => (p.variants ? p.variants.list().length : 1);
 
   const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel, tab?: IDockviewPanel) => {
     // Locked: no window or tab menu (everything in them changes the layout).
     if (isUiLocked()) return;
     for (const p of def.panels) p.variants?.refresh?.();
-    // Keep the menu on screen (right-hand columns sit against the window edge).
-    const win = doc.defaultView ?? window;
-    const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).reduce((n, p) => n + menuRows(p), 0)));
-    const w = tab ? 220 : menuWRef.current;
-    const h = tab ? 160 : 170 + tallest * 28;
-    setMenu({ x: Math.max(0, Math.min(x, win.innerWidth - w - 4)), y: Math.max(0, Math.min(y, win.innerHeight - h)), doc, group, tab });
+    // ContextMenu keeps it on screen (right-hand columns sit against the window edge).
+    setMenu({ x, y, doc, group, tab });
   };
   const openMenuRef = useRef(openMenu);
   openMenuRef.current = openMenu;
@@ -465,7 +496,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     const api = apiRef.current;
     if (!api || !target.closest(".dv-tabs-and-actions-container")) return;
     e.preventDefault();
-    openMenu(e.clientX, e.clientY, target.ownerDocument, api.groups.find((g) => g.element.contains(target)));
+    openMenu(
+      e.clientX,
+      e.clientY,
+      target.ownerDocument,
+      api.groups.find((g) => g.element.contains(target)),
+    );
   };
 
   /** Run an action, then close the menu. */
@@ -486,24 +522,6 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     return uiLockStore.subscribe(apply);
   }, []);
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e instanceof MouseEvent && (e.target as HTMLElement).closest(".panel-menu")) return;
-      setMenu(null);
-    };
-    const win = menu.doc.defaultView ?? window;
-    win.addEventListener("mousedown", close);
-    win.addEventListener("keydown", close);
-    win.addEventListener("blur", close);
-    return () => {
-      win.removeEventListener("mousedown", close);
-      win.removeEventListener("keydown", close);
-      win.removeEventListener("blur", close);
-    };
-  }, [menu]);
-
   const onReady = useCallback((e: DockviewReadyEvent) => {
     const api = e.api;
     const def = defRef.current;
@@ -512,24 +530,44 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     api.updateOptions({ disableDnd: isUiLocked() });
     const el = wrapRef.current!;
     workspaces.update((w) => ({ ...w, [def.id]: { def, api, el } }));
-    api.onDidOpenPopoutWindowFail(() => logMessage("Couldn't open a pop-out window; the panel stayed in MCS.", 4));
+    api.onDidOpenPopoutWindowFail(() => logMessage(t`Couldn't open a pop-out window; the panel stayed in MCS.`, 4));
 
     // A pop-out window is a separate document: give it the tab-bar right-click menu and the
     // planning shortcuts (Ctrl+Z…) when it holds a planning panel.
     onPopoutWindow(api, (win) => {
       const stopLockClass = lockClassFor(win.document);
       win.addEventListener("unload", stopLockClass);
+      // Titled after its panels; the desktop app's pop-outs have no Windows title bar, so MCS
+      // draws one (PopoutTitleBar). Called while the window still shows its first blank page:
+      // wait for popout.html.
+      win.addEventListener(
+        "load",
+        () => {
+          if (!WEB && !REMOTE) {
+            win.document.body.classList.add("has-titlebar");
+            // Kept on top of MCS from the start (📌 lets it go behind).
+            void import("./onTop").then((m) => m.setOnTop(win, true));
+          }
+          const key = `popout-${nextPopoutKey++}`;
+          setPopouts((list) => [...list, { win, key }]);
+          win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
+        },
+        { once: true },
+      );
       win.document.addEventListener("contextmenu", (ev) => {
         const t = ev.target as HTMLElement;
         if (!t.closest?.(".dv-tabs-and-actions-container")) return;
         ev.preventDefault();
-        openMenuRef.current(ev.clientX, ev.clientY, win.document, api.groups.find((g) => g.element.contains(t)));
+        openMenuRef.current(
+          ev.clientX,
+          ev.clientY,
+          win.document,
+          api.groups.find((g) => g.element.contains(t)),
+        );
       });
       win.addEventListener("keydown", (ev) => {
-        const here = api.groups.some(
-          (g) => g.api.location.type === "popout" && g.api.location.getWindow() === win && g.panels.some((p) => isPlanPanel(p.id)),
-        );
-        handlePlanKey(ev, here);
+        const here = api.groups.some((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win && g.panels.some((p) => isPlanPanel(p.id)));
+        handlePlanKey(ev, here || planningMapShown(win.document));
       });
     });
 
@@ -593,6 +631,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       // A map on it loads its code after this frame: startup ends when the first map is drawn.
       if (api.panels.some((p) => p.api.isVisible && panelDefIn(def.panels, p.id)?.map)) startupAwait("ui:map-ready");
       reportFirstFrame();
+      setLaidOut(true);
     };
 
     whenVisible(el, init);
@@ -601,136 +640,193 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const api = apiRef.current;
   const menuGroup = live(menu?.group);
   const menuTab = menu?.tab && api?.getPanel(menu.tab.id) === menu.tab ? menu.tab : undefined;
+  const menuTabDef = menuTab ? defOf(menuTab.id) : undefined;
+  const tabBase = menuTab && menuTabDef ? (menuTabDef.variants ? baseTitle(menuTabDef, menuTab.id) : menuTabDef.title) : "";
+  const screenName = def.label;
 
   /** One module row of the window menu: adds it here; shows how many are open on this screen. */
   const moduleRow = (p: PanelDef) => {
     // The web demo lists what it can't run, marked, so it is still seen (shell/NotInDemo.tsx).
     if (DEMO && p.notInDemo) {
       return (
-        <button key={p.id} className="module-row module-row-not-in-demo" disabled title={NOT_IN_DEMO_TITLE}>
+        <MenuItem key={p.id} className="module-row module-row-not-in-demo" disabled title={notInDemoTitle()}>
           <span className="module-name">{p.title}</span>
-          <span className="not-in-demo">{NOT_IN_DEMO}</span>
-        </button>
+          <span className="not-in-demo">{notInDemo()}</span>
+        </MenuItem>
       );
     }
     const open = api ? panelsOf(api, p.id) : [];
+    // Nothing to show yet (the Log Graph with no log): greyed out, saying why; one already open
+    // can still be shown or moved.
+    const why = !open.length ? (p.unavailable?.() ?? null) : null;
+    if (why) {
+      return (
+        <MenuItem key={p.id} className="module-row" disabled title={why}>
+          <span className="module-name">{p.title}</span>
+        </MenuItem>
+      );
+    }
     const here = !!menuGroup && open.some((x) => x.group === menuGroup);
-    const badge = !open.length ? "" : p.multi ? `${open.length} open` : here ? "here" : "open";
+    const count = open.length;
+    const title = p.title;
+    const badge = !count
+      ? ""
+      : p.multi
+        ? t({ message: `${count} open`, context: "panels open on this screen" })
+        : here
+          ? t({ message: "here", context: "panel is in this group" })
+          : t({ message: "open", context: "panel is open on this screen" });
     const hint = p.multi
-      ? open.length ? `Add another ${p.title} here (each copy has its own settings)` : `Add ${p.title} here`
-      : open.length ? (here ? `${p.title} is in this group: show it` : `Move ${p.title} here (only one per screen)`) : `Add ${p.title} here`;
+      ? count
+        ? t`Add another ${title} here (each copy has its own settings)`
+        : t`Add ${title} here`
+      : count
+        ? here
+          ? t`${title} is in this group: show it`
+          : t`Move ${title} here (only one per screen)`
+        : t`Add ${title} here`;
     return (
-      <button key={p.id} className="module-row" title={hint} onClick={() => act(() => addPanelHere(def.id, p.id, menuGroup))}>
+      <MenuItem key={p.id} className="module-row" title={hint} onClick={() => act(() => addPanelHere(def.id, p.id, menuGroup))}>
         <span className="module-name">{p.title}</span>
         {badge && <span className={`module-badge${here ? " here" : ""}`}>{badge}</span>}
-      </button>
+      </MenuItem>
     );
   };
 
   /** A variants module's rows (one per plugin…): each adds a panel showing that variant. */
-  const variantRows = (p: PanelDef) =>
-    p.variants!.list().map((v) => {
-      const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
-      const hint = open.length ? `Add another ${v.title} here` : `Add ${v.title} here`;
-      return (
-        <button key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
-          <span className="module-name">{v.title}</span>
-          {open.length > 0 && <span className="module-badge">{open.length} open</span>}
-        </button>
-      );
-    });
+  const variantRows = (p: PanelDef, home: ModuleHome) =>
+    p
+      .variants!.list()
+      .filter((v) => (v.home ?? p.home) === home)
+      .map((v) => {
+        const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
+        const title = v.title;
+        const count = open.length;
+        const hint = count ? t`Add another ${title} here` : t`Add ${title} here`;
+        return (
+          <MenuItem key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
+            <span className="module-name">{v.title}</span>
+            {count > 0 && <span className="module-badge">{t({ message: `${count} open`, context: "panels open on this screen" })}</span>}
+          </MenuItem>
+        );
+      });
 
   return (
-    <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu}>
+    <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu} data-ready={laidOut || undefined}>
       <WorkspaceContext.Provider value={workspaceCtx}>
         <EmptyContext.Provider value={emptyCtx}>
-        <WindowMenuContext.Provider value={openMenuFromButton}>
-          <DockviewReact
-            components={components}
-            defaultTabComponent={PanelTab}
-            rightHeaderActionsComponent={GroupActions}
-            watermarkComponent={EmptyScreen}
-            // Drops split or tab the group under the pointer, by VS Code's rules; no floating windows,
-            // and no extra whole-workspace drop zones along the outer edges.
-            disableFloatingGroups
-            dndEdges={false}
-            dropPositionResolver={resolver}
-            // Window resizes go to the map first and the HUD last (applyResizePriorities), instead of
-            // shrinking every panel in proportion.
-            proportionalLayout={false}
-            onReady={onReady}
-            theme={DOCK_THEME}
-          />
-        </WindowMenuContext.Provider>
+          <WindowMenuContext.Provider value={openMenuFromButton}>
+            <DockviewReact
+              components={components}
+              defaultTabComponent={PanelTab}
+              rightHeaderActionsComponent={GroupActions}
+              watermarkComponent={EmptyScreen}
+              // Drops split or tab the group under the pointer, by VS Code's rules; no floating windows,
+              // and no extra whole-workspace drop zones along the outer edges.
+              disableFloatingGroups
+              dndEdges={false}
+              dropPositionResolver={resolver}
+              // Window resizes go to the map first and the HUD last (applyResizePriorities), instead of
+              // shrinking every panel in proportion.
+              proportionalLayout={false}
+              onReady={onReady}
+              theme={DOCK_THEME}
+            />
+            {api && popouts.map((p) => createPortal(<PopoutTitleBar win={p.win} dock={api} />, p.win.document.body, p.key))}
+          </WindowMenuContext.Provider>
         </EmptyContext.Provider>
       </WorkspaceContext.Provider>
-      {menu && menuTab && api && createPortal(
-        <div className="context-menu panel-menu tab-menu" style={{ left: menu.x, top: menu.y }}>
-          <button onClick={() => act(() => menuTab.api.close())}>Close</button>
-          <button disabled={menuTab.group.panels.length < 2} onClick={() => act(() => menuTab.group.panels.filter((p) => p !== menuTab).forEach((p) => p.api.close()))}>
-            Close other tabs
-          </button>
+      {menu && menuTab && api && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} className="panel-menu tab-menu" onClose={() => setMenu(null)}>
+          <MenuItem onClick={() => act(() => menuTab.api.close())}>
+            <Trans context="close a tab">Close</Trans>
+          </MenuItem>
+          <MenuItem
+            disabled={menuTab.group.panels.length < 2}
+            onClick={() => act(() => menuTab.group.panels.filter((p) => p !== menuTab).forEach((p) => p.api.close()))}
+          >
+            <Trans>Close other tabs</Trans>
+          </MenuItem>
           <hr />
           {locationOf(menuTab.group) === "grid" ? (
-            <button onClick={() => act(() => popOutGroup(api, menuTab))} title="This tab in its own OS window">Pop out this tab</button>
+            <MenuItem onClick={() => act(() => popOutGroup(api, menuTab))} title={t`This tab in its own OS window`}>
+              <Trans>Pop out this tab</Trans>
+            </MenuItem>
           ) : (
-            <button onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">Return window to MCS</button>
+            <MenuItem onClick={() => act(() => returnToMcs(menuTab.group))} title={t`Closing the window does the same`}>
+              <Trans>Return window to MCS</Trans>
+            </MenuItem>
           )}
           {defOf(menuTab.id)?.variants ? (
-            <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
-              Add another {baseTitle(defOf(menuTab.id)!, menuTab.id)}
-            </button>
-          ) : defOf(menuTab.id)?.multi && (
-            <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
-              Add another {defOf(menuTab.id)!.title}
-            </button>
+            <MenuItem onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
+              <Trans>Add another {tabBase}</Trans>
+            </MenuItem>
+          ) : (
+            defOf(menuTab.id)?.multi && (
+              <MenuItem onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
+                <Trans>Add another {tabBase}</Trans>
+              </MenuItem>
+            )
           )}
-        </div>,
-        menu.doc.body,
+          {(() => {
+            // The tab's own settings (PanelDef.tabSettings: the Map's mode).
+            const TabSettings = defOf(menuTab.id)?.tabSettings;
+            return TabSettings ? (
+              <>
+                <hr />
+                <div className="settings-title">
+                  <Trans>Tab settings</Trans>
+                </div>
+                <TabSettings panelId={menuTab.id} done={() => act(() => {})} />
+              </>
+            ) : null;
+          })()}
+        </ContextMenu>
       )}
-      {menu && !menuTab && createPortal(
-        <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: menuW }}>
+      {menu && !menuTab && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} className="panel-menu" style={{ width: menuW }} onClose={() => setMenu(null)}>
           {menuGroup && api && (
             <>
-              <div className="settings-title">Window</div>
+              <div className="settings-title">
+                <Trans context="OS window">Window</Trans>
+              </div>
               <div className="window-actions">
                 {locationOf(menuGroup) === "grid" ? (
-                  <button onClick={() => act(() => popOutGroup(api, menuGroup))} title="Its own OS window: any monitor, Windows Snap">
-                    Pop out
-                  </button>
+                  <MenuItem onClick={() => act(() => popOutGroup(api, menuGroup))} title={t`Its own OS window: any monitor, Windows Snap`}>
+                    <Trans>Pop out</Trans>
+                  </MenuItem>
                 ) : (
-                  <button onClick={() => act(() => returnToMcs(menuGroup))} title="Closing the window does the same">
-                    Return to MCS
-                  </button>
+                  <MenuItem onClick={() => act(() => returnToMcs(menuGroup))} title={t`Closing the window does the same`}>
+                    <Trans>Return to MCS</Trans>
+                  </MenuItem>
                 )}
               </div>
               <hr />
             </>
           )}
-          <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
+          <div className="settings-title">{menuGroup ? t`Add panel here` : t`Add panel`}</div>
           {/* Modules in one column per screen they come from; any can be added to any screen. */}
           <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
-            {MODULE_HOMES.map((h) => {
-              const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
-              if (!mods.length) return null;
-              return (
-                <div key={h.id} className={`module-column home-${h.id}`}>
-                  <div className="settings-title">{h.label}</div>
-                  {mods.map((p) => (p.variants ? variantRows(p) : moduleRow(p)))}
-                </div>
-              );
-            })}
+            {menuColumns.map((homes) => (
+              <div key={homes[0]} className="module-column">
+                {homes.map((id) => (
+                  <div key={id} className={`module-home home-${id}`}>
+                    <div className="settings-title">{MODULE_HOMES.find((h) => h.id === id)!.label}</div>
+                    {def.panels.filter((p) => menuRowsIn(p, id) > 0).map((p) => (p.variants ? variantRows(p, id) : moduleRow(p)))}
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
           {def.resettable && (
             <>
               <hr />
-              <button onClick={() => act(() => resetLayout(def.id))} title="Put this screen's panels back in their default places">
-                Reset {def.label ?? "screen"} layout
-              </button>
+              <MenuItem onClick={() => act(() => resetLayout(def.id))} title={t`Put this screen's panels back in their default places`}>
+                {screenName ? <Trans>Reset {screenName} layout</Trans> : <Trans>Reset screen layout</Trans>}
+              </MenuItem>
             </>
           )}
-        </div>,
-        menu.doc.body,
+        </ContextMenu>
       )}
     </div>
   );
@@ -763,6 +859,34 @@ function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }
     });
     return () => sub.dispose();
   }, [panel.api]);
+  // Just arrived in a pop-out: fit the window to the panel (popoutFit.ts), again as it loads (its
+  // first data), and again when its code arrives if that was still loading (the host is empty
+  // until then); never once the user has resized the window.
+  useEffect(() => {
+    const host = ref.current;
+    const win = host?.ownerDocument.defaultView;
+    if (!host || !win || win === window || popoutSizing(def) !== "content") return;
+    const timers: number[] = [];
+    let gone = false;
+    let loaded: MutationObserver | undefined;
+    void import("./popoutFit").then(({ fitPopout }) => {
+      if (gone) return;
+      const fits = () => timers.push(...[0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms)));
+      fits();
+      if (host.firstElementChild) return;
+      loaded = new win.MutationObserver(() => {
+        if (!host.firstElementChild) return;
+        loaded?.disconnect();
+        fits();
+      });
+      loaded.observe(host, { childList: true });
+    });
+    return () => {
+      gone = true;
+      loaded?.disconnect();
+      timers.forEach((t) => win.clearTimeout(t));
+    };
+  }, [generation, def]);
   return (
     <div ref={ref} className="panel-host">
       <PanelInstanceContext.Provider value={panel.api.id}>

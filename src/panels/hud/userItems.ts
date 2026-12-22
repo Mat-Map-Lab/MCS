@@ -3,9 +3,11 @@
 // extra sources (Rust's sources.rs: hundreds, so the list is loaded when first needed and only the
 // ones in use are sent), or a value the vehicle sends by name. Their place and size are in the
 // HUD layout, like every element's; drawing is in hudWidgets.ts.
+import { t } from "@lingui/core/macro";
 import { api } from "../../core/api";
 import { FIELDS, FIELD_BY_ID, type FieldDef, fieldUnit } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting } from "../../core/settings";
+import { currentSourceId } from "../../core/sourceRenames";
 import { createStore } from "../../core/store";
 import { linkStore, vehicleStore } from "../../core/telemetry";
 import { tlogStore } from "../../core/tlog";
@@ -51,15 +53,17 @@ export function getUserItems(): UserItem[] {
     if (typeof s?.id !== "string" || !s.id.startsWith(USER_PREFIX) || seen.has(s.id)) return [];
     seen.add(s.id);
     const d = s.decimals;
-    return [{
-      id: s.id,
-      text: typeof s.text === "string" ? s.text.slice(0, MAX_TEXT) : "",
-      source: typeof s.source === "string" ? s.source : "",
-      showUnit: s.showUnit !== false,
-      decimals: typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS ? d : null,
-      align: ALIGNS.includes(s.align!) ? s.align! : "left",
-      color: typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : NEW_ITEM.color,
-    }];
+    return [
+      {
+        id: s.id,
+        text: typeof s.text === "string" ? s.text.slice(0, MAX_TEXT) : "",
+        source: typeof s.source === "string" ? currentSourceId(s.source) : "",
+        showUnit: s.showUnit !== false,
+        decimals: typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS ? d : null,
+        align: ALIGNS.includes(s.align!) ? s.align! : "left",
+        color: typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : NEW_ITEM.color,
+      },
+    ];
   });
 }
 
@@ -71,11 +75,17 @@ export function addUserItem(): string {
 }
 
 export function changeUserItem(id: string, patch: Partial<Omit<UserItem, "id">>) {
-  setSetting(USER_ITEMS_KEY, getUserItems().map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  setSetting(
+    USER_ITEMS_KEY,
+    getUserItems().map((i) => (i.id === id ? { ...i, ...patch } : i)),
+  );
 }
 
 export function deleteUserItem(id: string) {
-  setSetting(USER_ITEMS_KEY, getUserItems().filter((i) => i.id !== id));
+  setSetting(
+    USER_ITEMS_KEY,
+    getUserItems().filter((i) => i.id !== id),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -88,7 +98,11 @@ export interface SourceInfo extends FieldDef {
   params?: string[];
 }
 
-const READOUT_SOURCES: SourceInfo[] = FIELDS.map((f) => ({ ...f, group: "Main readouts" }));
+/** The readouts as sources (made when asked for: their labels and group are in the language shown). */
+const readoutSources = (): SourceInfo[] => {
+  const group = t`Main readouts`;
+  return FIELDS.map((f) => ({ ...f, group }));
+};
 
 /** The extra sources, once loaded (null before). */
 export const extraSourcesStore = createStore<{ list: SourceInfo[]; byId: Map<string, SourceInfo> } | null>(null);
@@ -101,8 +115,15 @@ export function loadExtraSources() {
   import("../../core/generated/sources")
     .then(({ SOURCES }) => {
       const list = SOURCES.map((s) => ({
-        id: s.id, label: s.label, group: s.group, quantity: s.quantity ?? undefined, unit: s.unit ?? undefined,
-        decimals: s.decimals, text: s.text, params: s.params, get: (v: VehicleState) => v.sources[s.id] ?? null,
+        id: s.id,
+        label: s.label,
+        group: s.group,
+        quantity: s.quantity ?? undefined,
+        unit: s.unit ?? undefined,
+        decimals: s.decimals,
+        text: s.text,
+        params: s.params,
+        get: (v: VehicleState) => v.sources[s.id] ?? null,
       }));
       extraSourcesStore.set({ list, byId: new Map(list.map((s) => [s.id, s])) });
     })
@@ -111,7 +132,7 @@ export function loadExtraSources() {
 }
 
 /** Every source with a fixed id, in the order the picker lists them. */
-export const allSources = (): SourceInfo[] => [...READOUT_SOURCES, ...(extraSourcesStore.get()?.list ?? [])];
+export const allSources = (): SourceInfo[] => [...readoutSources(), ...(extraSourcesStore.get()?.list ?? [])];
 
 /** A source by id; undefined: not in this version, or the list isn't loaded yet. */
 export function sourceInfo(id: string): FieldDef | undefined {
@@ -128,7 +149,13 @@ export function startSourceWatch() {
   watching = true;
   let sent = "";
   const send = () => {
-    const ids = [...new Set(getUserItems().map((i) => i.source).filter((id) => id && !FIELD_BY_ID.has(id)))].sort();
+    const ids = [
+      ...new Set(
+        getUserItems()
+          .map((i) => i.source)
+          .filter((id) => id && !FIELD_BY_ID.has(id)),
+      ),
+    ].sort();
     const key = ids.join("\n");
     if (key === sent) return;
     sent = key;
@@ -143,7 +170,7 @@ export function startSourceWatch() {
   startSourceParamReads();
 }
 
-/** The sources each graph shows now (DATA > Tuning). */
+/** The sources each graph shows now (DATA > Data Graph). */
 const graphedStore = createStore<ReadonlyMap<object, string[]>>(new Map());
 
 /** The sources graph `who` shows from now on (none: it closed): their parameters are read too. */
@@ -210,7 +237,7 @@ function startSourceParamReads() {
 function valueText(item: UserItem, v: VehicleState | null, units: Units, sample: boolean): string {
   const f = sourceInfo(item.source);
   if (!f) return "--";
-  const raw = (v && f.get(v)) ?? (sample ? (f.text ? "Text" : 12.3) : null);
+  const raw = (v && f.get(v)) ?? (sample ? (f.text ? t({ message: "Text", context: "sample value of a text source" }) : 12.3) : null);
   if (raw === null) return "--";
   if (typeof raw === "string") return raw;
   const n = f.quantity ? convert(f.quantity, raw, units) : raw;
@@ -231,12 +258,16 @@ export function itemText(item: UserItem, v: VehicleState | null, units: Units, s
 /** A line as long as the item's usually is: its box must not change size with the live value. */
 export function typicalText(item: UserItem): string {
   const f = item.source ? sourceInfo(item.source) : undefined;
-  const value = !item.source ? "" : f?.text ? "x".repeat(10) : (888).toFixed(item.decimals ?? f?.decimals ?? 1) + (item.showUnit && f ? ` ${fieldUnit(f, METRIC)}` : "");
+  const value = !item.source
+    ? ""
+    : f?.text
+      ? "x".repeat(10)
+      : (888).toFixed(item.decimals ?? f?.decimals ?? 1) + (item.showUnit && f ? ` ${fieldUnit(f, METRIC)}` : "");
   return item.text.includes(VALUE_MARK) ? item.text.replaceAll(VALUE_MARK, value) : `${item.text} ${value}`.trim();
 }
 
 /** An item's name in lists: its text, else its source. */
 export function itemLabel(item: UserItem): string {
   const text = item.text.replaceAll(VALUE_MARK, "").replace(/\s+/g, " ").trim();
-  return text || (item.source && (sourceInfo(item.source)?.label ?? item.source)) || "New item";
+  return text || (item.source && (sourceInfo(item.source)?.label ?? item.source)) || t`New item`;
 }

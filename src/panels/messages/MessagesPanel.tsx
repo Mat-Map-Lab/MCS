@@ -1,5 +1,6 @@
 // "Messages" tab: vehicle STATUSTEXT plus GCS events (connects, command results), newest first.
 import { useState } from "react";
+import { Trans } from "@lingui/react/macro";
 import { useThrottledStore } from "../../core/store";
 import { messagesStore } from "../../core/telemetry";
 
@@ -14,18 +15,32 @@ export function MessagesPanel() {
     <div className="messages-panel">
       <div className="panel-toolbar">
         <label>
-          Show{" "}
+          <Trans context="messages filter: which severities to show">Show</Trans>{" "}
           <select value={minSeverity} onChange={(e) => setMinSeverity(Number(e.target.value))}>
-            <option value={7}>Everything</option>
-            <option value={6}>Info and above</option>
-            <option value={4}>Warnings and errors</option>
-            <option value={3}>Errors only</option>
+            <option value={7}>
+              <Trans>Everything</Trans>
+            </option>
+            <option value={6}>
+              <Trans>Info and above</Trans>
+            </option>
+            <option value={4}>
+              <Trans>Warnings and errors</Trans>
+            </option>
+            <option value={3}>
+              <Trans>Errors only</Trans>
+            </option>
           </select>
         </label>
-        <button onClick={() => messagesStore.set([])}>Clear</button>
+        <button onClick={() => messagesStore.set([])}>
+          <Trans context="clear the message list">Clear</Trans>
+        </button>
       </div>
       <div className="messages-list">
-        {shown.length === 0 && <div className="panel-empty">No messages.</div>}
+        {shown.length === 0 && (
+          <div className="panel-empty">
+            <Trans>No messages.</Trans>
+          </div>
+        )}
         {shown.map((m) => (
           <div key={m.id} className={`msg sev-${m.severity} src-${m.source}`}>
             <span className="msg-time">{new Date(m.time).toLocaleTimeString()}</span>

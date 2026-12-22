@@ -1,31 +1,42 @@
 // Draws a mission on a MapLibre map: numbered markers + path line. Used read-only on the DATA
 // map and editable (draggable markers) on the PLAN map. Markers are reused between updates so
 // dragging and redrawing stay smooth with hundreds of waypoints.
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
+import { CASING, CASING_OPACITY, CASING_PX, DASHES, JUMP_DASHES } from "./missionColors";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { COPTER, type Family, catalogStore, isPositional } from "../../mission/catalog";
-import { RALLY_UNREAD } from "../../mission/groundCheck";
 import { missionPath } from "../../mission/geo";
 import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
-import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
-import { missionTangents } from "../../mission/tangents";
+import { SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStopNote, splineStops } from "../../mission/spline";
+import { extraLines, legPoints } from "../../mission/extraLines";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
-import { revealNearMouse } from "./insertReveal";
+import { type Reveal, revealNearMouse } from "./insertReveal";
+import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
+/** The orange lines' width, pixels. */
+const JUMP_PX = 2;
 /** A waypoint's own locks, for its marker's badge and hover text. A leg's locks (distance,
  *  bearing, climb angle) are shown on the leg: the locked-leg band, and its right-click menu. */
-const POINT_LOCKS: Partial<Record<LockAttr, string>> = { pos: "position", alt: "altitude" };
+const POINT_LOCKS: Partial<Record<LockAttr, string>> = {
+  get pos() {
+    return t({ message: "position", context: "a waypoint's locked attribute" });
+  },
+  get alt() {
+    return t({ message: "altitude", context: "a waypoint's locked attribute" });
+  },
+};
 /** Legs with a locked distance, bearing or climb angle (PLAN: mission/constraints.ts). */
 const LOCK_COLOR = "#c084fc";
 
@@ -38,10 +49,15 @@ export interface MissionOverlayOptions {
   editable: boolean;
   showHome: boolean;
   lineColor?: string;
+  /** The group its markers belong to (layerGroups.ts), for hiding them by group. */
+  group?: LayerGroup;
   /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out), `range`: Shift was held (select the run from the last clicked one). */
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
+  /** A drag ended without its "end": the marker was removed under it (its item deleted, or the
+   *  overlay removed). */
+  onDragCancel?: () => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
   /** Editable maps: a ⊕ at the middle of each leg inserts a waypoint into it. `index` is the
    *  list position to insert at (the leg's end item); click inserts at the midpoint, drag
@@ -69,19 +85,19 @@ const insideSurvey = (items: readonly MissionItem[], i: number) => {
   return g !== undefined && i > 0 && surveyOf(items[i - 1]) === g;
 };
 
-/** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
- *  continuous across the antimeridian. */
-function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
-  return curve ? curveLonLat(curve) : greatCirclePath([[a.lon, a.lat], [b.lon, b.lat]]);
-}
 /** A leg's line on the map (legPoints, split at the antimeridian). */
 function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
   return splitAntimeridian(legPoints(a, b, curve));
 }
 
 export class MissionOverlay {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   private slots: Slot[] = [];
   private home: Slot | null = null;
+  /** The waypoint (or home) marker being dragged, if any. */
+  private dragged: Marker | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
@@ -106,8 +122,8 @@ export class MissionOverlay {
   private walkKey = "";
   private walkParams: string[] = [];
   private onZoom = () => this.updateInsertVisibility();
-  /** Stops showing the ⊕s near the mouse (editable maps only). */
-  private unreveal: (() => void) | null = null;
+  /** Puts the ⊕s near the mouse on the map (editable maps only). */
+  private reveal: Reveal | null = null;
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
   /** ...also when read one by one (a vehicle whose full list wasn't read). */
@@ -123,10 +139,13 @@ export class MissionOverlay {
   private lastUpdate: Parameters<MissionOverlay["update"]> | null = null;
   private lastLit: Parameters<MissionOverlay["lightLegs"]> = [[], []];
 
-  constructor(private map: MlMap, private opts: MissionOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: MissionOverlayOptions,
+  ) {
     if (opts.onInsert) {
       map.on("zoom", this.onZoom);
-      this.unreveal = revealNearMouse(map, () => this.inserts.map((s) => s.el));
+      this.reveal = revealNearMouse(map, () => this.inserts.map((s) => s.marker));
     }
     const init = () => {
       // Radius circles (dashed), under the path line.
@@ -186,6 +205,16 @@ export class MissionOverlay {
       const src = `${opts.id}-path`;
       if (!map.getSource(src)) {
         map.addSource(src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        // Under the path: its dark outline (missionColors.ts CASING), so it reads on any imagery;
+        // dashed with it, so a dashed path's gaps stay clear. Its id starts as the path's, so the
+        // layer switch (dataLayers.ts) hides it too.
+        map.addLayer({
+          id: `${src}-casing`,
+          type: "line",
+          source: src,
+          paint: { "line-color": CASING, "line-width": 2.5 + CASING_PX, "line-opacity": CASING_OPACITY },
+          layout: { "line-join": "round", "line-cap": "round" },
+        });
         map.addLayer({
           id: src,
           type: "line",
@@ -194,22 +223,56 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
-      // DO_JUMP and loiter exit-tangent lines (dashed), above the path so they show where they run along it.
+      // DO_JUMP and loiter exit-tangent lines, above the path so they show where they run along
+      // it: a dash in the mission's color, one in orange, a gap (missionColors.ts JUMP_DASHES), on
+      // a dark outline. Their ids start as this one's, so the layer switch hides them all.
       const jumps = `${opts.id}-jumps`;
       if (!map.getSource(jumps)) {
         map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        map.addLayer({
-          id: jumps,
-          type: "line",
-          source: jumps,
-          paint: { "line-color": JUMP_COLOR, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.95 },
-        });
+        const [a, b, gap] = JUMP_DASHES;
+        const w = JUMP_PX;
+        const cw = JUMP_PX + CASING_PX;
+        const line = (id: string, color: string, width: number, dashes: number[], opacity: number) =>
+          map.addLayer({
+            id,
+            type: "line",
+            source: jumps,
+            paint: { "line-color": color, "line-width": width, "line-dasharray": dashes, "line-opacity": opacity },
+          });
+        // A dasharray counts line widths: the outline's scaled to the same lengths in pixels.
+        line(`${jumps}-casing`, CASING, cw, [((a + b) * w) / cw, (gap * w) / cw], CASING_OPACITY);
+        line(`${jumps}-color`, opts.lineColor ?? "#ffe14d", w, [a, b + gap], 0.95);
+        line(jumps, JUMP_COLOR, w, [0, a, b, gap], 0.95);
       }
       this.ready = true;
+      if (this.emphasis !== "normal") this.setEmphasis(this.emphasis);
       this.pending?.();
       this.pending = null;
     };
-    onStyleReady(map, init);
+    this.cancelReady = onStyleReady(map, init);
+  }
+
+  private emphasis: Emphasis = "normal";
+  /** How strongly the path is drawn (layerGroups.ts: the vehicle's and the plan's together). */
+  setEmphasis(e: Emphasis) {
+    this.emphasis = e;
+    const path = `${this.opts.id}-path`;
+    // Not on a map already removed (getLayer is undefined then; setLayoutProperty would throw):
+    // a whole-UI remount (a language change) removes the map before listGroups' cleanup resets
+    // the emphasis, and a throw in a cleanup takes down the whole UI.
+    if (!this.ready || !this.map.getLayer(path)) return;
+    // Loud: wider. Quiet: dashed (missionColors.ts DASHES), the outline with it: its dashes the same
+    // in pixels (a dasharray counts line widths), square ends, so the gaps are clear and the dark
+    // is on the sides only.
+    const width = e === "loud" ? 3.5 : 2.5;
+    const casing = `${path}-casing`;
+    const quiet = e === "quiet";
+    this.map.setPaintProperty(path, "line-width", width);
+    this.map.setPaintProperty(casing, "line-width", width + CASING_PX);
+    this.map.setPaintProperty(path, "line-dasharray", quiet ? DASHES : (null as never));
+    const scaled = DASHES.map((d) => (d * width) / (width + CASING_PX));
+    this.map.setPaintProperty(casing, "line-dasharray", quiet ? scaled : (null as never));
+    for (const id of [path, casing]) this.map.setLayoutProperty(id, "line-cap", quiet ? "butt" : "round");
   }
 
   /** The PLAN map edits the mission only in Mission mode; in Fence / Rally mode it is shown
@@ -222,7 +285,11 @@ export class MissionOverlay {
       s.el.classList.toggle("inactive", !editable);
     }
     for (const s of this.inserts) s.el.classList.toggle("inactive", !editable);
-    if (this.ready) this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
+    this.reveal?.refresh(); // inactive ⊕s off the map
+    if (this.ready) {
+      this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
+      this.map.setPaintProperty(`${this.opts.id}-path-casing`, "line-opacity", editable ? CASING_OPACITY : CASING_OPACITY / 2);
+    }
   }
 
   /** `selected`: indexes of the selected items. */
@@ -261,7 +328,7 @@ export class MissionOverlay {
     // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
     // is edited in Survey mode.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && surveyOf(it) === undefined);
-    while (this.slots.length > shown.length) this.slots.pop()!.marker.remove();
+    while (this.slots.length > shown.length) this.dropMarker(this.slots.pop()!.marker);
     shown.forEach(({ it, index }, k) => {
       let slot = this.slots[k];
       if (!slot) {
@@ -279,7 +346,8 @@ export class MissionOverlay {
       const pinned = isPinned(it as { locks?: [] });
       slot.el.classList.toggle("locked", locks.length > 0);
       slot.el.classList.toggle("pinned", pinned);
-      const notes = [...(locks.length ? [`Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}`] : []), ...(this.stops.has(index) ? [SPLINE_STOP_NOTE] : [])];
+      const locked = locks.map((l) => POINT_LOCKS[l]).join(", ");
+      const notes = [...(locks.length ? [t`Locked: ${locked}`] : []), ...(this.stops.has(index) ? [splineStopNote()] : [])];
       slot.el.title = notes.join("\n");
       slot.el.classList.toggle("has-note", this.stops.has(index));
       slot.marker.setLngLat([it.y, it.x]);
@@ -294,7 +362,7 @@ export class MissionOverlay {
       }
       this.home.marker.setLngLat([home.y, home.x]);
     } else if (this.home) {
-      this.home.marker.remove();
+      this.dropMarker(this.home.marker);
       this.home = null;
     }
 
@@ -313,23 +381,10 @@ export class MissionOverlay {
     const circles = missionRadii(items, family, paramValue);
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
-    const tangents = missionTangents(items, family, circles);
-    const copter = family === COPTER;
     const visits = this.flown(home, items, family, circles, jumps);
-
-    // A DO_JUMP's line: to a copter's spline waypoint, the curve the walk flies (from where it is
-    // when it jumps, aimed on at what it flies next, as the ground check flies it); else straight.
-    const path = missionPath(home, items);
-    const jumpPts = new Map(
-      jumps.map((j) => {
-        const v = visits.find((x) => x.jump === j.index && x.curve);
-        const curve = v?.curve ?? jumpCurve(path, items, j, copter);
-        return [j.index, legPoints(j.from, j.to, curve)] as const;
-      }),
-    );
-    // The leg back after a RETURN_TO_LAUNCH: to home or the rally point the vehicle picks.
-    const rtlVisit = visits.find((v) => v.rtl);
-    const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
+    // DO_JUMP lines, loiter exit tangents, the leg back after a RETURN_TO_LAUNCH (extraLines.ts).
+    const extra = extraLines(home, items, family, circles, jumps, visits, seq0, this.rally !== null);
+    const { jumpPts, tangents, rtl } = extra;
     // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
     // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
     const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
@@ -347,11 +402,7 @@ export class MissionOverlay {
     });
 
     // DO_JUMP lines, loiter exit-tangent lines and the RTL leg share the dashed orange layer.
-    const lines = [
-      ...[...this.jumpLines].map(([index, line]) => ({ index, line })),
-      ...tangents.map((t) => ({ index: t.index, line: splitAntimeridian(greatCirclePath([t.from, t.to])) })),
-      ...(this.rtl ? [this.rtl] : []),
-    ];
+    const lines = extra.lines.map((l) => ({ index: l.index, line: splitAntimeridian(l.pts) }));
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: lines.map((l) => ({
@@ -369,34 +420,18 @@ export class MissionOverlay {
     const annotate = (pts: readonly LonLat[], text: string, title: string) => {
       const mid = alongLine(pts, 0.5);
       const label = document.createElement("div");
-      label.className = "jump-label";
+      label.className = `jump-label${groupClass(this.opts.group)}`;
       label.textContent = text;
       label.title = title;
       this.jumpMarkers.push(new Marker({ element: label, offset: mid ? [0, 0] : [0, -22] }).setLngLat(mid?.at ?? pts[0]).addTo(this.map));
       const tip = alongLine(pts, 0.8);
       if (!tip) return;
       const arrow = document.createElement("div");
-      arrow.className = "jump-arrow";
+      arrow.className = `jump-arrow${groupClass(this.opts.group)}`;
       arrow.textContent = "▲";
       this.jumpMarkers.push(new Marker({ element: arrow, rotation: tip.heading, rotationAlignment: "map" }).setLngLat(tip.at).addTo(this.map));
     };
-    for (const j of jumps) {
-      // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
-      const row = j.index + 1;
-      const targetRow = j.target - seq0 + 1;
-      const times = j.repeat < 0 ? "∞" : `×${j.repeat}`;
-      const text = `${row} ↪ ${targetRow} ${times}`;
-      const title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
-      // Along the line drawn: a jump the walk flies from elsewhere has one even when its list
-      // ends are the same point.
-      annotate(jumpPts.get(j.index)!, text, title);
-    }
-    if (rtl) {
-      const row = rtl.index + 1;
-      const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
-      const unsure = rtl.rally === undefined && this.rally === null ? ` ${RALLY_UNREAD}` : "";
-      annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}.${unsure}`);
-    }
+    for (const l of extra.labels) annotate(l.pts, l.text, l.title);
     if (this.lastLit) this.lightLegs(...this.lastLit);
   }
 
@@ -404,8 +439,7 @@ export class MissionOverlay {
    *  copter's spline waypoints; only when there is one. Kept until its inputs change: the DATA map
    *  calls update on every telemetry snapshot. */
   private flown(home: MissionItem | null, items: MissionItem[], family: Family, circles: RadiusCircle[], jumps: JumpLine[]): Visit[] {
-    const needed =
-      items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
+    const needed = items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
     // The jumps too: their targets resolve with the catalog and the first sequence number.
@@ -439,7 +473,10 @@ export class MissionOverlay {
     if (!this.ready) return null;
     const layer = `${this.opts.id}-path`;
     const hits = this.map.queryRenderedFeatures(
-      [[at.x - LEG_HIT_PX, at.y - LEG_HIT_PX], [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX]],
+      [
+        [at.x - LEG_HIT_PX, at.y - LEG_HIT_PX],
+        [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX],
+      ],
       { layers: [layer] },
     );
     let best: number | null = null;
@@ -514,7 +551,11 @@ export class MissionOverlay {
       const a = path[k];
       const b = path[k + 1];
       const lb = locksAt(b.index);
-      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
+      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc"))
+        legs.push([
+          [a.lon, a.lat],
+          [b.lon, b.lat],
+        ]);
     }
     const key = JSON.stringify(legs);
     if (key === this.lockedKey) return;
@@ -531,7 +572,10 @@ export class MissionOverlay {
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
   private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
-    const legs = path.slice(1).map((q, k) => ({ p: path[k], q })).filter(({ q }) => !skip(q.index));
+    const legs = path
+      .slice(1)
+      .map((q, k) => ({ p: path[k], q }))
+      .filter(({ q }) => !skip(q.index));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
       let slot = this.inserts[k];
@@ -540,7 +584,8 @@ export class MissionOverlay {
         this.inserts.push(slot);
       }
       slot.el.dataset.index = String(q.index);
-      slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
+      const before = q.index + 1;
+      slot.el.title = t`Insert a waypoint before ${before} (click, or drag to place)`;
       const curve = curves.get(q.index);
       const leg = legPoints(p, q, curve);
       slot.a = leg[0];
@@ -552,6 +597,7 @@ export class MissionOverlay {
       slot.marker.setLngLat(mid);
     });
     this.updateInsertVisibility();
+    this.reveal?.refresh(); // new or moved ⊕s: on the map if near the mouse
   }
 
   private updateInsertVisibility() {
@@ -564,9 +610,10 @@ export class MissionOverlay {
 
   private makeInsertMarker(): Slot {
     const el = document.createElement("div");
-    el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     el.textContent = "+";
-    const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
+    // Off the map until the mouse comes near (revealNearMouse puts it on).
+    const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]);
     const idx = () => Number(el.dataset.index);
     let dragged = false;
     el.addEventListener("click", (e) => {
@@ -598,7 +645,7 @@ export class MissionOverlay {
 
   private makeMarker(className: string): Slot {
     const el = document.createElement("div");
-    el.className = `${className} ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `${className} ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     const marker = new Marker({ element: el, draggable: this.opts.editable }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
@@ -630,17 +677,22 @@ export class MissionOverlay {
       // long locked chain): the latest cursor position wins.
       let frame = 0;
       let target: LngLat | null = null;
-      marker.on("dragstart", () => report(marker.getLngLat(), "start"));
+      marker.on("dragstart", () => {
+        this.dragged = marker;
+        report(marker.getLngLat(), "start");
+      });
       marker.on("drag", () => {
         target = marker.getLngLat(); // where MapLibre just put it: the cursor
         showPoint();
-        if (!frame) frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (target) report(target, "move");
-          target = null;
-        });
+        if (!frame)
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (target) report(target, "move");
+            target = null;
+          });
       });
       marker.on("dragend", () => {
+        if (this.dragged === marker) this.dragged = null;
         // Solves where it was let go, including a move still waiting for its frame.
         cancelAnimationFrame(frame);
         frame = 0;
@@ -652,22 +704,44 @@ export class MissionOverlay {
     return { marker, el };
   }
 
+  /** Removes a waypoint marker; one being dragged ends its drag (MapLibre sends no `dragend` for a
+   *  marker removed mid-drag). */
+  private dropMarker(marker: Marker) {
+    if (this.dragged === marker) {
+      this.dragged = null;
+      this.opts.onDragCancel?.();
+    }
+    marker.remove();
+  }
+
   remove() {
-    this.slots.forEach((s) => s.marker.remove());
+    this.cancelReady();
+    this.ready = false; // a late update() only queues, never draws
+    this.pending = null;
+    this.slots.forEach((s) => this.dropMarker(s.marker));
     this.slots = [];
-    this.home?.marker.remove();
+    if (this.home) this.dropMarker(this.home.marker);
     this.home = null;
     this.inserts.forEach((s) => s.marker.remove());
     this.inserts = [];
     this.map.off("zoom", this.onZoom);
-    this.unreveal?.();
+    this.reveal?.stop();
     this.unsubParams();
     this.unsubSingles();
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
     if (this.map.getLayer(`${this.opts.id}-radii-dir`)) this.map.removeLayer(`${this.opts.id}-radii-dir`);
-    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-lit`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
+    if (this.map.getLayer(`${this.opts.id}-path-casing`)) this.map.removeLayer(`${this.opts.id}-path-casing`);
+    for (const id of [
+      `${this.opts.id}-path`,
+      `${this.opts.id}-locked`,
+      `${this.opts.id}-lit`,
+      `${this.opts.id}-radii`,
+      `${this.opts.id}-jumps-casing`,
+      `${this.opts.id}-jumps-color`,
+      `${this.opts.id}-jumps`,
+    ]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);
     }

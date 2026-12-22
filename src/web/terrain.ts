@@ -4,6 +4,7 @@
 // PNGs, which allow it: SRTM and other national elevation models, ~38 m per pixel at the level
 // used here). Its attribution is on every web map (TERRAIN_ATTRIBUTION, baseMap.tsx).
 import type { TerrainAt, TerrainRange } from "../core/generated";
+import { TERRAIN_RADIUS, clampRadius } from "../panels/map3d/terrainRadius";
 
 /** The tiles as a MapLibre `raster-dem` source's template (Terrarium encoding, levels 0-15): the 3D
  *  Flight Map's terrain in the browser. */
@@ -83,7 +84,7 @@ function tile(x: number, y: number, fetchIt: boolean, level = LEVEL): Float32Arr
 export async function terrainAt(lat: number, lon: number, fetchIt: boolean): Promise<TerrainAt> {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return { elevation: null, status: "missing", dataset: "terrainTiles" };
   const n = 2 ** LEVEL;
-  const wx = (((lon + 180) / 360) % 1 + 1) % 1 * n * SIZE;
+  const wx = (((((lon + 180) / 360) % 1) + 1) % 1) * n * SIZE;
   const s = Math.sin((lat * Math.PI) / 180);
   const wy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n * SIZE;
   // Pixel centers: interpolate between the four around the point (they may be in two tiles).
@@ -107,21 +108,21 @@ export async function terrainAt(lat: number, lon: number, fetchIt: boolean): Pro
     : { elevation: Math.round(h * 10) / 10, status: "ok", dataset: "terrainTiles" };
 }
 
-/** The 3D views' circle (Rust's terrain_heatmap::RADIUS_3D_M) and how it is sampled there: a
- *  grid this many points a side, at a level whose tiles are ~60 km wide (a few cover the circle). */
-const RADIUS_3D_M = 30_000;
+/** How the 3D views' circle is sampled: a grid this many points a side, at a level whose tiles
+ *  are ~60 km wide (a few cover the circle). */
 const RANGE_SAMPLES = 48;
 const RANGE_LEVEL = 9;
 const EARTH_RADIUS_M = 6_371_000;
 
-/** The lowest and highest ground within 30 km of a point and the share of it known, as the
- *  desktop app's `terrain_range_around` (its tiles are downloaded here, then the range is final:
- *  never `downloading`). Sea floor is sea level, as in terrainAt. */
-export async function rangeAround(lat: number, lon: number): Promise<TerrainRange> {
+/** The lowest and highest ground within `radius` m of a point (kept within the 3D views' limits,
+ *  terrainRadius.ts) and the share of it known, as the desktop app's `terrain_range_around` (its
+ *  tiles are downloaded here, then the range is final: never `downloading`). Sea floor is sea
+ *  level, as in terrainAt. */
+export async function rangeAround(lat: number, lon: number, radius: number = TERRAIN_RADIUS.default): Promise<TerrainRange> {
   const out: TerrainRange = { min: null, max: null, known: 0, downloading: false, generation: 0 };
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return out;
   const n = 2 ** RANGE_LEVEL * SIZE;
-  const dLat = (RADIUS_3D_M / EARTH_RADIUS_M) * (180 / Math.PI);
+  const dLat = (clampRadius(radius) / EARTH_RADIUS_M) * (180 / Math.PI);
   const dLon = dLat / Math.cos((lat * Math.PI) / 180);
   const pts: [number, number][] = [];
   for (let i = 0; i < RANGE_SAMPLES; i++) {
@@ -134,7 +135,7 @@ export async function rangeAround(lat: number, lon: number): Promise<TerrainRang
   // Each sample: the pixel under it.
   const heights = await Promise.all(
     pts.map(async ([la, lo]) => {
-      const wx = Math.floor(((((lo + 180) / 360) % 1) + 1) % 1 * n);
+      const wx = Math.floor((((((lo + 180) / 360) % 1) + 1) % 1) * n);
       const s = Math.sin((Math.max(-85, Math.min(85, la)) * Math.PI) / 180);
       const wy = Math.min(n - 1, Math.max(0, Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n)));
       const got = tile(Math.floor(wx / SIZE), Math.floor(wy / SIZE), true, RANGE_LEVEL);

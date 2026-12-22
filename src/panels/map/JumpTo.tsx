@@ -3,7 +3,10 @@
 // MGRS: core/coords.ts parsePosition) and the map moves there. Nothing else changes (no
 // waypoint, no vehicle command), and nothing is asked of the internet.
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { createPortal } from "react-dom";
+import { MenuItem } from "../../shell/ContextMenu";
 import type { Map as MlMap } from "maplibre-gl";
 import { formatPosition, parsePosition, useCoordFormat } from "../../core/coords";
 
@@ -25,15 +28,15 @@ export function jumpMap(map: MlMap, t: JumpTarget) {
  *  the vehicle). `onOpen` opens the window; `done` closes the menu. */
 export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) {
   return (
-    <button
-      title="Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+    <MenuItem
+      title={t`Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)`}
       onClick={() => {
         props.onOpen();
         props.done();
       }}
     >
-      Jump to…
-    </button>
+      <Trans>Jump to…</Trans>
+    </MenuItem>
   );
 }
 
@@ -84,7 +87,7 @@ export function JumpToDialog(props: {
         className="modal jump-to-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Jump to"
+        aria-label={t`Jump to`}
         onMouseDown={(e) => {
           e.stopPropagation();
           // A click on the window's background keeps the focus in the window (not the page body,
@@ -100,20 +103,22 @@ export function JumpToDialog(props: {
           if (e.key === "Tab") {
             const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
             const i = stops.indexOf(e.target as HTMLElement);
-            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i === stops.length - 1 ? 0 : i + 1);
+            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : i === stops.length - 1 ? 0 : i + 1;
             e.preventDefault();
             stops[next]?.focus();
           }
         }}
       >
-        <div className="modal-head">Jump to</div>
+        <div className="modal-head">
+          <Trans>Jump to</Trans>
+        </div>
         <div className="jump-to-body">
           <input
             ref={input}
-            aria-label="Coordinates"
+            aria-label={t`Coordinates`}
             aria-invalid={error}
             aria-describedby={error ? "jump-to-error" : undefined}
-            placeholder="Coordinates"
+            placeholder={t`Coordinates`}
             spellCheck={false}
             value={text}
             onChange={(e) => {
@@ -126,19 +131,27 @@ export function JumpToDialog(props: {
             }}
           />
           <div className="muted jump-to-note">
-            Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <span className="jump-to-example">{example}</span>.
+            <Trans>
+              Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <span className="jump-to-example">{example}</span>.
+            </Trans>
           </div>
           {/* Room reserved, so the window doesn't grow when the message appears. */}
           <div className="jump-to-message" aria-live="polite">
-            {error && <div id="jump-to-error" className="warn-text">Not a position MCS reads.</div>}
+            {error && (
+              <div id="jump-to-error" className="warn-text">
+                <Trans>Not a position MCS reads.</Trans>
+              </div>
+            )}
           </div>
         </div>
         <div className="modal-actions">
           <span className="grow" />
           <button className="primary" disabled={!text.trim()} onClick={go}>
-            Go
+            <Trans context="button: jump to the typed position">Go</Trans>
           </button>
-          <button onClick={props.onClose}>Cancel</button>
+          <button onClick={props.onClose}>
+            <Trans>Cancel</Trans>
+          </button>
         </div>
       </div>
     </div>,

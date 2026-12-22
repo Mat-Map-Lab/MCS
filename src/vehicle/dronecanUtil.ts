@@ -1,33 +1,69 @@
 // VEHICLE > DroneCAN helpers that don't need React: node and parameter text, the write order,
 // .param file values, update and log text. (DroneCan.tsx; tests in dronecanUtil.test.ts.)
+import { t } from "@lingui/core/macro";
 import type { CanHealth, CanInterfaceKind, CanMode, CanNode, CanParam, CanParamValue, CanUpdateState } from "../core/types";
 import { fmt } from "./FullParamTree";
 
+// Getters: `t` runs when a label is shown, in the language of the moment.
 export const KIND_LABEL: Record<CanInterfaceKind, string> = {
-  slcan: "SLCAN (serial)",
+  get slcan() {
+    return t`SLCAN (serial)`;
+  },
   mavCan1: "MAVLink CAN1",
   mavCan2: "MAVLink CAN2",
-  mcast1: "Multicast CAN1 (SITL)",
-  mcast2: "Multicast CAN2 (SITL)",
+  get mcast1() {
+    return t`Multicast CAN1 (SITL)`;
+  },
+  get mcast2() {
+    return t`Multicast CAN2 (SITL)`;
+  },
 };
 export const KINDS = Object.keys(KIND_LABEL) as CanInterfaceKind[];
 export const isMavCan = (k: CanInterfaceKind | null | undefined) => k === "mavCan1" || k === "mavCan2";
 
-export const HEALTH_LABEL: Record<CanHealth, string> = { ok: "OK", warning: "Warning", error: "Error", critical: "Critical" };
+export const HEALTH_LABEL: Record<CanHealth, string> = {
+  get ok() {
+    return t({ message: "OK", context: "DroneCAN node health" });
+  },
+  get warning() {
+    return t({ message: "Warning", context: "DroneCAN node health" });
+  },
+  get error() {
+    return t({ message: "Error", context: "DroneCAN node health" });
+  },
+  get critical() {
+    return t({ message: "Critical", context: "DroneCAN node health" });
+  },
+};
 export const HEALTH_CLASS: Record<CanHealth, string> = { ok: "ok-text", warning: "warn-text", error: "bad-text", critical: "bad-text" };
 export const MODE_LABEL: Record<CanMode, string> = {
-  operational: "Operational",
-  initialization: "Initializing",
-  maintenance: "Maintenance",
-  softwareUpdate: "Updating",
-  offline: "Offline",
-  unknown: "Unknown",
+  get operational() {
+    return t({ message: "Operational", context: "DroneCAN node mode" });
+  },
+  get initialization() {
+    return t({ message: "Initializing", context: "DroneCAN node mode" });
+  },
+  get maintenance() {
+    return t({ message: "Maintenance", context: "DroneCAN node mode" });
+  },
+  get softwareUpdate() {
+    return t({ message: "Updating", context: "DroneCAN node mode" });
+  },
+  get offline() {
+    return t({ message: "Offline", context: "DroneCAN node mode" });
+  },
+  get unknown() {
+    return t({ message: "Unknown", context: "DroneCAN node mode" });
+  },
 };
 
 /** "3d 4h", "2h 05m", "4m 09s", "12s" */
 export function uptimeText(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
-  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const d = Math.floor(s / 86400),
+    h = Math.floor((s % 86400) / 3600),
+    m = Math.floor((s % 3600) / 60),
+    r = s % 60;
   const two = (n: number) => String(n).padStart(2, "0");
   if (d) return `${d}d ${h}h`;
   if (h) return `${h}h ${two(m)}m`;
@@ -37,17 +73,22 @@ export function uptimeText(sec: number): string {
 
 /** "10 · com.cubepilot.here3" */
 export function nodeLabel(n: CanNode | undefined, id: number): string {
-  return n?.name ? `${id} · ${n.name}` : `Node ${id}`;
+  return n?.name ? `${id} · ${n.name}` : t`Node ${id}`;
 }
 
 /** A value as the table shows it. */
 export function valueText(v: CanParamValue): string {
   switch (v.type) {
-    case "empty": return "";
-    case "integer": return String(v.value);
-    case "real": return fmt(v.value);
-    case "boolean": return v.value ? "1 (true)" : "0 (false)";
-    case "string": return v.value;
+    case "empty":
+      return "";
+    case "integer":
+      return String(v.value);
+    case "real":
+      return fmt(v.value);
+    case "boolean":
+      return v.value ? t`1 (true)` : t`0 (false)`;
+    case "string":
+      return v.value;
   }
 }
 
@@ -55,9 +96,12 @@ export function valueText(v: CanParamValue): string {
 export function valueNumber(v: CanParamValue): number | null {
   switch (v.type) {
     case "integer":
-    case "real": return v.value;
-    case "boolean": return v.value ? 1 : 0;
-    default: return null;
+    case "real":
+      return v.value;
+    case "boolean":
+      return v.value ? 1 : 0;
+    default:
+      return null;
   }
 }
 
@@ -66,10 +110,14 @@ export function valueNumber(v: CanParamValue): number | null {
 export function numberAs(p: CanParam, n: number): CanParamValue | null {
   if (!Number.isFinite(n)) return null;
   switch (p.value.type) {
-    case "integer": return { type: "integer", value: Math.round(n) };
-    case "real": return { type: "real", value: n };
-    case "boolean": return { type: "boolean", value: n !== 0 };
-    default: return null;
+    case "integer":
+      return { type: "integer", value: Math.round(n) };
+    case "real":
+      return { type: "real", value: n };
+    case "boolean":
+      return { type: "boolean", value: n !== 0 };
+    default:
+      return null;
   }
 }
 
@@ -123,15 +171,28 @@ export function toFile(params: CanParam[], pending: Map<string, CanParamValue>):
 export function updateText(u: CanUpdateState): string {
   const kb = (b: number) => `${Math.round(b / 1024)} KB`;
   const pct = u.total ? Math.round((100 * u.sent) / u.total) : 0;
+  const node = u.node;
+  const file = u.file;
+  const sent = kb(u.sent);
+  const total = kb(u.total);
+  const message = u.message;
   switch (u.phase) {
-    case "downloading": return `Node ${u.node}: downloading ${u.file}…`;
-    case "starting": return `Node ${u.node}: asking it to update from ${u.file}…`;
-    case "sending": return `Node ${u.node}: updating from ${u.file}, ${pct}% (${kb(u.sent)} of ${kb(u.total)})`;
-    case "restarting": return `Node ${u.node}: image sent, waiting for it to restart…`;
-    case "done": return `Node ${u.node}: updated from ${u.file}`;
-    case "alreadyCurrent": return `Node ${u.node}: already runs ${u.file}`;
-    case "failed": return `Node ${u.node}: update failed${u.message ? `: ${u.message}` : ""}`;
-    case "cancelled": return `Node ${u.node}: update cancelled`;
+    case "downloading":
+      return t`Node ${node}: downloading ${file}…`;
+    case "starting":
+      return t`Node ${node}: asking it to update from ${file}…`;
+    case "sending":
+      return t`Node ${node}: updating from ${file}, ${pct}% (${sent} of ${total})`;
+    case "restarting":
+      return t`Node ${node}: image sent, waiting for it to restart…`;
+    case "done":
+      return t`Node ${node}: updated from ${file}`;
+    case "alreadyCurrent":
+      return t`Node ${node}: already runs ${file}`;
+    case "failed":
+      return message ? t`Node ${node}: update failed: ${message}` : t`Node ${node}: update failed`;
+    case "cancelled":
+      return t`Node ${node}: update cancelled`;
   }
 }
 

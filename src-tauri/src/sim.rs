@@ -1,4 +1,4 @@
-//! SIMULATION screen commands: start/stop ArduPilot SITL and connect to it.
+//! SIMULATE screen commands: start/stop ArduPilot SITL and connect to it.
 
 use std::time::{Duration, Instant};
 
@@ -29,9 +29,18 @@ pub fn start_and_connect(app: &AppHandle, options: &SitlOptions) -> Result<(), S
 
     // SITL waits for a GCS on serial0 before it starts simulating. Keep trying to connect
     // until it's listening (first start can take a while while it creates its EEPROM).
-    emit(app, SitlEvent::Status { message: "Waiting for the simulator to listen on TCP 5760".into(), progress: None });
+    emit(
+        app,
+        SitlEvent::Status {
+            message: "Waiting for the simulator to listen on TCP 5760".into(),
+            progress: None,
+        },
+    );
     let deadline = Instant::now() + Duration::from_secs(60);
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT,
+    };
     loop {
         if !sitl.is_running() {
             let tail = sitl.log_tail(options, 15);
@@ -47,7 +56,13 @@ pub fn start_and_connect(app: &AppHandle, options: &SitlOptions) -> Result<(), S
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    emit(app, SitlEvent::Status { message: "Connected to simulator".into(), progress: Some(1.0) });
+    emit(
+        app,
+        SitlEvent::Status {
+            message: "Connected to simulator".into(),
+            progress: Some(1.0),
+        },
+    );
 
     // Report when it exits on its own (crash, closed) so the UI can update.
     let watcher_app = app.clone();
@@ -86,7 +101,12 @@ pub async fn sitl_stop(app: AppHandle, state: State<'_, AppState>) -> Result<(),
         }
         sitl.stop();
         if was_running {
-            emit(&app, SitlEvent::Exited { message: "simulator stopped".into() });
+            emit(
+                &app,
+                SitlEvent::Exited {
+                    message: "simulator stopped".into(),
+                },
+            );
         }
     })
     .await
@@ -101,7 +121,9 @@ pub async fn sitl_frames() -> Vec<SitlFrameInfo> {
 
 #[tauri::command]
 pub async fn sitl_status(state: State<'_, AppState>) -> Result<SitlStatus, String> {
-    Ok(SitlStatus { running: state.sitl.is_running() })
+    Ok(SitlStatus {
+        running: state.sitl.is_running(),
+    })
 }
 
 /// Dev/automation hook: `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat` starts that
@@ -135,7 +157,12 @@ pub fn autostart_from_env(app: &AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(1500)); // let the UI register listeners
         if let Err(e) = start_and_connect(&app, &options) {
-            emit(&app, SitlEvent::Exited { message: format!("auto-start failed: {e}") });
+            emit(
+                &app,
+                SitlEvent::Exited {
+                    message: format!("auto-start failed: {e}"),
+                },
+            );
         }
     });
 }

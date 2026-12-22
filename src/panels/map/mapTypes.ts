@@ -5,6 +5,7 @@
 // drawn bottom to top. The open sources come first in each kind (the very first map type is the
 // default); Google / Bing download only when the user allows it (tilePolicy.ts). Every layer
 // carries its attribution, shown on the map while it is visible.
+import { t } from "@lingui/core/macro";
 import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { TILE_BASE } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
@@ -15,12 +16,42 @@ import { tilePolicyStore } from "./tilePolicy";
 
 /** What a map shows, the first menu; in menu order. */
 export const MAP_KINDS = [
-  { id: "satellite", label: "Satellite" },
-  { id: "hybrid", label: "Hybrid" },
-  { id: "street", label: "Street map" },
-  { id: "topo", label: "Topographic" },
-  { id: "sectional", label: "FAA VFR Sectional" },
-  { id: "custom", label: "Other" },
+  {
+    id: "satellite",
+    get label() {
+      return t({ message: "Satellite", context: "map kind" });
+    },
+  },
+  {
+    id: "hybrid",
+    get label() {
+      return t({ message: "Hybrid", context: "map kind: satellite with labels" });
+    },
+  },
+  {
+    id: "street",
+    get label() {
+      return t`Street map`;
+    },
+  },
+  {
+    id: "topo",
+    get label() {
+      return t({ message: "Topographic", context: "map kind" });
+    },
+  },
+  {
+    id: "sectional",
+    get label() {
+      return t`FAA VFR Sectional`;
+    },
+  },
+  {
+    id: "custom",
+    get label() {
+      return t({ message: "Other", context: "map kind: the user's own tile servers" });
+    },
+  },
 ] as const;
 export type MapKind = (typeof MAP_KINDS)[number]["id"];
 
@@ -39,7 +70,14 @@ const OPEN_IMAGERY = ["EoxS2Cloudless", "UsgsImagery"];
 
 // The ids are saved settings (Mission Planner-era ones like "google-hybrid" included): keep them.
 export const MAP_TYPES: MapType[] = [
-  { id: "open-sat", kind: "satellite", source: "Open (Sentinel-2, USGS)", layers: OPEN_IMAGERY },
+  {
+    id: "open-sat",
+    kind: "satellite",
+    get source() {
+      return t({ message: "Open (Sentinel-2, USGS)", context: "map source: open data" });
+    },
+    layers: OPEN_IMAGERY,
+  },
   { id: "google-sat", kind: "satellite", source: "Google", layers: ["GoogleSatelliteMap"], commercial: true },
   { id: "bing-sat", kind: "satellite", source: "Bing", layers: ["BingSatelliteMap"], commercial: true },
   { id: "google-hybrid", kind: "hybrid", source: "Google", layers: ["GoogleSatelliteMap", "GoogleHybridMap"], commercial: true },
@@ -53,14 +91,14 @@ export const MAP_TYPES: MapType[] = [
 ];
 
 /** "Satellite · Google": a map type in one line (window titles, tests, messages). */
-export function mapTypeLabel(t: MapType): string {
-  const kind = MAP_KINDS.find((k) => k.id === t.kind)?.label ?? t.kind;
-  return `${kind} · ${t.source}`;
+export function mapTypeLabel(type: MapType): string {
+  const kind = MAP_KINDS.find((k) => k.id === type.kind)?.label ?? type.kind;
+  return `${kind} · ${type.source}`;
 }
 
 /** The kinds that have at least one map type, in menu order. */
 export function kindsOf(types: MapType[]): (typeof MAP_KINDS)[number][] {
-  return MAP_KINDS.filter((k) => types.some((t) => t.kind === k.id));
+  return MAP_KINDS.filter((k) => types.some((type) => type.kind === k.id));
 }
 
 /** The source last chosen for each kind (map type id by kind), so Satellite → Hybrid → Satellite
@@ -71,14 +109,12 @@ export const KIND_SOURCE_KEY = "map.kindSource";
  *  (`remembered`), else the same source if the kind has it (Google satellite → Google hybrid),
  *  else the kind's first (open) source. */
 export function typeForKind(kind: string, current: MapType, types: MapType[], remembered: Record<string, string> = {}): MapType {
-  const ofKind = types.filter((t) => t.kind === kind);
-  return (
-    ofKind.find((t) => t.id === remembered[kind]) ?? ofKind.find((t) => t.source === current.source) ?? ofKind[0] ?? current
-  );
+  const ofKind = types.filter((type) => type.kind === kind);
+  return ofKind.find((type) => type.id === remembered[kind]) ?? ofKind.find((type) => type.source === current.source) ?? ofKind[0] ?? current;
 }
 
 /** Google / Bing layers (their sources are reloaded when downloads are turned on). */
-export const COMMERCIAL_LAYERS = new Set(MAP_TYPES.filter((t) => t.commercial).flatMap((t) => t.layers));
+export const COMMERCIAL_LAYERS = new Set(MAP_TYPES.filter((type) => type.commercial).flatMap((type) => type.layers));
 
 /** Shown on the map while a layer is visible. EOX's and USGS's wording is copied from their tile
  *  services' own descriptions (EOX WMTS capabilities, the USGS MapServer copyrightText). */
@@ -122,12 +158,14 @@ export function mapTypes(custom: CustomServer[] = customServersStore.get()): Map
   return [
     ...MAP_TYPES,
     // Overlay servers are in the maps' overlay menu instead (overlaySetting.ts).
-    ...custom.flatMap((c) => (isOverlayKind(c.kind) ? [] : [{ ...c, kind: c.kind }])).map((c) => ({
-      id: `custom:${c.id}`,
-      kind: c.kind,
-      source: c.name,
-      layers: c.overlay ? [...OPEN_IMAGERY, customLayerName(c)] : [customLayerName(c)],
-    })),
+    ...custom
+      .flatMap((c) => (isOverlayKind(c.kind) ? [] : [{ ...c, kind: c.kind }]))
+      .map((c) => ({
+        id: `custom:${c.id}`,
+        kind: c.kind,
+        source: c.name,
+        layers: c.overlay ? [...OPEN_IMAGERY, customLayerName(c)] : [customLayerName(c)],
+      })),
   ];
 }
 
@@ -141,25 +179,27 @@ export function shownMapTypes(
   downloads: boolean = tilePolicyStore.get()?.commercialDownloads ?? false,
   cached: string[] = dataDirStore.get().info?.mapLayers ?? [],
 ): MapType[] {
-  return mapTypes(custom).filter((t) => !t.commercial || (!WEB && (downloads || t.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)))));
+  return mapTypes(custom).filter(
+    (type) => !type.commercial || (!WEB && (downloads || type.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)))),
+  );
 }
 
 /** The web demo: the Google / Bing map types, listed in the menus greyed out and marked "Not
- *  available in web demo" so they are seen (never chosen: nothing is downloaded from them). */
-export const notInDemoMapTypes = (): MapType[] => (DEMO ? MAP_TYPES.filter((t) => t.commercial) : []);
+ *  available in the web demo" so they are seen (never chosen: nothing is downloaded from them). */
+export const notInDemoMapTypes = (): MapType[] => (DEMO ? MAP_TYPES.filter((type) => type.commercial) : []);
 
 /** The map type with this id among `shown`, else the default: a deleted custom server, or a
  *  Google / Bing source not offered now. The saved setting is left as it is, so the choice comes
  *  back when it is offered again. */
 export function mapTypeOf(id: string, shown: MapType[] = shownMapTypes()): MapType {
-  return shown.find((t) => t.id === id) ?? shown[0] ?? MAP_TYPES[0];
+  return shown.find((type) => type.id === id) ?? shown[0] ?? MAP_TYPES[0];
 }
 
 /** Every tile layer, bottom to top: imagery in map-type order, the user's servers (their static
  *  overlays last), then TOP_LAYERS. A loop overlay's frames are added and removed as they come
  *  and go (loopOverlay.ts). */
 export function allLayers(custom: CustomServer[] = customServersStore.get()): string[] {
-  const names = [...new Set(mapTypes(custom).flatMap((t) => t.layers))].filter((n) => !TOP_LAYERS.includes(n));
+  const names = [...new Set(mapTypes(custom).flatMap((type) => type.layers))].filter((n) => !TOP_LAYERS.includes(n));
   const overlays = custom.filter((c) => c.kind === "overlay").map(customLayerName);
   return [...names, ...overlays, ...TOP_LAYERS];
 }

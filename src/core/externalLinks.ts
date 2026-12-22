@@ -2,14 +2,15 @@
 // browser. While MCS is offline, or the administrator's policy sets the network (RFC #148), they
 // don't: the address is copied for the user to open elsewhere. Every window installs the guard
 // (main.tsx, pop-outs: shell/windowing.ts); code opens links only through openExternal.
+import { t } from "@lingui/core/macro";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { linksBlocked } from "./network";
 import { WEB } from "./platform";
 import { toast } from "../shell/toast";
 
 function offerCopy(url: string, doc: Document) {
-  const done = () => toast(`MCS is offline, so the link wasn't opened. Its address was copied: ${url}`, { severity: "info", doc, ms: 8000 });
-  navigator.clipboard.writeText(url).then(done, () => toast(`MCS is offline, so the link wasn't opened: ${url}`, { severity: "info", doc, ms: 10000 }));
+  const done = () => toast(t`MCS is offline, so the link wasn't opened. Its address was copied: ${url}`, { severity: "info", doc, ms: 8000 });
+  navigator.clipboard.writeText(url).then(done, () => toast(t`MCS is offline, so the link wasn't opened: ${url}`, { severity: "info", doc, ms: 10000 }));
 }
 
 /** Open an outside page in the system browser, or offer its address while offline. */

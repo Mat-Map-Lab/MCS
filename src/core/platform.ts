@@ -3,6 +3,7 @@
 // the commands that need neither) or the web demo (`npm run build:demo`: the web planner's
 // browser side plus a pretend vehicle, src/demo/). Build-time constants, so each build drops the
 // others' code.
+import { t } from "@lingui/core/macro";
 
 /** In a browser (the web planner or the web demo): no Rust process, no files on disk (the browser
  *  opens and saves them), open map sources only. */
@@ -22,21 +23,24 @@ export const PLANNER: boolean = WEB && !DEMO;
 export const PHONE: boolean =
   PLANNER && typeof matchMedia === "function" && matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
 
-/** A web browser showing another PC's MCS (SYSTEM > GCS Relay > Web browser): the desktop build,
+/** A web browser showing another PC's MCS (SETTINGS > GCS Relay > Web browser): the desktop build,
  *  served by that MCS as remote.html, its Tauri calls carried over HTTP (src/remote/boot.ts). Set
  *  when the page starts (not a build constant: the desktop app and its browsers share one build).
  *  What changes MCS on that PC is refused there (src-tauri/src/remote/policy.rs); its pages say so. */
 export const REMOTE: boolean = !WEB && typeof window !== "undefined" && (window as { __MCS_REMOTE__?: unknown }).__MCS_REMOTE__ != null;
 
-/** The text of an error, or a tag's tooltip, for what is set on the MCS PC itself, not from a browser. */
-export const ON_THE_PC = "Set on the MCS PC itself: this browser shows its screens";
+/** A tag's tooltip for what is set on the MCS PC itself, not from a browser, in the UI's language. */
+export const onThePc = () => t`Set on the MCS PC itself: this browser shows its screens`;
 
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
 
 /** The web demo's mark on a page, tab or setting it shows but can't run (so the full app's
- *  features are still seen there). */
-export const NOT_IN_DEMO = "Not available in web demo";
+ *  features are still seen there), in the UI's language. */
+export const notInDemo = () => t`Not available in the web demo`;
 
 /** The text of an error for something only the desktop app does. */
-export const desktopOnly = (what: string) => `${what} needs the MCS desktop app (${DOWNLOAD_URL})`;
+export const desktopOnly = (what: string) => {
+  const url = DOWNLOAD_URL;
+  return t`${what} needs the MCS desktop app (${url})`;
+};

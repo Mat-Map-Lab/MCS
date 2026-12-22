@@ -2,12 +2,21 @@
 // (values of very different sizes side by side, e.g. airspeed and servo outputs), flight modes
 // shaded behind them. Drag: select a stretch (zoom to it, fit lines; drag its edges to change
 // it); Shift+drag: pan; wheel: zoom at the pointer; double-click: the whole log. Values are asked of Rust for the stretch
-// shown, thinned to the graph's width, so a long log draws as fast as a short one.
+// shown, thinned to the graph's width, so a long log draws as fast as a short one. When the log
+// is the one in DATA > Log Playback the graph is its timeline too: the moment playing and the
+// bookmarks drawn, a click plays from there (timeline.ts).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { themeStore } from "../core/theme";
+import { bookmarkStore } from "../core/openLog";
+import { snapshotStore } from "../core/telemetry";
+import { tlogStore } from "../core/tlog";
+import { bookmarksHere, playheadAt, seekHere } from "./timeline";
+import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
 import type { ReviewFit, ReviewSeries, ReviewSummary } from "../core/types";
 import { axisRange, useLineColors } from "../panels/tuning/LivePlot";
 import { GraphTip } from "../panels/graph/GraphTip";
@@ -28,8 +37,7 @@ import {
   fmtValue,
   hoverMoment,
   missionEventNear,
-  missionItemLabel,
-  missionVerb,
+  missionEventText,
   modeAt,
   panBy,
   plotStore,
@@ -37,6 +45,7 @@ import {
   seriesStore,
   setSelection,
   showAll,
+  showMoment,
   showSpan,
   textNear,
   unitOf,
@@ -50,6 +59,8 @@ const PAD = { left: 58, right: 58, top: 18, bottom: 20 };
 const DRAG_PX = 4;
 /** How near the pointer must be to an edge of the selection to drag it (px). */
 const EDGE_PX = 5;
+/** How near a bookmark's line a right-click must be to be its (px). */
+const MARK_PX = 5;
 /** How long a selection must stay put before its stats are asked for (ms): not on every move of
  *  a drag. */
 const STATS_WAIT_MS = 150;
@@ -298,6 +309,47 @@ function draw(canvas: HTMLCanvasElement, summary: ReviewSummary | null, drawn: D
   }
   ctx.restore();
 
+  // Bookmarks of the log playing (DATA > Log Playback): a dashed line each, numbered at the top.
+  ctx.save();
+  ctx.strokeStyle = ink("--warn");
+  ctx.setLineDash([2, 3]);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (const b of bookmarksHere()) {
+    if (b.time < view.from || b.time > view.to) continue;
+    const px = Math.round(x(b.time)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(px, PAD.top);
+    ctx.lineTo(px, PAD.top + ph);
+    ctx.stroke();
+    const label = String(b.n);
+    const tw = Math.max(14, ctx.measureText(label).width + 6);
+    ctx.fillStyle = ink("--warn");
+    ctx.fillRect(px - tw / 2, PAD.top + 1, tw, 14);
+    ctx.fillStyle = ink("--bg-panel");
+    ctx.fillText(label, px, PAD.top + 2);
+  }
+  ctx.restore();
+
+  // The moment playing: a solid line, a mark at its top.
+  const head = playheadAt();
+  if (head !== null && head >= view.from && head <= view.to) {
+    const px = Math.round(x(head)) + 0.5;
+    ctx.strokeStyle = ink("--text");
+    ctx.fillStyle = ink("--text");
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px, PAD.top);
+    ctx.lineTo(px, PAD.top + ph);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px - 5, PAD.top - 6);
+    ctx.lineTo(px + 5, PAD.top - 6);
+    ctx.lineTo(px, PAD.top);
+    ctx.fill();
+    ctx.lineWidth = 1;
+  }
+
   // The moment pointed at.
   const at = cursorStore.get();
   if (at === null || at < view.from || at > view.to) return;
@@ -421,7 +473,24 @@ export function LogGraph() {
   useEffect(() => redraw.current());
   useEffect(() => {
     const go = () => redraw.current();
-    const off = [cursorStore.subscribe(go), selectionStore.subscribe(go), fitStore.subscribe(go)];
+    // The moment playing and the bookmarks move without React (a redraw only).
+    // Each snapshot moves the moment playing: redrawn only while this log plays.
+    let head: number | null = null;
+    const moved = () => {
+      const t = playheadAt();
+      if (t !== head) {
+        head = t;
+        go();
+      }
+    };
+    const off = [
+      cursorStore.subscribe(go),
+      selectionStore.subscribe(go),
+      fitStore.subscribe(go),
+      tlogStore.subscribe(go),
+      bookmarkStore.subscribe(go),
+      snapshotStore.subscribe(moved),
+    ];
     setWidth(canvas.current?.clientWidth ?? 0);
     const ro = new ResizeObserver(() => {
       setWidth(canvas.current?.clientWidth ?? 0);
@@ -434,12 +503,26 @@ export function LogGraph() {
     };
   }, []);
 
+  // Right-click: a menu for the moment there (Play from here, Add bookmark here), or for the
+  // bookmark whose line is within MARK_PX (Remove bookmark).
+  const box = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<BookmarkMenuAt | null>(null);
+
   // Pointer → moment.
   const timeAt = (clientX: number) => {
     const r = canvas.current!.getBoundingClientRect();
     const v = viewStore.get();
     const frac = (clientX - r.left - PAD.left) / Math.max(1, r.width - PAD.left - PAD.right);
     return v.from + Math.min(1, Math.max(0, frac)) * (v.to - v.from);
+  };
+  /** The right-click menu at the pointer: a bookmark's when its line is within MARK_PX. */
+  const menuAt = (clientX: number, clientY: number): BookmarkMenuAt => {
+    const t = timeAt(clientX);
+    const v = viewStore.get();
+    const pxPerS = Math.max(1, canvas.current!.clientWidth - PAD.left - PAD.right) / Math.max(1e-9, v.to - v.from);
+    let near: { n: number; time: number } | null = null;
+    for (const b of bookmarksHere()) if (Math.abs(b.time - t) * pxPerS <= MARK_PX && (!near || Math.abs(b.time - t) < Math.abs(near.time - t))) near = b;
+    return near ? { x: clientX, y: clientY, passes: [near.time], bookmark: near } : { x: clientX, y: clientY, passes: [t] };
   };
   /** The selection's edge (its time) within EDGE_PX of `clientX`, the nearer one; null: none. */
   const edgeAt = (clientX: number) => {
@@ -487,7 +570,14 @@ export function LogGraph() {
   const onUp = () => {
     const p = press.current;
     press.current = null;
-    if (p && !p.moved && !p.pan && !p.edge) setSelection(null); // a click clears the selection
+    if (!p || p.moved || p.pan || p.edge) return;
+    // A click: plays from there when this log is the one in Log Playback (the selection stays:
+    // its ✕ clears it); else it clears the selection and keeps the moment (Play from here and
+    // + Bookmark act on it).
+    if (!seekHere(p.t)) {
+      setSelection(null);
+      showMoment(p.t);
+    }
   };
   useEffect(() => {
     // Wheel: zoom at the pointer (sideways wheel or Shift: pan). Not passive, to keep the page
@@ -506,11 +596,15 @@ export function LogGraph() {
   }, []);
 
   return (
-    <div className="log-graph">
+    <div className="log-graph" ref={box}>
       <canvas
         ref={canvas}
         role="img"
-        aria-label="Log graph"
+        aria-label={t`Log graph`}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (summary) setMenu(menuAt(e.clientX, e.clientY));
+        }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -522,10 +616,13 @@ export function LogGraph() {
         onDoubleClick={showAll}
       />
       {summary && !plotted.length && (
-        <div className="log-graph-hint">Click a field on the left to plot it on the left axis, right-click for the right axis.</div>
+        <div className="log-graph-hint">
+          <Trans>Click a field on the left to plot it on the left axis, right-click for the right axis.</Trans>
+        </div>
       )}
       <SelectionOverlay width={width} colors={colors} />
       {hovering && !press.current?.pan && <LogGraphTip width={width} drawn={drawn} colors={colors} stats={stats} />}
+      {menu && <BookmarkMenu at={menu} container={box.current!} onClose={() => setMenu(null)} />}
     </div>
   );
 }
@@ -549,6 +646,7 @@ function LogGraphTip({ width, drawn, colors, stats }: { width: number; drawn: Dr
   const near = (view.to - view.from) / 150;
   const item = mission ? missionEventNear(summary, at, near) : null;
   const text = messages ? textNear(summary, at, near, levels) : null;
+  const selLength = sel ? fmtTime(sel.to - sel.from, 2) : "";
   return (
     <GraphTip x={x} w={width}>
       <div className="muted">
@@ -566,27 +664,30 @@ function LogGraphTip({ width, drawn, colors, stats }: { width: number; drawn: Dr
           </div>
         );
       })}
-      {item && (
-        <div className="muted">
-          {missionItemLabel(item)} {missionVerb(item)}
-        </div>
-      )}
+      {item && <div className="muted">{missionEventText(item)}</div>}
       {text && <div className="muted">{text.text}</div>}
       {sel && at >= sel.from && at <= sel.to && (
         <>
-          <div className="muted log-tip-section">Selection ({fmtTime(sel.to - sel.from, 2)})</div>
+          <div className="muted log-tip-section">
+            <Trans>Selection ({selLength})</Trans>
+          </div>
           {stats ? (
             drawn.map(({ plotted: p }) => {
               const f = stats.get(p.id);
+              const min = f ? fmtValue(f.min) : "";
+              const max = f ? fmtValue(f.max) : "";
+              const mean = f ? fmtValue(f.mean) : "";
               return (
                 <div key={p.id}>
                   <i style={{ background: colors[p.color] }} />
                   {f && f.count ? (
-                    <>
-                      min <b>{fmtValue(f.min)}</b> · max <b>{fmtValue(f.max)}</b> · mean <b>{fmtValue(f.mean)}</b>
-                    </>
+                    <Trans>
+                      min <b>{min}</b> · max <b>{max}</b> · mean <b>{mean}</b>
+                    </Trans>
                   ) : (
-                    <span className="muted">no samples</span>
+                    <span className="muted">
+                      <Trans>no samples</Trans>
+                    </span>
                   )}
                 </div>
               );
@@ -645,14 +746,28 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
           <table className="log-fit-table">
             <thead>
               <tr>
-                <th>Field</th>
-                <th>Samples</th>
-                <th>Min</th>
-                <th>Max</th>
-                <th>Mean</th>
-                <th>Slope (/s)</th>
-                <th>At start</th>
-                <th title="How well the line fits: 1 is every sample on it">R²</th>
+                <th>
+                  <Trans context="table column: a log field">Field</Trans>
+                </th>
+                <th>
+                  <Trans context="table column">Samples</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: minimum">Min</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: maximum">Max</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: average">Mean</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: fitted line's slope per second">Slope (/s)</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: fitted line's value at the selection's start">At start</Trans>
+                </th>
+                <th title={t`How well the line fits: 1 is every sample on it`}>R²</th>
               </tr>
             </thead>
             <tbody>
@@ -681,15 +796,27 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
       )}
       <div className="log-selection-bar">
         <span>
-          {fmtTime(sel.to - sel.from, 2)} <span className="muted">({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})</span>
+          {fmtTime(sel.to - sel.from, 2)}{" "}
+          <span className="muted">
+            ({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})
+          </span>
         </span>
-        <button onClick={() => showSpan(sel)} title="Show only the stretch selected">
-          Zoom to selection
+        <button onClick={() => showSpan(sel)} title={t`Show only the stretch selected`}>
+          <Trans>Zoom to selection</Trans>
         </button>
-        <button onClick={doFit} disabled={!plotted.length || busy} title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope">
-          Fit line
+        <button
+          onClick={doFit}
+          disabled={!plotted.length || busy}
+          title={t`Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope`}
+        >
+          <Trans>Fit line</Trans>
         </button>
-        <button className="log-remove" onClick={() => setSelection(null)} title="Clear the selection (or click the graph)" aria-label="Clear the selection">
+        <button
+          className="log-remove"
+          onClick={() => setSelection(null)}
+          title={t`Clear the selection (or click the graph)`}
+          aria-label={t`Clear the selection`}
+        >
           ✕
         </button>
       </div>

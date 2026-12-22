@@ -23,7 +23,8 @@ export function monitors(get: (name: string) => number | undefined): Monitor[] {
 }
 
 /** The amps-per-volt parameter: BATT_AMP_PERVLT (ArduPilot 4.0+), BATT_AMP_PERVOLT before. */
-export const ampPerVoltName = (prefix: string, has: (name: string) => boolean) => (has(`${prefix}_AMP_PERVOLT`) && !has(`${prefix}_AMP_PERVLT`) ? `${prefix}_AMP_PERVOLT` : `${prefix}_AMP_PERVLT`);
+export const ampPerVoltName = (prefix: string, has: (name: string) => boolean) =>
+  has(`${prefix}_AMP_PERVOLT`) && !has(`${prefix}_AMP_PERVLT`) ? `${prefix}_AMP_PERVOLT` : `${prefix}_AMP_PERVLT`;
 
 /** A monitor's reading: its BATTERY_STATUS, else (monitor 1) SYS_STATUS's battery. */
 export function reading(v: VehicleState | null | undefined, index: number): Battery | null {

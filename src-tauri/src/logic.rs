@@ -7,10 +7,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use mcs_vehicle::hub::Hub;
-use mcs_vehicle::mission::Mission;
 use mcs_logic::model::{LogicControl, LogicRule};
 use mcs_logic::runner::{ActionOutcome, Logic, LogicOptions, LogicSnapshot, SwitchState};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::mission::Mission;
 use tauri::{AppHandle, Runtime, State};
 
 /// The running logic functions (managed state).
@@ -28,7 +28,9 @@ pub(crate) fn store_path() -> Option<PathBuf> {
 /// Start the runner (its thread reads the file; nothing slow here).
 pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, hub: Arc<Hub>, mission_busy: Arc<AtomicBool>, store: Option<PathBuf>) -> LogicApp {
     let handle = app.clone();
-    LogicApp(Arc::new(Logic::start(hub, LogicOptions { store, mission_busy }, move |e| crate::emit_ui(&handle, e))))
+    LogicApp(Arc::new(Logic::start(hub, LogicOptions { store, mission_busy }, move |e| {
+        crate::emit_ui(&handle, e)
+    })))
 }
 
 /// Functions, buttons / switches and their state (the UI's start, and after a reload).
@@ -61,7 +63,9 @@ pub async fn logic_press(logic: State<'_, LogicApp>, id: String) -> Result<Vec<A
 #[tauri::command]
 pub async fn logic_set_switch(logic: State<'_, LogicApp>, id: String, state: SwitchState) -> Result<Vec<ActionOutcome>, String> {
     let l = logic.0.clone();
-    tauri::async_runtime::spawn_blocking(move || l.set_switch(&id, state)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || l.set_switch(&id, state))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// The vehicle selected in the UI, which the functions watch (null: the first one).
@@ -85,7 +89,7 @@ pub async fn logic_plan_reply(logic: State<'_, LogicApp>, request: u64, mission:
     Ok(())
 }
 
-/// Pause the functions while a telemetry log plays (DATA > Telemetry Logs; on by default), or let
+/// Pause the functions while a telemetry log plays (DATA > Log Playback; on by default), or let
 /// them run on the recorded telemetry.
 #[tauri::command]
 pub async fn logic_set_hold_in_playback(logic: State<'_, LogicApp>, hold: bool) -> Result<(), String> {

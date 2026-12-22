@@ -3,6 +3,7 @@
 // Rust code as the desktop app, as WebAssembly), files to the browser (files.ts), terrain to
 // terrain.ts. A command that needs a vehicle or the PC is refused with a readable message, the
 // way the desktop app refuses one that can't run, and the UI shows that as it would there.
+import { t } from "@lingui/core/macro";
 import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
 import type { Catalog, LoadedFile, PlanFile, Shape, TilePolicy } from "../core/generated";
@@ -21,7 +22,7 @@ const handlers: Handlers = {
   mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
   plan_load_file: ({ path }) =>
     /\.(bin|log|tlog)$/i.test(path)
-      ? Promise.reject(desktopOnly("Reading a flight log"))
+      ? Promise.reject(desktopOnly(t`Reading a flight log`))
       : wasmCall<LoadedFile>("plan_load", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   plan_save_file: async ({ path, plan }) => writeFile(path, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
   plan_export: async ({ path, plan, format, vehicle }) => {
@@ -34,7 +35,7 @@ const handlers: Handlers = {
   // The plan kept across visits (mission/planAutosave.ts): a .mission file in the browser's storage.
   plan_restore: () => restorePlan(),
   plan_autosave: async ({ plan }) => {
-    if (keepOff) throw "the kept plan couldn't be read, so it isn't replaced: reload the page";
+    if (keepOff) throw t`the kept plan couldn't be read, so it isn't replaced: reload the page`;
     keep(PLAN_STORAGE, await wasmCall<string>("missionfile_write", JSON.stringify(plan)));
   },
   plan_files_existing: () => [],
@@ -45,18 +46,19 @@ const handlers: Handlers = {
   // Terrain (terrain.ts): the cursor readout and lookups.
   terrain_at: ({ lat, lon, fetch }) => terrainAt(lat, lon, fetch),
   // The 3D Flight Map's color scale (its terrain comes straight from the tiles: terrain3d.ts).
-  terrain_range_around: ({ lat, lon }) => rangeAround(lat, lon),
-  terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
+  terrain_range_around: ({ lat, lon, radius }) => rangeAround(lat, lon, radius),
+  terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((h) => h.elevation))),
 
   // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl). Terrain downloads
   // follow the Terrain box (the desktop app: its network state).
   set_map_online: ({ online }) => setTerrainOnline(online),
   tile_policy: () => NO_COMMERCIAL,
   set_commercial_tiles: () => NO_COMMERCIAL,
-  set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly("Your own tile servers")) : undefined),
+  set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly(t`Your own tile servers`)) : undefined),
   set_data_dir: () => ({ dir: "", defaultDir: "", exists: false, mapLayers: [], terrainTiles: null, terrariumTiles: null }),
   // The web planner always reads the Terrain Tiles (terrain.ts): the desktop app's choice is ignored.
   set_terrain_settings: () => undefined,
+  set_terrain_memory: () => undefined,
   move_cursor_by: () => undefined,
 
   // The app around PLAN.
@@ -80,7 +82,7 @@ function keep(key: string, text: string | null) {
     if (text === null) localStorage.removeItem(key);
     else localStorage.setItem(key, text);
   } catch {
-    if (text !== null) throw "the browser's storage is full or turned off";
+    if (text !== null) throw t`the browser's storage is full or turned off`;
   }
 }
 
@@ -102,20 +104,26 @@ async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string |
     await loadWasm();
   } catch (e) {
     keepOff = true;
-    return { plan: null, problem: `The plan from the last visit couldn't be read (${e}); it is kept as it is: reload the page to open it` };
+    const error = String(e);
+    return { plan: null, problem: t`The plan from the last visit couldn't be read (${error}); it is kept as it is: reload the page to open it` };
   }
   try {
     return { plan: await wasmCall<PlanFile>("missionfile_parse", text), problem: null };
   } catch (e) {
+    const error = String(e);
     // Not moved aside (storage full or off): it stays where it is, and autosave leaves it alone.
     try {
       keep(`${PLAN_STORAGE}.unreadable`, text);
     } catch (m) {
       keepOff = true;
-      return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}; it couldn't be moved aside (${m}), so it is kept as it is and changes aren't kept until the page is reloaded` };
+      const reason = String(m);
+      return {
+        plan: null,
+        problem: t`The plan from the last visit couldn't be opened: ${error}; it couldn't be moved aside (${reason}), so it is kept as it is and changes aren't kept until the page is reloaded`,
+      };
     }
     keep(PLAN_STORAGE, null);
-    return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}` };
+    return { plan: null, problem: t`The plan from the last visit couldn't be opened: ${error}` };
   }
 }
 

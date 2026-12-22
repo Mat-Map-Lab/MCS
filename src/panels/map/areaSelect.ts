@@ -43,7 +43,10 @@ export class AreaSelect {
   private swallowClick = false;
   private stopDrag: (() => void) | null = null;
 
-  constructor(map: MlMap, private opts: AreaSelectOptions) {
+  constructor(
+    map: MlMap,
+    private opts: AreaSelectOptions,
+  ) {
     this.root = map.getContainer();
     const doc = this.root.ownerDocument;
     this.svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -89,7 +92,12 @@ export class AreaSelect {
       moved = true;
       if (tool === "box") pts[1] = p;
       else if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= LASSO_STEP_PX) pts.push(p);
-      this.shape.setAttribute("points", outline().map((q) => q.join(",")).join(" "));
+      this.shape.setAttribute(
+        "points",
+        outline()
+          .map((q) => q.join(","))
+          .join(" "),
+      );
       this.svg.style.display = "";
     };
     const stop = () => {

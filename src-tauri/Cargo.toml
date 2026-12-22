@@ -1,6 +1,6 @@
 [package]
 name = "mcs"
-version = "0.6.0"
+version = "0.9.2"
 description = "MCS - Mission Control System ground station"
 edition = "2024"
 license = "GPL-3.0-or-later"
@@ -16,21 +16,25 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-mcs-vehicle = { path = "crates/mcs-vehicle" }
-mcs-logic = { path = "crates/mcs-logic" }
-mcs-map = { path = "crates/mcs-map" }
-mcs-util = { path = "crates/mcs-util" }
-mcs-net = { path = "crates/mcs-net" }
-mcs-plugin = { path = "crates/mcs-plugin" }
-mcs-dataflash = { path = "crates/mcs-dataflash" }
-mcs-joystick = { path = "crates/mcs-joystick" }
+mcs-vehicle = { path = "../crates/mcs-vehicle" }
+mcs-logic = { path = "../crates/mcs-logic" }
+mcs-map = { path = "../crates/mcs-map" }
+mcs-util = { path = "../crates/mcs-util" }
+mcs-net = { path = "../crates/mcs-net" }
+mcs-plugin = { path = "../crates/mcs-plugin" }
+mcs-dataflash = { path = "../crates/mcs-dataflash" }
+mcs-joystick = { path = "../crates/mcs-joystick" }
+mcs-rtk = { path = "../crates/mcs-rtk" }
+mcs-firmware = { path = "../crates/mcs-firmware", features = ["net"] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"
+# firmware.rs: the cached firmware manifest is gzip.
+flate2 = "1"
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
-# SYSTEM > GCS Relay > Web browser (src/remote): an HTTP server only, on the Tokio runtime Tauri
+# SETTINGS > GCS Relay > Web browser (src/remote): an HTTP server only, on the Tokio runtime Tauri
 # already runs. `mcs-net` stays the one HTTP client (crates/mcs-net/tests/one_gate.rs).
 hyper = { version = "1", default-features = false, features = ["server", "http1"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
@@ -43,7 +47,7 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [features]
 # Generate the UI's TypeScript types from the Rust ones (`npm run check:contract`).
-ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-net/ts", "mcs-plugin/ts", "mcs-dataflash/ts", "mcs-joystick/ts"]
+ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-net/ts", "mcs-plugin/ts", "mcs-dataflash/ts", "mcs-joystick/ts", "mcs-rtk/ts", "mcs-firmware/ts"]
 
 [dev-dependencies]
 # Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.
@@ -56,20 +60,5 @@ png = "0.18"
 webview2-com = "0.39"
 # `Interface::cast` to a newer WebView2 settings interface (no_smartscreen); webview2-com's own.
 windows-core = "0.62"
-# keep_awake.rs: the power request while a vehicle is connected.
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading"] }
-
-# src-tauri is the top of the Rust side (Tauri's standard project structure); the library crates
-# (crates/) are workspace members so all share one Cargo.lock and target/.
-[workspace]
-resolver = "3"
-members = ["crates/mcs-util", "crates/mcs-net", "crates/mcs-mission", "crates/mcs-web", "crates/mcs-convert", "crates/mcs-serve", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin", "crates/mcs-dataflash", "crates/mcs-joystick"]
-
-[profile.release]
-codegen-units = 1
-lto = true
-opt-level = 3
-# unwind (not abort) so a panic in one worker thread can be caught and recovered
-# instead of killing the whole ground station.
-panic = "unwind"
-strip = true
+# keep_awake.rs: the power request while a vehicle is connected; on_top.rs: pop-out stacking.
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }

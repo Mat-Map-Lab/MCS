@@ -19,6 +19,8 @@ const EASE = 14;
 const SPIN_DECAY = 0.02;
 /** Moving the pivot to a new point takes this long, ms. */
 const GLIDE_MS = 700;
+/** The home the view is around moved (a drag let go, a home typed): a slow glide there, ms. */
+export const HOME_GLIDE_MS = 2500;
 /** Degrees of turn per pixel dragged. */
 const DEG_PER_PX = 0.3;
 
@@ -31,7 +33,8 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 
 export function orbitCamera(pivot: Pivot, bearing: number, pitch: number, dist: number): Pivot {
   const [b, p] = [bearing * D2R, pitch * D2R];
   const back = dist * Math.sin(p);
-  const north = -back * Math.cos(b), east = -back * Math.sin(b);
+  const north = -back * Math.cos(b),
+    east = -back * Math.sin(b);
   return [pivot[0] + east / (M_PER_DEG * Math.cos(pivot[1] * D2R)), pivot[1] + north / M_PER_DEG, pivot[2] + dist * Math.cos(p)];
 }
 
@@ -62,7 +65,7 @@ export class Orbit {
   private spin = { bearing: 0, pitch: 0 };
   /** A drag is on: the turn follows the pointer, and inertia waits for the release. */
   private held = false;
-  private glide: { from: Pivot; start: number } | null = null;
+  private glide: { from: Pivot; start: number; ms: number } | null = null;
   private last: Pivot | null = null;
   private started = false;
 
@@ -79,7 +82,8 @@ export class Orbit {
 
   /** A drag of (dx, dy) pixels turns the view. */
   rotate(dx: number, dy: number, dtMs: number) {
-    const db = dx * DEG_PER_PX, dp = -dy * DEG_PER_PX;
+    const db = dx * DEG_PER_PX,
+      dp = -dy * DEG_PER_PX;
     this.goal.bearing += db;
     this.goal.pitch = clamp(this.goal.pitch + dp, PITCH_MIN, PITCH_MAX);
     // Turning speed for the inertia, smoothed over the last moves.
@@ -121,10 +125,18 @@ export class Orbit {
     this.glide = null;
   }
 
-  /** Orbit this point (null: the vehicle again), gliding there from where the pivot is now. */
-  moveTo(p: Pivot | null, now: number) {
-    if (this.last) this.glide = { from: this.last, start: now };
+  /** Orbit this point (null: the vehicle again), gliding there from where the pivot is now, over
+   *  `ms`. */
+  moveTo(p: Pivot | null, now: number, ms = GLIDE_MS) {
+    if (this.last) this.glide = { from: this.last, start: now, ms };
     this.fixed = p;
+  }
+
+  /** Back to the vehicle (or the home shown instead of one) at once, without gliding: it is
+   *  somewhere else. */
+  recenter() {
+    this.fixed = null;
+    this.glide = null;
   }
 
   /** The pivot and camera for this frame, in scene heights (× `exaggeration`, as the terrain).
@@ -147,10 +159,11 @@ export class Orbit {
     let pivot = this.fixed ?? vehicle;
     if (!pivot) return null;
     if (this.glide) {
-      const t = (now - this.glide.start) / GLIDE_MS;
+      const t = (now - this.glide.start) / this.glide.ms;
       if (t >= 1) this.glide = null;
       else {
-        const e = easeInOut(Math.max(t, 0)), f = this.glide.from;
+        const e = easeInOut(Math.max(t, 0)),
+          f = this.glide.from;
         // The short way round across the antimeridian.
         const lon = f[0] + wrap180(pivot[0] - f[0]) * e;
         pivot = [wrap180(lon), f[1] + (pivot[1] - f[1]) * e, f[2] + (pivot[2] - f[2]) * e];

@@ -1,6 +1,7 @@
 import "./core/startupMark"; // first: marks when the UI's modules start loading
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { Trans } from "@lingui/react/macro";
 import { App } from "./shell/App";
 import { startTelemetry } from "./core/telemetry";
 import { loadCatalog } from "./mission/catalog";
@@ -16,6 +17,7 @@ import { startNetwork } from "./core/network";
 import { installLinkGuard } from "./core/externalLinks";
 import { applyDataDir } from "./core/dataDir";
 import { applyTerrainSettings } from "./core/terrainSource";
+import { applyTerrainMemory } from "./core/terrainMemory";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
@@ -35,6 +37,13 @@ import { PHONE, PLANNER, REMOTE, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
 import { installEditMenu } from "./shell/editMenu";
 import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
+import { startLanguage, useLocale } from "./core/i18n";
+
+/** The whole UI drawn again when the language changes (src/core/i18n.ts): text that `t` gave a
+ *  plain function, or a memoized component, changes too. */
+function LocaleRoot({ children }: { children: React.ReactNode }) {
+  return <React.Fragment key={useLocale()}>{children}</React.Fragment>;
+}
 
 // The web planner on a phone has its own shell (PLAN without the dock workspaces' layout); its
 // code is loaded only there. If that load fails (a dropped mobile connection) or the shell
@@ -43,10 +52,12 @@ import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
 const PhoneApp = React.lazy(() => import("./web/PhoneApp").then((m) => ({ default: m.PhoneApp })));
 const phoneError = (e: Error) => (
   <div className="panel-error">
-    <div className="panel-error-title">The planner couldn't load</div>
+    <div className="panel-error-title">
+      <Trans>The planner couldn't load</Trans>
+    </div>
     <div className="muted">{e.message}</div>
     <button className="big" onClick={() => location.reload()}>
-      Reload
+      <Trans>Reload</Trans>
     </button>
   </div>
 );
@@ -60,10 +71,12 @@ function PhoneLoading() {
   }, []);
   return (
     <div className="panel-empty">
-      <div>Loading…</div>
+      <div>
+        <Trans>Loading…</Trans>
+      </div>
       {slow && (
         <button className="big" onClick={() => location.reload()}>
-          Reload
+          <Trans>Reload</Trans>
         </button>
       )}
     </div>
@@ -74,6 +87,8 @@ startupMark("ui:modules-loaded");
 
 // The saved color theme, before anything is drawn (no flash of the default colors).
 startTheme();
+// The saved language: its catalog loads (import()) before the first render, below.
+const languageReady = startLanguage();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
 // The plan as it was left (mission, fence, rally, surveys, overlays), then kept after each change.
@@ -86,7 +101,7 @@ if (!WEB) {
   installLinkGuard(window);
 }
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
-// web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
+// web demo has a pretend vehicle, which its SIMULATE screen runs (src/demo/), but nothing else
 // that runs on the PC.
 // Done once the telemetry listeners are on and the link status has been read.
 let telemetryStarted: Promise<void> = Promise.resolve();
@@ -158,22 +173,25 @@ const mapsReady = REMOTE
   : Promise.all([
       applyDataDir().catch((e) => console.error("data folder setting failed", e)),
       applyTerrainSettings().catch((e) => console.error("terrain setting failed", e)),
+      applyTerrainMemory().catch((e) => console.error("terrain memory setting failed", e)),
       applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
       applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
     ]);
-Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeout(r, 2000))]).then(() => {
+Promise.race([Promise.all([mapsReady, touchStyles, languageReady]), new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      {PHONE ? (
-        <PanelErrorBoundary name="Planner" renderError={phoneError}>
-          <React.Suspense fallback={<PhoneLoading />}>
-            <PhoneApp />
-          </React.Suspense>
-        </PanelErrorBoundary>
-      ) : (
-        <App />
-      )}
+      <LocaleRoot>
+        {PHONE ? (
+          <PanelErrorBoundary name="Planner" renderError={phoneError}>
+            <React.Suspense fallback={<PhoneLoading />}>
+              <PhoneApp />
+            </React.Suspense>
+          </PanelErrorBoundary>
+        ) : (
+          <App />
+        )}
+      </LocaleRoot>
     </React.StrictMode>,
   );
 });

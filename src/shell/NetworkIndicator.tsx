@@ -2,6 +2,8 @@
 // with Metered or the policy's lock under it. A click opens the state's choice (the same editor as
 // SYSTEM > Online services) unless the policy locks it. Also the question asked when a group set
 // to Ask first, or a large download on a metered connection, needs the network (NetworkAsk).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { STATE_LABELS, answerAsk, netAskStore, networkStore } from "../core/network";
 import { useStore } from "../core/store";
@@ -22,14 +24,16 @@ export function NetworkIndicator() {
   }, [open]);
   if (!status) return null;
   const noConnection = status.noConnection && status.state !== "off";
-  const label = noConnection ? "No connection" : STATE_LABELS[status.state];
+  const label = noConnection ? t`No connection` : STATE_LABELS[status.state];
   const kind = noConnection ? "bad" : status.state === "online" ? "on" : status.state === "off" ? "off" : "mirrors";
-  const note = status.locked ? "🔒" : status.metered ? "metered" : "";
+  const note = status.locked ? "🔒" : status.metered ? t`metered` : "";
   const title =
-    (noConnection ? "Requests are failing: the network seems down. " : `Network: ${label}. `) +
-    (status.locked ? "Set by your organization's policy. " : "Click to change. ") +
-    (status.metered ? "The connection is metered: large downloads ask first. " : "") +
-    "Vehicle links are never affected.";
+    (noConnection ? t`Requests are failing: the network seems down.` : t`Network: ${label}.`) +
+    " " +
+    (status.locked ? t`Set by your organization's policy.` : t`Click to change.`) +
+    " " +
+    (status.metered ? t`The connection is metered: large downloads ask first.` + " " : "") +
+    t`Vehicle links are never affected.`;
   return (
     <div className="net-indicator settings" ref={ref}>
       <button className={`net-button ${kind}`} onClick={() => setOpen(!open)} title={title} aria-label={title}>
@@ -39,7 +43,9 @@ export function NetworkIndicator() {
       </button>
       {open && (
         <div className="settings-menu net-menu">
-          <div className="settings-title">Network</div>
+          <div className="settings-title">
+            <Trans>Network</Trans>
+          </div>
           <NetworkStateChoice onChanged={() => setOpen(false)} />
           <hr />
           <button
@@ -49,7 +55,7 @@ export function NetworkIndicator() {
               setOpen(false);
             }}
           >
-            Online services…
+            <Trans>Online services…</Trans>
           </button>
         </div>
       )}
@@ -58,8 +64,8 @@ export function NetworkIndicator() {
 }
 
 const ASK_TEXT = {
-  ask: (label: string) => `MCS wants to download from ${label}.`,
-  metered: (label: string) => `The connection is metered. Download from ${label} on it?`,
+  ask: (label: string) => t`MCS wants to download from ${label}.`,
+  metered: (label: string) => t`The connection is metered. Download from ${label} on it?`,
 };
 
 /** The first question waiting, as a small modal in the main window. */
@@ -70,24 +76,24 @@ export function NetworkAsk() {
   const answer = (a: "allow" | "justThisOnce" | "notNow") => void answerAsk(ask, a).catch((e) => console.error("network answer failed", e));
   return (
     <div className="modal-backdrop">
-      <div className="modal confirm-dialog" role="alertdialog" aria-label="Download?">
+      <div className="modal confirm-dialog" role="alertdialog" aria-label={t`Download?`}>
         <h3>{ask.metered ? ASK_TEXT.metered(ask.label) : ASK_TEXT.ask(ask.label)}</h3>
         <p className="muted small">
           {ask.metered
-            ? "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
-            : "Its setting is Ask first (SYSTEM > Online services)."}
+            ? t`Large downloads (simulators, firmware, radar loops) ask first on a metered connection.`
+            : t`Its setting is Ask first (SETTINGS > Online services).`}
         </p>
         <div className="confirm-dialog-buttons">
           {!ask.metered && (
-            <button onClick={() => answer("allow")} title="Turn it On: not asked again">
-              Allow
+            <button onClick={() => answer("allow")} title={t`Turn it On: not asked again`}>
+              <Trans>Allow</Trans>
             </button>
           )}
-          <button onClick={() => answer("justThisOnce")} title="Allowed until MCS closes">
-            {ask.metered ? "Download" : "Just this once"}
+          <button onClick={() => answer("justThisOnce")} title={t`Allowed until MCS closes`}>
+            {ask.metered ? t`Download` : t`Just this once`}
           </button>
-          <button onClick={() => answer("notNow")} title="Not asked again until MCS closes">
-            Not now
+          <button onClick={() => answer("notNow")} title={t`Not asked again until MCS closes`}>
+            <Trans>Not now</Trans>
           </button>
         </div>
       </div>

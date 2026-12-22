@@ -5,6 +5,7 @@ import type { Battery } from "./Battery";
 import type { EkfStatus } from "./EkfStatus";
 import type { Firmware } from "./Firmware";
 import type { FirmwareVersion } from "./FirmwareVersion";
+import type { Flight } from "./Flight";
 import type { FlightPath } from "./FlightPath";
 import type { Home } from "./Home";
 import type { MagCal } from "./MagCal";
@@ -47,7 +48,12 @@ connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: 
  * Body rotation rates (ATTITUDE rollspeed / pitchspeed / yawspeed), °/s: the 3D views
  * carry the attitude on between messages with them.
  */
-rollRate: number, pitchRate: number, yawRate: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, 
+rollRate: number, pitchRate: number, yawRate: number, lat: number, lon: number, hasPosition: boolean, 
+/**
+ * A position arrived within [`POSITION_STALE`] while connected (set at snapshot time):
+ * `lat` / `lon` are current, not the last ones heard.
+ */
+positionFresh: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, 
 /**
  * Ground velocity north / east / down as of the last GLOBAL_POSITION_INT, m/s; null until
  * one arrives. Synthetic airspeed uses it, and the 3D views carry the position on with it.
@@ -119,6 +125,11 @@ linkQuality: number,
  */
 prearmOk: boolean | null, 
 /**
+ * The autopilot runs pre-arm checks (SYS_STATUS pre-arm bit enabled). False = `prearm_ok` says
+ * nothing about the vehicle: no check ran. None until SYS_STATUS arrives.
+ */
+prearmEnabled: boolean | null, 
+/**
  * Hardware safety switch (ArduPilot, SYS_STATUS motor outputs): true = servos / motors live
  * (safety off), false = safed; None when the vehicle doesn't report it.
  */
@@ -166,6 +177,10 @@ terrain: TerrainReport | null,
  * What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
  */
 terrainSupply: TerrainSupply | null, 
+/**
+ * The flight so far (filled in by the hub); None until MCS has heard a position.
+ */
+flight: Flight | null, 
 /**
  * Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
  */

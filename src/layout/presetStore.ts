@@ -1,6 +1,7 @@
 // HUD layout presets: the built-in system default plus a few user slots. A preset is a full
 // snapshot of every element's placement; loading one replaces the current layout (which itself
 // is always saved live under HUD_LAYOUT_KEY).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "../core/settings";
 import { type HudLayout, getHudLayout, hudWidgets, resetHudLayout, setHudLayout } from "../panels/hud/hudWidgets";
 
@@ -67,6 +68,7 @@ export function loadPreset(id: PresetId) {
   if (l) setHudLayout(l);
 }
 
+/** A preset's name, as shown. */
 export function presetName(id: PresetId): string {
-  return id === "default" ? "Default (system)" : `Preset ${id}`;
+  return id === "default" ? t`Default (system)` : t({ message: `Preset ${id}`, context: "a HUD layout preset" });
 }

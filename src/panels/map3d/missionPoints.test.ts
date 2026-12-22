@@ -4,7 +4,7 @@ import type { MissionItem } from "../../core/types";
 /** terrain_elevations: the ground under each point asked for (null: unknown). */
 let ground: (number | null)[] = [];
 vi.mock("../../core/api", () => ({ api: { terrainElevations: (pts: unknown[]) => Promise.resolve(pts.map((_, i) => ground[i] ?? null)) } }));
-const { followMission, missionPoints } = await import("./Map3dPanel");
+const { followLatest, followMission, missionPoints } = await import("./Map3dPanel");
 
 const wp = (frame: number, lat: number, z: number): MissionItem =>
   ({ command: 16, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: -112, z, autocontinue: true }) as MissionItem;
@@ -15,19 +15,34 @@ describe("missionPoints", () => {
     ground = [null];
     const r = await missionPoints(home, [wp(3, 36.01, 100), wp(10, 36.02, 50), wp(3, 36.03, 100)]);
     expect(r.unknown).toBe(true);
+    expect(r.partial).toBe(true);
     expect(r.marks.map((m) => m.label)).toEqual(["H", "1", "3"]);
     expect(r.path).toEqual([
-      [[-112, 36, 2000], [-112, 36.01, 2100]],
+      [
+        [-112, 36, 2000],
+        [-112, 36.01, 2100],
+      ],
       [[-112, 36.03, 2100]],
     ]);
     ground = [1500];
     const back = await missionPoints(home, [wp(3, 36.01, 100), wp(10, 36.02, 50), wp(3, 36.03, 100)]);
     expect(back.unknown).toBe(false);
-    expect(back.path).toEqual([[[-112, 36, 2000], [-112, 36.01, 2100], [-112, 36.02, 1550], [-112, 36.03, 2100]]]);
+    expect(back.partial).toBe(false);
+    expect(back.path).toEqual([
+      [
+        [-112, 36, 2000],
+        [-112, 36.01, 2100],
+        [-112, 36.02, 1550],
+        [-112, 36.03, 2100],
+      ],
+    ]);
   });
 
   it("measures points above home from the vehicle's home when the mission has none, else waits", async () => {
     expect((await missionPoints(null, [wp(3, 36.01, 100)], 1800)).path).toEqual([[[-112, 36.01, 1900]]]);
+    // A home of 0, 0 is none (its altitude of 0 put the markers below the ground).
+    const unset = { ...home, x: 0, y: 0, z: 0 };
+    expect((await missionPoints(unset, [wp(3, 36.01, 100)], 1800)).path).toEqual([[[-112, 36.01, 1900]]]);
     const none = await missionPoints(null, [wp(3, 36.01, 100), wp(0, 36.02, 2500)]);
     expect(none.marks.map((m) => m.label)).toEqual(["2"]);
     expect(none.unknown).toBe(false); // nothing to ask again: the home's arrival redraws it
@@ -49,7 +64,13 @@ describe("missionPoints", () => {
       await vi.advanceTimersByTimeAsync(3000);
       expect(drawn).toHaveLength(2);
       expect(drawn[1].labels).toEqual(["H", "1", "2"]);
-      expect(drawn[1].path).toEqual([[[-112, 36, 2000], [-112, 36.01, 2100], [-112, 36.02, 1550]]]);
+      expect(drawn[1].path).toEqual([
+        [
+          [-112, 36, 2000],
+          [-112, 36.01, 2100],
+          [-112, 36.02, 1550],
+        ],
+      ]);
       await vi.advanceTimersByTimeAsync(120_000);
       expect(drawn).toHaveLength(2); // all known: no more asking
       stop();
@@ -75,5 +96,23 @@ describe("missionPoints", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("followLatest (a drag): a change doesn't drop the answer on its way, but an older one never draws over a newer", async () => {
+    ground = [1500];
+    const order = { started: 0, drawn: 0 };
+    const drawn: number[] = [];
+    // Three changes before any answer: each stopped by the next, all answer, in order.
+    const stops = [100, 200, 300].map((z) => followLatest(order, home, [wp(3, 36.01, z)], null, ({ marks }) => (drawn.push(marks[1].p[2]), true)));
+    stops.slice(0, 2).forEach((stop) => stop());
+    await vi.waitFor(() => expect(order.drawn).toBe(3));
+    expect(drawn).toEqual([2100, 2200, 2300]);
+    // A newer one drawn first: the older answer is left out.
+    drawn.length = 0;
+    const late = { started: 5, drawn: 7 };
+    followLatest(late, home, [wp(3, 36.01, 100)], null, ({ marks }) => (drawn.push(marks[1].p[2]), true));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(drawn).toEqual([]);
   });
 });

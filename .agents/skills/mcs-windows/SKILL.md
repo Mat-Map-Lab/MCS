@@ -12,7 +12,7 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   **no floating windows (user requirement)**: never use `addFloatingGroup` / `floating:`. Pop-out:
   (dockview `addPopoutGroup` → `window.open('/popout.html')`, allowed only for MCS's own URLs by
   `create_main_window` in `src-tauri/src/lib.rs`, which opens them as Tauri windows (no URL bar)
-  titled from `document.title`, set in `GroupActions`; `styles.css` hides a lone tab bar there; the main window is built there, `"create": false`
+  titled from `document.title`, set in `PopoutTitleBar`; the main window is built there, `"create": false`
   in tauri.conf.json). A popped-out panel still runs in the main window's JS, so stores are shared.
   Rules for panel code: use the panel's own window (`el.ownerDocument.defaultView`) for
   `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. A `postMessage` called
@@ -21,10 +21,12 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   re-creates a panel when it moves to another window, so MapLibre etc. bind to the right one.
   Saved layouts store pop-outs back in their grid spot (`tiledLayout`; they can't reopen without a click).
   Pop-out windows get the tab-bar right-click menu and planning shortcuts through `onPopoutWindow`
-  (Workspace), and a ▾ menu (pop-out → "Return to MCS"). A single-panel pop-out hides its tab bar;
-  its ⇲ ▾ buttons appear in the top-right corner on hover (styles.css). Pop-out titles carry the
+  (Workspace), but no ▾ menu. 📌 (on when it opens) keeps a pop-out on top,
+  newest pop-out highest (`src-tauri/src/popouts.rs`); sizes: `popoutSize`, popoutFit.ts. Pop-outs have no Windows title bar:
+  MCS draws one (`PopoutTitleBar`: 📌, ⇲ if one group; a lone tab bar hidden). Titles carry the
   screen name. Planning shortcuts (`shell/planShortcuts.ts`: Ctrl+Z/Y, Delete) work on any screen
-  whose grid holds the Planner Map or a Mission panel, and in pop-outs holding one.
+  whose grid holds a Mission panel, in pop-outs holding one, and wherever a Map in Plan mode is
+  shown (`markPlanning`).
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); dock layouts are
   saved under `layout.<workspace id>.v<n>` — bump a built-in's version if panel ids change incompatibly.
 
@@ -43,5 +45,5 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   its internal gridview so only the neighbor grows. Recheck it when upgrading dockview.
 - dockview keeps `renderer: "always"` panels (maps, HUD) in a transformed overlay layer, so a
   `position: fixed` element inside a panel is positioned relative to that layer, not the window.
-  Context menus / popups go through `createPortal(…, el.ownerDocument.body)` (also right for pop-outs).
+  Popups go through `createPortal(…, el.ownerDocument.body)` (right for pop-outs too; `ContextMenu` does).
 - dockview 8: React bindings are the separate `dockview-react` package.

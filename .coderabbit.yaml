@@ -22,7 +22,7 @@ reviews:
         Mission Planner (GPLv3) is a reference for formats and behavior only. Flag any code
         that looks copied or ported from Mission Planner or from code under an incompatible
         license.
-    - path: "src-tauri/**/*.rs"
+    - path: "{src-tauri,crates}/**/*.rs"
       instructions: |
         Never crash, never block: link callbacks run inside catch_unwind, blocking work stays
         off the UI thread. Rust emits to the UI only with emit_ui after ui_events!. A closed

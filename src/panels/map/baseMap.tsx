@@ -1,18 +1,23 @@
-// Shared map setup for every map in MCS (DATA, PLAN, SIMULATION): same tile layers, controls,
-// map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
+// Shared map setup for every map in MCS (DATA, PLAN, SIMULATE): same tile layers, controls,
+// the view slot MapControls.tsx fills, map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
 // (terrain, the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts,
 // terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
 import { ensureMaplibreCss } from "./maplibreSetup"; // first: also MapLibre's CSS
 import { useEffect, useMemo, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
 import { enableDragWrap } from "./dragWrap";
+import { markMapReady } from "./readyMarker";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { backOnlineStore, networkStore } from "../../core/network";
-import { NOT_IN_DEMO, WEB } from "../../core/platform";
+import { backOnlineStore, followNetOverview, netOverviewStore, networkStore } from "../../core/network";
+import { terrainStore } from "../../core/terrainSource";
+import { cachedOnly, mapData } from "./cachedOnly";
+import { WEB, notInDemo } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
 import { startupMark } from "../../core/startup";
@@ -37,12 +42,22 @@ import {
 } from "./mapTypes";
 import { CUSTOM_PREFIX, customServersStore } from "./customTiles";
 import { applyCommercialTiles, commercialReloadStore, tilePolicyStore } from "./tilePolicy";
-import { type OverlayDef, OVERLAY_KEY, type OverlaySetting, defaultOverlay, normOverlay, notInDemoOverlays, opacityOf, overlayDefs, overlayOf } from "./overlaySetting";
+import {
+  type OverlayDef,
+  OVERLAY_KEY,
+  type OverlaySetting,
+  defaultOverlay,
+  normOverlay,
+  notInDemoOverlays,
+  opacityOf,
+  overlayDefs,
+  overlayOf,
+} from "./overlaySetting";
 import {
   fmtZulu,
   loopAdvice,
-  loopPlayStore,
-  loopStore,
+  loopPlayStoreFor,
+  loopStoreFor,
   refreshLoop,
   setLoopFrame,
   setLoopPlaying,
@@ -79,6 +94,36 @@ const cursorSlots = new WeakMap<MlMap, HTMLElement>();
 /** Where a map's CursorReadout goes (see CursorSlotControl). */
 export const cursorSlotOf = (map: MlMap | null) => (map ? (cursorSlots.get(map) ?? null) : null);
 
+/** An empty box in the top-right stack, under zoom and the compass, that MapControls fills with
+ *  the map's view buttons and its Layers button (the same column on every map, 2D and 3D). */
+class SlotControl implements IControl {
+  readonly el = document.createElement("div");
+  constructor(private readonly cls: string) {}
+  onAdd(): HTMLElement {
+    this.el.className = `maplibregl-ctrl ${this.cls}`;
+    return this.el;
+  }
+  onRemove(): void {
+    this.el.remove();
+  }
+}
+const viewSlots = new WeakMap<MlMap, HTMLElement>();
+const noteSlots = new WeakMap<MlMap, HTMLElement>();
+/** Adds a map's view slot, and its note slot bottom right (under the terrain overlay's scale,
+ *  added later) for the "cached only" note (createBaseMap does; the 3D map calls it itself). */
+export function addViewSlot(map: MlMap) {
+  const slot = new SlotControl("map-view-slot");
+  map.addControl(slot, "top-right");
+  viewSlots.set(map, slot.el);
+  const note = new SlotControl("map-note-slot");
+  map.addControl(note, "bottom-right");
+  noteSlots.set(map, note.el);
+}
+/** Where a map's view buttons go (see addViewSlot). */
+export const viewSlotOf = (map: MlMap | null) => (map ? (viewSlots.get(map) ?? null) : null);
+/** Where a map's bottom-right notes go (see addViewSlot). */
+export const noteSlotOf = (map: MlMap | null) => (map ? (noteSlots.get(map) ?? null) : null);
+
 /** The zoom level under the +/- buttons; updated straight in the DOM (no React) while zooming. */
 class ZoomLevelControl implements IControl {
   private el: HTMLDivElement | null = null;
@@ -90,7 +135,7 @@ class ZoomLevelControl implements IControl {
     this.map = map;
     const el = (this.el = document.createElement("div"));
     el.className = "maplibregl-ctrl maplibregl-ctrl-group map-zoom-level";
-    el.title = "Zoom level (as Mission Planner and MPDataFetcher count it)";
+    el.title = t`Zoom level (as Mission Planner and MPDataFetcher count it)`;
     map.on("zoom", this.update);
     this.update();
     return el;
@@ -121,7 +166,7 @@ const isValidView = (v: View | null | undefined): v is View =>
 /** Where a map starts when it has no (valid) saved view: the last SITL start location, else
  *  Meigs Field. */
 export function defaultView(): View {
-  // Only a location the user really set (SIMULATION reads the options with Meigs as its default).
+  // Only a location the user really set (SIMULATE reads the options with Meigs as its default).
   const sim = isSettingSaved("sim.options") ? getSetting<{ homeLat?: number; homeLon?: number } | null>("sim.options", null) : null;
   if (sim && typeof sim.homeLat === "number" && typeof sim.homeLon === "number" && isRealPlace(sim.homeLat, sim.homeLon)) {
     return { center: [sim.homeLon, sim.homeLat], zoom: 15 };
@@ -149,8 +194,10 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   });
   trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
   map.once("load", () => startupMark("ui:map-ready")); // startup timeline: the first map is drawn
+  markMapReady(map, container); // data-ready, for scripts and e2e tests
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
   map.addControl(new ZoomLevelControl(), "top-right");
+  addViewSlot(map);
   // Bottom-left, bottom up (MapLibre stacks each later bottom control above the earlier ones):
   // each provider's attribution while its layer is visible (OpenStreetMap, EOX and the others
   // require it; always open), the cursor readout, the scale.
@@ -251,13 +298,13 @@ function syncCustomLayers(map: MlMap, tileKey: string, maxZoom?: number) {
 
 /** Keep a map's tile layers in sync with the chosen map type and overlay (`typeKey`: its own type
  *  setting). */
-export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
+export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const custom = useStore(customServersStore);
   const downloads = useStore(tilePolicyStore)?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
   const isChartType = mapTypeOf(mapType, shownMapTypes(custom, downloads, cached ?? [])).id === SECTIONAL_TYPE;
-  const { setting, def } = useActiveOverlay(isChartType);
+  const { setting, def } = useActiveOverlay(isChartType, overlayKey);
   const staticLayer = def?.kind === "static" ? def.layer : null;
   const opacity = def ? opacityOf(setting, def) : 1;
   useEffect(() => {
@@ -286,7 +333,7 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const loopDef = def?.kind === "loop" ? def : null;
   useLoopFeed(loopDef);
   const frames = useLoopFrames(loopDef);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(loopDef?.id));
   useEffect(() => {
     if (!map) return;
     return onStyleReady(map, () => syncLoopLayers(map, loopDef, frames, RADAR_BEFORE));
@@ -299,12 +346,9 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   }, [map, loopDef, frames, play.index, play.playing, opacity]);
 }
 
-const NO_FRAMES: number[] = [];
-
-/** A loop overlay's frames (none while they are another overlay's or not known yet). */
+/** A loop overlay's frames (none while they are not known yet). */
 function useLoopFrames(def: OverlayDef | null): number[] {
-  const loop = useStore(loopStore);
-  return def && loop.key === def.id ? loop.frames : NO_FRAMES;
+  return useStore(loopStoreFor(def?.id)).frames;
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
@@ -323,9 +367,18 @@ if (!WEB) {
 
 /** The overlay laid over the maps now (null: none, or one no longer offered), with the setting
  *  and every entry of the menu. On the sectional map type the chart is already there (solid): no
- *  sectional overlay on it. */
-function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs: OverlayDef[]; def: OverlayDef | null } {
-  const [raw] = useSetting<OverlaySetting>(OVERLAY_KEY, defaultOverlay());
+ *  sectional overlay on it. `overlayKey`: the 2D maps share OVERLAY_KEY; a map with its own
+ *  (the 3D Flight Map, Synthetic Vision) starts with none, a copy of it with its first copy's. */
+function useActiveOverlay(isChartType: boolean, overlayKey: string): { setting: OverlaySetting; defs: OverlayDef[]; def: OverlayDef | null } {
+  const base = overlayKey.split("@")[0];
+  const [raw] = useSetting<OverlaySetting>(
+    overlayKey,
+    overlayKey === OVERLAY_KEY
+      ? defaultOverlay()
+      : base !== overlayKey
+        ? getSetting<OverlaySetting>(base, { id: "none", opacity: {} })
+        : { id: "none", opacity: {} },
+  );
   const setting = useMemo(() => normOverlay(raw), [raw]);
   const custom = useStore(customServersStore);
   const defs = useMemo(() => overlayDefs(custom), [custom]);
@@ -333,10 +386,10 @@ function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs
   return { setting, defs, def: def && !(isChartType && def.id === "sectional") ? def : null };
 }
 
-/** Map kind + source dropdowns and the overlay menu. The type is shared by
- *  all maps unless `typeKey` gives a map its own (copies of the Flight Map); the overlay is always
- *  shared. */
-export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
+/** What the map menus need: the map types offered, the active one, the overlay. The type is
+ *  shared by all maps unless `typeKey` gives a map its own (copies of the Flight Map); the overlay
+ *  likewise with `overlayKey` (the 3D Flight Map and Synthetic Vision, each its own). */
+function useMapLayerChoice(typeKey: string, overlayKey: string) {
   const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
   // The network state Rust owns (core/network.ts; the top bar and SYSTEM > Online services change
@@ -348,129 +401,203 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
-  const cachedOnly = !(policy?.commercialDownloads ?? false);
+  const commercialDownloads = policy?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
   // Google / Bing sources appear only with tiles in the cache or downloads on (shownMapTypes).
-  const types = shownMapTypes(custom, !cachedOnly, cached ?? []);
+  const types = shownMapTypes(custom, commercialDownloads, cached ?? []);
   const active = mapTypeOf(mapType, types);
   const setMapType = (id: string) => {
-    const t = mapTypeOf(id, types);
-    setKindSource({ ...kindSource, [t.kind]: t.id });
-    setMapTypeSetting(t.id);
+    const type = mapTypeOf(id, types);
+    setKindSource({ ...kindSource, [type.kind]: type.id });
+    setMapTypeSetting(type.id);
   };
-  const sources = types.filter((t) => t.kind === active.kind);
   const isChartType = active.id === SECTIONAL_TYPE;
-  const { setting, defs, def } = useActiveOverlay(isChartType);
-  const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
+  return { types, active, setMapType, kindSource, online, isChartType, ...useActiveOverlay(isChartType, overlayKey) };
+}
+
+/** The base map (kind + source) and the overlay with its opacity: the "Map" part of every map's
+ *  Layers panel (MapControls.tsx). Notes and a loop's player are on the map itself (MapNotes). */
+export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { types, active, setMapType, kindSource, isChartType, setting, defs, def } = useMapLayerChoice(typeKey, overlayKey);
+  const sources = types.filter((type) => type.kind === active.kind);
+  const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(overlayKey, o);
   const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
   const mine = defs.filter((d) => d.id.startsWith("custom:"));
   // The web demo lists Google / Bing (and Hybrid, theirs only) and the overlays it can't make,
   // greyed out: seen, never chosen.
   const demoTypes = notInDemoMapTypes();
   const offered = new Set(kindsOf(types).map((k) => k.id));
-  const demoSources = demoTypes.filter((t) => t.kind === active.kind);
+  const demoSources = demoTypes.filter((type) => type.kind === active.kind);
   const demoOverlays = notInDemoOverlays();
+  const source = active.source;
+  const overlay = def ? def.label : null;
+  const overlayTitle = def ? def.title : null;
   return (
-    <>
-      <span className="maptype-stack">
-        <select value={active.kind} onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)} title="Map type" aria-label="Map type">
-          {kindsOf([...types, ...demoTypes]).map((k) =>
-            offered.has(k.id) ? (
-              <option key={k.id} value={k.id}>{k.label}</option>
-            ) : (
-              <option key={k.id} value={k.id} disabled>{k.label} ({NOT_IN_DEMO})</option>
-            ),
-          )}
-        </select>
-        {/* Always there and one width, so the controls after it never move. */}
-        <select
-          className="map-source"
-          value={active.id}
-          onChange={(e) => setMapType(e.target.value)}
-          disabled={sources.length + demoSources.length < 2}
-          title={sources.length < 2 ? `Map source: ${active.source} (the only one for this map type${demoSources.length ? " in the web demo" : ""})` : `Map source: ${active.source}`}
-          aria-label="Map source"
-        >
-          {sources.map((t) => (
-            <option key={t.id} value={t.id}>{t.source}</option>
-          ))}
-          {demoSources.map((t) => (
-            <option key={t.id} value={t.id} disabled>{t.source} ({NOT_IN_DEMO})</option>
-          ))}
-        </select>
-        <span className="maptype-notes">
-          {(isChartType || def?.id === "sectional") && <ChartAdvisory />}
-          {def?.kind === "loop" && <LoopAdvisory def={def} online={online} />}
-          {active.commercial && cachedOnly && (
-            <span
-              className="chart-advisory muted"
-              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Online services.`}
-            >
-              {active.source}: cached tiles only
-            </span>
-          )}
-        </span>
+    <div className="layers-fields">
+      <span className="layers-field-label">
+        <Trans context="layers panel: base map kind">Map</Trans>
       </span>
-      <span className="map-overlay">
-        <select
-          value={def?.id ?? "none"}
-          onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
-          aria-label="Map overlay"
-          title={def ? `Overlay: ${def.title}` : "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"}
-        >
-          <option value="none">No overlay</option>
-          {builtIn.map((d) => (
-            <option key={d.id} value={d.id} disabled={isChartType && d.id === "sectional"}>
-              {d.label}
+      <select
+        value={active.kind}
+        onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)}
+        title={t`Base map`}
+        aria-label={t`Base map`}
+      >
+        {kindsOf([...types, ...demoTypes]).map((k) =>
+          offered.has(k.id) ? (
+            <option key={k.id} value={k.id}>
+              {k.label}
             </option>
-          ))}
-          {demoOverlays.map((d) => (
-            <option key={d.id} value={d.id} disabled>{d.label} ({NOT_IN_DEMO})</option>
-          ))}
-          {mine.length > 0 && (
-            <optgroup label="Your tile servers">
-              {mine.map((d) => (
-                <option key={d.id} value={d.id}>{d.label}</option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-        {def && (
-          <input
-            type="range"
-            min={0.1}
-            max={1}
-            step={0.05}
-            value={opacityOf(setting, def)}
-            onChange={(e) => setOverlay({ ...setting, opacity: { ...setting.opacity, [def.id]: Number(e.target.value) } })}
-            aria-label={`${def.label} opacity`}
-            title={`How see-through ${def.label} is`}
-          />
+          ) : (
+            <option key={k.id} value={k.id} disabled>
+              {k.label} ({notInDemo()})
+            </option>
+          ),
         )}
-        {def?.kind === "loop" && <LoopControls def={def} />}
+      </select>
+      <span className="layers-field-label">
+        <Trans context="layers panel: map tile source">Source</Trans>
       </span>
-    </>
+      {/* Always there, so the rows after it never move. */}
+      <select
+        className="map-source"
+        value={active.id}
+        onChange={(e) => setMapType(e.target.value)}
+        disabled={sources.length + demoSources.length < 2}
+        title={
+          sources.length < 2
+            ? demoSources.length
+              ? t`Map source: ${source} (the only one for this base map in the web demo)`
+              : t`Map source: ${source} (the only one for this base map)`
+            : t`Map source: ${source}`
+        }
+        aria-label={t`Map source`}
+      >
+        {sources.map((type) => (
+          <option key={type.id} value={type.id}>
+            {type.source}
+          </option>
+        ))}
+        {demoSources.map((type) => (
+          <option key={type.id} value={type.id} disabled>
+            {type.source} ({notInDemo()})
+          </option>
+        ))}
+      </select>
+      <span className="layers-field-label">
+        <Trans context="layers panel: map overlay">Overlay</Trans>
+      </span>
+      <select
+        value={def?.id ?? "none"}
+        onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
+        aria-label={t`Map overlay`}
+        title={overlayTitle !== null ? t`Overlay: ${overlayTitle}` : t`Lay terrain colors, a chart, weather radar or one of your overlay servers over this map`}
+      >
+        <option value="none">{t`No overlay`}</option>
+        {builtIn.map((d) => (
+          <option key={d.id} value={d.id} disabled={isChartType && d.id === "sectional"}>
+            {d.label}
+          </option>
+        ))}
+        {demoOverlays.map((d) => (
+          <option key={d.id} value={d.id} disabled>
+            {d.label} ({notInDemo()})
+          </option>
+        ))}
+        {mine.length > 0 && (
+          <optgroup label={t`Your tile servers`}>
+            {mine.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+      <span className="layers-field-label">
+        <Trans>Opacity</Trans>
+      </span>
+      {/* Always there (disabled with no overlay), so the panel never changes height. */}
+      <input
+        type="range"
+        min={0.1}
+        max={1}
+        step={0.05}
+        value={def ? opacityOf(setting, def) : 1}
+        disabled={!def}
+        onChange={(e) => def && setOverlay({ ...setting, opacity: { ...setting.opacity, [def.id]: Number(e.target.value) } })}
+        aria-label={overlay !== null ? t`${overlay} opacity` : t`Overlay opacity`}
+        title={overlay !== null ? t`How see-through ${overlay} is` : t`Pick an overlay first`}
+      />
+    </div>
+  );
+}
+
+/** On the map, under its tools (MapControls.tsx): the VFR chart edition, a loop overlay's age and
+ *  its player. Kept in view, not in the Layers panel: a chart out of date
+ *  or old radar is a caution the pilot must see. */
+export function MapNotes({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { online, isChartType, def } = useMapLayerChoice(typeKey, overlayKey);
+  const chart = isChartType || def?.id === "sectional";
+  const loop = def?.kind === "loop" ? def : null;
+  if (!chart && !loop) return null;
+  const loopName = loop?.label ?? "";
+  return (
+    <div className="maptype-notes">
+      {chart && <ChartAdvisory />}
+      {loop && <LoopAdvisory def={loop} online={online} />}
+      {loop && (
+        <span className="map-loop" role="group" aria-label={t`${loopName} loop`}>
+          <LoopControls def={loop} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Bottom right on the map (MapControls puts it in the note slot): the data on this map (base map,
+ *  overlay) that can't be downloaded now, so shows only what is in the cache (cachedOnly.ts). */
+export function CachedOnlyNote({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
+  const { active, def } = useMapLayerChoice(typeKey, overlayKey);
+  const status = useStore(networkStore);
+  const overview = useStore(netOverviewStore);
+  const policy = useStore(tilePolicyStore);
+  const terrain = useStore(terrainStore);
+  useEffect(followNetOverview, []);
+  const cached = cachedOnly(mapData(active, def, terrain), status, overview, policy);
+  if (cached.length === 0) return null;
+  const reasons = cached.map((c) => `${c.name}: ${c.why}`).join("\n");
+  const names = cached.map((c) => c.name).join(", ");
+  return (
+    <span className="chart-advisory muted" title={t`Only what is already in the cache is shown for:` + "\n" + reasons}>
+      {t`${names}: cached only`}
+    </span>
   );
 }
 
 /** Play / pause and the frame slider of a loop overlay, with the time of the frame shown. */
 function LoopControls({ def }: { def: OverlayDef }) {
   const frames = useLoopFrames(def);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(def.id));
   const none = frames.length === 0;
   const i = none ? 0 : shownFrame(play.index, frames.length);
   const minsAgo = none ? 0 : Math.round((frames[frames.length - 1] - frames[i]) / 60_000);
+  const name = def.label;
+  const time = none ? "" : fmtZulu(frames[i]);
+  const count = frames.length;
   const frameTitle = none
-    ? "No frames yet"
-    : `${def.label} as of ${fmtZulu(frames[i])}${minsAgo ? `, ${minsAgo} minutes before the latest frame` : " (the latest frame)"}`;
+    ? t`No frames yet`
+    : minsAgo
+      ? plural(minsAgo, { one: `${name} as of ${time}, # minute before the latest frame`, other: `${name} as of ${time}, # minutes before the latest frame` })
+      : t`${name} as of ${time} (the latest frame)`;
   return (
     <>
       <button
         className="loop-play"
         disabled={frames.length < 2}
-        onClick={() => setLoopPlaying(!play.playing)}
-        aria-label={play.playing ? "Pause the loop" : "Play the loop"}
-        title={play.playing ? "Pause the loop" : `Play the last ${frames.length} frames of ${def.label}`}
+        onClick={() => setLoopPlaying(def.id, !play.playing)}
+        aria-label={play.playing ? t`Pause the loop` : t`Play the loop`}
+        title={play.playing ? t`Pause the loop` : plural(count, { one: `Play the last # frame of ${name}`, other: `Play the last # frames of ${name}` })}
       >
         {play.playing ? "❚❚" : "▶"}
       </button>
@@ -482,8 +609,8 @@ function LoopControls({ def }: { def: OverlayDef }) {
         step={1}
         value={i}
         disabled={none}
-        onChange={(e) => setLoopFrame(Number(e.target.value))}
-        aria-label="Loop frame"
+        onChange={(e) => setLoopFrame(def.id, Number(e.target.value))}
+        aria-label={t`Loop frame`}
         title={frameTitle}
       />
       <span className="loop-time" title={frameTitle}>
@@ -496,14 +623,13 @@ function LoopControls({ def }: { def: OverlayDef }) {
 /** How old a loop overlay's newest frame is (the time it shows, not when it was downloaded);
  *  radar: a caution when it is old. Updated every 15 s. */
 function LoopAdvisory({ def, online }: { def: OverlayDef & { kind: "loop" }; online: boolean }) {
-  const loop = useStore(loopStore);
+  const loop = useStore(loopStoreFor(def.id));
   const [, tick] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 15_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => tick((n) => n + 1), 15_000);
+    return () => clearInterval(timer);
   }, []);
-  const mine = loop.key === def.id;
-  const a = loopAdvice(def, mine ? loop.latestMs : null, Date.now(), online, mine ? loop.refusedUntilMs : null);
+  const a = loopAdvice(def, loop.latestMs, Date.now(), online, loop.refusedUntilMs);
   return (
     <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
       {a.text}
@@ -523,19 +649,28 @@ function ChartAdvisory() {
   const reload = useStore(chartReloadStore);
   useEffect(() => {
     let live = true;
-    const ask = () => api.chartStatus().then((x) => live && setS(x)).catch(() => {});
+    const ask = () =>
+      api
+        .chartStatus()
+        .then((x) => live && setS(x))
+        .catch(() => {});
     // After a reload, give the maps a moment to fetch the chart again before asking.
     const first = setTimeout(ask, reload ? 3000 : 0);
-    const t = setInterval(ask, 10_000);
+    const timer = setInterval(ask, 10_000);
     return () => {
       live = false;
       clearTimeout(first);
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [reload]);
   if (!s) return null;
   const a = chartAdvice(s);
-  if (!a) return <span className="chart-advisory muted" title="No chart tiles shown yet: zoom in to level 8 or closer over the US">VFR chart: zoom in to see it</span>;
+  if (!a)
+    return (
+      <span className="chart-advisory muted" title={t`No chart tiles shown yet: zoom in to level 8 or closer over the US`}>
+        <Trans>VFR chart: zoom in to see it</Trans>
+      </span>
+    );
   return (
     <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
       {a.text}
@@ -551,14 +686,21 @@ export function chartAdvice(s: ChartStatus): { text: string; detail: string; cau
   const shown = fromTiles !== null && s.serviceEditionDay !== null ? Math.min(fromTiles, s.serviceEditionDay) : (fromTiles ?? s.serviceEditionDay);
   if (shown === null) return null;
   const expires = shown + s.cycleDays; // the next edition's first day
-  const detail = `Edition ${fmtDay(shown)}, valid to ${fmtDay(expires - 1)}. Current edition: ${fmtDay(s.currentEditionDay)}.`;
+  const edition = fmtDay(shown);
+  const validTo = fmtDay(expires - 1);
+  const current = fmtDay(s.currentEditionDay);
+  const detail = t`Edition ${edition}, valid to ${validTo}. Current edition: ${current}.`;
   const late = s.today - expires;
   if (late >= 0) {
     return {
       caution: true,
-      text: late === 0 ? "⚠ Caution: VFR chart expired today" : `⚠ Caution: VFR chart is ${late} day${late === 1 ? "" : "s"} out of date`,
-      detail: `${detail} Go online to load the current edition.`,
+      text:
+        late === 0
+          ? t`⚠ Caution: VFR chart expired today`
+          : plural(late, { one: "⚠ Caution: VFR chart is # day out of date", other: "⚠ Caution: VFR chart is # days out of date" }),
+      detail: `${detail} ${t`Go online to load the current edition.`}`,
     };
   }
-  return { caution: false, text: `VFR chart ${fmtDay(shown)}, valid to ${fmtDay(expires - 1, false)}`, detail };
+  const validToShort = fmtDay(expires - 1, false);
+  return { caution: false, text: t`VFR chart ${edition}, valid to ${validToShort}`, detail };
 }

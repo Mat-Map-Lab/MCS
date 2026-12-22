@@ -1,6 +1,8 @@
 // Building blocks of the VEHICLE setup pages (Accelerometer, Compass, Radio Calibration, Battery
 // Monitor): the vehicle and its parameters, a parameter written straight away, the toolbar, the
 // reboot banner, running a calibration command and the vehicle's messages meanwhile.
+import { Plural, Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
@@ -8,7 +10,18 @@ import { createStore, useStore, useThrottledStore } from "../core/store";
 import { autopilotOf, messagesStore, vehicleStore } from "../core/telemetry";
 import type { Param, ParamMeta, SetupCommand, VehicleState } from "../core/types";
 import { ValueInput, fmt } from "./FullParamTree";
-import { type ParamTarget, currentTarget, fromAutopilot, isIntegerParam, listMeta, loadMeta, metaStore, paramStore, refreshParams, type ParamState } from "./paramStore";
+import {
+  type ParamTarget,
+  currentTarget,
+  fromAutopilot,
+  isIntegerParam,
+  listMeta,
+  loadMeta,
+  metaStore,
+  paramStore,
+  refreshParams,
+  type ParamState,
+} from "./paramStore";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { clearReboot, rebootStore, writeSetupParam } from "./setupParams";
@@ -67,7 +80,7 @@ interface WriteSlot {
 const slots = new Map<string, WriteSlot>();
 /** Key → the newest value asked for (shown until the vehicle's list has it). */
 const intendedStore = createStore<ReadonlyMap<string, number>>(new Map());
-const slotKey = (t: ParamTarget, name: string) => `${t.link}/${t.sysid}/${t.generation}/${name}`;
+const slotKey = (target: ParamTarget, name: string) => `${target.link}/${target.sysid}/${target.generation}/${name}`;
 
 function setIntended(key: string, value: number | null) {
   const m = new Map(intendedStore.get());
@@ -79,7 +92,7 @@ function setIntended(key: string, value: number | null) {
 async function queueWrite(name: string, value: number, confirm: (text: string) => Promise<boolean>): Promise<boolean> {
   const target = currentTarget();
   if (!target) {
-    toast(`${name}: Vehicle not connected`);
+    toast(t`${name}: Vehicle not connected`);
     return false;
   }
   const key = slotKey(target, name);
@@ -110,7 +123,9 @@ async function queueWrite(name: string, value: number, confirm: (text: string) =
     const dropped = slot.next;
     slot.next = null;
     dropped?.done.forEach((d) => d(false));
-    toast(`${name}: ${e}${dropped ? ` (your newer change to ${fmt(dropped.value)} wasn't sent either: set it again)` : ""}`);
+    const error = String(e);
+    const newer = dropped ? fmt(dropped.value) : "";
+    toast(dropped ? t`${name}: ${error} (your newer change to ${newer} wasn't sent either: set it again)` : `${name}: ${error}`);
   } finally {
     slots.delete(key);
     const done = () => {
@@ -138,7 +153,7 @@ export function useParamWriter(title: string): ParamWriter {
     if (base === undefined) return Promise.resolve(false);
     return write(name, on ? base | (1 << bit) : base & ~(1 << bit));
   };
-  return { writing, write, toggleBit, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
+  return { writing, write, toggleBit, value: (p) => (p ? (writing.get(p.name) ?? p.value) : undefined) };
 }
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
@@ -147,26 +162,53 @@ export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what
   const { s, vehicle } = props.st;
   const [reading, setReading] = useState(false);
   const onRefresh = async () => {
-    if (vehicle?.armed && !(await ask("The vehicle is ARMED. Read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
+    if (vehicle?.armed && !(await ask(t`The vehicle is ARMED. Read all parameters anyway?`, { title: t`Refresh Params`, kind: "warning" }))) return;
     setReading(true);
     try {
       await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
     } catch (e) {
-      toast(`Refresh Params failed: ${e}`);
+      const error = String(e);
+      toast(t`Refresh Params failed: ${error}`);
     } finally {
       setReading(false);
     }
   };
   let note: ReactNode;
-  if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
-  else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : `Connect a vehicle to see its ${props.what}.`}</span>;
-  else if (props.readOnly) note = <span className="muted">Read-only, from the parameters ({s.source}).</span>;
-  else if (!props.st.editable) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
-  else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
+  const what = props.what;
+  const source = s.source;
+  if (s.loading) {
+    const progress = s.loading.total ? `${s.loading.done} / ${s.loading.total}` : "";
+    note = (
+      <span className="muted">
+        <Trans>Reading parameters… {progress}</Trans>
+      </span>
+    );
+  } else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? t`No parameters read yet: Refresh Params.` : t`Connect a vehicle to see its ${what}.`}</span>;
+  else if (props.readOnly)
+    note = (
+      <span className="muted">
+        <Trans>Read-only, from the parameters ({source}).</Trans>
+      </span>
+    );
+  else if (!props.st.editable)
+    note = (
+      <span className="warn-text">
+        <Trans>
+          These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them.
+        </Trans>
+      </span>
+    );
+  else
+    note = (
+      <span className="muted">
+        <Trans>Changes are written to the vehicle straight away.</Trans>
+      </span>
+    );
   return (
     <div className="param-toolbar">
-      <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title="Read all parameters from the vehicle">
-        ⟳ Refresh Params
+      <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title={t`Read all parameters from the vehicle`}>
+        ⟳ <Trans>Refresh Params</Trans>
       </button>
       {props.children && <span className="sep" />}
       {props.children}
@@ -193,6 +235,8 @@ export function ParamField(props: {
   number?: boolean;
   /** A bitmask: one check box per documented bit (a number box when undocumented). */
   bits?: boolean;
+  /** Each drop-down option shows its number beside its name ("Loiter - 5"). */
+  showValue?: boolean;
 }) {
   const { st, w, name } = props;
   const p = st.s.byName.get(name);
@@ -202,7 +246,12 @@ export function ParamField(props: {
   const unit = props.unit ?? meta?.units ?? "";
   const title = [meta?.displayName, meta?.description].filter(Boolean).join(": ") || name;
   let box: ReactNode;
-  if (!p || value === undefined) box = <span className="muted" title={`${name} isn't in this vehicle's parameter list`}>–</span>;
+  if (!p || value === undefined)
+    box = (
+      <span className="muted" title={t`${name} isn't in this vehicle's parameter list`}>
+        –
+      </span>
+    );
   else if (props.bits && meta?.bitmask.length) {
     box = (
       <span className={`setup-bits ${w.writing.has(name) ? "pending" : ""}`} role="group" aria-label={name}>
@@ -217,12 +266,20 @@ export function ParamField(props: {
   } else if (meta?.values.length && !props.number) {
     // A float32 parameter reads back as 0.800000011920929, not the documented 0.8.
     const known = meta.values.find(([v]) => Math.abs(v - value) <= 1e-6 * Math.max(1, Math.abs(v)));
+    const shown = fmt(value);
     box = (
-      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} title={known?.[1]} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
-        {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
+      <select
+        className={`setup-select ${w.writing.has(name) ? "pending" : ""}`}
+        aria-label={name}
+        title={known?.[1]}
+        value={String(known ? known[0] : value)}
+        disabled={off}
+        onChange={(e) => w.write(name, Number(e.target.value))}
+      >
+        {!known && <option value={String(value)}>{t`${shown} (not a listed option)`}</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
-            {label}
+            {props.showValue ? `${label} - ${v}` : label}
           </option>
         ))}
       </select>
@@ -237,7 +294,9 @@ export function ParamField(props: {
         range={meta?.range}
         step={meta?.increment ?? undefined}
         ariaLabel={name}
-        onCommit={(v) => v !== p.value && w.write(name, v)}
+        // Against the value shown (the one being written, if any): putting back the vehicle's value
+        // while a write is in flight must still queue it, or the write in flight would win.
+        onCommit={(v) => v !== value && w.write(name, v)}
       />
     );
   }
@@ -262,10 +321,24 @@ export function RebootBanner({ st }: { st: SetupState }) {
     if (r && sysid !== undefined && r.sysid !== sysid) clearReboot();
   }, [r, sysid]);
   if (!r || r.sysid !== sysid) return null;
+  const reasons = r.reasons.join(", ");
+  const count = r.reasons.length;
   return (
     <div className="setup-banner warn">
       <span>
-        <b>Reboot needed:</b> {r.reasons.join(", ")} take{r.reasons.length === 1 ? "s" : ""} effect after the autopilot restarts.
+        <Plural
+          value={count}
+          one={
+            <Trans>
+              <b>Reboot needed:</b> {reasons} takes effect after the autopilot restarts.
+            </Trans>
+          }
+          other={
+            <Trans>
+              <b>Reboot needed:</b> {reasons} take effect after the autopilot restarts.
+            </Trans>
+          }
+        />
       </span>
       <RebootButton st={st} cmd={cmd} />
       <CommandResult cmd={cmd} />
@@ -276,14 +349,14 @@ export function RebootBanner({ st }: { st: SetupState }) {
 export function RebootButton({ st, cmd }: { st: SetupState; cmd: SetupCommandRunner }) {
   return (
     <ConfirmButton
-      label="⟳ Reboot autopilot"
-      confirmLabel="Reboot now?"
+      label={t`⟳ Reboot autopilot`}
+      confirmLabel={t`Reboot now?`}
       confirmId="reboot"
       className="danger"
       disabled={!st.live || st.vehicle?.armed || cmd.busy !== null}
-      title={st.vehicle?.armed ? "Disarm first: the autopilot refuses to reboot while armed" : "Restart the autopilot (the link drops for a few seconds)"}
+      title={st.vehicle?.armed ? t`Disarm first: the autopilot refuses to reboot while armed` : t`Restart the autopilot (the link drops for a few seconds)`}
       onConfirm={async () => {
-        if (await cmd.run({ kind: "reboot" }, "Reboot")) clearReboot();
+        if (await cmd.run({ kind: "reboot" }, t({ message: "Reboot", context: "command being sent: reboot the autopilot" }))) clearReboot();
       }}
     />
   );
@@ -295,8 +368,9 @@ export interface SetupCommandRunner {
   /** The last answer: accepted, or why not. */
   result: { ok: boolean; text: string } | null;
   setResult: (r: { ok: boolean; text: string } | null) => void;
-  /** Send and wait for the vehicle's answer; true when accepted. */
-  run: (command: SetupCommand, label: string) => Promise<boolean>;
+  /** Send and wait for the vehicle's answer: "accepted", "in progress" (started, not confirmed),
+   *  or null when refused or unanswered. */
+  run: (command: SetupCommand, label: string) => Promise<string | null>;
 }
 
 export function useSetupCommand(st: SetupState): SetupCommandRunner {
@@ -304,16 +378,16 @@ export function useSetupCommand(st: SetupState): SetupCommandRunner {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const sysid = st.vehicle?.sysid;
   const run = async (command: SetupCommand, label: string) => {
-    if (sysid === undefined) return false;
+    if (sysid === undefined) return null;
     setBusy(label);
     setResult(null);
     try {
       const r = await api.setupCommand(sysid, command);
       setResult({ ok: true, text: `${label}: ${r}` });
-      return true;
+      return r;
     } catch (e) {
       setResult({ ok: false, text: `${label}: ${e}` });
-      return false;
+      return null;
     } finally {
       setBusy(null);
     }
@@ -322,7 +396,13 @@ export function useSetupCommand(st: SetupState): SetupCommandRunner {
 }
 
 export function CommandResult({ cmd }: { cmd: SetupCommandRunner }) {
-  if (cmd.busy) return <span className="muted">{cmd.busy}: waiting for the vehicle…</span>;
+  const busy = cmd.busy;
+  if (busy)
+    return (
+      <span className="muted">
+        <Trans>{busy}: waiting for the vehicle…</Trans>
+      </span>
+    );
   if (!cmd.result) return null;
   return <span className={cmd.result.ok ? "good-text" : "bad-text"}>{cmd.result.text}</span>;
 }
@@ -333,14 +413,24 @@ export function VehicleMessages(props: { since: number | null; sysid: number | u
   const all = useStore(messagesStore);
   const { since, sysid } = props;
   const list = useMemo(
-    () => (since === null ? [] : all.filter((m) => m.source === "vehicle" && m.sysid === sysid && m.time >= since).slice(0, props.max ?? 8).reverse()),
+    () =>
+      since === null
+        ? []
+        : all
+            .filter((m) => m.source === "vehicle" && m.sysid === sysid && m.time >= since)
+            .slice(0, props.max ?? 8)
+            .reverse(),
     [all, since, sysid, props.max],
   );
   if (since === null) return null;
   return (
-    <div className="setup-messages" aria-label="Vehicle messages">
-      <div className="setup-messages-title">{props.title ?? "Messages from the vehicle"}</div>
-      {list.length === 0 && <div className="muted">None yet.</div>}
+    <div className="setup-messages" aria-label={t`Vehicle messages`}>
+      <div className="setup-messages-title">{props.title ?? t`Messages from the vehicle`}</div>
+      {list.length === 0 && (
+        <div className="muted">
+          <Trans>None yet.</Trans>
+        </div>
+      )}
       {list.map((m) => (
         <div key={m.id} className={m.severity <= 3 ? "bad-text" : m.severity === 4 ? "warn-text" : undefined}>
           {m.text}
@@ -354,7 +444,9 @@ export function VehicleMessages(props: { since: number | null; sysid: number | u
 export function Px4Note({ what }: { what: string }) {
   return (
     <div className="param-page">
-      <div className="panel-empty">{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree.</div>
+      <div className="panel-empty">
+        <Trans>{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree.</Trans>
+      </div>
     </div>
   );
 }
@@ -374,8 +466,8 @@ export function SetupSection(props: { title: ReactNode; children: ReactNode; asi
 
 /** Why a calibration button is disabled now, or null when it can run. */
 export function calBlocked(st: SetupState): string | null {
-  if (!st.vehicle) return "Connect a vehicle first";
-  if (!st.live) return "The vehicle isn't connected (no heartbeat)";
-  if (st.vehicle.armed) return "Disarm first: the autopilot calibrates only while disarmed";
+  if (!st.vehicle) return t`Connect a vehicle first`;
+  if (!st.live) return t`The vehicle isn't connected (no heartbeat)`;
+  if (st.vehicle.armed) return t`Disarm first: the autopilot calibrates only while disarmed`;
   return null;
 }

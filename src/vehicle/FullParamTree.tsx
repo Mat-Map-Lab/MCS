@@ -2,6 +2,8 @@
 // parameters of the chosen group on the right (Name, Value, Default, Units, Options,
 // Description, Fav), edits held as pending (highlighted) until "Write Params". Search, Modified /
 // Non-default / Favorites filters, .param load/save, compare with a file, commit to flash.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
@@ -27,12 +29,12 @@ import {
   refreshParams,
   saveFile,
   setPending,
+  sourceLabel,
   writePending,
 } from "./paramStore";
 import { type TreeNode, buildTree } from "./paramTree";
-import { FAV_KEY, addToGroup, groupIndexOf, groupKey, removeFromGroup, renameGroup, useParamGroups } from "./paramGroups";
-import { createPortal } from "react-dom";
-import { useMenuDismiss } from "../panels/map/useMenuDismiss";
+import { FAV_KEY, addToGroup, groupIndexOf, groupKey, groupLabel, removeFromGroup, renameGroup, useParamGroups } from "./paramGroups";
+import { ContextMenu, MenuItem } from "../shell/ContextMenu";
 
 /**
  * Write the pending changes, asking first when it matters (warnings, armed vehicle), and report
@@ -43,24 +45,26 @@ export async function writeParamsInteractive(): Promise<void> {
   const vehicle = vehicleStore.get();
   const warnings = pendingWarnings();
   const n = s.pending.size;
-  const armedNote = vehicle?.armed ? "\n\nThe vehicle is ARMED." : "";
-  const text = warnings.length
-    ? `Write ${n} parameter${n === 1 ? "" : "s"}?\n\n${warnings.join("\n")}${armedNote}`
-    : vehicle?.armed ? `Write ${n} parameter${n === 1 ? "" : "s"}?${armedNote}` : "";
-  if (text && !(await ask(text, { title: "Write Params", kind: "warning" }))) return;
+  const paragraphs = [plural(n, { one: "Write # parameter?", other: "Write # parameters?" })];
+  if (warnings.length) paragraphs.push(warnings.join("\n"));
+  if (vehicle?.armed) paragraphs.push(t`The vehicle is ARMED.`);
+  const text = warnings.length || vehicle?.armed ? paragraphs.join("\n\n") : "";
+  if (text && !(await ask(text, { title: t`Write Params`, kind: "warning" }))) return;
   const r = await writePending();
   const lines: string[] = [];
-  if (r.failed.length) lines.push(`Not written:\n${r.failed.join("\n")}`);
-  if (r.rebootNeeded.length) lines.push(`Reboot the autopilot for these to take effect:\n${r.rebootNeeded.join(", ")}`);
-  if (lines.length) await message(lines.join("\n\n"), { title: "Write Params", kind: r.failed.length ? "warning" : "info" });
+  const failed = r.failed.join("\n");
+  const reboot = r.rebootNeeded.join(", ");
+  if (r.failed.length) lines.push(t`Not written:\n${failed}`);
+  if (r.rebootNeeded.length) lines.push(t`Reboot the autopilot for these to take effect:\n${reboot}`);
+  if (lines.length) await message(lines.join("\n\n"), { title: t`Write Params`, kind: r.failed.length ? "warning" : "info" });
   // Enabling a feature makes its parameters appear: read them, as Mission Planner does (asking
   // first while armed: reading every parameter over a weak link in flight can take minutes).
   if (r.enabledFeature) {
     const armedNow = vehicleStore.get()?.armed;
     if (
       !armedNow ||
-      (await ask("New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?", {
-        title: "Refresh Params",
+      (await ask(t`New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?`, {
+        title: t`Refresh Params`,
         kind: "warning",
       }))
     ) {
@@ -70,13 +74,34 @@ export async function writeParamsInteractive(): Promise<void> {
   }
 }
 
-const FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
+const filters = () => [{ name: t`Parameter file`, extensions: ["param", "parm"] }];
 const ROW_H = 28;
+// Labels are getters: `t` runs when the list is shown, in the language of the moment.
 const FIRMWARES: { id: Firmware; label: string }[] = [
-  { id: "ArduPlane", label: "Plane" },
-  { id: "ArduCopter", label: "Copter" },
-  { id: "ArduRover", label: "Rover" },
-  { id: "ArduSub", label: "Sub" },
+  {
+    id: "ArduPlane",
+    get label() {
+      return t({ message: "Plane", context: "vehicle type" });
+    },
+  },
+  {
+    id: "ArduCopter",
+    get label() {
+      return t({ message: "Copter", context: "vehicle type" });
+    },
+  },
+  {
+    id: "ArduRover",
+    get label() {
+      return t({ message: "Rover", context: "vehicle type" });
+    },
+  },
+  {
+    id: "ArduSub",
+    get label() {
+      return t({ message: "Sub", context: "vehicle type" });
+    },
+  },
 ];
 
 /** Compact number text: integers as integers, floats to ~7 significant digits (float32). */
@@ -137,7 +162,7 @@ export function FullParamTree() {
   const groups = useParamGroups();
   /** The tree's pick: a prefix ("" = All), favorites, or a user group. */
   const groupIdx = groupIndexOf(group);
-  const groupList = groupIdx !== null ? groups[groupIdx]?.params ?? [] : null;
+  const groupList = groupIdx !== null ? (groups[groupIdx]?.params ?? []) : null;
   // The group being shown was deleted: back to All.
   useEffect(() => {
     if (groupIdx !== null && groupIdx >= groups.length) setGroup("");
@@ -181,7 +206,7 @@ export function FullParamTree() {
     try {
       await fn();
     } catch (e) {
-      await message(String(e), { title: "Parameters", kind: "error" });
+      await message(String(e), { title: t`Parameters`, kind: "error" });
     } finally {
       setRunning(false);
     }
@@ -189,7 +214,7 @@ export function FullParamTree() {
 
   const onRefresh = () =>
     run(async () => {
-      if (vehicle?.armed && !(await ask("The vehicle is ARMED. Re-read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
+      if (vehicle?.armed && !(await ask(t`The vehicle is ARMED. Re-read all parameters anyway?`, { title: t`Refresh Params`, kind: "warning" }))) return;
       await refreshParams();
     });
 
@@ -197,115 +222,183 @@ export function FullParamTree() {
 
   const onLoad = () =>
     run(async () => {
-      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+      const path = await open({ filters: filters(), multiple: false, directory: false });
       if (typeof path !== "string") return;
       const r = await loadFile(path);
       if (r.unknown.length || r.changed || r.unchanged) {
-        const parts = [`${r.changed} value${r.changed === 1 ? "" : "s"} differ and are ready to write (highlighted).`];
-        if (r.unknown.length) parts.push(`Not on this vehicle (${r.unknown.length}): ${r.unknown.slice(0, 20).join(", ")}${r.unknown.length > 20 ? " …" : ""}`);
-        if (s.sysid !== null) await message(parts.join("\n\n"), { title: "Load from file", kind: "info" });
+        const parts = [
+          plural(r.changed, { one: "# value differs and is ready to write (highlighted).", other: "# values differ and are ready to write (highlighted)." }),
+        ];
+        const count = r.unknown.length;
+        const names = r.unknown.slice(0, 20).join(", ") + (r.unknown.length > 20 ? " …" : "");
+        if (count) parts.push(t`Not on this vehicle (${count}): ${names}`);
+        if (s.sysid !== null) await message(parts.join("\n\n"), { title: t`Load from file`, kind: "info" });
       }
     });
 
   const onSave = () =>
     run(async () => {
-      const path = await save({ filters: FILTERS, defaultPath: "params.param" });
+      const path = await save({ filters: filters(), defaultPath: "params.param" });
       if (path) await saveFile(path);
     });
 
   const onCompare = () =>
     run(async () => {
-      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+      const path = await open({ filters: filters(), multiple: false, directory: false });
       if (typeof path === "string") setCompare(await compareWithFile(path));
     });
 
   const onCommit = () =>
     run(async () => {
       await commitToFlash();
-      await message("Parameters committed to the autopilot's permanent storage.", { title: "Commit Params", kind: "info" });
+      await message(t`Parameters committed to the autopilot's permanent storage.`, { title: t`Commit Params`, kind: "info" });
     });
+
+  const pendingCount = s.pending.size;
+  const source = sourceLabel(s.source);
+  const component = s.component;
+  const sysid = s.sysid;
+  const paramCount = s.params.length;
+  const listFrom = component ? t`${component} via ${source}` : sysid !== null ? t`vehicle ${sysid} via ${source}` : source;
+  const loadPercent = s.loading?.total ? Math.round((100 * s.loading.done) / s.loading.total) : null;
+  const waitingFor = s.waitingForDisarm;
+  const writeDone = s.writing?.done;
+  const writeTotal = s.writing?.total;
+  const pickedSysid = picked?.sysid ?? 0;
+  const dictionary = s.component ? t`none for this component` : meta ? docs.text : s.firmware === "Px4" ? t`not available for PX4` : docs.text;
 
   return (
     <div className="param-page">
       <div className="param-toolbar">
-        <button className="danger" onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title={pickedName ? `Read all parameters from ${pickedName} (picked in the vehicle list, top right)` : "Read all parameters from the vehicle"}>
-          ⟳ Refresh Params
+        <button
+          className="danger"
+          onClick={onRefresh}
+          disabled={!canRead || busy || !!s.loading}
+          title={pickedName ? t`Read all parameters from ${pickedName} (picked in the vehicle list, top right)` : t`Read all parameters from the vehicle`}
+        >
+          <Trans>⟳ Refresh Params</Trans>
         </button>
-        <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
+        <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy} title={t`Write the highlighted changes to the vehicle`}>
           {/* Room for a 4-digit count, so the button doesn't change width as edits come and go. */}
           <span className="size-stack">
-            <span>⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}</span>
-            <span className="size-hidden" aria-hidden>⇪ Write Params (8888)</span>
+            <span>{pendingCount ? t`⇪ Write Params (${pendingCount})` : t`⇪ Write Params`}</span>
+            <span className="size-hidden" aria-hidden>
+              {t`⇪ Write Params (8888)`}
+            </span>
           </span>
         </button>
-        <button onClick={() => discardPending()} disabled={!s.pending.size || busy} title="Forget all unwritten changes">
-          Discard
+        <button onClick={() => discardPending()} disabled={!s.pending.size || busy} title={t`Forget all unwritten changes`}>
+          <Trans context="discard parameter changes">Discard</Trans>
         </button>
         <span className="sep" />
-        <button onClick={onLoad} disabled={busy} title="Load a .param file (its values become changes to write)">Load from file</button>
-        <button onClick={onSave} disabled={busy || !s.params.length} title="Save the shown values to a .param file">Save to file</button>
-        <button onClick={onCompare} disabled={busy || !s.params.length} title="Compare with a .param file and pick values to take">Compare Params</button>
-        <button onClick={onCommit} disabled={!connected || busy} title="Save to the autopilot's permanent storage (ArduPilot already does this on every write)">Commit Params</button>
+        <button onClick={onLoad} disabled={busy} title={t`Load a .param file (its values become changes to write)`}>
+          <Trans>Load from file</Trans>
+        </button>
+        <button onClick={onSave} disabled={busy || !s.params.length} title={t`Save the shown values to a .param file`}>
+          <Trans>Save to file</Trans>
+        </button>
+        <button onClick={onCompare} disabled={busy || !s.params.length} title={t`Compare with a .param file and pick values to take`}>
+          <Trans>Compare Params</Trans>
+        </button>
+        <button
+          onClick={onCommit}
+          disabled={!connected || busy}
+          title={t`Save to the autopilot's permanent storage (ArduPilot already does this on every write)`}
+        >
+          <Trans>Commit Params</Trans>
+        </button>
         <span className="sep" />
-        <input className="param-search" placeholder="Search name or description…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <label title="Only parameters with unwritten changes"><input type="checkbox" checked={onlyModified} onChange={(e) => setOnlyModified(e.target.checked)} /> Modified</label>
-        <label title={s.hasDefaults ? "Only parameters that differ from the firmware default" : "Defaults are only known when read over MAVFTP (ArduPilot)"}>
-          <input type="checkbox" disabled={!s.hasDefaults} checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} /> Non-default
+        <input className="param-search" placeholder={t`Search name or description…`} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <label title={t`Only parameters with unwritten changes`}>
+          <input type="checkbox" checked={onlyModified} onChange={(e) => setOnlyModified(e.target.checked)} /> <Trans>Modified</Trans>
         </label>
-        <label title="Only favorites (★)"><input type="checkbox" checked={onlyFavs} onChange={(e) => setOnlyFavs(e.target.checked)} /> ★</label>
+        <label title={s.hasDefaults ? t`Only parameters that differ from the firmware default` : t`Defaults are only known when read over MAVFTP (ArduPilot)`}>
+          <input type="checkbox" disabled={!s.hasDefaults} checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} />{" "}
+          <Trans>Non-default</Trans>
+        </label>
+        <label title={t`Only favorites (★)`}>
+          <input type="checkbox" checked={onlyFavs} onChange={(e) => setOnlyFavs(e.target.checked)} /> ★
+        </label>
       </div>
 
       <div className="param-status">
         {s.loading ? (
           <span className="param-progress">
-            Reading parameters… {s.loading.total ? `${Math.round((100 * s.loading.done) / s.loading.total)}%` : ""}
-            <span className="bar"><span style={{ width: `${s.loading.total ? (100 * s.loading.done) / s.loading.total : 5}%` }} /></span>
+            {loadPercent !== null ? t`Reading parameters… ${loadPercent}%` : t`Reading parameters…`}
+            <span className="bar">
+              <span style={{ width: `${s.loading.total ? (100 * s.loading.done) / s.loading.total : 5}%` }} />
+            </span>
           </span>
         ) : s.writing ? (
           <span className="param-progress">
-            Writing {s.writing.done} / {s.writing.total}
-            <span className="bar"><span style={{ width: `${(100 * s.writing.done) / Math.max(1, s.writing.total)}%` }} /></span>
+            <Trans>
+              Writing {writeDone} / {writeTotal}
+            </Trans>
+            <span className="bar">
+              <span style={{ width: `${(100 * s.writing.done) / Math.max(1, s.writing.total)}%` }} />
+            </span>
           </span>
         ) : s.params.length ? (
           <span>
-            {s.params.length} parameters · {s.component ? `${s.component} via ${s.source}` : s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
-            {s.sysid !== null && !connected && <span className="bad-text"> · {onThisLink(s) ? "not connected" : "read on an earlier connection: Refresh Params"} (values may be stale)</span>}
+            {plural(paramCount, { one: "# parameter", other: "# parameters" })} · {listFrom}
+            {s.sysid !== null && !connected && (
+              <span className="bad-text">
+                {" · "}
+                {onThisLink(s) ? t`not connected (values may be stale)` : t`read on an earlier connection: Refresh Params (values may be stale)`}
+              </span>
+            )}
           </span>
         ) : s.waitingForDisarm !== null ? null : (
-          <span className="muted">{canRead ? "No parameters read yet: Refresh Params." : "Connect a vehicle to read its parameters, or Load from file to view one offline."}</span>
+          <span className="muted">
+            {canRead ? t`No parameters read yet: Refresh Params.` : t`Connect a vehicle to read its parameters, or Load from file to view one offline.`}
+          </span>
         )}
         {s.waitingForDisarm !== null && !s.loading && (
           <span className="warn-text">
-            {s.params.length ? " · " : ""}Vehicle {s.waitingForDisarm} is armed: its parameters will be read when it disarms (Refresh Params reads them now)
+            {s.params.length ? " · " : ""}
+            <Trans>Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)</Trans>
           </span>
         )}
         {s.error && <span className="bad-text"> · {s.error}</span>}
         {!s.loading && picked && s.params.length > 0 && !(s.sysid === picked.sysid && s.compid === picked.compid) && (
-          <span className="warn-text"> · {pickedName ?? `Vehicle ${picked.sysid}`} is picked: Refresh Params reads its parameters</span>
+          <span className="warn-text">
+            {" · "}
+            {pickedName
+              ? t`${pickedName} is picked: Refresh Params reads its parameters`
+              : t`Vehicle ${pickedSysid} is picked: Refresh Params reads its parameters`}
+          </span>
         )}
         <span className="grow" />
         <span className={docs.warn ? "warn-text" : "muted"} title={docs.title}>
-          Parameter dictionary: {s.component ? "none for this component" : meta ? docs.text : s.firmware === "Px4" ? "not available for PX4" : docs.text}
+          <Trans>Parameter dictionary: {dictionary}</Trans>
         </span>
         {s.sysid === null && s.params.length > 0 && (
-          <select value={meta?.firmware ?? ""} onChange={(e) => loadMeta(e.target.value as Firmware)} title="Vehicle type for the parameter dictionary of this file">
-            <option value="" disabled>Vehicle type…</option>
-            {FIRMWARES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+          <select
+            value={meta?.firmware ?? ""}
+            onChange={(e) => loadMeta(e.target.value as Firmware)}
+            title={t`Vehicle type for the parameter dictionary of this file`}
+          >
+            <option value="" disabled>
+              {t`Vehicle type…`}
+            </option>
+            {FIRMWARES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
           </select>
         )}
       </div>
 
       <div className="param-main">
-        <nav
-          ref={treeRef}
-          className={`param-tree ${treeWidth === null ? "auto" : ""}`}
-          style={treeWidth === null ? undefined : { width: treeWidth }}
-        >
+        <nav ref={treeRef} className={`param-tree ${treeWidth === null ? "auto" : ""}`} style={treeWidth === null ? undefined : { width: treeWidth }}>
           {/* Favorites and the user groups, above the prefix tree. */}
           <div className="tree-groups">
-            <div className={`tree-row ${group === FAV_KEY ? "active" : ""}`} onClick={() => setGroup(FAV_KEY)} title="Your favorite parameters (★)">
+            <div className={`tree-row ${group === FAV_KEY ? "active" : ""}`} onClick={() => setGroup(FAV_KEY)} title={t`Your favorite parameters (★)`}>
               <span className="tree-toggle">★</span>
-              <span className="tree-label">Favorites</span>
+              <span className="tree-label">
+                <Trans>Favorites</Trans>
+              </span>
               <span className="tree-count">{favs.length}</span>
             </div>
             {groups.map((g, i) => (
@@ -331,7 +424,12 @@ export function FullParamTree() {
             onSelect={setSelected}
             onToggleFav={toggleFav}
           />
-          <ParamDetail param={selParam} meta={selParam ? m?.[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} docs={docName} />
+          <ParamDetail
+            param={selParam}
+            meta={selParam ? m?.[selParam.name] : undefined}
+            pending={selParam ? s.pending.get(selParam.name) : undefined}
+            docs={docName}
+          />
         </div>
       </div>
 
@@ -343,19 +441,21 @@ export function FullParamTree() {
 /** Drag handle between the tree and the parameter list: drag to resize, double-click to fit the
  *  tree's text again. */
 function TreeResizer(props: { current: () => number; onResize: (w: number) => void; onAutoFit: () => void }) {
-  const drag = useRef<{ x: number; w: number } | null>(null);
+  // `dir`: -1 right to left (Hebrew), where the tree is on the right.
+  const drag = useRef<{ x: number; w: number; dir: number } | null>(null);
   return (
     <div
       className="param-tree-resizer"
-      title="Drag to resize · double-click to fit the names"
+      title={t`Drag to resize · double-click to fit the names`}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, w: props.current() };
+        const dir = getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1;
+        drag.current = { x: e.clientX, w: props.current(), dir };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (d) props.onResize(d.w + e.clientX - d.x);
+        if (d) props.onResize(d.w + (e.clientX - d.x) * d.dir);
       }}
       onPointerUp={() => (drag.current = null)}
       onDoubleClick={props.onAutoFit}
@@ -392,7 +492,7 @@ function GroupTreeRow(props: { index: number; name: string; count: number; activ
       className={`tree-row ${props.active ? "active" : ""}`}
       onClick={props.onPick}
       onDoubleClick={() => setEditing(true)}
-      title="Your parameter group (right-click a parameter to add it). Double-click to rename."
+      title={t`Your parameter group (right-click a parameter to add it). Double-click to rename.`}
     >
       <span className="tree-toggle">▣</span>
       {editing ? (
@@ -404,7 +504,7 @@ function GroupTreeRow(props: { index: number; name: string; count: number; activ
           }}
         />
       ) : (
-        <span className="tree-label">{props.name}</span>
+        <span className="tree-label">{groupLabel(props.name)}</span>
       )}
       <span className="tree-count">{props.count}</span>
     </div>
@@ -421,9 +521,17 @@ function TreeView(props: { node: TreeNode; group: string; onPick: (p: string) =>
   }, [group, node.prefix]);
   return (
     <div className="tree-node">
-      <div className={`tree-row ${active ? "active" : ""}`} style={{ paddingLeft: 6 + depth * 14 }} onClick={() => onPick(node.prefix)}>
+      <div className={`tree-row ${active ? "active" : ""}`} style={{ paddingInlineStart: 6 + depth * 14 }} onClick={() => onPick(node.prefix)}>
         {node.children.length ? (
-          <span className="tree-toggle" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{open ? "▾" : "▸"}</span>
+          <span
+            className="tree-toggle"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(!open);
+            }}
+          >
+            {open ? "▾" : "▸"}
+          </span>
         ) : (
           <span className="tree-toggle" />
         )}
@@ -453,13 +561,10 @@ export function ParamGrid(props: {
   const { rows, meta, pending, hasDefaults } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string; doc: Document } | null>(null);
-  useMenuDismiss(menu !== null, () => setMenu(null), scrollRef);
   const openMenu = (name: string, e: React.MouseEvent) => {
     e.preventDefault();
     props.onSelect(name);
-    const doc = e.currentTarget.ownerDocument;
-    const win = doc.defaultView ?? window;
-    setMenu({ x: Math.min(e.clientX, win.innerWidth - 240), y: Math.min(e.clientY, win.innerHeight - 200), name, doc });
+    setMenu({ x: e.clientX, y: e.clientY, name, doc: e.currentTarget.ownerDocument });
   };
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
   useEffect(() => {
@@ -480,7 +585,25 @@ export function ParamGrid(props: {
   return (
     <div className={`param-grid ${hasDefaults ? "" : "no-defaults"}`}>
       <div className="param-row param-head">
-        <span>Name</span><span>Value</span><span className="col-default">Default</span><span>Units</span><span>Options</span><span>Description</span><span title="Favorite">★</span>
+        <span>
+          <Trans>Name</Trans>
+        </span>
+        <span>
+          <Trans>Value</Trans>
+        </span>
+        <span className="col-default">
+          <Trans context="default value">Default</Trans>
+        </span>
+        <span>
+          <Trans>Units</Trans>
+        </span>
+        <span>
+          <Trans>Options</Trans>
+        </span>
+        <span>
+          <Trans>Description</Trans>
+        </span>
+        <span title={t`Favorite`}>★</span>
       </div>
       <div className="param-scroll" ref={scrollRef} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
         <div style={{ height: rows.length * ROW_H, position: "relative" }}>
@@ -500,49 +623,52 @@ export function ParamGrid(props: {
             />
           ))}
         </div>
-        {rows.length === 0 && <div className="param-empty muted">{props.empty ?? "No parameters match."}</div>}
+        {rows.length === 0 && <div className="param-empty muted">{props.empty ?? t`No parameters match.`}</div>}
       </div>
-      {menu &&
-        createPortal(
-          <ParamMenu
-            x={menu.x}
-            y={menu.y}
-            name={menu.name}
-            fav={props.favs.has(menu.name)}
-            onToggleFav={() => props.onToggleFav(menu.name)}
-            close={() => setMenu(null)}
-          />,
-          menu.doc.body,
-        )}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} container={scrollRef.current} className="param-menu" onClose={() => setMenu(null)}>
+          <ParamMenu name={menu.name} fav={props.favs.has(menu.name)} onToggleFav={() => props.onToggleFav(menu.name)} close={() => setMenu(null)} />
+        </ContextMenu>
+      )}
     </div>
   );
 }
 
 /** Right-click menu of a parameter: favorite, and add to / remove from each user group. */
-function ParamMenu(props: { x: number; y: number; name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
+function ParamMenu(props: { name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
   const groups = useParamGroups();
   const act = (fn: () => void) => () => {
     fn();
     props.close();
   };
   return (
-    <div className="context-menu param-menu" style={{ left: props.x, top: props.y }}>
+    <>
       <div className="menu-coords">{props.name}</div>
-      <button onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favorites" : "☆ Add to favorites"}</button>
+      <MenuItem onClick={act(props.onToggleFav)}>{props.fav ? t`★ Remove from favorites` : t`☆ Add to favorites`}</MenuItem>
       <hr />
-      {groups.length === 0 && <div className="menu-coords">No groups (Param Groups → ＋ New group)</div>}
-      {groups.map((g, i) =>
-        g.params.includes(props.name) ? (
-          <button key={i} onClick={act(() => removeFromGroup(i, props.name))} title={`Take ${props.name} out of ${g.name}`}>
-            ✓ In {g.name}: remove
-          </button>
-        ) : (
-          <button key={i} onClick={act(() => addToGroup(i, props.name))}>Add to {g.name}</button>
-        ),
+      {groups.length === 0 && (
+        <div className="menu-coords">
+          <Trans>No groups (Param Groups → ＋ New group)</Trans>
+        </div>
       )}
+      {groups.map((g, i) => {
+        const param = props.name;
+        const group = groupLabel(g.name);
+        return g.params.includes(param) ? (
+          <MenuItem key={i} onClick={act(() => removeFromGroup(i, param))} title={t`Take ${param} out of ${group}`}>
+            <Trans>✓ In {group}: remove</Trans>
+          </MenuItem>
+        ) : (
+          <MenuItem key={i} onClick={act(() => addToGroup(i, param))}>
+            <Trans>Add to {group}</Trans>
+          </MenuItem>
+        );
+      })}
       <hr />
-      <button onClick={act(() => void navigator.clipboard?.writeText(props.name))}>Copy name</button>
-    </div>
+      <MenuItem onClick={act(() => void navigator.clipboard?.writeText(props.name))}>
+        <Trans>Copy name</Trans>
+      </MenuItem>
+    </>
   );
 }
 
@@ -560,6 +686,7 @@ function ParamRow(props: {
   onContextMenu: (e: React.MouseEvent) => void;
 }) {
   const { p, meta, pending } = props;
+  const dictionary = props.undocumented;
   const value = pending ?? p.value;
   const integer = isIntegerParam(p) || !!meta?.values.length || !!meta?.bitmask.length;
   const outOfRange = !!meta?.range && (value < meta.range[0] || value > meta.range[1]);
@@ -567,20 +694,39 @@ function ParamRow(props: {
   const cls = ["param-row", props.selected ? "selected" : "", pending !== undefined ? "pending" : "", outOfRange ? "out-of-range" : ""].join(" ");
   return (
     <div className={cls} style={{ top: props.top }} onMouseDown={props.onSelect} onContextMenu={props.onContextMenu}>
-      <span className="col-name" title={meta?.displayName || p.name}>{p.name}</span>
+      <span className="col-name" title={meta?.displayName || p.name}>
+        {p.name}
+      </span>
       <span>
-        <ValueInput value={value} integer={integer} readOnly={!!meta?.readOnly} onCommit={(v) => setPending(p.name, v)} title={outOfRange ? `Outside ${meta!.range![0]} … ${meta!.range![1]}` : undefined} />
+        <ValueInput
+          value={value}
+          integer={integer}
+          readOnly={!!meta?.readOnly}
+          onCommit={(v) => setPending(p.name, v)}
+          title={outOfRange ? outsideText(meta!.range!) : undefined}
+        />
       </span>
       <span className={`col-default ${nonDefault ? "non-default" : ""}`}>{fmt(p.default, integer)}</span>
-      <span className="col-units" title={meta?.units}>{meta?.units}</span>
-      <span className="col-options"><OptionsCell p={p} meta={meta} value={value} /></span>
+      <span className="col-units" title={meta?.units}>
+        {meta?.units}
+      </span>
+      <span className="col-options">
+        <OptionsCell p={p} meta={meta} value={value} />
+      </span>
       {props.undocumented ? (
-        <span className="col-desc undocumented" title={undocumentedText(props.undocumented)}>Not in the {props.undocumented} dictionary</span>
+        <span className="col-desc undocumented" title={undocumentedText(props.undocumented)}>
+          <Trans>Not in the {dictionary} dictionary</Trans>
+        </span>
       ) : (
-        <span className="col-desc" title={meta?.description}>{meta?.displayName ? `${meta.displayName}: ` : ""}{meta?.description}</span>
+        <span className="col-desc" title={meta?.description}>
+          {meta?.displayName ? `${meta.displayName}: ` : ""}
+          {meta?.description}
+        </span>
       )}
       <span>
-        <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? "Remove from favorites" : "Add to favorites"}>{props.fav ? "★" : "☆"}</button>
+        <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? t`Remove from favorites` : t`Add to favorites`}>
+          {props.fav ? "★" : "☆"}
+        </button>
       </span>
     </div>
   );
@@ -661,23 +807,34 @@ export function ValueInput(props: {
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
   // Leaving mid-wait still commits what was stepped to.
-  useEffect(() => () => {
-    if (timer.current !== undefined) commit();
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) commit();
+    },
+    [],
+  );
   return (
     <input
       ref={inputRef}
       className={`${props.className ?? "param-value"}${stepped ? " pending" : ""}`}
       value={shown}
       readOnly={props.readOnly}
-      title={props.readOnly ? "Read-only" : props.title}
+      title={props.readOnly ? t`Read-only` : props.title}
       aria-label={props.ariaLabel}
-      onFocus={(e) => { setText(fmt(props.value, props.integer)); e.target.select(); }}
+      onFocus={(e) => {
+        setText(fmt(props.value, props.integer));
+        e.target.select();
+      }}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") { window.clearTimeout(timer.current); setStepped(false); setText(null); (e.target as HTMLInputElement).blur(); }
+        if (e.key === "Escape") {
+          window.clearTimeout(timer.current);
+          setStepped(false);
+          setText(null);
+          (e.target as HTMLInputElement).blur();
+        }
         if (props.step && !props.readOnly && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
           e.preventDefault();
           step(e.key === "ArrowUp" ? 1 : -1);
@@ -691,64 +848,113 @@ function OptionsCell({ p, meta, value }: { p: Param; meta: ParamMeta | undefined
   if (meta?.values.length) {
     const known = meta.values.some(([v]) => v === value);
     return (
-      <select value={String(value)} disabled={meta.readOnly} onChange={(e) => setPending(p.name, Number(e.target.value))} title={meta.values.find(([v]) => v === value)?.[1]}>
-        {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
-        {meta.values.map(([v, label]) => <option key={v} value={String(v)}>{fmt(v)}: {label}</option>)}
+      <select
+        value={String(value)}
+        disabled={meta.readOnly}
+        onChange={(e) => setPending(p.name, Number(e.target.value))}
+        title={meta.values.find(([v]) => v === value)?.[1]}
+      >
+        {!known && <option value={String(value)}>{notListedText(value)}</option>}
+        {meta.values.map(([v, label]) => (
+          <option key={v} value={String(v)}>
+            {fmt(v)}: {label}
+          </option>
+        ))}
       </select>
     );
   }
   if (meta?.bitmask.length) {
     const bits = bitsOf(value);
     const on = meta.bitmask.filter(([b]) => (bits & (1 << b)) !== 0).map(([, l]) => l);
-    return <span className="bitmask-summary" title={on.join(", ") || "none"}>{on.length ? on.join(", ") : "none"} <span className="muted">(edit below)</span></span>;
+    return (
+      <span className="bitmask-summary" title={on.join(", ") || t({ message: "none", context: "no bits set" })}>
+        {on.length ? on.join(", ") : t({ message: "none", context: "no bits set" })}{" "}
+        <span className="muted">
+          <Trans>(edit below)</Trans>
+        </span>
+      </span>
+    );
   }
-  if (meta?.range) return <span className="muted">{fmt(meta.range[0])} … {fmt(meta.range[1])}{meta.increment ? `, step ${fmt(meta.increment)}` : ""}</span>;
+  if (meta?.range) return <span className="muted">{rangeText(meta.range, meta.increment)}</span>;
   return null;
+}
+
+function outsideText([lo, hi]: [number, number]): string {
+  const min = lo;
+  const max = hi;
+  return t`Outside ${min} … ${max}`;
+}
+
+function notListedText(v: number): string {
+  const value = fmt(v);
+  return t`${value} (not a listed option)`;
+}
+
+function rangeText(range: [number, number], increment: number | null | undefined): string {
+  const min = fmt(range[0]);
+  const max = fmt(range[1]);
+  if (!increment) return `${min} … ${max}`;
+  const step = fmt(increment);
+  return t`${min} … ${max}, step ${step}`;
 }
 
 /** Why a parameter has no description: the parameter dictionary shown (`docs`) doesn't have it. */
 export const undocumentedText = (docs: string) =>
-  `Not in the ${docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script.`;
+  t`Not in the ${docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script.`;
 
 export function ParamDetail(props: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined; docs?: string }) {
   const { param, meta, pending } = props;
-  if (!param) return <div className="param-detail muted">Select a parameter to see its description and options.</div>;
+  if (!param)
+    return (
+      <div className="param-detail muted">
+        <Trans>Select a parameter to see its description and options.</Trans>
+      </div>
+    );
   const value = pending ?? param.value;
   const integer = isIntegerParam(param) || !!meta?.values.length || !!meta?.bitmask.length;
   const facts: string[] = [];
-  if (meta?.units) facts.push(`Units: ${meta.units}`);
-  if (meta?.range) facts.push(`Range: ${fmt(meta.range[0])} … ${fmt(meta.range[1])}`);
-  if (meta?.increment) facts.push(`Increment: ${fmt(meta.increment)}`);
-  if (param.default !== null) facts.push(`Default: ${fmt(param.default, integer)}`);
+  const units = meta?.units;
+  const min = meta?.range ? fmt(meta.range[0]) : "";
+  const max = meta?.range ? fmt(meta.range[1]) : "";
+  const increment = meta?.increment ? fmt(meta.increment) : "";
+  const defaultValue = fmt(param.default, integer);
+  const vehicleValue = fmt(param.value, integer);
+  if (units) facts.push(t`Units: ${units}`);
+  if (meta?.range) facts.push(t`Range: ${min} … ${max}`);
+  if (meta?.increment) facts.push(t`Increment: ${increment}`);
+  if (param.default !== null) facts.push(t`Default: ${defaultValue}`);
   if (meta?.user) facts.push(meta.user);
-  if (meta?.rebootRequired) facts.push("Reboot required");
-  if (meta?.readOnly) facts.push("Read-only");
+  if (meta?.rebootRequired) facts.push(t`Reboot required`);
+  if (meta?.readOnly) facts.push(t`Read-only`);
   return (
     <div className="param-detail">
       <div className="detail-head">
         <span className="detail-name">{param.name}</span>
         {meta?.displayName && <span className="detail-display">{meta.displayName}</span>}
         <span className="grow" />
-        <span className="muted">Value</span>
+        <span className="muted">
+          <Trans>Value</Trans>
+        </span>
         <ValueInput value={value} integer={integer} readOnly={!!meta?.readOnly} onCommit={(v) => setPending(param.name, v)} />
         {pending !== undefined && (
-          <button onClick={() => discardPending(param.name)} title={`Back to the vehicle's value (${fmt(param.value, integer)})`}>Undo</button>
+          <button onClick={() => discardPending(param.name)} title={t`Back to the vehicle's value (${vehicleValue})`}>
+            <Trans>Undo</Trans>
+          </button>
         )}
       </div>
-      {meta?.description ? <p className="detail-desc">{meta.description}</p> : <p className="muted">{props.docs ? undocumentedText(props.docs) : "No description available."}</p>}
+      {meta?.description ? (
+        <p className="detail-desc">{meta.description}</p>
+      ) : (
+        <p className="muted">{props.docs ? undocumentedText(props.docs) : t`No description available.`}</p>
+      )}
       {facts.length > 0 && <div className="detail-facts">{facts.join(" · ")}</div>}
       {meta?.bitmask.length ? (
         <div className="bitmask-grid">
           {meta.bitmask.map(([b, label]) => {
             const on = (bitsOf(value) & (1 << b)) !== 0;
             return (
-              <label key={b} title={`bit ${b} (${2 ** b})`}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={meta.readOnly}
-                  onChange={() => setPending(param.name, (bitsOf(value) ^ (1 << b)) >>> 0)}
-                />
+              <label key={b} title={bitTitle(b)}>
+                <input type="checkbox" checked={on} disabled={meta.readOnly} onChange={() => setPending(param.name, (bitsOf(value) ^ (1 << b)) >>> 0)} />
                 {label}
               </label>
             );
@@ -759,9 +965,19 @@ export function ParamDetail(props: { param: Param | undefined; meta: ParamMeta |
   );
 }
 
+function bitTitle(bit: number): string {
+  const value = 2 ** bit;
+  return t`bit ${bit} (${value})`;
+}
+
 /** Differences between the shown values and a .param file, ticked ones taken as pending edits:
  *  the vehicle's (default) or, with `onTake`, another editor's (VEHICLE > DroneCAN). */
-export function CompareDialog({ rows, onClose, onTake, missing = "not on vehicle" }: {
+export function CompareDialog({
+  rows,
+  onClose,
+  onTake,
+  missing = t`not on vehicle`,
+}: {
   rows: CompareRow[];
   onClose: () => void;
   onTake?: (taken: CompareRow[]) => void;
@@ -776,17 +992,28 @@ export function CompareDialog({ rows, onClose, onTake, missing = "not on vehicle
     onClose();
   };
   const toggle = (n: string) => {
-    const t = new Set(take);
-    if (t.has(n)) t.delete(n);
-    else t.add(n);
-    setTake(t);
+    const next = new Set(take);
+    if (next.has(n)) next.delete(n);
+    else next.add(n);
+    setTake(next);
   };
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal compare-modal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-head">Compare Params: {rows.length} difference{rows.length === 1 ? "" : "s"}</div>
+        <div className="modal-head">{plural(rows.length, { one: "Compare Params: # difference", other: "Compare Params: # differences" })}</div>
         <div className="compare-table">
-          <div className="compare-row compare-head"><span /><span>Name</span><span>Current</span><span>File</span></div>
+          <div className="compare-row compare-head">
+            <span />
+            <span>
+              <Trans>Name</Trans>
+            </span>
+            <span>
+              <Trans context="current value">Current</Trans>
+            </span>
+            <span>
+              <Trans context="value in the file">File</Trans>
+            </span>
+          </div>
           {rows.map((r) => (
             <label key={r.name} className={`compare-row ${r.current === null ? "missing" : ""}`}>
               <input type="checkbox" disabled={r.current === null} checked={take.has(r.name)} onChange={() => toggle(r.name)} />
@@ -795,14 +1022,26 @@ export function CompareDialog({ rows, onClose, onTake, missing = "not on vehicle
               <span>{fmt(r.file)}</span>
             </label>
           ))}
-          {rows.length === 0 && <div className="muted" style={{ padding: 12 }}>The file matches the shown values.</div>}
+          {rows.length === 0 && (
+            <div className="muted" style={{ padding: 12 }}>
+              <Trans>The file matches the shown values.</Trans>
+            </div>
+          )}
         </div>
         <div className="modal-actions">
-          <button onClick={() => setTake(new Set(rows.filter((r) => r.current !== null).map((r) => r.name)))}>All</button>
-          <button onClick={() => setTake(new Set())}>None</button>
+          <button onClick={() => setTake(new Set(rows.filter((r) => r.current !== null).map((r) => r.name)))}>
+            <Trans context="select all">All</Trans>
+          </button>
+          <button onClick={() => setTake(new Set())}>
+            <Trans context="select none">None</Trans>
+          </button>
           <span className="grow" />
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={apply} disabled={!take.size}>Take {take.size} value{take.size === 1 ? "" : "s"} from file</button>
+          <button onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </button>
+          <button className="primary" onClick={apply} disabled={!take.size}>
+            {plural(take.size, { one: "Take # value from file", other: "Take # values from file" })}
+          </button>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
 //! talks to a real `Hub`; the tests invoke commands exactly as the WebView does and listen to the
 //! events it receives.
 //!
-//!   cargo test -p mcs ipc_tests -- --nocapture      (from src-tauri/)
+//!   cargo test -p mcs ipc_tests -- --nocapture      (from the repository root)
 
 use std::net::UdpSocket;
 use std::sync::atomic::AtomicBool;
@@ -54,6 +54,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
             ftp_cancel: Arc::default(),
+            logs_cancel: Arc::default(),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
@@ -81,6 +82,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plan::terrain_at,
             super::plan::terrain_elevations,
             super::set_terrain_settings,
+            super::set_terrain_memory,
             super::config::param_read,
             super::ftp::ftp_list,
             super::ftp::ftp_download,
@@ -91,6 +93,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::ftp::ftp_rename,
             super::ftp::ftp_crc,
             super::ftp::ftp_cancel,
+            super::vehicle_logs::vehicle_logs,
+            super::vehicle_logs::vehicle_log_download,
+            super::vehicle_logs::vehicle_logs_cancel,
             super::plugins::plugins_list,
             super::plugins::plugin_add,
             super::plugins::plugin_set_enabled,
@@ -113,11 +118,23 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::joystick::joystick_start,
             super::joystick::joystick_stop,
             super::joystick::joystick_state,
+            super::rtk::rtk_connect,
+            super::rtk::rtk_disconnect,
+            super::rtk::rtk_set_inject,
+            super::rtk::rtk_status,
+            super::rtk::rtk_survey_in,
+            super::firmware::firmware_file_info,
+            super::firmware::firmware_flash,
+            super::firmware::firmware_state,
+            super::firmware::firmware_cancel,
+            super::firmware::firmware_dfu_devices,
+            super::firmware::firmware_install_bootloader,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
         .manage(super::review::OpenReview::default())
+        .manage(Arc::new(super::firmware::FirmwareHost::default()))
         .manage(Arc::new(super::remote::Remote::default()))
         .manage(super::remote::SourceWatch::default())
         .build(mock_context(noop_assets()))
@@ -243,6 +260,75 @@ fn send_command_reaches_the_vehicle_as_command_long() {
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!((got.param1, got.param2), (9.0, 1900.0));
     assert_eq!((got.target_system, got.target_component), (1, 1));
+}
+
+/// Onboard logs (DATA > Log Playback, REVIEW): listed, downloaded into the vehicle's folder in the
+/// logs folder with `vehicle-log-progress`, never over a file there.
+#[test]
+fn vehicle_logs_are_listed_and_downloaded() {
+    use mcs_vehicle::log_fake::{FakeLog, FakeLogs};
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let data: Vec<u8> = (0..30_000u32).map(|i| (i * 7) as u8).collect();
+    let mut logs = FakeLogs::new(vec![
+        FakeLog {
+            data: data.clone(),
+            time_utc: 0,
+        },
+        FakeLog {
+            data: vec![1; 500],
+            time_utc: 1_796_738_602,
+        },
+    ]);
+    let vv = v.clone();
+    std::thread::spawn(move || {
+        for (m, _) in rx {
+            let mut answers = logs.handle(&m);
+            answers.extend(std::iter::from_fn(|| logs.send()));
+            for a in answers {
+                let _ = vv.send(&H, &a);
+            }
+        }
+    });
+    let progress = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let p = progress.clone();
+    app.listen("vehicle-log-progress", move |e| {
+        p.lock().unwrap().push(serde_json::from_str(e.payload()).unwrap())
+    });
+
+    let link = hub.link_id();
+    let list = invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link })).unwrap();
+    assert_eq!(
+        list,
+        json!([{ "id": 2, "size": 500, "timeUtc": 1_796_738_602 }, { "id": 1, "size": 30_000, "timeUtc": null }])
+    );
+    assert_eq!(
+        invoke(&webview, "vehicle_logs", json!({ "sysid": 1, "link": link + 1 })),
+        Err(json!("the link changed"))
+    );
+
+    let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/logs-{port}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let get = |i: usize| {
+        invoke(
+            &webview,
+            "vehicle_log_download",
+            json!({ "sysid": 1, "link": link, "log": list[i], "dir": dir }),
+        )
+    };
+    let folder = dir.join("FIXED_WING").join("1");
+    assert_eq!(get(1), Ok(json!(folder.join("log 1.bin"))));
+    assert_eq!(std::fs::read(folder.join("log 1.bin")).unwrap(), data);
+    assert_eq!(progress.lock().unwrap().last(), Some(&json!({ "id": 1, "done": 30_000, "total": 30_000 })));
+    assert_eq!(get(1), Ok(json!(folder.join("log 1 (2).bin"))), "a file there is kept");
+    let dated = get(0).unwrap();
+    assert!(
+        dated.as_str().unwrap().contains("2026-12-0") && dated.as_str().unwrap().ends_with(" log 2.bin"),
+        "{dated}"
+    );
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3, "no partial file left");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// VEHICLE > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
@@ -1060,6 +1146,9 @@ fn terrain_comes_from_the_chosen_dataset() {
     let at = |lat: f64, purpose: &str| invoke(&webview, "terrain_at", json!({ "lat": lat, "lon": 149.1, "fetch": false, "purpose": purpose })).unwrap();
     // SRTM by default.
     assert_eq!(at(-35.3, "maps"), json!({ "elevation": 250.0, "status": "ok", "dataset": "srtm" }));
+    // The least memory still answers.
+    assert_eq!(invoke(&webview, "set_terrain_memory", json!({ "megabytes": 0 })), Ok(Value::Null));
+    assert_eq!(at(-35.3, "maps")["elevation"], json!(250.0));
     // Terrain Tiles chosen: every use reads them.
     let settings = json!({ "dataset": "terrainTiles", "fillGaps": { "maps": false, "mission": false, "vehicle": false, "sitl": false } });
     assert_eq!(invoke(&webview, "set_terrain_settings", json!({ "settings": settings })), Ok(Value::Null));
@@ -1403,6 +1492,14 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     // start gets in until it is over. Here the takeover fails, so the link stays open.
     pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
     assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    // One whose check refuses (firmware: the link changed, or the vehicle armed) stops nothing.
+    let refused: Result<(), String> = hub.take_over_link_if(|_| Err("the connection changed".into()), |_| unreachable!("refused"));
+    assert!(refused.is_err());
+    assert_ne!(
+        invoke(&webview, "joystick_state", json!({})).unwrap()["active"],
+        Value::Null,
+        "still on after a refused takeover"
+    );
     let taken: Result<(), String> = hub.take_over_link(|_| {
         assert_eq!(
             invoke(&webview, "joystick_state", json!({})).unwrap()["active"],
@@ -1435,4 +1532,171 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     );
     let state = invoke(&webview, "joystick_state", json!({})).unwrap();
     assert_eq!(state["active"], Value::Null);
+}
+
+/// An .apj file: the image zlib-wrapped as stored (uncompressed) blocks, base64-encoded.
+fn apj_file(dir: &std::path::Path, board_id: u32, image: &[u8]) -> String {
+    let mut z = vec![0x78, 0x01];
+    let chunks: Vec<&[u8]> = image.chunks(65535).collect();
+    for (i, c) in chunks.iter().enumerate() {
+        z.push(u8::from(i + 1 == chunks.len()));
+        let n = c.len() as u16;
+        z.extend(n.to_le_bytes());
+        z.extend((!n).to_le_bytes());
+        z.extend_from_slice(c);
+    }
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in image {
+        a = (a + x as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    z.extend(((b << 16) | a).to_be_bytes());
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut b64 = String::new();
+    for c in z.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            b64.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    let path = dir.join(format!("fw-{board_id}.apj"));
+    std::fs::write(
+        &path,
+        format!(r#"{{"board_id": {board_id}, "summary": "TestBoard", "version": "0.1", "image": "{b64}"}}"#),
+    )
+    .unwrap();
+    path.to_string_lossy().into_owned()
+}
+
+/// VEHICLE > Install Firmware: what the page shows about a file, and the refusals it relies on
+/// (armed, a link that is not USB), each before anything starts.
+#[test]
+fn firmware_commands_check_before_starting() {
+    let (_app, webview, hub, port) = app();
+    let dir = std::env::temp_dir().join("mcs-ipc-tests").join(format!("firmware-{port}"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = apj_file(&dir, 140, &[0x5a; 5000]);
+
+    let info = invoke(&webview, "firmware_file_info", json!({ "path": path })).unwrap();
+    assert_eq!(
+        (info["boardId"].clone(), info["size"].clone(), info["summary"].clone()),
+        (json!(140), json!(5000), json!("TestBoard"))
+    );
+    let bad = dir.join("bad.apj");
+    std::fs::write(&bad, "{}").unwrap();
+    let e = invoke(&webview, "firmware_file_info", json!({ "path": bad.to_str().unwrap() })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("board_id"), "{e}");
+
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let link = hub.link_id();
+    assert_eq!(hub.snapshot().link, link, "the page pairs the vehicle with this link");
+    // Chosen on another link: refused (it may have brought another vehicle with the same ID).
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link + 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("connection changed"), "{e}");
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("no link"), "{e}");
+    // Connected over UDP: firmware goes over the board's USB cable.
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("USB"), "{e}");
+    // Armed: refused first.
+    let armed = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+        ..match heartbeat() {
+            MavMessage::HEARTBEAT(h) => h,
+            _ => unreachable!(),
+        }
+    });
+    let header = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
+    assert!(wait_until(Duration::from_secs(3), || {
+        v.send(&header, &armed).unwrap();
+        hub.vehicle_snapshot(1).is_some_and(|s| s.armed)
+    }));
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("armed"), "{e}");
+    // A bootloader file is checked before anything waits for a board: a firmware file is not one.
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": path, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains(".apj"), "{e}");
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": null, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("Choose"), "{e}");
+    // Nothing started.
+    let s = invoke(&webview, "firmware_state", json!({})).unwrap();
+    assert_eq!((s["phase"].clone(), s["job"].clone()), (json!("idle"), json!("firmware")));
+}
+
+/// RTK / GPS Inject's path: corrections from a base on TCP reach the vehicle as GPS_RTCM_DATA (a
+/// short frame whole, a long one in fragments with one sequence id); with sending off they are
+/// counted but not sent; a TCP source can't be surveyed in.
+#[test]
+fn rtk_corrections_reach_the_vehicle() {
+    use mcs_rtk::packets::rtcm_frame;
+    use std::io::Write as _;
+    let (app, webview, hub, port) = app();
+    app.manage(super::rtk::start(hub.clone()));
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let base = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base_port = base.local_addr().unwrap().port();
+    let (go, wait_go) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let (mut sock, _) = base.accept().unwrap();
+        let frame = |number: u16, len: usize| {
+            let mut p = vec![0u8; len];
+            p[0] = (number >> 4) as u8;
+            p[1] = ((number & 0x0f) << 4) as u8;
+            rtcm_frame(&p)
+        };
+        // Each send waits for the test, so it knows whether sending was on.
+        while wait_go.recv().is_ok() {
+            sock.write_all(&frame(1005, 19)).unwrap();
+            sock.write_all(&frame(1074, 400)).unwrap();
+        }
+    });
+    let config =
+        json!({ "source": { "kind": "tcp", "host": "127.0.0.1", "port": base_port }, "ubloxSetup": false, "surveyIn": { "accuracyM": 2.0, "durationS": 60 } });
+    let s = invoke(&webview, "rtk_connect", json!({ "config": config, "inject": true })).unwrap();
+    assert_eq!(s["source"], json!(format!("TCP 127.0.0.1:{base_port}")));
+    assert!(wait_until(
+        Duration::from_secs(5),
+        || invoke(&webview, "rtk_status", json!({})).unwrap()["state"] == json!("connected")
+    ));
+    go.send(()).unwrap();
+
+    // 25-byte frame: one message; 406-byte frame: 180 + 180 + 46, fragmented, one sequence id.
+    let mut got: Vec<(u8, u8)> = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while got.len() < 4 {
+        let left = deadline.checked_duration_since(Instant::now()).expect("GPS_RTCM_DATA didn't reach the vehicle");
+        if let Ok((MavMessage::GPS_RTCM_DATA(d), _)) = rx.recv_timeout(left) {
+            got.push((d.flags, d.len));
+        }
+    }
+    assert_eq!(got[0].0 & 1, 0, "not fragmented");
+    assert_eq!(got[0].1, 25);
+    assert_eq!(got[1..].iter().map(|g| g.1).collect::<Vec<_>>(), vec![180, 180, 46]);
+    assert_eq!(got[1..].iter().map(|g| (g.0 >> 1) & 3).collect::<Vec<_>>(), vec![0, 1, 2]);
+    assert!(got[1..].iter().all(|g| g.0 & 1 == 1 && g.0 >> 3 == got[1].0 >> 3));
+    // The counters change after the frame is sent: wait for them, not only for the vehicle.
+    assert!(wait_until(Duration::from_secs(5), || {
+        let s = invoke(&webview, "rtk_status", json!({})).unwrap();
+        (s["frames"].clone(), s["sent"].clone()) == (json!(2), json!(2))
+    }));
+
+    // Sending off: counted, not sent.
+    assert_eq!(invoke(&webview, "rtk_set_inject", json!({ "on": false })).unwrap()["inject"], json!(false));
+    go.send(()).unwrap();
+    assert!(wait_until(
+        Duration::from_secs(5),
+        || invoke(&webview, "rtk_status", json!({})).unwrap()["frames"] == json!(4)
+    ));
+    assert_eq!(invoke(&webview, "rtk_status", json!({})).unwrap()["sent"], json!(2));
+
+    let refused = invoke(&webview, "rtk_survey_in", json!({ "settings": { "accuracyM": 2.0, "durationS": 60 } })).unwrap_err();
+    assert!(refused.as_str().unwrap().contains("serial port"), "{refused}");
+    assert_eq!(invoke(&webview, "rtk_disconnect", json!({})).unwrap()["state"], json!("off"));
 }

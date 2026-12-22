@@ -1,4 +1,4 @@
-//! What a browser on the web endpoint may run (SYSTEM > GCS Relay > Web browser), per command.
+//! What a browser on the web endpoint may run (SETTINGS > GCS Relay > Web browser), per command.
 //! The rule matches the relay's endpoints: **Monitor** sends nothing to the vehicle (here: only
 //! commands that read what MCS already knows), **Control** runs what MCS's own window runs. What
 //! changes MCS on this PC (its settings, the relay, plugins, the network) is never run from a
@@ -31,7 +31,7 @@ pub fn need(cmd: &str) -> Option<Need> {
     use Need::*;
     Some(match cmd {
         // The link and the vehicle.
-        "list_ports" | "link_status" | "get_modes" | "modes_for" | "mavlink_inspector" | "named_values" | "watch_sources" => Watch,
+        "list_ports" | "link_status" | "get_modes" | "modes_for" | "mavlink_inspector" | "named_values" | "watch_sources" | "link_stats" => Watch,
         "connect"
         | "disconnect"
         | "stop_reconnecting"
@@ -41,22 +41,38 @@ pub fn need(cmd: &str) -> Option<Need> {
         | "set_mission_current"
         | "run_prearm_checks"
         | "send_command"
-        | "setup_command" => Control,
+        | "setup_command"
+        | "link_stats_reset" => Control,
         // Live graphs (a rate asked of the vehicle: Control only; Monitor's is dropped).
         "graph_samples" => Read,
         // Files: only in the browser's own folder (paths below).
         "text_file_read" | "text_file_write" => Watch,
         // Maps and terrain: what MCS has; lookups download through the network gate as usual.
         "map_cache_dir" | "chart_status" | "loop_status" | "tile_policy" => Watch,
-        "set_map_online" | "set_commercial_tiles" | "set_custom_tile_servers" | "set_data_dir" | "set_terrain_settings" => Host,
-        "terrain_elevations" | "terrain_at" | "terrain_range" | "terrain_range_around" => Watch,
+        "set_map_online" | "set_commercial_tiles" | "set_custom_tile_servers" | "set_data_dir" | "set_terrain_settings" | "set_terrain_memory" => Host,
+        "terrain_elevations" | "terrain_at" | "terrain_range" | "terrain_range_around" | "antenna_los" => Watch,
         // Online services: the PC's own.
         "net_status" | "net_overview" => Watch,
         "net_set_state" | "net_set_group" | "net_set_mirror" | "net_answer" | "net_pending_asks" => Host,
-        // SYSTEM > Settings and GCS Relay: the PC's own.
+        // SETTINGS > General and GCS Relay: the PC's own.
         "set_keep_awake" | "set_auto_reconnect" | "set_gcs_sysid" | "relay_configure" | "relay_status" | "relay_kick" => Host,
         "move_cursor_by" | "startup_report" | "logic_select_vehicle" => Skip,
         "open_devtools" => Host,
+        // MCS's own pop-out windows (a browser's are the browser's).
+        "set_popout_on_top" | "resize_popout" | "popout_window" => Host,
+        // Install Firmware: the boards on this PC's USB ports, its files and downloads.
+        "firmware_file_info"
+        | "firmware_builds"
+        | "firmware_versions"
+        | "firmware_flash"
+        | "firmware_state"
+        | "firmware_cancel"
+        | "firmware_dfu_devices"
+        | "firmware_install_bootloader" => Host,
+        // RTK / GPS Inject: this PC's serial ports, its caster account.
+        "rtk_connect" | "rtk_disconnect" | "rtk_set_inject" | "rtk_status" | "rtk_survey_in" | "rtk_use_position" | "ntrip_mountpoints" => Host,
+        // The vehicle's onboard logs go into this PC's logs folder, for its REVIEW.
+        "vehicle_logs" | "vehicle_log_download" | "vehicle_logs_cancel" => Host,
         // Parameters.
         "param_read" => Read,
         "params_download" | "param_set" | "params_commit" => Control,
@@ -86,7 +102,7 @@ pub fn need(cmd: &str) -> Option<Need> {
         "mission_download" => Read,
         "mission_upload" | "change_altitude" | "fly_to" => Control,
         "plan_restore" | "plan_startup_file" | "plan_autosave" | "plan_keep_aside" => Host,
-        // SIMULATION.
+        // SIMULATE.
         "sitl_status" | "sitl_frames" | "startup_screen" => Watch,
         "sitl_start" | "sitl_stop" => Control,
         // The system log and Report an issue.
@@ -120,9 +136,9 @@ pub fn need(cmd: &str) -> Option<Need> {
         // Telemetry logs: playback is shared (everyone sees the log played); recording is the PC's.
         "tlog_state" => Watch,
         "tlog_set_playing" | "tlog_seek" | "tlog_set_speed" => Control,
-        "set_tlog_recording" => Host,
-        // LOG REVIEW: a log the browser sent.
-        // LOG REVIEW: one open log, the PC's (a browser's would mix with it): on the PC only.
+        // tlog_play: loads the log REVIEW opened, by its path on this PC.
+        "set_tlog_recording" | "tlog_play" => Host,
+        // REVIEW: one open log, the PC's (a browser's would mix with it): on the PC only.
         "review_open"
         | "review_close"
         | "review_series"
@@ -143,7 +159,7 @@ pub fn refusal(cmd: &str, access: RelayAccess) -> Option<String> {
     match (need(cmd), access) {
         (None, _) => Some(format!("{cmd} can't be run from a web browser")),
         (Some(Need::Host), _) => Some("that is set on the MCS PC itself, not from a web browser".into()),
-        (Some(Need::Control), RelayAccess::Monitor) => Some("this browser may only watch (SYSTEM > GCS Relay on the MCS PC gives it full control)".into()),
+        (Some(Need::Control), RelayAccess::Monitor) => Some("this browser may only watch (SETTINGS > GCS Relay on the MCS PC gives it full control)".into()),
         _ => None,
     }
 }
@@ -186,6 +202,7 @@ const WITHOUT_THE_LINK: &[&str] = &[
     "terrain_at",
     "terrain_range",
     "terrain_range_around",
+    "antenna_los",
     "net_status",
     "net_overview",
     "param_meta",

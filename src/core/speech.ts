@@ -4,6 +4,7 @@
 // (`stopSpeaking("alert")`, when alerts are turned off or playback starts) without touching a
 // logic function's. A burst of lines (a flood of STATUSTEXT) doesn't pile up: the same line again
 // within a few seconds is skipped, and past MAX_QUEUED waiting lines new ones are dropped.
+import { i18n } from "@lingui/core";
 import { getSetting, setSetting, useSetting } from "./settings";
 
 export const VOICE_KEY = "speech.voice.v1";
@@ -54,6 +55,28 @@ export function voices(): SpeechSynthesisVoice[] {
   return canSpeak() ? window.speechSynthesis.getVoices() : [];
 }
 
+/** The language tags a voice for UI locale `locale` may have (lowercase): zh-Hans is spoken by
+ *  zh-CN / zh voices, Hebrew voices may still use the old code iw. */
+function voiceLangs(locale: string): string[] {
+  if (locale === "zh-Hans") return ["zh-cn", "zh-hans", "zh-sg", "zh"];
+  if (locale === "he") return ["he", "iw"];
+  if (locale === "pseudo") return ["en"];
+  return [locale.toLowerCase()];
+}
+
+/** Whether `voice` speaks `locale` ("en" matches "en-US"). */
+export function voiceSpeaks(voice: Pick<SpeechSynthesisVoice, "lang">, locale: string): boolean {
+  const lang = (voice.lang ?? "").toLowerCase().replace(/_/g, "-");
+  return voiceLangs(locale).some((l) => lang === l || lang.startsWith(`${l}-`));
+}
+
+/** The voice for the UI's language when the user hasn't chosen one: the system's default voice
+ *  if it speaks it (undefined: leave the browser's choice), else the first voice that does. */
+export function voiceForLocale(locale: string, list: SpeechSynthesisVoice[] = voices()): SpeechSynthesisVoice | undefined {
+  if (list.some((x) => x.default && voiceSpeaks(x, locale))) return undefined;
+  return list.find((x) => voiceSpeaks(x, locale));
+}
+
 /** Hand the browser the next waiting line, when it is saying none of ours. */
 function next() {
   if (current || !canSpeak()) return;
@@ -61,8 +84,12 @@ function next() {
   if (!line) return;
   const { voice, rate } = getVoiceSetting();
   const u = new SpeechSynthesisUtterance(line.text);
-  const chosen = voice ? voices().find((x) => x.name === voice) : undefined;
+  // The user's voice, else one that speaks the UI's language (the lines are in it).
+  const locale = i18n.locale || "en";
+  const chosen = voice ? voices().find((x) => x.name === voice) : voiceForLocale(locale);
   if (chosen) u.voice = chosen;
+  u.lang = chosen?.lang || (locale === "zh-Hans" ? "zh-CN" : locale === "pseudo" ? "en" : locale);
+
   u.rate = rate;
   // If the end never comes (a voice that fails silently), move on after more than the line can take.
   const watchdog = window.setTimeout(() => done(), 5000 + (line.text.length * 150) / rate);

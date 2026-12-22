@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-vehicle/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-vehicle/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.
 import type { ReadoutDef } from "./ReadoutDef";
 
 /** Every readout, in the order the UI lists them. Values arrive in VehicleState.readouts. */
@@ -102,6 +102,30 @@ export const READOUTS: ReadoutDef[] = [
   {
     "id": "distHome",
     "label": "Dist to Home",
+    "quantity": "dist",
+    "unit": null,
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "timeInAir",
+    "label": "Time in Air",
+    "quantity": null,
+    "unit": "sec",
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "timeInAirHms",
+    "label": "Time in Air (H:M:SS)",
+    "quantity": null,
+    "unit": null,
+    "decimals": 0,
+    "text": true
+  },
+  {
+    "id": "distFlown",
+    "label": "Total Dist Flown",
     "quantity": "dist",
     "unit": null,
     "decimals": 0,

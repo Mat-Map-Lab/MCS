@@ -22,7 +22,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   clicked (new items go after it; Shift ranges start there), `selection` all selected uids; read
   it with `selectedUids`. Every reorder (drag #, Reverse / Swap, Shortest `mission/route.ts`)
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
-  whole; each is one undo step. Map selection: `panels/map/areaSelect.ts`.
+  whole; each is one undo step. Map: all lists at once, `selectAcross`.
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
   leg columns are the leg *to* the row (nav log). Locks toggle in the table (padlocks; header:
   whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore` lights
@@ -34,10 +34,10 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on
   every edit (UI `poly` id per vertex). Mode: `planModeStore` (`plan.mode`). `.waypoints` files
   hold all three (with home); loading sorts items by command.
-- **Map overlays** (`mission/overlays.ts`, in the plan): KML shapes as plain GeoJSON lines
-  under everything on both maps, not clickable, never sent. "Overlay" is a
-  fourth plan mode, not a vehicle list (`editingKind()` null). "Load KML"
-  (`mission/kmlImport.ts`) asks inclusion / exclusion / overlay in a plain-DOM dialog.
+- **Map overlays** (`mission/overlays.ts`): KML shapes under everything, not clickable;
+  "Load KML" (`kmlImport.ts`) asks inclusion / exclusion / overlay. **Ground stations**
+  (`mission/gcs.ts`, `GcsPanel`): home + placed points, radio, for 3D Antenna LOS. Both are
+  plan modes, not lists (`editsNoList`), never sent, no undo.
 - **Surveys** (`survey*.ts`): a block of rows tagged `survey`, one table row, no markers; `apply` keeps blocks whole, made from `PlanState.surveys` (`normalizeSurveyRows`).
 - **`.mission`** (`missionfile.rs`, versioned JSON): the plan. Files: `planFile.ts`;
   kept across restarts: `planAutosave.ts`. Never in settings.

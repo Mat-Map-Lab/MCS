@@ -2,17 +2,19 @@
 // mission a survey is one block of rows, shown as one row in the table and as its path on the map
 // (no marker per waypoint); its rows are made from its area and settings, so a change here makes
 // them again where the block is, and rows can go before and after it but not inside it
-// (mission/surveyRows.ts). "Convert to waypoints" leaves its rows as plain, editable ones.
+// (mission/surveyRows.ts). A survey is part of the mission while it exists: it goes in as soon as
+// it has a path, and deleting its row deletes it. Decompose (on its Mission table row) leaves its
+// rows as plain, editable ones.
 // Surveys live in the mission document (PlanState.surveys), so undo / redo takes a survey back
 // with its rows, and they are kept with the plan across a restart (mission/planAutosave.ts).
+import { t } from "@lingui/core/macro";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import type { KmlShape } from "../core/types";
-import { catalogStore, isPositional } from "./catalog";
 import { fenceShapes } from "./fence";
-import { type PlanItem, type PlanState, currentFamily, editMission, newPlanItems, newWaypoint, planStore } from "./planStore";
+import { type PlanItem, type PlanState, editMission, planStore } from "./planStore";
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings, surveyPath } from "./survey";
-import { surveyRowItems } from "./surveyRows";
+import { insertAt, pointBefore } from "./surveyRows";
 
 const surveysOf = (s: PlanState = planStore.get()): Survey[] => s.surveys ?? [];
 export const getSurveys = () => surveysOf();
@@ -46,26 +48,6 @@ export function surveyRows(id: number, items: readonly PlanItem[] = planStore.ge
 }
 export const inMission = (id: number, items: readonly PlanItem[] = planStore.get().items) => items.some((i) => i.survey === id);
 
-/** The point flown from just before position `at` of the mission: the waypoint before it, or home. */
-function pointBefore(s: PlanState, at: number): LatLonPair | null {
-  for (let i = Math.min(at, s.items.length) - 1; i >= 0; i--) {
-    const it = s.items[i];
-    if (isPositional(it)) return [it.x, it.y];
-  }
-  return s.home && (s.home.x !== 0 || s.home.y !== 0) ? [s.home.x, s.home.y] : null;
-}
-
-/** Where a survey not in the mission would go: after the selected row (after its block, for a
- *  survey's row), else at the end. */
-function insertAt(s: PlanState): number {
-  const sel = s.items.findIndex((i) => i.uid === s.selected);
-  if (sel < 0) return s.items.length;
-  const g = s.items[sel].survey;
-  let at = sel + 1;
-  while (g !== undefined && at < s.items.length && s.items[at].survey === g) at++;
-  return at;
-}
-
 /** The survey's path as it is flown where it is (in the mission) or would go. */
 export function pathOf(v: Survey, s: PlanState = planStore.get()) {
   const { at } = surveyRows(v.id, s.items);
@@ -73,7 +55,6 @@ export function pathOf(v: Survey, s: PlanState = planStore.get()) {
 }
 
 const replace = (s: PlanState, v: Survey): Survey[] => surveysOf(s).map((x) => (x.id === v.id ? v : x));
-const rowMaker = () => ({ family: currentFamily(), waypoint: newWaypoint });
 
 // ---------------------------------------------------------------- edits (each one undo step)
 let nextName = 1;
@@ -111,25 +92,15 @@ export function updateSurvey(id: number, patch: { name?: string; area?: LatLonPa
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
     if (!v) return {};
-    return { surveys: replace(s, { ...v, ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.area ? { area: patch.area } : {}), settings: { ...v.settings, ...patch.settings } }) };
-  }, opts.record ?? true);
-}
-
-/** Put a survey in the mission, as one block: after the selected row, or at the end. Selects it. */
-export function addSurveyToMission(id: number) {
-  editMission((s) => {
-    const v = surveysOf(s).find((x) => x.id === id);
-    // Not before the command list is in: the camera commands' distance goes through it.
-    if (!v || inMission(id, s.items) || catalogStore.get() === null) return {};
-    const at = insertAt(s);
-    const made = newPlanItems(surveyRowItems(v, pointBefore(s, at), rowMaker())).map((r) => ({ ...r, survey: id }));
-    if (!made.length) return {};
     return {
-      items: [...s.items.slice(0, at), ...made, ...s.items.slice(at)],
-      selected: made[0].uid,
-      selection: made.map((i) => i.uid),
+      surveys: replace(s, {
+        ...v,
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.area ? { area: patch.area } : {}),
+        settings: { ...v.settings, ...patch.settings },
+      }),
     };
-  });
+  }, opts.record ?? true);
 }
 
 /** Turn the survey into plain waypoints and commands, edited one by one like any other rows. The
@@ -151,11 +122,13 @@ export function removeSurvey(id: number) {
     const gone = new Set(s.items.filter((i) => i.survey === id).map((i) => i.uid));
     return {
       surveys: surveysOf(s).filter((x) => x.id !== id),
-      ...(gone.size ? {
-        items: s.items.filter((i) => !gone.has(i.uid)),
-        selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
-        selection: s.selection.filter((u) => !gone.has(u)),
-      } : {}),
+      ...(gone.size
+        ? {
+            items: s.items.filter((i) => !gone.has(i.uid)),
+            selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
+            selection: s.selection.filter((u) => !gone.has(u)),
+          }
+        : {}),
     };
   });
 }
@@ -192,13 +165,17 @@ export interface AreaSource {
 
 /** The fence's polygons, as areas a survey can start from. */
 export function fenceAreas(items: PlanItem[]): AreaSource[] {
-  return fenceShapes(items).polygons
-    .filter((p) => p.vertices.length >= 3)
-    .map((p, k) => ({
-      key: `fence:${p.key}`,
-      label: `Fence ${p.inclusion ? "inclusion" : "exclusion"} polygon ${k + 1} (${p.vertices.length} corners)`,
-      area: p.vertices.map((v): LatLonPair => [v.lat, v.lon]),
-    }));
+  return fenceShapes(items)
+    .polygons.filter((p) => p.vertices.length >= 3)
+    .map((p, k) => {
+      const number = k + 1;
+      const corners = p.vertices.length;
+      return {
+        key: `fence:${p.key}`,
+        label: p.inclusion ? t`Fence inclusion polygon ${number} (${corners} corners)` : t`Fence exclusion polygon ${number} (${corners} corners)`,
+        area: p.vertices.map((v): LatLonPair => [v.lat, v.lon]),
+      };
+    });
 }
 
 /** The polygons of the KML overlays, as areas a survey can start from (outer boundary only). */
@@ -210,7 +187,8 @@ export function overlayAreas(overlays: { id: number; name: string; shapes: KmlSh
       // KML closes a ring by repeating its first point; a survey's last corner joins the first anyway.
       const [f, l] = [area[0], area[area.length - 1]];
       if (area.length > 1 && f[0] === l[0] && f[1] === l[1]) area.pop();
-      return { key: `kml:${o.id}:${k}`, label: `${o.name}: ${p.name || `polygon ${k + 1}`}`, area };
+      const number = k + 1;
+      return { key: `kml:${o.id}:${k}`, label: `${o.name}: ${p.name || t`polygon ${number}`}`, area };
     });
   });
 }

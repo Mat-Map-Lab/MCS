@@ -1,6 +1,7 @@
 // Display units, chosen per quantity on SYSTEM > Settings. Everything inside MCS (telemetry, the
 // mission / fence / rally documents, files, what is sent to the vehicle) stays SI: meters, m/s.
 // Conversion happens only where a value is shown or typed in. Parameters are never converted.
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 
 /** alt: altitudes. dist: distances along the ground (to WP / home, legs, measure).
@@ -25,32 +26,35 @@ const FT = 1 / 0.3048;
 const MI = 1609.344;
 const NM = 1852;
 
+/** A unit whose label is its id (a symbol, never translated) and whose menu name is `name()`, in
+ *  the UI's language when read. */
+function def(id: string, name: () => string, factor: number, extraDecimals?: number): UnitDef {
+  return {
+    id,
+    label: id,
+    get name() {
+      return name();
+    },
+    factor,
+    ...(extraDecimals === undefined ? {} : { extraDecimals }),
+  };
+}
+
+const meters = () => def("m", () => t`Meters (m)`, 1);
+const feet = () => def("ft", () => t`Feet (ft)`, FT);
+const metersPerSecond = () => def("m/s", () => t`Meters per second (m/s)`, 1);
+
 export const UNIT_CHOICES: Record<Quantity, UnitDef[]> = {
   speed: [
-    { id: "m/s", label: "m/s", name: "Meters per second (m/s)", factor: 1 },
-    { id: "kph", label: "kph", name: "Kilometers per hour (kph)", factor: 3.6 },
-    { id: "mph", label: "mph", name: "Miles per hour (mph)", factor: 3600 / MI },
-    { id: "kts", label: "kts", name: "Knots (kts)", factor: 3600 / NM },
+    metersPerSecond(),
+    def("kph", () => t`Kilometers per hour (kph)`, 3.6),
+    def("mph", () => t`Miles per hour (mph)`, 3600 / MI),
+    def("kts", () => t`Knots (kts)`, 3600 / NM),
   ],
-  alt: [
-    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
-    { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
-  ],
-  dist: [
-    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
-    { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
-    { id: "mi", label: "mi", name: "Statute miles (mi, 5280 ft)", factor: 1 / MI, extraDecimals: 2 },
-    { id: "nm", label: "nm", name: "Nautical miles (nm, 1852 m)", factor: 1 / NM, extraDecimals: 2 },
-  ],
-  short: [
-    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
-    { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
-  ],
-  vspeed: [
-    { id: "m/s", label: "m/s", name: "Meters per second (m/s)", factor: 1 },
-    { id: "ft/min", label: "ft/min", name: "Feet per minute (ft/min)", factor: FT * 60, extraDecimals: -1 },
-    { id: "ft/s", label: "ft/s", name: "Feet per second (ft/s)", factor: FT },
-  ],
+  alt: [meters(), feet()],
+  dist: [meters(), feet(), def("mi", () => t`Statute miles (mi, 5280 ft)`, 1 / MI, 2), def("nm", () => t`Nautical miles (nm, 1852 m)`, 1 / NM, 2)],
+  short: [meters(), feet()],
+  vspeed: [metersPerSecond(), def("ft/min", () => t`Feet per minute (ft/min)`, FT * 60, -1), def("ft/s", () => t`Feet per second (ft/s)`, FT)],
 };
 
 /** The chosen unit id for each quantity. */

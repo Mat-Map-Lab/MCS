@@ -32,9 +32,7 @@ function adopt(p: TilePolicy) {
  *  (the old UI setting is handed over once: migrateNetworkSettings); the web planner has no Google
  *  or Bing and answers from its saved setting. */
 export function applyCommercialTiles(): Promise<TilePolicy> {
-  const ask = WEB
-    ? api.setCommercialTiles(getSetting(COMMERCIAL_TILES_KEY, false))
-    : migrateNetworkSettings().then(() => api.tilePolicy());
+  const ask = WEB ? api.setCommercialTiles(getSetting(COMMERCIAL_TILES_KEY, false)) : migrateNetworkSettings().then(() => api.tilePolicy());
   return ask.then((p) => {
     adopt(p);
     return p;

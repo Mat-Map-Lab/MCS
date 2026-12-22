@@ -2,9 +2,13 @@
 // Kept outside React so the graph, the field list and the map share it and it survives the
 // screen being hidden. The log itself stays in Rust (src-tauri/src/review.rs); the graph asks
 // for the stretch it shows.
+import { t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
+import { logMessage } from "../core/telemetry";
+import { reviewLogStore } from "../core/openLog";
+import { loadLogPaused, logName } from "../core/tlog";
 import type { LogDocs, MetaSet, ReviewFit, ReviewSeries, ReviewSummary, TlogMatch } from "../core/types";
 
 export type Axis = "left" | "right";
@@ -88,9 +92,24 @@ export const LEVELS_KEY = "logReview.levels";
 
 export type Level = "error" | "warn" | "info";
 export const LEVELS: { id: Level; label: string }[] = [
-  { id: "error", label: "Error" },
-  { id: "warn", label: "Warning" },
-  { id: "info", label: "Info" },
+  {
+    id: "error",
+    get label() {
+      return t({ message: "Error", context: "message level" });
+    },
+  },
+  {
+    id: "warn",
+    get label() {
+      return t({ message: "Warning", context: "message level" });
+    },
+  },
+  {
+    id: "info",
+    get label() {
+      return t({ message: "Info", context: "message level" });
+    },
+  },
 ];
 export const ALL_LEVELS: Record<Level, boolean> = { error: true, warn: true, info: true };
 
@@ -169,7 +188,12 @@ export async function openLog(path: string): Promise<void> {
     docsStore.set(null);
     fieldDocsStore.set(null);
     docStore.set({ summary, id: me, opening: null, error: null });
-    if (summary.format === "bin") api.reviewFieldDocs().then((d) => me === shown && fieldDocsStore.set(d)).catch(() => {}); // offline, none kept: names only
+    reviewLogStore.set(summary.path);
+    if (summary.format === "bin")
+      api
+        .reviewFieldDocs()
+        .then((d) => me === shown && fieldDocsStore.set(d))
+        .catch(() => {}); // offline, none kept: names only
     linkStore.set(NO_LINK);
     remember(path, true);
     // A .bin: look for the .tlog recorded during the same flight.
@@ -179,12 +203,27 @@ export async function openLog(path: string): Promise<void> {
         .then((found) => me === shown && linkStore.set({ ...linkStore.get(), found }))
         .catch(() => me === shown && linkStore.set({ ...linkStore.get(), found: [] }));
     if (summary.firmware !== "Unknown" && summary.params.length)
-      api.reviewParamDocs().then((d) => me === shown && docsStore.set(d)).catch(() => {}); // offline, no docs: names only
+      api
+        .reviewParamDocs()
+        .then((d) => me === shown && docsStore.set(d))
+        .catch(() => {}); // offline, no docs: names only
   } catch (e) {
     if (me !== asked) return; // a later open or close took over
     docStore.set({ ...docStore.get(), opening: null, error: String(e) });
     remember(path, false); // gone or not a log: off the recent list
   }
+}
+
+/** Open a log from LOG REVIEW or at startup (Open with): shown here, and loaded, paused, on
+ *  DATA > Log Playback as well (not while a vehicle is connected). Log Playback's own Open log
+ *  (LogStart.tsx, `open`) plays it and opens it here with `openLog`. */
+export function openLogForBoth(path: string): Promise<void> {
+  loadLogPaused(path).catch((err) => {
+    const name = logName(path);
+    const error = String(err);
+    logMessage(t`Could not load ${name} for playback: ${error}`, 3);
+  });
+  return openLog(path);
 }
 
 export function closeLog() {
@@ -199,6 +238,7 @@ export function closeLog() {
   seriesStore.set(new Map());
   docsStore.set(null);
   fieldDocsStore.set(null);
+  reviewLogStore.set(null);
   api.reviewClose(me).catch(() => {});
 }
 
@@ -353,15 +393,26 @@ export function missionEventNear(summary: ReviewSummary | null, t: number, withi
 }
 
 /** "WP 3 WAYPOINT": a mission item as the graph and map name it. */
-export const missionItemLabel = (e: { seq: number; name: string }) => `WP ${e.seq}${e.name ? ` ${e.name}` : ""}`;
+export function missionItemLabel(e: { seq: number; name: string }): string {
+  const seq = e.seq;
+  const name = e.name;
+  return name ? t({ message: `WP ${seq} ${name}`, comment: "WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT" }) : t`WP ${seq}`;
+}
 
-/** What a mission event says happened: a .tlog reports items reached, a .bin items started. */
-export const missionVerb = (e: { reached: boolean }) => (e.reached ? "reached" : "started");
+/** What a mission event says happened ("WP 3 WAYPOINT reached"): a .tlog reports items reached,
+ *  a .bin items started. */
+export function missionEventText(e: { seq: number; name: string; reached: boolean }): string {
+  const item = missionItemLabel(e);
+  return e.reached ? t`${item} reached` : t`${item} started`;
+}
 
 /** The flight mode at moment t. */
 export function modeAt(summary: ReviewSummary | null, t: number): string | null {
   const modes = summary?.modes ?? [];
-  const i = indexAtOrBefore(modes.map((m) => m.time), t);
+  const i = indexAtOrBefore(
+    modes.map((m) => m.time),
+    t,
+  );
   return i >= 0 ? modes[i].name : null;
 }
 

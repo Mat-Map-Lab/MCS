@@ -5,9 +5,12 @@
 // with how close the vehicle is to tripping it now, the ones that are off shown as gaps, and a
 // rehearsal of a lost link on a time line (which action the vehicle would be in, second by second).
 // The battery failsafe is Battery Monitor's own editor (BatteryFailsafe), not a copy.
+import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { Fragment, useEffect, useState } from "react";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
+import { openVehiclePage } from "../shell/navigation";
 import { useStore } from "../core/store";
 import { linkStore } from "../core/telemetry";
 import { joystickStore } from "../joystick/joystick";
@@ -19,7 +22,12 @@ import { type GroupId, type Lane, type Live, groups, labelFrom, lanes, liveCheck
 import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, type ParamWriter, useParamWriter, useSetupState } from "./setupKit";
 
 /** The live check of a list that isn't the shown vehicle's: its readings can't be compared. */
-const NOT_THIS_VEHICLE: Live = { text: "Not this vehicle's parameters", tripped: null };
+const NOT_THIS_VEHICLE: Live = {
+  get text() {
+    return t`Not this vehicle's parameters`;
+  },
+  tripped: null,
+};
 
 /** Rehearsal speed: seconds of failsafe time per real second. */
 const SPEED = 4;
@@ -27,10 +35,9 @@ const TICK_MS = 100;
 
 export function Failsafes() {
   const st = useSetupState(250);
-  const w = useParamWriter("Failsafes");
-  const [, setPage] = useSetting<string>("vehicle.page", "accel");
+  const w = useParamWriter(t`Failsafes`);
   const [flash, setFlash] = useState<GroupId | null>(null);
-  if (st.firmware === "Px4") return <Px4Note what="Failsafe setup" />;
+  if (st.firmware === "Px4") return <Px4Note what={t`Failsafe setup`} />;
 
   const has = (name: string) => st.s.byName.has(name);
   const get = (name: string) => w.value(st.s.byName.get(name));
@@ -50,13 +57,17 @@ export function Failsafes() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} what="failsafes" />
+      <SetupToolbar st={st} what={t`failsafes`} />
       <div className="setup-scroll">
         <RebootBanner st={st} />
         {!st.s.params.length ? (
-          <div className="panel-empty">Read the parameters to see the failsafes.</div>
+          <div className="panel-empty">
+            <Trans>Read the parameters to see the failsafes.</Trans>
+          </div>
         ) : !ls.length && !gs.length ? (
-          <div className="panel-empty">No failsafe parameters in this vehicle's list.</div>
+          <div className="panel-empty">
+            <Trans>No failsafe parameters in this vehicle's list.</Trans>
+          </div>
         ) : (
           <FailsafeFlow ls={ls} get={confirmed} st={st} pending={w.writing.size > 0} onJump={jump} />
         )}
@@ -77,20 +88,22 @@ export function Failsafes() {
         {batts.length > 0 && (
           <div id="fs-battery" className={section("battery")}>
             <SetupSection
-              title="Battery"
+              title={t({ message: "Battery", context: "failsafe section: battery" })}
               aside={
-                <button onClick={() => setPage("battery")} title="Monitor type, sensor scaling and calibration">
-                  Battery Monitor ›
+                <button onClick={() => openVehiclePage("battery")} title={t`Monitor type, sensor scaling and calibration`}>
+                  <Trans>Battery Monitor ›</Trans>
                 </button>
               }
             >
-              <div className="muted small fs-blurb">Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor).</div>
+              <div className="muted small fs-blurb">
+                <Trans>Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor).</Trans>
+              </div>
               <div className="fs-batts">
                 {batts.map((m) =>
                   m.type === 0 ? (
                     m.index === 0 && (
                       <div key={m.prefix} className="warn-text">
-                        Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor.
+                        <Trans>Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor.</Trans>
                       </div>
                     )
                   ) : (
@@ -121,10 +134,14 @@ export function Failsafes() {
 function MonitorFailsafe({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWriter }) {
   const b = st.live ? reading(st.vehicle, m.index) : null;
   const { cells } = useCells(m.prefix, b);
+  const n = m.index + 1;
+  const prefix = m.prefix;
   return (
     <div className="fs-batt">
       <div className="fs-batt-title">
-        Battery {m.index + 1} <span className="muted">({m.prefix}_)</span>
+        <Trans>
+          Battery {n} <span className="muted">({prefix}_)</span>
+        </Trans>
       </div>
       <BatteryFailsafe p={m.prefix} b={b} cells={cells} st={st} w={w} />
     </div>
@@ -145,117 +162,145 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
   const report = st.vehicle ? gcsFailsafeReport(st.vehicle.sysid, reports, link) : undefined;
   const joystick = useStore(joystickStore).active;
   const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, report, joystick };
-  const [t, setT] = useState<number | null>(null);
+  const [time, setTime] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const rehearsing = t !== null;
+  const rehearsing = time !== null;
   const timed = ls.filter((l) => l.timed && l.on);
 
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => setT((x) => Math.min(span, (x ?? 0) + (SPEED * TICK_MS) / 1000)), TICK_MS);
+    const id = window.setInterval(() => setTime((x) => Math.min(span, (x ?? 0) + (SPEED * TICK_MS) / 1000)), TICK_MS);
     return () => window.clearInterval(id);
   }, [playing, span]);
   useEffect(() => {
-    if (playing && t !== null && t >= span) setPlaying(false);
-  }, [playing, t, span]);
+    if (playing && time !== null && time >= span) setPlaying(false);
+  }, [playing, time, span]);
 
   const controls = (
     <span className="fs-rehearse">
       <button
         className="fs-play"
         disabled={!timed.length}
-        title={timed.length ? `Play a lost link at ${SPEED}× speed: watch which action the radio and GCS failsafes take, and when` : "No radio or GCS failsafe is on"}
+        title={
+          timed.length
+            ? t`Play a lost link at ${SPEED}× speed: watch which action the radio and GCS failsafes take, and when`
+            : t`No radio or GCS failsafe is on`
+        }
         onClick={() => {
           if (playing) setPlaying(false);
           else {
-            if (t === null || t >= span) setT(0);
+            if (time === null || time >= span) setTime(0);
             setPlaying(true);
           }
         }}
       >
-        {playing ? "■ Pause" : "▶ Rehearse lost link"}
+        {playing ? t`■ Pause` : t`▶ Rehearse lost link`}
       </button>
       <input
         type="range"
-        aria-label="Seconds since the link was lost"
+        aria-label={t`Seconds since the link was lost`}
         min={0}
         max={span}
         step={0.1}
-        value={t ?? 0}
+        value={time ?? 0}
         disabled={!timed.length}
         onChange={(e) => {
           setPlaying(false);
-          setT(Number(e.target.value));
+          setTime(Number(e.target.value));
         }}
       />
-      <span className="fs-clock">{rehearsing ? `T+${t.toFixed(1)} s` : ""}</span>
+      <span className="fs-clock">{rehearsing ? `T+${time.toFixed(1)} s` : ""}</span>
       <button
         disabled={!rehearsing}
         onClick={() => {
           setPlaying(false);
-          setT(null);
+          setTime(null);
         }}
-        title="Back to the live view"
+        title={t`Back to the live view`}
       >
-        Live
+        <Trans context="button: back to the live view">Live</Trans>
       </button>
     </span>
   );
 
   return (
-    <SetupSection title="Failsafe flow" aside={controls} className="fs-flow-section">
+    <SetupSection title={t`Failsafe flow`} aside={controls} className="fs-flow-section">
       <div className="muted small fs-blurb">
         {rehearsing
-          ? "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
-          : "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."}
-        {props.pending && <span className="warn-text"> Writing to the vehicle: the flow shows its values until it confirms the new ones.</span>}
-        {!st.editable && st.s.params.length > 0 && <span className="warn-text"> These parameters aren't the connected vehicle's: no live checks.</span>}
+          ? t`Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying).`
+          : t`What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings.`}
+        {props.pending && <span className="warn-text"> {t`Writing to the vehicle: the flow shows its values until it confirms the new ones.`}</span>}
+        {!st.editable && st.s.params.length > 0 && <span className="warn-text"> {t`These parameters aren't the connected vehicle's: no live checks.`}</span>}
       </div>
       <div className={`fs-flow ${rehearsing ? "rehearsing" : ""}`}>
         {ls.map((lane) => (
-          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
+          <FlowLane
+            key={lane.key}
+            lane={lane}
+            live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE}
+            time={time}
+            span={span}
+            onJump={props.onJump}
+          />
         ))}
       </div>
     </SetupSection>
   );
 }
 
-function FlowLane({ lane, live, t, span, onJump }: { lane: Lane; live: Live; t: number | null; span: number; onJump: (id: GroupId) => void }) {
-  const rehearsing = t !== null;
-  const now = rehearsing && lane.timed ? stageAt(lane, t) : -1;
+function FlowLane({ lane, live, time, span, onJump }: { lane: Lane; live: Live; time: number | null; span: number; onJump: (id: GroupId) => void }) {
+  const rehearsing = time !== null;
+  const now = rehearsing && lane.timed ? stageAt(lane, time) : -1;
   const dot = !lane.on ? "off" : live.tripped ? "tripped" : live.tripped === false ? "ok" : "unknown";
   const asleep = rehearsing && !lane.timed;
   return (
     <div className={`fs-lane ${lane.on ? "" : "off"} ${live.tripped && !rehearsing ? "tripped" : ""} ${asleep ? "asleep" : ""}`} data-lane={lane.key}>
-      <button className="fs-trigger" onClick={() => onJump(lane.id)} title="Go to its settings">
+      <button className="fs-trigger" onClick={() => onJump(lane.id)} title={t`Go to its settings`}>
         <span className="fs-trigger-head">
           <span className={`fs-dot ${dot}`} />
           <b>{lane.title}</b>
         </span>
         <span className="muted small">{lane.trigger}</span>
-        <span className="small fs-live">{rehearsing && lane.timed ? (lane.on ? "lost at T+0" : "") : live.text}</span>
+        <span className="small fs-live">{rehearsing && lane.timed ? (lane.on ? t`lost at T+0` : "") : live.text}</span>
       </button>
       <div className="fs-chain">
         {lane.on ? (
           lane.stages.map((s, i) => (
             <Fragment key={i}>
               <span className={`fs-arrow ${rehearsing && lane.timed && i <= now ? "done" : ""}`}>{s.when}</span>
-              <span className={`fs-stage ${i === lane.stages.length - 1 ? "last" : ""} ${i === now ? "now" : ""} ${rehearsing && lane.timed && i < now ? "past" : ""}`}>{s.action}</span>
+              <span
+                className={`fs-stage ${i === lane.stages.length - 1 ? "last" : ""} ${i === now ? "now" : ""} ${rehearsing && lane.timed && i < now ? "past" : ""}`}
+              >
+                {s.action}
+              </span>
             </Fragment>
           ))
         ) : (
           <>
-            <span className="fs-arrow gap">off</span>
-            <span className="fs-stage none">Nothing happens</span>
+            <span className="fs-arrow gap">
+              <Trans context="failsafe lane: this failsafe is off">off</Trans>
+            </span>
+            <span className="fs-stage none">
+              <Trans>Nothing happens</Trans>
+            </span>
           </>
         )}
-        {rehearsing && lane.timed && lane.on && now === -1 && <span className="muted small fs-wait">still flying as before…</span>}
+        {rehearsing && lane.timed && lane.on && now === -1 && (
+          <span className="muted small fs-wait">
+            <Trans>still flying as before…</Trans>
+          </span>
+        )}
         {lane.note && <span className="muted small fs-note">{lane.note}</span>}
       </div>
       {rehearsing && lane.timed && lane.on && (
         <div className="fs-timeline" aria-hidden>
-          {lane.stages.map((s, i) => (s.at !== undefined ? <span key={i} className={`fs-tick ${i <= now ? "done" : ""}`} style={{ left: `${(s.at / span) * 100}%` }} title={`${s.action} at T+${s.at} s`} /> : null))}
-          <span className="fs-fill" style={{ width: `${(t / span) * 100}%` }} />
+          {lane.stages.map((s, i) => {
+            if (s.at === undefined) return null;
+            const action = s.action;
+            const at = s.at;
+            return <span key={i} className={`fs-tick ${i <= now ? "done" : ""}`} style={{ left: `${(at / span) * 100}%` }} title={t`${action} at T+${at} s`} />;
+          })}
+          <span className="fs-fill" style={{ width: `${(time / span) * 100}%` }} />
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-// UI profiles (LAYOUT > Profiles): the user's whole MCS setup, or chosen parts of it, as one
+// UI profiles (SETTINGS > Profiles): the user's whole MCS setup, or chosen parts of it, as one
 // JSON document: screens and their layouts (with the panels' own settings), the HUD, the Actions
 // tab, confirmations, theme, units, logic functions, parameter groups… Saved as a preset on this
 // computer or as a `.mcsprofile` file for another one.
@@ -19,6 +19,7 @@
 // Applying writes the settings and reloads the main window (most stores read their settings once
 // at start); logic functions go to Rust first. The vehicle link lives in Rust, so a reload doesn't
 // drop it.
+import { plural, t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import type { DocsFile } from "../core/types";
 import { docsFilesOf } from "../system/paramDictFile";
@@ -31,10 +32,11 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { type ScreenEntry, defaultScreens, screensStore, workspaceIdOf } from "../shell/screens";
+import { type ScreenEntry, defaultScreens, screenLabel, screensStore, withoutMergedScreens, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
+import { REVIEW_WORKSPACE } from "../shell/ReviewView";
 import { workspaces } from "../shell/Workspace";
 import { locationOf } from "../shell/windowing";
 import { APPLIED_NOTE_KEY, type AppliedNote } from "./appliedNote";
@@ -79,9 +81,26 @@ export interface Profile {
 
 export type PartGroup = "Screens" | "Layout and look" | "Settings" | "This computer";
 
+/** A PartGroup (a key) as shown, in the UI's language. */
+export function partGroupLabel(group: PartGroup): string {
+  switch (group) {
+    case "Screens":
+      return t({ message: "Screens", context: "profile part group" });
+    case "Layout and look":
+      return t({ message: "Layout and look", context: "profile part group" });
+    case "Settings":
+      return t({ message: "Settings", context: "profile part group" });
+    case "This computer":
+      return t({ message: "This computer", context: "profile part group" });
+  }
+}
+
 /** A part made of plain settings. `defaultOn: false` = machine-specific, unticked unless chosen. */
 interface SettingsCategory {
   id: string;
+  /** Its name in a profile (English: written to files and presets, shown by an MCS without it). */
+  name: string;
+  /** Its name as shown, in the UI's language. */
   label: string;
   hint: string;
   group: PartGroup;
@@ -89,19 +108,31 @@ interface SettingsCategory {
   defaultOn: boolean;
 }
 
+// `label` and `hint` are getters: `t` runs where they are shown, in the language of the moment;
+// `name` is what a profile file says.
 export const CATEGORIES: SettingsCategory[] = [
   {
     id: "screenList",
-    label: "Screen list",
-    hint: "Order, names and icons of the screens; hidden built-in screens",
+    name: "Screen list",
+    get label() {
+      return t`Screen list`;
+    },
+    get hint() {
+      return t`Order, names and icons of the screens; hidden built-in screens`;
+    },
     group: "Layout and look",
     keys: ["screens.v1"],
     defaultOn: true,
   },
   {
     id: "hud",
-    label: "HUD layout",
-    hint: "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets",
+    name: "HUD layout",
+    get label() {
+      return t`HUD layout`;
+    },
+    get hint() {
+      return t`HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets`;
+    },
     group: "Layout and look",
     defaultOn: true,
     keys: [
@@ -123,56 +154,102 @@ export const CATEGORIES: SettingsCategory[] = [
   },
   {
     id: "actions",
-    label: "Actions tab",
-    hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame",
+    name: "Actions tab",
+    get label() {
+      return t`Actions tab`;
+    },
+    get hint() {
+      return t`The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame`;
+    },
     group: "Layout and look",
     keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"],
     defaultOn: true,
   },
   {
     id: "confirm",
-    label: "Confirmations",
-    hint: "How each risky button asks (LAYOUT > Confirmations)",
+    name: "Confirmations",
+    get label() {
+      return t`Confirmations`;
+    },
+    get hint() {
+      return t`How each risky button asks (SETTINGS > Confirmations)`;
+    },
     group: "Layout and look",
     keys: ["confirm.styles.v1"],
     defaultOn: true,
   },
   {
     id: "adsb",
-    label: "ADS-B traffic",
-    hint: "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types",
+    name: "ADS-B traffic",
+    get label() {
+      return t`ADS-B traffic`;
+    },
+    get hint() {
+      return t`Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types`;
+    },
     group: "Layout and look",
     keys: ["adsb.display.v1"],
     defaultOn: true,
   },
   {
     id: "theme",
-    label: "Theme",
-    hint: "Colors in use and your saved themes",
+    name: "Theme",
+    get label() {
+      return t`Theme`;
+    },
+    get hint() {
+      return t`Colors in use and your saved themes`;
+    },
     group: "Layout and look",
     keys: ["theme.current.v1", "theme.presets.v1"],
     defaultOn: true,
   },
   {
     id: "units",
-    label: "Units",
-    hint: "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)",
+    name: "Units",
+    get label() {
+      return t`Units`;
+    },
+    get hint() {
+      return t`Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)`;
+    },
     group: "Settings",
     keys: ["units.v2", "coords.format.v1"],
     defaultOn: true,
   },
   {
     id: "maps",
-    label: "Map settings",
-    hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the terrain source (SRTM or Terrain Tiles)",
+    name: "Map settings",
+    get label() {
+      return t`Map settings`;
+    },
+    get hint() {
+      return t`Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius`;
+    },
     group: "Settings",
     defaultOn: true,
-    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.customServers.v1", "terrain.source"],
+    keys: [
+      "map.type",
+      "map.kindSource",
+      "map.online",
+      "map.sectional",
+      "map.overlay",
+      "map.customServers.v1",
+      "map.trackLength",
+      "terrain.source",
+      "map3d.terrainRadius",
+      "synthVision.terrainRadius",
+    ],
   },
   {
     id: "params",
-    label: "Parameter groups and favorites",
-    hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)",
+    name: "Parameter groups and favorites",
+    get label() {
+      return t`Parameter groups and favorites`;
+    },
+    get hint() {
+      return t`Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)`;
+    },
     group: "Settings",
     defaultOn: true,
     keys: [
@@ -182,68 +259,134 @@ export const CATEGORIES: SettingsCategory[] = [
       "params.treeWidth",
       "setup.servoSteps.v1",
       "setup.servoStepIdx",
+      "setup.servoEquidistant",
       "setup.radio.stickMode",
       "setup.compass.autosave",
       "setup.accel.autoContinue",
       "setup.battery.cells.v1",
       "dronecan.options.v1",
       "dronecan.checkUpdates",
+      "vehicleTuning.moreTerms",
+      "vehicleTuning.rollPitchTogether",
+      "vehicleTuning.collapsed",
+      "vehicleTuning.graph.open",
+      "vehicleTuning.graph.loop",
+      "vehicleTuning.graph.window",
+      "vehicleTuning.graph.rate",
     ],
   },
   {
     id: "joystick",
-    label: "Joystick",
-    hint: "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle",
+    name: "Joystick",
+    get label() {
+      return t`Joystick`;
+    },
+    get hint() {
+      return t`The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle`;
+    },
     group: "Settings",
     keys: ["joystick.setups.v3"],
     defaultOn: true,
   },
   {
     id: "missionPlanning",
-    label: "Mission planning",
-    hint: "The terrain caution distance the mission table and Mission Graph mark legs by",
+    name: "Mission planning",
+    get label() {
+      return t`Mission planning`;
+    },
+    get hint() {
+      return t`The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool`;
+    },
     group: "Settings",
-    keys: ["plan.clearance"],
+    keys: ["plan.clearance", "plan.tool"],
     defaultOn: true,
   },
   {
     id: "sim",
-    label: "Simulator options",
-    hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments",
+    name: "Simulator options",
+    get label() {
+      return t`Simulator options`;
+    },
+    get hint() {
+      return t`SIMULATE: vehicle, start position, speed-up, custom build, extra arguments`;
+    },
     group: "Settings",
     keys: ["sim.options"],
     defaultOn: true,
   },
   {
     id: "system",
-    label: "Other system settings",
-    hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback",
+    name: "Other system settings",
+    get label() {
+      return t`Other system settings`;
+    },
+    get hint() {
+      return t`Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback`;
+    },
     group: "Settings",
-    keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"],
+    keys: [
+      "conn.pullParams",
+      "conn.autoReconnect",
+      "ui.locked",
+      "system.keepAwake",
+      "speech.alerts.v1",
+      "speech.voice.v1",
+      "tlog.record",
+      "tlog.pauseLogic",
+      "tlog.smoothPlayback",
+    ],
     defaultOn: true,
   },
   {
     id: "connection",
-    label: "Connection fields",
-    hint: "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)",
+    name: "Connection fields",
+    get label() {
+      return t`Connection fields`;
+    },
+    get hint() {
+      return t`Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)`;
+    },
     group: "This computer",
     keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort", "dronecan.port", "conn.gcsSysid"],
     defaultOn: false,
   },
   {
     id: "dataDir",
-    label: "Map and terrain data folder",
-    hint: "A folder on this PC: the other PC may not have it",
+    name: "Map and terrain data folder",
+    get label() {
+      return t`Map and terrain data folder`;
+    },
+    get hint() {
+      return t`A folder on this PC: the other PC may not have it`;
+    },
     group: "This computer",
     keys: ["data.dir"],
     defaultOn: false,
   },
   {
     id: "tlogDir",
-    label: "Telemetry log folder",
-    hint: "A folder on this PC: the other PC may not have it",
+    name: "Telemetry log folder",
+    get label() {
+      return t`Telemetry log folder`;
+    },
+    get hint() {
+      return t`A folder on this PC: the other PC may not have it`;
+    },
     group: "This computer",
     keys: ["tlog.dir"],
+    defaultOn: false,
+  },
+  {
+    id: "rtkBases",
+    name: "RTK base positions",
+    get label() {
+      return t`RTK base positions`;
+    },
+    get hint() {
+      return t`Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood`;
+    },
+    group: "This computer",
+    keys: ["rtk.positions.v1"],
     defaultOn: false,
   },
 ];
@@ -252,8 +395,13 @@ const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
 
 export const LOGIC_PART = {
   id: "logic",
-  label: "Logic functions",
-  hint: "Every logic function and its buttons / switches (replaces the ones here)",
+  name: "Logic functions",
+  get label() {
+    return t`Logic functions`;
+  },
+  get hint() {
+    return t`Every logic function and its buttons / switches (replaces the ones here)`;
+  },
   group: "Settings" as PartGroup,
 };
 
@@ -261,41 +409,72 @@ export const LOGIC_PART = {
  *  internet. Files only (a preset stays on this PC, which has them). */
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
-  label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
+  name: "Parameter dictionary (for offline use)",
+  get label() {
+    return t`Parameter dictionary (for offline use)`;
+  },
+  get hint() {
+    return t`The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each`;
+  },
   group: "This computer" as PartGroup,
 };
 
 /** Settings of one panel. The first copy of a module uses the plain key (shared by every screen
- *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
- *  is also every map's default (Map settings); copies keep their own. */
+ *  showing it), other copies `<key>@<copy id>`. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
-  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
-  map: ["map.view", "map.follow"],
+  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors", "quick.textScale"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
+  pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
-  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
-  simMap: ["sim.view"],
+  // The Map panel (panels/map/mapModes.ts MAP_KEYS): every Map tab is a copy, with its own.
+  omniMap: [
+    "omniMap.view",
+    "omniMap.type",
+    "omniMap.mode",
+    "omniMap.follow",
+    "omniMap.flightHidden",
+    "omniMap.planHidden",
+    "omniMap.3d",
+    // Its 3D view's (map3d/Map3dPanel.tsx Map3dView; the map type is the tab's).
+    "map3d.antennaLos",
+    "map3d.camera",
+    "map3d.exaggeration",
+    "map3d.expectedPath",
+    "map3d.fog",
+    "map3d.ground",
+    "map3d.hidden",
+    "map3d.hud",
+    "map3d.overlay",
+    "map3d.waypoints",
+  ],
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
-  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints"],
+  synthVision: [
+    "synthVision.exaggeration",
+    "synthVision.fog",
+    "synthVision.ground",
+    "synthVision.hidden",
+    "synthVision.overlay",
+    "synthVision.type",
+    "synthVision.waypoints",
+  ],
 };
-const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
+const COPY_ONLY_KEYS: Record<string, string[]> = {};
 
 /** The presets saved on this computer (presets.ts). */
 export const PRESETS_KEY = "profiles.presets.v1";
 
 /** UI state that is never part of a profile: where you were, old keys already migrated, the
  *  presets themselves, the planning defaults (altitude, frame, radii, vehicle type: chosen per
- *  flight, user decision), and the Google / Bing download opt-in (the user accepts its notice on
- *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
+ *  flight, user decision), the Google / Bing download opt-in (the user accepts its notice on
+ *  each computer; a profile never accepts it for them), and the language (the reader's, not the
+ *  layout's: importing someone's profile doesn't change yours). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item",
   "system.page",
   "vehicle.page",
   "dronecan.tab",
@@ -304,13 +483,14 @@ export const NOT_IN_PROFILES = [
   "logReview.levels",
   "logReview.lastDir",
   "logReview.recent",
-  "logReview.view",
   "logic.selected",
   "controls.selected",
+  "plan.lastHome",
   "plan.mode",
   "logic.rules.v1",
   "logic.controls.v1",
   "units",
+  "ui.language.v1",
   PRESETS_KEY,
   "plan.defaultAlt",
   "plan.defaultFrame",
@@ -318,18 +498,27 @@ export const NOT_IN_PROFILES = [
   "plan.defaultFenceRadius",
   "plan.family",
   "map.commercialTiles",
-  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  // How much of this PC's memory terrain may take.
+  "terrain.memoryMb",
+  // The network state is Rust's (SETTINGS > Online services), this only marks the old settings handed over.
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
+  // RTK / GPS Inject's source: this PC's COM port, and an NTRIP account with its password.
+  "rtk.settings.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
+  // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.
+  "firmware.source",
+  "firmware.vehicle",
+  "firmware.release",
+  "firmware.bootloaderSource",
   // A web browser showing another PC's MCS: the plan it keeps (remote/bridge.ts), as the PC keeps its own.
   "remote.plan.v1",
   "remote.plan.aside.v1",
 ];
 
-const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
+const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE, REVIEW_WORKSPACE];
 
 /** The key a workspace's layout is saved under (as Workspace does; user screens are v2). */
 export function layoutKeyOf(workspaceId: string): string {
@@ -357,13 +546,16 @@ export interface PartChoice {
 export function partChoices(file = false): PartChoice[] {
   const screens = screensStore.get().filter((s) => s.kind === "workspace");
   return [
-    ...screens.map((s) => ({
-      id: `screen:${s.id}`,
-      label: `${s.label} screen`,
-      hint: `${s.builtIn ? "" : "Your own screen: "}panels, layout, Quick fields, table columns…`,
-      group: "Screens" as PartGroup,
-      defaultOn: true,
-    })),
+    ...screens.map((s) => {
+      const screen = screenLabel(s);
+      return {
+        id: `screen:${s.id}`,
+        label: t`${screen} screen`,
+        hint: s.builtIn ? t`panels, layout, Quick fields, table columns…` : t`Your own screen: panels, layout, Quick fields, table columns…`,
+        group: "Screens" as PartGroup,
+        defaultOn: true,
+      };
+    }),
     ...CATEGORIES.map(({ id, label, hint, group, defaultOn }) => ({ id, label, hint, group, defaultOn })),
     { ...LOGIC_PART, defaultOn: true },
     ...(file ? [{ ...PARAM_DOCS_PART, defaultOn: false }] : []),
@@ -442,13 +634,13 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
     const items = c.keys.filter((k) => k in ITEM_SETTINGS);
     parts.push({
       id: c.id,
-      label: c.label,
+      label: c.name,
       settings,
       knows: [...c.keys],
       ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
     });
   }
-  if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.label, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
+  if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.name, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
   return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
 }
 
@@ -457,7 +649,7 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
  *  mergeItems.) */
 const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
 
-/** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
+/** The "MCS defaults" profile (SETTINGS > Profiles, built in): every built-in screen in its default
  *  layout and every setting category except "This computer" ones back to its default. It carries
  *  no values: each part only `knows` its keys, so an import puts them back to default (the same
  *  path as a profile whose writer had them at their defaults). Your own screens and logic
@@ -481,20 +673,20 @@ export function defaultsProfile(): Profile {
     const items = c.keys.filter((k) => k in ITEM_SETTINGS);
     parts.push({
       id: c.id,
-      label: c.label,
+      label: c.name,
       settings: c.id === "screenList" ? { "screens.v1": defaultScreens() } : {},
       knows: c.keys.filter((k) => !KEPT_BY_DEFAULTS.has(k)),
       ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
     });
   }
-  return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name: "MCS defaults", createdAt: "", parts };
+  return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name: t`MCS defaults`, createdAt: "", parts };
 }
 
 /** `profile` with the parameter dictionary part added, when chosen (read from the Rust side). */
 export async function withParamDocs(profile: Profile, chosen: Set<string>): Promise<Profile> {
   if (!chosen.has(PARAM_DOCS_PART.id)) return profile;
   const files = await api.paramDocsExport();
-  return { ...profile, parts: [...profile.parts, { id: PARAM_DOCS_PART.id, label: PARAM_DOCS_PART.label, paramDocs: files }] };
+  return { ...profile, parts: [...profile.parts, { id: PARAM_DOCS_PART.id, label: PARAM_DOCS_PART.name, paramDocs: files }] };
 }
 
 /** The documentation files in a parameter dictionary part (malformed entries left out). */
@@ -510,16 +702,16 @@ export function parseProfile(text: string | unknown): Profile {
   try {
     d = (typeof text === "string" ? JSON.parse(text) : text) as Partial<Profile>;
   } catch {
-    throw new Error("this isn't an MCS UI profile (not JSON)");
+    throw new Error(t`this isn't an MCS UI profile (not JSON)`);
   }
-  if (!d || d.format !== PROFILE_FORMAT || !Array.isArray(d.parts)) throw new Error("this isn't an MCS UI profile");
+  if (!d || d.format !== PROFILE_FORMAT || !Array.isArray(d.parts)) throw new Error(t`this isn't an MCS UI profile`);
   const parts = d.parts
     .filter((p): p is ProfilePart => !!p && typeof p.id === "string")
     .map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }));
   return {
     format: PROFILE_FORMAT,
     version: Number(d.version) || 1,
-    name: typeof d.name === "string" ? d.name : "Profile",
+    name: typeof d.name === "string" ? d.name : t`Profile`,
     createdAt: typeof d.createdAt === "string" ? d.createdAt : "",
     app: d.app && typeof d.app === "object" ? d.app : undefined,
     parts,
@@ -547,10 +739,9 @@ export function isKnownPart(p: ProfilePart): boolean {
   if (p.id === LOGIC_PART.id || p.id === PARAM_DOCS_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
   if (!p.id.startsWith("screen:") || p.screen?.kind !== "workspace") return false;
   // A built-in screen this version doesn't have can't be made: built-ins come from the code.
-  return !p.screen.builtIn || ["data", "plan", "sim"].includes(p.id.slice(7));
+  return !p.screen.builtIn || BUILT_IN_WORKSPACES.some((d) => d.id === workspaceIdOf(p.id.slice(7)));
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const list = (xs: string[]) => xs.map((x) => `"${x}"`).join(", ");
@@ -567,14 +758,16 @@ function otherVersion(key: string, known: string[]): { current: string; older: b
 }
 
 const formatNote = (label: string, key: string, older: boolean) =>
-  `${label}: "${key}" was saved in ${older ? "an older" : "a newer"} format this version can't read; yours is kept.`;
+  older
+    ? t`${label}: "${key}" was saved in an older format this version can't read; yours is kept.`
+    : t`${label}: "${key}" was saved in a newer format this version can't read; yours is kept.`;
 
 /** What importing the chosen parts of a profile would change, and what can't come in. Changes
  *  nothing (apply with `applyImport`). */
 export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
   const plan: ImportPlan = { writes: [], screens: null, logic: null, paramDocs: null, applied: [], warnings: [] };
   const all = savedKeys();
-  const by = p.app?.version ? ` (it was made by MCS ${p.app.version})` : "";
+  const madeBy = p.app?.version;
   let screens = screensStore.get().map((s) => ({ ...s }));
   let screensChanged = false;
   let screenOrder: ScreenEntry[] | null = null;
@@ -582,7 +775,12 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
   for (const part of p.parts) {
     if (!chosen.has(part.id)) continue;
     if (!isKnownPart(part)) {
-      plan.warnings.push(`"${part.label}" isn't in this version of MCS${by}, so it was left out.`);
+      const label = part.label;
+      plan.warnings.push(
+        madeBy
+          ? t`"${label}" isn't in this version of MCS (it was made by MCS ${madeBy}), so it was left out.`
+          : t`"${label}" isn't in this version of MCS, so it was left out.`,
+      );
       continue;
     }
     const settings = part.settings && typeof part.settings === "object" ? part.settings : {};
@@ -590,14 +788,26 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     if (part.id === LOGIC_PART.id) {
       plan.logic = cleanLogic(part.logic ?? {}, false);
       for (const d of plan.logic.disabled) {
+        const name = d.name;
+        const what = d.unknown.join(", ");
         plan.warnings.push(
-          `Logic function "${d.name}" uses ${d.unknown.join(", ")}, not in this version: it comes in switched off, without ${d.unknown.length === 1 ? "it" : "them"}.`,
+          plural(d.unknown.length, {
+            one: `Logic function "${name}" uses ${what}, not in this version: it comes in switched off, without it.`,
+            other: `Logic function "${name}" uses ${what}, not in this version: it comes in switched off, without them.`,
+          }),
         );
       }
       for (const d of plan.logic.leftOut) {
-        plan.warnings.push(`${d.name} has ${d.unknown.join(", ")}, not in this version: it comes in without ${d.unknown.length === 1 ? "it" : "them"}.`);
+        const name = d.name;
+        const what = d.unknown.join(", ");
+        plan.warnings.push(
+          plural(d.unknown.length, {
+            one: `${name} has ${what}, not in this version: it comes in without it.`,
+            other: `${name} has ${what}, not in this version: it comes in without them.`,
+          }),
+        );
       }
-      plan.applied.push(part.label);
+      plan.applied.push(LOGIC_PART.label);
       continue;
     }
 
@@ -611,7 +821,8 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       const entry = part.screen!;
       const id = part.id.slice(7);
       const ws = workspaceIdOf(id);
-      const name = `${entry.label || id} screen`;
+      const screen = screenLabel({ id, label: entry.label || id });
+      const name = t`${screen} screen`;
       const layoutKey = layoutKeyOf(ws);
       const writes: Record<string, unknown> = {};
       const unknownKeys: string[] = [];
@@ -625,8 +836,15 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
           // A leftover beside the current one (older profiles exported those too): ignored.
           if (layout !== undefined) continue;
           const older = Number(k.split(".v").pop()) < Number(layoutKey.split(".v").pop());
+          const here = screens.some((s) => s.id === id);
           plan.warnings.push(
-            `${name}: its layout was saved in ${older ? "an older" : "a newer"} format this version can't read; the screen keeps ${screens.some((s) => s.id === id) ? "its current layout" : "its starting layout"}.`,
+            older
+              ? here
+                ? t`${name}: its layout was saved in an older format this version can't read; the screen keeps its current layout.`
+                : t`${name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout.`
+              : here
+                ? t`${name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout.`
+                : t`${name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout.`,
           );
           keepLayout = true;
         } else if (k.includes("@")) {
@@ -647,12 +865,24 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
             .map(moduleOf),
         ),
       ];
-      if (missing.length)
+      if (missing.length) {
+        const panels = list(missing);
         plan.warnings.push(
-          `${name}: ${plural(missing.length, "panel")} not in this version (${list(missing)}) ${missing.length === 1 ? "is" : "are"} left out of it.`,
+          plural(missing.length, {
+            one: `${name}: # panel not in this version (${panels}) is left out of it.`,
+            other: `${name}: # panels not in this version (${panels}) are left out of it.`,
+          }),
         );
-      if (unknownKeys.length)
-        plan.warnings.push(`${name}: ${plural(unknownKeys.length, "setting")} this version doesn't have (${list(unknownKeys)}) left out.`);
+      }
+      if (unknownKeys.length) {
+        const keys = list(unknownKeys);
+        plan.warnings.push(
+          plural(unknownKeys.length, {
+            one: `${name}: # setting this version doesn't have (${keys}) left out.`,
+            other: `${name}: # settings this version doesn't have (${keys}) left out.`,
+          }),
+        );
+      }
       // Which new panels were already added to the layout: belongs to the layout, so it stays
       // with the current one when that is kept.
       const introducedKey = `layout.${ws}.introduced`;
@@ -694,7 +924,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     for (const [k, v] of Object.entries(settings)) {
       if (cat.keys.includes(k)) {
         if (k === "screens.v1") {
-          if (Array.isArray(v)) screenOrder = v as ScreenEntry[];
+          if (Array.isArray(v)) screenOrder = withoutMergedScreens(v as ScreenEntry[]);
           continue;
         }
         plan.writes.push([k, mergeItems(k, v, part)]);
@@ -707,7 +937,8 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
         plan.warnings.push(formatNote(cat.label, k, other.older));
         kept.add(other.current);
       } else {
-        plan.warnings.push(`${cat.label}: setting "${k}" isn't in this version; left out.`);
+        const label = cat.label;
+        plan.warnings.push(t`${label}: setting "${k}" isn't in this version; left out.`);
       }
     }
     // Keys the profile doesn't carry: the ones its writer knew were at their default there, so
@@ -729,7 +960,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       const f = order.get(s.id)?.s;
       if (!f) return s;
       return s.builtIn
-        ? { ...s, label: f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
+        ? { ...s, label: s.kind === "page" ? s.label : f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
         : { ...s, label: f.label || s.label, icon: f.icon || s.icon };
     });
     const rank = (s: ScreenEntry, i: number) => order.get(s.id)?.i ?? order.size + i;
@@ -740,9 +971,12 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     screensChanged = true;
     const notHere = missing.filter((id) => !p.parts.some((x) => x.id === `screen:${id}` && chosen.has(x.id)));
     if (notHere.length) {
-      const names = notHere.map((id) => order.get(id)!.s.label || id);
+      const names = list(notHere.map((id) => screenLabel({ id, label: order.get(id)!.s.label || id })));
       plan.warnings.push(
-        `Screen list: ${list(names)} ${notHere.length === 1 ? "isn't" : "aren't"} here (not chosen, or not in this version), so ${notHere.length === 1 ? "it was" : "they were"} skipped.`,
+        plural(notHere.length, {
+          one: `Screen list: ${names} isn't here (not chosen, or not in this version), so it was skipped.`,
+          other: `Screen list: ${names} aren't here (not chosen, or not in this version), so they were skipped.`,
+        }),
       );
     }
   }
@@ -758,7 +992,7 @@ function missingControls(p: Profile, chosen: Set<string>, plan: ImportPlan) {
   if (!actions?.settings) return;
   const ids = (grid: unknown): string[] => {
     const tiles = (grid as { tiles?: { type?: string; control?: unknown }[] } | null)?.tiles;
-    return Array.isArray(tiles) ? tiles.filter((t) => t?.type === "control" && typeof t.control === "string").map((t) => t.control as string) : [];
+    return Array.isArray(tiles) ? tiles.filter((x) => x?.type === "control" && typeof x.control === "string").map((x) => x.control as string) : [];
   };
   const presets = (actions.settings["actions.presets.v1"] as { presets?: { grid?: unknown }[] } | undefined)?.presets;
   const used = new Set([...ids(actions.settings["actions.grid.v2"]), ...(Array.isArray(presets) ? presets.flatMap((x) => ids(x?.grid)) : [])]);
@@ -767,18 +1001,33 @@ function missingControls(p: Profile, chosen: Set<string>, plan: ImportPlan) {
   if (!missing.length) return;
   const logicPart = p.parts.find((x) => x.id === LOGIC_PART.id);
   const inProfile = new Map(
-    ((logicPart?.logic?.controls ?? []) as { id?: unknown; name?: unknown }[]).map((c) => [String(c?.id), String(c?.name ?? "") || "(unnamed)"]),
+    ((logicPart?.logic?.controls ?? []) as { id?: unknown; name?: unknown }[]).map((c) => [String(c?.id), String(c?.name ?? "") || t`(unnamed)`]),
   );
   const named = missing.filter((id) => inProfile.has(id));
-  const what = `${actions.label}: ${plural(missing.length, "button / switch", "buttons / switches")}`;
+  // This version's names (the part's own label is the file's).
+  const tab = CATEGORY_BY_ID.get("actions")?.label ?? actions.label;
+  const logic = LOGIC_PART.label;
   if (named.length && !chosen.has(LOGIC_PART.id)) {
+    const names = list(named.map((id) => inProfile.get(id)!));
     plan.warnings.push(
-      `${what} (${list(named.map((id) => inProfile.get(id)!))}) ${missing.length === 1 ? "comes" : "come"} with "${LOGIC_PART.label}": tick it too, or ${missing.length === 1 ? "it shows" : "they show"} as "Deleted button".`,
+      plural(missing.length, {
+        one: `${tab}: # button / switch (${names}) comes with "${logic}": tick it too, or it shows as "Deleted button".`,
+        other: `${tab}: # buttons / switches (${names}) come with "${logic}": tick it too, or they show as "Deleted button".`,
+      }),
+    );
+  } else if (logicPart) {
+    plan.warnings.push(
+      plural(missing.length, {
+        one: `${tab}: # button / switch on it isn't in this profile: it shows as "Deleted button".`,
+        other: `${tab}: # buttons / switches on it aren't in this profile: they show as "Deleted button".`,
+      }),
     );
   } else {
-    const why = logicPart ? "" : ` (made without "${LOGIC_PART.label}")`;
     plan.warnings.push(
-      `${what} on it ${missing.length === 1 ? "isn't" : "aren't"} in this profile${why}: ${missing.length === 1 ? "it shows" : "they show"} as "Deleted button".`,
+      plural(missing.length, {
+        one: `${tab}: # button / switch on it isn't in this profile (made without "${logic}"): it shows as "Deleted button".`,
+        other: `${tab}: # buttons / switches on it aren't in this profile (made without "${logic}"): they show as "Deleted button".`,
+      }),
     );
   }
 }
@@ -820,44 +1069,68 @@ function unknownItems(key: string, part: ProfilePart): unknown {
 
 /** Things inside a setting that this version may not have (HUD elements, Actions tiles…). */
 function checkContent(label: string, key: string, v: unknown, warnings: string[]) {
-  const unknown = (ids: string[], what: string) => {
+  /** `say(n, items)`: the warning for n unknown things (`items`, quoted). */
+  const unknown = (ids: string[], say: (n: number, items: string) => string) => {
     const u = [...new Set(ids)];
-    if (u.length) warnings.push(`${label}: ${plural(u.length, what)} not in this version (${list(u)}) left out.`);
+    if (u.length) warnings.push(say(u.length, list(u)));
   };
   if (key === "hud.layout.v1" && v && typeof v === "object")
     unknown(
       Object.keys(v).filter((id) => !WIDGET_BY_ID.has(id) && !id.startsWith(USER_PREFIX)),
-      "HUD element",
+      (n, items) =>
+        plural(n, {
+          one: `${label}: # HUD element not in this version (${items}) left out.`,
+          other: `${label}: # HUD elements not in this version (${items}) left out.`,
+        }),
     );
+  const tilesWarning = (n: number, items: string) =>
+    plural(n, {
+      one: `${label}: # Actions tile not in this version (${items}) left out.`,
+      other: `${label}: # Actions tiles not in this version (${items}) left out.`,
+    });
   const tileTypes = (grid: unknown): string[] => {
     const tiles = (grid as { tiles?: { type?: string }[] } | null)?.tiles;
-    return Array.isArray(tiles) ? tiles.map((t) => String(t?.type)) : [];
+    return Array.isArray(tiles) ? tiles.map((x) => String(x?.type)) : [];
   };
   if (key === "actions.grid.v2" && v && typeof v === "object")
     unknown(
-      tileTypes(v).filter((t) => !TILE_BY_TYPE.has(t as never)),
-      "Actions tile",
+      tileTypes(v).filter((x) => !TILE_BY_TYPE.has(x as never)),
+      tilesWarning,
     );
   if (key === "actions.presets.v1" && v && typeof v === "object") {
     const presets = (v as { presets?: { grid?: unknown }[] }).presets;
     if (Array.isArray(presets))
       unknown(
-        presets.flatMap((p) => tileTypes(p?.grid)).filter((t) => !TILE_BY_TYPE.has(t as never)),
-        "Actions tile",
+        presets.flatMap((p) => tileTypes(p?.grid)).filter((x) => !TILE_BY_TYPE.has(x as never)),
+        tilesWarning,
       );
   }
   if (key === "confirm.styles.v1" && v && typeof v === "object")
     unknown(
       Object.keys(v).filter((id) => !CONFIRMABLE_BY_ID.has(id)),
-      "button",
+      (n, items) =>
+        plural(n, {
+          one: `${label}: # button not in this version (${items}) left out.`,
+          other: `${label}: # buttons not in this version (${items}) left out.`,
+        }),
     );
   if (key === "units.v2" && v && typeof v === "object") {
     // Each quantity falls back to metric on its own (units.ts) when its unit isn't known.
     const bad = Object.entries(v as Record<string, unknown>).filter(([q, id]) => !knownUnit(q, id));
-    if (bad.length)
+    if (bad.length) {
+      const units = bad
+        .map(([q, unit]) => {
+          const id = String(unit);
+          return t`${q} in "${id}"`;
+        })
+        .join(", ");
       warnings.push(
-        `${label}: ${bad.map(([q, id]) => `${q} in "${id}"`).join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} in this version; yours ${bad.length === 1 ? "is" : "are"} kept.`,
+        plural(bad.length, {
+          one: `${label}: ${units} isn't in this version; yours is kept.`,
+          other: `${label}: ${units} aren't in this version; yours are kept.`,
+        }),
       );
+    }
   }
 }
 
@@ -888,10 +1161,13 @@ export async function applyImport(plan: ImportPlan, name: string, reload = () =>
       const added = await api.paramDocsImport(plan.paramDocs);
       plan = {
         ...plan,
-        applied: plan.applied.map((a) => (a === PARAM_DOCS_PART.label ? `${a}: ${added} new or newer ${added === 1 ? "dictionary" : "dictionaries"}` : a)),
+        applied: plan.applied.map((a) =>
+          a === PARAM_DOCS_PART.label ? plural(added, { one: `${a}: # new or newer dictionary`, other: `${a}: # new or newer dictionaries` }) : a,
+        ),
       };
     } catch (e) {
-      plan = { ...plan, warnings: [...plan.warnings, `Parameter dictionary: ${e instanceof Error ? e.message : e}`] };
+      const error = e instanceof Error ? e.message : String(e);
+      plan = { ...plan, warnings: [...plan.warnings, t`Parameter dictionary: ${error}`] };
     }
   }
   if (plan.logic) {

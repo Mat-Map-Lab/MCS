@@ -1,7 +1,9 @@
 // SYSTEM > GCS Relay: other ground stations share the vehicle link through MCS
 // (mcs_vehicle::relay). The endpoints are saved here and sent to Rust at start (main.tsx) and on
 // every change.
+import { t } from "@lingui/core/macro";
 import { api } from "./api";
+
 import { getSetting, setSetting } from "./settings";
 import type { RelayConfig, RelayEndpoint, RelayStatus, RelayTransport } from "./types";
 
@@ -64,15 +66,25 @@ export function parseAllowedIps(text: string): { ips: string[] } | { bad: string
 export type RelayKind = RelayTransport["kind"];
 
 export const KIND_LABEL: Record<RelayKind, string> = {
-  udpServer: "UDP server",
-  udpClient: "UDP to an address",
-  tcpServer: "TCP server",
-  serial: "Serial port",
-  web: "Web browser",
+  get udpServer() {
+    return t`UDP server`;
+  },
+  get udpClient() {
+    return t`UDP to an address`;
+  },
+  get tcpServer() {
+    return t`TCP server`;
+  },
+  get serial() {
+    return t`Serial port`;
+  },
+  get web() {
+    return t`Web browser`;
+  },
 };
 
 /** Kinds a browser or ground station connects to (allowed addresses apply). */
-export const isServer = (t: RelayTransport) => t.kind === "udpServer" || t.kind === "tcpServer" || t.kind === "web";
+export const isServer = (tr: RelayTransport) => tr.kind === "udpServer" || tr.kind === "tcpServer" || tr.kind === "web";
 
 export const BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
 
@@ -119,41 +131,57 @@ export function newEndpoint(kind: RelayKind, endpoints: RelayEndpoint[]): RelayE
 }
 
 /** What the endpoint is, in a few words: "UDP server, port 14552". */
-export function describeTransport(t: RelayTransport): string {
-  switch (t.kind) {
+export function describeTransport(tr: RelayTransport): string {
+  switch (tr.kind) {
     case "udpServer":
     case "tcpServer":
-      return `${KIND_LABEL[t.kind]}, port ${t.port}${t.localOnly ? " (this PC only)" : ""}`;
-    case "udpClient":
-      return `UDP to ${t.host || "…"}:${t.port}`;
-    case "serial":
-      return `${t.port || "Serial port"} at ${t.baud} baud`;
-    case "web":
-      return `${KIND_LABEL.web}, port ${t.port}${t.localOnly ? " (this PC only)" : ""}`;
+    case "web": {
+      const kind = KIND_LABEL[tr.kind];
+      const port = tr.port;
+      return tr.localOnly ? t`${kind}, port ${port} (this PC only)` : t`${kind}, port ${port}`;
+    }
+    case "udpClient": {
+      const host = tr.host || "…";
+      const port = tr.port;
+      return t`UDP to ${host}:${port}`;
+    }
+    case "serial": {
+      const port = tr.port || t`Serial port`;
+      const baud = tr.baud;
+      return t`${port} at ${baud} baud`;
+    }
   }
 }
 
 /** The address a browser opens for a web endpoint (`pc`: this PC's name, when known). */
-export function webAddress(t: { port: number; localOnly: boolean }, pc?: string): string {
-  return `http://${t.localOnly ? "127.0.0.1" : pc || "<this PC's address>"}:${t.port}/`;
+export function webAddress(tr: { port: number; localOnly: boolean }, pc?: string): string {
+  return `http://${tr.localOnly ? "127.0.0.1" : pc || t`<this PC's address>`}:${tr.port}/`;
 }
 
 /** How the ground station on the other PC connects to this endpoint. */
-export function howToConnect(t: RelayTransport): string {
-  switch (t.kind) {
-    case "udpServer":
-      if (t.localOnly)
-        return `On this PC, connect by UDP to 127.0.0.1, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
-      return `On the other PC, connect by UDP to this PC's address, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
-    case "udpClient":
-      return `MCS sends to that address; the ground station there listens for UDP on port ${t.port} (Mission Planner: UDP, port ${t.port}).`;
-    case "tcpServer":
-      if (t.localOnly) return `On this PC, connect by TCP to 127.0.0.1, port ${t.port} (Mission Planner: TCP).`;
-      return `On the other PC, connect by TCP to this PC's address, port ${t.port} (Mission Planner: TCP).`;
+export function howToConnect(tr: RelayTransport): string {
+  switch (tr.kind) {
+    case "udpServer": {
+      const port = tr.port;
+      if (tr.localOnly)
+        return t`On this PC, connect by UDP to 127.0.0.1, port ${port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
+      return t`On the other PC, connect by UDP to this PC's address, port ${port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
+    }
+    case "udpClient": {
+      const port = tr.port;
+      return t`MCS sends to that address; the ground station there listens for UDP on port ${port} (Mission Planner: UDP, port ${port}).`;
+    }
+    case "tcpServer": {
+      const port = tr.port;
+      if (tr.localOnly) return t`On this PC, connect by TCP to 127.0.0.1, port ${port} (Mission Planner: TCP).`;
+      return t`On the other PC, connect by TCP to this PC's address, port ${port} (Mission Planner: TCP).`;
+    }
     case "serial":
-      return "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.";
-    case "web":
-      if (t.localOnly) return `In a browser on this PC, open ${webAddress(t)} and enter the pairing code shown here.`;
-      return `In a browser on another device (a tablet, a phone, a PC), open ${webAddress(t)} and enter the pairing code shown here. Each browser pairs once; it stays connected until this endpoint closes or it is disconnected. Not encrypted (plain HTTP): anyone on the network can see the code, the flight data and the commands, so use a network you trust (and Allowed below).`;
+      return t`Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.`;
+    case "web": {
+      const address = webAddress(tr);
+      if (tr.localOnly) return t`In a browser on this PC, open ${address} and enter the pairing code shown here.`;
+      return t`In a browser on another device (a tablet, a phone, a PC), open ${address} and enter the pairing code shown here. Each browser pairs once; it stays connected until this endpoint closes or it is disconnected. Not encrypted (plain HTTP): anyone on the network can see the code, the flight data and the commands, so use a network you trust (and Allowed below).`;
+    }
   }
 }

@@ -12,22 +12,26 @@ User requirements that apply to every panel.
   (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);
   a label with a changing count reserves its widest text (`.size-stack`, e.g. Write Params);
   progress is shown inside the button (MissionButtons `progressFill`), not beside it.
+- **Right-click menus** are one component, `shell/ContextMenu.tsx`: `ContextMenu` (on the body of
+  its window, closes on Escape / a press elsewhere / its `container` hidden, kept on screen, arrow
+  keys), `MenuItem` entries (a risky one: `ConfirmButton role="menuitem"`), `SubMenu` (▸ flyout).
+  Never a hand-made `.context-menu`.
 - **Confirmations (user choice per button):** every risky button is a `ConfirmButton` with a
   `confirmId` registered in `CONFIRMABLE` (`shell/confirmStyles.ts`, setting `confirm.styles.v1`):
   "Click twice" (default), "Click, then hold" (default for safing the servos, 3 s), "Confirm
-  window" (plain-DOM modal, works in pop-outs) or "No confirmation"; LAYOUT > Confirmations lists
+  window" (plain-DOM modal, works in pop-outs) or "No confirmation"; SETTINGS > Confirmations lists
   them with "Try it". Each also has "Allow while armed" (`allowArmed`, on by default; not for Arm
   / Disarm / DISCONNECT; user buttons keep it in Rust `LogicControl.allow_armed`): off, it works only while
   disarmed, checked again just before it runs. "Ask only while armed" (`onlyArmed`): only where the default sets it
   (DISCONNECT). A one-vehicle button passes `armed={v.armed}`.
 - **Units (user requirement):** everything internal is SI (telemetry, plans, files, all sent to
   the vehicle). Convert only where a value is shown or typed in, via `core/units.ts` (`useUnits`,
-  `convert`/`toSI`, `formatQ`, `decimalsFor`; SYSTEM > Settings, `units.v2`; typed-in values:
+  `convert`/`toSI`, `formatQ`, `decimalsFor`; SETTINGS > General, `units.v2`; typed-in values:
   `shell/UnitInput`). Mission length/speed columns: `FIELD_QUANTITY` (catalog.ts; negative speed
   = "no change", never converted). Raw P1-P4 and **parameters are never converted**. Positions:
   `core/coords.ts` (`formatPosition`, `parsePosition`; degrees, DMS, UTM or MGRS,
   `coords.format.v1`); stored positions stay degrees.
-- **Themes** (`core/theme.ts`, SYSTEM > Settings > Theme): a theme = values for the CSS variables
+- **Themes** (`core/theme.ts`, SETTINGS > General > Theme): a theme = values for the CSS variables
   in `styles.css` :root, written into the main window and every pop-out (`themeWindow`).
   **New UI colors use the theme variables** (or `color-mix` of them), not fixed hex, unless the
   element sets both its background and its text (badges, map markers, toasts). A new variable:

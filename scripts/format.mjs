@@ -1,4 +1,4 @@
-// `npm run format`: formats Rust (rustfmt, src-tauri/rustfmt.toml) and every file type Prettier
+// `npm run format`: formats Rust (rustfmt, rustfmt.toml) and every file type Prettier
 // knows (TS, JS, CSS, JSON, YAML, HTML, Markdown: .prettierrc.json, minus .prettierignore), a
 // whole file at a time, and only the files you change: the repository isn't formatted yet, so
 // files catch up as they are edited (.agents/skills/mcs-format/SKILL.md).
@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const RUSTFMT_CONFIG = path.join(ROOT, "src-tauri", "rustfmt.toml");
+const RUSTFMT_CONFIG = path.join(ROOT, "rustfmt.toml");
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -28,6 +28,21 @@ const named = args.filter((a, i) => !a.startsWith("--") && !(baseAt >= 0 && i ==
 
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
 const lines = (out) => out.split("\0").filter(Boolean);
+/** The files a `git diff` (args: what it compares) adds or changes. A file only moved or renamed,
+ *  its content unchanged (R100), isn't one: moving a folder doesn't make its files yours to format. */
+function diffFiles(...args) {
+  const out = lines(git("diff", "-z", "--name-status", "--diff-filter=ACMR", ...args));
+  const files = [];
+  for (let i = 0; i < out.length;) {
+    const status = out[i++];
+    if (status[0] === "R" || status[0] === "C") {
+      i++; // the old path
+      const file = out[i++];
+      if (status !== "R100") files.push(file);
+    } else files.push(out[i++]);
+  }
+  return files;
+}
 
 /** Says what is compared: the base, the head, the commits between them and uncommitted changes.
  *  In CI the head is GitHub's merge commit of the PR into its target and the base its first
@@ -57,7 +72,7 @@ function changedFiles() {
   }
   const mergeBase = git("merge-base", ref, "HEAD").trim();
   logRange(ref, mergeBase);
-  return [...lines(git("diff", "-z", "--name-only", "--diff-filter=ACMR", mergeBase)), ...lines(git("ls-files", "-z", "--others", "--exclude-standard"))];
+  return [...diffFiles(mergeBase), ...lines(git("ls-files", "-z", "--others", "--exclude-standard"))];
 }
 
 let prettier = null;
@@ -107,7 +122,7 @@ async function format(file, k, text) {
 let files;
 let partly = new Set();
 if (staged) {
-  files = lines(git("diff", "-z", "--cached", "--name-only", "--diff-filter=ACMR"));
+  files = diffFiles("--cached");
   partly = new Set(lines(git("diff", "-z", "--name-only")));
 } else if (flag("--all")) {
   files = lines(git("ls-files", "-z"));

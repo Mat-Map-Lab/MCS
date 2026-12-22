@@ -1,8 +1,8 @@
 // The HUD canvas, shared by the DATA screen's HUD panel and the LAYOUT editor. Redraws on
 // animation frames only when something changed (telemetry, layout, size, or the clock's second),
 // so it costs nothing while idle and never blocks other panels.
-import { useEffect, useRef } from "react";
-import { subscribeSetting } from "../../core/settings";
+import { useEffect, useRef, useState } from "react";
+import { getSetting, subscribeSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnits, subscribeUnits } from "../../core/units";
@@ -10,11 +10,23 @@ import { hudTextStore } from "../../logic/engine";
 import { paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { AOA_ZONES_KEY, getAoaZones } from "./aoaZones";
 import { armedBannerVisible } from "./armTimer";
+import { hudClockTime } from "./clockTime";
+import { AttitudeSmoother, FlightPathSmoother } from "./hudSmooth";
+import { TLOG_SMOOTH_DEFAULT, TLOG_SMOOTH_KEY, playbackRate, tlogStore } from "../../core/tlog";
 import { drawHud } from "./drawHud";
 import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout, hudWidgets } from "./hudWidgets";
 import { DEMO_VEHICLE } from "./hudDemo";
 import { limitSpeeds, startSpeedParamReads } from "./speedParams";
-import { ALT_SOURCE_KEY, SPEED_BANDS_KEY, SPEED_SOURCE_KEY, TARGETS_KEY, getAltTapeSource, getSpeedBands, getSpeedTapeSource, getTargetStyles } from "./tapeStyle";
+import {
+  ALT_SOURCE_KEY,
+  SPEED_BANDS_KEY,
+  SPEED_SOURCE_KEY,
+  TARGETS_KEY,
+  getAltTapeSource,
+  getSpeedBands,
+  getSpeedTapeSource,
+  getTargetStyles,
+} from "./tapeStyle";
 import { USER_ITEMS_KEY, extraSourcesStore, startSourceWatch } from "./userItems";
 import { HORIZON_KEY, type HorizonStyle, getHorizonStyle, horizonImage } from "./horizonStyle";
 
@@ -43,16 +55,35 @@ export interface HudCanvasProps {
   /** The attitude the scene under the overlay is drawn at (degrees), read every frame, so the
    *  pitch ladder stays on its horizon; telemetry's otherwise. */
   attitude?: () => { roll: number; pitch: number } | null;
+  /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
+  positionNeeded?: boolean;
+  /** Overlay only, read every frame: true while there is no scene to draw over (Synthetic Vision
+   *  without a position), so the HUD draws its own sky and ground, a full attitude indicator. */
+  noScene?: () => boolean;
 }
 
-export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1, overlay = false, attitude }: HudCanvasProps) {
+export function HudCanvas({
+  source = "live",
+  editing = false,
+  onWidgetClick,
+  onLayout,
+  redrawKey,
+  resolution = 1,
+  overlay = false,
+  attitude,
+  positionNeeded = false,
+  noScene,
+}: HudCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<WidgetBox[]>([]);
   const markDirtyRef = useRef<() => void>(() => {});
+  /** Overlay only: the overlay lets the pointer through to the scene under it (dragging the
+   *  view), so its clickable widgets get their own hit areas. */
+  const [hotspots, setHotspots] = useState<WidgetBox[]>([]);
   // Latest callbacks / resolution without re-running the drawing effect.
-  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude });
-  cb.current = { onWidgetClick, onLayout, resolution, attitude };
+  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene });
+  cb.current = { onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene };
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -65,7 +96,16 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let widgets = hudWidgets();
     let horizon: HorizonStyle = getHorizonStyle();
     let lastSecond = -1;
+    let lastClockSecond = -1;
+    const fpm = new FlightPathSmoother();
+    const attSmooth = new AttitudeSmoother();
+    let smoothedSysid: number | undefined;
+    /** The marker or the attitude hasn't reached its latest value yet. */
+    let settling = false;
+    // The sample HUD (demo) keeps the time of day.
+    const clockTime = (now: Date) => (source === "demo" ? now : hudClockTime(now));
     let lastArmedBanner = false;
+    let hotspotKey = "";
     let dpr = 1;
     // The window this canvas is in right now: a panel popped out into its own OS window moves
     // there, and must use that window's frames (the main window's stop while it's minimized).
@@ -106,6 +146,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       subscribeSetting(TARGETS_KEY, markDirty),
       subscribeSetting(SPEED_SOURCE_KEY, markDirty),
       subscribeSetting(ALT_SOURCE_KEY, markDirty),
+      subscribeSetting(TLOG_SMOOTH_KEY, markDirty),
       paramStore.subscribe(markDirty),
       singleParamStore.subscribe(markDirty),
       subscribeSetting(HORIZON_KEY, () => {
@@ -125,7 +166,13 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       if (wrap.clientWidth !== size.w || wrap.clientHeight !== size.h || (rafWin.devicePixelRatio || 1) * cb.current.resolution !== dpr) resize();
       const now = new Date();
       if (now.getSeconds() !== lastSecond) {
-        lastSecond = now.getSeconds(); // clock widget; also expires old HUD messages
+        lastSecond = now.getSeconds(); // expires old HUD messages
+        dirty = true;
+      }
+      // The clock widget: its own second (a log's moment while it plays, at any speed).
+      const clockSecond = Math.floor(clockTime(now).getTime() / 1000);
+      if (clockSecond !== lastClockSecond) {
+        lastClockSecond = clockSecond;
         dirty = true;
       }
       const armedBanner = source !== "demo" && armedBannerVisible(now.getTime());
@@ -134,6 +181,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
         dirty = true;
       }
       if (cb.current.attitude) dirty = true; // follows the scene's camera, which moves every frame
+      if (settling) dirty = true;
       if (dirty) paint();
     };
     // Draws now. Setting canvas.width clears the canvas, so resize() paints straight away: waiting
@@ -141,18 +189,83 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     function paint() {
       if (size.w === 0 || size.h === 0) return;
       dirty = false;
+      settling = false;
       const demo = source === "demo";
       const now = new Date();
       const armedBanner = !demo && armedBannerVisible(now.getTime());
       const live = demo ? DEMO_VEHICLE : vehicleStore.get();
-      const att = live && cb.current.attitude?.();
-      const v = live && att ? { ...live, roll: att.roll, pitch: att.pitch } : live;
+      // Smoothing (hudSmooth.ts): the marker always on a live link; while a log plays, the marker
+      // and the attitude if "Smooth playback" is ticked. Another vehicle starts afresh.
+      const playing = !demo && tlogStore.get().playback !== null;
+      const smoothing = !playing || getSetting(TLOG_SMOOTH_KEY, TLOG_SMOOTH_DEFAULT);
+      if (live?.sysid !== smoothedSysid) {
+        smoothedSysid = live?.sysid;
+        fpm.reset();
+        attSmooth.reset();
+      }
+      const t = performance.now();
+      const rate = playbackRate();
+      // No scene under the overlay now: a plain HUD, its own sky and ground at telemetry's attitude.
+      const bare = overlay && !!cb.current.noScene?.();
+      const scene = live && !bare && cb.current.attitude?.();
+      let posed = live;
+      if (live && scene) {
+        posed = { ...live, roll: scene.roll, pitch: scene.pitch }; // the scene's own (smoothed) attitude
+        attSmooth.reset();
+      } else if (live && playing && smoothing) {
+        posed = { ...live, ...attSmooth.update({ roll: live.roll, pitch: live.pitch, heading: live.heading }, t, rate) };
+        if (attSmooth.settling) settling = true; // still gliding: draw the next frame too
+      } else {
+        attSmooth.reset();
+      }
+      let flightPath = live?.flightPath ?? null;
+      if (live && posed && smoothing) {
+        // The drift against the vehicle's heading, drawn against the heading shown.
+        flightPath = fpm.update(live.flightPath, live.heading, t, rate, posed.heading);
+        if (fpm.settling) settling = true;
+      } else {
+        fpm.reset();
+      }
+      const v = posed ? { ...posed, flightPath } : posed;
       const latest = demo ? null : messagesStore.get().find((m) => m.source === "vehicle");
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), speedSource: getSpeedTapeSource(), altSource: getAltTapeSource(), sample: demo, editing, horizon, horizonImage: horizonImg, overlay }, widgets);
+      boxesRef.current = drawHud(
+        ctx,
+        size.w,
+        size.h,
+        layout,
+        {
+          v,
+          units: getUnits(),
+          message,
+          now: clockTime(now),
+          armedBanner,
+          logicTexts: demo ? [] : hudTextStore.get(),
+          aoaZones: getAoaZones(),
+          speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) },
+          targets: getTargetStyles(),
+          speedSource: getSpeedTapeSource(),
+          altSource: getAltTapeSource(),
+          sample: demo,
+          editing,
+          horizon,
+          horizonImage: horizonImg,
+          overlay: overlay && !bare,
+          positionNeeded: cb.current.positionNeeded,
+        },
+        widgets,
+      );
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
+      if (overlay && cb.current.onWidgetClick) {
+        const spots = boxesRef.current.filter((b) => WIDGET_BY_ID.get(b.id)?.clickable);
+        const key = spots.map((b) => `${b.id}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)}`).join("|");
+        if (key !== hotspotKey) {
+          hotspotKey = key; // the overlay repaints every frame: re-render only when a spot moves
+          setHotspots(spots);
+        }
+      }
     }
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
@@ -175,9 +288,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     const r = canvasRef.current!.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    return [...boxesRef.current]
-      .reverse()
-      .find((b) => WIDGET_BY_ID.get(b.id)?.clickable && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    return [...boxesRef.current].reverse().find((b) => WIDGET_BY_ID.get(b.id)?.clickable && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
   };
 
   return (
@@ -193,6 +304,16 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
           e.currentTarget.style.cursor = hit(e) ? "pointer" : "";
         }}
       />
+      {overlay &&
+        onWidgetClick &&
+        hotspots.map((b) => (
+          <div
+            key={b.id}
+            className="hud-hotspot"
+            style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+            onClick={() => cb.current.onWidgetClick?.(b.id, b)}
+          />
+        ))}
     </div>
   );
 }

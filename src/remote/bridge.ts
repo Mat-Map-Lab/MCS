@@ -1,4 +1,4 @@
-// A web browser showing another PC's MCS (SYSTEM > GCS Relay > Web browser): what the WebView gives
+// A web browser showing another PC's MCS (SETTINGS > GCS Relay > Web browser): what the WebView gives
 // the desktop app, `window.__TAURI_INTERNALS__`, stood in for over HTTP, so the app runs unchanged
 // (src/core/api.ts and events.ts call Tauri as always). MCS's side is src-tauri/src/remote.
 //

@@ -64,9 +64,9 @@ jobs:
           name: windows
           if-no-files-found: error
           path: |
-            src-tauri/target/release/bundle/nsis/*-setup.exe
-            src-tauri/target/release/bundle/portable/*.zip
-            src-tauri/target/release/bundle/third-party-source/*
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/portable/*.zip
+            target/release/bundle/third-party-source/*
       - uses: actions/upload-artifact@v7
         with:
           name: sitl-version
@@ -99,8 +99,8 @@ jobs:
           name: linux
           if-no-files-found: error
           path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
 
   macos:
     name: macOS app (${{ matrix.name }})
@@ -141,7 +141,7 @@ jobs:
         with:
           name: macos-${{ matrix.arch }}
           if-no-files-found: error
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          path: target/${{ matrix.target }}/release/bundle/dmg/*.dmg
 
   # The web planner (npm run build:web: MCS's PLAN screen in a browser, its Rust side as
   # WebAssembly) and the web demo (npm run build:demo: the whole UI in a browser with a pretend

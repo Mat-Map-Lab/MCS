@@ -5,11 +5,14 @@
 // backdrop, Close or Escape; what was typed is kept until MCS closes.
 import { useEffect, useMemo, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { openExternal } from "../core/externalLinks";
 import { api } from "../core/api";
 import { createStore, useStore } from "../core/store";
 import { linkStore, vehicleStore } from "../core/telemetry";
 import type { DebugInfo } from "../core/types";
+import { missingFeatures, webviewVersion } from "../core/webviewSupport";
 import { logLinesStore, refreshSystemLog } from "../panels/debug/logStore";
 import { REPO_URL } from "../shell/AboutDialog";
 import { type ReportInput, newIssueUrl, reportText } from "./report";
@@ -53,78 +56,122 @@ export function ReportIssueDialog({ onClose }: { onClose: () => void }) {
       version,
       commit: __MCS_COMMIT__,
       dirty: __MCS_DIRTY__,
-      platform: [info?.platform, navigator.userAgent.match(/Windows NT [\d.]+/)?.[0]].filter(Boolean).join(", "),
+      platform: [
+        info?.platform,
+        navigator.userAgent.match(/Windows NT [\d.]+/)?.[0],
+        webviewVersion() && `WebView2 ${webviewVersion()}${missingFeatures().length ? ` (lacks ${missingFeatures().join(", ")})` : ""}`,
+      ]
+        .filter(Boolean)
+        .join(", "),
       vehicle: vehicle
         ? `${vehicle.firmware} (sysid ${vehicle.sysid})${link.connected ? `, ${link.description}` : ""}`
         : link.connected
           ? `none seen on ${link.description}`
           : "not connected",
       log: draft.withLog ? lines.slice(-REPORT_LINES) : [],
-      crashLog: withCrash ? info?.crashLogTail ?? null : null,
+      crashLog: withCrash ? (info?.crashLogTail ?? null) : null,
       network: info?.network,
     }),
     [draft, version, info, vehicle, link, lines, withCrash],
   );
   const text = useMemo(() => reportText(input), [input]);
+  const repo = REPO_URL;
 
-  const copy = () => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? Promise.resolve(false);
+  const copy = () =>
+    navigator.clipboard?.writeText(text).then(
+      () => true,
+      () => false,
+    ) ?? Promise.resolve(false);
 
   const openOnGitHub = async () => {
     const { url, full } = newIssueUrl(REPO_URL, input);
     if (!full && !(await copy())) {
-      setNote("The report is too long for a link and could not be copied: use Copy report, then paste it on GitHub.");
+      setNote(t`The report is too long for a link and could not be copied: use Copy report, then paste it on GitHub.`);
       return;
     }
     openExternal(url).then(
-      () => setNote(full ? "Opened GitHub in your browser: check the report there and submit it." : "Opened GitHub; the full report is on the clipboard: paste it in the description."),
-      () => setNote("Could not open the browser."),
+      () =>
+        setNote(
+          full
+            ? t`Opened GitHub in your browser: check the report there and submit it.`
+            : t`Opened GitHub; the full report is on the clipboard: paste it in the description.`,
+        ),
+      () => setNote(t`Could not open the browser.`),
     );
   };
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal report-dialog" role="dialog" aria-label="Report an issue" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-head">Report an issue</div>
+      <div className="modal report-dialog" role="dialog" aria-label={t`Report an issue`} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <Trans>Report an issue</Trans>
+        </div>
         <div className="report-body">
           <div className="report-form">
             <label>
-              <span>Summary</span>
-              <input autoFocus value={draft.summary} onChange={(e) => set({ summary: e.target.value })} placeholder="One line: what went wrong" />
+              <span>
+                <Trans>Summary</Trans>
+              </span>
+              <input autoFocus value={draft.summary} onChange={(e) => set({ summary: e.target.value })} placeholder={t`One line: what went wrong`} />
             </label>
             <label>
-              <span>What happened</span>
-              <textarea rows={4} value={draft.whatHappened} onChange={(e) => set({ whatHappened: e.target.value })} placeholder="What you expected, and what MCS did instead" />
+              <span>
+                <Trans>What happened</Trans>
+              </span>
+              <textarea
+                rows={4}
+                value={draft.whatHappened}
+                onChange={(e) => set({ whatHappened: e.target.value })}
+                placeholder={t`What you expected, and what MCS did instead`}
+              />
             </label>
             <label>
-              <span>Steps to reproduce</span>
-              <textarea rows={4} value={draft.steps} onChange={(e) => set({ steps: e.target.value })} placeholder={"1. Connect to …\n2. Click …"} />
+              <span>
+                <Trans>Steps to reproduce</Trans>
+              </span>
+              <textarea rows={4} value={draft.steps} onChange={(e) => set({ steps: e.target.value })} placeholder={t`1. Connect to …` + "\n" + t`2. Click …`} />
             </label>
             <div className="report-options">
               <label>
-                <input type="checkbox" checked={draft.withLog} onChange={(e) => set({ withLog: e.target.checked })} /> Last {REPORT_LINES} system log lines
+                <input type="checkbox" checked={draft.withLog} onChange={(e) => set({ withLog: e.target.checked })} />{" "}
+                <Trans>Last {REPORT_LINES} system log lines</Trans>
               </label>
               <label title={info?.crashLogFile ?? undefined}>
-                <input type="checkbox" checked={withCrash} onChange={(e) => set({ withCrash: e.target.checked })} disabled={!info?.crashLogTail} /> End of crash.log
-                {info && !info.crashLogTail && <span className="muted"> (none)</span>}
+                <input type="checkbox" checked={withCrash} onChange={(e) => set({ withCrash: e.target.checked })} disabled={!info?.crashLogTail} />{" "}
+                <Trans>End of crash.log</Trans>
+                {info && !info.crashLogTail && (
+                  <span className="muted">
+                    {" "}
+                    <Trans>(none)</Trans>
+                  </span>
+                )}
               </label>
             </div>
             <div className="muted small">
-              Read the report before you send it: logs can hold file paths (with your user name) and connection details.
-              Nothing is sent until you submit it on GitHub.
+              <Trans>
+                Read the report before you send it: logs can hold file paths (with your user name) and connection details. Nothing is sent until you submit it
+                on GitHub.
+              </Trans>
             </div>
           </div>
           <div className="report-preview">
-            <div className="settings-title">Report</div>
+            <div className="settings-title">
+              <Trans context="issue report">Report</Trans>
+            </div>
             <pre>{text}</pre>
           </div>
         </div>
         <div className="modal-actions">
-          <button onClick={() => copy().then((ok) => setNote(ok ? "Report copied." : "Could not copy."))}>Copy report</button>
-          <button onClick={openOnGitHub} disabled={!draft.summary.trim()} title={draft.summary.trim() ? `New issue on ${REPO_URL}` : "Write a summary first"}>
-            Open on GitHub
+          <button onClick={() => copy().then((ok) => setNote(ok ? t`Report copied.` : t`Could not copy.`))}>
+            <Trans>Copy report</Trans>
+          </button>
+          <button onClick={openOnGitHub} disabled={!draft.summary.trim()} title={draft.summary.trim() ? t`New issue on ${repo}` : t`Write a summary first`}>
+            <Trans>Open on GitHub</Trans>
           </button>
           <span className="muted small report-note">{note}</span>
-          <button onClick={onClose}>Close</button>
+          <button onClick={onClose}>
+            <Trans>Close</Trans>
+          </button>
         </div>
       </div>
     </div>

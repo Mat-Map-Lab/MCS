@@ -6,6 +6,7 @@
 // more (`actions.presets.v1`), each used automatically for the vehicle types ticked on it. A type
 // is ticked on one preset at most; Main is used for every type no other preset has. The lock is
 // one for all (Main's `locked`).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, useSetting } from "../../core/settings";
 import type { VehicleClass } from "../../core/types";
 import { validColor } from "../../shell/buttonColor";
@@ -48,8 +49,16 @@ const KEY = "actions.grid.v2";
 let n = 0;
 export const newTileKey = () => `t${Date.now().toString(36)}${(n++).toString(36)}`;
 
-const t = (type: TileType, x: number, y: number, w = 1, h = 1, mode?: string): GridTile => ({ key: `${type}-${x}-${y}`, type, x, y, w, h, ...(mode ? { mode } : {}) });
-const heading = (y: number, text: string, info?: GridTile["info"], w = 4): GridTile => ({ ...t("heading", 0, y, w), text, ...(info ? { info } : {}) });
+const cell = (type: TileType, x: number, y: number, w = 1, h = 1, mode?: string): GridTile => ({
+  key: `${type}-${x}-${y}`,
+  type,
+  x,
+  y,
+  w,
+  h,
+  ...(mode ? { mode } : {}),
+});
+const heading = (y: number, text: string, info?: GridTile["info"], w = 4): GridTile => ({ ...cell("heading", 0, y, w), text, ...(info ? { info } : {}) });
 
 /** The default: the original Actions tab (headed sections), with Reboot Vehicle above Force and
  *  Do Action under the arming row, as a 4 × 14 grid. */
@@ -58,20 +67,31 @@ export const DEFAULT_GRID: ActionsGrid = {
   rows: 14,
   locked: false,
   tiles: [
-    heading(0, "Arming", undefined, 1), t("reboot", 1, 0),
-    t("arm", 0, 1), t("force", 1, 1), t("armedState", 2, 1), t("safety", 3, 1),
-    t("doAction", 0, 2, 4),
+    heading(0, "Arming", undefined, 1),
+    cell("reboot", 1, 0),
+    cell("arm", 0, 1),
+    cell("force", 1, 1),
+    cell("armedState", 2, 1),
+    cell("safety", 3, 1),
+    cell("doAction", 0, 2, 4),
     heading(3, "Mission", "mission"),
-    t("wpPick", 0, 4, 2), t("restartMission", 2, 4),
-    t("wpPrev", 0, 5, 2), t("wpNext", 2, 5, 2),
+    cell("wpPick", 0, 4, 2),
+    cell("restartMission", 2, 4),
+    cell("wpPrev", 0, 5, 2),
+    cell("wpNext", 2, 5, 2),
     heading(6, "Flight mode", "mode"),
-    t("modeSelect", 0, 7, 2),
-    t("mode", 0, 8, 1, 1, "quick:0"), t("mode", 1, 8, 1, 1, "quick:1"), t("mode", 2, 8, 1, 1, "quick:2"), t("mode", 3, 8, 1, 1, "quick:3"),
-    t("mode", 0, 9, 1, 1, "quick:4"), t("mode", 1, 9, 1, 1, "quick:5"), t("mode", 2, 9, 1, 1, "quick:6"),
+    cell("modeSelect", 0, 7, 2),
+    cell("mode", 0, 8, 1, 1, "quick:0"),
+    cell("mode", 1, 8, 1, 1, "quick:1"),
+    cell("mode", 2, 8, 1, 1, "quick:2"),
+    cell("mode", 3, 8, 1, 1, "quick:3"),
+    cell("mode", 0, 9, 1, 1, "quick:4"),
+    cell("mode", 1, 9, 1, 1, "quick:5"),
+    cell("mode", 2, 9, 1, 1, "quick:6"),
     heading(10, "Speed, altitude & loiter radius"),
-    t("speed", 0, 11, 4),
-    t("altitude", 0, 12, 4),
-    t("loiter", 0, 13, 4),
+    cell("speed", 0, 11, 4),
+    cell("altitude", 0, 12, 4),
+    cell("loiter", 0, 13, 4),
   ],
 };
 
@@ -153,14 +173,50 @@ const PRESETS_KEY = "actions.presets.v1";
 export const MAX_PRESETS = 8;
 
 /** The vehicle types a preset can be ticked for, in the order shown ("other" always uses Main). */
+// Labels are getters: read when shown, in the language of the moment.
 export const PRESET_VEHICLES: { id: VehicleClass; label: string }[] = [
-  { id: "plane", label: "Fixed wing" },
-  { id: "vtol", label: "VTOL / QuadPlane" },
-  { id: "copter", label: "Multicopter" },
-  { id: "heli", label: "Helicopter" },
-  { id: "rover", label: "Rover" },
-  { id: "boat", label: "Boat" },
-  { id: "sub", label: "Sub" },
+  {
+    id: "plane",
+    get label() {
+      return t`Fixed wing`;
+    },
+  },
+  {
+    id: "vtol",
+    get label() {
+      return t`VTOL / QuadPlane`;
+    },
+  },
+  {
+    id: "copter",
+    get label() {
+      return t`Multicopter`;
+    },
+  },
+  {
+    id: "heli",
+    get label() {
+      return t`Helicopter`;
+    },
+  },
+  {
+    id: "rover",
+    get label() {
+      return t({ message: "Rover", context: "kind of vehicle" });
+    },
+  },
+  {
+    id: "boat",
+    get label() {
+      return t({ message: "Boat", context: "kind of vehicle" });
+    },
+  },
+  {
+    id: "sub",
+    get label() {
+      return t({ message: "Sub", context: "kind of vehicle: submarine" });
+    },
+  },
 ];
 const VEHICLE_IDS = new Set<string>(PRESET_VEHICLES.map((p) => p.id));
 
@@ -189,7 +245,12 @@ function cleanPresets(s: Partial<ActionsPresets> | null | undefined): ActionsPre
     if (!id || id === MAIN || out.presets.some((p) => p.id === id)) continue;
     const vehicles = (Array.isArray(raw.vehicles) ? raw.vehicles : []).filter((c): c is VehicleClass => VEHICLE_IDS.has(c) && !taken.has(c));
     vehicles.forEach((c) => taken.add(c));
-    out.presets.push({ id, name: typeof raw.name === "string" && raw.name.trim() ? raw.name.slice(0, 40) : "Preset", vehicles, grid: { ...clean(raw.grid), locked: false } });
+    out.presets.push({
+      id,
+      name: typeof raw.name === "string" && raw.name.trim() ? raw.name.slice(0, 40) : "Preset",
+      vehicles,
+      grid: { ...clean(raw.grid), locked: false },
+    });
   }
   return out;
 }
@@ -209,8 +270,22 @@ function savePresets(p: ActionsPresets) {
   setSetting<ActionsPresets>(PRESETS_KEY, p);
 }
 
+/** A preset's name as shown: the built-in names ("Main", "Preset 3") are stored in English and
+ *  shown in the language of the moment; a name the user gave as it is. */
+export function shownPresetName(name: string): string {
+  if (name === "Main") return t({ message: "Main", context: "the main Actions tab preset" });
+  if (name === "Preset") return t({ message: "Preset", context: "an Actions tab preset" });
+  const m = /^Preset (\d+)$/.exec(name);
+  if (m) {
+    const n = m[1];
+    return t({ message: `Preset ${n}`, context: "an Actions tab preset" });
+  }
+  return name;
+}
+
+/** A preset's name, as shown. */
 export function presetName(id: string, p = getPresets()): string {
-  return id === MAIN ? p.mainName : (p.presets.find((x) => x.id === id)?.name ?? p.mainName);
+  return shownPresetName(id === MAIN ? p.mainName : (p.presets.find((x) => x.id === id)?.name ?? p.mainName));
 }
 
 /** The preset the Actions tab uses for a vehicle type. */

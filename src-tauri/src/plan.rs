@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use mcs_map::antenna_los::{self, LosAntenna, LosRadio, LosResult};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_map::terrain_source::{TerrainDataset, TerrainUse};
@@ -487,6 +488,20 @@ pub async fn terrain_elevations(state: State<'_, AppState>, points: Vec<(f64, f6
     .map_err(|e| e.to_string())
 }
 
+/// The 3D Flight Map's Antenna LOS: each path (lat, lon, m AMSL) resampled along it, and each
+/// point checked for terrain between it and `antenna` (mcs_map::antenna_los), on the terrain the
+/// maps use (the 3D terrain drawn). Missing pieces are queued for download: `pending` says to ask
+/// again.
+#[tauri::command]
+pub async fn antenna_los(state: State<'_, AppState>, antenna: LosAntenna, radio: LosRadio, paths: Vec<Vec<(f64, f64, f64)>>) -> Result<LosResult, String> {
+    let terrain = state.terrain.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        antenna_los::analyze(&antenna, &radio, &paths, |lat, lon| terrain.lookup(TerrainUse::Maps, lat, lon, true).terrain)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[derive(Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -521,13 +536,15 @@ pub async fn terrain_range(state: State<'_, AppState>, west: f64, south: f64, ea
         .map_err(|e| e.to_string())
 }
 
-/// The lowest and highest ground within 30 km of a point (the vehicle): the 3D views' color
-/// scale, and how much of that circle has terrain (`known`). Squares within it start
-/// downloading (while the maps are Online). `level`: the tile level the view shows.
+/// The lowest and highest ground within `radius` m of a point (the vehicle; the view's
+/// radius, SETTINGS > General, kept within 5–100 km): the 3D views' color scale, and how much of
+/// that circle has terrain (`known`). Squares within it start downloading (while the maps are
+/// Online). `level`: the tile level the view shows.
 #[tauri::command]
-pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, level: u32) -> Result<TerrainRange, String> {
+pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, radius: f64, level: u32) -> Result<TerrainRange, String> {
     let heatmap = state.heatmap.clone();
-    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, level))
+    let radius = mcs_map::terrain_heatmap::Radius3d::new(radius);
+    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, radius, level))
         .await
         .map_err(|e| e.to_string())
 }

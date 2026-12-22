@@ -1,6 +1,6 @@
 // Registry of displayable telemetry values. The Quick and Status panels (and anything else that
 // shows numbers) pick from this list. The list and the values come from Rust
-// (src-tauri/crates/mcs-vehicle/src/readouts.rs: one implementation, also used by logic functions):
+// (crates/mcs-vehicle/src/readouts.rs: one implementation, also used by logic functions):
 // a new readout is added there, and appears here after `npm run check:contract -- --write`.
 import { READOUTS } from "./generated/readouts";
 import type { VehicleState } from "./types";
@@ -24,9 +24,7 @@ export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
   const dLon = (lon2 - lon1) * toRad;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 

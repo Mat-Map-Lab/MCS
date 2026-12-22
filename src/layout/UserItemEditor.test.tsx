@@ -93,6 +93,15 @@ describe("HUD user items", () => {
     expect(asked()).toEqual([["esc3Rpm"], []]);
   });
 
+  it("an item saved with a renamed source shows it by its new id (ch3percent → rcin3Percent)", async () => {
+    const { items } = await open();
+    const { setSetting } = await import("../core/settings");
+    setSetting(items.USER_ITEMS_KEY, [{ ...items.NEW_ITEM, id: "user:old", source: "ch3percent" }]);
+    expect(items.getUserItems()[0].source).toBe("rcin3Percent");
+    const { cleanLines } = await import("../panels/tuning/series");
+    expect(cleanLines([{ id: "ch3percent", color: 2 }])).toEqual([{ id: "rcin3Percent", color: 2 }]);
+  });
+
   it("a source's parameters are read by name, once per connection, only while it is shown", async () => {
     const { app, items } = await open();
     const read = () => app.calls.filter((c) => c.cmd === "param_read").map((c) => c.args.name);
@@ -102,7 +111,7 @@ describe("HUD user items", () => {
     items.changeUserItem(id, { source: "gps2Sats" });
     await waitFor(() => expect(items.extraSourcesStore.get()).not.toBeNull());
     expect(read()).toEqual([]);
-    items.changeUserItem(id, { source: "ch3percent" });
+    items.changeUserItem(id, { source: "rcin3Percent" });
     const names = ["RC3_MIN", "RC3_MAX", "RC3_REVERSED", "RC3_REV"];
     await waitFor(() => expect(read()).toEqual(names));
     await app.sendTelemetry(vehicle());
@@ -136,7 +145,10 @@ describe("HUD user items", () => {
 
   it("a damaged setting doesn't break the HUD", async () => {
     const { items, hud } = await open();
-    localStorage.setItem("mcs.hud.userItems.v1", JSON.stringify([null, { id: "mode" }, { id: "user:a", color: "red", decimals: 99, text: 5 }, { id: "user:a" }]));
+    localStorage.setItem(
+      "mcs.hud.userItems.v1",
+      JSON.stringify([null, { id: "mode" }, { id: "user:a", color: "red", decimals: 99, text: 5 }, { id: "user:a" }]),
+    );
     expect(items.getUserItems()).toEqual([{ ...items.NEW_ITEM, id: "user:a" }]);
     expect(hud.hudWidgets().filter((w) => w.id === "user:a")).toHaveLength(1);
   });

@@ -1,4 +1,4 @@
-// mcs-remote.js: a web browser showing another PC's MCS (SYSTEM > GCS Relay > Web browser). MCS
+// mcs-remote.js: a web browser showing another PC's MCS (SETTINGS > GCS Relay > Web browser). MCS
 // serves it two ways (src-tauri/src/remote/server.rs):
 // - paired already: index.html with this script first, which puts the bridge in (bridge.ts)
 //   before the app's own script runs; the app then starts as on the desktop;
@@ -17,7 +17,7 @@ function askForCode() {
   title.textContent = "MCS";
   title.style.cssText = "margin:0;font-size:22px";
   const help = document.createElement("p");
-  help.textContent = "Enter the pairing code shown on the MCS PC, in SYSTEM > GCS Relay under its Web browser endpoint.";
+  help.textContent = "Enter the pairing code shown on the MCS PC, in SETTINGS > GCS Relay under its Web browser endpoint.";
   help.style.cssText = "margin:0;color:var(--text-muted,#a0a4a8)";
   const input = document.createElement("input");
   Object.assign(input, { inputMode: "numeric", autocomplete: "one-time-code", maxLength: 7, placeholder: "123 456", required: true });

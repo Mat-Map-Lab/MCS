@@ -1,6 +1,6 @@
 ---
 name: mcs-tests
-description: "Use when writing, placing or running tests in MCS: UI tests (Vitest), Tauri command and event tests, core loopback tests, stress tests, or the logic function latency benchmark."
+description: "Use when writing, placing or running tests in MCS: UI tests (Vitest), end-to-end (e2e/), Tauri command and event tests, core loopback tests, stress tests, or the logic function latency benchmark."
 ---
 
 # Where tests go and how to run them
@@ -11,6 +11,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
   `src/test/harness.ts`: fresh modules, `sendTelemetry` emits what the pump emits, `commands()`
   lists what the UI invoked. Engine timing: `vi.useFakeTimers()` before `startApp`. Components:
   import them after `startApp` (same module instances), render with Testing Library.
+- **End to end**: `e2e/README.md`.
 - **Stress**: print their numbers and assert limits loose enough for any PC (debug builds
   included): UI `*.stress.test.ts` (`npx vitest run <file> --silent=false`), logic engine
   `cargo test -p mcs-logic --test engine_stress -- --nocapture` (simulated time).
@@ -39,7 +40,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 ## Rules
 - Sockets bind 127.0.0.1 only (each rebuilt test exe would get a firewall prompt), never a port
   Mission Planner holds (14550).
-- Fake vehicles only (`src-tauri/crates/mcs-vehicle/examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
+- Fake vehicles only (`crates/mcs-vehicle/examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
 - No wall-clock timing in pass/fail except stress tests' loose limits.
 - A test that asserts a bug fixed fails without the fix: run it once without it.
 

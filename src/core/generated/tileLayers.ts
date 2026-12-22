@@ -1,4 +1,6 @@
-// Generated from src-tauri/crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.
+
+import type { ServiceGroup } from "./ServiceGroup";
 
 /** The open map layers' tile servers (the web planner fetches tiles from them directly). */
 export const OPEN_TILE_LAYERS: { name: string; url: string; minZoom: number; maxZoom: number }[] = [
@@ -8,3 +10,19 @@ export const OPEN_TILE_LAYERS: { name: string; url: string; minZoom: number; max
   { name: "OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", minZoom: 0, maxZoom: 19 },
   { name: "FaaVfrSectional", url: "https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}", minZoom: 8, maxZoom: 12 },
 ];
+
+/** The download group (SYSTEM > Online services) of every built-in layer and radar loop. */
+export const LAYER_GROUPS: Record<string, ServiceGroup> = {
+  EoxS2Cloudless: "eox",
+  UsgsImagery: "usgs",
+  UsgsTopo: "usgs",
+  OpenStreetMap: "openStreetMap",
+  GoogleSatelliteMap: "google",
+  GoogleHybridMap: "google",
+  GoogleMap: "google",
+  BingSatelliteMap: "bing",
+  BingHybridMap: "bing",
+  FaaVfrSectional: "faa",
+  IemRadar: "iem",
+  NoaaRadar: "noaa",
+};

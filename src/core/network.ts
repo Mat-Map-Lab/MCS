@@ -2,24 +2,62 @@
 // %LOCALAPPDATA%\MCS\network.json, overlaid by the administrator's policy). The status indicator
 // in the top bar and SYSTEM > Online services read and change it here (the maps follow it).
 // Vehicle links never depend on it. The web planner has no Rust side: there it stays null.
+import { t } from "@lingui/core/macro";
 import { api } from "./api";
 import { onEvent } from "./events";
 import { REMOTE, WEB } from "./platform";
 import { getSetting, isSettingSaved, removeSettings, setSetting } from "./settings";
 import { createStore } from "./store";
-import type { NetAsk, NetStatus, NetworkState } from "./types";
+import type { NetAsk, NetOverview, NetStatus, NetworkState, ServiceGroup } from "./types";
 
 /** The status Rust last sent (null until it has, and on the web). */
 export const networkStore = createStore<NetStatus | null>(null);
+/** The groups and their settings (SYSTEM > Online services shows it all); null until asked. */
+export const netOverviewStore = createStore<NetOverview | null>(null);
+
+let overviewFollowed = false;
+/** Ask for the groups' settings once, quietly (the maps' cached-only note), and again whenever
+ *  the status changes (a policy, the state). SYSTEM > Online services refreshes it itself. */
+export function followNetOverview() {
+  if (overviewFollowed || WEB) return;
+  overviewFollowed = true;
+  const ask = () =>
+    api.netOverview().then(
+      (o) => netOverviewStore.set(o),
+      () => {},
+    );
+  void ask();
+  networkStore.subscribe(() => void ask());
+}
+
+/** Why a group's downloads can't happen now (null: they can; Ask first asks, so it can). */
+export type DownloadsBlocked =
+  { why: "offline" } | { why: "noConnection" } | { why: "groupOff"; label: string; locked: boolean } | { why: "noMirror"; label: string };
+
+export function downloadsBlocked(group: ServiceGroup, status: NetStatus | null, overview: NetOverview | null): DownloadsBlocked | null {
+  if (status?.state === "off") return { why: "offline" };
+  const row = overview?.groups.find((g) => g.group === group);
+  if (row?.setting.value === "off") return { why: "groupOff", label: row.label, locked: row.setting.locked };
+  // Mirrors only: the user's tile servers are still asked (they are the user's own).
+  if (status?.state === "mirrorsOnly" && row && group !== "userServers" && !row.services.some((s) => s.mirror)) return { why: "noMirror", label: row.label };
+  if (status?.noConnection) return { why: "noConnection" };
+  return null;
+}
 /** Questions waiting for the user's answer (a group set to Ask, or a metered connection). */
 export const netAskStore = createStore<NetAsk[]>([]);
 /** Bumped each time MCS goes from Off to online (maps reload what they lacked). */
 export const backOnlineStore = createStore(0);
 
 export const STATE_LABELS: Record<NetworkState, string> = {
-  off: "Offline",
-  mirrorsOnly: "Mirrors only",
-  online: "Online",
+  get off() {
+    return t({ message: "Offline", context: "network state" });
+  },
+  get mirrorsOnly() {
+    return t({ message: "Mirrors only", context: "network state" });
+  },
+  get online() {
+    return t({ message: "Online", context: "network state" });
+  },
 };
 
 function adopt(s: NetStatus) {

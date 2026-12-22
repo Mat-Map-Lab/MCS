@@ -1,5 +1,5 @@
 //! Telemetry logs (`mcs_vehicle::tlog`, `mcs_vehicle::playback`): where they're recorded (SYSTEM >
-//! Settings), the playback controls (DATA > Telemetry Logs), and the `tlog` event the telemetry pump
+//! Settings), the playback controls (DATA > Log Playback), and the `tlog` event the telemetry pump
 //! sends when the recording or the playback changes. A log is played with `connect` and a
 //! `tlog` link (`LinkConfig::Tlog`) and stopped with `disconnect`, like any link.
 
@@ -25,7 +25,7 @@ pub struct TlogFolderInfo {
     pub recording: bool,
 }
 
-/// What the Telemetry Logs tab shows.
+/// What the Log Playback tab shows.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -36,9 +36,17 @@ pub struct TlogState {
     pub playback: Option<PlaybackStatus>,
 }
 
-/// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it).
+/// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it), or `MCS_TLOG_DIR`
+/// (a test or script run, so the user's own logs are never touched).
 pub(crate) fn default_dir<R: Runtime>(app: &AppHandle<R>) -> PathBuf {
-    let base = app.path().document_dir().ok().or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
+    if let Some(dir) = std::env::var_os("MCS_TLOG_DIR").filter(|d| !d.is_empty()) {
+        return PathBuf::from(dir);
+    }
+    let base = app
+        .path()
+        .document_dir()
+        .ok()
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
     base.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
 }
 
@@ -47,6 +55,14 @@ pub(crate) fn state(hub: &Hub) -> TlogState {
         recording: hub.recording().map(|p| p.display().to_string()),
         playback: hub.playback().map(|p| p.status()),
     }
+}
+
+/// Whether `a` and `b` show the same run of the same log (or both no log): no seek and no other
+/// log started between them. A snapshot taken between two looks that differ may hold the vehicle
+/// from before the seek or after it, so the UI would join the two (the flight track).
+pub(crate) fn same_run(a: &TlogState, b: &TlogState) -> bool {
+    let run = |s: &TlogState| s.playback.as_ref().map(|p| (p.path.clone(), p.epoch));
+    run(a) == run(b)
 }
 
 /// Record telemetry logs (or not) into `dir` (None or empty: the default folder). Applies from
@@ -64,7 +80,11 @@ pub(crate) async fn set_tlog_recording<R: Runtime>(
         _ => default_dir.clone(),
     };
     state.hub.set_log_dir(enabled.then(|| dir.clone()));
-    Ok(TlogFolderInfo { dir: dir.display().to_string(), default_dir: default_dir.display().to_string(), recording: enabled })
+    Ok(TlogFolderInfo {
+        dir: dir.display().to_string(),
+        default_dir: default_dir.display().to_string(),
+        recording: enabled,
+    })
 }
 
 #[tauri::command]
@@ -81,6 +101,16 @@ fn player(state: &AppState) -> Result<std::sync::Arc<mcs_vehicle::playback::Play
 pub(crate) async fn tlog_set_playing(state: State<'_, AppState>, playing: bool) -> Result<(), String> {
     player(&state)?.set_playing(playing);
     Ok(())
+}
+
+/// Play the log at `path` from `position` seconds on its axis (`playing` false: paused there),
+/// replacing a log playing, never a vehicle link (refused while one is connected).
+#[tauri::command]
+pub(crate) async fn tlog_play(state: State<'_, AppState>, path: String, position: f64, playing: bool) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.play_log(std::path::Path::new(&path), position, playing))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Show the log from `position` seconds after its start.
@@ -114,8 +144,21 @@ impl TlogEvents {
             return None;
         }
         let only_position = match (&self.last, &now) {
-            (Some(TlogState { recording: r0, playback: Some(p0) }), TlogState { recording: r1, playback: Some(p1) }) => {
-                r0 == r1 && PlaybackStatus { position: p1.position, ..p0.clone() } == *p1
+            (
+                Some(TlogState {
+                    recording: r0,
+                    playback: Some(p0),
+                }),
+                TlogState {
+                    recording: r1,
+                    playback: Some(p1),
+                },
+            ) => {
+                r0 == r1
+                    && PlaybackStatus {
+                        position: p1.position,
+                        ..p0.clone()
+                    } == *p1
             }
             _ => false,
         };
@@ -157,6 +200,29 @@ mod tests {
         assert!(ev.next(playing(0.0, true)).is_none(), "nothing changed");
         assert!(ev.next(playing(0.05, true)).is_none(), "position only, too soon");
         assert!(ev.next(playing(0.05, false)).is_some(), "paused: sent at once");
-        assert!(ev.next(TlogState { recording: None, playback: None }).is_some());
+        assert!(
+            ev.next(TlogState {
+                recording: None,
+                playback: None
+            })
+            .is_some()
+        );
+    }
+
+    #[test]
+    fn a_seek_or_another_log_is_another_run() {
+        let a = playing(1.0, true);
+        assert!(same_run(&a, &playing(2.0, false)), "position and pause are the same run");
+        let mut sought = a.clone();
+        sought.playback.as_mut().unwrap().epoch = 1;
+        assert!(!same_run(&a, &sought));
+        let mut other = a.clone();
+        other.playback.as_mut().unwrap().path = "b.tlog".into();
+        assert!(!same_run(&a, &other));
+        let none = TlogState {
+            recording: None,
+            playback: None,
+        };
+        assert!(!same_run(&a, &none) && same_run(&none, &none));
     }
 }

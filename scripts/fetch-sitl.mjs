@@ -34,9 +34,7 @@ const RELEASE_URL = `${REPO_URL}/releases/tag/${VERSION.includes("-nightly.") ? 
 const PARAM_FILES = [
   ...new Set(
     Array.from(
-      fs
-        .readFileSync(path.join(OUT, "..", "crates", "mcs-vehicle", "src", "sitl.rs"), "utf8")
-        .matchAll(/"((?:models|default_params)\/[\w.-]+\.parm)"/g),
+      fs.readFileSync(path.join(OUT, "..", "..", "crates", "mcs-vehicle", "src", "sitl.rs"), "utf8").matchAll(/"((?:models|default_params)\/[\w.-]+\.parm)"/g),
       (m) => m[1],
     ),
   ),
@@ -90,7 +88,11 @@ const commitUrl = (c) => `https://github.com/ArduPilot/ardupilot/tree/${c}`;
 const cygwin = latin("cygwin1.dll").match(/cygwin-(\d+\.\d+\.\d+-\d+)\//)?.[1] ?? "unknown";
 const gettext = latin("cygintl-8.dll").match(/gettext-\d+\.\d+(\.\d+)?/)?.[0] ?? "gettext";
 
-const sha256 = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, f))).digest("hex");
+const sha256 = (f) =>
+  crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(path.join(OUT, f)))
+    .digest("hex");
 let cygwinSources = [];
 try {
   const list = JSON.parse(fs.readFileSync(path.join(OUT, "cygwin-sources.json"), "utf8"));
@@ -100,7 +102,9 @@ try {
   // not there: named generically below
 }
 if (!cygwinSources.length) {
-  console.warn("SITL bundle: the Cygwin source packages of these DLLs are not recorded; for a release run node scripts/fetch-cygwin-sources.mjs (RELEASING.md)");
+  console.warn(
+    "SITL bundle: the Cygwin source packages of these DLLs are not recorded; for a release run node scripts/fetch-cygwin-sources.mjs (RELEASING.md)",
+  );
 }
 /** The source package file attached to the release for a DLL, or a description of it. */
 const sourceOf = (dll, pkg) => cygwinSources.find((s) => s.dlls.some((d) => d.name === dll))?.file ?? `the Cygwin ${pkg} source package`;
@@ -159,7 +163,10 @@ The full license texts are in the licenses folder next to this file.
 fs.writeFileSync(path.join(OUT, "NOTICE.txt"), notice.replace(/\r?\n/g, "\r\n"));
 fs.mkdirSync(path.join(OUT, "licenses"), { recursive: true });
 // The top-level texts only (licenses/third-party/ is for MCS's own dependencies).
-for (const f of fs.readdirSync(path.join(OUT, "..", "..", "licenses"), { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)) {
+for (const f of fs
+  .readdirSync(path.join(OUT, "..", "..", "licenses"), { withFileTypes: true })
+  .filter((e) => e.isFile())
+  .map((e) => e.name)) {
   fs.copyFileSync(path.join(OUT, "..", "..", "licenses", f), path.join(OUT, "licenses", f));
 }
 console.log(`SITL bundle: ${fetched ? `fetched ${fetched} file(s)` : "up to date"} (${versions.join(", ")})`);

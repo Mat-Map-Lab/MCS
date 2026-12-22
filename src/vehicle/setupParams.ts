@@ -1,6 +1,7 @@
 // What every VEHICLE setup page shares, framework-free: writing one parameter straight away (as Mission
 // Planner's setup pages do, not held for "Write Params"), and the parameters written since the
 // last reboot that only take effect after one.
+import { t } from "@lingui/core/macro";
 import { createStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import { type ParamTarget, currentTarget, discardPending, fromAutopilot, isCurrentTarget, metaFor, paramStore, writeParamNow } from "./paramStore";
@@ -21,17 +22,26 @@ export const paramValue = (name: string): number | undefined => paramStore.get()
  * parameter (Full Parameter Tree) is dropped once the vehicle has taken this value (kept if it
  * didn't). A parameter documented as needing a reboot is noted in `rebootStore`.
  */
-export async function writeSetupParam(name: string, value: number, confirm: (text: string) => Promise<boolean>, target: ParamTarget | null = currentTarget()): Promise<boolean> {
-  if (!canWrite() || !target) throw new Error("Vehicle not connected");
-  if (!isCurrentTarget(target)) throw new Error("Another vehicle or parameter list is shown now: not written");
+export async function writeSetupParam(
+  name: string,
+  value: number,
+  confirm: (text: string) => Promise<boolean>,
+  target: ParamTarget | null = currentTarget(),
+): Promise<boolean> {
+  if (!canWrite() || !target) throw new Error(t`Vehicle not connected`);
+  if (!isCurrentTarget(target)) throw new Error(t`Another vehicle or parameter list is shown now: not written`);
   const warnings: string[] = [];
   const meta = metaFor(name);
   const range = meta?.range;
-  if (range && (value < range[0] || value > range[1])) warnings.push(`${value} is outside ${range[0]} … ${range[1]}.`);
-  if (vehicleStore.get()?.armed) warnings.push("The vehicle is ARMED.");
-  if (warnings.length && !(await confirm(`Set ${name} to ${value}?\n\n${warnings.join("\n")}`))) return false;
+  if (range && (value < range[0] || value > range[1])) {
+    const [low, high] = range;
+    warnings.push(t`${value} is outside ${low} … ${high}.`);
+  }
+  if (vehicleStore.get()?.armed) warnings.push(t`The vehicle is ARMED.`);
+  const question = t`Set ${name} to ${value}?`;
+  if (warnings.length && !(await confirm(`${question}\n\n${warnings.join("\n")}`))) return false;
   // Asking took time: the vehicle or its list may have changed meanwhile.
-  if (!canWrite() || !isCurrentTarget(target)) throw new Error("Another vehicle or parameter list is shown now: not written");
+  if (!canWrite() || !isCurrentTarget(target)) throw new Error(t`Another vehicle or parameter list is shown now: not written`);
   const before = paramStore.get().byName.get(name)?.value;
   await writeParamNow(target.sysid, name, value, target);
   if (isCurrentTarget(target)) discardPending(name);

@@ -4,6 +4,7 @@
 // comes from AUTOPILOT_VERSION (else the banner), the board line from ArduPilot's banner, which the
 // hub asks for on connect. The main window follows `document.title` (lib.rs, create_main_window).
 import { useEffect } from "react";
+import { t } from "@lingui/core/macro";
 import { versionLabel } from "../vehicle/paramStore";
 import { useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
@@ -33,7 +34,17 @@ export function vehicleIdent(v: VehicleState | null): string | null {
   const git = v.firmwareVersion?.git;
   const firmware = [name, version && `${v.firmware === "Px4" ? "v" : "V"}${version}`, git && `(${git})`].filter(Boolean).join(" ");
   if (!firmware && !v.board) return null;
-  return v.board ? `${firmware || "Firmware"} on ${v.board}` : firmware;
+  const board = v.board;
+  const shown = firmware || t`Firmware`;
+  return board ? t`${shown} on ${board}` : firmware;
+}
+
+/** "ArduPlane 4.7.1 · ID 1": the connected vehicle in a few words. */
+export function vehicleShort(v: VehicleState | null): string {
+  if (!v?.connected) return t`No vehicle connected`;
+  const name = [FIRMWARE_NAME[v.firmware] || t`Vehicle`, versionLabel(v.firmwareVersion)].filter(Boolean).join(" ");
+  const sysid = v.sysid;
+  return t`${name} · ID ${sysid}`;
 }
 
 /** The window title for the shown vehicle (just the app and its version without one). */

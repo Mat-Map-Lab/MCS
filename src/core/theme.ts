@@ -1,4 +1,4 @@
-// MCS color themes (SYSTEM > Settings > Theme). A theme is a set of values for the CSS variables in
+// MCS color themes (SETTINGS > General > Theme). A theme is a set of values for the CSS variables in
 // styles.css (:root), plus the light / dark scheme of native controls and the base text size.
 // Built-in themes: "MCS Default" (the original colors) and "High Contrast (Sunlight)". The user
 // can edit the colors live, save presets, and export / import a theme as a file.
@@ -6,15 +6,37 @@
 // The theme is a <style> element setting the variables on :root, in the main window and in every
 // pop-out window (dockview copies styles into a pop-out only when it opens, so open pop-outs are
 // updated here too).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "./settings";
 import { createStore } from "./store";
 
 export type ThemeVar =
-  | "bg" | "bg-panel" | "bg-raised" | "bg-input" | "bg-bar" | "topbar-top" | "topbar-bottom"
-  | "border" | "row-line"
-  | "text" | "text-muted"
-  | "accent" | "accent-dim" | "danger" | "danger-dim" | "danger-text" | "warn" | "jump" | "loiter" | "survey"
-  | "chip" | "led-off" | "connect-bg" | "disconnect-bg";
+  | "bg"
+  | "bg-panel"
+  | "bg-raised"
+  | "bg-input"
+  | "bg-bar"
+  | "topbar-top"
+  | "topbar-bottom"
+  | "border"
+  | "row-line"
+  | "text"
+  | "text-muted"
+  | "accent"
+  | "accent-dim"
+  | "danger"
+  | "danger-dim"
+  | "danger-text"
+  | "warn"
+  | "mcs-accent"
+  | "jump"
+  | "loiter"
+  | "survey"
+  | "los-overlap"
+  | "chip"
+  | "led-off"
+  | "connect-bg"
+  | "disconnect-bg";
 
 export interface Theme {
   name: string;
@@ -26,30 +48,282 @@ export interface Theme {
 }
 
 export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: string }[] = [
-  { key: "bg", label: "Window background", group: "Backgrounds" },
-  { key: "bg-panel", label: "Panels", group: "Backgrounds" },
-  { key: "bg-raised", label: "Buttons and controls", group: "Backgrounds" },
-  { key: "bg-input", label: "Text boxes", group: "Backgrounds" },
-  { key: "bg-bar", label: "Tab bars, table headers", group: "Backgrounds" },
-  { key: "topbar-top", label: "Top menu (top)", group: "Backgrounds" },
-  { key: "topbar-bottom", label: "Top menu (bottom)", group: "Backgrounds" },
-  { key: "text", label: "Text", group: "Text and lines" },
-  { key: "text-muted", label: "Secondary text", group: "Text and lines" },
-  { key: "border", label: "Borders", group: "Text and lines" },
-  { key: "row-line", label: "Row separators", group: "Text and lines" },
-  { key: "accent", label: "Accent", group: "Highlights", hint: "Selected tabs, focused borders, OK / good states" },
-  { key: "accent-dim", label: "Accent background", group: "Highlights", hint: "Primary and active buttons" },
-  { key: "danger", label: "Danger", group: "Highlights", hint: "Errors, confirm-to-click buttons" },
-  { key: "danger-dim", label: "Danger background", group: "Highlights", hint: "Disarm and other danger buttons" },
-  { key: "danger-text", label: "Danger text", group: "Highlights", hint: "Red text on a control, e.g. a service set to Off" },
-  { key: "warn", label: "Warning", group: "Highlights" },
-  { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
-  { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
-  { key: "survey", label: "Survey areas", group: "Highlights", hint: "PLAN's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
-  { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
-  { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
-  { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },
-  { key: "disconnect-bg", label: "Disconnect button", group: "Highlights", hint: "The DISCONNECT button (connected)" },
+  {
+    key: "bg",
+    get label() {
+      return t`Window background`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-panel",
+    get label() {
+      return t`Panels`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-raised",
+    get label() {
+      return t`Buttons and controls`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-input",
+    get label() {
+      return t`Text boxes`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-bar",
+    get label() {
+      return t`Tab bars, table headers`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "topbar-top",
+    get label() {
+      return t`Top menu (top)`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "topbar-bottom",
+    get label() {
+      return t`Top menu (bottom)`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "text",
+    get label() {
+      return t`Text`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "text-muted",
+    get label() {
+      return t`Secondary text`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "border",
+    get label() {
+      return t`Borders`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "row-line",
+    get label() {
+      return t`Row separators`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "accent",
+    get label() {
+      return t`Accent`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Selected tabs, focused borders, OK / good states`;
+    },
+  },
+  {
+    key: "accent-dim",
+    get label() {
+      return t`Accent background`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Primary and active buttons`;
+    },
+  },
+  {
+    key: "danger",
+    get label() {
+      return t`Danger`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Errors, confirm-to-click buttons`;
+    },
+  },
+  {
+    key: "danger-dim",
+    get label() {
+      return t`Danger background`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Disarm and other danger buttons`;
+    },
+  },
+  {
+    key: "danger-text",
+    get label() {
+      return t`Danger text`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Red text on a control, e.g. a service set to Off`;
+    },
+  },
+  {
+    key: "warn",
+    get label() {
+      return t`Warning`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+  },
+  {
+    key: "mcs-accent",
+    get label() {
+      return t`SETTINGS screen`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Its color, apart from VEHICLE's (the accent)`;
+    },
+  },
+  {
+    key: "jump",
+    get label() {
+      return t`Mission jumps`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`DO_JUMP legs on the Mission Graph`;
+    },
+  },
+  {
+    key: "loiter",
+    get label() {
+      return t`Mission loiters`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Loiter circles on the Mission Graph`;
+    },
+  },
+  {
+    key: "survey",
+    get label() {
+      return t`Survey areas`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)`;
+    },
+  },
+  {
+    key: "los-overlap",
+    get label() {
+      return t`Antenna LOS overlap`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)`;
+    },
+  },
+  {
+    key: "chip",
+    get label() {
+      return t`Badges`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Small status badges`;
+    },
+  },
+  {
+    key: "led-off",
+    get label() {
+      return t`Lights off`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Indicator lights that are off`;
+    },
+  },
+  {
+    key: "connect-bg",
+    get label() {
+      return t`Connect button`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The CONNECT button (not connected)`;
+    },
+  },
+  {
+    key: "disconnect-bg",
+    get label() {
+      return t`Disconnect button`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The DISCONNECT button (connected)`;
+    },
+  },
 ];
 
 /** The original MCS colors (the stylesheet's own defaults). */
@@ -58,28 +332,30 @@ export const DEFAULT_THEME: Theme = {
   scheme: "dark",
   fontSize: 13,
   colors: {
-    "bg": "#1e2022",
+    bg: "#1e2022",
     "bg-panel": "#26292c",
     "bg-raised": "#30343a",
     "bg-input": "#1a1c1e",
     "bg-bar": "#1b1d20",
     "topbar-top": "#2c3034",
     "topbar-bottom": "#212427",
-    "border": "#3c4148",
+    border: "#3c4148",
     "row-line": "#2c3034",
-    "text": "#e4e6e8",
+    text: "#e4e6e8",
     "text-muted": "#9aa0a6",
-    "accent": "#8cc63f",
+    accent: "#8cc63f",
     "accent-dim": "#5d8a26",
-    "danger": "#e04040",
+    danger: "#e04040",
     "danger-dim": "#6a2020",
     // Danger lightened to read on the controls' background (the confirm buttons' border red).
     "danger-text": "#ff8080",
-    "warn": "#f0b030",
-    "jump": "#ff9f43",
-    "loiter": "#e879f9",
-    "survey": "#ff9f43",
-    "chip": "#34383e",
+    warn: "#f0b030",
+    "mcs-accent": "#5fb0f0",
+    jump: "#ff9f43",
+    loiter: "#e879f9",
+    survey: "#ff9f43",
+    "los-overlap": "#9b5cff",
+    chip: "#34383e",
     "led-off": "#4a4f56",
     "connect-bg": "#3a2020",
     "disconnect-bg": "#2b3a1c",
@@ -93,27 +369,29 @@ export const SUNLIGHT_THEME: Theme = {
   scheme: "light",
   fontSize: 14,
   colors: {
-    "bg": "#d9d9d9",
+    bg: "#d9d9d9",
     "bg-panel": "#ffffff",
     "bg-raised": "#ececec",
     "bg-input": "#ffffff",
     "bg-bar": "#c4c4c4",
     "topbar-top": "#ffffff",
     "topbar-bottom": "#d0d0d0",
-    "border": "#1a1a1a",
+    border: "#1a1a1a",
     "row-line": "#8c8c8c",
-    "text": "#000000",
+    text: "#000000",
     "text-muted": "#2a2a2a",
-    "accent": "#006b00",
+    accent: "#006b00",
     "accent-dim": "#9fe39a",
-    "danger": "#c00000",
+    danger: "#c00000",
     "danger-dim": "#ffb0b0",
     "danger-text": "#c00000",
-    "warn": "#8f5300",
-    "jump": "#b34d00",
-    "loiter": "#a21caf",
-    "survey": "#b34d00",
-    "chip": "#c8c8c8",
+    warn: "#8f5300",
+    "mcs-accent": "#00529b",
+    jump: "#b34d00",
+    loiter: "#a21caf",
+    survey: "#b34d00",
+    "los-overlap": "#6d28d9",
+    chip: "#c8c8c8",
     "led-off": "#7a7a7a",
     "connect-bg": "#ffcccc",
     "disconnect-bg": "#c4ecbf",
@@ -131,8 +409,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
  *  the theme was saved) come from the built-in theme of the same name, else from the built-in of
  *  the same light / dark scheme, so a saved light theme never gets dark gaps. */
 export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
-  const base =
-    BUILTIN_THEMES.find((b) => b.name === t?.name) ?? (t?.scheme === "light" ? SUNLIGHT_THEME : DEFAULT_THEME);
+  const base = BUILTIN_THEMES.find((b) => b.name === t?.name) ?? (t?.scheme === "light" ? SUNLIGHT_THEME : DEFAULT_THEME);
   const colors = { ...base.colors };
   for (const v of THEME_VARS) {
     const c = t?.colors?.[v.key];
@@ -150,12 +427,10 @@ export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
 export const sameColors = (a: Theme, b: Theme) =>
   a.scheme === b.scheme && a.fontSize === b.fontSize && THEME_VARS.every((v) => a.colors[v.key] === b.colors[v.key]);
 
-/** The theme in use (edited live on SYSTEM > Settings). */
+/** The theme in use (edited live on SETTINGS > General). */
 export const themeStore = createStore<Theme>(cleanTheme(getSetting<Partial<Theme> | null>(CURRENT_KEY, DEFAULT_THEME)));
 /** The user's saved presets (built-ins aren't stored). */
-export const themePresetsStore = createStore<Theme[]>(
-  (getSetting<Partial<Theme>[]>(PRESETS_KEY, []) ?? []).map(cleanTheme),
-);
+export const themePresetsStore = createStore<Theme[]>((getSetting<Partial<Theme>[]>(PRESETS_KEY, []) ?? []).map(cleanTheme));
 
 export function setTheme(t: Theme) {
   const clean = cleanTheme(t);
@@ -168,13 +443,20 @@ export function allPresets(): Theme[] {
   return [...BUILTIN_THEMES, ...themePresetsStore.get()];
 }
 
+/** A theme's name as shown: a built-in theme's in the UI's language (stored in English). */
+export function themeDisplayName(name: string): string {
+  if (name === DEFAULT_THEME.name) return t`MCS Default`;
+  if (name === SUNLIGHT_THEME.name) return t`High Contrast (Sunlight)`;
+  return name;
+}
+
 export const isBuiltin = (name: string) => BUILTIN_THEMES.some((b) => b.name.toLowerCase() === name.trim().toLowerCase());
 
 /** Save the current colors as a preset called `name` (replaces a saved preset of that name). */
 export function savePreset(name: string): Theme {
   const n = name.trim();
-  if (!n) throw new Error("Give the preset a name.");
-  if (isBuiltin(n)) throw new Error(`"${n}" is a built-in theme: choose another name.`);
+  if (!n) throw new Error(t`Give the preset a name.`);
+  if (isBuiltin(n)) throw new Error(t`"${n}" is a built-in theme: choose another name.`);
   const preset = cleanTheme({ ...themeStore.get(), name: n });
   const rest = themePresetsStore.get().filter((p) => p.name.toLowerCase() !== n.toLowerCase());
   const list = [...rest, preset];
@@ -204,20 +486,32 @@ export function themeFromText(text: string): Theme {
   try {
     d = JSON.parse(text);
   } catch {
-    throw new Error("this isn't an MCS theme file");
+    throw new Error(t`this isn't an MCS theme file`);
   }
-  if (d.format !== FILE_FORMAT || !d.theme || typeof d.theme !== "object") throw new Error("this isn't an MCS theme file");
+  if (d.format !== FILE_FORMAT || !d.theme || typeof d.theme !== "object") throw new Error(t`this isn't an MCS theme file`);
+
   return cleanTheme(d.theme);
 }
 
 // ------------------------------------------------------------------ applying it
 
-function cssText(t: Theme): string {
+/** A `#rrggbb` color as rgba with this opacity. */
+export function tint(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Opacity of the --accent-tint, --warn-tint and --danger-tint fallbacks (styles.css :root). */
+export const TINT_ALPHA = 0.18;
+
+export function cssText(t: Theme): string {
   const vars = THEME_VARS.map((v) => `--${v.key}: ${t.colors[v.key]};`).join(" ");
   // Faint hover highlight: white on a dark theme, black on a light one.
   const hover = t.scheme === "light" ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.05)";
+  // Only for a WebView2 too old for color mixes (styles.css :root says where they are used).
+  const tints = (["accent", "warn", "danger"] as const).map((k) => `--${k}-tint: ${tint(t.colors[k], TINT_ALPHA)};`).join(" ");
   // html:root (more specific than the stylesheet's :root) so the theme wins wherever it's inserted.
-  return `html:root { ${vars} --hover: ${hover}; --font-size: ${t.fontSize}px; color-scheme: ${t.scheme}; }`;
+  return `html:root { ${vars} ${tints} --hover: ${hover}; --font-size: ${t.fontSize}px; color-scheme: ${t.scheme}; }`;
 }
 
 const STYLE_ID = "mcs-theme";

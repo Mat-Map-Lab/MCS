@@ -3,6 +3,8 @@
 // ArduPilot takes RC overrides and counts GCS-failsafe heartbeats only from its SYSID_MYGCS
 // (MAV_GCS_SYSID in newer firmware), so the section shows that parameter when it has been read.
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, setGcsSysid, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
@@ -35,7 +37,7 @@ export function GcsSysidSetting() {
   const apply = (text: string) => {
     const n = validGcsSysid(text.trim());
     if (n === null) {
-      setError("Use a whole number from 1 to 255.");
+      setError(t`Use a whole number from 1 to 255.`);
       setDraft(String(id));
       return;
     }
@@ -44,10 +46,16 @@ export function GcsSysidSetting() {
     if (n !== id) setGcsSysid(n).catch((e) => setError(String(e)));
   };
 
+  const defaultId = GCS_SYSID_DEFAULT;
+  const vehicle = params.sysid;
+  const param = vehicleParam?.name;
+  const value = vehicleParam?.value;
   return (
     <section className="system-section">
       <div className="system-head">
-        <h3>This GCS ID</h3>
+        <h3>
+          <Trans>This GCS ID</Trans>
+        </h3>
       </div>
       <div className="system-choices">
         <label className="system-choice" style={{ alignItems: "center" }}>
@@ -58,7 +66,7 @@ export function GcsSysidSetting() {
             max={255}
             step={1}
             style={{ width: 70 }}
-            aria-label="This ground station's MAVLink system id"
+            aria-label={t`This ground station's MAVLink system id`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -66,29 +74,33 @@ export function GcsSysidSetting() {
             }}
           />
           <ConfirmButton
-            label="Apply"
-            confirmLabel="Change id?"
+            label={t`Apply`}
+            confirmLabel={t`Change id?`}
             confirmId="gcsSysid"
             needsConfirm={live}
             disabled={draft.trim() === String(id)}
-            title={live ? "Send with this id from now on: the open link switches at once" : "Send with this id from now on"}
+            title={live ? t`Send with this id from now on: the open link switches at once` : t`Send with this id from now on`}
             onConfirm={() => apply(draft)}
           />
           <span className="system-choice-text">
-            <b>MAVLink system id MCS sends with</b>
+            <b>
+              <Trans>MAVLink system id MCS sends with</Trans>
+            </b>
             <span className="muted small">
-              {GCS_SYSID_DEFAULT} by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only
-              takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in
-              newer firmware): change that to match. A change applies to an open link straight away.
+              <Trans>
+                {defaultId} by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC
+                overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A
+                change applies to an open link straight away.
+              </Trans>
             </span>
           </span>
           <ConfirmButton
-            label="Default"
-            confirmLabel="Change id?"
+            label={t({ message: "Default", context: "button: back to the default value" })}
+            confirmLabel={t`Change id?`}
             confirmId="gcsSysid"
             needsConfirm={live}
             disabled={id === GCS_SYSID_DEFAULT}
-            title={`Back to ${GCS_SYSID_DEFAULT}`}
+            title={t`Back to ${defaultId}`}
             onConfirm={() => apply(String(GCS_SYSID_DEFAULT))}
           />
         </label>
@@ -96,17 +108,33 @@ export function GcsSysidSetting() {
       {vehicleParam && (
         <div className="system-status">
           {vehicleParam.value === id ? (
-            <span className="good">Vehicle {params.sysid}: {vehicleParam.name} is {vehicleParam.value}, the same.</span>
+            <span className="good">
+              <Trans>
+                Vehicle {vehicle}: {param} is {value}, the same.
+              </Trans>
+            </span>
           ) : (
             <span className="warn">
-              Vehicle {params.sysid}: {vehicleParam.name} is {vehicleParam.value}, not {id}. It ignores this GCS's RC overrides, and its GCS
-              failsafe doesn't count this GCS's heartbeats.
-              {enforced && ` With ${enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to ${vehicleParam.value} to change them.`}
+              <Trans>
+                Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats.
+              </Trans>
+              {enforced && (
+                <>
+                  {" "}
+                  <Trans>
+                    With {enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.
+                  </Trans>
+                </>
+              )}
             </span>
           )}
         </div>
       )}
-      {error && <div className="system-status bad">Could not change it: {error}</div>}
+      {error && (
+        <div className="system-status bad">
+          <Trans>Could not change it: {error}</Trans>
+        </div>
+      )}
     </section>
   );
 }

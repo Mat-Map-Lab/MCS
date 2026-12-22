@@ -1,0 +1,6 @@
+# Rust formatting (`cargo fmt`, and `npm run format` for the files you change: .agents/skills/mcs-format/SKILL.md).
+# Same width as Prettier's (.prettierrc.json).
+edition = "2024"
+style_edition = "2024"
+max_width = 160
+newline_style = "Unix"

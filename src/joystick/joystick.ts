@@ -7,6 +7,7 @@
 // (padActions.ts, loaded on first use).
 //
 // Started once from main.tsx; small, because it is on the startup path.
+import { t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { onEvent } from "../core/events";
 import { REMOTE } from "../core/platform";
@@ -40,10 +41,37 @@ export function presetOf(firmware: Firmware | undefined): JoystickPreset | null 
   }
 }
 
-export const PRESET_LABEL: Record<JoystickPreset, string> = { plane: "Plane", copter: "Copter", rover: "Rover / Boat", sub: "Sub" };
+// Getters: read when shown, in the language of the moment.
+export const PRESET_LABEL: Record<JoystickPreset, string> = {
+  get plane() {
+    return t({ message: "Plane", context: "kind of vehicle" });
+  },
+  get copter() {
+    return t({ message: "Copter", context: "kind of vehicle" });
+  },
+  get rover() {
+    return t({ message: "Rover / Boat", context: "kind of vehicle" });
+  },
+  get sub() {
+    return t({ message: "Sub", context: "kind of vehicle: submarine" });
+  },
+};
 
 /** ArduSub's MANUAL_CONTROL axes. */
-export const MANUAL_AXIS_LABEL: Record<ManualAxis, string> = { x: "Forward (x)", y: "Lateral (y)", z: "Vertical (z)", r: "Yaw (r)" };
+export const MANUAL_AXIS_LABEL: Record<ManualAxis, string> = {
+  get x() {
+    return t`Forward (x)`;
+  },
+  get y() {
+    return t`Lateral (y)`;
+  },
+  get z() {
+    return t`Vertical (z)`;
+  },
+  get r() {
+    return t`Yaw (r)`;
+  },
+};
 
 /** The game controllers on the PC (Rust's `devices` event; read once at start). */
 export const devicesStore = createStore<PadInfo[]>([]);
@@ -121,7 +149,8 @@ export function devicesOf(c: JoystickConfig): string[] {
 
 /** A device as the user knows it ("Xbox-style gamepad 1", a product name, else its id). */
 export function deviceName(id: string): string {
-  return deviceInfo(id)?.name ?? (id.startsWith("xinput:") ? `Xbox-style gamepad ${Number(id.slice(7)) + 1}` : id);
+  const n = Number(id.slice(7)) + 1;
+  return deviceInfo(id)?.name ?? (id.startsWith("xinput:") ? t`Xbox-style gamepad ${n}` : id);
 }
 
 /** The vehicle's parameter that picks the flight mode channel (never put on the joystick:
@@ -161,14 +190,26 @@ export interface JoystickUiState {
 }
 export const joystickStore = createStore<JoystickUiState>({ active: null, stopped: null });
 
-/** How a stop reads in Messages and out loud. */
+/** How a stop reads in Messages, on screen and out loud (getters: in the language of the moment). */
 export const STOP_TEXT: Record<StopReason, string> = {
-  user: "turned off",
-  button: "turned off by a joystick button",
-  padLost: "the game controller was unplugged",
-  sendFailed: "the vehicle link was lost",
-  configChanged: "the setup changed",
-  fault: "MCS's joystick loop failed",
+  get user() {
+    return t`turned off`;
+  },
+  get button() {
+    return t`turned off by a joystick button`;
+  },
+  get padLost() {
+    return t`the game controller was unplugged`;
+  },
+  get sendFailed() {
+    return t`the vehicle link was lost`;
+  },
+  get configChanged() {
+    return t`the setup changed`;
+  },
+  get fault() {
+    return t`MCS's joystick loop failed`;
+  },
 };
 
 /** The setup Rust has: the shown vehicle's, with its ranges (null: no vehicle or no joystick for it). */
@@ -187,7 +228,10 @@ function push() {
   const json = JSON.stringify(c);
   if (json === pushed) return;
   pushed = json;
-  api.joystickSetConfig(c).catch((e) => logMessage(`Joystick setup isn't valid: ${e}`, 4));
+  api.joystickSetConfig(c).catch((e) => {
+    const error = String(e);
+    logMessage(t`Joystick setup isn't valid: ${error}`, 4);
+  });
 }
 
 /** How many times it has turned off. Advanced in the `stopped` handler itself, before anything
@@ -201,12 +245,13 @@ export const joystickOffs = (): number => offs;
  *  reason; also when the vehicle or the setup changed meanwhile. */
 export async function startJoystick(sysid: number): Promise<void> {
   const v = vehicleStore.get();
-  if (!v?.connected) throw new Error("no vehicle connected");
-  if (v.sysid !== sysid) throw new Error("another vehicle is selected now: confirm again");
+  if (!v?.connected) throw new Error(t`no vehicle connected`);
+  if (v.sysid !== sysid) throw new Error(t`another vehicle is selected now: confirm again`);
   const p = presetOf(v.firmware);
-  if (!p) throw new Error(`MCS can't drive ${v.firmware} with a joystick yet`);
+  const firmware = v.firmware;
+  if (!p) throw new Error(t`MCS can't drive ${firmware} with a joystick yet`);
   const c = setupFor(p);
-  if (!c) throw new Error("the joystick setup isn't loaded yet");
+  if (!c) throw new Error(t`the joystick setup isn't loaded yet`);
   // Keep the device it is turned on with, so a device plugged in later never changes the setup
   // while it is on.
   if (!isSaved(p)) saveSetup(p, c);
@@ -214,13 +259,13 @@ export async function startJoystick(sysid: number): Promise<void> {
   if (missing.length) await readParamsByName(sysid, missing);
   // The reads took a while: the vehicle shown and the setup must still be the ones checked.
   const now = vehicleStore.get();
-  if (now?.sysid !== sysid || !now.connected) throw new Error("the vehicle changed while MCS read its parameters");
-  if (JSON.stringify(setupFor(p)) !== JSON.stringify(c)) throw new Error("the setup changed while MCS read the parameters: try again");
+  if (now?.sysid !== sysid || !now.connected) throw new Error(t`the vehicle changed while MCS read its parameters`);
+  if (JSON.stringify(setupFor(p)) !== JSON.stringify(c)) throw new Error(t`the setup changed while MCS read the parameters: try again`);
   // A mode channel MCS couldn't read can't be checked against the sticks (an unanswered read
   // looks like a missing parameter): refused, not assumed clear.
   const modeParam = MODE_CHANNEL_PARAM[p];
   if (modeParam && autopilotParamValue(modeParam) === undefined)
-    throw new Error(`the vehicle didn't send ${modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again`);
+    throw new Error(t`the vehicle didn't send ${modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again`);
   const { problems } = await import("./checks").then((m) => m.vehicleChecks(p, c, autopilotParamValue));
   const blocking = problems.find((x) => x.level === "error");
   if (blocking) throw new Error(blocking.text);
@@ -243,7 +288,8 @@ function onJoystickEvent(e: JoystickEvent) {
     const p = presetOf(vehicleStore.get()?.firmware);
     const c = p ? setupFor(p) : null;
     const names = c ? devicesOf(c).map(deviceName).join(" + ") : "";
-    logMessage(`Joystick on: ${names || "the game controller"} drive${names.includes(" + ") ? "" : "s"} the vehicle`, 5, e.sysid);
+    const devices = names || t`the game controller`;
+    logMessage(names.includes(" + ") ? t`Joystick on: ${devices} drive the vehicle` : t`Joystick on: ${devices} drives the vehicle`, 5, e.sysid);
     return;
   }
   if (e.kind === "stopped") {
@@ -253,11 +299,14 @@ function onJoystickEvent(e: JoystickEvent) {
     // confirm window) is dropped. Only if padActions was ever loaded.
     if (padActionsLoaded) void import("./padActions").then((m) => m.cancelPadActions());
     const bySelf = e.reason !== "user";
-    logMessage(`Joystick off: ${STOP_TEXT[e.reason]}${bySelf && e.detail ? ` (${e.detail})` : ""}`, bySelf ? 4 : 5, e.sysid);
+    const reason = STOP_TEXT[e.reason];
+    const detail = e.detail;
+    logMessage(bySelf && detail ? t`Joystick off: ${reason} (${detail})` : t`Joystick off: ${reason}`, bySelf ? 4 : 5, e.sysid);
     if (bySelf) {
-      toast(`Joystick off: ${STOP_TEXT[e.reason]}`, { severity: e.reason === "button" ? "info" : "bad" });
+      const why = STOP_TEXT[e.reason];
+      toast(t`Joystick off: ${why}`, { severity: e.reason === "button" ? "info" : "bad" });
       const s = getSpokenAlerts();
-      if (s.enabled && s.joystick) speak(`Joystick off, ${STOP_TEXT[e.reason]}`, "alert");
+      if (s.enabled && s.joystick) speak(t`Joystick off, ${why}`, "alert");
     }
     return;
   }

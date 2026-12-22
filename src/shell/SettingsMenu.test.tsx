@@ -42,4 +42,14 @@ describe("SettingsMenu: Report an issue", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     vi.doUnmock("../debug/ReportIssueDialog");
   });
+
+  it("About MCS opens when chosen (its code is loaded then) and closes", async () => {
+    const { SettingsMenu } = await import("./SettingsMenu");
+    render(<SettingsMenu />);
+    fireEvent.click(screen.getByTitle("Settings"));
+    fireEvent.click(screen.getByText("About MCS…"));
+    expect(await screen.findByRole("dialog", { name: "About MCS" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Close"));
+    expect(screen.queryByRole("dialog", { name: "About MCS" })).toBeNull();
+  });
 });

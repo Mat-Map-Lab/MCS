@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const { connect, sleep } = await import(pathToFileURL(path.join(here, "../../.agents/skills/drive-mcs/cdp.mjs")).href);
+const { connect, sleep } = await import(pathToFileURL(path.join(here, "../lib/cdp.mjs")).href);
 
 const SCENARIOS = {
   radar: { center: [-98.0, 38.5], level: 7.5, overlays: ["none", "iem"] },
@@ -43,8 +43,18 @@ function pluginDrawing([lon0, lat0]) {
     properties: { stroke: colors[k % 3], "stroke-width": 3 },
     geometry: { type: "LineString", coordinates: pts.slice(k * per, (k + 1) * per + 1) },
   }));
-  const box = (lon, lat, d) => [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]];
-  const area = { type: "Feature", properties: { fill: "#3399ff", "fill-opacity": 0.25, stroke: "#3399ff" }, geometry: { type: "Polygon", coordinates: [box(lon0, lat0, 1.5)] } };
+  const box = (lon, lat, d) => [
+    [lon - d, lat - d],
+    [lon + d, lat - d],
+    [lon + d, lat + d],
+    [lon - d, lat + d],
+    [lon - d, lat - d],
+  ];
+  const area = {
+    type: "Feature",
+    properties: { fill: "#3399ff", "fill-opacity": 0.25, stroke: "#3399ff" },
+    geometry: { type: "Polygon", coordinates: [box(lon0, lat0, 1.5)] },
+  };
   const dots = Array.from({ length: 50 }, (_, i) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: pts[i * 80] } }));
   return {
     overlay: { type: "FeatureCollection", features: [...track, area, ...dots] },
@@ -100,7 +110,11 @@ async function openView(overlay) {
     "mcs.map.online": true,
     "mcs.map.overlay": { id: overlay === "plugin" ? "none" : overlay, opacity: {} },
   };
-  await m.ev(`localStorage.clear(); ${Object.entries(settings).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(JSON.stringify(v))});`).join(" ")} location.reload(); true`);
+  await m.ev(
+    `localStorage.clear(); ${Object.entries(settings)
+      .map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(JSON.stringify(v))});`)
+      .join(" ")} location.reload(); true`,
+  );
   m.close();
   await sleep(4000);
   m = await connect();
@@ -159,7 +173,9 @@ async function waitIdle(log) {
 }
 
 async function mapRect() {
-  return await m.ev(`(() => { const r = document.querySelector(".maplibregl-canvas").getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+  return await m.ev(
+    `(() => { const r = document.querySelector(".maplibregl-canvas").getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`,
+  );
 }
 
 /** Three strokes right to left (the view moves east, over ground not seen yet), measuring
@@ -237,7 +253,7 @@ async function runOverlay(overlay) {
     const before = await viewLon();
     const frames = await drag(rect);
     const idle = await waitIdle(log);
-    const movedPx = Math.round(((await viewLon()) - before) / 360 * worldPx);
+    const movedPx = Math.round((((await viewLon()) - before) / 360) * worldPx);
     drags.push({ ...summarize(log, overlay, frames), movedPx, ...(idle ? {} : { stillLoading: true }) });
   }
   m.offEvents();
@@ -263,8 +279,12 @@ m.close();
 
 // ---------------------------------------------------------------- report
 const col = (drags, k, unit = "") => drags.map((d) => (d[k] === null || d[k] === undefined ? "-" : `${d[k]}${unit}`)).join(" / ");
-console.log(`\n${scenarioName}: shown level ${scenario.level} at ${scenario.center.join(", ")}, map ${results.map.width} × ${results.map.height}, ${MAP_TYPE}, ${DRAGS} drags of ${STROKES} × ${STROKE_PX} px\n`);
-console.log("| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | Overlay requests (empty) | All overlay loaded | Overlay tile median | Range calls (median) | FPS while dragging | Worst frame |");
+console.log(
+  `\n${scenarioName}: shown level ${scenario.level} at ${scenario.center.join(", ")}, map ${results.map.width} × ${results.map.height}, ${MAP_TYPE}, ${DRAGS} drags of ${STROKES} × ${STROKE_PX} px\n`,
+);
+console.log(
+  "| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | Overlay requests (empty) | All overlay loaded | Overlay tile median | Range calls (median) | FPS while dragging | Worst frame |",
+);
 console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const r of results.runs) {
   const d = r.drags;

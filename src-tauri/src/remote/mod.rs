@@ -1,4 +1,4 @@
-//! The web endpoint (SYSTEM > GCS Relay > Web browser): a browser on another device shows the
+//! The web endpoint (SETTINGS > GCS Relay > Web browser): a browser on another device shows the
 //! MCS screens, served by MCS itself. It is one more kind of relay endpoint and shares the
 //! relay's settings: Monitor or Control ([`policy`]), allowed addresses, "This PC only",
 //! disconnecting a client (its address stays out until the endpoint opens again).
@@ -382,7 +382,7 @@ impl EpShared {
                     ),
                 );
             }
-            return Err("That isn't the code shown on the MCS PC (SYSTEM > GCS Relay).".into());
+            return Err("That isn't the code shown on the MCS PC (SETTINGS > GCS Relay).".into());
         }
         self.wrong.store(0, Ordering::SeqCst);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);

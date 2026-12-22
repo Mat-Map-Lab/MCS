@@ -1,4 +1,5 @@
-# Rust build output lives in src-tauri/target (ignored by src-tauri/.gitignore)
+# Rust build output (the Cargo workspace is the repository root)
+/target/
 
 # Frontend dependencies and build output
 node_modules
@@ -38,11 +39,14 @@ Thumbs.db
 /src-tauri/sitl-bundle/*
 !/src-tauri/sitl-bundle/README.md
 
-# mcs-convert, built for the installer (scripts/build-convert.mjs)
-/src-tauri/convert-bundle/*
-!/src-tauri/convert-bundle/README.md
+# mcs-convert and mcs-flash, built for the installer (scripts/build-tools.mjs)
+/src-tauri/bin-bundle/*
+!/src-tauri/bin-bundle/README.md
 
 # The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
 dist-web
 dist-demo
+# End-to-end test output (e2e/README.md)
+test-results
+playwright-report
 /src/web/wasm/
