@@ -195,6 +195,26 @@ export class Mcs {
       .locator(".quick-value");
   }
 
+  /** The network state's choice named `name` ("Offline", "Mirrors only", "Online") on SETTINGS >
+   *  Online services, which must be open. */
+  private networkChoice(name: string): Locator {
+    return this.screenContent("system").getByRole("radiogroup", { name: "Network" }).getByRole("radio", { name });
+  }
+
+  /** Is MCS offline (the portable zip starts so)? Opens SETTINGS > Online services. */
+  async isOffline(): Promise<boolean> {
+    await this.settingsPage("Online services");
+    await expect(this.networkChoice("Offline")).toBeVisible();
+    return this.networkChoice("Offline").isChecked();
+  }
+
+  /** Choose the network state on SETTINGS > Online services. A reset keeps it (network.json). */
+  async setNetwork(name: "Offline" | "Mirrors only" | "Online") {
+    await this.settingsPage("Online services");
+    await this.networkChoice(name).click();
+    await expect(this.networkChoice(name)).toBeChecked();
+  }
+
   /** Add a map tile server on SETTINGS > Online services (a base map, listed as a satellite source
    *  named `name`). */
   async addTileServer(name: string, template: string) {
