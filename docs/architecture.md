@@ -437,7 +437,8 @@ src/                    web UI (TypeScript/React)
                         position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
                         back 10 s, speed, + Bookmark, Stop, the log's bookmarks (Log Playback's alone: the Log Graph
                         and Log Map have no controls, their right-click menu plays from a moment or bookmarks it)
-    sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMode
+    sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), flyingSites (RealFlight's real
+                        fields as start positions, with where each coordinate comes from), SimMode
                         (the map's Simulator start mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
                         simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems

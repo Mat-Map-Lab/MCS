@@ -11,6 +11,11 @@ describe("language", () => {
     expect(resolveLocale("system", ["zh-CN", "en-US"])).toBe("zh-Hans");
     expect(resolveLocale("system", ["zh-TW", "es-MX"])).toBe("es");
     expect(resolveLocale("system", ["iw-IL"])).toBe("he");
+    expect(resolveLocale("system", ["pt-BR"])).toBe("pt-BR");
+    expect(resolveLocale("system", ["pt-PT"])).toBe("pt-BR");
+    expect(resolveLocale("system", ["fr-FR", "uk-UA"])).toBe("uk");
+    expect(resolveLocale("system", ["ja-JP"])).toBe("ja");
+    expect(resolveLocale("system", ["de-AT"])).toBe("de");
     expect(resolveLocale("system", ["fr-FR"])).toBe("en");
     expect(resolveLocale("es")).toBe("es");
   });

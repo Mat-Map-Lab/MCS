@@ -4452,6 +4452,10 @@ msgstr "מקלט מפסיק לדווח על כלי טיס שהוא כבר לא �
 msgid "There are {most} presets: save over one or delete one"
 msgstr "יש {most} תבניות: שמור מעל אחת או מחק אחת"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr "עם RealFlight, הכיוון מגיע מכלי הטיס של RealFlight: לערך הזה אין השפעה."
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "לחצן מצב RTL"
@@ -7240,6 +7244,10 @@ msgstr "שלח \"done\" לבד לאחר שהכלי היה בתנוחה המבו�
 msgid "Import failed: {error}"
 msgstr "הייבוא נכשל: {error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (ברירת מחדל)"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8250,6 +8258,10 @@ msgstr "סימנייה {n} ({time}): לחץ להצגתה; לחיצה ימנית 
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "התבנית \"{name}\" עודכנה."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "כל ריבוע של 1° תופס עד 25 MB. מעבר למגבלה, הריבועים שלא היו בשימוש הזמן הרב ביותר מוסרים ונקראים שוב מתיקיית הנתונים בעת הצורך. כדאי להגדיל אם משימות או טיסות חוצות ריבועים רבים."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10134,6 +10146,10 @@ msgstr "נעול"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "פרופיל הוא תצורת ה-MCS שלך: מסכים והחלוניות שלהם, ה-HUD, לשונית הפעולות, אישורים, ערכת נושא, יחידות, פונקציות לוגיות, קבוצות פרמטרים ועוד. שמור אותו כתבנית במחשב זה, או ייצא אותו לקובץ לשימוש במחשב אחר. אתה בוחר אילו חלקים לשמור ואילו לטעון. פרופיל שנוצר ב-MCS חדש או ישן יותר טוען את מה שיש בגרסה זו ומפרט את מה שלא הצליח."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "ריבועי SRTM שנשמרים בזיכרון"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "התחלת הקלטה"
@@ -11809,6 +11825,10 @@ msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבי
 msgid "Read the parameters to see the sensors."
 msgstr "קרא את הפרמטרים כדי לראות את החיישנים."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "זיכרון פני שטח"
+
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
 msgstr "{shownCount} מתוך {totalCount}"
@@ -12752,6 +12772,11 @@ msgstr "פרמטרים אלה אינם מכלי מחובר"
 msgid "Change image…"
 msgstr "החלפת תמונה…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "מותאם אישית"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "העברת הכול"
@@ -13525,6 +13550,10 @@ msgstr "מהירות"
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: קיטוע # פעם מאז שהכלי הופעל, {rise} ב-{seconds} s האחרונות} other {IMU{imu}: קיטוע # פעמים מאז שהכלי הופעל, {rise} ב-{seconds} s האחרונות}}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr "כדי לראות במפה את השדה של RealFlight, פתחו ב-RealFlight את אותו שדה תעופה שנבחר כאן באתר הטיסה: מיקום ההתחלה הוא המקום שבו RealFlight מציב את כלי הטיס. הכיוון שלו מגיע מ-RealFlight."
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
@@ -15536,6 +15565,10 @@ msgstr "קצב גלגל שמאלי"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "קו רוחב"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "אתר טיסה (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -17646,6 +17679,7 @@ msgstr "שינוי מזהה GCS זה (הגדרות > כללי, כלי > מצבי
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"
@@ -18172,6 +18206,10 @@ msgstr "הסרוואים והמנועים פעילים (מתג הבטיחות כ
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "טעינה מחדש של החלונית"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "המקומות האמיתיים של שדות התעופה של RealFlight: קובע למטה את מיקום ההתחלה, גובה הקרקע והכיוון."
 
 #: src/vehicle/setupParams.ts
 msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"

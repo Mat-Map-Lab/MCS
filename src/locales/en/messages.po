@@ -4446,6 +4446,10 @@ msgstr "A receiver stops reporting an aircraft it no longer hears; it is drawn f
 msgid "There are {most} presets: save over one or delete one"
 msgstr "There are {most} presets: save over one or delete one"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "RTL mode button"
@@ -7234,6 +7238,10 @@ msgstr "Send \"done\" by itself once the vehicle has been in the asked position 
 msgid "Import failed: {error}"
 msgstr "Import failed: {error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (default)"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8244,6 +8252,10 @@ msgstr "Bookmark {n} ({time}): click to show it; right-click to play from it or 
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "Updated the preset \"{name}\"."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10128,6 +10140,10 @@ msgstr "locked"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "SRTM squares kept in memory"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "Start recording"
@@ -11803,6 +11819,10 @@ msgstr "Two or more ground stations see the vehicle clearly for {length} of the 
 msgid "Read the parameters to see the sensors."
 msgstr "Read the parameters to see the sensors."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "Terrain memory"
+
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
 msgstr "{shownCount} of {totalCount}"
@@ -12746,6 +12766,11 @@ msgstr "These parameters aren't from a connected vehicle"
 msgid "Change image…"
 msgstr "Change image…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Custom"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "Forward everything"
@@ -13519,6 +13544,10 @@ msgstr "Speed"
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
@@ -15530,6 +15559,10 @@ msgstr "Left wheel rate"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "Latitude"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "Flying site (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -17640,6 +17673,7 @@ msgstr "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"
@@ -18166,6 +18200,10 @@ msgstr "Servos and motors are live (safety switch off). Click, then confirm, to 
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "Reload panel"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
 
 #: src/vehicle/setupParams.ts
 msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"

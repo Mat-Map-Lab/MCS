@@ -217,6 +217,7 @@ describe("every setting has a place", () => {
       "synthVision.waypoints",
       "system.keepAwake",
       "system.page",
+      "terrain.memoryMb",
       "terrain.source",
       "theme.current.v1",
       "theme.presets.v1",

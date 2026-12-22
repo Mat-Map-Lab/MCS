@@ -37,9 +37,16 @@ export function SimMode({ map, typeKey, chrome }: { map: MlMap; typeKey: string;
     };
   }, [map]);
 
+  // The start moved: the flag follows. Moved out of view (a flying site picked in the Simulator
+  // panel; a click or a drag here is always in view), this map goes there. Not when it opens.
+  const shownStart = useRef([opts.homeLon, opts.homeLat]);
   useEffect(() => {
-    startMarker.current?.setLngLat([opts.homeLon, opts.homeLat]);
-  }, [opts.homeLat, opts.homeLon]);
+    const at: [number, number] = [opts.homeLon, opts.homeLat];
+    startMarker.current?.setLngLat(at);
+    const moved = shownStart.current[0] !== at[0] || shownStart.current[1] !== at[1];
+    shownStart.current = at;
+    if (moved && !map.getBounds().contains(at)) map.jumpTo({ center: at });
+  }, [map, opts.homeLat, opts.homeLon]);
 
   return <MapControls map={map} typeKey={typeKey} tools={chrome.tools} layersTop={chrome.layersTop} />;
 }
