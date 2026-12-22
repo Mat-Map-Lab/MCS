@@ -4978,6 +4978,10 @@ msgstr ""
 msgid "Dead reckon for"
 msgstr ""
 
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr ""
+
 #: src/panels/hud/drawHud.ts
 msgid "Position lost: attitude only"
 msgstr ""
@@ -12570,10 +12574,6 @@ msgstr ""
 msgid "Change image…"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{alt} AMSL"
-msgstr ""
-
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr ""
@@ -14807,6 +14807,10 @@ msgstr ""
 
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
 msgstr ""
 
 #: src/system/ThemeSettings.tsx

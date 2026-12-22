@@ -4984,6 +4984,10 @@ msgstr "Fitness {fitness}"
 msgid "Dead reckon for"
 msgstr "Dead reckon for"
 
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "Frame {frameId}"
+
 #: src/panels/hud/drawHud.ts
 msgid "Position lost: attitude only"
 msgstr "Position lost: attitude only"
@@ -12579,10 +12583,6 @@ msgstr "These parameters aren't from a connected vehicle"
 msgid "Change image…"
 msgstr "Change image…"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{alt} AMSL"
-msgstr "{alt} AMSL"
-
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "Forward everything"
@@ -14819,6 +14819,10 @@ msgstr "{component} via {source}"
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
 msgstr "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt} ({altFrame})"
 
 #: src/system/ThemeSettings.tsx
 msgid "Your themes"

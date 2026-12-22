@@ -35,7 +35,7 @@ import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
-import { type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
+import { ALT_FRAMES, type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { sameList } from "../map/listLayers";
 import { ListsLegend } from "../map/ListsLegend";
 import { extraLines } from "../../mission/extraLines";
@@ -384,8 +384,8 @@ interface MarkerDrag {
   liftBase(): number;
   /** That value set (false: refused, nothing changed). */
   lift: ((value: number, first: boolean) => boolean) | false;
-  /** The tip shown beside it while Shift+dragged. */
-  liftText(value: number, altAmsl: number): string;
+  /** The tip shown beside it while Shift+dragged, from its own altitude value. */
+  liftText(value: number): string;
   end(): void;
 }
 
@@ -398,7 +398,7 @@ function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag
   let off: [number, number] = [0, 0];
   let from = { y: 0, value: 0, alt: 0, pxPerM: 1 / ALT_M_PER_PX };
   let changed = false;
-  const showLift = (x: number, y: number, value: number) => tip({ x: x - box.left, y: y - box.top, text: d.liftText(value, alt) });
+  const showLift = (x: number, y: number, value: number) => tip({ x: x - box.left, y: y - box.top, text: d.liftText(value) });
   const begin = (lift: boolean, x: number, y: number) => {
     mode = lift ? "lift" : "move";
     const ll = d.now();
@@ -1792,9 +1792,13 @@ function View3d({
       dragging?.();
       if (scene) dragging = dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
     };
-    const altText = (_v: number, a: number) => {
-      const alt = formatQ("alt", a, 0, getUnits());
-      return t`${alt} AMSL`;
+    // The point's own altitude in its own frame, as the table shows it (not the height drawn).
+    const altText = (frameOf: () => number | undefined) => (v: number) => {
+      const alt = formatQ("alt", v, 0, getUnits());
+      const frameId = frameOf();
+      if (frameId === undefined) return alt;
+      const altFrame = ALT_FRAMES.find((f) => f.id === frameId)?.label ?? t`Frame ${frameId}`;
+      return t`${alt} (${altFrame})`;
     };
     marks.setEditable((mark, e) => {
       if (e.button !== 0) return;
@@ -1823,7 +1827,7 @@ function View3d({
         liftBase: () => at()?.z ?? 0,
         // Home's altitude follows the ground.
         lift: key === "home" ? false : (v, first) => editPoint(key, { alt: v }, first),
-        liftText: altText,
+        liftText: altText(() => at()?.frame),
         end: endPointDrag,
       });
     });
@@ -1851,7 +1855,7 @@ function View3d({
           updateItem(uid, (it) => ({ ...it, z: v }), false, "rally");
           return true;
         },
-        liftText: altText,
+        liftText: altText(() => at()?.frame),
         end: () => {},
       });
     });

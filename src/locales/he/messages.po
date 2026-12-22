@@ -4990,6 +4990,10 @@ msgstr "התאמה {fitness}"
 msgid "Dead reckon for"
 msgstr "ניווט היסק למשך"
 
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "מסגרת {frameId}"
+
 #: src/panels/hud/drawHud.ts
 msgid "Position lost: attitude only"
 msgstr "המיקום אבד: מצב מרחבי בלבד"
@@ -12585,10 +12589,6 @@ msgstr "פרמטרים אלה אינם מכלי מחובר"
 msgid "Change image…"
 msgstr "החלפת תמונה…"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{alt} AMSL"
-msgstr "{alt} AMSL"
-
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "העברת הכול"
@@ -14825,6 +14825,10 @@ msgstr "{component} דרך {source}"
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
 msgstr "אזורי הסקר, שכבות-העל במפה ותחנות הקרקע של קו ראייה לאנטנה שגרסה ישנה של MCS שמרה בהגדרות שלה נשמרו אל {where}: פתח אותו כדי להשתמש בהם."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt} ({altFrame})"
 
 #: src/system/ThemeSettings.tsx
 msgid "Your themes"
