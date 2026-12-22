@@ -103,6 +103,20 @@ const sent = (cmd: string) =>
     .commands()
     .filter((c) => c.cmd === cmd)
     .map((c) => c.args);
+/** Click the Log Graph's "Open log…". Log Playback has one too, which plays the log instead of
+ *  loading it paused, and the panels' code loads in any order: every panel is waited for first
+ *  (longer than the usual 1 s: the first test loads the code, slow on a busy CI runner). */
+const clickOpenLog = async () => {
+  const button = await waitFor(
+    () => {
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+      const graph = document.querySelector<HTMLElement>(".playback-graph");
+      return within(graph!).getByRole("button", { name: "Open log…" });
+    },
+    { timeout: 4000 },
+  );
+  fireEvent.click(button);
+};
 /** The log open: its name on the top bar's LOG. */
 const opened = (name: string) => screen.findByText(name, { selector: ".log-chip-name" });
 /** The LOG menu, opened. */
@@ -114,7 +128,7 @@ const logMenu = async () => {
 describe("REVIEW", () => {
   it("opens the .bin picked and lists its messages, in the log panels", async () => {
     await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     expect(sent("review_open")).toEqual([{ path: SUMMARY.path, seq: expect.any(Number) }]);
     // Loaded on DATA > Log Playback as well, paused at its start.
@@ -165,7 +179,7 @@ describe("REVIEW", () => {
 
   it("plots on the left axis by click, the right by right-click, and asks for what it shows", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     fireEvent.click(screen.getByRole("button", { name: /^▸ATT/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Roll/ }));
@@ -186,7 +200,7 @@ describe("REVIEW", () => {
 
   it("reads out every plotted field at the moment pointed at on the graph, as the Mission Graph does", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     act(() => {
       store.togglePlot("ATT.Roll", "left");
@@ -221,7 +235,7 @@ describe("REVIEW", () => {
 
   it("lights the latest message at the moment pointed at anywhere", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     const row = (text: string) => screen.getByText(text).closest(".log-message")!;
     act(() => store.cursorStore.set(10));
@@ -236,7 +250,7 @@ describe("REVIEW", () => {
 
   it("changes the selection by dragging either edge; a press on an edge doesn't clear it", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     const graph = screen.getByRole("img", { name: "Log graph" });
     // A plot 900 px wide (the graph pads 58 px each side) showing 0–900 s: 1 px a second.
@@ -273,7 +287,7 @@ describe("REVIEW", () => {
 
   it("fits a line to each plotted field over the selection", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     act(() => {
       store.togglePlot("ATT.Roll", "left");
@@ -290,7 +304,7 @@ describe("REVIEW", () => {
 
   it("names the waypoint started under the pointer, and the mission can be hidden", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     act(() => store.cursorStore.set(60.5));
     expect(screen.getByText(/WP 2 WAYPOINT started/)).toBeInTheDocument();
@@ -305,7 +319,7 @@ describe("REVIEW", () => {
 
   it("shows the parameters, what changed during the log and what isn't default", async () => {
     await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     const { addPanelHere } = await import("../shell/Workspace");
     act(() => addPanelHere("logReview", "logParams"));
@@ -318,7 +332,7 @@ describe("REVIEW", () => {
 
   it("filters messages by level once a .tlog gives their severities", async () => {
     const store = await start([SUMMARY.path, "C:\\logs\\flight.tlog"]);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     // A .bin's: unknown, so info; no .tlog of this flight found.
     expect(screen.getByText(/not its text messages/)).toBeInTheDocument();
@@ -363,7 +377,7 @@ describe("REVIEW", () => {
 
   it("offers the .tlog recorded during the .bin's flight, one click to link", async () => {
     await start([SUMMARY.path], SUMMARY, [FOUND]);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     // In the Log Messages panel.
     const offers = await screen.findAllByRole("button", { name: "Link 2026-12-09 22-51-44.tlog" });
@@ -417,7 +431,7 @@ describe("REVIEW", () => {
 
   it("lists the logs opened last to open again", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     act(() => store.closeLog());
     // On every log page's start screen (Log Graph, Log Playback: LogStart.tsx).
@@ -444,7 +458,7 @@ describe("REVIEW", () => {
       missionEvents: SUMMARY.missionEvents.map((e) => ({ ...e, reached: true })),
     };
     const store = await start([tlog.path], tlog);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("flight.tlog");
     expect((await logMenu()).getByText("Telemetry log")).toBeInTheDocument();
     fireEvent.mouseDown(document.body); // the menu closed again
@@ -457,7 +471,7 @@ describe("REVIEW", () => {
 
   it("keeps the view inside the log and zooms about the pointer", async () => {
     const store = await start();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
+    await clickOpenLog();
     await opened("00000004.BIN");
     act(() => store.showSpan({ from: -50, to: 50 }));
     expect(store.viewStore.get()).toEqual({ from: 0, to: 100 });
