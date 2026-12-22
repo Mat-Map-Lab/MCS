@@ -32,6 +32,7 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | [`mcs-i18n`](mcs-i18n/SKILL.md) | writes or changes text the UI shows, a translation or a language, or right-to-left layout |
 | [`mcs-logging`](mcs-logging/SKILL.md) | adds or changes a log line, the system log, the System Log panel or Report an issue |
 | [`mcs-joystick`](mcs-joystick/SKILL.md) | changes joystick / gamepad control: mcs-joystick (XInput, HID), RC overrides / MANUAL_CONTROL, the Joystick panel, device buttons |
+| [`mcs-rtk`](mcs-rtk/SKILL.md) | changes RTK / GPS Inject: mcs-rtk (base GPS, survey-in, NTRIP), GPS_RTCM_DATA, its SETTINGS page |
 | [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SETTINGS > Plugins, the Plugin panel or a page's bridge |
 | [`mcs-packaging`](mcs-packaging/SKILL.md) | changes the installer, the bundled SITL, licenses, notices or the release steps |
 | [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script: clicks, state, screenshots |

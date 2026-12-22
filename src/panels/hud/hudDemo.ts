@@ -27,6 +27,7 @@ export const DEMO_VEHICLE: VehicleState = {
   lat: 41.85943,
   lon: -87.608687,
   hasPosition: true,
+  positionFresh: true,
   altMsl: 301,
   altRel: 120,
   heading: 35,

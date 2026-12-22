@@ -748,3 +748,197 @@
 .net-group-field select.net-setting-off option {
   color: var(--text);
 }
+
+/* SETTINGS > RTK / GPS Inject (RtkInject.tsx): the relay page's rows and tables, plus these. */
+.rtk-page h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.rtk-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  max-width: 820px;
+}
+.rtk-stream .system-status {
+  margin-inline-start: 0;
+}
+.rtk-systems {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rtk-system {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rtk-system.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-dim);
+}
+
+/* RTK page: Vehicle GPS plots. Fix types use the theme's status colors. */
+.gps-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.gps-now .gps-scope {
+  margin-inline-start: auto;
+}
+.gps-fix-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.gps-fix-chip i,
+.gps-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.gps-plots {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.gps-plots figure {
+  position: relative;
+  margin: 0;
+}
+.gps-scatter svg {
+  width: 240px;
+  height: 240px;
+  display: block;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.gps-scatter figcaption {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.gps-timeline svg {
+  width: 340px;
+  height: 116px;
+  display: block;
+  overflow: visible;
+}
+.gps-label {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.gps-axis,
+.gps-grid {
+  stroke: var(--row-line);
+  stroke-width: 1;
+}
+.gps-ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.gps-cep {
+  fill: var(--accent-tint);
+  stroke: none;
+}
+.gps-tick {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+.gps-dot {
+  stroke: none;
+}
+.gps-newest {
+  stroke: var(--bg-input);
+  stroke-width: 2;
+}
+.gps-hover,
+.gps-sats-dot {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.gps-sats {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.gps-cross {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+.gps-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  z-index: 1;
+}
+.gps-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.gps-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.fix-rtk {
+  color: var(--accent);
+  fill: var(--accent);
+}
+.fix-float {
+  color: var(--mcs-accent);
+  fill: var(--mcs-accent);
+}
+.fix-dgps {
+  color: var(--text-muted);
+  fill: var(--text-muted);
+}
+.fix-3d {
+  color: var(--warn);
+  fill: var(--warn);
+}
+.fix-none {
+  color: var(--danger);
+  fill: var(--danger);
+}
+.rtk-table-wrap {
+  max-height: 260px;
+  overflow: auto;
+}
+.relay-clients tr.active td {
+  background: var(--accent-dim);
+}

@@ -48,7 +48,12 @@ connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: 
  * Body rotation rates (ATTITUDE rollspeed / pitchspeed / yawspeed), °/s: the 3D views
  * carry the attitude on between messages with them.
  */
-rollRate: number, pitchRate: number, yawRate: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, 
+rollRate: number, pitchRate: number, yawRate: number, lat: number, lon: number, hasPosition: boolean, 
+/**
+ * A position arrived within [`POSITION_STALE`] while connected (set at snapshot time):
+ * `lat` / `lon` are current, not the last ones heard.
+ */
+positionFresh: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, 
 /**
  * Ground velocity north / east / down as of the last GLOBAL_POSITION_INT, m/s; null until
  * one arrives. Synthetic airspeed uses it, and the 3D views carry the position on with it.

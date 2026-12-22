@@ -210,6 +210,7 @@ msgid "The speed the obstructed stretches are timed at"
 msgstr "计算受阻路段时间所用的速度"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "E"
 msgstr "东"
@@ -258,6 +259,10 @@ msgstr "{name}（存储的任务），在此日志中从未开始"
 #: src/panels/map/adsb.ts
 msgid "{alt} baro"
 msgstr "{alt} 气压"
+
+#: src/system/RtkInject.tsx
+msgid "{notSent, plural, one {# not sent} other {# not sent}}"
+msgstr "{notSent, plural, other {# 条未发送}}"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
@@ -379,6 +384,15 @@ msgstr "模拟固定翼，虚构数据 · 并非全部功能"
 #: src/system/ThemeSettings.tsx
 msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
 msgstr "将这些颜色保存到 .mcstheme 文件，例如在另一台电脑上使用"
+
+#: src/system/RtkInject.tsx
+msgctxt "heading: corrections received"
+msgid "Received"
+msgstr "已接收"
+
+#: src/system/GpsPlot.tsx
+msgid "Waiting for a position…"
+msgstr "正在等待位置…"
 
 #: src/system/ThemeSettings.tsx
 msgid "Built-in"
@@ -641,6 +655,11 @@ msgstr "徽标"
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
 msgstr "关闭。选择监测器类型进行设置；其设置会在重启并刷新参数后出现。"
 
+#. table column: what the message holds
+#: src/system/RtkInject.tsx
+msgid "What"
+msgstr "内容"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Type"
 msgstr "类型"
@@ -677,6 +696,10 @@ msgstr "高度带"
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Delete # item} other {Delete # items}}"
 msgstr "{selCount, plural, other {删除 # 项}}"
+
+#: src/system/RtkInject.tsx
+msgid "Send corrections to the vehicle"
+msgstr "向载具发送改正数"
 
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgctxt "message id column"
@@ -893,6 +916,11 @@ msgstr "接口 IP（默认）"
 #: src/logic/ControlButton.tsx
 msgid "Waiting for the vehicle's answer"
 msgstr "正在等待载具应答"
+
+#. an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest
+#: src/system/RtkInject.tsx
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://用户:密码@caster:2101/MOUNT（自动填写各字段）"
 
 #: src/panels/registry.ts
 msgid "Link Stats"
@@ -1262,6 +1290,7 @@ msgid "Balloons and airships"
 msgstr "气球和飞艇"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "network port"
 msgid "Port"
 msgstr "端口"
@@ -1406,6 +1435,7 @@ msgstr "来自文件"
 
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud rate"
 msgstr "波特率"
 
@@ -1550,6 +1580,10 @@ msgstr "{seconds} s 前"
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Remove every value from the graph"
 msgstr "从图表中移除所有数值"
+
+#: src/system/RtkInject.tsx
+msgid "Caster address to paste"
+msgstr "要粘贴的 caster 地址"
 
 #: src/layout/ActionsLayoutEditor.tsx
 msgid "\"{name}\" is in the way: move or remove it first."
@@ -1748,6 +1782,10 @@ msgstr "前往航点"
 msgid "Large, high vortex large and heavy aircraft"
 msgstr "大型、高涡流大型及重型飞行器"
 
+#: src/system/RtkInject.tsx
+msgid "Disconnect to change the source"
+msgstr "断开连接后才能更改来源"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Hide the fence and select tools"
 msgstr "隐藏围栏和选择工具"
@@ -1842,6 +1880,10 @@ msgstr "处于 DFU 模式的飞控板：{dfuProduct}。"
 #: src/logic/engine.ts
 msgid "Logic functions: could not save the buttons / switches: {error}"
 msgstr "逻辑功能：无法保存按钮 / 开关：{error}"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't disconnect: {error}"
+msgstr "无法断开连接：{error}"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
@@ -1985,6 +2027,10 @@ msgstr "高度目标样式"
 #: src/mission/kmlImport.ts
 msgid "{polygons, plural, one {Fence: the vehicle must stay inside this polygon} other {Fence: the vehicle must stay inside these # polygons}}"
 msgstr "{polygons, plural, other {围栏：载具必须保持在这 # 个多边形内}}"
+
+#: src/system/RtkInject.tsx
+msgid "Position is valid"
+msgstr "位置有效"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Landed roll gain ×"
@@ -2148,6 +2194,10 @@ msgstr "屏幕列表"
 #: src/system/SystemSettings.tsx
 msgid "Spoken alerts"
 msgstr "语音提醒"
+
+#: src/system/GpsPlot.tsx
+msgid "Vehicle GPS"
+msgstr "载具 GPS"
 
 #: src/system/ButtonsSwitches.tsx
 msgid "Watched by {watcherList}."
@@ -2349,6 +2399,10 @@ msgstr "载具"
 msgid "Prompt for confirmation"
 msgstr "提示确认"
 
+#: src/system/RtkInject.tsx
+msgid "{messages, plural, one {# message} other {# messages}}"
+msgstr "{messages, plural, other {# 条消息}}"
+
 #: src/logic/engine.ts
 msgid "set parameter {name} to {value}"
 msgstr "将参数 {name} 设为 {value}"
@@ -2385,6 +2439,7 @@ msgid "No parameter dictionary for {version} on this PC or the server (developme
 msgstr "本机和服务器上都没有 {version} 的参数字典（开发版没有），因此显示最新版本。"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "serial port"
 msgid "Port"
 msgstr "端口"
@@ -2396,6 +2451,10 @@ msgstr "测绘角点 {corner}：拖动以移动，右键打开菜单"
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Review"
 msgstr "回放"
+
+#: src/system/RtkInject.tsx
+msgid "Surveying in…"
+msgstr "正在测量（survey-in）…"
 
 #: src/mission/groundCheck.ts
 msgid "on its south side"
@@ -2511,6 +2570,10 @@ msgstr "按 ArduPilot 解锁前检查的方式比较各 IMU（“Gyros inconsist
 "\n"
 "MCS 只能看到载具发送的样本（每秒最多 50 个；可提高消息频率），而飞控板会检查每一个样本，因此落在两次发送之间的尖峰只会出现在飞控板自己的日志中。"
 
+#: src/system/RtkInject.tsx
+msgid "Connected to {source}"
+msgstr "已连接到 {source}"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "{name} trend"
 msgstr "{name} 趋势"
@@ -2568,6 +2631,10 @@ msgstr "移除图片"
 #: src/panels/map/MapView.tsx
 msgid "3D: back to the 2D map"
 msgstr "3D：返回 2D 地图"
+
+#: src/shell/SystemView.tsx
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "载具 RTK GPS 的改正数：基准站 GPS（survey-in）、NTRIP caster、TCP 或 UDP"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
@@ -2661,6 +2728,10 @@ msgstr "控制"
 #: src/vehicle/tuningLayout.ts
 msgid "Acro roll rate"
 msgstr "Acro 横滚速率"
+
+#: src/system/RtkInject.tsx
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "需要载具位置（网络数据流）"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "compasses"
@@ -2844,6 +2915,10 @@ msgstr "载具上没有任务"
 msgid "Pick a message on the left to see its fields."
 msgstr "在左侧选择一条消息以查看其字段。"
 
+#: src/system/RtkInject.tsx
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "将基准站设为此处的固定站：改正数立即开始"
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "No groups: press ＋ New group."
 msgstr "没有分组：请按 ＋ 新建分组。"
@@ -2973,6 +3048,10 @@ msgstr "无 GCS 心跳"
 msgid "When {matchSelect} of these are true"
 msgstr "当以下条件中{matchSelect}为真时"
 
+#: src/system/RtkInject.tsx
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "网络数据流（虚拟参考站、最近的基准站）需要它：没有它就不会发送任何数据。caster 因此会知道载具的位置。每 10 秒发送一次。"
+
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert"
 msgid "Armed"
@@ -3021,6 +3100,10 @@ msgstr "书签"
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
 msgstr "解锁时允许：未勾选时，该按钮仅在载具上锁时可用"
+
+#: src/system/RtkInject.tsx
+msgid "{observations, plural, one {# observation} other {# observations}}"
+msgstr "{observations, plural, other {# 次观测}}"
 
 #: src/system/ThemeSettings.tsx
 msgid "Back to the colors of \"{presetName}\""
@@ -3168,6 +3251,10 @@ msgstr "模拟器起始的地面高度"
 msgid "The transponder doesn't say what it is"
 msgstr "应答机未说明其类型"
 
+#: src/system/RtkInject.tsx
+msgid "Username"
+msgstr "用户名"
+
 #: src/system/ButtonsSwitches.tsx
 msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
 msgstr "没有逻辑功能监视它（逻辑功能可以监视：“{name}”是其条件之一）。"
@@ -3179,6 +3266,11 @@ msgstr "正在打开 {opening}…"
 #: src/logReview/LogFields.tsx
 msgid "Search fields"
 msgstr "搜索字段"
+
+#. a point's distance east or west, then north or south, of the average
+#: src/system/GpsPlot.tsx
+msgid "{east} {ew}, {north} {ns}"
+msgstr "{east} {ew}，{north} {ns}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Sink max"
@@ -3613,6 +3705,15 @@ msgstr "到航点 / 家的距离、任务航段和长度、地图测量"
 msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
 msgstr "{name}：未执行，摇杆控制的是载具 {active}，而不是选中的载具"
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: from the vehicle"
+msgid "Distance"
+msgstr "距离"
+
+#: src/system/RtkInject.tsx
+msgid "Satellite systems"
+msgstr "卫星系统"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Autopilot USB, CAN1"
 msgstr "飞控 USB，CAN1"
@@ -3621,6 +3722,10 @@ msgstr "飞控 USB，CAN1"
 msgid "Min altitude"
 msgstr "最低高度"
 
+#: src/system/RtkInject.tsx
+msgid "Password"
+msgstr "密码"
+
 #: src/logic/engine.ts
 msgid "say \"{text}\""
 msgstr "朗读“{text}”"
@@ -3628,6 +3733,11 @@ msgstr "朗读“{text}”"
 #: src/vehicle/VehicleFiles.tsx
 msgid "View {name}"
 msgstr "查看 {name}"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: RTCM message number"
+msgid "Message"
+msgstr "消息"
 
 #: src/profiles/profile.ts
 msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
@@ -3831,6 +3941,10 @@ msgstr "CAN 设备：节点列表、参数、固件更新、检查器"
 msgid "{source} (vehicle version unknown)"
 msgstr "{source}（载具版本未知）"
 
+#: src/system/GpsPlot.tsx
+msgid "Fix type and satellite count over time"
+msgstr "定位类型和卫星数随时间的变化"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Fade margin"
 msgstr "衰落余量"
@@ -3867,6 +3981,10 @@ msgstr "已接收，按 MAVLink 2 帧计（不计签名）"
 msgid "{chosenCount} selected, {chosenSize}"
 msgstr "已选 {chosenCount} 项，{chosenSize}"
 
+#: src/core/rtk.ts
+msgid "NTRIP caster"
+msgstr "NTRIP caster"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload files here…"
 msgstr "上传文件到此处…"
@@ -3876,6 +3994,7 @@ msgid "Arrow step {n}"
 msgstr "箭头步长 {n}"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "No GPS"
 msgstr "无 GPS"
@@ -4226,6 +4345,10 @@ msgstr "飞往"
 msgid "Tune"
 msgstr "调参"
 
+#: src/system/RtkInject.tsx
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "让它发送 RTCM 3 改正数（基准站位置，GPS、GLONASS、Galileo 和北斗 MSM4）及其 survey-in 进度，并开始 survey-in。关闭：基准站按其原有设置发送。"
+
 #: src/panels/map/baseMap.tsx
 msgid "Map overlay"
 msgstr "地图叠加层"
@@ -4334,6 +4457,10 @@ msgstr "保持静止：飞控正在测量…"
 #: src/vehicle/DroneCan.tsx
 msgid "Search message types…"
 msgstr "搜索消息类型…"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't start the survey-in: {error}"
+msgstr "无法开始 survey-in：{error}"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "Set Mode"
@@ -4464,6 +4591,10 @@ msgstr "载具 {vehicle}：{param} 为 {value}，一致。"
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
 msgstr "不透明度"
+
+#: src/system/RtkInject.tsx
+msgid "Saved base positions"
+msgstr "已保存的基准站位置"
 
 #: src/system/SystemSettings.tsx
 msgid "Pick the folder that contains gmapcache and srtm, not one of them."
@@ -5070,6 +5201,10 @@ msgstr "每秒内等待数据包的最长时间：中断显示为尖峰"
 msgid "{rssi} / noise {noise}"
 msgstr "{rssi} / 噪声 {noise}"
 
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "使用它？"
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not copy."
 msgstr "无法复制。"
@@ -5319,6 +5454,11 @@ msgstr "选择此项显示的值"
 msgid "Below the green angle"
 msgstr "低于绿色角度"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "使用"
+
 #: src/layout/ProfilesEditor.tsx
 msgid "Save current setup as preset…"
 msgstr "将当前设置保存为预设…"
@@ -5370,6 +5510,7 @@ msgid "VTOL Position controller"
 msgstr "VTOL 位置控制器"
 
 #: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Restart it?"
 msgstr "重启它？"
@@ -5454,6 +5595,11 @@ msgstr "芯片"
 #: src/system/MissionPlanningSetting.tsx
 msgid "Mission planning"
 msgstr "任务规划"
+
+#. table column: satellite systems (GPS, GLONASS…)
+#: src/system/RtkInject.tsx
+msgid "Systems"
+msgstr "系统"
 
 #: src/vehicle/tuningLayout.ts
 msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
@@ -6078,6 +6224,7 @@ msgstr "设置"
 #: src/core/relay.ts
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Serial port"
 msgstr "串口"
 
@@ -6099,9 +6246,18 @@ msgctxt "layers panel: map overlay"
 msgid "Overlay"
 msgstr "叠加层"
 
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "survey-in 后保存的基准站位置（SETTINGS > RTK / GPS Inject）：它们属于基准站所在的地点"
+
 #: src/vehicle/TuningPanels.tsx
 msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
 msgstr "此载具没有列出可发送数据流的 PID 回路（GCS_PID_MASK）。"
+
+#. short for mountpoint: the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mount"
+msgstr "挂载点"
 
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Click a value to add it, again to remove it."
@@ -6228,10 +6384,19 @@ msgstr "航段 {legName}"
 msgid "Cancel"
 msgstr "取消"
 
+#: src/system/RtkInject.tsx
+msgid "{tooLong, plural, one {# too long} other {# too long}}"
+msgstr "{tooLong, plural, other {# 条过长}}"
+
 #: src/system/LogicFunctions.tsx
 msgctxt "either value"
 msgid "or"
 msgstr "或"
+
+#: src/system/GpsPlot.tsx
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "清除"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Refresh to read its parameters."
@@ -6325,6 +6490,11 @@ msgstr "北向速度 PID：各项"
 #: src/vehicle/DroneCan.tsx
 msgid "Send the firmware to the node: it is out of action until it restarts"
 msgstr "将固件发送到节点：在其重启前节点将停止工作"
+
+#. scatter plot: only the positions since the fix type last changed
+#: src/system/GpsPlot.tsx
+msgid "This fix"
+msgstr "本次定位"
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Your favorite parameters (★)"
@@ -6499,6 +6669,12 @@ msgstr "严重电压"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "载具必须保持在外的圆：点击圆心（Shift+拖动以改变半径）"
+
+#. an NTRIP caster: the server that sends the corrections
+#. an NTRIP caster: the server that sends the corrections
+#: src/system/RtkInject.tsx
+msgid "Caster"
+msgstr "Caster"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Earth curvature"
@@ -6754,6 +6930,11 @@ msgstr "拖动以调整大小 · 双击以适应名称宽度"
 msgid "Synthetic Vision"
 msgstr "合成视景"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: connect to the RTK source"
+msgid "Connect"
+msgstr "连接"
+
 #: src/shell/SettingsMenu.tsx
 msgid "SETTINGS › General"
 msgstr "设置 › 常规"
@@ -6781,6 +6962,11 @@ msgstr "导出集结点"
 #: src/system/LogicFunctions.tsx
 msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
 msgstr "从文件添加逻辑功能（及其按钮 / 开关），例如来自另一台电脑"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved position's name"
+msgid "Name"
+msgstr "名称"
 
 #: src/panels/hud/HudPopups.tsx
 msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
@@ -6943,6 +7129,10 @@ msgstr "偏航速率"
 msgid "Read the parameters to see the tuning."
 msgstr "读取参数以查看调参。"
 
+#: src/system/GpsPlot.tsx
+msgid "Position scatter: half the positions within {half} of the average, 95% within {most}"
+msgstr "位置散点：一半位置在平均值 {half} 以内，95% 在 {most} 以内"
+
 #: src/system/GcsRelay.tsx
 msgid "Could not open: {error}"
 msgstr "无法打开：{error}"
@@ -7039,6 +7229,7 @@ msgstr "从边界向内飞各圈，或从中心向外"
 msgid "{release} (beta)"
 msgstr "{release}（测试版）"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "{port} (not present)"
 msgstr "{port}（不存在）"
@@ -7054,6 +7245,10 @@ msgstr "参考系 {commonFrame}"
 #: src/vehicle/FullParamTree.tsx
 msgid "Load a .param file (its values become changes to write)"
 msgstr "加载 .param 文件（其中的值将成为待写入的更改）"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS first"
+msgstr "请先连接基准站 GPS"
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "Connect a vehicle to see its files."
@@ -7246,6 +7441,11 @@ msgstr "从围栏多边形或 KML 叠加层的多边形开始测绘（区域为�
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "版本 {edition}，有效期至 {validTo}。当前版本：{current}。"
+
+#: src/system/RtkInject.tsx
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "来源"
 
 #: src/web/backend.ts
 msgid "The plan from the last visit couldn't be read ({error}); it is kept as it is: reload the page to open it"
@@ -7590,6 +7790,10 @@ msgstr "计划与载具不一致"
 msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
 msgstr "他们会获得 MCS 已读取或写入的参数、任务、围栏和集结点，无需再通过数传向载具请求。MCS 尚未读取的内容（请先在载具屏幕上读取参数）会向载具请求。"
 
+#: src/system/RtkInject.tsx
+msgid "{damaged, plural, one {# damaged} other {# damaged}}"
+msgstr "{damaged, plural, other {# 条损坏}}"
+
 #: src/layout/TapesEditor.tsx
 msgid "(not set)"
 msgstr "（未设置）"
@@ -7615,6 +7819,10 @@ msgstr "再次点击以删除"
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
 msgstr "切换到 Guided 并以你选择的高度飞到这里，然后在此保持位置"
+
+#: src/system/RtkInject.tsx
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "未发送到载具（“向载具发送改正数”已关闭）"
 
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
@@ -8142,6 +8350,7 @@ msgid "Fit"
 msgstr "适应"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "S"
 msgstr "南"
@@ -8433,6 +8642,11 @@ msgstr "所有日志面板显示的日志：打开另一个，或关闭它"
 msgid "Open on GitHub"
 msgstr "在 GitHub 上打开"
 
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy"
+msgid "Accuracy"
+msgstr "精度"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot the autopilot for these to take effect:\n"
 "{reboot}"
@@ -8709,6 +8923,10 @@ msgstr "参数名称和描述、飞行模式以及载具的消息保持载具发
 msgid "Overlays"
 msgstr "叠加层"
 
+#: src/system/RtkInject.tsx
+msgid "Fixed base at <0/>"
+msgstr "固定基准站位于 <0/>"
+
 #: src/panels/map/MapView.tsx
 msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
 msgstr "3D：地形、载具、其轨迹和任务按各自高度显示"
@@ -8770,6 +8988,11 @@ msgctxt "a service's downloads"
 msgid "On"
 msgstr "开"
 
+#. 95% of the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "95% within"
+msgstr "95% 在以内"
+
 #: src/vehicle/VehicleFiles.tsx
 msgctxt "view a file"
 msgid "View"
@@ -8794,6 +9017,10 @@ msgstr "动作按顺序执行，每个最多等待 1.5 s 以获得载具的回�
 #: src/shell/PopoutTitleBar.tsx
 msgid "Maximize"
 msgstr "最大化"
+
+#: src/system/RtkInject.tsx
+msgid "List mountpoints"
+msgstr "列出挂载点"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/InstallFirmware.tsx
@@ -9033,6 +9260,10 @@ msgstr "应用此预设（你选择应用哪些部分）"
 msgid "Vehicle {id}"
 msgstr "载具 {id}"
 
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+msgstr "基准站对其位置取平均，直到达到精度并运行满时间；随后开始发送改正数。u-blox 建议 5 m 或更小；通常为 2 m 和 60 s。保存该位置，以后在此处可直接再次使用，无需等待。"
+
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Waypoint {n}"
 msgstr "航点 {n}"
@@ -9049,6 +9280,11 @@ msgstr "在所选之后插入航点"
 #: src/mission/groundCheck.ts
 msgid "Loitering"
 msgstr "盘旋中"
+
+#: src/shell/SystemView.tsx
+#: src/system/RtkInject.tsx
+msgid "RTK / GPS Inject"
+msgstr "RTK / GPS 注入"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "No compass in the parameter list."
@@ -9070,6 +9306,10 @@ msgstr "撤销更改"
 #: src/shell/confirmStyles.ts
 msgid "DISCONNECT (top bar)"
 msgstr "断开（顶栏）"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections received"
+msgstr "已接收的改正数"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Not in the mission until it has a path (at least 3 corners)"
@@ -9171,6 +9411,15 @@ msgstr "{waypoints, plural, other {<1>#</1> 个航点}}"
 #: src/system/SystemSettings.tsx
 msgid "Example"
 msgstr "示例"
+
+#: src/system/GpsPlot.tsx
+msgid "{count, plural, one {# position} other {# positions}}"
+msgstr "{count, plural, other {# 个位置}}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "全部"
 
 #: src/layout/HudPresets.tsx
 msgid "Replace {name} (saved {saved}) with the current layout"
@@ -9465,6 +9714,11 @@ msgstr "删除失败：{why}"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Live vehicle"
 msgstr "实时载具"
+
+#. label: a box to paste a whole caster address into
+#: src/system/RtkInject.tsx
+msgid "Paste"
+msgstr "粘贴"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not open the browser."
@@ -9959,6 +10213,10 @@ msgstr "载具已解锁（电机测试也会将其解锁）：请停止，或先
 msgid "Fill in where it connects first"
 msgstr "请先填写连接位置"
 
+#: src/system/RtkInject.tsx
+msgid "Send the vehicle's position to the caster"
+msgstr "将载具位置发送给 caster"
+
 #: src/vehicle/Failsafes.tsx
 msgctxt "failsafe section: battery"
 msgid "Battery"
@@ -10083,6 +10341,11 @@ msgstr "日志开始时间（来自 GPS 时间），本机时区"
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Runs on the first click"
 msgstr "第一次点击即执行"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: disconnect from the RTK source"
+msgid "Disconnect"
+msgstr "断开连接"
 
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
@@ -10400,6 +10663,11 @@ msgstr "节点 {node}：已从 {file} 更新"
 msgid "{0, plural, one {# node} other {# nodes}}"
 msgstr "{0, plural, other {# 个节点}}"
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "最近"
+
 #: src/system/LogicFunctions.tsx
 msgid "Remove this condition"
 msgstr "移除此条件"
@@ -10427,6 +10695,10 @@ msgstr "选择载具"
 #: src/vehicle/VehicleFiles.tsx
 msgid "The vehicle doesn't say (a virtual file)"
 msgstr "载具未提供（虚拟文件）"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS to survey in."
+msgstr "连接基准站 GPS 以进行 survey-in。"
 
 #: src/panels/hud/hudWidgets.ts
 msgid "VIBE"
@@ -10580,6 +10852,10 @@ msgstr "此功能适用于哪种载具。未连接该类载具时不适用：\n"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Finish"
 msgstr "完成"
+
+#: src/system/RtkInject.tsx
+msgid "Country"
+msgstr "国家/地区"
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
@@ -11008,6 +11284,7 @@ msgid "Top menu (top)"
 msgstr "顶部菜单（上部）"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Fixed"
 msgstr "RTK 固定解"
@@ -11544,6 +11821,10 @@ msgstr "此浏览器版本过旧，无法运行 MCS：部分界面会显示异�
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "地面高度（{altUnit} AMSL）"
 
+#: src/system/RtkInject.tsx
+msgid "The caster listed no streams"
+msgstr "caster 未列出任何数据流"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
 msgstr "擦除芯片闪存起始处并写入此引导程序，回读并比较"
@@ -11796,6 +12077,10 @@ msgstr "将此任务上传到载具（替换其任务；为空 = 清除）"
 msgid "Descent speed"
 msgstr "下降速度"
 
+#: src/system/RtkInject.tsx
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel}（不适用于此载具）"
@@ -11815,6 +12100,11 @@ msgstr "地形警告"
 #: src/panels/plugin/PluginPanel.tsx
 msgid "The plugin \"{chosen}\" isn't in SETTINGS > Plugins any more."
 msgstr "插件“{chosen}”已不在“设置 > 插件”中。"
+
+#: src/system/RtkInject.tsx
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "正在查询…"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "joins conditions"
@@ -12541,6 +12831,10 @@ msgstr "此处无数据。"
 msgid "No joystick for {firmware}"
 msgstr "{firmware} 不支持摇杆"
 
+#: src/system/RtkInject.tsx
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "以流方式发送 RTCM 3 的 TCP 服务器（网络上的基准站、其他程序）。"
+
 #: src/system/ButtonsSwitches.tsx
 #: src/system/LogicFunctions.tsx
 msgid "Examples…"
@@ -12798,6 +13092,10 @@ msgstr "日期"
 msgid "The longest wait between two packets since counting started"
 msgstr "自开始计数以来两个数据包之间的最长等待时间"
 
+#: src/system/RtkInject.tsx
+msgid "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+msgstr "{naks, plural, other {基准站拒绝了 # 项设置：它可能不支持某些消息（M8P 不支持 Galileo）。}}"
+
 #: src/vehicle/failsafeFlow.ts
 msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
 msgstr "罗盘与速度方差，或位置与其中之一的方差，达到 {threshold} 或以上（无光流时仅速度达到 {velocityAlone}）"
@@ -12870,6 +13168,10 @@ msgstr "这是真实的按钮：它会向载具发送命令。"
 #: src/logic/commonCommands.ts
 msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
 msgstr "DO_SET_HOME，P1 = 1（载具的当前位置）"
+
+#: src/system/RtkInject.tsx
+msgid "{error}: trying again…"
+msgstr "{error}：正在重试…"
 
 #: src/layout/AdsbEditor.tsx
 msgid "and within ±"
@@ -12981,6 +13283,7 @@ msgid "Start exclusion polygon here"
 msgstr "从此处开始排除多边形"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "Static"
 msgstr "静态"
@@ -13001,9 +13304,19 @@ msgstr "选择开关…"
 msgid "read the mission from the vehicle"
 msgstr "从载具读取任务"
 
+#. half the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "Half within"
+msgstr "一半在以内"
+
 #: src/layout/AdsbEditor.tsx
 msgid "Hide after"
 msgstr "隐藏时间"
+
+#: src/system/RtkInject.tsx
+msgctxt "no user name"
+msgid "(none)"
+msgstr "（无）"
 
 #: src/shell/AboutDialog.tsx
 msgid "Created by"
@@ -13318,6 +13631,11 @@ msgstr "节点 {node}：正在下载 {file}…"
 msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
 msgstr "打开 .bin（机载日志）或 .tlog（MCS 或 Mission Planner 录制的遥测日志）：绘制图表并播放；所有面板都显示录制的飞行"
 
+#. an example name for a base position: the field (farmland, airfield) it stands in
+#: src/system/RtkInject.tsx
+msgid "Field name"
+msgstr "场地名称"
+
 #: src/vehicle/sensorIds.ts
 msgctxt "no sensor"
 msgid "none"
@@ -13391,6 +13709,10 @@ msgstr "围栏越界"
 #: src/vehicle/tuningLayout.ts
 msgid "Roll time constant"
 msgstr "横滚时间常数"
+
+#: src/system/RtkInject.tsx
+msgid "last: {ago}"
+msgstr "最近：{ago}"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save the result"
@@ -13501,6 +13823,10 @@ msgstr "失速空速"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
 msgstr "回到开头"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "发给载具上 RTK GPS 的改正数，经载具链路发送（GPS_RTCM_DATA）。来源可以是接在本机上的基准站 GPS、互联网上的 NTRIP caster，或通过 TCP、UDP 连接的其他程序。载具需先获得 3D 定位，然后进入 RTK 浮点解和 RTK 固定解。"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Bank limit"
@@ -13754,6 +14080,11 @@ msgstr "载具的所有模式"
 msgid "vehicle {sysid} via {source}"
 msgstr "载具 {sysid}，经由 {source}"
 
+#: src/system/RtkInject.tsx
+msgctxt "label: a name to save the position as"
+msgid "Save as"
+msgstr "另存为"
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Now: roll {roll}°, pitch {pitch}°"
 msgstr "当前：横滚 {roll}°，俯仰 {pitch}°"
@@ -13968,6 +14299,7 @@ msgid "Over {MAX_POINTS} waypoints: widen the spacing"
 msgstr "超过 {MAX_POINTS} 个航点：请加大间距"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "This PC only (127.0.0.1)"
 msgstr "仅本机（127.0.0.1）"
 
@@ -13999,6 +14331,10 @@ msgstr "导出此项…"
 #: src/layout/ProfilesEditor.tsx
 msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
 msgstr "{n, plural, other {# 个功能；替换你的}}"
+
+#: src/system/RtkInject.tsx
+msgid "Name for this position"
+msgstr "此位置的名称"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The first line is this far inside the boundary (0 = on it)"
@@ -14064,6 +14400,7 @@ msgid "tuning"
 msgstr "调参"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "N"
 msgstr "北"
@@ -14248,6 +14585,7 @@ msgstr "他们会获得 MCS 已读取或写入的参数、任务、围栏和集�
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 #: src/panels/tuning/LivePlot.tsx
+#: src/system/GpsPlot.tsx
 msgctxt "graph's right edge: the present"
 msgid "now"
 msgstr "现在"
@@ -14266,6 +14604,7 @@ msgid "Clear"
 msgstr "清空"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Float"
 msgstr "RTK 浮点解"
@@ -14294,6 +14633,10 @@ msgstr "固定翼"
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
 msgstr "保存失败：{why}"
+
+#: src/core/rtk.ts
+msgid "Base GPS (serial)"
+msgstr "基准站 GPS（串口）"
 
 #: src/system/ButtonsSwitches.tsx
 msgid "The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column)."
@@ -14446,6 +14789,10 @@ msgctxt "logic condition operator"
 msgid "is at most"
 msgstr "不大于"
 
+#: src/system/RtkInject.tsx
+msgid "Survey-in"
+msgstr "Survey-in"
+
 #: src/panels/tuning/ImuPanel.tsx
 msgid "ArduPilot check"
 msgstr "ArduPilot 检查"
@@ -14495,6 +14842,10 @@ msgstr "你的主题"
 #: src/vehicle/FullParamTree.tsx
 msgid "★ Remove from favorites"
 msgstr "★ 从收藏中移除"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
+msgstr "{minutes, plural, other {最近 # 分钟内的所有位置}}"
 
 #: src/joystick/joystick.ts
 msgid "the game controller"
@@ -14568,6 +14919,7 @@ msgstr "电机测试 {letter}"
 
 #: src/layout/ActionsLayoutEditor.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Remove it?"
 msgstr "移除？"
 
@@ -14593,6 +14945,7 @@ msgid "No log open."
 msgstr "未打开日志。"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud"
 msgstr "波特率"
 
@@ -14769,6 +15122,7 @@ msgid "Calibration"
 msgstr "校准"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
 msgstr "西"
@@ -14811,6 +15165,12 @@ msgstr "返航（RTL）"
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Move it…"
 msgstr "移动它…"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "刚刚"
 
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: update failed: {message}"
@@ -14892,6 +15252,10 @@ msgstr "重现步骤"
 msgid "Log Messages"
 msgstr "日志消息"
 
+#: src/system/RtkInject.tsx
+msgid "Save position"
+msgstr "保存位置"
+
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr "添加到模拟器命令行末尾，相当于 Mission Planner 的“Extra command line”。含空格的值请用双引号括起。"
@@ -14929,6 +15293,11 @@ msgstr "运行你自己的 SITL 构建（Windows .exe 或 ArduPilot .elf），�
 msgid "ADS-B out: ident"
 msgstr "ADS-B 发射：识别（ident）"
 
+#: src/system/RtkInject.tsx
+msgctxt "network address"
+msgid "Address"
+msgstr "地址"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reading parameters… {loadPercent}%"
 msgstr "正在读取参数… {loadPercent}%"
@@ -14946,6 +15315,7 @@ msgid "Copy report"
 msgstr "复制报告"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Pick a port…"
 msgstr "选择端口…"
 
@@ -15159,6 +15529,10 @@ msgstr "正在加载命令列表…"
 msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
 msgstr "MCS 会将已连接的飞控重启进入引导程序、断开连接，然后通过同一根 USB 线加载固件。"
 
+#: src/system/RtkInject.tsx
+msgid "Start the survey-in again with these limits"
+msgstr "按这些限值重新开始 survey-in"
+
 #: src/layout/actionsBank.ts
 msgid "Your switch (SETTINGS > Buttons & Switches)"
 msgstr "你的开关（设置 > 按钮和开关）"
@@ -15187,6 +15561,11 @@ msgstr "角速率前馈"
 msgctxt "PID loops the vehicle streams (check boxes follow)"
 msgid "Stream"
 msgstr "数据流"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "数量"
 
 #: src/vehicle/DroneCan.tsx
 msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
@@ -15295,6 +15674,11 @@ msgstr "连接按钮"
 msgid "{0, plural, other {# sent}}"
 msgstr "{0, plural, other {已发送 #}}"
 
+#. a base position: where, height above the ellipsoid, accuracy
+#: src/system/RtkInject.tsx
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height}（椭球高）· ±{accuracy}"
+
 #: src/layout/UserItemEditor.tsx
 msgid "Decimals"
 msgstr "小数位"
@@ -15307,6 +15691,10 @@ msgstr "适用于 {kindSelect}"
 #: src/panels/tuning/ImuPanel.tsx
 msgid "Readings"
 msgstr "读数"
+
+#: src/system/RtkInject.tsx
+msgid "Connecting to {source}…"
+msgstr "正在连接到 {source}…"
 
 #: src/profiles/profile.ts
 #: src/system/SystemSettings.tsx
@@ -16283,6 +16671,10 @@ msgstr "日志 {log}：{size} 的 {pct}%"
 msgid "{legIn} in, {legOut} out"
 msgstr "进 {legIn}，出 {legOut}"
 
+#: src/system/RtkInject.tsx
+msgid "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+msgstr "{sent, plural, other {已向载具发送 # 条}}"
+
 #: src/shell/Workspace.tsx
 msgid "Add panel…"
 msgstr "添加面板…"
@@ -16305,6 +16697,7 @@ msgstr "区域航图"
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, other {# 个角点（需 3 个以上）}}"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/failsafeFlow.ts
 msgid "Not connected"
 msgstr "未连接"
@@ -16387,6 +16780,10 @@ msgstr "微调"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane 忽略 LOITER_TIME 的半径：它始终按 WP_LOITER_RAD（{loiterRad}）飞行。只使用其符号：负数 = 逆时针，0 或正数 = WP_LOITER_RAD 的方向。请输入 0 或 WP_LOITER_RAD 的值，逆时针时取负。"
+
+#: src/system/RtkInject.tsx
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "连接时设置 u-blox 基准站（M8P、F9P）"
 
 #: src/panels/hud/SourcePicker.tsx
 msgctxt "button: use this named value"
@@ -16541,6 +16938,10 @@ msgstr "距家距离"
 #: src/vehicle/ServoOutput.tsx
 msgid "Arrow step"
 msgstr "箭头步长"
+
+#: src/system/RtkInject.tsx
+msgid "RTCM 3 sent to this port."
+msgstr "发送到此端口的 RTCM 3。"
 
 #: src/system/LogicFunctions.tsx
 #: src/system/ParamDocsSettings.tsx
@@ -16756,6 +17157,11 @@ msgstr "Acro 俯仰角速率"
 msgid "Calibrate Level"
 msgstr "校准水平"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "使用"
+
 #: src/panels/map/FlyTo.tsx
 msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "载具将切换到 Guided，飞到这里并在此保持位置。"
@@ -16907,6 +17313,7 @@ msgid "Remove from favorites"
 msgstr "从收藏中移除"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 #: src/system/TileServersEditor.tsx
 msgid "Remove"
 msgstr "移除"
@@ -17202,6 +17609,10 @@ msgctxt "a button that sets this flight mode"
 msgid "Mode {savedModeName}"
 msgstr "模式 {savedModeName}"
 
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr "RTK 基准站位置"
+
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "美国国家气象局经质量控制的雷达（MRMS），覆盖美国本土、阿拉斯加、夏威夷、加勒比和关岛，每 6-8 分钟一帧。"
@@ -17253,6 +17664,10 @@ msgstr "所有列表中的所有所选项（同“删除”）"
 #: src/vehicle/DroneCan.tsx
 msgid "asking…"
 msgstr "正在请求…"
+
+#: src/system/RtkInject.tsx
+msgid "Lost: trying again…"
+msgstr "连接丢失：正在重试…"
 
 #: src/shell/SystemView.tsx
 msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
@@ -17436,6 +17851,14 @@ msgstr "夸大"
 msgid "Between the highest and the lowest. ⚠ above {limit}"
 msgstr "最高与最低之差。超过 {limit} 时显示 ⚠"
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't connect: {error}"
+msgstr "无法连接：{error}"
+
+#: src/system/RtkInject.tsx
+msgid "Not surveying"
+msgstr "未在测量"
+
 #: src/vehicle/InstallFirmware.tsx
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Connect to the vehicle first"
@@ -17523,6 +17946,7 @@ msgstr "RealFlight 以实时速度运行"
 #: src/panels/actions/ActionsPanel.tsx
 #: src/panels/hud/HudPopups.tsx
 #: src/panels/status/StatusPanel.tsx
+#: src/system/GpsPlot.tsx
 msgid "No vehicle connected."
 msgstr "未连接载具。"
 
@@ -17567,6 +17991,10 @@ msgstr "点击地图在此区域末尾添加角点（拖动角点以移动；边
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "其他失控保护"
+
+#: src/system/RtkInject.tsx
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "caster 正在等待载具位置：尚无位置（请连接载具；它需要 GPS 定位）。"
 
 #: src/shell/SettingsMenu.tsx
 #: src/shell/SystemView.tsx
@@ -17718,6 +18146,10 @@ msgstr "{paramCount, plural, other {# 个参数}}"
 msgid "The vehicle reports its GCS failsafe on: \"{message}\""
 msgstr "载具报告其 GCS 失控保护已开启：“{message}”"
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "无法获取挂载点：{error}"
+
 #: src/shell/ScreenMenu.tsx
 msgid "Screens"
 msgstr "屏幕"
@@ -17860,6 +18292,10 @@ msgstr "地图工具"
 #: src/logReview/LogGraph.tsx
 msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
 msgstr "点击左侧的字段将其绘制在左轴，右键绘制在右轴。"
+
+#: src/system/GpsPlot.tsx
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "重新开始绘图（例如移动载具之后）"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "None of this group's parameters are on this vehicle."
@@ -18019,6 +18455,11 @@ msgstr "双击重命名"
 msgctxt "vehicle type"
 msgid "Antenna Tracker"
 msgstr "天线跟踪器"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: user name"
+msgid "User"
+msgstr "用户"
 
 #: src/vehicle/FullParamTree.tsx
 msgid "bit {bit} ({value})"
@@ -18295,6 +18736,10 @@ msgctxt "value sent to the vehicle"
 msgid "Sent"
 msgstr "已发送"
 
+#: src/system/RtkInject.tsx
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "暂无：先进行 survey-in，再点“保存位置”。仅当基准站天线恰好位于该处时才使用。"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr "正在读取 ArduPilot 固件列表…"
@@ -18376,6 +18821,10 @@ msgstr "加载"
 #: src/panels/map/JumpTo.tsx
 msgid "Jump to…"
 msgstr "跳转到…"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
+msgstr "{minutes, plural, other {定位类型、卫星数：最近 # 分钟}}"
 
 #: src/web/backend.ts
 msgid "Reading a flight log"
@@ -18564,6 +19013,10 @@ msgstr "旋翼机"
 msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
 msgstr "海拔高度；地面数据来自 SRTM。净空线位于地面之上 {clearance}（设置 > 常规），与任务表中的标记一致。"
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't set the base: {error}"
+msgstr "无法设置基准站：{error}"
+
 #: src/logReview/LogFields.tsx
 msgid "Search (GPS.Alt, altitude, elevator…)"
 msgstr "搜索（GPS.Alt、高度、升降舵…）"
@@ -18615,6 +19068,10 @@ msgstr "飞行"
 #: src/vehicle/tuningLayout.ts
 msgid "Roll rate max"
 msgstr "最大横滚角速率"
+
+#: src/system/GpsPlot.tsx
+msgid "{min} min {sec} s ago"
+msgstr "{min} 分 {sec} 秒前"
 
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
@@ -18685,6 +19142,11 @@ msgstr "重做（Ctrl+Y）"
 #: src/logic/model.ts
 msgid "Any vehicle"
 msgstr "任意载具"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "未定位"
 
 #: src/panels/map3d/antennaLos.ts
 msgid "Custom Fresnel zone"
@@ -18853,6 +19315,10 @@ msgstr "线条颜色"
 msgctxt "the vehicle's radio"
 msgid "Vehicle"
 msgstr "载具"
+
+#: src/system/GpsPlot.tsx
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} 颗卫星，HDOP {hdop}"
 
 #: src/mission/groundCheck.ts
 msgid "the return to rally point {rally}"
@@ -19232,6 +19698,11 @@ msgstr "弹出此标签页"
 msgid "this isn't a parameter dictionary file (not JSON)"
 msgstr "这不是参数字典文件（不是 JSON）"
 
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgid "{s} s ago"
+msgstr "{s} 秒前"
+
 #: src/panels/actions/actionTiles.tsx
 msgid "Already at the first item"
 msgstr "已是第一项"
@@ -19319,6 +19790,16 @@ msgstr "角速率控制器（横滚、俯仰、偏航）"
 #: src/vehicle/FullParamTree.tsx
 msgid "Value"
 msgstr "值"
+
+#. the caster's name for one stream
+#. the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mountpoint"
+msgstr "挂载点"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in time"
+msgstr "Survey-in 时间"
 
 #: src/panels/quick/QuickPanel.tsx
 msgid "More rows"
@@ -19481,6 +19962,10 @@ msgstr "将此围栏上传到载具（替换其围栏；为空 = 清除）"
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
 msgstr "在另一台电脑上，通过 TCP 连接到本机地址，端口 {port}（Mission Planner：TCP）。"
 
+#: src/system/GpsPlot.tsx
+msgid "Scatter shows"
+msgstr "散点显示"
+
 #: src/logic/engine.ts
 msgid "Logic functions: could not read the planned mission: {error}"
 msgstr "逻辑功能：无法读取规划的任务：{error}"
@@ -19593,6 +20078,10 @@ msgstr "✓ 已到位：保持静止"
 msgid "Device and axis"
 msgstr "设备和轴"
 
+#: src/system/RtkInject.tsx
+msgid "No survey-in reported yet."
+msgstr "尚未报告 survey-in。"
+
 #: src/joystick/joystick.ts
 msgctxt "kind of vehicle"
 msgid "Plane"
@@ -19662,6 +20151,11 @@ msgstr "预设 {id}"
 msgid "Right side"
 msgstr "右侧"
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "格式"
+
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, other {已向围栏添加 # 个排除区（{corners} 个角点）}}"
@@ -19681,6 +20175,10 @@ msgstr "{pwm} µs：最小值和最大值随之移动（等距）"
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "TX buffer"
 msgstr "发送缓冲"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "重新开始 RTK 基准站的 survey-in，或将其设为已保存的位置（SETTINGS > RTK / GPS Inject）"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Effective Earth radius factor k"
@@ -19941,6 +20439,10 @@ msgstr "重新开始计数（总计、最长间隔和图表）"
 msgid "Couldn't copy to the clipboard"
 msgstr "无法复制到剪贴板"
 
+#: src/system/GpsPlot.tsx
+msgid "Satellites"
+msgstr "卫星"
+
 #: src/vehicle/Tuning.tsx
 msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
 msgstr "在 PID 表格中同时显示 D_FF、PDMX、陷波滤波器索引和 ILMI"
@@ -19975,6 +20477,7 @@ msgstr "断开？"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡：以 {speed} 约需 {time}"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Time (s)"
 msgstr "时间（s）"
@@ -20091,6 +20594,11 @@ msgstr "大于 {viewMaxKb} KB：请下载"
 msgid "Every climb angle is locked: click to unlock them all"
 msgstr "所有爬升角均已锁定：点击全部解锁"
 
+#. after a mountpoint's name: a network stream
+#: src/system/RtkInject.tsx
+msgid "(network)"
+msgstr "（网络）"
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "log source"
 msgid "Source"
@@ -20198,6 +20706,11 @@ msgstr "将这些集结点上传到载具（替换其集结点）"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
 msgstr "隐藏其他任务工具"
+
+#: src/shell/confirmStyles.ts
+#: src/system/RtkInject.tsx
+msgid "Restart survey-in"
+msgstr "重新开始 survey-in"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Trim pitch"
@@ -20342,6 +20855,11 @@ msgctxt "firmware update available"
 msgid "Update"
 msgstr "可更新"
 
+#. an example mountpoint name
+#: src/system/RtkInject.tsx
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
 #: src/logic/commonCommands.ts
 msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
 msgstr "DO_VTOL_TRANSITION，P1 = 3（多旋翼状态）"
@@ -20372,6 +20890,10 @@ msgstr "书签 {bookmarkN}，{bookmarkTime}"
 msgid "The device (GPS, compass, ESC…) stops working while it restarts"
 msgstr "设备（GPS、罗盘、ESC…）重启期间停止工作"
 
+#: src/system/RtkInject.tsx
+msgid "Caster port"
+msgstr "Caster 端口"
+
 #: src/shell/SystemView.tsx
 msgid "Your own buttons and switches: modes, commands, reboot…"
 msgstr "你自己的按钮和开关：模式、命令、重启…"
@@ -20393,6 +20915,10 @@ msgstr "将整个计划（任务、围栏、集结点、测绘、叠加层）保
 msgctxt "spoken alert"
 msgid "Failsafe"
 msgstr "失控保护"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix types"
+msgstr "定位类型"
 
 #: src/shell/VehicleView.tsx
 #: src/vehicle/HardwareId.tsx
@@ -20719,6 +21245,10 @@ msgstr "不显示已在网格上的按钮"
 msgid "Spin A? Props off?"
 msgstr "转动 A？已拆桨？"
 
+#: src/system/RtkInject.tsx
+msgid "Ask the caster for its source table"
+msgstr "向 caster 请求其源表"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
 msgstr "上锁时：解锁前检查未通过显示红色“不可解锁”，通过后显示绿色“可解锁”；解锁后隐藏。点击查看原因"
@@ -20763,6 +21293,11 @@ msgstr "新航点和命令使用的高度。现有的不会更改。"
 msgctxt "ADS-B aircraft type"
 msgid "Ultralight"
 msgstr "超轻型"
+
+#. table column: the place a stream comes from
+#: src/system/RtkInject.tsx
+msgid "Where"
+msgstr "位置"
 
 #: src/mission/fence.ts
 msgid "{exPolys, plural, one {# exclusion polygon} other {# exclusion polygons}}"
@@ -20897,6 +21432,10 @@ msgstr "PID 图表"
 msgid "No messages match."
 msgstr "没有匹配的消息。"
 
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "基准站重新开始时改正数会中断或改变：正在使用它们的载具会失去 RTK 固定解"
+
 #: src/layout/TapesEditor.tsx
 msgid "Altitude shown"
 msgstr "显示的高度"
@@ -21019,6 +21558,10 @@ msgstr "浅色"
 msgid "At most {maxGroups} groups"
 msgstr "最多 {maxGroups} 个分组"
 
+#: src/system/GpsPlot.tsx
+msgid "The positions since the fix type last changed"
+msgstr "自定位类型上次变化以来的位置"
+
 #: src/system/SystemSettings.tsx
 msgid "Map tiles: {names}"
 msgstr "地图瓦片：{names}"
@@ -21122,6 +21665,11 @@ msgstr "MCS 连接时从载具读取所有参数（若已解锁则等到上锁�
 msgid "Length <0>{lengthText}</0>"
 msgstr "长度 <0>{lengthText}</0>"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+msgstr "rtcm ntrip 基准站 survey in gps 注入 dgps caster 挂载点 mountpoint u-blox f9p m8p"
+
 #: src/panels/map/baseMap.tsx
 msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
 msgstr "缩放级别（按 Mission Planner 和 MPDataFetcher 的计数方式）"
@@ -21155,6 +21703,11 @@ msgstr "（包含外部闪存镜像：MCS 暂无法加载）"
 #: src/panels/map/adsb.ts
 msgid "Helicopters"
 msgstr "直升机"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "位置"
 
 #: src/system/ParamDictDialog.tsx
 msgctxt "ArduPilot vehicle types"

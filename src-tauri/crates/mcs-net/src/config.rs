@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-use crate::services::{Service, ServiceGroup, authority_of, host_of};
 use crate::Refusal;
+use crate::services::{Service, ServiceGroup, authority_of, host_of};
 
 /// What MCS may reach outside the PC. Vehicle links are never affected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -134,7 +134,13 @@ pub fn init(file: Option<PathBuf>, policy: Policy) {
         }
     }
     with(|c| {
-        *c = Config { user, policy, session: Session::default(), file, no_save };
+        *c = Config {
+            user,
+            policy,
+            session: Session::default(),
+            file,
+            no_save,
+        };
     });
 }
 
@@ -149,7 +155,10 @@ fn load_user(file: Option<PathBuf>) -> (Option<UserSettings>, Option<PathBuf>, O
         Ok(user) => (user, Some(f), None),
         Err(e) => {
             log::error!("network settings in {} can't be read ({e}): offline until changed", f.display());
-            let off = UserSettings { state: NetworkState::Off, ..Default::default() };
+            let off = UserSettings {
+                state: NetworkState::Off,
+                ..Default::default()
+            };
             let no_save = (!keep_unreadable(&f)).then(|| format!("{} can't be read or kept", f.display()));
             (Some(off), Some(f), no_save)
         }
@@ -166,7 +175,10 @@ fn keep_unreadable(file: &std::path::Path) -> bool {
             true
         }
         Err(e) => {
-            log::error!("unreadable network settings could not be kept as {} ({e}): changes are not saved until MCS restarts", kept.display());
+            log::error!(
+                "unreadable network settings could not be kept as {} ({e}): changes are not saved until MCS restarts",
+                kept.display()
+            );
             false
         }
     }
@@ -241,7 +253,13 @@ fn effective_group(c: &Config, group: ServiceGroup) -> Managed<GroupSetting> {
     match c.policy.groups.get(&group) {
         Some(m) if m.locked => *m,
         policy_default => Managed {
-            value: c.user.groups.get(&group).copied().or(policy_default.map(|m| m.value)).unwrap_or_else(|| group.default_setting()),
+            value: c
+                .user
+                .groups
+                .get(&group)
+                .copied()
+                .or(policy_default.map(|m| m.value))
+                .unwrap_or_else(|| group.default_setting()),
             locked: false,
         },
     }
@@ -266,9 +284,15 @@ pub fn mirror(service: Service) -> Option<Managed<String>> {
 
 fn effective_mirror(c: &Config, service: Service) -> Option<Managed<String>> {
     if let Some(m) = c.policy.mirrors.get(&service) {
-        return Some(Managed { value: m.clone(), locked: true });
+        return Some(Managed {
+            value: m.clone(),
+            locked: true,
+        });
     }
-    c.user.mirrors.get(&service).map(|m| Managed { value: m.clone(), locked: false })
+    c.user.mirrors.get(&service).map(|m| Managed {
+        value: m.clone(),
+        locked: false,
+    })
 }
 
 /// Set (or with None remove) the user's mirror for a service. Checked: an `http(s)://` address
@@ -417,7 +441,11 @@ fn may_follow_in(c: &Config, service: Service, from: &str, url: &str) -> Result<
     let host = host_of(url).ok_or(Refusal::RedirectedElsewhere)?;
     // The PC itself only from the PC itself: an outside server can't send MCS to a local service.
     if is_loopback(&host) {
-        return if host_of(from).is_some_and(|h| is_loopback(&h)) { Ok(()) } else { Err(Refusal::RedirectedElsewhere) };
+        return if host_of(from).is_some_and(|h| is_loopback(&h)) {
+            Ok(())
+        } else {
+            Err(Refusal::RedirectedElsewhere)
+        };
     }
     let own_address = effective_mirror(c, service).is_some() || service.info().hosts.is_empty();
     let allowed = if own_address { host_allowed(&c.policy, &host) } else { service.allows(url) };
@@ -426,7 +454,11 @@ fn may_follow_in(c: &Config, service: Service, from: &str, url: &str) -> Result<
     }
     // Each hop is a new request: the state or the group may have changed since the first.
     match effective_state(c) {
-        NetworkState::Off => return Err(Refusal::Offline { locked: c.policy.state.is_some_and(|s| s.locked) }),
+        NetworkState::Off => {
+            return Err(Refusal::Offline {
+                locked: c.policy.state.is_some_and(|s| s.locked),
+            });
+        }
         NetworkState::MirrorsOnly if !own_address => return Err(Refusal::NotAMirror),
         _ => {}
     }
@@ -456,7 +488,10 @@ mod tests {
     use super::*;
 
     fn cfg(state: NetworkState) -> Config {
-        Config { user: UserSettings { state, ..Default::default() }, ..Default::default() }
+        Config {
+            user: UserSettings { state, ..Default::default() },
+            ..Default::default()
+        }
     }
     const SRTM: &str = "https://terrain.ardupilot.org/SRTM1/N47E008.hgt.zip";
     const NEVER_METERED: fn() -> bool = || false;
@@ -467,22 +502,40 @@ mod tests {
         let mut c = cfg(NetworkState::Online);
         // A service: its own hosts only.
         assert!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://terrain.ardupilot.org/other.zip").is_ok());
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://elsewhere.example/x"), Err(Refusal::RedirectedElsewhere));
+        assert_eq!(
+            may_follow_in(&c, Service::SrtmTerrain, FROM, "https://elsewhere.example/x"),
+            Err(Refusal::RedirectedElsewhere)
+        );
         // A mirror: the hosts the policy allows for mirrors.
         c.policy.mirrors.insert(Service::SrtmTerrain, "https://mirror.corp/srtm".into());
         c.policy.mirror_hosts = vec!["mirror.corp".into()];
         assert!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip").is_ok());
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://terrain.ardupilot.org/x.zip"), Err(Refusal::RedirectedElsewhere));
+        assert_eq!(
+            may_follow_in(&c, Service::SrtmTerrain, FROM, "https://terrain.ardupilot.org/x.zip"),
+            Err(Refusal::RedirectedElsewhere)
+        );
         // The PC itself: only from the PC itself, never from an outside server.
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/x.zip", "http://127.0.0.1:9/x"), Err(Refusal::RedirectedElsewhere));
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "http://localhost:9/x"), Err(Refusal::RedirectedElsewhere));
+        assert_eq!(
+            may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/x.zip", "http://127.0.0.1:9/x"),
+            Err(Refusal::RedirectedElsewhere)
+        );
+        assert_eq!(
+            may_follow_in(&c, Service::SrtmTerrain, FROM, "http://localhost:9/x"),
+            Err(Refusal::RedirectedElsewhere)
+        );
         assert!(may_follow_in(&c, Service::SrtmTerrain, "http://127.0.0.1:8/x", "http://127.0.0.1:9/x").is_ok());
         // Switched off while the first answer was on its way: no further hop.
         c.user.state = NetworkState::Off;
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"), Err(Refusal::Offline { locked: false }));
+        assert_eq!(
+            may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"),
+            Err(Refusal::Offline { locked: false })
+        );
         c.user.state = NetworkState::Online;
         c.user.groups.insert(ServiceGroup::ArduPilotTerrain, GroupSetting::Off);
-        assert!(matches!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"), Err(Refusal::GroupOff { .. })));
+        assert!(matches!(
+            may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"),
+            Err(Refusal::GroupOff { .. })
+        ));
     }
 
     #[test]
@@ -505,7 +558,12 @@ mod tests {
         let (user, save_to, no_save) = load_user(Some(file.clone()));
         assert!(no_save.is_some());
         // A change is in force, says it isn't saved, and doesn't touch the file.
-        let mut c = Config { user: user.unwrap(), file: save_to, no_save, ..Default::default() };
+        let mut c = Config {
+            user: user.unwrap(),
+            file: save_to,
+            no_save,
+            ..Default::default()
+        };
         c.user.state = NetworkState::Online;
         assert!(save(&c).unwrap_err().contains("not saved"));
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
@@ -536,8 +594,14 @@ mod tests {
     #[test]
     fn off_sends_nothing_but_to_the_pc_itself() {
         let c = cfg(NetworkState::Off);
-        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::Offline { locked: false }));
-        assert_eq!(decide_in(&c, Service::UserTileServers, "https://tiles.example.org/1/2/3.png", NEVER_METERED), Err(Refusal::Offline { locked: false }));
+        assert_eq!(
+            decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED),
+            Err(Refusal::Offline { locked: false })
+        );
+        assert_eq!(
+            decide_in(&c, Service::UserTileServers, "https://tiles.example.org/1/2/3.png", NEVER_METERED),
+            Err(Refusal::Offline { locked: false })
+        );
         assert!(decide_in(&c, Service::SrtmTerrain, "http://127.0.0.1:9/SRTM1/", NEVER_METERED).is_ok());
     }
 
@@ -547,17 +611,47 @@ mod tests {
         assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::NotAMirror));
         assert!(decide_in(&c, Service::UserTileServers, "https://tiles.example.org/1/2/3.png", NEVER_METERED).is_ok());
         c.user.mirrors.insert(Service::SrtmTerrain, "https://mirror.example/srtm".into());
-        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED).unwrap(), "https://mirror.example/srtm/SRTM1/N47E008.hgt.zip");
+        assert_eq!(
+            decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED).unwrap(),
+            "https://mirror.example/srtm/SRTM1/N47E008.hgt.zip"
+        );
         // A mirror is used online too.
         c.user.state = NetworkState::Online;
-        assert!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED).unwrap().starts_with("https://mirror.example/"));
+        assert!(
+            decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED)
+                .unwrap()
+                .starts_with("https://mirror.example/")
+        );
+    }
+
+    #[test]
+    fn an_ntrip_caster_follows_the_state_like_a_users_server() {
+        const CASTER: &str = "http://caster.example:2101/MOUNT";
+        assert!(decide_in(&cfg(NetworkState::Online), Service::NtripCasters, CASTER, NEVER_METERED).is_ok());
+        assert_eq!(
+            decide_in(&cfg(NetworkState::Off), Service::NtripCasters, CASTER, NEVER_METERED),
+            Err(Refusal::Offline { locked: false })
+        );
+        let mut c = cfg(NetworkState::MirrorsOnly);
+        assert!(decide_in(&c, Service::NtripCasters, CASTER, NEVER_METERED).is_ok());
+        c.policy.mirror_hosts = vec!["maps.corp".into()];
+        assert_eq!(decide_in(&c, Service::NtripCasters, CASTER, NEVER_METERED), Err(Refusal::MirrorNotAllowed));
+        let mut c = cfg(NetworkState::Online);
+        c.user.groups.insert(ServiceGroup::Ntrip, GroupSetting::Off);
+        assert!(matches!(
+            decide_in(&c, Service::NtripCasters, CASTER, NEVER_METERED),
+            Err(Refusal::GroupOff { .. })
+        ));
     }
 
     #[test]
     fn the_policy_limits_mirror_hosts() {
         let mut c = cfg(NetworkState::MirrorsOnly);
         c.policy.mirror_hosts = vec!["maps.corp".into()];
-        assert_eq!(decide_in(&c, Service::UserTileServers, "https://tiles.example.org/1/2/3.png", NEVER_METERED), Err(Refusal::MirrorNotAllowed));
+        assert_eq!(
+            decide_in(&c, Service::UserTileServers, "https://tiles.example.org/1/2/3.png", NEVER_METERED),
+            Err(Refusal::MirrorNotAllowed)
+        );
         assert!(decide_in(&c, Service::UserTileServers, "https://MAPS.corp/1/2/3.png", NEVER_METERED).is_ok());
     }
 
@@ -566,14 +660,35 @@ mod tests {
         let mut c = cfg(NetworkState::Online);
         let google = "https://mt1.google.com/vt/lyrs=s&x=1&y=2&z=3";
         // Google is off until the user opts in.
-        assert_eq!(decide_in(&c, Service::GoogleMaps, google, NEVER_METERED), Err(Refusal::GroupOff { group: ServiceGroup::Google, locked: false }));
+        assert_eq!(
+            decide_in(&c, Service::GoogleMaps, google, NEVER_METERED),
+            Err(Refusal::GroupOff {
+                group: ServiceGroup::Google,
+                locked: false
+            })
+        );
         c.user.groups.insert(ServiceGroup::Google, GroupSetting::Ask);
-        assert_eq!(decide_in(&c, Service::GoogleMaps, google, NEVER_METERED), Err(Refusal::Ask { group: ServiceGroup::Google }));
+        assert_eq!(
+            decide_in(&c, Service::GoogleMaps, google, NEVER_METERED),
+            Err(Refusal::Ask { group: ServiceGroup::Google })
+        );
         c.session.allowed.insert(ServiceGroup::Google);
         assert!(decide_in(&c, Service::GoogleMaps, google, NEVER_METERED).is_ok());
         // A locked policy wins over the user.
-        c.policy.groups.insert(ServiceGroup::Google, Managed { value: GroupSetting::Off, locked: true });
-        assert_eq!(decide_in(&c, Service::GoogleMaps, google, NEVER_METERED), Err(Refusal::GroupOff { group: ServiceGroup::Google, locked: true }));
+        c.policy.groups.insert(
+            ServiceGroup::Google,
+            Managed {
+                value: GroupSetting::Off,
+                locked: true,
+            },
+        );
+        assert_eq!(
+            decide_in(&c, Service::GoogleMaps, google, NEVER_METERED),
+            Err(Refusal::GroupOff {
+                group: ServiceGroup::Google,
+                locked: true
+            })
+        );
         // ArduPilot's terrain and downloads are separate.
         c.user.groups.insert(ServiceGroup::ArduPilotTerrain, GroupSetting::Off);
         assert!(decide_in(&c, Service::ParamDocs, "https://autotest.ardupilot.org/Parameters/x", NEVER_METERED).is_ok());
@@ -584,7 +699,10 @@ mod tests {
         // Granted while Online (its group set to Ask first), then the user goes offline.
         let mut c = cfg(NetworkState::Off);
         c.session.allowed.insert(ServiceGroup::ArduPilotTerrain);
-        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::Offline { locked: false }));
+        assert_eq!(
+            decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED),
+            Err(Refusal::Offline { locked: false })
+        );
         c.user.state = NetworkState::MirrorsOnly;
         assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::NotAMirror));
         c.user.state = NetworkState::Online;
@@ -595,7 +713,12 @@ mod tests {
     fn large_downloads_ask_on_a_metered_connection() {
         let mut c = cfg(NetworkState::Online);
         let sitl = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/ArduPlane.elf";
-        assert_eq!(decide_in(&c, Service::Sitl, sitl, || true), Err(Refusal::Metered { group: ServiceGroup::ArduPilotDownloads }));
+        assert_eq!(
+            decide_in(&c, Service::Sitl, sitl, || true),
+            Err(Refusal::Metered {
+                group: ServiceGroup::ArduPilotDownloads
+            })
+        );
         // Small ones don't ask (and don't look).
         assert!(decide_in(&c, Service::ParamDocs, "https://autotest.ardupilot.org/Parameters/x", || panic!("not asked")).is_ok());
         c.session.metered_ok.insert(ServiceGroup::ArduPilotDownloads);
@@ -604,16 +727,28 @@ mod tests {
 
     #[test]
     fn rebases_onto_a_mirror() {
-        assert_eq!(rebase("https://Terrain.ardupilot.org:443/a/b?c", "http://m.local/x/").as_deref(), Some("http://m.local/x/a/b?c"));
-        assert_eq!(rebase("https://tile.openstreetmap.org/1/2/3.png", "https://osm.corp").as_deref(), Some("https://osm.corp/1/2/3.png"));
+        assert_eq!(
+            rebase("https://Terrain.ardupilot.org:443/a/b?c", "http://m.local/x/").as_deref(),
+            Some("http://m.local/x/a/b?c")
+        );
+        assert_eq!(
+            rebase("https://tile.openstreetmap.org/1/2/3.png", "https://osm.corp").as_deref(),
+            Some("https://osm.corp/1/2/3.png")
+        );
     }
 
     #[test]
     fn policy_state_is_a_new_installs_default_or_locked() {
         let mut c = cfg(NetworkState::Online);
-        c.policy.state = Some(Managed { value: NetworkState::Off, locked: false });
+        c.policy.state = Some(Managed {
+            value: NetworkState::Off,
+            locked: false,
+        });
         assert_eq!(effective_state(&c), NetworkState::Online, "the user's choice");
-        c.policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+        c.policy.state = Some(Managed {
+            value: NetworkState::Off,
+            locked: true,
+        });
         assert_eq!(effective_state(&c), NetworkState::Off);
     }
 }

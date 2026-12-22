@@ -376,6 +376,19 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["tlog.dir"],
     defaultOn: false,
   },
+  {
+    id: "rtkBases",
+    name: "RTK base positions",
+    get label() {
+      return t`RTK base positions`;
+    },
+    get hint() {
+      return t`Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood`;
+    },
+    group: "This computer",
+    keys: ["rtk.positions.v1"],
+    defaultOn: false,
+  },
 ];
 
 const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
@@ -489,6 +502,8 @@ export const NOT_IN_PROFILES = [
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
+  // RTK / GPS Inject's source: this PC's COM port, and an NTRIP account with its password.
+  "rtk.settings.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
   // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.

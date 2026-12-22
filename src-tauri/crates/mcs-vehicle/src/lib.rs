@@ -29,6 +29,7 @@ pub mod playback;
 pub mod readouts;
 pub mod reconnect;
 pub mod relay;
+pub mod rtcm_inject;
 pub mod sitl;
 pub mod sources;
 pub mod terrain;

@@ -239,6 +239,9 @@ pub struct VehicleState {
     pub lat: f64,
     pub lon: f64,
     pub has_position: bool,
+    /// A position arrived within [`POSITION_STALE`] while connected (set at snapshot time):
+    /// `lat` / `lon` are current, not the last ones heard.
+    pub position_fresh: bool,
     pub alt_msl: f32,
     pub alt_rel: f32,
     pub heading: f32,
@@ -449,6 +452,7 @@ impl VehicleState {
             lat: 0.0,
             lon: 0.0,
             has_position: false,
+            position_fresh: false,
             alt_msl: 0.0,
             alt_rel: 0.0,
             heading: 0.0,
@@ -676,7 +680,9 @@ impl VehicleState {
         s.ms_since_heartbeat = self.heartbeat_age_ms();
         s.connected = s.ms_since_heartbeat < HEARTBEAT_TIMEOUT_MS;
         s.show_targets(self.last_nav_output.is_some_and(|t| t.elapsed() < NAV_OUTPUT_STALE));
-        s.show_flight_path(self.last_position.is_some_and(|t| t.elapsed() < POSITION_STALE));
+        let fresh = self.last_position.is_some_and(|t| t.elapsed() < POSITION_STALE);
+        s.position_fresh = s.connected && s.has_position && fresh;
+        s.show_flight_path(fresh);
         s.mark_terrain(self.last_terrain_report.is_some_and(|t| t.elapsed() < TERRAIN_REPORT_STALE));
         s.readouts = readouts::all(&s);
         s

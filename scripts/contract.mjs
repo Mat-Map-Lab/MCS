@@ -51,6 +51,8 @@ try {
       "-p",
       "mcs-joystick",
       "-p",
+      "mcs-rtk",
+      "-p",
       "mcs-firmware",
       "-p",
       "mcs",

@@ -631,6 +631,25 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     },
   },
   {
+    id: "rtkBase",
+    get label() {
+      return t`Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)`;
+    },
+    where: "Connection",
+    get hint() {
+      return t`The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Restart survey-in`;
+      },
+      get confirmLabel() {
+        return t`Restart it?`;
+      },
+    },
+  },
+  {
     id: "canSlcan",
     get label() {
       return t`Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)`;

@@ -52,26 +52,27 @@ Code map: `docs/architecture.md`; commands, env vars: CONTRIBUTING.md.
 |---|---|
 | `mcs-features/SKILL.md` | first, for a new feature or anything on more than one page |
 | `mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |
-| `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink and its crate, .tlog files |
-| `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
-| `mcs-actions/SKILL.md` | the Actions tab, its tiles, the safety switch, Fly To Here |
+| `mcs-vehicle-link/SKILL.md` | connections, Hub, telemetry, modes, MAVLink and its crate, .tlog files |
+| `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, mission protocol |
+| `mcs-actions/SKILL.md` | Actions tab, its tiles, safety switch, Fly To Here |
 | `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE (tree, servos, calibrations, battery, Param Groups) |
 | `mcs-firmware/SKILL.md` | Install Firmware, flashing, bootloaders, mcs-flash |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
-| `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, overlays (sectional, IEM / NOAA radar loops), SRTM terrain |
+| `mcs-map-data/SKILL.md` | data folder, tile cache, FAA chart, overlays (sectional, radar loops), SRTM terrain |
 | `mcs-network/SKILL.md` | outside requests, online mode, mirrors, proxy, policy, CSP |
 | `mcs-ui-shell/SKILL.md` | screens, panel modules and copies, tabs, layout lock, resets |
 | `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
-| `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, their editors, UI profiles |
+| `mcs-hud-layout/SKILL.md` | HUD elements, AOA gauge, their editors, UI profiles |
 | `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides, Joystick panel |
-| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SETTINGS > Plugins, the Plugin panel, page bridges |
+| `mcs-rtk/SKILL.md` | RTK / GPS Inject, NTRIP |
+| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SETTINGS > Plugins, Plugin panel, page bridges |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
-| `mcs-format/SKILL.md` | formatting, the pre-commit hook, `npm run format` |
+| `mcs-format/SKILL.md` | formatting, pre-commit hook, `npm run format` |
 | `mcs-tests/SKILL.md` | tests: writing, placing, running; stress tests, latency benchmark |
 | `mcs-i18n/SKILL.md` | UI text, translations, RTL |
-| `mcs-logging/SKILL.md` | a log line (`log::…!`, `systemLogWrite`), the system log, Report an issue |
+| `mcs-logging/SKILL.md` | a log line (`log::…!`, `systemLogWrite`), system log, Report an issue |
 | `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
-| `drive-mcs/SKILL.md` | running MCS and driving it from a script, screenshots |
+| `drive-mcs/SKILL.md` | running MCS, driving it from a script, screenshots |
 | `mcs-skills/SKILL.md` | editing AGENTS.md or a skill |

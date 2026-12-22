@@ -275,6 +275,12 @@ impl Link {
         }
     }
 
+    /// Send one message from the GCS identity, failing when nothing went out (a UDP listener with
+    /// no peer yet), as [`Link::send_as`] does: for a sender that counts what it sent.
+    pub fn send_checked(&self, msg: &MavMessage) -> io::Result<()> {
+        self.send_as(&gcs_header(), msg)
+    }
+
     /// Send a message under another sender's ids (a ground station the GCS relay forwards; refused
     /// while a log plays). The inspector and the telemetry log see it with those ids.
     pub fn send_as(&self, header: &MavHeader, msg: &MavMessage) -> io::Result<()> {

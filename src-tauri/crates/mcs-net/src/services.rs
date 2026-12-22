@@ -34,6 +34,9 @@ pub enum Service {
     ArduPilotFirmware,
     /// CubePilot's DroneCAN firmware.
     CubePilotFirmware,
+    /// NTRIP casters the user gives (SETTINGS > RTK / GPS Inject): RTK corrections streamed to the
+    /// vehicle. A raw TCP stream, not an HTTP download ([`crate::connect_tcp`]).
+    NtripCasters,
 }
 
 /// What a user turns on or off: services are grouped by who runs them, except that ArduPilot's
@@ -57,6 +60,8 @@ pub enum ServiceGroup {
     AwsTerrain,
     ArduPilotDownloads,
     CubePilot,
+    /// NTRIP casters (RTK corrections): the user's own.
+    Ntrip,
 }
 
 /// How long a request may take.
@@ -296,6 +301,25 @@ pub static SERVICES: &[ServiceInfo] = &[
         large_download: false,
         refuses_with_403: false,
     },
+    ServiceInfo {
+        service: Service::NtripCasters,
+        group: ServiceGroup::Ntrip,
+        label: "NTRIP casters (RTK corrections)",
+        hosts: &[],
+        // A stream that runs for the whole flight: no overall limit. Casters send about once a
+        // second; silence this long is a dropped stream (`mcs_rtk` connects again).
+        timeouts: Timeouts {
+            connect: secs(10),
+            global: None,
+            per_read: secs(30),
+        },
+        // The client sends its position (NMEA GGA) to casters that ask for it (BKG's Ntrip 1.0
+        // definition, section 5.4).
+        reveals_location: true,
+        commercial: false,
+        large_download: false,
+        refuses_with_403: false,
+    },
 ];
 
 impl ServiceGroup {
@@ -315,6 +339,7 @@ impl ServiceGroup {
             ServiceGroup::AwsTerrain => "Terrain Tiles (AWS Open Data)",
             ServiceGroup::ArduPilotDownloads => "ArduPilot downloads (docs, simulators, firmware)",
             ServiceGroup::CubePilot => "CubePilot firmware",
+            ServiceGroup::Ntrip => "NTRIP casters (RTK corrections)",
         }
     }
 

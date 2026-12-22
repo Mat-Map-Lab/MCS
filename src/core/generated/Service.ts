@@ -3,4 +3,4 @@
 /**
  * An outside service MCS sends requests to.
  */
-export type Service = "openStreetMap" | "eoxImagery" | "usgsMaps" | "googleMaps" | "bingMaps" | "userTileServers" | "faaChart" | "iemRadar" | "noaaRadar" | "srtmTerrain" | "terrainTiles" | "paramDocs" | "sitl" | "arduPilotFirmware" | "cubePilotFirmware";
+export type Service = "openStreetMap" | "eoxImagery" | "usgsMaps" | "googleMaps" | "bingMaps" | "userTileServers" | "faaChart" | "iemRadar" | "noaaRadar" | "srtmTerrain" | "terrainTiles" | "paramDocs" | "sitl" | "arduPilotFirmware" | "cubePilotFirmware" | "ntripCasters";
