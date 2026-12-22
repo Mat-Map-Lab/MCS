@@ -61,7 +61,7 @@ try {
       "export_bindings",
     ],
     {
-      cwd: RUST,
+      cwd: ROOT,
       env: { ...process.env, TS_RS_EXPORT_DIR: tmp },
       stdio: ["ignore", "ignore", "inherit"],
     },
@@ -87,6 +87,7 @@ try {
       }
     }
   };
+  walk(path.join(ROOT, "crates"));
   walk(RUST);
   for (const [name, files] of exported) {
     if (files.length > 1) problems.push(`two Rust types export as ${name}.ts (one overwrites the other): ${files.join(", ")}`);

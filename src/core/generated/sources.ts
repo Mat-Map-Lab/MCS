@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-vehicle/src/sources.rs by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-vehicle/src/sources.rs by `npm run check:contract`. Do not edit.
 import type { SourceDef } from "./SourceDef";
 
 /** Every extra source (HUD user items), in the order the UI lists them. The watched ones' values

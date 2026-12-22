@@ -9,7 +9,7 @@ Corrections for the vehicle's RTK GPS, as Mission Planner's RTK / GPS Inject (ar
 common-rtk-correction.html): a base GPS on a serial port surveyed in (accuracy m, time s), its
 position saved and used again; an NTRIP caster; TCP or UDP.
 
-- `src-tauri/crates/mcs-rtk/` (no MAVLink): `lib.rs` (`Rtk`: one source at a time on its own
+- `crates/mcs-rtk/` (no MAVLink): `lib.rs` (`Rtk`: one source at a time on its own
   thread; open, read, send on, open again after `RETRY_AFTER`; status), `packets.rs` (RTCM 3 with
   CRC-24Q, UBX), `ubx.rs`, `ntrip.rs`, `nmea.rs`, `geo.rs`, `rtcm.rs`. Each module cites its source.
 - App: `src-tauri/src/rtk.rs` (commands; the sink is `Hub::send_rtcm`, the caster's position the
@@ -38,5 +38,5 @@ position saved and used again; an NTRIP caster; TCP or UDP.
 `cargo test -p mcs-rtk` (framing, UBX, GGA, base64 / chunked vectors; `tests/loopback.rs`: fake
 casters and a fake TCP base on 127.0.0.1); `rtk_corrections_reach_the_vehicle` in
 `src-tauri/src/ipc_tests.rs`; `src/system/RtkInject.test.tsx`, `GpsPlot.test.tsx`, `src/core/rtk.test.ts`.
-No hardware: `cargo run -p mcs-rtk --example fake_base` (from `src-tauri/`) streams RTCM on
+No hardware: `cargo run -p mcs-rtk --example fake_base` (from the repository root) streams RTCM on
 127.0.0.1:2101, as TCP or as an NTRIP caster with mountpoints (`MCS_FAKE_BASE_PORT` moves it).

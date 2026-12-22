@@ -1,5 +1,5 @@
 # Packs the portable Windows build after `npm run tauri build` (release.yml; RELEASING.md):
-# src-tauri/target/release/bundle/portable/MCS_<version>_x64-portable.zip, one folder holding
+# target/release/bundle/portable/MCS_<version>_x64-portable.zip, one folder holding
 # mcs.exe and what the installer puts beside it, as `bundle.resources` in tauri.conf.json:
 # LICENSE.txt, THIRD-PARTY-NOTICES.txt (they must ship with every copy), sitl\ (the bundled
 # simulators, found in the exe's own folder) and bin\ (the command-line tools mcs-convert and mcs-flash, scripts/build-tools.mjs). Like the installer: binaries only, no source.
@@ -8,7 +8,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $version = (Get-Content (Join-Path $root "package.json") -Raw | ConvertFrom-Json).version
-$release = Join-Path $root "src-tauri\target\release"
+$release = Join-Path $root "target\release"
 $name = "MCS_${version}_x64-portable"
 $out = Join-Path $release "bundle\portable"
 $stage = Join-Path $out $name

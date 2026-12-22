@@ -1,6 +1,6 @@
 // Logic functions (SYSTEM > Logic Functions): user rules that read like a sentence,
 //   "When ALL / ANY of these are true: <conditions>  →  <actions>".
-// They run in Rust (src-tauri/crates/mcs-logic): the rules' types, what a condition can look at
+// They run in Rust (crates/mcs-logic): the rules' types, what a condition can look at
 // (INPUTS) and what can happen (ACTIONS) come from there (core/generated). This file adds what
 // the editor needs on top: choices it fills in, operators' words, defaults and examples.
 // engine.ts talks to the Rust engine.

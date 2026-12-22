@@ -18,7 +18,7 @@
     "check:startup": "node scripts/startup-bench/run.mjs 11 --check",
     "check:agents": "node scripts/check-agents.mjs",
     "check:contract": "node scripts/contract.mjs",
-    "check:rust": "cd src-tauri && cargo test --workspace",
+    "check:rust": "cargo test --workspace",
     "set-version": "node scripts/set-version.mjs",
     "test:watch": "vitest",
     "test:dev": "node scripts/dev-stress/run.mjs",
@@ -31,7 +31,7 @@
     "i18n:missing": "node scripts/i18n-missing.mjs",
     "check:i18n": "lingui check sync && lingui check missing --mode catalog --locale es,he,zh-Hans",
     "e2e": "playwright test -c e2e",
-    "e2e:fakes": "cargo build --manifest-path src-tauri/Cargo.toml -p mcs-vehicle -p mcs-rtk --example sim_vehicle --example fake_base",
+    "e2e:fakes": "cargo build -p mcs-vehicle -p mcs-rtk --example sim_vehicle --example fake_base",
     "check:e2e": "tsc --noEmit -p e2e && npm run build:demo && npm run build:web && npm run e2e -- --grep @smoke"
   },
   "dependencies": {

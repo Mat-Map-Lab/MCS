@@ -33,4 +33,4 @@ edit("package.json", /^(  "version": ")[^"]+"/m);
 // The root's version and packages[""]'s.
 edit("package-lock.json", /^(  "version": ")[^"]+"/m, /(\n    "": \{\r?\n      "name": "mcs",\r?\n      "version": ")[^"]+"/);
 edit("src-tauri/Cargo.toml", /^(version = ")[^"]+"/m);
-edit("src-tauri/Cargo.lock", /(\[\[package\]\]\r?\nname = "mcs"\r?\nversion = ")[^"]+"/);
+edit("Cargo.lock", /(\[\[package\]\]\r?\nname = "mcs"\r?\nversion = ")[^"]+"/);

@@ -1030,7 +1030,7 @@ mod tests {
             .map(|(name, s)| format!("  {name}: {},\n", serde_json::to_string(&s.info().group).unwrap()))
             .collect();
         let text = format!(
-            "// Generated from src-tauri/crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.\n\n\
+            "// Generated from crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.\n\n\
              import type {{ ServiceGroup }} from \"./ServiceGroup\";\n\n\
              /** The open map layers' tile servers (the web planner fetches tiles from them directly). */\n\
              export const OPEN_TILE_LAYERS: {{ name: string; url: string; minZoom: number; maxZoom: number }}[] = [\n{}];\n\n\

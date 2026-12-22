@@ -144,8 +144,8 @@ export default defineConfig(({ command, mode }) => ({
       : undefined,
     watch: {
       // 3. Vite runs from the repo root: don't watch the Rust side, its build output (locked
-      //    .pdb files under src-tauri/target cause EBUSY errors) or the reference material.
-      ignored: ["**/src-tauri/**", "**/reference-code/**"],
+      //    .pdb files under target/ cause EBUSY errors) or the reference material.
+      ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**", "**/reference-code/**"],
     },
   },
 }));

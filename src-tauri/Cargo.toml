@@ -16,16 +16,16 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-mcs-vehicle = { path = "crates/mcs-vehicle" }
-mcs-logic = { path = "crates/mcs-logic" }
-mcs-map = { path = "crates/mcs-map" }
-mcs-util = { path = "crates/mcs-util" }
-mcs-net = { path = "crates/mcs-net" }
-mcs-plugin = { path = "crates/mcs-plugin" }
-mcs-dataflash = { path = "crates/mcs-dataflash" }
-mcs-joystick = { path = "crates/mcs-joystick" }
-mcs-rtk = { path = "crates/mcs-rtk" }
-mcs-firmware = { path = "crates/mcs-firmware", features = ["net"] }
+mcs-vehicle = { path = "../crates/mcs-vehicle" }
+mcs-logic = { path = "../crates/mcs-logic" }
+mcs-map = { path = "../crates/mcs-map" }
+mcs-util = { path = "../crates/mcs-util" }
+mcs-net = { path = "../crates/mcs-net" }
+mcs-plugin = { path = "../crates/mcs-plugin" }
+mcs-dataflash = { path = "../crates/mcs-dataflash" }
+mcs-joystick = { path = "../crates/mcs-joystick" }
+mcs-rtk = { path = "../crates/mcs-rtk" }
+mcs-firmware = { path = "../crates/mcs-firmware", features = ["net"] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -53,18 +53,3 @@ webview2-com = "0.39"
 windows-core = "0.62"
 # keep_awake.rs: the power request while a vehicle is connected; on_top.rs: pop-out stacking.
 windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
-
-# src-tauri is the top of the Rust side (Tauri's standard project structure); the library crates
-# (crates/) are workspace members so all share one Cargo.lock and target/.
-[workspace]
-resolver = "3"
-members = ["crates/mcs-util", "crates/mcs-net", "crates/mcs-mission", "crates/mcs-web", "crates/mcs-convert", "crates/mcs-serve", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin", "crates/mcs-dataflash", "crates/mcs-joystick", "crates/mcs-rtk", "crates/mcs-firmware", "crates/mcs-flash"]
-
-[profile.release]
-codegen-units = 1
-lto = true
-opt-level = 3
-# unwind (not abort) so a panic in one worker thread can be caught and recovered
-# instead of killing the whole ground station.
-panic = "unwind"
-strip = true

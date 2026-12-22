@@ -22,7 +22,7 @@ the plan (`MCS_PLAN_FILE`, else the run changes the plan the user left), the dat
 
 ```sh
 S="<scratchpad, Windows path>\\mcs"                # e.g. C:\Users\…\scratchpad\mcs
-# optional: a fake ArduPlane flying circles (Mission Planner often holds 14550). From src-tauri/:
+# optional: a fake ArduPlane flying circles (Mission Planner often holds 14550). From the repo root:
 # build it first (foreground): a cargo build running while the app launches makes the Tauri CLI
 # panic. Then run it as a background task. LNK1104 here = one is already running: use that one.
 cargo build -q -p mcs-vehicle --example sim_vehicle

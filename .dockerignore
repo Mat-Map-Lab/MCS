@@ -6,7 +6,7 @@ dist-web
 site
 reference-code
 src/web/wasm
-src-tauri/target
+target
 src-tauri/sitl-bundle
 src-tauri/gen
 **/*.log

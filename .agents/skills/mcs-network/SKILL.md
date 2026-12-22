@@ -6,14 +6,14 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
 # Outside requests (RFC #148)
 
 ## One gate
-- Every request that leaves the PC goes through `mcs-net` (`src-tauri/crates/mcs-net/src/lib.rs`):
+- Every request that leaves the PC goes through `mcs-net` (`crates/mcs-net/src/lib.rs`):
   `get` (a `Request`: size limit, text, bytes or a stream, back-off key), `exists`, `check`, `connect_tcp` (NTRIP). No other
-  crate depends on an HTTP client: `src-tauri/crates/mcs-net/tests/one_gate.rs` fails the build.
+  crate depends on an HTTP client: `crates/mcs-net/tests/one_gate.rs` fails the build.
 - Certificates are checked against the system's store (`agent`: ureq's platform verifier), never
   a bundled list or a fallback to one. The OS's own revocation / root lookups during that check
   are the one exception to the gate, documented in the README; they follow the OS's settings.
 - Each request names its `Service`; a new outside host is a new row in
-  `src-tauri/crates/mcs-net/src/services.rs` (its hosts, its group, whether it reveals the
+  `crates/mcs-net/src/services.rs` (its hosts, its group, whether it reveals the
   location, whether it is a large download). The gate refuses a URL that isn't its service's.
 - Loopback (127.0.0.1, localhost) is always allowed. Vehicle links and the GCS relay are not
   HTTP and never depend on the network state.

@@ -129,10 +129,10 @@ A dry run needs none of this.
 `npm run tauri build`. On Windows: first `node scripts/fetch-sitl.mjs --update` (read the
 `src-tauri/sitl-bundle/NOTICE.txt` it writes: it is what ships) and
 `node scripts/fetch-cygwin-sources.mjs` (run it again after every `--update`); the installer is in
-`src-tauri/target/release/bundle/nsis/`, the source packages in
-`src-tauri/target/release/bundle/third-party-source/`. On Linux, install the packages in
+`target/release/bundle/nsis/`, the source packages in
+`target/release/bundle/third-party-source/`. On Linux, install the packages in
 `.github/actions/linux-deps/action.yml` first; the packages are in
-`src-tauri/target/release/bundle/deb/` and `rpm/`. On macOS (Xcode command line tools):
-`npm run tauri build` makes the `.dmg` for your Mac in `src-tauri/target/release/bundle/dmg/`;
+`target/release/bundle/deb/` and `rpm/`. On macOS (Xcode command line tools):
+`npm run tauri build` makes the `.dmg` for your Mac in `target/release/bundle/dmg/`;
 for the other one, `rustup target add <target>` and `npm run tauri build -- --target <target>`
-(in `src-tauri/target/<target>/release/bundle/dmg/`).
+(in `target/<target>/release/bundle/dmg/`).

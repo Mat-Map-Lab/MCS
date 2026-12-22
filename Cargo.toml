@@ -1,0 +1,16 @@
+# The Cargo workspace: the Tauri app (src-tauri/, Tauri's standard project folder) and the library
+# crates (crates/), sharing one Cargo.lock and target/ here at the root. Cargo commands run from the
+# repository root. A virtual manifest: no package of its own (https://doc.rust-lang.org/cargo/reference/workspaces.html).
+[workspace]
+resolver = "3"
+members = ["src-tauri", "crates/*"]
+
+# Profiles only take effect here, in the workspace root's manifest.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+# unwind (not abort) so a panic in one worker thread can be caught and recovered
+# instead of killing the whole ground station.
+panic = "unwind"
+strip = true

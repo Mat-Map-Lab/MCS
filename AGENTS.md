@@ -31,7 +31,7 @@ Code map: `docs/architecture.md`; commands, env vars: CONTRIBUTING.md.
   variables: `mcs-ui-controls`, `mcs-windows`.
 - A feature shown or edited on several pages offers the same settings on each (one shared
   editor), all pages in one change: `mcs-features`.
-- Every outside request goes through `mcs-net`: `src-tauri/crates/mcs-net/tests/one_gate.rs`,
+- Every outside request goes through `mcs-net`: `crates/mcs-net/tests/one_gate.rs`,
   `mcs-network`.
 - Maps: open sources by default, Google / Bing only on opt-in; every layer shows its
   attribution; never bundle tiles or terrain: `src/panels/map/mapTypes.test.ts`, tiles.rs tests.

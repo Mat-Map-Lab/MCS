@@ -9,7 +9,7 @@
 //
 //   node scripts/fetch-cygwin-sources.mjs [--mirror https://…/cygwin]
 //
-// Writes the source packages to src-tauri/target/release/bundle/third-party-source/ and records
+// Writes the source packages to target/release/bundle/third-party-source/ and records
 // them in src-tauri/sitl-bundle/cygwin-sources.json, which fetch-sitl.mjs reads to name them in
 // sitl\NOTICE.txt. Needs Windows' own tar.exe (bsdtar: reads .tar.xz and .tar.zst).
 import crypto from "node:crypto";
@@ -21,12 +21,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUNDLE = path.join(ROOT, "src-tauri", "sitl-bundle");
-const OUT = path.join(ROOT, "src-tauri", "target", "release", "bundle", "third-party-source");
-const MIRRORS = [
-  "https://cygwin.mirror.constant.com",
-  "https://mirrors.kernel.org/sourceware/cygwin",
-  "https://mirror.clarkson.edu/cygwin",
-];
+const OUT = path.join(ROOT, "target", "release", "bundle", "third-party-source");
+const MIRRORS = ["https://cygwin.mirror.constant.com", "https://mirrors.kernel.org/sourceware/cygwin", "https://mirror.clarkson.edu/cygwin"];
 // Bundled DLL → the Cygwin binary package that installs it (as usr/bin/<dll>).
 const PACKAGES = {
   "cygwin1.dll": "cygwin",
@@ -125,7 +121,9 @@ function hints(dll, bytes) {
   const count = (re) => {
     const n = {};
     for (const m of text.matchAll(re)) n[m[1]] = (n[m[1]] ?? 0) + 1;
-    return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([v]) => v);
+    return Object.entries(n)
+      .sort((a, b) => b[1] - a[1])
+      .map(([v]) => v);
   };
   if (dll === "cygwin1.dll") return count(/cygwin-(\d+\.\d+\.\d+-\d+)\//g);
   if (dll === "cygintl-8.dll") return count(/gettext-(\d+\.\d+(?:\.\d+)?)/g);

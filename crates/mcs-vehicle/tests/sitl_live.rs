@@ -10,7 +10,18 @@ use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 fn item(command: u16, frame: u8, p: [f64; 4], x: f64, y: f64, z: f64) -> MissionItem {
-    MissionItem { command, frame, param1: p[0], param2: p[1], param3: p[2], param4: p[3], x, y, z, autocontinue: true }
+    MissionItem {
+        command,
+        frame,
+        param1: p[0],
+        param2: p[1],
+        param3: p[2],
+        param4: p[3],
+        x,
+        y,
+        z,
+        autocontinue: true,
+    }
 }
 
 #[test]
@@ -38,7 +49,10 @@ fn real_arduplane_mission_round_trip() {
             println!("vehicle: {}", s.text);
         }
     });
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -65,13 +79,13 @@ fn real_arduplane_mission_round_trip() {
     let mission = Mission {
         home: Some(MissionItem::home(-35.363261, 149.165230, 584.0)),
         items: vec![
-            item(22, 3, [15.0, 0.0, 0.0, 0.0], 0.0, 0.0, 60.0),            // TAKEOFF pitch 15
-            item(16, 3, [0.0, 0.0, 0.0, 0.0], -35.359, 149.164, 100.0),    // WAYPOINT
-            item(16, 3, [0.0, 0.0, 0.0, 0.0], -35.361, 149.170, 120.0),    // WAYPOINT
-            item(18, 3, [2.0, 0.0, 80.0, 1.0], -35.365, 149.168, 110.0),   // LOITER_TURNS 2 turns r80
-            item(177, 3, [2.0, 3.0, 0.0, 0.0], 0.0, 0.0, 0.0),             // DO_JUMP to 2, 3 times
-            item(178, 3, [0.0, 22.0, -1.0, 0.0], 0.0, 0.0, 0.0),           // DO_CHANGE_SPEED 22 m/s
-            item(20, 3, [0.0; 4], 0.0, 0.0, 0.0),                          // RTL
+            item(22, 3, [15.0, 0.0, 0.0, 0.0], 0.0, 0.0, 60.0),          // TAKEOFF pitch 15
+            item(16, 3, [0.0, 0.0, 0.0, 0.0], -35.359, 149.164, 100.0),  // WAYPOINT
+            item(16, 3, [0.0, 0.0, 0.0, 0.0], -35.361, 149.170, 120.0),  // WAYPOINT
+            item(18, 3, [2.0, 0.0, 80.0, 1.0], -35.365, 149.168, 110.0), // LOITER_TURNS 2 turns r80
+            item(177, 3, [2.0, 3.0, 0.0, 0.0], 0.0, 0.0, 0.0),           // DO_JUMP to 2, 3 times
+            item(178, 3, [0.0, 22.0, -1.0, 0.0], 0.0, 0.0, 0.0),         // DO_CHANGE_SPEED 22 m/s
+            item(20, 3, [0.0; 4], 0.0, 0.0, 0.0),                        // RTL
         ],
     };
     mission::upload(&hub, 1, mission::MissionKind::Mission, &mission, &|d, t| println!("upload {d}/{t}")).expect("upload");
@@ -81,7 +95,12 @@ fn real_arduplane_mission_round_trip() {
     assert_eq!(back.items.len(), mission.items.len());
     for (i, (a, b)) in mission.items.iter().zip(&back.items).enumerate() {
         assert_eq!(a.command, b.command, "item {} command", i + 1);
-        for (pa, pb, n) in [(a.param1, b.param1, 1), (a.param2, b.param2, 2), (a.param3, b.param3, 3), (a.param4, b.param4, 4)] {
+        for (pa, pb, n) in [
+            (a.param1, b.param1, 1),
+            (a.param2, b.param2, 2),
+            (a.param3, b.param3, 3),
+            (a.param4, b.param4, 4),
+        ] {
             assert!((pa - pb).abs() < 1e-4, "item {} P{n}: sent {pa}, vehicle has {pb}", i + 1);
         }
         assert!((a.x - b.x).abs() < 1e-7 && (a.y - b.y).abs() < 1e-7, "item {} position", i + 1);
@@ -116,7 +135,10 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
             println!("vehicle: {}", s.text);
         }
     });
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -138,7 +160,7 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
 #[test]
 #[ignore]
 fn real_arduplane_fence_and_rally_round_trip() {
-    let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../samples/Meigs Field Geofence Polygon.kmz");
+    let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../samples/Meigs Field Geofence Polygon.kmz");
     let corners: Vec<[f64; 2]> = match std::fs::read(kmz).map_err(|e| e.to_string()).and_then(|b| mcs_vehicle::kml::parse_bytes(&b)) {
         Ok(shapes) => {
             println!("using {kmz}: {shapes:?}");
@@ -152,7 +174,12 @@ fn real_arduplane_fence_and_rally_round_trip() {
         }
         Err(e) => {
             println!("{kmz}: {e}; using built-in corners");
-            vec![[41.86175525, -87.60908778], [41.86253385, -87.60762835], [41.86334937, -87.60773862], [41.86303041, -87.60950979]]
+            vec![
+                [41.86175525, -87.60908778],
+                [41.86253385, -87.60762835],
+                [41.86334937, -87.60773862],
+                [41.86303041, -87.60950979],
+            ]
         }
     };
     let (sitl, hub) = start_plane(41.8594297, -87.6086867, 181.0);
@@ -258,7 +285,10 @@ fn real_arducopter_calibrations() {
             println!("vehicle: {}", s.text);
         }
     });
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -278,7 +308,9 @@ fn real_arducopter_calibrations() {
     wait("GPS fix", 120, &|v| v.gps_fix >= 3);
     println!("SITL booted");
 
-    let v = wait("battery and compass readings", 20, &|v| !v.batteries.is_empty() && v.mag_field.first().is_some_and(|&f| f > 0.0));
+    let v = wait("battery and compass readings", 20, &|v| {
+        !v.batteries.is_empty() && v.mag_field.first().is_some_and(|&f| f > 0.0)
+    });
     println!("batteries {:?}\ncompass field {:?} T", v.batteries, v.mag_field);
     assert!(v.batteries[0].voltage > 5.0);
 
@@ -293,19 +325,34 @@ fn real_arducopter_calibrations() {
     assert_eq!(run(SetupCommand::Baro), Ok("accepted".into()));
 
     assert_eq!(run(SetupCommand::AccelFull), Ok("accepted".into()));
-    let v = wait("the first accelerometer position", 15, &|v| matches!(v.accel_cal, Some(AccelCalStep::Place { .. })));
-    let Some(AccelCalStep::Place { position }) = v.accel_cal else { unreachable!() };
+    let v = wait("the first accelerometer position", 15, &|v| {
+        matches!(v.accel_cal, Some(AccelCalStep::Place { .. }))
+    });
+    let Some(AccelCalStep::Place { position }) = v.accel_cal else {
+        unreachable!()
+    };
     println!("asked for {position:?}");
     assert_eq!(run(SetupCommand::AccelPosition { position }), Ok("accepted".into()));
-    let v = wait("the next step", 30, &|v| v.accel_cal != Some(AccelCalStep::Place { position }) && v.accel_cal != Some(AccelCalStep::Sampling { position }));
+    let v = wait("the next step", 30, &|v| {
+        v.accel_cal != Some(AccelCalStep::Place { position }) && v.accel_cal != Some(AccelCalStep::Sampling { position })
+    });
     println!("then {:?}", v.accel_cal);
-    let Some(next @ AccelCalStep::Place { .. }) = v.accel_cal else { panic!("expected the next position, got {:?}", v.accel_cal) };
+    let Some(next @ AccelCalStep::Place { .. }) = v.accel_cal else {
+        panic!("expected the next position, got {:?}", v.accel_cal)
+    };
     // ArduPilot waits for each position as long as it takes (no timeout), and a second start is
     // "accepted" but carries on where it was: only a reboot abandons it (the page says so).
     assert_eq!(run(SetupCommand::AccelFull), Ok("accepted".into()));
     wait("the same position asked again", 15, &|v| v.accel_cal == Some(next));
 
-    assert_eq!(run(SetupCommand::CompassStart { autosave: true, retry: false, delay: 0 }), Ok("accepted".into()));
+    assert_eq!(
+        run(SetupCommand::CompassStart {
+            autosave: true,
+            retry: false,
+            delay: 0
+        }),
+        Ok("accepted".into())
+    );
     let v = wait("compass calibration progress", 15, &|v| !v.mag_cal.is_empty());
     println!("compass calibration: {:?}", v.mag_cal);
     assert_eq!(run(SetupCommand::CompassCancel), Ok("accepted".into()));
@@ -363,10 +410,16 @@ fn real_arduplane_loads_terrain_from_mcs() {
         if flag.load(Ordering::Relaxed) {
             GroundHeight::Height(slope(lat, lon))
         } else {
-            GroundHeight::Unavailable { area: "N41W088".into(), gap: TerrainGap::Offline }
+            GroundHeight::Unavailable {
+                area: "N41W088".into(),
+                gap: TerrainGap::Offline,
+            }
         }
     })));
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT + 30,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -381,14 +434,21 @@ fn real_arduplane_loads_terrain_from_mcs() {
                     return v;
                 }
             }
-            assert!(Instant::now() < deadline, "{what}: {:?} / {:?}", hub.vehicle_snapshot(1).and_then(|v| v.terrain), hub.vehicle_snapshot(1).and_then(|v| v.terrain_supply));
+            assert!(
+                Instant::now() < deadline,
+                "{what}: {:?} / {:?}",
+                hub.vehicle_snapshot(1).and_then(|v| v.terrain),
+                hub.vehicle_snapshot(1).and_then(|v| v.terrain_supply)
+            );
             std::thread::sleep(Duration::from_millis(500));
         }
     };
 
     // Offline: the vehicle asks, MCS lists the area, nothing loads.
     let v = wait("offline: terrain requested and the area listed", 120, &|v| {
-        v.terrain_supply.as_ref().is_some_and(|s| s.areas.iter().any(|a| a.name == "N41W088" && a.gap == TerrainGap::Offline))
+        v.terrain_supply
+            .as_ref()
+            .is_some_and(|s| s.areas.iter().any(|a| a.name == "N41W088" && a.gap == TerrainGap::Offline))
             && v.terrain.is_some_and(|t| t.pending > 0)
     });
     println!("offline: {:?}", v.terrain);
@@ -396,11 +456,18 @@ fn real_arduplane_loads_terrain_from_mcs() {
 
     // Online: the vehicle loads the blocks and reports MCS's ground under it.
     online.store(true, Ordering::Relaxed);
-    let v = wait("online: terrain loaded under the vehicle", 120, &|v| v.gps_fix >= 3 && v.terrain.is_some_and(|t| t.pending == 0 && t.terrain_height.is_some()));
+    let v = wait("online: terrain loaded under the vehicle", 120, &|v| {
+        v.gps_fix >= 3 && v.terrain.is_some_and(|t| t.pending == 0 && t.terrain_height.is_some())
+    });
     let t = v.terrain.unwrap();
     println!("online: {t:?}, sent {}", v.terrain_supply.as_ref().unwrap().blocks_sent);
     let expected = slope(v.lat, v.lon);
-    assert!((t.terrain_height.unwrap() as f64 - expected).abs() < 1.5, "{t:?}, expected {expected:.1} at {}, {}", v.lat, v.lon);
+    assert!(
+        (t.terrain_height.unwrap() as f64 - expected).abs() < 1.5,
+        "{t:?}, expected {expected:.1} at {}, {}",
+        v.lat,
+        v.lon
+    );
     assert_eq!(t.spacing, 100);
 
     hub.disconnect();
@@ -437,7 +504,10 @@ fn real_arduplane_airspeed_source() {
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
     let hub = Hub::new(|_| {});
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT + 30,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -501,7 +571,10 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
     let hub = Hub::new(|_| {});
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT + 30,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
@@ -536,7 +609,11 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
         std::thread::sleep(Duration::from_millis(40));
     }
     while ch3() == pwm {
-        assert!(released.elapsed() < Duration::from_millis(1500), "still {pwm} {:?} after the release", released.elapsed());
+        assert!(
+            released.elapsed() < Duration::from_millis(1500),
+            "still {pwm} {:?} after the release",
+            released.elapsed()
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
     println!("released after {:?}: channel 3 {}", released.elapsed(), ch3());

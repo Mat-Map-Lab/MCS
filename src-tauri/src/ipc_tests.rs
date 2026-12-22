@@ -3,7 +3,7 @@
 //! talks to a real `Hub`; the tests invoke commands exactly as the WebView does and listen to the
 //! events it receives.
 //!
-//!   cargo test -p mcs ipc_tests -- --nocapture      (from src-tauri/)
+//!   cargo test -p mcs ipc_tests -- --nocapture      (from the repository root)
 
 use std::net::UdpSocket;
 use std::sync::atomic::AtomicBool;

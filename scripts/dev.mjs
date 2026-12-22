@@ -42,11 +42,9 @@ function listeners() {
 
 function commandLine(pid) {
   try {
-    return execFileSync(
-      "powershell",
-      ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`],
-      { encoding: "utf8" },
-    ).trim();
+    return execFileSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`], {
+      encoding: "utf8",
+    }).trim();
   } catch {
     return "";
   }
@@ -78,12 +76,10 @@ function real(p) {
   }
 }
 
-/** Where cargo puts this repo's builds: CARGO_TARGET_DIR if set, else src-tauri/target. Real path
+/** Where cargo puts this repo's builds: CARGO_TARGET_DIR if set, else target/. Real path
  *  (long names, junctions resolved), as Windows reports a process's ExecutablePath. */
 function targetDir() {
-  const dir = process.env.CARGO_TARGET_DIR
-    ? path.resolve(root, "src-tauri", process.env.CARGO_TARGET_DIR)
-    : path.join(root, "src-tauri", "target");
+  const dir = process.env.CARGO_TARGET_DIR ? path.resolve(root, process.env.CARGO_TARGET_DIR) : path.join(root, "target");
   return real(dir);
 }
 
@@ -95,7 +91,7 @@ function runningDevMcs() {
   try {
     out = execFileSync(
       "powershell",
-      ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='mcs.exe'\" | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }"],
+      ["-NoProfile", "-Command", 'Get-CimInstance Win32_Process -Filter "Name=\'mcs.exe\'" | ForEach-Object { "$($_.ProcessId)|$($_.ExecutablePath)" }'],
       { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
     );
   } catch {

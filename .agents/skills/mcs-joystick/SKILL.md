@@ -10,7 +10,7 @@ A game controller drives the vehicle as a radio would. Behavior is from ardupilo
 the code.
 
 ## Where it is
-- `src-tauri/crates/mcs-joystick/`: `pad.rs` (the device model: numbered axes -1..1 and buttons;
+- `crates/mcs-joystick/`: `pad.rs` (the device model: numbered axes -1..1 and buttons;
   XInput; `SystemPads`; a fake for tests), `hid.rs` (every other game controller through raw HID:
   VKB, Thrustmaster, pedals...), `mapping.rs` (setup types, each binding on its own device; presets from the devices plugged in; axis → PWM /
   MANUAL_CONTROL arithmetic, validation), `runner.rs` (the thread, `Core` with a passed-in clock

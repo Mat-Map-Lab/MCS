@@ -1,9 +1,9 @@
 // Fakes on 127.0.0.1 that the app under test talks to (never a real vehicle, never a port Mission
 // Planner holds):
-//   vehicle  sim_vehicle (src-tauri/crates/mcs-vehicle/examples): an ArduPlane or ArduCopter that
+//   vehicle  sim_vehicle (crates/mcs-vehicle/examples): an ArduPlane or ArduCopter that
 //            answers arm, modes and messages, and records every message it receives
 //   tiles    a map tile server: one grey tile for every z/x/y, counting requests
-//   ntrip    fake_base (src-tauri/crates/mcs-rtk/examples): an NTRIP caster streaming RTCM 3
+//   ntrip    fake_base (crates/mcs-rtk/examples): an NTRIP caster streaming RTCM 3
 // The Rust fakes are built once with cargo (`npm run e2e:fakes`); MCS_E2E_FAKES_DIR points at
 // another folder holding sim_vehicle.exe and fake_base.exe.
 import { type ChildProcess, spawn } from "node:child_process";
@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const FAKES = process.env.MCS_E2E_FAKES_DIR ?? path.join(ROOT, "src-tauri", "target", "debug", "examples");
+const FAKES = process.env.MCS_E2E_FAKES_DIR ?? path.join(ROOT, "target", "debug", "examples");
 
 function fakeExe(name: string): string {
   const exe = path.join(FAKES, `${name}${process.platform === "win32" ? ".exe" : ""}`);
