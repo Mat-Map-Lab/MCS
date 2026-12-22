@@ -34,11 +34,29 @@ describe("accelerometer", () => {
 
   it("tells calibrated IMUs from untouched ones", () => {
     const p = {
-      INS_ACC_ID: 1, INS_ACCOFFS_X: 0.01, INS_ACCOFFS_Y: 0, INS_ACCOFFS_Z: 0, INS_ACCSCAL_X: 1, INS_ACCSCAL_Y: 1, INS_ACCSCAL_Z: 1,
-      INS_ACC2_ID: 2, INS_ACC2OFFS_X: 0, INS_ACC2OFFS_Y: 0, INS_ACC2OFFS_Z: 0, INS_ACC2SCAL_X: 1, INS_ACC2SCAL_Y: 1, INS_ACC2SCAL_Z: 1,
-      INS_ACC3_ID: 0, INS_ACC3OFFS_X: 0, INS_ACC3OFFS_Y: 0, INS_ACC3OFFS_Z: 0,
+      INS_ACC_ID: 1,
+      INS_ACCOFFS_X: 0.01,
+      INS_ACCOFFS_Y: 0,
+      INS_ACCOFFS_Z: 0,
+      INS_ACCSCAL_X: 1,
+      INS_ACCSCAL_Y: 1,
+      INS_ACCSCAL_Z: 1,
+      INS_ACC2_ID: 2,
+      INS_ACC2OFFS_X: 0,
+      INS_ACC2OFFS_Y: 0,
+      INS_ACC2OFFS_Z: 0,
+      INS_ACC2SCAL_X: 1,
+      INS_ACC2SCAL_Y: 1,
+      INS_ACC2SCAL_Z: 1,
+      INS_ACC3_ID: 0,
+      INS_ACC3OFFS_X: 0,
+      INS_ACC3OFFS_Y: 0,
+      INS_ACC3OFFS_Z: 0,
     };
-    expect(imuStatus(getter(p)).map((i) => [i.n, i.calibrated])).toEqual([[1, true], [2, false]]);
+    expect(imuStatus(getter(p)).map((i) => [i.n, i.calibrated])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
     expect(pageStatus("accel", getter(p))).toEqual({ level: "warn", text: "Not calibrated: IMU 2" });
   });
 });
@@ -56,14 +74,35 @@ describe("compass", () => {
 
   it("lists the slots by priority and finds unused and missing compasses", () => {
     const p = {
-      COMPASS_DEV_ID: 111, COMPASS_DEV_ID2: 222, COMPASS_DEV_ID3: 333, COMPASS_DEV_ID4: 444,
-      COMPASS_PRIO1_ID: 222, COMPASS_PRIO2_ID: 111, COMPASS_PRIO3_ID: 555,
-      COMPASS_USE: 1, COMPASS_USE2: 1, COMPASS_USE3: 0,
-      COMPASS_OFS_X: 10, COMPASS_OFS_Y: 0, COMPASS_OFS_Z: 0, COMPASS_OFS2_X: 0, COMPASS_OFS2_Y: 0, COMPASS_OFS2_Z: 0,
+      COMPASS_DEV_ID: 111,
+      COMPASS_DEV_ID2: 222,
+      COMPASS_DEV_ID3: 333,
+      COMPASS_DEV_ID4: 444,
+      COMPASS_PRIO1_ID: 222,
+      COMPASS_PRIO2_ID: 111,
+      COMPASS_PRIO3_ID: 555,
+      COMPASS_USE: 1,
+      COMPASS_USE2: 1,
+      COMPASS_USE3: 0,
+      COMPASS_OFS_X: 10,
+      COMPASS_OFS_Y: 0,
+      COMPASS_OFS_Z: 0,
+      COMPASS_OFS2_X: 0,
+      COMPASS_OFS2_Y: 0,
+      COMPASS_OFS2_Z: 0,
     };
     const slots = compassSlots(getter(p));
-    expect(slots.map((s) => [s.n, s.devId, s.detected])).toEqual([[1, 222, true], [2, 111, true], [3, 555, false]]);
-    expect(slots[1].names).toEqual({ use: "COMPASS_USE2", external: "COMPASS_EXTERN2", orient: "COMPASS_ORIENT2", ofs: ["COMPASS_OFS2_X", "COMPASS_OFS2_Y", "COMPASS_OFS2_Z"] });
+    expect(slots.map((s) => [s.n, s.devId, s.detected])).toEqual([
+      [1, 222, true],
+      [2, 111, true],
+      [3, 555, false],
+    ]);
+    expect(slots[1].names).toEqual({
+      use: "COMPASS_USE2",
+      external: "COMPASS_EXTERN2",
+      orient: "COMPASS_ORIENT2",
+      ofs: ["COMPASS_OFS2_X", "COMPASS_OFS2_Y", "COMPASS_OFS2_Z"],
+    });
     expect(unusedCompasses(getter(p), slots)).toEqual([333, 444]);
     expect(pageStatus("compass", getter(p))).toEqual({ level: "warn", text: "Not calibrated" }); // slot 2 offsets all 0
     expect(pageStatus("compass", getter({ ...p, COMPASS_OFS2_X: 900 }))).toEqual({ level: "warn", text: "Large offsets" });
@@ -137,8 +176,14 @@ describe("radio calibration", () => {
 
   it("remaps a stick channel by swapping two axes", () => {
     const map = { roll: 1, pitch: 2, throttle: 3, yaw: 4 };
-    expect(remapWrites(map, 1, "pitch")).toEqual([["RCMAP_PITCH", 1], ["RCMAP_ROLL", 2]]);
-    expect(remapWrites(map, 3, "yaw")).toEqual([["RCMAP_YAW", 3], ["RCMAP_THROTTLE", 4]]);
+    expect(remapWrites(map, 1, "pitch")).toEqual([
+      ["RCMAP_PITCH", 1],
+      ["RCMAP_ROLL", 2],
+    ]);
+    expect(remapWrites(map, 3, "yaw")).toEqual([
+      ["RCMAP_YAW", 3],
+      ["RCMAP_THROTTLE", 4],
+    ]);
     expect(remapWrites(map, 2, "pitch")).toEqual([]);
     expect(remapWrites(map, 7, "roll")).toEqual([["RCMAP_ROLL", 7]]); // not a stick channel yet
   });
@@ -198,10 +243,18 @@ describe("hardware ids", () => {
 
   it("lists every sensor with its protocol, bus, address and compass priority", () => {
     const p = {
-      COMPASS_DEV_ID: ist8310, COMPASS_DEV_ID2: 97539, COMPASS_DEV_ID3: 0,
-      COMPASS_PRIO1_ID: 97539, COMPASS_PRIO2_ID: ist8310, COMPASS_PRIO3_ID: 1 | (0x0d << 8) | (0x0d << 16),
-      INS_ACC_ID: icm42688, INS_ACC2_ID: 0, INS_GYR_ID: icm42688,
-      BARO1_DEVID: ms5611, BARO2_DEVID: 0, ARSPD_DEVID: ms4525,
+      COMPASS_DEV_ID: ist8310,
+      COMPASS_DEV_ID2: 97539,
+      COMPASS_DEV_ID3: 0,
+      COMPASS_PRIO1_ID: 97539,
+      COMPASS_PRIO2_ID: ist8310,
+      COMPASS_PRIO3_ID: 1 | (0x0d << 8) | (0x0d << 16),
+      INS_ACC_ID: icm42688,
+      INS_ACC2_ID: 0,
+      INS_GYR_ID: icm42688,
+      BARO1_DEVID: ms5611,
+      BARO2_DEVID: 0,
+      ARSPD_DEVID: ms4525,
     };
     const rows = hardwareRows(getter(p));
     expect(rows.map((r) => [r.sensor, r.chip, r.protocol, r.bus, r.address, r.note])).toEqual([
