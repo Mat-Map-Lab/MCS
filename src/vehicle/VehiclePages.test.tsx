@@ -633,6 +633,7 @@ describe("where the parameter and file pages are", () => {
       "AHRS / HUD",
       "ADS-B traffic",
       "GCS Relay",
+      "RTK / GPS Inject",
       "Online services",
       "General",
       "Profiles",
