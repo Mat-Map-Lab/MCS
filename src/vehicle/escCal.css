@@ -1,0 +1,39 @@
+/* VEHICLE > ESC Calibration */
+.setup-banner.bad {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.setup-banner.bad b {
+  color: var(--danger-text);
+}
+.esc-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2px 24px;
+  margin-bottom: 8px;
+}
+.esc-fields .setup-field {
+  display: flex;
+  min-width: 0;
+}
+.esc-fields .setup-field-label {
+  width: 128px;
+  flex: none;
+}
+.esc-steps {
+  margin: 8px 0;
+  padding-inline-start: 24px;
+  max-width: 900px;
+  line-height: 1.6;
+}
+.setup-section > .setup-banner {
+  margin: 6px 0;
+}
+.setup-section > .servo-scroll {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.esc-checks {
+  margin-top: 8px;
+}

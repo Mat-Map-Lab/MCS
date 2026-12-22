@@ -2,8 +2,10 @@
 // Planner's setup pages do, not held for "Write Params"), and the parameters written since the
 // last reboot that only take effect after one.
 import { t } from "@lingui/core/macro";
+import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
+import { copterCalPending } from "./escCal";
 import { type ParamTarget, currentTarget, discardPending, fromAutopilot, isCurrentTarget, metaFor, paramStore, writeParamNow } from "./paramStore";
 
 /** The parameters can be written: they came from the autopilot of the vehicle connected now. */
@@ -72,3 +74,16 @@ export function noteReboot(sysid: number, reason: string) {
 
 /** The vehicle rebooted (or another one is shown): nothing waits any more. */
 export const clearReboot = () => rebootStore.set(null);
+
+/**
+ * Restart the autopilot (every reboot button). Refused while Copter's ESC calibration is set: that
+ * start would run the motors at full throttle if the battery is connected. It is started by
+ * powering the autopilot off and on (VEHICLE > ESC Calibration), never from here.
+ */
+export async function rebootAutopilot(sysid: number): Promise<string> {
+  if (paramStore.get().sysid === sysid && canWrite() && copterCalPending(paramValue) !== null)
+    throw new Error(t`ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first`);
+  const answer = await api.setupCommand(sysid, { kind: "reboot" });
+  clearReboot();
+  return answer;
+}

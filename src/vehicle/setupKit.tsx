@@ -24,7 +24,7 @@ import {
 } from "./paramStore";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
-import { clearReboot, rebootStore, writeSetupParam } from "./setupParams";
+import { clearReboot, rebootAutopilot, rebootStore, writeSetupParam } from "./setupParams";
 import "./setup.css";
 
 /** How often the pages redraw from the parameter list and telemetry. */
@@ -356,7 +356,7 @@ export function RebootButton({ st, cmd }: { st: SetupState; cmd: SetupCommandRun
       disabled={!st.live || st.vehicle?.armed || cmd.busy !== null}
       title={st.vehicle?.armed ? t`Disarm first: the autopilot refuses to reboot while armed` : t`Restart the autopilot (the link drops for a few seconds)`}
       onConfirm={async () => {
-        if (await cmd.run({ kind: "reboot" }, t({ message: "Reboot", context: "command being sent: reboot the autopilot" }))) clearReboot();
+        await cmd.run({ kind: "reboot" }, t({ message: "Reboot", context: "command being sent: reboot the autopilot" }));
       }}
     />
   );
@@ -382,7 +382,7 @@ export function useSetupCommand(st: SetupState): SetupCommandRunner {
     setBusy(label);
     setResult(null);
     try {
-      const r = await api.setupCommand(sysid, command);
+      const r = command.kind === "reboot" ? await rebootAutopilot(sysid) : await api.setupCommand(sysid, command);
       setResult({ ok: true, text: `${label}: ${r}` });
       return r;
     } catch (e) {

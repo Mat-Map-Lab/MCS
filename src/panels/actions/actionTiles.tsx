@@ -16,7 +16,7 @@ import type { Firmware, ModeInfo, VehicleState } from "../../core/types";
 import { useSetting } from "../../core/settings";
 import { type Quantity, convert, decimalsFor, unit, useUnits } from "../../core/units";
 import { findParam, isIntegerParam, paramStore, writeParamNow } from "../../vehicle/paramStore";
-import { clearReboot } from "../../vehicle/setupParams";
+import { rebootAutopilot } from "../../vehicle/setupParams";
 import { UnitInput } from "../../shell/UnitInput";
 import { DO_ACTIONS } from "../../logic/commonCommands";
 import { ControlButton } from "../../logic/ControlButton";
@@ -126,7 +126,12 @@ function RebootTile({ v }: TileProps) {
       confirmId="rebootVehicle"
       armed={v.armed}
       title={t`Restart the autopilot (the link drops for a few seconds). It refuses while armed.`}
-      onConfirm={() => run(t`Reboot Vehicle`, api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot))}
+      onConfirm={() =>
+        run(
+          t`Reboot Vehicle`,
+          rebootAutopilot(v.sysid).then(() => {}),
+        )
+      }
     />
   );
 }

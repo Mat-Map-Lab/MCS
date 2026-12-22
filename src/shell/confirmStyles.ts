@@ -453,6 +453,26 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     },
   },
   {
+    id: "escCalibration",
+    get label() {
+      return t`Set an ESC calibration (VEHICLE > ESC Calibration)`;
+    },
+    where: "Vehicle setup",
+    get hint() {
+      return t`The motors get full throttle when it runs: propellers off first`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Calibrate at next start`;
+      },
+      get confirmLabel() {
+        return t`Props off? Set it?`;
+      },
+      className: "danger",
+    },
+  },
+  {
     id: "spektrumBind",
     get label() {
       return t`Bind a Spektrum satellite (VEHICLE > Radio Calibration)`;

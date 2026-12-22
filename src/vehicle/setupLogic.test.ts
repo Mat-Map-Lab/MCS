@@ -6,6 +6,7 @@ import { ampPerVoltName, corrected, guessCells, monitors } from "./battery";
 import { compassSlots, decodeDeviceId, describeCompass, fitnessLevel, sectionsFilled, unusedCompasses } from "./compass";
 import { describeDevice, hardwareRows, hardwareText } from "./sensorIds";
 import { capture, emptyCapture, modeParams, modeSlot, planCalibration, rcChannels, rcMap, remapWrites, stickPos, throttleFailsafe } from "./radioCal";
+import { pwmKind, uncalibratedOutput } from "./escCal";
 import { pageStatus } from "./setupStatus";
 
 const getter = (p: Record<string, number>) => (n: string) => p[n];
@@ -269,5 +270,22 @@ describe("hardware ids", () => {
     expect(rows[2].param).toBe("COMPASS_PRIO3_ID");
     expect(hardwareText(rows).split("\n")[1]).toBe(`Compass 1\tCOMPASS_DEV_ID\t${ist8310}\t0x0A0E09\tI2C\t1\t0x0E\tIST8310\tPriority 2`);
     expect(hardwareRows(getter({}))).toEqual([]);
+  });
+});
+
+describe("ESC calibration", () => {
+  it("knows which output types are calibrated (Rover numbers them its own way)", () => {
+    expect([0, 1, 2, 3, 4, 7, 8, 9].map((n) => pwmKind(n, "ArduCopter"))).toEqual(["pwm", "pwm", "pwm", "brushed", "digital", "digital", "fixed", "fixed"]);
+    expect([2, 3, 4, 5, 8].map((n) => pwmKind(n, "ArduRover"))).toEqual(["pwm", "brushed", "brushed", "digital", "digital"]);
+  });
+  it("finds outputs sent over CAN or as DShot", () => {
+    const get = getter({ CAN_D1_UC_ESC_BM: 4, SERVO_BLH_MASK: 1, SERVO_BLH_OTYPE: 5 });
+    expect([1, 2, 3].map((n) => uncalibratedOutput(n, get))).toEqual(["dshot", null, "can"]);
+  });
+  it("the page list warns only while a calibration is left on", () => {
+    expect(pageStatus("esc", getter({ ESC_CALIBRATION: 0, Q_ESC_CAL: 0 }))).toBeNull();
+    expect(pageStatus("esc", getter({ ESC_CALIBRATION: 9 }))).toBeNull();
+    expect(pageStatus("esc", getter({ ESC_CALIBRATION: 3 }))).toEqual({ level: "warn", text: "Calibrates at next start" });
+    expect(pageStatus("esc", getter({ Q_ESC_CAL: 1 }))).toEqual({ level: "warn", text: "Calibration left on" });
   });
 });

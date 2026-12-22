@@ -357,6 +357,10 @@ msgstr "SLCAN（串口）"
 msgid "Air / ground speed"
 msgstr "空速 / 地速"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "已设置电调校准（ESC_CALIBRATION = {pending}）：自动驾驶仪下次启动时运行。"
+
 #: src/debug/ReportIssueDialog.tsx
 msgid "Read the report before you send it: logs can hold file paths (with your user name) and connection details. Nothing is sent until you submit it on GitHub."
 msgstr "发送前请先阅读报告：日志可能包含文件路径（含你的用户名）和连接详情。在 GitHub 上提交之前不会发送任何内容。"
@@ -1166,6 +1170,10 @@ msgstr "停止更新（节点保留旧固件，或停留在引导程序中）"
 #: src/panels/map/mapModes.ts
 msgid "Flight Map"
 msgstr "飞行地图"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "将油门杆推到最大，然后接上电池。电调响两到三声，电机不转。"
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Ask the vehicle for its logs again"
@@ -2476,6 +2484,10 @@ msgstr "相对于返航点的高度，按飞控报告的值。仅显示单位，
 msgid "Gaps"
 msgstr "缺口"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "遥控器未校准：此时 ArduCopter 会跳过电调校准。"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
 msgstr "先学习巡航速度。速度：P（最重要），然后 I（低于 P），D 可保持 0，FF 保持 0。转向速率：先调 FF（最重要），然后 P 约为 FF 的 20 %，I 约等于 P，两者都低于 FF；D 通常为 0。"
@@ -2491,6 +2503,10 @@ msgstr "网页演示中不可用：需要 MCS 桌面应用"
 #: src/core/theme.ts
 msgid "Danger text"
 msgstr "危险文字"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "使用\"油门杆\"时：将油门杆推到最大。"
 
 #: src/vehicle/accelCal.ts
 msgid "Put the vehicle on its LEFT side (left wing / arms down)."
@@ -2546,6 +2562,7 @@ msgid "{name}: {error}"
 msgstr "{name}：{error}"
 
 #: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/EscCalibration.tsx
 msgid "Cancel calibration"
 msgstr "取消校准"
 
@@ -3228,6 +3245,7 @@ msgstr "日志的 {track} 轨迹，按其高度显示（按日志记录）"
 
 #: src/panels/actions/actionTiles.tsx
 #: src/panels/hud/hudWidgets.ts
+#: src/vehicle/EscCalibration.tsx
 msgid "ARMED"
 msgstr "已解锁"
 
@@ -3592,10 +3610,18 @@ msgstr "无法从载具 {sysid} 读取任务：{error}"
 msgid "{timeout} s a run (its service has none)"
 msgstr "每次运行 {timeout} s（其服务无限制）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin maximum"
+msgstr "最大旋转值"
+
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning section"
 msgid "Sailboat"
 msgstr "帆船"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off?"
+msgstr "已拆桨？"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Packets"
@@ -3844,6 +3870,10 @@ msgstr "权限"
 #: src/joystick/padActions.ts
 msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
 msgstr "{label}：未执行，仅在载具上锁时可用（设置 › 确认）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "关闭校准（Q_ESC_CAL 恢复为 0）。自动驾驶仪每次启动时也会这样做。"
 
 #: src/vehicle/PidLiveGraph.tsx
 msgctxt "PID graph line"
@@ -4121,6 +4151,11 @@ msgstr "未从载具读取任务"
 #: src/shell/ConnectionControls.tsx
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} 已断开：端口恢复后 MCS 会重新连接。点击停止等待。"
+
+#: src/shell/VehicleView.tsx
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC Calibration"
+msgstr "电调校准"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Bytes"
@@ -4943,6 +4978,10 @@ msgstr "节点报告的总线计数"
 msgid "from {date}; newer than this PC's ({mine})"
 msgstr "日期 {date}；比本机的（{mine}）新"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Radio Calibration ›"
+msgstr "遥控器校准 ›"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: reverse the selected rows"
 msgid "Reverse"
@@ -5234,6 +5273,10 @@ msgstr "关：微调滑块只移动微调值。开启后最小值和最大值会
 msgid "The plan's geofence (MISSION, the Mission panel)"
 msgstr "计划中的电子围栏（任务，任务面板）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: off (outputs live)"
+msgstr "安全开关：关闭（输出有效）"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Not on this vehicle ({count}): {names}"
 msgstr "此载具上没有（{count}）：{names}"
@@ -5488,6 +5531,10 @@ msgstr "{name}：其布局以此版本无法读取的较旧格式保存；该屏
 msgid "The vehicle isn't connected"
 msgstr "载具未连接"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "缓慢推高油门，检查电机是否跟随，然后上锁。"
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
 msgstr "添加一行你自己的文字，其中包含实时值：载具的任何读数、传感器、电池、舵机…"
@@ -5699,6 +5746,7 @@ msgctxt "screen name"
 msgid "Name"
 msgstr "名称"
 
+#: src/vehicle/EscCalibration.tsx
 #: src/vehicle/tuningLayout.ts
 msgid "Spin when armed"
 msgstr "解锁时旋转"
@@ -5818,6 +5866,10 @@ msgstr "没有叠加层。使用<0>加载 KML</0>并选择<1>作为叠加层加�
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, other {{pattern}，# 个航点}}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Now"
+msgstr "当前"
+
 #: src/shell/AboutDialog.tsx
 msgid "MCS nightly release"
 msgstr "MCS 每夜构建版"
@@ -5891,6 +5943,7 @@ msgstr "无法取消窗口置顶：{error}"
 
 #: src/panels/actions/actionTiles.tsx
 #: src/panels/hud/hudWidgets.ts
+#: src/vehicle/EscCalibration.tsx
 msgid "DISARMED"
 msgstr "已上锁"
 
@@ -6323,6 +6376,11 @@ msgstr "参数列表"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off? Set it?"
+msgstr "已拆桨？确认设置？"
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center left-right, as % of the HUD (50 = center)"
 msgstr "左右中心，占 HUD 的百分比（50 = 居中）"
@@ -6383,6 +6441,10 @@ msgstr "航段 {legName}"
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Cancel"
 msgstr "取消"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机直接跟随油门杆，没有增稳。"
 
 #: src/system/RtkInject.tsx
 msgid "{tooLong, plural, one {# too long} other {# too long}}"
@@ -6572,6 +6634,10 @@ msgstr "已加载主题“{name}”并添加到你的预设中。"
 msgid "Map source: {source} (the only one for this base map)"
 msgstr "地图源：{source}（此底图唯一的地图源）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "部分输出通过 DroneCAN 发送（CAN_Dn_UC_ESC_BM）：这些电调无需校准。"
+
 #: src/system/PluginsSettings.tsx
 msgid "Add plugin folder…"
 msgstr "添加插件文件夹…"
@@ -6692,6 +6758,14 @@ msgstr "完成"
 #: src/mission/planAutosave.ts
 msgid "not an MCS plan"
 msgstr "不是 MCS 规划文件"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "电调校准已开启（Q_ESC_CAL = {set}）：请勿飞行。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "拆下螺旋桨。仅给自动驾驶仪供电（USB），不给电调供电：断开电池。"
 
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
@@ -7344,6 +7418,10 @@ msgstr "高于 400 ft：HUD 上显示红色文字并发出警报声"
 msgid "This ground station's MAVLink system id"
 msgstr "本地面站的 MAVLink 系统 ID"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration"
+msgstr "电调校准"
+
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "column: checked for line of sight"
 msgid "Use"
@@ -7395,6 +7473,10 @@ msgstr "将高亮的更改写入载具"
 #: src/layout/ProfilesEditor.tsx
 msgid "MCS reloads its window to apply the profile; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
 msgstr "MCS 会重新加载窗口以应用配置文件；已连接的载具保持连接。未勾选的部分保持不变；配置文件中没有的屏幕会被保留。比配置文件更新的设置（由旧版 MCS 创建）在此保留其当前值。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 1：在 QSTABILIZE 中解锁时，电机跟随油门杆"
 
 #: src/panels/map/mapModes.ts
 msgid "Simulator Start"
@@ -7576,6 +7658,10 @@ msgstr "设置 {name}"
 #: src/logic/engine.ts
 msgid "switch to {screen}"
 msgstr "切换到{screen}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "将 ESC_CALIBRATION 恢复为 0：下次为正常启动"
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Flight modes"
@@ -8006,6 +8092,10 @@ msgctxt "button: stop the motor test"
 msgid "Stop"
 msgstr "停止"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "接上电池（不接 USB）。如有安全开关，按住直到指示灯常亮。"
+
 #: src/system/MissionPlanningSetting.tsx
 msgid "Terrain caution distance"
 msgstr "地形警戒距离"
@@ -8325,6 +8415,10 @@ msgstr "已接收"
 msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
 msgstr "每个参数的描述、选项和范围，来自 ArduPilot，每个固件版本一个字典。载具连接时，MCS 使用其运行版本对应的字典，首次使用时会下载。对于不联网使用的电脑，请在此下载你的载具所运行的版本，然后“导出…”到文件，再在另一台电脑上“导入…”（勾选“参数字典”导出的 UI 配置文件也包含字典）。已删除的字典会在运行该版本的载具于在线状态下连接时重新下载。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "请先读取此载具的参数（刷新参数）"
+
 #: src/system/ParamDocsSettings.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "{what}: {error}"
@@ -8526,6 +8620,10 @@ msgstr "连接 DroneCAN"
 msgid "Panels"
 msgstr "面板"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: on (press it)"
+msgstr "安全开关：开启（请按下）"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{selRows} selected"
 msgstr "已选 {selRows}"
@@ -8706,6 +8804,10 @@ msgstr "简易加速度计校准"
 #: src/core/externalLinks.ts
 msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
 msgstr "MCS 处于离线状态，因此未打开链接。其地址已复制：{url}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Already set"
+msgstr "已设置"
 
 #: src/panels/tuning/series.ts
 msgid "Airspeed, target and throttle"
@@ -9156,6 +9258,10 @@ msgstr "AIRSPEED_STALL、AIRSPEED_MIN 和 AIRSPEED_MAX，显示所有色带，�
 msgid "Allow"
 msgstr "允许"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "QuadPlane VTOL motors"
+msgstr "QuadPlane VTOL 电机"
+
 #. search words for Find (not shown)
 #: src/shell/SystemView.tsx
 msgid "layout horizon tapes airspeed altitude user items"
@@ -9391,6 +9497,10 @@ msgstr "移除 {name}"
 #: src/vehicle/PidLiveGraph.tsx
 msgid "Values as the vehicle sends them (PID_TUNING)."
 msgstr "载具发送的原始值（PID_TUNING）。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Rover motors: by hand"
+msgstr "Rover 电机：手动"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -9751,6 +9861,10 @@ msgstr "删除所选的 {selectedCount} 项"
 msgctxt "altitude frame: above mean sea level, abbreviated"
 msgid "Abs"
 msgstr "绝对"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "现在切勿在接着电池时重启自动驾驶仪：电机可能以全油门运转。如果校准已完成，刷新参数后该参数会显示为 0。"
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Units: {units}"
@@ -10187,6 +10301,10 @@ msgstr "在其东侧"
 msgid "{alt} GNSS"
 msgstr "{alt} GNSS"
 
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "让 PWM 电调学习油门行程：Copter、QuadPlane、固定翼电机"
+
 #: src/profiles/profile.ts
 msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
 msgstr "参数组、收藏、树宽度；载具页面选项（舵机箭头步长、摇杆模式、罗盘自动保存、加速度计自动继续、电池电芯数、DroneCAN 连接类型和更新检查；调参：更多 PID 项、横滚与俯仰联动、折叠的分区、实时图表的回路、时间窗口和频率）"
@@ -10234,6 +10352,10 @@ msgstr "保存"
 #: src/panels/hud/terrainNote.ts
 msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
 msgstr "它已拥有所请求的全部数据块。飞控还需要自身位置和家位置（GPS 定位）后，此检查才能通过。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "此输出类型用于无法校准的电调：请改为在舵机输出页设置每个输出的最小值和最大值。"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Connect"
@@ -10372,6 +10494,10 @@ msgstr "由 MCS {version} 于 {when} 创建。"
 #: src/vehicle/failsafeFlow.ts
 msgid "Low: {left} mAh left"
 msgstr "低：剩余 {left} mAh"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "读取参数以查看此载具的电调如何校准。"
 
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgid "GCS traffic"
@@ -10650,6 +10776,10 @@ msgstr "从 KML 文件加载的地图叠加层（线条仅供参考）：显示 
 msgid "Protocol (or a serial port)"
 msgstr "协议（或串口）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode: {mode}"
+msgstr "模式：{mode}"
+
 #: src/layout/HorizonEditor.tsx
 msgid "Upload image…"
 msgstr "上传图片…"
@@ -10667,6 +10797,10 @@ msgstr "{0, plural, other {# 个节点}}"
 msgctxt "table column: when last received"
 msgid "Last"
 msgstr "最近"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 2：在 QSTABILIZE 中解锁时，电机全油门运转"
 
 #: src/system/LogicFunctions.tsx
 msgid "Remove this condition"
@@ -10771,6 +10905,10 @@ msgstr "角度（°）"
 msgid "Critical battery: offer RTL"
 msgstr "电池严重不足：建议 RTL"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "这些电机使用数字协议 DShot：其电调无需校准。"
+
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "the mission's flight path"
 msgid "Path"
@@ -10791,6 +10929,10 @@ msgstr "正在写入 {writeDone} / {writeTotal}"
 #: src/vehicle/failsafeFlow.ts
 msgid "Internal temperature"
 msgstr "内部温度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "断开电池，然后正常上电并刷新参数：ESC_CALIBRATION 已恢复为 0。"
 
 #: src/system/LogicFunctions.tsx
 msgid "Edit on Buttons & Switches…"
@@ -10947,6 +11089,10 @@ msgstr "{count, plural, other {已将任务写入载具：# 项}}"
 #: src/vehicle/FullParamTree.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "仅在通过 MAVFTP 读取时才知道默认值（ArduPilot）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "快速将油门杆拉到零。电调发出提示音：行程已学习。"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out"
@@ -11132,6 +11278,10 @@ msgstr "钳形表 / 功率计当前读数，负载电流至少 {MIN_AMPS} A（�
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "菲涅耳区净空（占其半径的 %）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "切换到 QSTABILIZE，关闭安全开关并解锁。"
+
 #: src/vehicle/setupKit.tsx
 msgid "{count, plural, one {<0>Reboot needed:</0> {reasons} takes effect after the autopilot restarts.} other {<1>Reboot needed:</1> {reasons} take effect after the autopilot restarts.}}"
 msgstr "{count, plural, other {<1>需要重启：</1>{reasons} 在飞控重启后生效。}}"
@@ -11292,6 +11442,10 @@ msgstr "RTK 固定解"
 #: src/vehicle/AccelCalibration.tsx
 msgid "{position} done"
 msgstr "{position}已完成"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "这些参数中没有可校准的电调：没有输出设为油门或电机功能。"
 
 #: src/layout/HudLayoutEditor.tsx
 msgid "Reset HUD"
@@ -12553,6 +12707,10 @@ msgstr "开关"
 msgid "Airspeed target style"
 msgstr "空速目标样式"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot."
+msgstr "此方法无需在此设置：由油门杆完成。电调必须与自动驾驶仪分开供电。"
+
 #: src/logReview/LogReview.tsx
 msgid "Other .tlog…"
 msgstr "其他 .tlog…"
@@ -12640,6 +12798,10 @@ msgstr "方向"
 msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
 msgstr "叠加在开放卫星影像上的透明图层（标注、航图）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle (forward motor): by hand"
+msgstr "油门（前推电机）：手动"
+
 #: src/core/units.ts
 msgid "Feet per minute (ft/min)"
 msgstr "英尺/分钟（ft/min）"
@@ -12725,6 +12887,10 @@ msgstr "校准遥控器"
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Losing some packets"
 msgstr "有少量丢包"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ArduPilot 没有直升机的电调校准：请按电调说明书操作。"
 
 #: src/system/OnlineServices.tsx
 msgid "Services"
@@ -12827,6 +12993,10 @@ msgstr "监听端口"
 msgid "No data here."
 msgstr "此处无数据。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM minimum"
+msgstr "PWM 最小值"
+
 #: src/panels/actions/actionTiles.tsx
 msgid "No joystick for {firmware}"
 msgstr "{firmware} 不支持摇杆"
@@ -12919,6 +13089,10 @@ msgstr "以 {format} 输入位置（例如 {example}）"
 #: src/vehicle/DroneCan.tsx
 msgid "Graph this field"
 msgstr "绘制此字段曲线"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "电调发出一段音调和两声提示（已学习全油门）。几秒后响起与电池节数相同的提示音和一声长音：完成。"
 
 #: src/panels/map/loopOverlay.ts
 msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
@@ -13502,6 +13676,10 @@ msgstr "跳转到"
 msgid "Connect failed: {error}"
 msgstr "连接失败：{error}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin minimum"
+msgstr "最小旋转值"
+
 #: src/panels/map/baseMap.tsx
 msgid "{count, plural, one {Play the last # frame of {name}} other {Play the last # frames of {name}}}"
 msgstr "{count, plural, other {播放 {name} 的最近 # 帧}}"
@@ -13615,6 +13793,10 @@ msgstr "将开关“{name}”切换为{state}"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "航点处的编号标记，每个都有一条连到地面的线"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "输出 {n} 通过 DroneCAN 发送：其电调无需校准。"
+
 #: src/panels/map/loopOverlay.ts
 msgid "{name}: latest frame is {age} old"
 msgstr "{name}：最新帧已是 {age} 前的"
@@ -13648,6 +13830,10 @@ msgstr "MCS 摇杆关闭：MCS 不发送摇杆量"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the mission from the vehicle"
 msgstr "从载具下载任务"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: not reported"
+msgstr "安全开关：未报告"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
@@ -13725,6 +13911,10 @@ msgstr "与 Windows 相同（{system}）"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的菲涅耳区受阻（部分时间巡航速度未知）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "仍不装螺旋桨，在电机测试中检查所有电机是否在相同油门下启动。"
 
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Calibrate from a measurement"
@@ -14532,6 +14722,10 @@ msgstr "{name} 的 CRC32：{value}"
 msgid "Default angles"
 msgstr "默认角度"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "输出 {n} 使用 DShot：其电调无需校准。"
+
 #: src/layout/HudLayoutEditor.tsx
 #: src/panels/plan/GcsPanel.tsx
 #: src/system/SystemSettings.tsx
@@ -14682,6 +14876,10 @@ msgstr "固件来源"
 #: src/layout/TapesEditor.tsx
 msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
 msgstr "自动切换到飞控使用的空速：传感器（AIR）、合成估计（SYN；由 MCS 在未使用的传感器仍在报告时算出），或在飞控不使用任何空速飞行时显示变暗的报告空速（NO SRC）。PX4 及其他：报告的空速。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Copter motors: all ESCs at once"
+msgstr "Copter 电机：所有电调同时校准"
 
 #: src/vehicle/DroneCan.tsx
 msgid "GPS passthrough"
@@ -14843,6 +15041,10 @@ msgstr "你的主题"
 msgid "★ Remove from favorites"
 msgstr "★ 从收藏中移除"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "将油门杆拉到零并上锁。电调再次发出提示音：完成。"
+
 #: src/system/GpsPlot.tsx
 msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
 msgstr "{minutes, plural, other {最近 # 分钟内的所有位置}}"
@@ -14939,6 +15141,10 @@ msgstr "降落"
 #: src/vehicle/BatteryMonitor.tsx
 msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
 msgstr "此监测器的设置尚未出现在参数列表中：请重启飞控，然后刷新参数。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM maximum"
+msgstr "PWM 最大值"
 
 #: src/logReview/LogReview.tsx
 msgid "No log open."
@@ -15501,6 +15707,10 @@ msgstr "请先将载具上锁"
 msgid "Fit line"
 msgstr "拟合直线"
 
+#: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "运行时电机会收到全油门：请先拆下螺旋桨"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "客机和重型机"
@@ -15723,6 +15933,10 @@ msgstr "载具飞过的地方"
 msgid "{name} color"
 msgstr "{name} 颜色"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick"
+msgstr "油门杆"
+
 #: src/layout/AdsbEditor.tsx
 #: src/panels/map/FlightMode.tsx
 #: src/profiles/profile.ts
@@ -15786,6 +16000,10 @@ msgstr "转发每一帧"
 msgctxt "ADS-B aircraft type"
 msgid "Heavy"
 msgstr "重型"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "如果电调无法校准：让输出适配电调"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "ground altitude typed by the user"
@@ -16058,6 +16276,10 @@ msgctxt "edit menu"
 msgid "Copy"
 msgstr "复制"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Remove all propellers before calibrating ESCs."
+msgstr "校准电调前请拆下所有螺旋桨。"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Read this vehicle's parameters first"
 msgstr "请先读取此载具的参数"
@@ -16082,6 +16304,10 @@ msgstr "初始为航点标签页的高度坐标系"
 #: src/panels/plan/PlanMode.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "在任务面板中显示所选集结点"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机全油门运转。"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Firmware file: {error}"
@@ -16965,6 +17191,10 @@ msgstr "先调俯仰环：TECS 无法弥补它。如果高度振荡，以 1 为�
 msgid "Offline: go online for newer frames."
 msgstr "离线：联网以获取更新的帧。"
 
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "设置电调校准（载具 > 电调校准）"
+
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name}，截至 {time}（最新帧）"
@@ -17535,6 +17765,10 @@ msgstr "当前不适用"
 msgid "Save"
 msgstr "保存"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC settings"
+msgstr "电调设置"
+
 #: src/vehicle/ftpStore.ts
 msgid "/ (root)"
 msgstr "/（根目录）"
@@ -17677,6 +17911,10 @@ msgstr "飞行地图上的飞行器：开 / 关、图标、范围、高度、类
 msgid "No groups (Param Groups → ＋ New group)"
 msgstr "没有分组（参数组 → ＋ 新建分组）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "这些电机设为有刷：没有可校准的电调行程。"
+
 #: src/panels/actions/actionTiles.tsx
 msgid "Change Altitude"
 msgstr "更改高度"
@@ -17764,6 +18002,14 @@ msgstr "实测电流"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The first ring is this far inside the boundary (0 = on it)"
 msgstr "第一圈距边界向内的距离（0 = 在边界上）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "拆下螺旋桨，断开电池：自动驾驶仪仅由 USB 供电。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Output type"
+msgstr "输出类型"
 
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: fitted line's value at the selection's start"
@@ -17927,6 +18173,10 @@ msgstr "舵机和电机已激活（安全开关关闭）。点击后确认，即
 msgid "Reload panel"
 msgstr "重新加载面板"
 
+#: src/vehicle/setupParams.ts
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "已设置电调校准：此次重启可能使电机全油门运转。请先在 载具 > 电调校准 中取消"
+
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."
 msgstr "屏幕和面板已锁定。点击解锁。"
@@ -18052,6 +18302,11 @@ msgstr "天线离地高度"
 msgid "No GCS for"
 msgstr "无 GCS 持续"
 
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr "电机 电子调速器 油门 pwm 行程 esc"
+
 #: src/panels/graph/graphs.ts
 msgid "Clearance"
 msgstr "净空"
@@ -18076,6 +18331,10 @@ msgstr "无安全开关"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "{SKIP_BACK_S, plural, one {Back # second} other {Back # seconds}}"
 msgstr "{SKIP_BACK_S, plural, other {后退 # 秒}}"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibration left on"
+msgstr "校准仍开启"
 
 #: src/core/webviewSupport.ts
 msgid "This PC's WebView2 ({version}) is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
@@ -18171,6 +18430,11 @@ msgstr "在其西北侧"
 #: src/logic/engine.ts
 msgid "turn relay {relay} {state}"
 msgstr "将继电器 {relay} 设为{state}"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "全油门"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Compass calibration"
@@ -18578,6 +18842,10 @@ msgstr "现在选中了另一个载具：请再次确认"
 msgid "Set home to work out its slope."
 msgstr "设置家位置以计算其坡度。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off"
+msgstr "关闭校准"
+
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Plan rally points: alternative places to return to instead of home"
 msgstr "规划集结点：代替家的备选返航地点"
@@ -18716,6 +18984,10 @@ msgstr "相机"
 #: src/panels/hud/HudPopups.tsx
 msgid "Re-checks every {recheckSeconds} s while open"
 msgstr "打开时每 {recheckSeconds} 秒重新检查一次"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "将输出的最小值提高到刚好低于电机启动点（约低 20 µs），然后在满油门杆时，将最大值设在电机达到最高转速处。可反转电调和有刷电调通常行程固定：按其设置最小值和最大值，中位设在电机停止处。这些设置与舵机输出页相同。"
 
 #: src/panels/hud/hudWidgets.ts
 #: src/panels/map3d/Map3dPanel.tsx
@@ -19034,6 +19306,10 @@ msgstr "功能（摇杆开启时）"
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
 msgstr "盘旋（第 {item} 项）：其盘旋圆飞一圈，从进入航段到达处起，直到沿出口切线离开处。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "校准会向电机发送全油门。未进入校准的电调会让电机全速旋转。"
 
 #: src/layout/HudLayoutEditor.tsx
 msgid "Hide"
@@ -19411,6 +19687,11 @@ msgstr "安装引导程序：{error}"
 msgid "{0, plural, one {The autopilot now forwards # message type} other {The autopilot now forwards # message types}}"
 msgstr "{0, plural, other {飞控现在转发 # 种消息类型}}"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrate at next start"
+msgstr "下次启动时校准"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "{min} … {max}, step {step}"
 msgstr "{min} … {max}，步长 {step}"
@@ -19517,6 +19798,10 @@ msgstr "仅保存“{ruleName}”（及其使用的按钮 / 开关）"
 msgctxt "failsafe field: Sub leak detector"
 msgid "Leak"
 msgstr "漏水"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servo Output ›"
+msgstr "舵机输出 ›"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"
@@ -20039,10 +20324,18 @@ msgstr "过小：最小约 {least}"
 msgid "Mode button"
 msgstr "模式按钮"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 0"
+msgstr "将 Q_ESC_CAL 设为 0"
+
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "{secs} s ago"
 msgstr "{secs} 秒前"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "将 ESC_CALIBRATION 设为 3；自动驾驶仪断电再上电时运行校准"
 
 #: src/panels/sim/simOptions.ts
 #: src/system/ParamDictDialog.tsx
@@ -20500,6 +20793,10 @@ msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
 msgstr "分解"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "用下方按钮之一开启校准：\"油门杆\"（由您移动摇杆）或\"全油门\"（解锁发送全油门，上锁发送零）。"
+
 #: src/vehicle/PidStream.tsx
 msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
 msgstr "GCS_PID_MASK：载具为其发送 PID_TUNING 的回路"
@@ -20560,6 +20857,10 @@ msgstr "所有方位角均已锁定：点击全部解锁"
 #: src/system/GcsRelay.tsx
 msgid "Monitor only"
 msgstr "仅监视"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Motor Test ›"
+msgstr "电机测试 ›"
 
 #: src/shell/SystemView.tsx
 msgid "This program, not the vehicle"
@@ -20720,6 +21021,10 @@ msgstr "俯仰微调"
 msgid "Dark red (Arm)"
 msgstr "深红色（解锁）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "按\"下次启动时校准\"。它只将 ESC_CALIBRATION 设为 3：此时不会有任何动作。"
+
 #: src/panels/map/fenceOverlay.ts
 #: src/panels/map/surveyOverlay.ts
 msgid "Insert a corner here (click, or drag to place)"
@@ -20781,6 +21086,10 @@ msgstr "它填补了所选地形中的空缺（设置 > 常规 > 地图和地形
 msgid "Update beta"
 msgstr "更新测试版"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "同时拔下 USB，使自动驾驶仪断电。"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Next: center the sticks"
 msgstr "下一步：摇杆回中"
@@ -20804,6 +21113,10 @@ msgstr "为哪一次经过添加书签？"
 #: src/profiles/profile.ts
 msgid "HUD layout"
 msgstr "HUD 布局"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected."
+msgstr "拆下螺旋桨。用 USB 给自动驾驶仪供电，断开电池（电调电源）。"
 
 #: src/panels/hud/drawHud.ts
 msgid "Connect using the controls at the top right"
@@ -20907,6 +21220,10 @@ msgstr "调试"
 msgid "✓ In position and still"
 msgstr "✓ 已到位且静止"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION 为 9（关闭，油门杆高位启动时也不校准）。校准后它会变为 0：如需关闭，请之后重新设为 9。"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 msgstr "将整个计划（任务、围栏、集结点、测绘、叠加层）保存为 .mission 文件"
@@ -20932,6 +21249,10 @@ msgstr "所在位置"
 #: src/vehicle/InstallFirmware.tsx
 msgid "The update failed."
 msgstr "更新失败。"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibrates at next start"
+msgstr "下次启动时校准"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
@@ -21186,6 +21507,10 @@ msgstr "最接近其前一个航点（或家）"
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
 msgstr "地图、任务表、飞到这里、模拟起点（例如 {example}）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL, turn the safety switch off and arm."
+msgstr "切换到 MANUAL，关闭安全开关并解锁。"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/InstallFirmware.tsx
@@ -21629,6 +21954,10 @@ msgstr "来自遥测日志的集结点：{what}"
 msgid "Alert"
 msgstr "警报"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "仅校准由 PWM（普通、OneShot、OneShot125）驱动的电调；DShot 和 CAN 电调无需校准。请先校准遥控器。各电调提示音不同：如说明书另有说明，请以其为准。"
+
 #: src/shell/VehicleView.tsx
 msgid "Preflight check"
 msgstr "飞行前检查"
@@ -21782,6 +22111,10 @@ msgstr "失败"
 #: src/vehicle/DroneCan.tsx
 msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
 msgstr "用于加入组播组的网络接口 IPv4 地址（留空：使用默认接口）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "接上电池，等待表示已学习全油门的提示音。"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
