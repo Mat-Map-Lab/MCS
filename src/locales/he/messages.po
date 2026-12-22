@@ -7166,6 +7166,10 @@ msgstr "שלח \"done\" לבד לאחר שהכלי היה בתנוחה המבו�
 msgid "Import failed: {error}"
 msgstr "הייבוא נכשל: {error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (ברירת מחדל)"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8160,6 +8164,10 @@ msgstr "סימנייה {n} ({time}): לחץ להצגתה; לחיצה ימנית 
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "התבנית \"{name}\" עודכנה."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "כל ריבוע של 1° תופס עד 25 MB. מעבר למגבלה, הריבועים שלא היו בשימוש הזמן הרב ביותר מוסרים ונקראים שוב מתיקיית הנתונים בעת הצורך. כדאי להגדיל אם משימות או טיסות חוצות ריבועים רבים."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10020,6 +10028,10 @@ msgstr "נעול"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "פרופיל הוא תצורת ה-MCS שלך: מסכים והחלוניות שלהם, ה-HUD, לשונית הפעולות, אישורים, ערכת נושא, יחידות, פונקציות לוגיות, קבוצות פרמטרים ועוד. שמור אותו כתבנית במחשב זה, או ייצא אותו לקובץ לשימוש במחשב אחר. אתה בוחר אילו חלקים לשמור ואילו לטעון. פרופיל שנוצר ב-MCS חדש או ישן יותר טוען את מה שיש בגרסה זו ומפרט את מה שלא הצליח."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "ריבועי SRTM שנשמרים בזיכרון"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "התחלת הקלטה"
@@ -11654,6 +11666,10 @@ msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבי
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "קרא את הפרמטרים כדי לראות את החיישנים."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "זיכרון פני שטח"
 
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
@@ -17416,6 +17432,7 @@ msgstr "שינוי מזהה GCS זה (הגדרות > כללי, כלי > מצבי
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"

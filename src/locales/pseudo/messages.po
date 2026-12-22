@@ -7154,6 +7154,10 @@ msgstr ""
 msgid "Import failed: {error}"
 msgstr ""
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr ""
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8147,6 +8151,10 @@ msgstr ""
 
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
+msgstr ""
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
 msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -10006,6 +10014,10 @@ msgstr ""
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr ""
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr ""
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr ""
@@ -11638,6 +11650,10 @@ msgstr ""
 
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
+msgstr ""
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
 msgstr ""
 
 #: src/logReview/LogParams.tsx
@@ -17399,6 +17415,7 @@ msgstr ""
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"

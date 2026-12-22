@@ -7160,6 +7160,10 @@ msgstr "Автоматично надсилати «готово», коли а�
 msgid "Import failed: {error}"
 msgstr "Не вдалося імпортувати: {error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (типово)"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8154,6 +8158,10 @@ msgstr "Закладка {n} ({time}): клацніть, щоб показати
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "Оновлено пресет «{name}»."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Кожен квадрат 1° займає до 25 MB. Понад ліміт квадрати, які не використовувалися найдовше, вилучаються й за потреби знову читаються з папки даних. Збільште його, якщо місії або польоти перетинають багато квадратів."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10014,6 +10022,10 @@ msgstr "заблоковано"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "Профіль — це ваші налаштування MCS: екрани та їхні панелі, HUD, вкладка «Дії», підтвердження, тема, одиниці, логічні функції, групи параметрів тощо. Збережіть його як пресет на цьому комп’ютері або експортуйте у файл, щоб використати на іншому. Ви вибираєте, які частини зберігати і які завантажувати. З профілю, створеного новішою чи старішою MCS, завантажується те, що є в цій версії, а решту буде перелічено."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "Квадрати SRTM у пам'яті"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "Почати запис"
@@ -11648,6 +11660,10 @@ msgstr "Дві або більше наземних станцій чітко б
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "Прочитайте параметри, щоб побачити датчики."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "Пам'ять для рельєфу"
 
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
@@ -17410,6 +17426,7 @@ msgstr "Змінити ID цієї GCS (НАЛАШТУВАННЯ > Загаль�
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"

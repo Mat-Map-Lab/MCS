@@ -5,14 +5,13 @@ description: "Use when changing the map and terrain data folder, the tile cache 
 
 # Map and terrain data
 
-Where tiles and terrain live, and how they get there. Map types, sources and their terms:
-`mcs-maps`.
+Map types, sources and their terms: `mcs-maps`.
 
 ## The data folder (compatible with Mission Planner)
 
 - Map tiles are read from / written to
-  `%ProgramData%\Mission Planner\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg` (the layout
-  MPDataFetcher produces too). SRTM terrain lives in `...\Mission Planner\srtm\`.
+  `%ProgramData%\Mission Planner\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg` (as
+  MPDataFetcher). SRTM terrain lives in `...\Mission Planner\srtm\`.
 - The default data folder (`tiles::default_data_dir`) is the installer's choice (registry), else
   Mission Planner's when it exists, else `%ProgramData%\MCS` (same layout).
 - SETTINGS > General can point both at a custom data folder with the same layout (setting
@@ -54,6 +53,6 @@ One setting (SETTINGS > General > Map and terrain data, `src/core/terrainSource.
 (`srtm.rs`, the default; downloads as Mission Planner does, see its header) or the AWS Terrain
 Tiles (`terrain_tiles.rs`, `<data>\terrarium`), in `crates/mcs-map/src/`. Every lookup
 names its use and goes through `terrain_source.rs`, where the other may fill gaps per use (off
-by default). Plugins always get the SRTM folder. Never blocks: answers `Downloading`, ask again.
+by default). Plugins always get the SRTM folder. Loaded squares: LRU, limit in `src/core/terrainMemory.ts`. Never blocks: answers `Downloading`, ask again.
 `CursorReadout` downloads only at tile level ≥ 9 (user choice; MP uses 7), one lookup at a
 time. Levels shown are tile levels (`tileZoom` = MapLibre zoom + 1). Overlay: `terrain_heatmap.rs`; 3D contours: `terrain_contours.rs`.

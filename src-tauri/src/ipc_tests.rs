@@ -81,6 +81,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plan::terrain_at,
             super::plan::terrain_elevations,
             super::set_terrain_settings,
+            super::set_terrain_memory,
             super::config::param_read,
             super::ftp::ftp_list,
             super::ftp::ftp_download,
@@ -941,6 +942,9 @@ fn terrain_comes_from_the_chosen_dataset() {
     let at = |lat: f64, purpose: &str| invoke(&webview, "terrain_at", json!({ "lat": lat, "lon": 149.1, "fetch": false, "purpose": purpose })).unwrap();
     // SRTM by default.
     assert_eq!(at(-35.3, "maps"), json!({ "elevation": 250.0, "status": "ok", "dataset": "srtm" }));
+    // The least memory still answers.
+    assert_eq!(invoke(&webview, "set_terrain_memory", json!({ "megabytes": 0 })), Ok(Value::Null));
+    assert_eq!(at(-35.3, "maps")["elevation"], json!(250.0));
     // Terrain Tiles chosen: every use reads them.
     let settings = json!({ "dataset": "terrainTiles", "fillGaps": { "maps": false, "mission": false, "vehicle": false, "sitl": false } });
     assert_eq!(invoke(&webview, "set_terrain_settings", json!({ "settings": settings })), Ok(Value::Null));
