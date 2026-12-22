@@ -15,6 +15,7 @@ import { toast } from "../shell/toast";
 import { fmt } from "./FullParamTree";
 import { Px4Note, RebootBanner, SetupSection, type SetupState, SetupToolbar, useSetupState } from "./setupKit";
 import { noteReboot } from "./setupParams";
+import "./passthrough.css";
 
 /** SERIAL_PASSTIMO offered, s; 0: until the autopilot restarts. ArduPilot's -1 isn't offered. */
 const TIMEOUTS = [30, 60, 120, 0];
@@ -144,7 +145,7 @@ function Start({ st, starting, busy, run }: { st: SetupState; starting: boolean;
                 : null;
 
   return (
-    <SetupSection title={t`Serial device: telemetry radio, GPS…`}>
+    <SetupSection title={t`Serial device: telemetry radio, GPS…`} className="passthrough">
       <p className="setup-help muted">
         <Trans>
           A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets
@@ -269,7 +270,7 @@ function Running({ view, record, st, busy, run }: { view: PassthroughView; recor
   else head = t`An earlier passthrough's settings are still on the vehicle`;
 
   return (
-    <SetupSection title={t`Passthrough to SERIAL${port}`}>
+    <SetupSection title={t`Passthrough to SERIAL${port}`} className="passthrough">
       <div className={`setup-banner ${leftover ? "warn" : ""}`} role="status">
         <span className={ready && !view.timedOut ? "ok-text" : ""}>{head}</span>
       </div>
