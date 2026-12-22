@@ -28,6 +28,9 @@ function track(win: Window) {
   const mark = () => (activeWindow = win);
   win.addEventListener("focus", mark);
   win.addEventListener("pointerdown", mark, true);
+  // A pop-out closing hands back to the main window. Not on the main window itself: nothing is left
+  // to hand to, and Chromium refuses unload listeners there (Permissions-Policy: unload).
+  if (win === window) return;
   win.addEventListener("unload", () => {
     if (activeWindow === win) activeWindow = window;
   });

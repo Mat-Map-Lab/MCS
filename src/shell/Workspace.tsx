@@ -424,6 +424,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const resolver = useMemo(() => dropZones(() => apiRef.current), []);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // Laid out (data-ready, for scripts and the e2e tests: e2e/README.md).
+  const [laidOut, setLaidOut] = useState(false);
 
   // Variants (one menu row per plugin, a plugin's name as its tab title) can change any time:
   // retitle the panels and redraw an open menu.
@@ -629,6 +631,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       // A map on it loads its code after this frame: startup ends when the first map is drawn.
       if (api.panels.some((p) => p.api.isVisible && panelDefIn(def.panels, p.id)?.map)) startupAwait("ui:map-ready");
       reportFirstFrame();
+      setLaidOut(true);
     };
 
     whenVisible(el, init);
@@ -709,7 +712,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       });
 
   return (
-    <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu}>
+    <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu} data-ready={laidOut || undefined}>
       <WorkspaceContext.Provider value={workspaceCtx}>
         <EmptyContext.Provider value={emptyCtx}>
           <WindowMenuContext.Provider value={openMenuFromButton}>

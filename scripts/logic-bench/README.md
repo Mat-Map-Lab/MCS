@@ -62,4 +62,4 @@ Never run it against a real vehicle or a port Mission Planner uses: it sends ser
 
 Most of the Rust engine's time is waiting for its next 50 ms evaluation (the prototype's
 event-driven mode answered in 0.1 ms); the rest is telemetry arriving. To crash the renderer:
-CDP `Page.crash` on the main page (see `.agents/skills/drive-mcs/cdp.mjs`).
+CDP `Page.crash` on the main page (see `scripts/lib/cdp.mjs`).

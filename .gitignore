@@ -46,4 +46,7 @@ Thumbs.db
 # The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
 dist-web
 dist-demo
+# End-to-end test output (e2e/README.md)
+test-results
+playwright-report
 /src/web/wasm/

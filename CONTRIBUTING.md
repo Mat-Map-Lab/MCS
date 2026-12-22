@@ -29,6 +29,8 @@ npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1
 npx tsc --noEmit                       # type-check the UI
 npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
+npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
+npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
 npm run format                         # format the files you changed (rustfmt, Prettier)
 npm run i18n:extract                   # after changing UI text: update src/locales/*/messages.po
 npm run i18n:missing                   # the messages each language still needs translated
@@ -59,6 +61,9 @@ Environment variables for development:
   are never touched).
 - `MCS_PLAN_FILE=<path>`: the kept plan (mission, fence, rally, surveys, overlays) instead of
   `%LOCALAPPDATA%\MCS\plan.mission` (same reason).
+- `MCS_DATA_DIR=<folder>`: the default data folder (tile cache, terrain, overlays) instead of the
+  installer's choice or `%ProgramData%`; `MCS_TLOG_DIR=<folder>`: telemetry logs instead of
+  `Documents\MCS\logs` (same reason; the e2e launcher sets both, with `LOCALAPPDATA`).
 - `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: dev builds (`npm run tauri dev`) open the WebView2
   debug port 9333 (127.0.0.1 only) when this is unset, so a script or agent can attach to your
   running session (`.agents/skills/drive-mcs`); set it empty to start without the port. Release

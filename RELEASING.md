@@ -37,6 +37,10 @@ fails.
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
    - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s.
+   - tests the packages (`e2e-packages.yml`, `e2e/README.md`): the end-to-end smoke tests on the
+     Windows app from the portable zip and from the setup exe (installed silently), and on the web
+     demo and planner zips. A failure stops the release here, like a failed build; dry runs test
+     too. Nightlies run the same tests, beside publishing;
    - attests the installer, the portable zip, the Linux packages and the web zips
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
      each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);

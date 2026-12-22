@@ -1,9 +1,10 @@
 # Cuts a release in one step (RELEASING.md): Actions, "release", Run workflow, on main. It works out
 # the version, makes sure main's head passed `check`, builds every package with build.yml (the
 # Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the web planner and
-# demo, and the Cygwin source packages the GPL / LGPL requires beside the
-# installer), and only when all of them built: commits the version on top of the commit it built,
-# tags it v<version>, merges it into main and publishes the GitHub Release. A failure before that
+# demo, and the Cygwin source packages the GPL / LGPL requires beside the installer), tests them
+# (e2e-packages.yml: end-to-end smoke tests), and only when all of them built and passed: commits
+# the version on top of the commit it built, tags it v<version>, merges it into main and publishes
+# the GitHub Release. A failure before that
 # leaves nothing to clean up: fix main and run it again.
 #
 # Pushing to main and publishing use the release GitHub App's token (RELEASING.md, "One-time
@@ -140,10 +141,19 @@ jobs:
     with:
       version: ${{ needs.preflight.outputs.version }}
 
-  publish:
-    name: ${{ inputs.dry_run && 'Release notes (dry run)' || 'Commit the version, tag, publish' }}
+  # The end-to-end @smoke tests on the packages just built (e2e-packages.yml): a release whose
+  # packages don't start, show their text or open their screens is not published.
+  e2e:
     needs: [preflight, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
+    uses: ./.github/workflows/e2e-packages.yml
+    with:
+      version: ${{ needs.preflight.outputs.version }}
+
+  publish:
+    name: ${{ inputs.dry_run && 'Release notes (dry run)' || 'Commit the version, tag, publish' }}
+    needs: [preflight, build, e2e]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.e2e.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
