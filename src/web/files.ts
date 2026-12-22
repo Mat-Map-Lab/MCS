@@ -2,6 +2,7 @@
 // (tauri/dialog.ts) stand in: a file the user picks is read into memory under its name, which
 // the code then passes around as its "path"; a file saved to a name is written where the user
 // chose (the save picker, in Chromium browsers) or downloaded (others).
+import { t } from "@lingui/core/macro";
 
 /** Files opened (and saved) in this page, by the name used as their path. */
 const files = new Map<string, Uint8Array>();
@@ -30,7 +31,7 @@ export function addSaveTarget(name: string, handle: FileSystemFileHandle | null)
 
 export function readBytes(path: string): Uint8Array {
   const b = files.get(path);
-  if (!b) throw `${path}: not opened in this page (open it again)`;
+  if (!b) throw t`${path}: not opened in this page (open it again)`;
   return b;
 }
 

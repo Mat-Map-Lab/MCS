@@ -80,7 +80,7 @@
   font-size: 12px;
 }
 .selection-chip > button + button {
-  border-left: 1px solid var(--accent);
+  border-inline-start: 1px solid var(--accent);
   padding: 1px 6px;
 }
 

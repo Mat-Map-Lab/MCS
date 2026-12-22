@@ -22,7 +22,11 @@ beforeEach(async () => {
 });
 
 const settle = (ms = 0) => reactAct(() => vi.advanceTimersByTimeAsync(ms));
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 const twice = async (name: string) => {
   const b = screen.getByRole("button", { name });
   fireEvent.click(b);
@@ -92,7 +96,11 @@ describe("Reboot Vehicle", () => {
 });
 
 describe("Do Action", () => {
-  const pick = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Action" }), { target: { value } });
+  // Options are picked by their text (their value is their place in the list).
+  const pick = (label: string) =>
+    fireEvent.change(screen.getByRole("combobox", { name: "Action" }), {
+      target: { value: screen.getByRole<HTMLOptionElement>("option", { name: label }).value },
+    });
 
   it("sends the picked command after asking; nothing is picked at first", async () => {
     await showTab();

@@ -1,6 +1,8 @@
 // VEHICLE > Preflight check: on one page, what stops the vehicle arming and what to look at
 // before a flight. The vehicle's pre-arm failures, the setup pages' statuses, batteries, EKF and
 // vibration; each problem opens the page that fixes it. It only shows: nothing is set here.
+import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { EkfPanel, PrearmPanel, VibePanel } from "../panels/hud/HudPopups";
 import { openVehiclePage } from "../shell/navigation";
 import { STATUS_MARK } from "../shell/SetupScreen";
@@ -20,21 +22,25 @@ export function Preflight({ items, checked }: { items: PreflightItem[]; checked:
   const st = useSetupState(250);
   const first = reading(st.vehicle, 0);
   const unchecked = !st.s.params.length
-    ? "Read the parameters to check the setup."
+    ? t`Read the parameters to check the setup.`
     : checked
-      ? "Nothing to check in these parameters."
+      ? t`Nothing to check in these parameters.`
       : st.vehicle?.connected
-        ? "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
-        : "Setup not checked: connect the vehicle these parameters are from.";
+        ? t`Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them.`
+        : t`Setup not checked: connect the vehicle these parameters are from.`;
   const batteries = st.vehicle?.batteries.length ? st.vehicle.batteries : first ? [first] : [];
+  const batteryName = (id: number) => {
+    const n = id + 1;
+    return t`Battery ${n}`;
+  };
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} what="setup checks" readOnly />
+      <SetupToolbar st={st} what={t`setup checks`} readOnly />
       <div className="setup-scroll">
-        <SetupSection title="Ready to arm" className="preflight-embed">
+        <SetupSection title={t`Ready to arm`} className="preflight-embed">
           <PrearmPanel />
         </SetupSection>
-        <SetupSection title="Setup">
+        <SetupSection title={t({ message: "Setup", context: "preflight section: the setup pages' statuses" })}>
           {!items.some((i) => i.status) && <div className="muted">{unchecked}</div>}
           {items.map(
             ({ id, label, status }) =>
@@ -44,19 +50,23 @@ export function Preflight({ items, checked }: { items: PreflightItem[]; checked:
                   <span className={`setup-nav-status ${status.level}`}>
                     {STATUS_MARK[status.level]} {status.text}
                   </span>
-                  <button onClick={() => openVehiclePage(id)} title={`Open ${label}`}>
-                    Open ›
+                  <button onClick={() => openVehiclePage(id)} title={t`Open ${label}`}>
+                    <Trans context="button: open a setup page">Open ›</Trans>
                   </button>
                 </div>
               ),
           )}
         </SetupSection>
         <div className="preflight-columns">
-          <SetupSection title="Battery">
-            {!batteries.length && <div className="muted">No battery data received from the vehicle yet.</div>}
+          <SetupSection title={t({ message: "Battery", context: "preflight section: batteries" })}>
+            {!batteries.length && (
+              <div className="muted">
+                <Trans>No battery data received from the vehicle yet.</Trans>
+              </div>
+            )}
             {batteries.map((b) => (
               <div key={b.id} className="preflight-row">
-                <span className="preflight-label">Battery {b.id + 1}</span>
+                <span className="preflight-label">{batteryName(b.id)}</span>
                 <span>
                   {[
                     b.voltage !== null && `${b.voltage.toFixed(2)} V`,
@@ -69,10 +79,10 @@ export function Preflight({ items, checked }: { items: PreflightItem[]; checked:
               </div>
             ))}
           </SetupSection>
-          <SetupSection title="Vibration (m/s²)" className="preflight-embed">
+          <SetupSection title={t`Vibration (m/s²)`} className="preflight-embed">
             <VibePanel />
           </SetupSection>
-          <SetupSection title="EKF status" className="preflight-embed">
+          <SetupSection title={t`EKF status`} className="preflight-embed">
             <EkfPanel />
           </SetupSection>
         </div>

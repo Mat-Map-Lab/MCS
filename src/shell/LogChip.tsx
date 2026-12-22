@@ -3,6 +3,8 @@
 // downloaded from the vehicle) or closes it, with the log's details (logReview/LogReview.tsx
 // LogMenu, loaded when first opened). Desktop only: the browser builds read no log files. Loaded at
 // startup (the top bar): keep it small.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { lazyRetry } from "../core/lazyRetry";
 import { useStore } from "../core/store";
@@ -30,17 +32,21 @@ export function LogChip() {
   }, [open]);
 
   const downloadWindow = download && <VehicleLogsWindow doc={download} onClose={() => setDownload(null)} />;
-  const label = opening ? `Opening ${fileName(opening)}…` : summary ? fileName(summary.path) : "No log";
+  const openingName = opening ? fileName(opening) : "";
+  const label = opening ? t`Opening ${openingName}…` : summary ? fileName(summary.path) : t`No log`;
+  const path = summary?.path ?? "";
   return (
     <div className="log-chip" ref={ref}>
       <button
         className={`log-chip-button${summary ? " open" : ""}${error ? " bad" : ""}`}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label="Flight log"
-        title={summary ? `${summary.path}\nThe log every log panel shows: open another, or close it` : "Open a flight log (.bin or .tlog) for the log panels"}
+        aria-label={t`Flight log`}
+        title={summary ? `${path}\n` + t`The log every log panel shows: open another, or close it` : t`Open a flight log (.bin or .tlog) for the log panels`}
       >
-        <span className="log-chip-kind">LOG</span>
+        <span className="log-chip-kind">
+          <Trans context="top bar: the flight log open">LOG</Trans>
+        </span>
         <span className="log-chip-name">{label}</span>
         <span aria-hidden>▾</span>
       </button>

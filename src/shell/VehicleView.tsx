@@ -2,6 +2,9 @@
 // program on this PC): a preflight check, its calibrations, configuration and tests (Mission
 // Planner's Initial Setup), every parameter and its files. Pages are entries in GROUPS, by what
 // the user is doing, shown by SetupScreen.
+import { useMemo } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { lazyRetry } from "../core/lazyRetry";
 import { DEMO } from "../core/platform";
 import { useSetting } from "../core/settings";
@@ -17,7 +20,11 @@ import { type SetupGroup, SetupScreen } from "./SetupScreen";
 import { vehicleShort } from "./VehicleTitle";
 
 // Not needed at startup: loaded when the page is first opened.
-const loading = <div className="panel-empty">Loading…</div>;
+const loading = (
+  <div className="panel-empty">
+    <Trans>Loading…</Trans>
+  </div>
+);
 const PreflightPage = lazyRetry(() => import("../vehicle/Preflight").then((m) => m.Preflight), loading).component;
 const ServoOutput = lazyRetry(() => import("../vehicle/ServoOutput").then((m) => m.ServoOutput), loading).component;
 const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration), loading).component;
@@ -36,155 +43,158 @@ const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) 
  *  CAN bus or USB port); the others open, but their calibrations or motor spins need the desktop app. */
 const inDemo = (closed = false) => (DEMO ? { notInDemo: true, closed } : {});
 
-const GROUPS: SetupGroup[] = [
+// A function: `t` runs when the screen is drawn, in the language of the moment.
+const groups = (): SetupGroup[] => [
   {
-    label: "Preflight",
+    label: t`Preflight`,
     pages: [
       {
         id: "preflight",
-        label: "Preflight check",
-        description: "What stops it arming and what to look at before a flight, with the page that fixes it",
-        keywords: "pre-arm prearm ready arming ekf vibration battery checklist",
+        label: t`Preflight check`,
+        description: t`What stops it arming and what to look at before a flight, with the page that fixes it`,
+        keywords: t({ message: "pre-arm prearm ready arming ekf vibration battery checklist", comment: "search words for Find (not shown)" }),
         page: PreflightCheck,
       },
     ],
   },
   {
-    label: "Calibrate",
+    label: t`Calibrate`,
     pages: [
       {
         id: "accel",
-        label: "Accelerometer",
-        description: "Six-position calibration, level, gyros, barometer",
-        keywords: "imu",
+        label: t`Accelerometer`,
+        description: t`Six-position calibration, level, gyros, barometer`,
+        keywords: t({ message: "imu", comment: "search words for Find (not shown)" }),
         page: () => <AccelCalibration />,
         ...inDemo(),
       },
       {
         id: "compass",
-        label: "Compass",
-        description: "Priorities, orientation, onboard and large-vehicle calibration",
-        keywords: "magnetometer",
+        label: t`Compass`,
+        description: t`Priorities, orientation, onboard and large-vehicle calibration`,
+        keywords: t({ message: "magnetometer", comment: "search words for Find (not shown)" }),
         page: () => <CompassCalibration />,
         ...inDemo(),
       },
       {
         id: "radio",
-        label: "Radio Calibration",
-        description: "Stick and switch ranges, reverse, mode switch, channel options",
-        keywords: "rc transmitter receiver spektrum bind",
+        label: t`Radio Calibration`,
+        description: t`Stick and switch ranges, reverse, mode switch, channel options`,
+        keywords: t({ message: "rc transmitter receiver spektrum bind", comment: "search words for Find (not shown)" }),
         page: () => <RadioCalibration />,
         ...inDemo(),
       },
     ],
   },
   {
-    label: "Configure",
+    label: t`Configure`,
     pages: [
       {
         id: "servo",
-        label: "Servo Output",
-        description: "Each output's function, reverse, min / trim / max, live position",
-        keywords: "pwm",
+        label: t`Servo Output`,
+        description: t`Each output's function, reverse, min / trim / max, live position`,
+        keywords: t({ message: "pwm", comment: "search words for Find (not shown)" }),
         page: () => <ServoOutput />,
       },
       {
         id: "failsafes",
-        label: "Failsafes",
-        description: "Radio, GCS, EKF, battery and geofence: what trips each, what happens",
-        keywords: "lost link rtl",
+        label: t`Failsafes`,
+        description: t`Radio, GCS, EKF, battery and geofence: what trips each, what happens`,
+        keywords: t({ message: "lost link rtl", comment: "search words for Find (not shown)" }),
         page: () => <Failsafes />,
       },
       {
         id: "battery",
-        label: "Battery Monitor",
-        description: "Monitor type, sensor scaling and calibration, failsafes",
-        keywords: "voltage current power",
+        label: t`Battery Monitor`,
+        description: t`Monitor type, sensor scaling and calibration, failsafes`,
+        keywords: t({ message: "voltage current power", comment: "search words for Find (not shown)" }),
         page: () => <BatteryMonitor />,
       },
     ],
   },
   {
-    label: "Tune",
+    label: t`Tune`,
     pages: [
       {
         id: "tuning",
-        label: "Tuning",
-        description: "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel",
-        keywords: "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping",
+        label: t`Tuning`,
+        description: t`PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel`,
+        keywords: t({
+          message: "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping",
+          comment: "search words for Find (not shown)",
+        }),
         page: () => <Tuning />,
       },
     ],
   },
   {
-    label: "Test",
+    label: t`Test`,
     pages: [
       {
         id: "motors",
-        label: "Motor Test",
-        description: "Spin each motor: order and direction, with the frame's diagram",
-        keywords: "propeller esc",
+        label: t`Motor Test`,
+        description: t`Spin each motor: order and direction, with the frame's diagram`,
+        keywords: t({ message: "propeller esc", comment: "search words for Find (not shown)" }),
         page: () => <MotorTest />,
         ...inDemo(),
       },
     ],
   },
   {
-    label: "Parameters",
+    label: t`Parameters`,
     pages: [
       {
         id: "params",
-        label: "Full Parameter Tree",
-        description: "Every parameter, grouped by prefix",
-        keywords: "settings tuning",
+        label: t`Full Parameter Tree`,
+        description: t`Every parameter, grouped by prefix`,
+        keywords: t({ message: "settings tuning", comment: "search words for Find (not shown)" }),
         page: () => <FullParamTree />,
       },
       {
         id: "paramGroups",
-        label: "Param Groups",
-        description: "Your own parameter groups, to tune together",
-        keywords: "favorites",
+        label: t`Param Groups`,
+        description: t`Your own parameter groups, to tune together`,
+        keywords: t({ message: "favorites", comment: "search words for Find (not shown)" }),
         page: () => <ParamGroupsPanel />,
       },
     ],
   },
   {
-    label: "Hardware & files",
+    label: t`Hardware & files`,
     pages: [
       {
         id: "hwid",
-        label: "Hardware ID",
-        description: "Sensors found: chip, protocol, bus, address, device id",
+        label: t`Hardware ID`,
+        description: t`Sensors found: chip, protocol, bus, address, device id`,
         page: () => <HardwareId />,
       },
       {
         id: "dronecan",
         label: "DroneCAN / UAVCAN",
-        description: "CAN devices: node list, parameters, firmware updates, inspector",
+        description: t`CAN devices: node list, parameters, firmware updates, inspector`,
         page: () => <DroneCan />,
         ...inDemo(true),
       },
       {
         id: "ftp",
         label: "MAVFTP",
-        description: "Files on the vehicle: logs, scripts, system reports",
-        keywords: "download sd card",
+        description: t`Files on the vehicle: logs, scripts, system reports`,
+        keywords: t({ message: "download sd card", comment: "search words for Find (not shown)" }),
         page: () => <VehicleFiles />,
         ...inDemo(true),
       },
       // Last: rarely needed, and the one page that erases the board.
       {
         id: "firmware",
-        label: "Install Firmware",
-        description: "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB",
-        keywords: "flash bootloader dfu update apj px4",
+        label: t`Install Firmware`,
+        description: t`ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB`,
+        keywords: t({ message: "flash bootloader dfu update apj px4", comment: "search words for Find (not shown)" }),
         page: () => <InstallFirmware />,
         ...inDemo(true),
       },
     ],
   },
 ];
-const LABELS = new Map(GROUPS.flatMap((g) => g.pages.map((p) => [p.id, p.label])));
 
 /** The shown vehicle, and each page's status from its autopilot's parameters. */
 function useStatuses() {
@@ -192,7 +202,8 @@ function useStatuses() {
   const vehicle = useThrottledStore(vehicleStore, 500);
   const ours = fromAutopilot(params, vehicle) || (!vehicle?.connected && params.component === null && params.params.length > 0);
   const get = (name: string) => params.byName.get(name)?.value;
-  const items = STATUS_PAGES.map((id) => ({ id, label: LABELS.get(id) ?? id, status: ours ? pageStatus(id, get) : null }));
+  const labels = useMemo(() => new Map(groups().flatMap((g) => g.pages.map((p) => [p.id, p.label]))), []);
+  const items = STATUS_PAGES.map((id) => ({ id, label: labels.get(id) ?? id, status: ours ? pageStatus(id, get) : null }));
   return { vehicle, items, checked: ours };
 }
 
@@ -204,6 +215,8 @@ function PreflightCheck() {
 export function VehicleView() {
   const [current, setCurrent] = useSetting<string>("vehicle.page", VEHICLE_HOME);
   const { vehicle, items } = useStatuses();
+  // Built once per language (main.tsx LocaleRoot draws the UI again on a change).
+  const pageGroups = useMemo(groups, []);
   const preflight = preflightStatus(
     items.map((i) => i.status),
     vehicle,
@@ -211,9 +224,9 @@ export function VehicleView() {
   return (
     <SetupScreen
       kind="vehicle"
-      title="Vehicle"
+      title={t`Vehicle`}
       subject={vehicleShort(vehicle)}
-      groups={GROUPS}
+      groups={pageGroups}
       current={current}
       onSelect={setCurrent}
       status={(id) => (id === "preflight" ? preflight : (items.find((i) => i.id === id)?.status ?? null))}

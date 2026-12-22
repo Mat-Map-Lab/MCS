@@ -1,6 +1,8 @@
 // Overlay mode of the Mission panel: the KML overlays drawn on the maps, with show / hide,
 // line color, name, zoom-to and remove. Overlays are reference lines only (see
 // mission/overlays.ts): nothing here touches the mission, fence or rally points.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { useStore } from "../../core/store";
 import { describeShapes, overlayStore, removeOverlay, updateOverlay, zoomToOverlay } from "../../mission/overlays";
@@ -46,6 +48,7 @@ export function NameCell({ value, onCommit }: { value: string; onCommit: (v: str
 
 export function OverlayListPanel() {
   const overlays = useStore(overlayStore);
+  const shown = overlays.filter((o) => o.visible).length;
   return (
     <div className="wp-table-panel">
       <div className="panel-toolbar">
@@ -53,8 +56,10 @@ export function OverlayListPanel() {
         <span className="toolbar-sep" />
         <LoadKmlButton compact />
         <span className="muted">
-          {overlays.length} overlay{overlays.length === 1 ? "" : "s"}, {overlays.filter((o) => o.visible).length} shown · lines for reference only, never sent
-          to the vehicle
+          {plural(overlays.length, {
+            one: `# overlay, ${shown} shown · lines for reference only, never sent to the vehicle`,
+            other: `# overlays, ${shown} shown · lines for reference only, never sent to the vehicle`,
+          })}
         </span>
       </div>
       <div className="wp-table-scroll">
@@ -62,11 +67,21 @@ export function OverlayListPanel() {
           <table className="wp-table overlay-table">
             <thead>
               <tr>
-                <th title="Show on the maps">Show</th>
-                <th>Color</th>
-                <th>Name</th>
-                <th>Contents</th>
-                <th>File</th>
+                <th title={t`Show on the maps`}>
+                  <Trans context="column: show on the maps">Show</Trans>
+                </th>
+                <th>
+                  <Trans>Color</Trans>
+                </th>
+                <th>
+                  <Trans>Name</Trans>
+                </th>
+                <th>
+                  <Trans>Contents</Trans>
+                </th>
+                <th>
+                  <Trans>File</Trans>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -77,7 +92,7 @@ export function OverlayListPanel() {
                     <input type="checkbox" checked={o.visible} onChange={(e) => updateOverlay(o.id, { visible: e.target.checked })} />
                   </td>
                   <td className="center">
-                    <input type="color" value={o.color} title="Line color" onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
+                    <input type="color" value={o.color} title={t`Line color`} onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
                   </td>
                   <td>
                     <NameCell value={o.name} onCommit={(name) => updateOverlay(o.id, { name })} />
@@ -87,15 +102,15 @@ export function OverlayListPanel() {
                     {o.file.split(/[\/]/).pop()}
                   </td>
                   <td className="row-actions">
-                    <button title="Zoom the maps to this overlay" onClick={() => zoomToOverlay(o.id)}>
-                      Zoom
+                    <button title={t`Zoom the maps to this overlay`} onClick={() => zoomToOverlay(o.id)}>
+                      <Trans context="button: zoom the maps to it">Zoom</Trans>
                     </button>
                     <ConfirmButton
                       keepSize={false}
                       confirmId="delete"
                       label="✕"
-                      confirmLabel="Remove?"
-                      title="Remove this overlay from the maps"
+                      confirmLabel={t`Remove?`}
+                      title={t`Remove this overlay from the maps`}
                       onConfirm={() => removeOverlay(o.id)}
                     />
                   </td>
@@ -106,8 +121,10 @@ export function OverlayListPanel() {
         )}
         {overlays.length === 0 && (
           <div className="panel-empty">
-            No overlays. <b>Load KML</b> and choose <b>Load as overlay</b> to draw a Google Earth file on the maps as fixed lines (airspace, boundaries,
-            roads…).
+            <Trans>
+              No overlays. <b>Load KML</b> and choose <b>Load as overlay</b> to draw a Google Earth file on the maps as fixed lines (airspace, boundaries,
+              roads…).
+            </Trans>
           </div>
         )}
       </div>

@@ -4,6 +4,8 @@
 // (vehicle/VehicleLogsButton.tsx), Logs folder and what is being recorded; the logs opened last.
 // Opening a log opens it on every log page (reviewStore.ts openLogForBoth); Log Playback passes
 // `open` to play it straight away instead of loading it paused.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useSetting } from "../core/settings";
@@ -34,11 +36,12 @@ export function LogsFolderButton() {
   const show = (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
     const target = recording ?? folder?.dir;
-    if (target) revealItemInDir(target).catch(() => toast("Could not open the logs folder (no log recorded there yet?)", { doc }));
+    if (target) revealItemInDir(target).catch(() => toast(t`Could not open the logs folder (no log recorded there yet?)`, { doc }));
   };
+  const dir = folder?.dir;
   return (
-    <button onClick={show} disabled={!folder} title={folder ? `Show the logs folder: ${folder.dir}` : ""}>
-      Logs folder
+    <button onClick={show} disabled={!folder} title={dir ? t`Show the logs folder: ${dir}` : ""}>
+      <Trans>Logs folder</Trans>
     </button>
   );
 }
@@ -48,18 +51,19 @@ export function RecordingStatus({ className = "" }: { className?: string }) {
   const link = useStore(vehicleLinkStore);
   const folder = useStore(tlogFolderStore);
   const recording = useStore(tlogStore).recording;
+  const name = recording ? logName(recording) : "";
   return (
     <span className={`log-recording muted small ${className}`} title={recording ?? ""}>
       {recording ? (
         <>
-          <span className="log-rec-dot">●</span> Recording {logName(recording)}
+          <span className="log-rec-dot">●</span> {t`Recording ${name}`}
         </>
       ) : folder && !folder.recording ? (
-        "Not recording logs (SETTINGS > General)"
+        t`Not recording logs (SETTINGS > General)`
       ) : link.connected && !link.playback ? (
-        "Not recording this connection"
+        t`Not recording this connection`
       ) : (
-        "A log is recorded while a vehicle is connected"
+        t`A log is recorded while a vehicle is connected`
       )}
     </span>
   );
@@ -86,14 +90,14 @@ export function OpenLogButton({ open = openBoth, className = "" }: { open?: Open
       className={className}
       onClick={click}
       disabled={reading}
-      title="Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+      title={t`Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight`}
     >
       <span className="size-stack">
         <span className={reading ? "size-hidden" : ""} aria-hidden={reading}>
-          Open log…
+          <Trans>Open log…</Trans>
         </span>
         <span className={reading ? "" : "size-hidden"} aria-hidden={!reading}>
-          Reading…
+          <Trans>Reading…</Trans>
         </span>
       </span>
     </button>
@@ -116,24 +120,36 @@ export function LogStart({ open = openBoth }: { open?: OpenLogFn }) {
   const folder = useStore(tlogFolderStore);
   const link = useStore(vehicleLinkStore);
   const live = link.connected && !link.playback;
+  const dir = folder?.dir ?? "Documents\\MCS\\logs";
   return (
     <div className="log-start">
       <div className="log-empty">
         <p>
-          Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it
-          was; nothing is sent to any vehicle.
+          <Trans>
+            Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it
+            was; nothing is sent to any vehicle.
+          </Trans>
         </p>
         <ul className="log-kinds">
           <li>
-            <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.
+            <Trans>
+              <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.
+            </Trans>
           </li>
           <li>
-            <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received, with
-            each message&apos;s severity.
+            <Trans>
+              <b>.tlog</b>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message&apos;s severity.
+            </Trans>
           </li>
         </ul>
-        <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
-        {live && <p className="log-hint">Connected to a vehicle: a log opens to graph, and plays back once you disconnect.</p>}
+        <p className="log-hint">
+          <Trans>Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</Trans>
+        </p>
+        {live && (
+          <p className="log-hint">
+            <Trans>Connected to a vehicle: a log opens to graph, and plays back once you disconnect.</Trans>
+          </p>
+        )}
         <LogTools open={open} />
         <RecordingStatus />
         <RecentList open={open} />
@@ -151,19 +167,24 @@ function RecentList({ open }: { open: OpenLogFn }) {
   if (!recent.length) return null;
   return (
     <div className="log-recent">
-      <h4>Recent</h4>
-      {recent.map((p) => (
-        <div key={p} className="log-recent-row">
-          <button className="log-recent-open" onClick={(e) => void open(p, e.currentTarget.ownerDocument)} disabled={!!doc.opening} title={p}>
-            <span className="log-recent-kind">{p.toLowerCase().endsWith(".tlog") ? ".tlog" : ".bin"}</span>
-            <b>{fileName(p)}</b>
-            <span className="log-recent-dir">{dirOf(p)}</span>
-          </button>
-          <button className="log-remove" onClick={() => forgetRecent(p)} title="Take it off this list (the file stays)" aria-label={`Forget ${fileName(p)}`}>
-            ✕
-          </button>
-        </div>
-      ))}
+      <h4>
+        <Trans context="recently opened logs">Recent</Trans>
+      </h4>
+      {recent.map((p) => {
+        const name = fileName(p);
+        return (
+          <div key={p} className="log-recent-row">
+            <button className="log-recent-open" onClick={(e) => void open(p, e.currentTarget.ownerDocument)} disabled={!!doc.opening} title={p}>
+              <span className="log-recent-kind">{p.toLowerCase().endsWith(".tlog") ? ".tlog" : ".bin"}</span>
+              <b>{name}</b>
+              <span className="log-recent-dir">{dirOf(p)}</span>
+            </button>
+            <button className="log-remove" onClick={() => forgetRecent(p)} title={t`Take it off this list (the file stays)`} aria-label={t`Forget ${name}`}>
+              ✕
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

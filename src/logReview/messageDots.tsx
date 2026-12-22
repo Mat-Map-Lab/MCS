@@ -1,5 +1,6 @@
 // The log's messages on the Log Map, in 2D and 3D: a dot where the vehicle was at each (colored by
 // level), and the tooltip that lists the messages under the pointer.
+import { Trans } from "@lingui/react/macro";
 import type { CSSProperties } from "react";
 import type { ReviewSummary } from "../core/types";
 import type { ThemeVar } from "../core/theme";
@@ -77,7 +78,11 @@ export function MessageTip({ x, y, w, h, lines }: { x: number; y: number; w: num
           {l.text}
         </div>
       ))}
-      {more > 0 && <div className="log-map-tip-more">and {more} more</div>}
+      {more > 0 && (
+        <div className="log-map-tip-more">
+          <Trans>and {more} more</Trans>
+        </div>
+      )}
     </div>
   );
 }

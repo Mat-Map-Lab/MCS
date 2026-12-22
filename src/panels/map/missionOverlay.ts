@@ -1,6 +1,7 @@
 // Draws a mission on a MapLibre map: numbered markers + path line. Used read-only on the DATA
 // map and editable (draggable markers) on the PLAN map. Markers are reused between updates so
 // dragging and redrawing stay smooth with hundreds of waypoints.
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import { CASING, CASING_OPACITY, CASING_PX, DASHES, JUMP_DASHES } from "./missionColors";
@@ -13,7 +14,7 @@ import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../.
 import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
-import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStops } from "../../mission/spline";
+import { SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStopNote, splineStops } from "../../mission/spline";
 import { extraLines, legPoints } from "../../mission/extraLines";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
@@ -28,7 +29,14 @@ const JUMP_COLOR = "#ff9f43";
 const JUMP_PX = 2;
 /** A waypoint's own locks, for its marker's badge and hover text. A leg's locks (distance,
  *  bearing, climb angle) are shown on the leg: the locked-leg band, and its right-click menu. */
-const POINT_LOCKS: Partial<Record<LockAttr, string>> = { pos: "position", alt: "altitude" };
+const POINT_LOCKS: Partial<Record<LockAttr, string>> = {
+  get pos() {
+    return t({ message: "position", context: "a waypoint's locked attribute" });
+  },
+  get alt() {
+    return t({ message: "altitude", context: "a waypoint's locked attribute" });
+  },
+};
 /** Legs with a locked distance, bearing or climb angle (PLAN: mission/constraints.ts). */
 const LOCK_COLOR = "#c084fc";
 
@@ -248,8 +256,11 @@ export class MissionOverlay {
   /** How strongly the path is drawn (layerGroups.ts: the vehicle's and the plan's together). */
   setEmphasis(e: Emphasis) {
     this.emphasis = e;
-    if (!this.ready) return;
     const path = `${this.opts.id}-path`;
+    // Not on a map already removed (getLayer is undefined then; setLayoutProperty would throw):
+    // a whole-UI remount (a language change) removes the map before listGroups' cleanup resets
+    // the emphasis, and a throw in a cleanup takes down the whole UI.
+    if (!this.ready || !this.map.getLayer(path)) return;
     // Loud: wider. Quiet: dashed (missionColors.ts DASHES), the outline with it: its dashes the same
     // in pixels (a dasharray counts line widths), square ends, so the gaps are clear and the dark
     // is on the sides only.
@@ -335,7 +346,8 @@ export class MissionOverlay {
       const pinned = isPinned(it as { locks?: [] });
       slot.el.classList.toggle("locked", locks.length > 0);
       slot.el.classList.toggle("pinned", pinned);
-      const notes = [...(locks.length ? [`Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}`] : []), ...(this.stops.has(index) ? [SPLINE_STOP_NOTE] : [])];
+      const locked = locks.map((l) => POINT_LOCKS[l]).join(", ");
+      const notes = [...(locks.length ? [t`Locked: ${locked}`] : []), ...(this.stops.has(index) ? [splineStopNote()] : [])];
       slot.el.title = notes.join("\n");
       slot.el.classList.toggle("has-note", this.stops.has(index));
       slot.marker.setLngLat([it.y, it.x]);
@@ -572,7 +584,8 @@ export class MissionOverlay {
         this.inserts.push(slot);
       }
       slot.el.dataset.index = String(q.index);
-      slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
+      const before = q.index + 1;
+      slot.el.title = t`Insert a waypoint before ${before} (click, or drag to place)`;
       const curve = curves.get(q.index);
       const leg = legPoints(p, q, curve);
       slot.a = leg[0];

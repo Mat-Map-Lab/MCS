@@ -7,6 +7,7 @@
 // rows as plain, editable ones.
 // Surveys live in the mission document (PlanState.surveys), so undo / redo takes a survey back
 // with its rows, and they are kept with the plan across a restart (mission/planAutosave.ts).
+import { t } from "@lingui/core/macro";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import type { KmlShape } from "../core/types";
@@ -166,11 +167,15 @@ export interface AreaSource {
 export function fenceAreas(items: PlanItem[]): AreaSource[] {
   return fenceShapes(items)
     .polygons.filter((p) => p.vertices.length >= 3)
-    .map((p, k) => ({
-      key: `fence:${p.key}`,
-      label: `Fence ${p.inclusion ? "inclusion" : "exclusion"} polygon ${k + 1} (${p.vertices.length} corners)`,
-      area: p.vertices.map((v): LatLonPair => [v.lat, v.lon]),
-    }));
+    .map((p, k) => {
+      const number = k + 1;
+      const corners = p.vertices.length;
+      return {
+        key: `fence:${p.key}`,
+        label: p.inclusion ? t`Fence inclusion polygon ${number} (${corners} corners)` : t`Fence exclusion polygon ${number} (${corners} corners)`,
+        area: p.vertices.map((v): LatLonPair => [v.lat, v.lon]),
+      };
+    });
 }
 
 /** The polygons of the KML overlays, as areas a survey can start from (outer boundary only). */
@@ -182,7 +187,8 @@ export function overlayAreas(overlays: { id: number; name: string; shapes: KmlSh
       // KML closes a ring by repeating its first point; a survey's last corner joins the first anyway.
       const [f, l] = [area[0], area[area.length - 1]];
       if (area.length > 1 && f[0] === l[0] && f[1] === l[1]) area.pop();
-      return { key: `kml:${o.id}:${k}`, label: `${o.name}: ${p.name || `polygon ${k + 1}`}`, area };
+      const number = k + 1;
+      return { key: `kml:${o.id}:${k}`, label: `${o.name}: ${p.name || t`polygon ${number}`}`, area };
     });
   });
 }

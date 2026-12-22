@@ -57,7 +57,7 @@
   background: var(--bg-panel);
   color: var(--text-muted);
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
 }
@@ -78,7 +78,7 @@
 }
 .ftp-table .ftp-size {
   width: 110px;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .ftp-icon {

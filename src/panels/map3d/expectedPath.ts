@@ -25,6 +25,7 @@
 // transitions (drawn straight up and down), terrain lookahead, WP_MAX_RADIUS, and the return home
 // after a mission's last item. A LOITER_UNLIM is left after a lap, as the mission line draws it. A
 // loiter too tight for the aircraft is left after a few turns; the autopilot may keep circling.
+import { t } from "@lingui/core/macro";
 import { useEffect, useMemo, useState } from "react";
 import type { MissionItem } from "../../core/types";
 import { useStore } from "../../core/store";
@@ -734,9 +735,9 @@ function thin(line: Point3[]): Point3[] {
 
 /** Why there is no expected path (the checkbox is greyed out), or null when there can be one. */
 export function expectedPathOff(family: Family, loaded: boolean, aircraft: Aircraft | null): string | null {
-  if (family !== PLANE) return "Only for ArduPlane aircraft.";
-  if (!loaded) return "No parameters loaded: read them first (VEHICLE > Refresh Params).";
-  if (!aircraft) return "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates.";
+  if (family !== PLANE) return t`Only for ArduPlane aircraft.`;
+  if (!loaded) return t`No parameters loaded: read them first (VEHICLE > Refresh Params).`;
+  if (!aircraft) return t`This vehicle's parameters have no cruise airspeed or TECS climb and sink rates.`;
   return null;
 }
 

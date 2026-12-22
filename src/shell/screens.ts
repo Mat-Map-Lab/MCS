@@ -3,6 +3,7 @@
 // a page screen (VEHICLE, SETTINGS) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
+import { t } from "@lingui/core/macro";
 import { PLANNER } from "../core/platform";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -10,12 +11,38 @@ import { createStore } from "../core/store";
 /** Default layouts a workspace screen starts from (and returns to on "Reset layout"). */
 export type TemplateId = "data" | "plan" | "sim" | "review" | "empty";
 
+// Labels are getters: `t` runs where they are shown, in the language of the moment.
 export const TEMPLATES: { id: TemplateId; label: string }[] = [
-  { id: "data", label: "FLIGHT layout" },
-  { id: "plan", label: "MISSION layout" },
-  { id: "sim", label: "SIMULATE layout" },
-  { id: "review", label: "REVIEW layout" },
-  { id: "empty", label: "Empty" },
+  {
+    id: "data",
+    get label() {
+      return t`FLIGHT layout`;
+    },
+  },
+  {
+    id: "plan",
+    get label() {
+      return t`MISSION layout`;
+    },
+  },
+  {
+    id: "sim",
+    get label() {
+      return t`SIMULATE layout`;
+    },
+  },
+  {
+    id: "review",
+    get label() {
+      return t`REVIEW layout`;
+    },
+  },
+  {
+    id: "empty",
+    get label() {
+      return t({ message: "Empty", context: "new screen template" });
+    },
+  },
 ];
 
 export interface ScreenEntry {
@@ -47,6 +74,23 @@ const ALL_BUILT_IN: ScreenEntry[] = [
   { id: "system", label: "SETTINGS", icon: "☰", kind: "page", builtIn: true },
 ];
 
+/** The built-in screens' names in the UI's language (their stored names stay English). */
+const builtInLabels = (): Record<string, string> => ({
+  data: t({ message: "FLIGHT", context: "screen name" }),
+  plan: t({ message: "MISSION", context: "screen name" }),
+  logReview: t({ message: "REVIEW", context: "screen name" }),
+  sim: t({ message: "SIMULATE", context: "screen name" }),
+  vehicle: t({ message: "VEHICLE", context: "screen name" }),
+  system: t({ message: "SETTINGS", context: "screen name" }),
+});
+
+/** A screen's name as shown: a built-in screen still called by its built-in name shows that name
+ *  in the UI's language; a name the user chose is shown as it is. */
+export function screenLabel(s: Pick<ScreenEntry, "id" | "label">): string {
+  const b = ALL_BUILT_IN.find((x) => x.id === s.id);
+  return b && s.label === b.label ? (builtInLabels()[s.id] ?? s.label) : s.label;
+}
+
 /** The web planner has PLAN and SETTINGS (its Settings page) only: the others need a vehicle or the
  *  PC. (The web demo has them all: its SIMULATE runs the pretend plane; REVIEW's log panels say
  *  "Not available in the web demo", shell/NotInDemo.tsx.) */
@@ -56,7 +100,7 @@ const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id ==
 export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));
 
 /** Templates a new screen can start from (the web planner has no DATA, SIMULATE or REVIEW). */
-export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
+export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((tp) => tp.id === "plan" || tp.id === "empty") : TEMPLATES;
 
 /** Icons offered for workspace screens. */
 export const SCREEN_ICONS = ["✈", "⌖", "◫", "▣", "◉", "★", "⚑", "⬡", "◆", "☀", "⚙", "⌂"];

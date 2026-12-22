@@ -1,6 +1,7 @@
 // "Keep on top" for pop-out windows (the 📌 button, GroupActions): whether each pop-out is pinned,
 // shared by every tab bar in that window. Rust keeps pinned pop-outs above the main window,
 // stacked in pop-out order, the newest on top (src-tauri/src/popouts.rs).
+import { t } from "@lingui/core/macro";
 import { useSyncExternalStore } from "react";
 import { api } from "../core/api";
 import { logMessage } from "../core/telemetry";
@@ -21,7 +22,8 @@ export async function setOnTop(win: Window, on: boolean): Promise<void> {
   try {
     await api.setPopoutOnTop(label, on);
   } catch (e) {
-    logMessage(`Couldn't ${on ? "keep the window on top" : "stop keeping the window on top"}: ${String(e)}`, 4);
+    const error = String(e);
+    logMessage(on ? t`Couldn't keep the window on top: ${error}` : t`Couldn't stop keeping the window on top: ${error}`, 4);
     return;
   }
   pinned.set(win, on);

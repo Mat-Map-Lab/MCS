@@ -3,6 +3,7 @@
 // answered as the desktop app answers them, with the events its hub would send (telemetry,
 // status text, acks, transfer progress, ADS-B). Every other command falls through to the web
 // planner's backend: mission files, KML, terrain, maps, and the "needs the desktop app" refusal.
+import { t } from "@lingui/core/macro";
 import type { Commands } from "../core/generated/commands";
 import type { Events } from "../core/generated/events";
 import type { LinkStatus, Mission, MissionKind } from "../core/types";
@@ -215,8 +216,8 @@ const handlers: Handlers = {
   // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations and motor test are marked
   // "Not available in the web demo": the pretend plane has no sensors to calibrate, no motors to spin).
   setup_command: ({ sysid, command }) => {
-    if (command.kind === "motorTest" || command.kind === "motorTestStop") throw "Motor test is not available in the web demo: it needs the MCS desktop app";
-    if (command.kind !== "reboot") throw "Calibration is not available in the web demo: it needs the MCS desktop app";
+    if (command.kind === "motorTest" || command.kind === "motorTestStop") throw t`Motor test is not available in the web demo: it needs the MCS desktop app`;
+    if (command.kind !== "reboot") throw t`Calibration is not available in the web demo: it needs the MCS desktop app`;
     reboot(sysid);
     return "accepted";
   },
@@ -267,13 +268,13 @@ const handlers: Handlers = {
   sitl_frames: () => [{ frame: "plane", vehicle: "plane", label: "Plane", default: true }],
   sitl_status: () => ({ running }),
   sitl_start: async ({ options: o }) => {
-    if (o.vehicle !== "plane") throw "the web demo simulates a plane only: pick Plane, or use the desktop app for the others";
+    if (o.vehicle !== "plane") throw t`the web demo simulates a plane only: pick Plane, or use the desktop app for the others`;
     const sitl = (ev: Events["sitl-event"]) => send("sitl-event", ev);
     sitl({ kind: "status", message: "Preparing the demo plane", progress: null });
     const ground =
       o.homeAlt ??
       (await terrainAt(o.homeLat, o.homeLon, true)
-        .then((t) => t.elevation)
+        .then((h) => h.elevation)
         .catch(() => null)) ??
       0;
     await sleep(300);

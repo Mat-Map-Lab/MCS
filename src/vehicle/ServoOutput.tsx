@@ -1,6 +1,8 @@
 // VEHICLE > Servo Output, after Mission Planner's page of the same name (ArduPilot): for each
 // output, its live position, Reverse, Function, Min, Trim and Max. A change is written to the
 // vehicle straight away (asking first while armed or outside the documented range).
+import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
@@ -32,7 +34,7 @@ import "./servo.css";
 /** How often the page redraws from the parameter list. */
 const PARAMS_REDRAW_MS = 100;
 
-const confirmWrite = (text: string) => ask(text, { title: "Servo Output", kind: "warning" });
+const confirmWrite = (text: string) => ask(text, { title: t`Servo Output`, kind: "warning" });
 
 export function ServoOutput() {
   const s = useThrottledStore(paramStore, PARAMS_REDRAW_MS);
@@ -79,7 +81,7 @@ export function ServoOutput() {
       }
     } catch (e) {
       failed = true;
-      toast(`${name}: ${e}`);
+      toast(`${name}: ${String(e)}`);
     } finally {
       queue.current.delete(name);
       const done = () =>
@@ -105,19 +107,21 @@ export function ServoOutput() {
     }
     let confirm = confirmWrite;
     if (vehicleStore.get()?.armed) {
-      if (!(await confirmWrite(`Set ${todo.map(([n, v]) => `${n} to ${v}`).join(", ")}?\n\nThe vehicle is ARMED.`))) return;
+      const list = todo.map(([name, value]) => t`${name} to ${value}`).join(", ");
+      if (!(await confirmWrite(t`Set ${list}?` + "\n\n" + t`The vehicle is ARMED.`))) return;
       confirm = async () => true;
     }
     for (const [n, v] of todo) void write(n, v, confirm);
   };
 
   const onRefresh = async () => {
-    if (vehicle?.armed && !(await ask("The vehicle is ARMED. Read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
+    if (vehicle?.armed && !(await ask(t`The vehicle is ARMED. Read all parameters anyway?`, { title: t`Refresh Params`, kind: "warning" }))) return;
     setReading(true);
     try {
       await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
     } catch (e) {
-      toast(`Refresh Params failed: ${e}`);
+      const error = String(e);
+      toast(t`Refresh Params failed: ${error}`);
     } finally {
       setReading(false);
     }
@@ -127,30 +131,46 @@ export function ServoOutput() {
     return (
       <div className="param-page">
         <div className="panel-empty">
-          Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter
-          Tree.
+          <Trans>
+            Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full
+            Parameter Tree.
+          </Trans>
         </div>
       </div>
     );
   }
 
   let note: React.ReactNode = null;
-  if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
-  else if (!s.params.length)
-    note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
+  const source = s.source;
+  if (s.loading) {
+    const progress = s.loading.total ? `${s.loading.done} / ${s.loading.total}` : "";
+    note = (
+      <span className="muted">
+        <Trans>Reading parameters… {progress}</Trans>
+      </span>
+    );
+  } else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? t`No parameters read yet: Refresh Params.` : t`Connect a vehicle to see its servo outputs.`}</span>;
   else if (!connected)
     note = (
       <span className="warn-text">
-        These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.
+        <Trans>
+          These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them.
+        </Trans>
       </span>
     );
-  else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
+  else
+    note = (
+      <span className="muted">
+        <Trans>Changes are written to the vehicle straight away.</Trans>
+      </span>
+    );
 
   return (
     <div className="param-page servo-page">
       <div className="param-toolbar">
-        <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title="Read all parameters from the vehicle">
-          ⟳ Refresh Params
+        <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title={t`Read all parameters from the vehicle`}>
+          ⟳ <Trans>Refresh Params</Trans>
         </button>
         <span className="sep" />
         <StepSelector steps={steps} index={stepIdx} onPick={setStepIdx} onSave={setSteps} />
@@ -160,30 +180,48 @@ export function ServoOutput() {
           aria-pressed={equi}
           title={
             equi
-              ? "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
-              : "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+              ? t`On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)`
+              : t`Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it`
           }
           onClick={() => setEqui(!equi)}
         >
-          Equidistant
+          <Trans>Equidistant</Trans>
         </button>
         <span className="sep" />
         {note}
       </div>
-      {s.params.length > 0 && rows.length === 0 && <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>}
+      {s.params.length > 0 && rows.length === 0 && (
+        <div className="panel-empty">
+          <Trans>This parameter list has no servo outputs (SERVO1_FUNCTION …).</Trans>
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="servo-scroll">
           <table className="servo-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Position</th>
-                <th title={`Drag to set the trim (${BAR_MIN} … ${BAR_MAX} µs, the Position bar's scale); written when let go`}>Drag trim</th>
-                <th>Reverse</th>
-                <th>Function</th>
-                <th title="Lowest PWM the output sends (µs)">Min</th>
-                <th title="PWM at the center / neutral position (µs)">Trim</th>
-                <th title="Highest PWM the output sends (µs)">Max</th>
+                <th>
+                  <Trans context="servo output table column: live position">Position</Trans>
+                </th>
+                <th title={t`Drag to set the trim (${BAR_MIN} … ${BAR_MAX} µs, the Position bar's scale); written when let go`}>
+                  <Trans>Drag trim</Trans>
+                </th>
+                <th>
+                  <Trans context="servo output table column: reversed">Reverse</Trans>
+                </th>
+                <th>
+                  <Trans context="servo output table column: SERVOn_FUNCTION">Function</Trans>
+                </th>
+                <th title={t`Lowest PWM the output sends (µs)`}>
+                  <Trans context="servo output table column: SERVOn_MIN">Min</Trans>
+                </th>
+                <th title={t`PWM at the center / neutral position (µs)`}>
+                  <Trans context="servo output table column: SERVOn_TRIM">Trim</Trans>
+                </th>
+                <th title={t`Highest PWM the output sends (µs)`}>
+                  <Trans context="servo output table column: SERVOn_MAX">Max</Trans>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -225,18 +263,25 @@ function StepSelector(props: { steps: number[]; index: number; onPick: (i: numbe
     props.onSave(parsed as number[]);
     setDraft(null);
   };
+  const arrowStepLabel = (i: number) => {
+    const n = i + 1;
+    return t`Arrow step ${n}`;
+  };
+  const defaults = DEFAULT_STEPS.join(" / ");
   return (
     <>
-      <span className="muted">Arrow step</span>
-      <div className={`mode-switch servo-step ${draft ? "editing" : ""}`} role={draft ? "group" : "radiogroup"} aria-label="Arrow step">
+      <span className="muted">
+        <Trans>Arrow step</Trans>
+      </span>
+      <div className={`mode-switch servo-step ${draft ? "editing" : ""}`} role={draft ? "group" : "radiogroup"} aria-label={t`Arrow step`}>
         {draft
-          ? draft.map((t, i) => (
+          ? draft.map((text, i) => (
               <input
                 key={i}
-                className={parseStep(t) === null ? "bad" : ""}
-                aria-label={`Arrow step ${i + 1}`}
-                title={`A whole number, 1 … ${MAX_STEP}`}
-                value={t}
+                className={parseStep(text) === null ? "bad" : ""}
+                aria-label={arrowStepLabel(i)}
+                title={t`A whole number, 1 … ${MAX_STEP}`}
+                value={text}
                 autoFocus={i === 0}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setDraft(draft.map((x, j) => (j === i ? e.target.value : x)))}
@@ -252,7 +297,7 @@ function StepSelector(props: { steps: number[]; index: number; onPick: (i: numbe
                 role="radio"
                 aria-checked={i === index}
                 className={i === index ? "active" : ""}
-                title={`Each ▲ ▼ click, wheel notch or Up / Down key changes the value by ${m} µs`}
+                title={t`Each ▲ ▼ click, wheel notch or Up / Down key changes the value by ${m} µs`}
                 onClick={() => props.onPick(i)}
               >
                 {m}×
@@ -261,8 +306,8 @@ function StepSelector(props: { steps: number[]; index: number; onPick: (i: numbe
       </div>
       <button
         className="servo-step-edit"
-        aria-label={draft ? "Save arrow steps" : "Edit arrow steps"}
-        title={draft ? (valid ? "Save these amounts (Enter)" : `Each amount must be a whole number, 1 … ${MAX_STEP}`) : "Edit the four amounts"}
+        aria-label={draft ? t`Save arrow steps` : t`Edit arrow steps`}
+        title={draft ? (valid ? t`Save these amounts (Enter)` : t`Each amount must be a whole number, 1 … ${MAX_STEP}`) : t`Edit the four amounts`}
         disabled={!!draft && !valid}
         onClick={draft ? done : () => setDraft(steps.map(String))}
       >
@@ -270,11 +315,11 @@ function StepSelector(props: { steps: number[]; index: number; onPick: (i: numbe
       </button>
       {draft && (
         <>
-          <button onClick={() => setDraft(DEFAULT_STEPS.map(String))} title={`Back to ${DEFAULT_STEPS.join(" / ")}`}>
-            Defaults
+          <button onClick={() => setDraft(DEFAULT_STEPS.map(String))} title={t`Back to ${defaults}`}>
+            <Trans>Defaults</Trans>
           </button>
-          <button onClick={() => setDraft(null)} title="Keep the amounts as they were (Esc)">
-            Cancel
+          <button onClick={() => setDraft(null)} title={t`Keep the amounts as they were (Esc)`}>
+            <Trans context="button: cancel editing the arrow steps">Cancel</Trans>
           </button>
         </>
       )}
@@ -303,10 +348,10 @@ function ServoRowView(props: {
   /** The trim slider being dragged (not written yet); null = not dragging. */
   const [drag, setDrag] = useState<number | null>(null);
   const carry = props.equidistant && !off(min) && !off(max);
-  /** What a drag to `t` writes: the trim, and with Equidistant Min and Max too. */
-  const dragged = (t: number): [string, number][] => {
+  /** What a drag to `to` writes: the trim, and with Equidistant Min and Max too. */
+  const dragged = (to: number): [string, number][] => {
     if (!trim) return [];
-    const tv = clampPwm(t, meta?.[trim.name]?.range);
+    const tv = clampPwm(to, meta?.[trim.name]?.range);
     if (!carry || !min || !max) return [[trim.name, tv]];
     const e = equidistant(tv, stored(min)!, stored(max)!, meta?.[min.name]?.range, meta?.[max.name]?.range);
     // The widening side first, so the vehicle's trim stays between its Min and Max meanwhile.
@@ -330,6 +375,7 @@ function ServoRowView(props: {
   const badRange = lo !== undefined && hi !== undefined && lo >= hi;
   const funcValue = value(func) ?? 0;
 
+  const n = row.n;
   const num = (p: Param | undefined, bad: boolean, label: string) =>
     p ? (
       <SpinBox
@@ -338,9 +384,9 @@ function ServoRowView(props: {
         meta={meta?.[p.name]}
         readOnly={off(p)}
         bad={bad}
-        label={`${label} of output ${row.n}`}
+        label={label}
         mult={mult}
-        title={bad ? (badRange ? "Min must be below Max" : "Trim must be between Min and Max") : undefined}
+        title={bad ? (badRange ? t`Min must be below Max` : t`Trim must be between Min and Max`) : undefined}
         onWrite={onWrite}
       />
     ) : (
@@ -361,9 +407,9 @@ function ServoRowView(props: {
           readOnly={off(trim)}
           carry={carry}
           onDrag={setDrag}
-          onCommit={async (t) => {
+          onCommit={async (to) => {
             try {
-              await props.onWriteMany(dragged(t));
+              await props.onWriteMany(dragged(to));
             } finally {
               setDrag(null);
             }
@@ -374,7 +420,7 @@ function ServoRowView(props: {
         {rev ? (
           <input
             type="checkbox"
-            aria-label={`Reverse output ${row.n}`}
+            aria-label={t`Reverse output ${n}`}
             checked={(value(rev) ?? 0) !== 0}
             disabled={off(rev)}
             onChange={(e) => onWrite(rev.name, e.target.checked ? 1 : 0)}
@@ -386,9 +432,9 @@ function ServoRowView(props: {
       <td>
         <FunctionCell p={func} value={funcValue} meta={func ? meta?.[func.name] : undefined} disabled={off(func)} onWrite={onWrite} n={row.n} />
       </td>
-      <td>{num(min, badRange, "Min")}</td>
-      <td>{num(trim, badTrim, "Trim")}</td>
-      <td>{num(max, badRange, "Max")}</td>
+      <td>{num(min, badRange, t`Min of output ${n}`)}</td>
+      <td>{num(trim, badTrim, t`Trim of output ${n}`)}</td>
+      <td>{num(max, badRange, t`Max of output ${n}`)}</td>
     </tr>
   );
 }
@@ -464,11 +510,12 @@ function SpinBox(props: {
     [],
   );
 
+  const label = props.label;
   const arrow = (dir: 1 | -1) => (
     <button
       type="button"
       className="servo-spin-btn"
-      aria-label={`${props.label} ${dir > 0 ? "up" : "down"}`}
+      aria-label={dir > 0 ? t`${label} up` : t`${label} down`}
       title={`${dir > 0 ? "+" : "−"}${fmt(step)}`}
       tabIndex={-1}
       disabled={readOnly}
@@ -503,7 +550,7 @@ function SpinBox(props: {
           latest.current.value = v; // an arrow click right after steps from this
           if (v !== p.value) onWrite(p.name, v);
         }}
-        title={draft !== null ? "Writing shortly…" : props.title}
+        title={draft !== null ? t`Writing shortly…` : props.title}
       />
       <span className="servo-spin-btns">
         {arrow(1)}
@@ -528,16 +575,18 @@ function FunctionCell(props: {
     return <ValueInput className="param-value servo-num" value={value} integer readOnly={disabled} onCommit={(v) => v !== p.value && onWrite(p.name, v)} />;
   }
   const known = meta.values.some(([v]) => v === value);
+  const n = props.n;
+  const shown = fmt(value);
   return (
     <select
       className="servo-func"
-      aria-label={`Function of output ${props.n}`}
+      aria-label={t`Function of output ${n}`}
       value={String(value)}
       disabled={disabled}
       onChange={(e) => onWrite(p.name, Number(e.target.value))}
       title={meta.values.find(([v]) => v === value)?.[1]}
     >
-      {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
+      {!known && <option value={String(value)}>{t`${shown} (not a listed option)`}</option>}
       {/* The function number beside its name ("Throttle - 70"), as in ArduPilot's docs. */}
       {meta.values.map(([v, label]) => (
         <option key={v} value={String(v)}>
@@ -578,17 +627,19 @@ function TrimSlider(props: {
   // Leaving the page mid-drag still writes where it was let go.
   useEffect(() => () => commit(), []);
   if (value === undefined) return <span className="muted">–</span>;
+  const n = props.n;
+  const pwm = drag ?? value;
   return (
     <input
       type="range"
       className="servo-trim-slider"
-      aria-label={`Trim slider of output ${props.n}`}
+      aria-label={t`Trim slider of output ${n}`}
       min={BAR_MIN}
       max={BAR_MAX}
       step={1}
       value={drag ?? value}
       disabled={props.readOnly}
-      title={`${drag ?? value} µs${props.carry ? ": Min and Max move with it (Equidistant)" : ""}`}
+      title={props.carry ? t`${pwm} µs: Min and Max move with it (Equidistant)` : `${pwm} µs`}
       onChange={(e) => {
         const v = Number(e.target.value);
         dragRef.current = v;
@@ -608,7 +659,7 @@ function PositionBar(props: { pwm: number; min?: number; trim?: number; max?: nu
   const tick = (v: number | undefined, cls: string) =>
     v !== undefined && v > 0 ? <span className={`servo-tick ${cls}`} style={{ left: `${barFraction(v) * 100}%` }} /> : null;
   return (
-    <div className="servo-bar" title={pwm ? `${pwm} µs` : "No output reported"}>
+    <div className="servo-bar" title={pwm ? `${pwm} µs` : t`No output reported`}>
       {pwm > 0 && <span className="servo-fill" style={{ width: `${barFraction(pwm) * 100}%` }} />}
       {tick(props.min, "min")}
       {tick(props.trim, "trim")}

@@ -2,6 +2,7 @@
 // reference only. They are not part of the mission, fence or rally points, can't be dragged or
 // clicked, and are never sent to the vehicle. Part of the plan: kept with it across a restart
 // (mission/planAutosave.ts, a .mission file).
+import { plural, t } from "@lingui/core/macro";
 import { createStore } from "../core/store";
 import type { KmlShape, MapOverlay } from "../core/types";
 
@@ -37,18 +38,24 @@ export function removeOverlay(id: number) {
 
 /** "2 polygons, 1 line, 3 points". */
 export function describeShapes(shapes: KmlShape[]): string {
-  const n = (t: KmlShape["type"], w: string) => {
-    const c = shapes.filter((s) => s.type === t).length;
-    return c ? `${c} ${w}${c === 1 ? "" : "s"}` : "";
-  };
-  return [n("polygon", "polygon"), n("line", "line"), n("point", "point")].filter(Boolean).join(", ") || "nothing";
+  const count = (type: KmlShape["type"]) => shapes.filter((s) => s.type === type).length;
+  const polygons = count("polygon");
+  const lines = count("line");
+  const points = count("point");
+  return (
+    [
+      polygons ? plural(polygons, { one: "# polygon", other: "# polygons" }) : "",
+      lines ? plural(lines, { one: "# line", other: "# lines" }) : "",
+      points ? plural(points, { one: "# point", other: "# points" }) : "",
+    ]
+      .filter(Boolean)
+      .join(t({ message: ", ", comment: "Separator between the items of a list" })) || t({ message: "nothing", context: "a file with no shapes in it" })
+  );
 }
 
 /** Every [lat, lon] in the shapes (for zooming to them). */
 export function shapePoints(shapes: KmlShape[]): [number, number][] {
-  return shapes.flatMap((s) =>
-    s.type === "polygon" ? [...s.outer, ...s.holes.flat()] : s.type === "line" ? s.points : [[s.lat, s.lon] as [number, number]],
-  );
+  return shapes.flatMap((s) => (s.type === "polygon" ? [...s.outer, ...s.holes.flat()] : s.type === "line" ? s.points : [[s.lat, s.lon] as [number, number]]));
 }
 
 /** "Zoom to" requests from the overlay list; the maps subscribe and fit to the points. */

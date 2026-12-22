@@ -4,6 +4,7 @@
 // window (Windows Snap included), double-click to maximize. A window split into several groups
 // keeps ⇲ on each group's tab bar (GroupActions). Pop-outs have no ▾ window menu.
 import { useContext, useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
 import type { DockviewApi } from "dockview-react";
 import { api as rust } from "../core/api";
 // Bundled by Vite (a plain "/app-icon.svg" exists only on the dev server).
@@ -89,27 +90,27 @@ export function PopoutTitleBar({ win, dock }: { win: Window; dock: DockviewApi }
         <button
           className={onTop ? "on" : undefined}
           aria-pressed={onTop}
-          title={onTop ? "Kept on top of MCS: click to let it go behind" : "Keep this window on top of MCS (the newest pop-out kept on top is the top one)"}
+          title={onTop ? t`Kept on top of MCS: click to let it go behind` : t`Keep this window on top of MCS (the newest pop-out kept on top is the top one)`}
           onClick={() => void setOnTop(win, !onTop)}
         >
           📌
         </button>
         {only && !locked && (
           <>
-            <button title="Return to the MCS window (closing this window does the same)" onClick={() => returnToMcs(only)}>
+            <button title={t`Return to the MCS window (closing this window does the same)`} onClick={() => returnToMcs(only)}>
               ⇲
             </button>
           </>
         )}
       </div>
       <div className="popout-titlebar-controls">
-        <button title="Minimize" onClick={() => act("minimize")}>
+        <button title={t`Minimize`} onClick={() => act("minimize")}>
           {"—"}
         </button>
-        <button title={maximized ? "Restore" : "Maximize"} onClick={() => act("toggleMaximize")}>
+        <button title={maximized ? t`Restore` : t`Maximize`} onClick={() => act("toggleMaximize")}>
           {maximized ? "❐" : "☐"}
         </button>
-        <button className="popout-titlebar-close" title="Close (returns the panels to MCS)" onClick={() => win.close()}>
+        <button className="popout-titlebar-close" title={t`Close (returns the panels to MCS)`} onClick={() => win.close()}>
           ✕
         </button>
       </div>

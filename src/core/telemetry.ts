@@ -1,4 +1,5 @@
 // Live data from the Rust core, exposed as stores. Started once from main.tsx.
+import { t } from "@lingui/core/macro";
 import { onEvent } from "./events";
 import { api } from "./api";
 import { createStore } from "./store";
@@ -106,10 +107,13 @@ export async function startTelemetry() {
   });
   await onEvent("link-status", (l) => {
     linkStore.set(l);
-    if (l.error) logMessage(`Link lost (${l.description}): ${l.error}${l.reconnecting ? ". Reconnecting when the port is back…" : ""}`, 2);
-    else logMessage(l.connected ? `Connected: ${l.description}` : `Disconnected: ${l.description}`);
+    const link = l.description;
+    const error = l.error;
+    if (error) logMessage(l.reconnecting ? t`Link lost (${link}): ${error}. Reconnecting when the port is back…` : t`Link lost (${link}): ${error}`, 2);
+    else logMessage(l.connected ? t`Connected: ${link}` : t`Disconnected: ${link}`);
   });
-  await onEvent("vehicle-found", (sysid) => logMessage(`Vehicle found: system id ${sysid}`));
+  await onEvent("vehicle-found", (sysid) => logMessage(t`Vehicle found: system id ${sysid}`));
+
   await onEvent("adsb", (list) => trafficStore.set(list));
   // The core may already be connected (UI reload, auto-connect before listeners existed).
   try {

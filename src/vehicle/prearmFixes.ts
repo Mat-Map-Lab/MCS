@@ -2,6 +2,7 @@
 // page fixes a pre-arm failure. The messages and their fixes are from ArduPilot's documentation,
 // https://ardupilot.org/copter/docs/common-prearm-safety-checks.html (read 2026-12-17). One whose
 // fix isn't a setting (wait for GPS, turn the transmitter on, reboot, replace hardware) has no page.
+import { t } from "@lingui/core/macro";
 import type { VehicleState } from "../core/types";
 import type { PageStatus } from "./setupStatus";
 
@@ -25,8 +26,8 @@ export const pageFixing = (failure: string): string | null => FIXES.find(([re]) 
 export function preflightStatus(pages: (PageStatus | null)[], v: VehicleState | null): PageStatus | null {
   const checks = v?.connected && !v.armed ? v.prearmOk : null;
   const n = pages.filter((s) => s?.level === "warn").length + (checks === false ? 1 : 0);
-  if (n) return { level: "warn", text: `${n} to check` };
+  if (n) return { level: "warn", text: t({ message: `${n} to check`, comment: "VEHICLE page list: how many setup pages or checks need a look" }) };
   // Checks that didn't run count as passing in prearmOk: not a reason to say they pass.
-  if (checks && !v?.prearmEnabled) return { level: "off", text: "Pre-arm checks not run" };
-  return checks ? { level: "ok", text: "Pre-arm checks pass" } : null;
+  if (checks && !v?.prearmEnabled) return { level: "off", text: t`Pre-arm checks not run` };
+  return checks ? { level: "ok", text: t`Pre-arm checks pass` } : null;
 }

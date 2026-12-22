@@ -12,6 +12,8 @@
 //    In Plan mode it edits the plan's waypoints (Edit plan from 3D stays in 3D); in Review it
 //    shows the log's tracks and its vehicle at the moment. Simulator start is 2D.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { Map as MlMap } from "maplibre-gl";
 import { lazyRetry } from "../../core/lazyRetry";
 import { useStoreValue } from "../../core/store";
@@ -85,8 +87,8 @@ export function MapPanel() {
       mode === "flight" ? (
         <ToolButton
           icon={<IconWaypoint />}
-          label="Edit plan"
-          title="Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
+          label={t`Edit plan`}
+          title={t`Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)`}
           onClick={() => setEditing(true)}
         />
       ) : undefined,
@@ -95,12 +97,12 @@ export function MapPanel() {
         label="3D"
         title={
           show3d
-            ? "3D: back to the 2D map"
+            ? t`3D: back to the 2D map`
             : mode === "plan"
-              ? "3D: edit the mission's waypoints over the terrain, at their altitudes"
+              ? t`3D: edit the mission's waypoints over the terrain, at their altitudes`
               : mode === "review"
-                ? "3D: the terrain, and the log's tracks and vehicle at their altitudes"
-                : "3D: the terrain, the vehicle, its track and mission at their altitudes"
+                ? t`3D: the terrain, and the log's tracks and vehicle at their altitudes`
+                : t`3D: the terrain, the vehicle, its track and mission at their altitudes`
         }
         icon={<Icon3d />}
         active={show3d}
@@ -125,10 +127,10 @@ export function MapPanel() {
       {map && mode === "review" && !show3d && <ReviewMode map={map} typeKey={typeKey} chrome={chrome} />}
       {(planningFrame || (mode === "plan" && armed)) && (
         <div className={`map-plan-banner${armed ? " armed" : ""}`} role="status">
-          <span>{armed ? "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle." : "Editing the plan"}</span>
+          <span>{armed ? t`⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle.` : t`Editing the plan`}</span>
           {editing && (
-            <button type="button" onClick={() => setEditing(false)} title="Back to Flight mode">
-              Done
+            <button type="button" onClick={() => setEditing(false)} title={t`Back to Flight mode`}>
+              <Trans context="button: stop editing the plan">Done</Trans>
             </button>
           )}
         </div>

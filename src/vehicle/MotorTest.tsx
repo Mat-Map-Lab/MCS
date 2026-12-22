@@ -8,6 +8,8 @@
 // armed state is the truth: armed = a test may be running (Stop), and a new test starts only from
 // disarmed. The page's own record of its test (which motor turns now) is only for the drawing; a
 // disarmed report clears it. "Accepted" is never proof of a stop: see `stop`.
+import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
@@ -72,12 +74,12 @@ export function MotorTest() {
   // Redraw while a test runs (which motor turns), and forget it once it has ended.
   useEffect(() => {
     if (!running) return;
-    const t = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       const n = Date.now();
       setNow(n);
       if (n >= endOf(running) + 1000) setRunning(null);
     }, 100);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(timer);
   }, [running]);
 
   // A different vehicle (or none): whatever ran there isn't ours to show.
@@ -99,8 +101,8 @@ export function MotorTest() {
   const armed = st.vehicle?.armed;
   useEffect(() => {
     if (!stopWatch) return;
-    const t = window.setInterval(() => setNow(Date.now()), 200);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(timer);
   }, [stopWatch]);
   useEffect(() => {
     if (!stopWatch) return;
@@ -112,15 +114,15 @@ export function MotorTest() {
     if (age >= STOP_SETTLE_MS && armed === false) {
       setStopWatch(null);
       setRunning(null);
-      toast("Motor test stopped", { severity: "info", doc: stopWatch.doc });
+      toast(t`Motor test stopped`, { severity: "info", doc: stopWatch.doc });
     } else if (age >= STOP_CONFIRM_MS) {
       setStopWatch(null);
-      toast("Stop not confirmed: the vehicle still reports armed. Press Stop again.", { severity: "warn", doc: stopWatch.doc });
+      toast(t`Stop not confirmed: the vehicle still reports armed. Press Stop again.`, { severity: "warn", doc: stopWatch.doc });
     }
   }, [now, stopWatch, armed, sysid]);
 
   if (st.firmware === "Px4") {
-    return <Unsupported text="Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page." />;
+    return <Unsupported text={t`Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page.`} />;
   }
   const which = frameParams(get);
   if (st.firmware === "ArduRover" || st.firmware === "ArduSub" || (st.editable && st.s.params.length > 0 && !which)) {
@@ -128,8 +130,8 @@ export function MotorTest() {
       <Unsupported
         text={
           st.firmware === "ArduPlane"
-            ? "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
-            : "Motor Test is for ArduPilot multicopters and QuadPlanes."
+            ? t`Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs.`
+            : t`Motor Test is for ArduPilot multicopters and QuadPlanes.`
         }
       />
     );
@@ -145,18 +147,20 @@ export function MotorTest() {
   const vehicle = st.vehicle;
   const ourTest = running !== null && now < endOf(running) + 1000;
   const blocked = !vehicle
-    ? "Connect a vehicle first"
+    ? t`Connect a vehicle first`
     : !st.live
-      ? "The vehicle isn't connected (no heartbeat)"
+      ? t`The vehicle isn't connected (no heartbeat)`
       : !st.editable
-        ? "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+        ? t`Read this vehicle's parameters first (Refresh Params): the frame comes from them`
         : vehicle.armed && !ourTest && !stopWatch
-          ? "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+          ? t`The vehicle is armed (a motor test arms it too): Stop, or disarm it first`
           : null;
   const badInput = !(throttle >= 0 && throttle <= 100)
-    ? "Throttle is 0 to 100 %"
+    ? t`Throttle is 0 to 100 %`
     : !(duration > 0 && duration <= maxDuration)
-      ? `Duration is above 0 and at most ${maxDuration} s${plane ? " on a QuadPlane" : ""}`
+      ? plane
+        ? t`Duration is above 0 and at most ${maxDuration} s on a QuadPlane`
+        : t`Duration is above 0 and at most ${maxDuration} s`
       : null;
   // A new test only from disarmed, with no start or stop still waiting for its answer.
   const canSpin = !blocked && !badInput && !vehicle?.armed && !starting && !stopping && !stopWatch && !ourTest;
@@ -171,7 +175,8 @@ export function MotorTest() {
     } catch (e) {
       // No answer isn't "not sent": the vehicle may have the command and be running it.
       const unsure = String(e) === "no answer" && command.kind === "motorTest";
-      toast(`${what}: ${e}${unsure ? ". The test may have started: watch the motors and use Stop" : ""}`, { doc });
+      const error = String(e);
+      toast(unsure ? t`${what}: ${error}. The test may have started: watch the motors and use Stop` : `${what}: ${error}`, { doc });
       return false;
     }
   };
@@ -179,7 +184,11 @@ export function MotorTest() {
     const g = generation.current;
     setStarting(true);
     try {
-      const ok = await send({ kind: "motorTest", motor: first, throttle, duration, count: n }, n > 1 ? "Motor test (all in sequence)" : `Motor test ${testLetter(first)}`);
+      const letter = testLetter(first);
+      const ok = await send(
+        { kind: "motorTest", motor: first, throttle, duration, count: n },
+        n > 1 ? t`Motor test (all in sequence)` : t`Motor test ${letter}`,
+      );
       // Not after Stop or another vehicle: that start's answer came too late to show.
       if (ok && generation.current === g) setRunning({ first, count: n, duration, start: Date.now() });
     } finally {
@@ -196,7 +205,9 @@ export function MotorTest() {
     const sent = Date.now();
     setStopping(true);
     try {
-      const what = plane ? "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)" : "Stop";
+      const what = plane
+        ? t`Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)`
+        : t({ message: "Stop", context: "command being sent: stop the motor test" });
       const ok = await send({ kind: "motorTestStop" }, what, doc);
       // Not if another vehicle was picked meanwhile: its test isn't this stop's.
       if (ok && target !== undefined && generation.current === g) setStopWatch({ sysid: target, sent, generation: g, doc });
@@ -209,63 +220,83 @@ export function MotorTest() {
   const motorAt = (order: number) => layout?.motors.find((m) => m.order === order);
   const spinLabel = (order: number) => {
     const m = motorAt(order);
-    return m ? `${testLetter(order)} (Motor ${m.n})` : testLetter(order);
+    const letter = testLetter(order);
+    const n = m?.n ?? 0;
+    return m ? t`${letter} (Motor ${n})` : letter;
   };
+  const frameName = layout?.name ?? "";
+  const className = cls !== undefined ? (FRAME_CLASS_NAMES[cls] ?? t`class ${cls}`) : t({ message: "unknown", context: "frame class not known" });
+  const frameTitle = layout ? t`Frame: ${frameName}` : type !== undefined ? t`Frame: ${className}, type ${type}` : t`Frame: ${className}`;
+  const clsParam = which?.cls ?? "";
+  const typeParam = which?.type ?? "";
+  const clsValue = cls ?? "–";
+  const typeValue = type ?? "–";
+  const spinningLabel = spinning !== null ? spinLabel(spinning) : "";
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} what="frame" readOnly />
+      <SetupToolbar st={st} what={t`frame`} readOnly />
       <div className="setup-scroll">
         <div className="setup-banner bad motor-props" role="alert">
-          <b>⚠ Remove all propellers before testing motors.</b>
-          <span>A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks.</span>
+          <b>
+            ⚠ <Trans>Remove all propellers before testing motors.</Trans>
+          </b>
+          <span>
+            <Trans>A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks.</Trans>
+          </span>
         </div>
         {blocked && st.s.params.length > 0 && <div className="setup-banner warn">{blocked}.</div>}
 
         <div className="motor-layout">
-          <SetupSection title={layout ? `Frame: ${layout.name}` : `Frame: ${cls !== undefined ? FRAME_CLASS_NAMES[cls] ?? `class ${cls}` : "unknown"}${type !== undefined && !layout ? `, type ${type}` : ""}`}>
+          <SetupSection title={frameTitle}>
             {layout ? (
               <>
                 <MotorDiagram layout={layout} spinning={spinning} />
                 <p className="setup-help muted">
-                  Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is "Motor n"), and the way
-                  its propeller must turn: <span className="motor-key cw">↻ clockwise</span> <span className="motor-key ccw">↺ counter-clockwise</span>.
+                  <Trans>
+                    Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is "Motor n"), and the
+                    way its propeller must turn: <span className="motor-key cw">↻ clockwise</span> <span className="motor-key ccw">↺ counter-clockwise</span>.
+                  </Trans>
                   {layout.note && <> {layout.note}</>}
                 </p>
               </>
             ) : (
               <p className="setup-help muted">
-                {which ? `No diagram for this frame (${which.cls} ${cls ?? "–"}, ${which.type} ${type ?? "–"}). ` : "Read the parameters to see the frame. "}
-                Motors are still tested by letter: A is the first motor clockwise from the front.
+                {which ? t`No diagram for this frame (${clsParam} ${clsValue}, ${typeParam} ${typeValue}).` : t`Read the parameters to see the frame.`}{" "}
+                <Trans>Motors are still tested by letter: A is the first motor clockwise from the front.</Trans>
               </p>
             )}
           </SetupSection>
 
-          <SetupSection title="Test">
+          <SetupSection title={t({ message: "Test", context: "motor test section heading" })}>
             <div className="motor-inputs">
               <label className="setup-field">
-                <span className="setup-field-label">Throttle</span>
+                <span className="setup-field-label">
+                  <Trans context="motor test throttle">Throttle</Trans>
+                </span>
                 <input
                   className={`setup-num ${throttle >= 0 && throttle <= 100 ? "" : "bad"}`}
                   type="number"
                   min={0}
                   max={100}
                   step={1}
-                  aria-label="Throttle"
+                  aria-label={t({ message: "Throttle", context: "motor test throttle" })}
                   value={throttle}
                   onChange={(e) => setThrottle(e.target.valueAsNumber)}
                 />
                 <span className="muted setup-unit">%</span>
               </label>
               <label className="setup-field">
-                <span className="setup-field-label">Duration</span>
+                <span className="setup-field-label">
+                  <Trans>Duration</Trans>
+                </span>
                 <input
                   className={`setup-num ${duration > 0 && duration <= maxDuration ? "" : "bad"}`}
                   type="number"
                   min={0.1}
                   max={maxDuration}
                   step={0.5}
-                  aria-label="Duration"
+                  aria-label={t`Duration`}
                   value={duration}
                   onChange={(e) => setDuration(e.target.valueAsNumber)}
                 />
@@ -274,51 +305,81 @@ export function MotorTest() {
             </div>
             {badInput && <div className="bad-text">{badInput}</div>}
             <p className="setup-help muted">
-              Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself
-              after the duration.
+              <Trans>
+                Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by
+                itself after the duration.
+              </Trans>
             </p>
             {plane && (
               <p className="setup-help warn-text">
-                QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep
-                the duration short.
+                <Trans>
+                  QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a
+                  test runs: keep the duration short.
+                </Trans>
               </p>
             )}
             <div className="motor-buttons">
-              {letters.map((o) => (
-                <ConfirmButton
-                  key={o}
-                  label={`Spin ${spinLabel(o)}`}
-                  confirmLabel={`Spin ${testLetter(o)}? Props off?`}
-                  confirmId="motorTest"
-                  className={spinning === o ? "motor-on" : undefined}
-                  armed={vehicle?.armed}
-                  disabled={!canSpin}
-                  title={blocked ?? badInput ?? (ourTest ? "A test is running: Stop it or wait for it to end" : `Spin motor ${testLetter(o)} at ${throttle} % for ${duration} s`)}
-                  onConfirm={() => spin(o, 1)}
-                />
-              ))}
+              {letters.map((o) => {
+                const motor = spinLabel(o);
+                const letter = testLetter(o);
+                return (
+                  <ConfirmButton
+                    key={o}
+                    label={t`Spin ${motor}`}
+                    confirmLabel={t`Spin ${letter}? Props off?`}
+                    confirmId="motorTest"
+                    className={spinning === o ? "motor-on" : undefined}
+                    armed={vehicle?.armed}
+                    disabled={!canSpin}
+                    title={
+                      blocked ??
+                      badInput ??
+                      (ourTest ? t`A test is running: Stop it or wait for it to end` : t`Spin motor ${letter} at ${throttle} % for ${duration} s`)
+                    }
+                    onConfirm={() => spin(o, 1)}
+                  />
+                );
+              })}
             </div>
             <div className="motor-buttons">
               <ConfirmButton
-                label="Spin all in sequence"
-                confirmLabel="Spin all? Props off?"
+                label={t`Spin all in sequence`}
+                confirmLabel={t`Spin all? Props off?`}
                 confirmId="motorTestAll"
                 className="danger"
                 armed={vehicle?.armed}
                 disabled={!canSpin || sequenceCount === 0}
-                title={blocked ?? badInput ?? `Each motor in turn from A, ${duration} s each (the autopilot spins one motor at a time)`}
+                title={blocked ?? badInput ?? t`Each motor in turn from A, ${duration} s each (the autopilot spins one motor at a time)`}
                 onConfirm={() => spin(1, sequenceCount)}
               />
-              <button className="primary" disabled={!st.live || stopping} onClick={stop} title="Stop the motor test now">
-                ■ Stop
+              <button className="primary" disabled={!st.live || stopping} onClick={stop} title={t`Stop the motor test now`}>
+                ■ <Trans context="button: stop the motor test">Stop</Trans>
               </button>
               <span className="motor-status">
-                {stopWatch ? <span className="muted">Stopping…</span> : ourTest && running && (spinning !== null ? <span className="warn-text">Spinning {spinLabel(spinning)}…</span> : <span className="muted">Next motor…</span>)}
+                {stopWatch ? (
+                  <span className="muted">
+                    <Trans>Stopping…</Trans>
+                  </span>
+                ) : (
+                  ourTest &&
+                  running &&
+                  (spinning !== null ? (
+                    <span className="warn-text">
+                      <Trans>Spinning {spinningLabel}…</Trans>
+                    </span>
+                  ) : (
+                    <span className="muted">
+                      <Trans>Next motor…</Trans>
+                    </span>
+                  ))
+                )}
               </span>
             </div>
             <p className="setup-help muted">
-              Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning
-              the wrong way: swap two of its three wires (or reverse it in the ESC's settings).
+              <Trans>
+                Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One
+                turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings).
+              </Trans>
             </p>
             <VehicleMessages since={since} sysid={sysid} />
           </SetupSection>
@@ -359,18 +420,28 @@ export function MotorDiagram({ layout, spinning }: { layout: FrameLayout; spinni
     placed.push({ m, cx, cy });
   }
   const pad = PROP * 2.6;
+  const frameName = layout.name;
+  const motorLabel = (m: MotorPos) => {
+    const n = m.n;
+    const letter = testLetter(m.order);
+    return m.spin === "cw"
+      ? t`Motor ${n}, test ${letter}, clockwise`
+      : m.spin === "ccw"
+        ? t`Motor ${n}, test ${letter}, counter-clockwise`
+        : t`Motor ${n}, test ${letter}, either way`;
+  };
   return (
-    <svg className="motor-diagram" viewBox={`${-R - pad} ${-R - pad} ${2 * (R + pad)} ${2 * (R + pad)}`} role="img" aria-label={`${layout.name} motor layout`}>
+    <svg className="motor-diagram" viewBox={`${-R - pad} ${-R - pad} ${2 * (R + pad)} ${2 * (R + pad)}`} role="img" aria-label={t`${frameName} motor layout`}>
       <polygon className="motor-nose" points={`0,${-R - pad + 6} -9,${-R - pad + 22} 9,${-R - pad + 22}`} />
       <text className="motor-front" x={14} y={-R - pad + 19}>
-        Front
+        <Trans context="motor diagram: the vehicle's front">Front</Trans>
       </text>
       {layout.motors.map((m) => (
         <line key={`arm${m.n}`} className="motor-arm" x1={0} y1={0} x2={m.x * R} y2={-m.y * R} />
       ))}
       <rect className="motor-body" x={-16} y={-22} width={32} height={44} rx={6} />
       {placed.map(({ m, cx, cy }) => (
-        <g key={m.n} className={`motor ${m.spin ?? "any"} ${spinning === m.order ? "on" : ""}`} aria-label={`Motor ${m.n}, test ${testLetter(m.order)}, ${m.spin === "cw" ? "clockwise" : m.spin === "ccw" ? "counter-clockwise" : "either way"}`}>
+        <g key={m.n} className={`motor ${m.spin ?? "any"} ${spinning === m.order ? "on" : ""}`} aria-label={motorLabel(m)}>
           <circle className="motor-prop" cx={cx} cy={cy} r={PROP} />
           {m.spin && <SpinArrow cx={cx} cy={cy} cw={m.spin === "cw"} />}
           <text className="motor-letter" x={cx} y={cy - 1}>

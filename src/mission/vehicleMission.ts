@@ -1,12 +1,13 @@
 // What is on the vehicle: its mission, geofence and rally points (shown on the DATA map), and
 // transfer progress. Each list is read automatically when a vehicle connects.
+import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import type { Mission, MissionKind, TransferProgress } from "../core/types";
-import { adoptVehicleHome, docStore, kindNoun, loadMission, planStore } from "./planStore";
+import { adoptVehicleHome, docStore, loadMission, planStore } from "./planStore";
 
 type VehicleList = { sysid: number; mission: Mission } | null;
 const lists: Record<MissionKind, ReturnType<typeof createStore<VehicleList>>> = {
@@ -19,17 +20,39 @@ export const vehicleListStore = (kind: MissionKind) => lists[kind];
 export const vehicleMissionStore = lists.mission;
 export const transferStore = createStore<TransferProgress | null>(null);
 
-const count = (m: Mission, kind: MissionKind) => `${m.items.length} ${kind === "mission" ? "items" : "points"}`;
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+const count = (m: Mission, kind: MissionKind) =>
+  kind === "mission" ? plural(m.items.length, { one: "# item", other: "# items" }) : plural(m.items.length, { one: "# point", other: "# points" });
 
 /** While a telemetry log plays, the "vehicle's" lists come from the log (mcs_vehicle::playback). */
-const source = () => (linkStore.get().playback ? "from the telemetry log" : "read from vehicle");
+function readMessage(kind: MissionKind, m: Mission): string {
+  const what = count(m, kind);
+  if (linkStore.get().playback)
+    return kind === "mission"
+      ? t`Mission from the telemetry log: ${what}`
+      : kind === "fence"
+        ? t`Fence from the telemetry log: ${what}`
+        : t`Rally points from the telemetry log: ${what}`;
+  return kind === "mission"
+    ? t`Mission read from vehicle: ${what}`
+    : kind === "fence"
+      ? t`Fence read from vehicle: ${what}`
+      : t`Rally points read from vehicle: ${what}`;
+}
+
+function writtenMessage(kind: MissionKind, m: Mission): string {
+  const what = count(m, kind);
+  return kind === "mission"
+    ? t`Mission written to vehicle: ${what}`
+    : kind === "fence"
+      ? t`Fence written to vehicle: ${what}`
+      : t`Rally points written to vehicle: ${what}`;
+}
 
 export async function readFromVehicle(sysid: number, kind: MissionKind = "mission"): Promise<Mission> {
   try {
     const mission = await api.missionDownload(sysid, kind);
     lists[kind].set({ sysid, mission });
-    logMessage(`${capital(kindNoun(kind))} ${source()}: ${count(mission, kind)}`);
+    logMessage(readMessage(kind, mission));
     return mission;
   } finally {
     transferStore.set(null);
@@ -40,7 +63,7 @@ export async function writeToVehicle(sysid: number, mission: Mission, kind: Miss
   try {
     await api.missionUpload(sysid, kind, mission);
     lists[kind].set({ sysid, mission });
-    logMessage(`${capital(kindNoun(kind))} written to vehicle: ${count(mission, kind)}`);
+    logMessage(writtenMessage(kind, mission));
   } finally {
     transferStore.set(null);
   }
@@ -59,7 +82,11 @@ async function readAll(sysid: number) {
     } catch (err) {
       if (kind === "mission") throw err;
       // Old firmware may not support fences/rally points over the mission protocol: not an error.
-      logMessage(`Could not read ${kindNoun(kind)} from vehicle ${sysid}: ${err}`, 6);
+      const error = String(err);
+      logMessage(
+        kind === "fence" ? t`Could not read fence from vehicle ${sysid}: ${error}` : t`Could not read rally points from vehicle ${sysid}: ${error}`,
+        6,
+      );
     }
   }
 }
@@ -88,7 +115,9 @@ export async function startVehicleMission() {
       setTimeout(() => {
         readAllQueued(v.sysid).catch((err) => {
           fetched.delete(v.sysid); // try again next time it's seen
-          logMessage(`Could not read mission from vehicle ${v.sysid}: ${err}`, 4);
+          const sysid = v.sysid;
+          const error = String(err);
+          logMessage(t`Could not read mission from vehicle ${sysid}: ${error}`, 4);
         });
       }, 1500);
     }
@@ -119,7 +148,10 @@ export async function startVehicleMission() {
     generation = g;
     if (g === null || !linkStore.get().playback) return;
     for (const sysid of fetched) {
-      readAllQueued(sysid).catch((err) => logMessage(`Could not read the mission of vehicle ${sysid} from the log: ${err}`, 4));
+      readAllQueued(sysid).catch((err) => {
+        const error = String(err);
+        logMessage(t`Could not read the mission of vehicle ${sysid} from the log: ${error}`, 4);
+      });
     }
   });
 }

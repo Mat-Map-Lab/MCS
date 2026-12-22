@@ -3,6 +3,7 @@
 // but some screens still look wrong, so the user is told once at start (App), and Report an
 // issue names the version. MCS needs WebView2 111 or newer (color-mix(); container units and
 // :has() need 105).
+import { t } from "@lingui/core/macro";
 
 /** What is missing, by name ([] when nothing is). */
 export function missingFeatures(
@@ -25,9 +26,8 @@ export function webviewVersion(userAgent: string = navigator.userAgent): string 
 /** The warning for the user, or null when nothing is missing. */
 export function oldWebViewWarning(missing: string[], version: string | null, web: boolean): string | null {
   if (!missing.length) return null;
-  if (web) return "This browser is too old for MCS: some screens will look wrong. Update it, or use a current Edge, Chrome or Firefox.";
-  return (
-    `This PC's WebView2${version ? ` (${version})` : ""} is too old for MCS: some screens will look wrong. ` +
-    "Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
-  );
+  if (web) return t`This browser is too old for MCS: some screens will look wrong. Update it, or use a current Edge, Chrome or Firefox.`;
+  if (version)
+    return t`This PC's WebView2 (${version}) is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet).`;
+  return t`This PC's WebView2 is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet).`;
 }

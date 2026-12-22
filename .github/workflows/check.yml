@@ -1,5 +1,5 @@
-# Runs the checks of `npm run check` (router and skills, contract, third-party notices, bundle
-# budget, UI and Rust tests, formatting of changed files) on every pull request and on pushes to main, before every release
+# Runs the checks of `npm run check` (router and skills, contract, third-party notices, translations,
+# bundle budget, UI and Rust tests, formatting of changed files) on every pull request and on pushes to main, before every release
 # (release.yml calls it, unless main's head already passed it) and before every nightly build (nightly.yml). Contributors and agents
 # don't run them before opening a PR: this is where they run.
 #
@@ -81,6 +81,25 @@ jobs:
       - run: npm ci
       - run: npm run check:notices
 
+  # Translations (.agents/skills/mcs-i18n/SKILL.md): the catalogs match the UI's text (`npm run
+  # i18n:extract` was run) and every language has every message, as the release build requires.
+  # On a failure the job summary lists the messages each language is missing.
+  i18n:
+    name: Translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run check:i18n
+      - name: What to translate
+        if: ${{ failure() }}
+        run: npm run i18n:missing
+
   contract:
     name: UI / Rust contract
     runs-on: windows-latest
@@ -151,11 +170,11 @@ jobs:
   check:
     name: check
     if: ${{ always() }}
-    needs: [ui, notices, contract, rust, format]
+    needs: [ui, notices, i18n, contract, rust, format]
     runs-on: ubuntu-latest
     steps:
       - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: |
-          echo "Failed: see the jobs above (ui=${{ needs.ui.result }}, notices=${{ needs.notices.result }}, contract=${{ needs.contract.result }}, rust=${{ needs.rust.result }}, format=${{ needs.format.result }})"
+          echo "Failed: see the jobs above (ui=${{ needs.ui.result }}, notices=${{ needs.notices.result }}, i18n=${{ needs.i18n.result }}, contract=${{ needs.contract.result }}, rust=${{ needs.rust.result }}, format=${{ needs.format.result }})"
           exit 1
       - run: echo "All checks passed"

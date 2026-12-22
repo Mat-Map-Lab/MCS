@@ -29,6 +29,7 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | [`mcs-windows`](mcs-windows/SKILL.md) | changes tiling, pop-out windows, saved layouts, or upgrades dockview |
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a displayed or typed-in quantity, or a setting |
 | [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds a HUD element or changes its editor or UI profiles |
+| [`mcs-i18n`](mcs-i18n/SKILL.md) | writes or changes text the UI shows, a translation or a language, or right-to-left layout |
 | [`mcs-logging`](mcs-logging/SKILL.md) | adds or changes a log line, the system log, the System Log panel or Report an issue |
 | [`mcs-joystick`](mcs-joystick/SKILL.md) | changes joystick / gamepad control: mcs-joystick (XInput, HID), RC overrides / MANUAL_CONTROL, the Joystick panel, device buttons |
 | [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SETTINGS > Plugins, the Plugin panel or a page's bridge |

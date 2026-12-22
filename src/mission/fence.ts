@@ -1,6 +1,7 @@
 // Geofence items → shapes for drawing and summaries. Works for the PLAN fence (items carry a
 // `poly` id) and for a fence as read from a vehicle (polygons are runs of vertices whose P1 is
 // the vertex count, per the MAVLink spec).
+import { plural, t } from "@lingui/core/macro";
 import type { MissionItem } from "../core/types";
 import { CMD, isCircle, isInclusion, isVertex } from "./planStore";
 
@@ -64,15 +65,20 @@ export function fenceShapes(items: FenceItem[]): FenceShapes {
 
 /** One-line description, e.g. "2 inclusion polygons, 1 exclusion circle, return point". */
 export function fenceSummary(s: FenceShapes): string {
-  const n = (count: number, what: string) => (count ? `${count} ${what}${count === 1 ? "" : "s"}` : "");
+  const inPolys = s.polygons.filter((p) => p.inclusion).length;
+  const exPolys = s.polygons.filter((p) => !p.inclusion).length;
+  const inCircles = s.circles.filter((c) => c.inclusion).length;
+  const exCircles = s.circles.filter((c) => !c.inclusion).length;
   const parts = [
-    n(s.polygons.filter((p) => p.inclusion).length, "inclusion polygon"),
-    n(s.polygons.filter((p) => !p.inclusion).length, "exclusion polygon"),
-    n(s.circles.filter((c) => c.inclusion).length, "inclusion circle"),
-    n(s.circles.filter((c) => !c.inclusion).length, "exclusion circle"),
-    s.returnPoint ? "return point" : "",
+    inPolys ? plural(inPolys, { one: "# inclusion polygon", other: "# inclusion polygons" }) : "",
+    exPolys ? plural(exPolys, { one: "# exclusion polygon", other: "# exclusion polygons" }) : "",
+    inCircles ? plural(inCircles, { one: "# inclusion circle", other: "# inclusion circles" }) : "",
+    exCircles ? plural(exCircles, { one: "# exclusion circle", other: "# exclusion circles" }) : "",
+    s.returnPoint ? t`return point` : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(", ") : "empty";
+  return parts.length
+    ? parts.join(t({ message: ", ", comment: "Separator between the items of a list" }))
+    : t({ message: "empty", context: "a fence with nothing in it" });
 }
 
 /** Polygons with fewer than 3 corners: the vehicle rejects them. */

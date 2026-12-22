@@ -4,6 +4,8 @@
 // current altitude (relative to home); "Fly To Here Alt" asks for an altitude and its frame,
 // the frame starting as the Waypoints tab's ("plan.defaultFrame").
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { createPortal } from "react-dom";
 import { api } from "../../core/api";
 import { getSetting } from "../../core/settings";
@@ -23,14 +25,14 @@ export interface FlyToPoint {
   lon: number;
 }
 
-const frameLabel = (frame: number) => ALT_FRAMES.find((f) => f.id === frame)?.label ?? `frame ${frame}`;
+const frameLabel = (frame: number) => ALT_FRAMES.find((f) => f.id === frame)?.label ?? t`frame ${frame}`;
 const where = (p: FlyToPoint) => formatPosition(p.lat, p.lon);
 
 /** Why the selected vehicle can't be sent somewhere now; null = it can. */
 export function flyToBlocked(v: VehicleState | null): string | null {
-  if (!v) return "No vehicle selected";
-  if (!v.connected) return "The vehicle isn't connected";
-  if (v.firmware === "Px4" || v.firmware === "Unknown") return "Fly To Here works with ArduPilot vehicles only for now";
+  if (!v) return t`No vehicle selected`;
+  if (!v.connected) return t`The vehicle isn't connected`;
+  if (v.firmware === "Px4" || v.firmware === "Unknown") return t`Fly To Here works with ArduPilot vehicles only for now`;
   return null;
 }
 
@@ -40,15 +42,18 @@ export async function flyTo(v: VehicleState, p: FlyToPoint, alt: number, frame: 
   const altText = `${convert("alt", alt)
     .toFixed(decimalsFor("alt", 0))
     .replace(/^-(?=0(\.0*)?$)/, "")} ${unit("alt").label}`;
-  const what = `Fly to ${where(p)} at ${altText} (${frameLabel(frame)})`;
+  const position = where(p);
+  const altFrame = frameLabel(frame);
+  const what = t`Fly to ${position} at ${altText} (${altFrame})`;
   let mode: number;
   try {
     mode = await api.flyTo(v.sysid, p.lat, p.lon, alt, frame);
   } catch (e) {
-    logMessage(`${what} failed: ${e}`, 3);
+    const error = String(e);
+    logMessage(t`${what} failed: ${error}`, 3);
     return;
   }
-  logMessage(`Sent: ${what}, Guided`);
+  logMessage(t`Sent: ${what}, Guided`);
   setGuidedTarget({ sysid: v.sysid, lat: p.lat, lon: p.lon, alt, frame, mode }); // the map's green pin
 }
 
@@ -61,12 +66,12 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
       <hr />
       <ConfirmButton
         role="menuitem"
-        label="Fly To Here"
-        confirmLabel="Fly here? Click again"
+        label={t`Fly To Here`}
+        confirmLabel={t`Fly here? Click again`}
         confirmId="flyToHere"
         armed={!!v?.armed}
         disabled={!!blocked}
-        title={blocked ?? "Switch to Guided and fly here at the current altitude, then hold here"}
+        title={blocked ?? t`Switch to Guided and fly here at the current altitude, then hold here`}
         onConfirm={() => {
           if (v) void flyTo(v, props.point, v.altRel, 3);
           props.done();
@@ -74,13 +79,13 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
       />
       <MenuItem
         disabled={!!blocked}
-        title={blocked ?? "Switch to Guided and fly here at an altitude you choose, then hold here"}
+        title={blocked ?? t`Switch to Guided and fly here at an altitude you choose, then hold here`}
         onClick={() => {
           props.onAskAlt();
           props.done();
         }}
       >
-        Fly To Here Alt…
+        <Trans>Fly To Here Alt…</Trans>
       </MenuItem>
     </>
   );
@@ -129,28 +134,34 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
     props.onClose();
   };
   const now = currentAlt(v, frame);
+  const nowText = now === null ? null : convert("alt", now, units).toFixed(0);
+  const altFrame = frameLabel(frame);
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={props.onClose}>
       <div
         className="modal fly-to-modal"
         role="dialog"
-        aria-label="Fly To Here Alt"
+        aria-label={t`Fly To Here Alt`}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") props.onClose();
         }}
       >
-        <div className="modal-head">Fly To Here</div>
+        <div className="modal-head">
+          <Trans>Fly To Here</Trans>
+        </div>
         <div className="fly-to-body">
           <div className="muted">{where(props.point)}</div>
           <label className="fly-to-row">
-            <span>Altitude</span>
+            <span>
+              <Trans>Altitude</Trans>
+            </span>
             <input
               ref={input}
               className="num"
               inputMode="decimal"
-              aria-label="Altitude"
+              aria-label={t`Altitude`}
               value={text}
               onChange={(e) => {
                 typed.current = true;
@@ -163,14 +174,14 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
             />
             <span className="muted">{u}</span>
             <select
-              aria-label="Altitude frame"
+              aria-label={t`Altitude frame`}
               value={frame}
               onChange={(e) => {
                 const f = Number(e.target.value);
                 setFrame(f);
                 if (!typed.current) setText(shownFor(f));
               }}
-              title="Starts as the Waypoints tab's altitude frame"
+              title={t`Starts as the Waypoints tab's altitude frame`}
             >
               {ALT_FRAMES.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -180,23 +191,25 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
             </select>
           </label>
           <div className="muted fly-to-note">
-            {now !== null ? `Now: ${convert("alt", now, units).toFixed(0)} ${u} (${frameLabel(frame)}). ` : ""}
-            The vehicle switches to Guided, flies here and holds here.
+            {nowText !== null ? `${t`Now: ${nowText} ${u} (${altFrame}).`} ` : ""}
+            <Trans>The vehicle switches to Guided, flies here and holds here.</Trans>
           </div>
           {blocked && <div className="warn-text">{blocked}</div>}
         </div>
         <div className="modal-actions">
           <span className="grow" />
           <ConfirmButton
-            label="Fly"
+            label={t({ message: "Fly", context: "button: fly to the point" })}
             confirmId="flyToHereAlt"
             armed={!!v?.armed}
             className="primary fly-to-go"
             disabled={!valid || !!blocked}
-            title={valid ? undefined : "Type an altitude"}
+            title={valid ? undefined : t`Type an altitude`}
             onConfirm={fly}
           />
-          <button onClick={props.onClose}>Cancel</button>
+          <button onClick={props.onClose}>
+            <Trans>Cancel</Trans>
+          </button>
         </div>
       </div>
     </div>,

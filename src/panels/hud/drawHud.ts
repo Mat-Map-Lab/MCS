@@ -1,6 +1,7 @@
 // Pure canvas drawing for the HUD (no React). The artificial horizon, pitch ladder and aircraft
 // symbol are the fixed background; everything else is a movable widget (hudWidgets.ts) placed
 // by the saved layout. Looks like Mission Planner's HUD by default so it reads the same.
+import { t } from "@lingui/core/macro";
 import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, type WidgetDef, font, hudUnit, pixelsPerDegree, text, widgetBox } from "./hudWidgets";
 
 import { DEFAULT_HORIZON, type HorizonStyle } from "./horizonStyle";
@@ -59,11 +60,14 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
 
   // No data overlays (not part of the layout).
   if (!d.editing) {
-    if (!d.v) overlay(ctx, W, H, u, "NO VEHICLE", "Connect using the controls at the top right", "#e0e0e0");
-    else if (!d.v.connected) overlay(ctx, W, H, u, "LINK LOST", `No heartbeat for ${(d.v.msSinceHeartbeat / 1000).toFixed(0)} s`, "#ff4040");
+    if (!d.v) overlay(ctx, W, H, u, t`NO VEHICLE`, t`Connect using the controls at the top right`, "#e0e0e0");
+    else if (!d.v.connected) {
+      const seconds = (d.v.msSinceHeartbeat / 1000).toFixed(0);
+      overlay(ctx, W, H, u, t`LINK LOST`, t`No heartbeat for ${seconds} s`, "#ff4040");
+    }
     // A banner, not dimmed: the attitude indicator under it is what is left to fly by.
     else if (d.positionNeeded && noPosition(d.v)) {
-      banner(ctx, W, u, bannerY(H, u, drawn.find((b) => b.id === "armed") ?? null, !!d.v.armed), "NO POSITION", "Position lost: attitude only", "#ffb020");
+      banner(ctx, W, u, bannerY(H, u, drawn.find((b) => b.id === "armed") ?? null, !!d.v.armed), t`NO POSITION`, t`Position lost: attitude only`, "#ffb020");
     }
   }
   ctx.restore();

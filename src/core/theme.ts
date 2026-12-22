@@ -6,6 +6,7 @@
 // The theme is a <style> element setting the variables on :root, in the main window and in every
 // pop-out window (dockview copies styles into a pop-out only when it opens, so open pop-outs are
 // updated here too).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "./settings";
 import { createStore } from "./store";
 
@@ -47,37 +48,282 @@ export interface Theme {
 }
 
 export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: string }[] = [
-  { key: "bg", label: "Window background", group: "Backgrounds" },
-  { key: "bg-panel", label: "Panels", group: "Backgrounds" },
-  { key: "bg-raised", label: "Buttons and controls", group: "Backgrounds" },
-  { key: "bg-input", label: "Text boxes", group: "Backgrounds" },
-  { key: "bg-bar", label: "Tab bars, table headers", group: "Backgrounds" },
-  { key: "topbar-top", label: "Top menu (top)", group: "Backgrounds" },
-  { key: "topbar-bottom", label: "Top menu (bottom)", group: "Backgrounds" },
-  { key: "text", label: "Text", group: "Text and lines" },
-  { key: "text-muted", label: "Secondary text", group: "Text and lines" },
-  { key: "border", label: "Borders", group: "Text and lines" },
-  { key: "row-line", label: "Row separators", group: "Text and lines" },
-  { key: "accent", label: "Accent", group: "Highlights", hint: "Selected tabs, focused borders, OK / good states" },
-  { key: "accent-dim", label: "Accent background", group: "Highlights", hint: "Primary and active buttons" },
-  { key: "danger", label: "Danger", group: "Highlights", hint: "Errors, confirm-to-click buttons" },
-  { key: "danger-dim", label: "Danger background", group: "Highlights", hint: "Disarm and other danger buttons" },
-  { key: "danger-text", label: "Danger text", group: "Highlights", hint: "Red text on a control, e.g. a service set to Off" },
-  { key: "warn", label: "Warning", group: "Highlights" },
-  { key: "mcs-accent", label: "SETTINGS screen", group: "Highlights", hint: "Its color, apart from VEHICLE's (the accent)" },
-  { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
-  { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
-  { key: "survey", label: "Survey areas", group: "Highlights", hint: "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
+  {
+    key: "bg",
+    get label() {
+      return t`Window background`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-panel",
+    get label() {
+      return t`Panels`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-raised",
+    get label() {
+      return t`Buttons and controls`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-input",
+    get label() {
+      return t`Text boxes`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "bg-bar",
+    get label() {
+      return t`Tab bars, table headers`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "topbar-top",
+    get label() {
+      return t`Top menu (top)`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "topbar-bottom",
+    get label() {
+      return t`Top menu (bottom)`;
+    },
+    get group() {
+      return t`Backgrounds`;
+    },
+  },
+  {
+    key: "text",
+    get label() {
+      return t`Text`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "text-muted",
+    get label() {
+      return t`Secondary text`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "border",
+    get label() {
+      return t`Borders`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "row-line",
+    get label() {
+      return t`Row separators`;
+    },
+    get group() {
+      return t`Text and lines`;
+    },
+  },
+  {
+    key: "accent",
+    get label() {
+      return t`Accent`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Selected tabs, focused borders, OK / good states`;
+    },
+  },
+  {
+    key: "accent-dim",
+    get label() {
+      return t`Accent background`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Primary and active buttons`;
+    },
+  },
+  {
+    key: "danger",
+    get label() {
+      return t`Danger`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Errors, confirm-to-click buttons`;
+    },
+  },
+  {
+    key: "danger-dim",
+    get label() {
+      return t`Danger background`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Disarm and other danger buttons`;
+    },
+  },
+  {
+    key: "danger-text",
+    get label() {
+      return t`Danger text`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Red text on a control, e.g. a service set to Off`;
+    },
+  },
+  {
+    key: "warn",
+    get label() {
+      return t`Warning`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+  },
+  {
+    key: "mcs-accent",
+    get label() {
+      return t`SETTINGS screen`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Its color, apart from VEHICLE's (the accent)`;
+    },
+  },
+  {
+    key: "jump",
+    get label() {
+      return t`Mission jumps`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`DO_JUMP legs on the Mission Graph`;
+    },
+  },
+  {
+    key: "loiter",
+    get label() {
+      return t`Mission loiters`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Loiter circles on the Mission Graph`;
+    },
+  },
+  {
+    key: "survey",
+    get label() {
+      return t`Survey areas`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)`;
+    },
+  },
   {
     key: "los-overlap",
-    label: "Antenna LOS overlap",
-    group: "Highlights",
-    hint: "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)",
+    get label() {
+      return t`Antenna LOS overlap`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)`;
+    },
   },
-  { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
-  { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
-  { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },
-  { key: "disconnect-bg", label: "Disconnect button", group: "Highlights", hint: "The DISCONNECT button (connected)" },
+  {
+    key: "chip",
+    get label() {
+      return t`Badges`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Small status badges`;
+    },
+  },
+  {
+    key: "led-off",
+    get label() {
+      return t`Lights off`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`Indicator lights that are off`;
+    },
+  },
+  {
+    key: "connect-bg",
+    get label() {
+      return t`Connect button`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The CONNECT button (not connected)`;
+    },
+  },
+  {
+    key: "disconnect-bg",
+    get label() {
+      return t`Disconnect button`;
+    },
+    get group() {
+      return t`Highlights`;
+    },
+    get hint() {
+      return t`The DISCONNECT button (connected)`;
+    },
+  },
 ];
 
 /** The original MCS colors (the stylesheet's own defaults). */
@@ -197,13 +443,20 @@ export function allPresets(): Theme[] {
   return [...BUILTIN_THEMES, ...themePresetsStore.get()];
 }
 
+/** A theme's name as shown: a built-in theme's in the UI's language (stored in English). */
+export function themeDisplayName(name: string): string {
+  if (name === DEFAULT_THEME.name) return t`MCS Default`;
+  if (name === SUNLIGHT_THEME.name) return t`High Contrast (Sunlight)`;
+  return name;
+}
+
 export const isBuiltin = (name: string) => BUILTIN_THEMES.some((b) => b.name.toLowerCase() === name.trim().toLowerCase());
 
 /** Save the current colors as a preset called `name` (replaces a saved preset of that name). */
 export function savePreset(name: string): Theme {
   const n = name.trim();
-  if (!n) throw new Error("Give the preset a name.");
-  if (isBuiltin(n)) throw new Error(`"${n}" is a built-in theme: choose another name.`);
+  if (!n) throw new Error(t`Give the preset a name.`);
+  if (isBuiltin(n)) throw new Error(t`"${n}" is a built-in theme: choose another name.`);
   const preset = cleanTheme({ ...themeStore.get(), name: n });
   const rest = themePresetsStore.get().filter((p) => p.name.toLowerCase() !== n.toLowerCase());
   const list = [...rest, preset];
@@ -233,9 +486,10 @@ export function themeFromText(text: string): Theme {
   try {
     d = JSON.parse(text);
   } catch {
-    throw new Error("this isn't an MCS theme file");
+    throw new Error(t`this isn't an MCS theme file`);
   }
-  if (d.format !== FILE_FORMAT || !d.theme || typeof d.theme !== "object") throw new Error("this isn't an MCS theme file");
+  if (d.format !== FILE_FORMAT || !d.theme || typeof d.theme !== "object") throw new Error(t`this isn't an MCS theme file`);
+
   return cleanTheme(d.theme);
 }
 

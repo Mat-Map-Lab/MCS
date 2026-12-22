@@ -2,14 +2,32 @@
 // 3D views show terrain, the 3D Flight Map (every Map tab's 3D view) and Synthetic Vision each
 // their own (panels/map3d/terrainRadius.ts). The only place it is edited; an open view follows a
 // change at once. Shown in km, or miles / nautical miles with those distance units.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { useUnits } from "../core/units";
 import { TERRAIN_RADIUS, type TerrainView, formatRadius, radiusUnit, setTerrainRadius, useTerrainRadius } from "../panels/map3d/terrainRadius";
 import "./system.css";
 
 const VIEWS: { view: TerrainView; label: string; hint: string }[] = [
-  { view: "map3d", label: "3D Flight Map", hint: "The 3D view of every Map tab (its 3D button)" },
-  { view: "synthVision", label: "Synthetic Vision", hint: "The Synthetic Vision panel" },
+  {
+    view: "map3d",
+    get label() {
+      return t`3D Flight Map`;
+    },
+    get hint() {
+      return t`The 3D view of every Map tab (its 3D button)`;
+    },
+  },
+  {
+    view: "synthVision",
+    get label() {
+      return t`Synthetic Vision`;
+    },
+    get hint() {
+      return t`The Synthetic Vision panel`;
+    },
+  },
 ];
 
 /** Slider steps, m: fine enough for a close look, few enough to drag across. */
@@ -19,6 +37,8 @@ function RadiusRow({ view, label, hint }: (typeof VIEWS)[number]) {
   const units = useUnits();
   const u = radiusUnit(units);
   const radius = useTerrainRadius(view);
+  const fallback = formatRadius(TERRAIN_RADIUS.default, units);
+  const unit = u.label;
   const shown = String(Number((radius / u.m).toFixed(u.decimals)));
   /** What is being typed, until Enter or leaving the box. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -43,7 +63,7 @@ function RadiusRow({ view, label, hint }: (typeof VIEWS)[number]) {
       <span className="system-caution">
         <input
           type="range"
-          aria-label={`${label} terrain radius`}
+          aria-label={t`${label} terrain radius`}
           min={TERRAIN_RADIUS.min}
           max={TERRAIN_RADIUS.max}
           step={STEP_M}
@@ -54,7 +74,7 @@ function RadiusRow({ view, label, hint }: (typeof VIEWS)[number]) {
           type="text"
           inputMode="decimal"
           className="num"
-          aria-label={`${label} terrain radius (${u.label})`}
+          aria-label={t`${label} terrain radius (${unit})`}
           style={{ width: 60 }}
           value={draft ?? shown}
           onFocus={() => setDraft(shown)}
@@ -70,8 +90,12 @@ function RadiusRow({ view, label, hint }: (typeof VIEWS)[number]) {
           }}
         />
         <span className="muted">{u.label}</span>
-        <button disabled={radius === TERRAIN_RADIUS.default} onClick={() => setTerrainRadius(view, TERRAIN_RADIUS.default)} title="Back to the default radius">
-          Default ({formatRadius(TERRAIN_RADIUS.default, units)})
+        <button
+          disabled={radius === TERRAIN_RADIUS.default}
+          onClick={() => setTerrainRadius(view, TERRAIN_RADIUS.default)}
+          title={t`Back to the default radius`}
+        >
+          <Trans>Default ({fallback})</Trans>
         </button>
       </span>
       <span />
@@ -81,13 +105,18 @@ function RadiusRow({ view, label, hint }: (typeof VIEWS)[number]) {
 
 export function TerrainRadiusSetting() {
   const units = useUnits();
+  const min = formatRadius(TERRAIN_RADIUS.min, units);
+  const max = formatRadius(TERRAIN_RADIUS.max, units);
   return (
     <>
-      <h4 className="ctl-sub">3D terrain radius</h4>
+      <h4 className="ctl-sub">
+        <Trans>3D terrain radius</Trans>
+      </h4>
       <p className="muted small">
-        How far around the vehicle (or home) the 3D views show terrain, from {formatRadius(TERRAIN_RADIUS.min, units)} to{" "}
-        {formatRadius(TERRAIN_RADIUS.max, units)}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes
-        longer to fill in.
+        <Trans>
+          How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while
+          Online, downloads more terrain, and takes longer to fill in.
+        </Trans>
       </p>
       <div className="system-units">
         {VIEWS.map((v) => (

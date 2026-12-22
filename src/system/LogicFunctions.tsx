@@ -2,6 +2,8 @@
 // logic/engine.ts). Built to read like a sentence, with every condition showing its live value
 // and ✓ / ✗, so it is clear why a function is (or isn't) active.
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
@@ -34,6 +36,7 @@ import {
   INPUTS,
   INPUT_GROUPS,
   type InputDef,
+  type InputGroup,
   type LogicControl,
   type LogicRule,
   OP_LABEL,
@@ -92,7 +95,7 @@ export function useChoiceEnv(): ChoiceEnv {
   }, []);
   return useMemo(() => {
     const ordered = [...tables].sort((a, b) => (a.fw === fw ? -1 : b.fw === fw ? 1 : 0));
-    const modes: Choice[] = ordered.flatMap((t) => t.names.map((n) => ({ value: n, label: n, group: t.label })));
+    const modes: Choice[] = ordered.flatMap((table) => table.names.map((n) => ({ value: n, label: n, group: table.label })));
     const commands: Choice[] = (catalog?.commands ?? [])
       .filter((c) => c.kind === "mission")
       .map((c) => ({ value: c.id, label: c.name }))
@@ -137,21 +140,27 @@ export function LogicFunctions() {
     <div className="logic-page">
       <aside className="logic-list">
         <div className="logic-list-head">
-          <h2>Logic Functions</h2>
+          <h2>
+            <Trans>Logic Functions</Trans>
+          </h2>
         </div>
         {rules.map((r) => (
           <button key={r.id} className={`logic-list-item ${sel?.id === r.id ? "selected" : ""} ${r.enabled ? "" : "disabled"}`} onClick={() => setSelId(r.id)}>
-            <span className={`logic-dot ${active[r.id] ? "on" : ""}`} title={active[r.id] ? "Active now" : "Not active"} />
-            <span className="logic-list-name">{r.name || "(unnamed)"}</span>
-            {!r.enabled && <span className="muted small">off</span>}
+            <span className={`logic-dot ${active[r.id] ? "on" : ""}`} title={active[r.id] ? t`Active now` : t`Not active`} />
+            <span className="logic-list-name">{r.name || t`(unnamed)`}</span>
+            {!r.enabled && (
+              <span className="muted small">
+                <Trans context="logic function turned off">off</Trans>
+              </span>
+            )}
           </button>
         ))}
         <div className="logic-list-buttons">
           <button className="primary" onClick={() => add(newRule())}>
-            ＋ New
+            ＋ <Trans context="new logic function">New</Trans>
           </button>
           <button onClick={() => setShowExamples(!showExamples)} className={showExamples ? "active" : ""}>
-            Examples…
+            <Trans>Examples…</Trans>
           </button>
         </div>
         {showExamples && <ExampleList onAdd={addExample} />}
@@ -169,7 +178,10 @@ export function LogicFunctions() {
             active={!!active[sel.id]}
             onChange={update}
             onDelete={() => remove(sel)}
-            onDuplicate={() => add({ ...structuredClone(sel), id: newId(), name: `${sel.name} (copy)` })}
+            onDuplicate={() => {
+              const name = sel.name;
+              add({ ...structuredClone(sel), id: newId(), name: t`${name} (copy)` });
+            }}
           />
         ) : (
           <Intro onAdd={add} onExample={addExample} />
@@ -179,51 +191,65 @@ export function LogicFunctions() {
   );
 }
 
-const FILE_FILTERS = [{ name: "MCS logic functions", extensions: ["mcslogic", "json"] }];
+const fileFilters = () => [{ name: t`MCS logic functions`, extensions: ["mcslogic", "json"] }];
+
+/** "Added 2 functions and 1 button / switch". */
+function addedText(rules: number, controls: number): string {
+  const functions = plural(rules, { one: "# function", other: "# functions" });
+  if (!controls) return t`Added ${functions}`;
+  const buttons = plural(controls, { one: "# button / switch", other: "# buttons / switches" });
+  return t`Added ${functions} and ${buttons}`;
+}
 
 /** Export all / the selected function, import from a file. */
 function FileButtons({ rule }: { rule: LogicRule | null }) {
-  const run = (what: string, fn: () => Promise<string | null>) =>
+  const run = (what: "Export" | "Import", fn: () => Promise<string | null>) =>
     fn()
       .then((n) => n && toast(n, { severity: "info" }))
-      .catch((e) => toast(`${what} failed: ${e}`));
+      .catch((e) => {
+        const error = String(e);
+        toast(what === "Export" ? t`Export failed: ${error}` : t`Import failed: ${error}`);
+      });
   const exportTo = (rules: LogicRule[] | undefined, name: string) =>
     run("Export", async () => {
-      const path = await save({ filters: FILE_FILTERS, defaultPath: `${name}.mcslogic` });
+      const path = await save({ filters: fileFilters(), defaultPath: `${name}.mcslogic` });
       if (!path) return null;
       await api.textFileWrite(path, exportText(rules));
-      return `Saved to ${path.split(/[\\/]/).pop()}`;
+      const file = path.split(/[\\/]/).pop() ?? path;
+      return t`Saved to ${file}`;
     });
+  const ruleName = rule?.name ?? "";
   return (
     <div className="logic-files">
-      <div className="logic-files-title">File</div>
+      <div className="logic-files-title">
+        <Trans context="import / export">File</Trans>
+      </div>
       <div className="logic-list-buttons">
         <button
-          title="Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+          title={t`Add logic functions (and their buttons / switches) from a file, e.g. from another PC`}
           onClick={() =>
             run("Import", async () => {
-              const path = await open({ filters: FILE_FILTERS, multiple: false, directory: false });
+              const path = await open({ filters: fileFilters(), multiple: false, directory: false });
               if (typeof path !== "string") return null;
               const n = importText(await api.textFileRead(path));
-              const added = `Added ${n.rules} function${n.rules === 1 ? "" : "s"}${n.controls ? ` and ${n.controls} button${n.controls === 1 ? "" : "s"} / switch${n.controls === 1 ? "" : "es"}` : ""}`;
+              const added = addedText(n.rules, n.controls);
               // Functions from a newer MCS that use things this version lacks come in switched off.
-              return n.disabled.length
-                ? `${added}. Switched off (made by a newer MCS): ${n.disabled.map((d) => `"${d.name}" (${d.unknown.join(", ")})`).join("; ")}`
-                : added;
+              const off = n.disabled.map((d) => `"${d.name}" (${d.unknown.join(", ")})`).join("; ");
+              return n.disabled.length ? t`${added}. Switched off (made by a newer MCS): ${off}` : added;
             })
           }
         >
-          Import…
+          <Trans>Import…</Trans>
         </button>
-        <button title="Save every logic function and button / switch to a file" onClick={() => exportTo(undefined, "logic-functions")}>
-          Export all…
+        <button title={t`Save every logic function and button / switch to a file`} onClick={() => exportTo(undefined, "logic-functions")}>
+          <Trans>Export all…</Trans>
         </button>
         {rule && (
           <button
-            title={`Save only "${rule.name}" (and the buttons / switches it uses)`}
+            title={t`Save only "${ruleName}" (and the buttons / switches it uses)`}
             onClick={() => exportTo([rule], rule.name.replace(/[\\/:*?"<>|]/g, "") || "logic-function")}
           >
-            Export this…
+            <Trans>Export this…</Trans>
           </button>
         )}
       </div>
@@ -236,20 +262,22 @@ function ControlsLink({ controls }: { controls: LogicControl[] }) {
   const sw = useStore(switchStore);
   return (
     <div className="logic-controls-edit">
-      <div className="logic-files-title">Buttons &amp; switches</div>
+      <div className="logic-files-title">
+        <Trans>Buttons &amp; switches</Trans>
+      </div>
       {controls.map((c) => (
         <div key={c.id} className="logic-control-row">
           <span
             className={`logic-control-kind ${c.type} ${sw[c.id] ? "on" : ""}`}
-            title={c.type === "button" ? "Button" : sw[c.id] ? "Switch: on" : "Switch: off"}
+            title={c.type === "button" ? t`Button` : sw[c.id] ? t`Switch: on` : t`Switch: off`}
           >
             {c.type === "button" ? "▣" : sw[c.id] ? "◉" : "○"}
           </span>
-          <span className="logic-control-name">{c.name || "(unnamed)"}</span>
+          <span className="logic-control-name">{c.name || t`(unnamed)`}</span>
         </div>
       ))}
-      <button onClick={() => openSystemPage("controls")} title="Make buttons and switches, and what they do (a function can watch them too)">
-        Edit on Buttons &amp; Switches…
+      <button onClick={() => openSystemPage("controls")} title={t`Make buttons and switches, and what they do (a function can watch them too)`}>
+        <Trans>Edit on Buttons &amp; Switches…</Trans>
       </button>
     </div>
   );
@@ -258,14 +286,18 @@ function ControlsLink({ controls }: { controls: LogicControl[] }) {
 function Intro({ onAdd, onExample }: { onAdd: (r: LogicRule) => void; onExample: (e: Example) => void }) {
   return (
     <div className="logic-intro">
-      <h3>Make MCS react to what the vehicle is doing</h3>
+      <h3>
+        <Trans>Make MCS react to what the vehicle is doing</Trans>
+      </h3>
       <p className="muted">
-        A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on
-        the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one.
+        <Trans>
+          A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text
+          on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one.
+        </Trans>
       </p>
       <ExampleList onAdd={onExample} />
       <button className="primary" onClick={() => onAdd(newRule())}>
-        ＋ New logic function
+        ＋ <Trans>New logic function</Trans>
       </button>
     </div>
   );
@@ -305,52 +337,59 @@ function RuleEditor(props: {
   const setAction = (a: Action) => set({ actions: rule.actions.map((x) => (x.id === a.id ? a : x)) });
 
   const watching = useStore(watchingStore)[rule.id];
+  const hold = rule.holdSec;
+  const matchSelect = (
+    <select value={rule.match} onChange={(e) => set({ match: e.target.value as LogicRule["match"] })}>
+      <option value="all">{t({ message: "all", context: "when all of these are true" })}</option>
+      <option value="any">{t({ message: "any", context: "when any of these are true" })}</option>
+    </select>
+  );
   const status = !rule.enabled
-    ? { cls: "off", text: "Turned off" }
+    ? { cls: "off", text: t`Turned off` }
     : watching === undefined && !isDefaultVehicle(rule)
-      ? { cls: "off", text: "Doesn't apply now" }
+      ? { cls: "off", text: t`Doesn't apply now` }
       : props.active
-        ? { cls: "on", text: "Active now" }
-        : met && rule.holdSec > 0
-          ? { cls: "wait", text: `Conditions met, waiting ${rule.holdSec} s` }
-          : { cls: "", text: "Not active" };
+        ? { cls: "on", text: t`Active now` }
+        : met && hold > 0
+          ? { cls: "wait", text: t`Conditions met, waiting ${hold} s` }
+          : { cls: "", text: t`Not active` };
 
   return (
     <div className="logic-rule">
       <div className="logic-rule-head">
-        <input className="logic-name" value={rule.name} placeholder="Name" onChange={(e) => set({ name: e.target.value })} spellCheck={false} />
+        <input className="logic-name" value={rule.name} placeholder={t`Name`} onChange={(e) => set({ name: e.target.value })} spellCheck={false} />
         <span className={`logic-status ${status.cls}`}>{status.text}</span>
-        <label className="logic-enabled" title="Turn this logic function on or off">
-          <input type="checkbox" checked={rule.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> On
+        <label className="logic-enabled" title={t`Turn this logic function on or off`}>
+          <input type="checkbox" checked={rule.enabled} onChange={(e) => set({ enabled: e.target.checked })} />{" "}
+          <Trans context="logic function turned on">On</Trans>
         </label>
         <label
           className={`logic-enabled ${rule.confirm === false ? "logic-no-confirm" : ""}`}
-          title={
-            "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n" +
-            "Unticked: they are sent straight away. Arm and disarm always ask."
-          }
+          title={t`Ticked: vehicle commands from this function ask Send / Don't send first (recommended).
+Unticked: they are sent straight away. Arm and disarm always ask.`}
         >
-          <input type="checkbox" checked={rule.confirm !== false} onChange={(e) => set({ confirm: e.target.checked })} /> Prompt for confirmation
+          <input type="checkbox" checked={rule.confirm !== false} onChange={(e) => set({ confirm: e.target.checked })} /> <Trans>Prompt for confirmation</Trans>
         </label>
         <span className="logic-spacer" />
-        <button onClick={props.onDuplicate}>Duplicate</button>
-        <ConfirmButton label="Delete" confirmId="delete" confirmLabel="Delete it?" onConfirm={props.onDelete} />
+        <button onClick={props.onDuplicate}>
+          <Trans>Duplicate</Trans>
+        </button>
+        <ConfirmButton label={t`Delete`} confirmId="delete" confirmLabel={t`Delete it?`} onConfirm={props.onDelete} />
       </div>
       <VehicleLine rule={rule} watching={watching} onChange={set} />
       <Summary rule={rule} rules={rules} env={env} />
 
       <h4 className="logic-section">
-        When{" "}
-        <select value={rule.match} onChange={(e) => set({ match: e.target.value as LogicRule["match"] })}>
-          <option value="all">all</option>
-          <option value="any">any</option>
-        </select>{" "}
-        of these are true
+        <Trans>When {matchSelect} of these are true</Trans>
       </h4>
       <div className="logic-conditions">
         {rule.conditions.map((c, i) => (
           <Fragment key={c.id}>
-            {i > 0 && <div className="logic-join">{rule.match === "all" ? "and" : "or"}</div>}
+            {i > 0 && (
+              <div className="logic-join">
+                {rule.match === "all" ? t({ message: "and", context: "joins conditions" }) : t({ message: "or", context: "joins conditions" })}
+              </div>
+            )}
             <ConditionRow
               c={c}
               rule={rule}
@@ -362,17 +401,28 @@ function RuleEditor(props: {
             />
           </Fragment>
         ))}
-        {!rule.conditions.length && <div className="muted small logic-empty">No conditions yet: add one below.</div>}
+        {!rule.conditions.length && (
+          <div className="muted small logic-empty">
+            <Trans>No conditions yet: add one below.</Trans>
+          </div>
+        )}
         <AddCondition rule={rule} rules={rules} env={env} onAdd={(c) => set({ conditions: [...rule.conditions, c] })} />
       </div>
       <div className="logic-hold">
         <label>
-          Wait <NumField value={rule.holdSec} onChange={(n) => set({ holdSec: Math.max(0, n) })} width={52} /> seconds before it becomes active
+          <Trans>
+            Wait <NumField value={rule.holdSec} onChange={(n) => set({ holdSec: Math.max(0, n) })} width={52} /> seconds before it becomes active
+          </Trans>
         </label>
-        <span className="muted small"> (the conditions must stay true that long; 0 = at once)</span>
+        <span className="muted small">
+          {" "}
+          <Trans>(the conditions must stay true that long; 0 = at once)</Trans>
+        </span>
       </div>
 
-      <h4 className="logic-section">Then</h4>
+      <h4 className="logic-section">
+        <Trans context="when … then …">Then</Trans>
+      </h4>
       <div className="logic-actions">
         {rule.actions.map((a) => (
           <ActionRow
@@ -384,13 +434,17 @@ function RuleEditor(props: {
             onRemove={() => set({ actions: rule.actions.filter((x) => x.id !== a.id) })}
           />
         ))}
-        {!rule.actions.length && <div className="muted small logic-empty">Nothing happens yet: add an action below.</div>}
+        {!rule.actions.length && (
+          <div className="muted small logic-empty">
+            <Trans>Nothing happens yet: add an action below.</Trans>
+          </div>
+        )}
         <select
           className="logic-add"
           value=""
           onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value as ActionKind)] })}
         >
-          <option value="">＋ Add an action…</option>
+          <option value="">{t`＋ Add an action…`}</option>
           <ActionOptions />
         </select>
       </div>
@@ -405,46 +459,60 @@ const isDefaultVehicle = (r: LogicRule) => r.vehicle.kind === "selected" && r.ve
 function VehicleLine({ rule, watching, onChange }: { rule: LogicRule; watching: number | undefined; onChange: (p: Partial<LogicRule>) => void }) {
   const vehicles = useThrottledStore(snapshotStore, 1000).vehicles;
   const ids = [...new Set([...vehicles.map((v) => v.sysid), ...(rule.vehicle.kind === "sysid" ? [rule.vehicle.sysid] : [])])].sort((a, b) => a - b);
-  const kindWord = rule.vehicleKind === "fixedWing" ? "fixed-wing " : rule.vehicleKind === "multirotor" ? "multirotor " : "";
-  const note =
-    watching !== undefined
-      ? vehicles.length > 1 || !isDefaultVehicle(rule)
-        ? `Watching vehicle ${watching}`
-        : ""
-      : rule.vehicle.kind === "sysid"
-        ? `Doesn't apply: vehicle ${rule.vehicle.sysid} is not ${kindWord ? `a ${kindWord.trim()} vehicle` : "connected"}`
-        : `Doesn't apply: no ${kindWord}vehicle connected`;
+  const kind = rule.vehicleKind;
+  let note = "";
+  if (watching !== undefined) {
+    if (vehicles.length > 1 || !isDefaultVehicle(rule)) note = t`Watching vehicle ${watching}`;
+  } else if (rule.vehicle.kind === "sysid") {
+    const id = rule.vehicle.sysid;
+    note =
+      kind === "fixedWing"
+        ? t`Doesn't apply: vehicle ${id} is not a fixed-wing vehicle`
+        : kind === "multirotor"
+          ? t`Doesn't apply: vehicle ${id} is not a multirotor vehicle`
+          : t`Doesn't apply: vehicle ${id} is not connected`;
+  } else {
+    note =
+      kind === "fixedWing"
+        ? t`Doesn't apply: no fixed-wing vehicle connected`
+        : kind === "multirotor"
+          ? t`Doesn't apply: no multirotor vehicle connected`
+          : t`Doesn't apply: no vehicle connected`;
+  }
+  const vehicleSelect = (
+    <select
+      value={rule.vehicle.kind === "sysid" ? String(rule.vehicle.sysid) : "selected"}
+      onChange={(e) => onChange({ vehicle: e.target.value === "selected" ? { kind: "selected" } : { kind: "sysid", sysid: Number(e.target.value) } })}
+    >
+      <option value="selected">{t`Selected vehicle`}</option>
+      {ids.map((id) => (
+        <option key={id} value={id}>
+          {t`Vehicle ${id}`}
+        </option>
+      ))}
+    </select>
+  );
+  const kindSelect = (
+    <select value={rule.vehicleKind} onChange={(e) => onChange({ vehicleKind: e.target.value as VehicleKind })}>
+      {VEHICLE_KINDS.map((k) => (
+        <option key={k.value} value={k.value}>
+          {k.label}
+        </option>
+      ))}
+    </select>
+  );
   return (
     <div className="logic-vehicle">
-      <label title="Which vehicle this function watches, and sends its commands to">
-        Vehicle{" "}
-        <select
-          value={rule.vehicle.kind === "sysid" ? String(rule.vehicle.sysid) : "selected"}
-          onChange={(e) => onChange({ vehicle: e.target.value === "selected" ? { kind: "selected" } : { kind: "sysid", sysid: Number(e.target.value) } })}
-        >
-          <option value="selected">Selected vehicle</option>
-          {ids.map((id) => (
-            <option key={id} value={id}>
-              Vehicle {id}
-            </option>
-          ))}
-        </select>
+      <label title={t`Which vehicle this function watches, and sends its commands to`}>
+        <Trans>Vehicle {vehicleSelect}</Trans>
       </label>
       <label
-        title={
-          "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n" +
-          "it stays off, as if turned off, so one set of functions serves a plane and a copter."
-        }
+        title={t`Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:
+it stays off, as if turned off, so one set of functions serves a plane and a copter.`}
       >
-        For{" "}
-        <select value={rule.vehicleKind} onChange={(e) => onChange({ vehicleKind: e.target.value as VehicleKind })}>
-          {VEHICLE_KINDS.map((k) => (
-            <option key={k.value} value={k.value}>
-              {k.label}
-            </option>
-          ))}
-        </select>
+        <Trans context="for which kind of vehicle">For {kindSelect}</Trans>
       </label>
+
       {note && <span className={`muted small ${watching === undefined ? "logic-vehicle-idle" : ""}`}>{note}</span>}
     </div>
   );
@@ -457,19 +525,35 @@ function Summary({ rule, rules, env }: { rule: LogicRule; rules: LogicRule[]; en
   if (!rule.conditions.length && !rule.actions.length) return null;
   const conds = rule.conditions.map((c) => {
     const input = inputFor(c.input, rules, controls);
-    if (!input) return "(missing input)";
-    const where = input.arg === "point" ? ` ${c.arg?.trim() || "(no position set)"}` : "";
-    return `${input.label}${where} ${OP_LABEL[c.op] ?? c.op} ${describeValues(c, input, env, units)}`;
+    if (!input) return t`(missing input)`;
+    const subject = input.arg === "point" ? `${input.label} ${c.arg?.trim() || t`(no position set)`}` : input.label;
+    const op = OP_LABEL[c.op] ?? c.op;
+    const values = describeValues(c, input, env, units);
+    return t({ message: `${subject} ${op} ${values}`, comment: "a condition: input, comparison, value (Altitude is above 100 m)" });
   });
   const starts = rule.actions.filter((a) => ACTION_BY_KIND.get(a.kind)?.whileActive || a.when === "start").map(describeAction);
   const ends = rule.actions.filter((a) => !ACTION_BY_KIND.get(a.kind)?.whileActive && a.when === "end").map(describeAction);
+  const joiner = rule.match === "all" ? t({ message: "and", context: "joins conditions" }) : t({ message: "or", context: "joins conditions" });
+  const when = conds.length ? conds.join(` ${joiner} `) : "…";
+  const actions = starts.length ? starts.join(", ") : t({ message: "nothing", context: "no actions" });
+  const hold = rule.holdSec;
+  const vehicle = vehicleWords(rule);
+  const main = isDefaultVehicle(rule)
+    ? hold > 0
+      ? t`When ${when} for ${hold} s: ${actions}`
+      : t`When ${when}: ${actions}`
+    : hold > 0
+      ? t`On ${vehicle}, when ${when} for ${hold} s: ${actions}`
+      : t`On ${vehicle}, when ${when}: ${actions}`;
+  const stops = ends.join(", ");
   return (
     <p className="logic-summary">
-      {isDefaultVehicle(rule) ? "When" : `On ${vehicleWords(rule)}, when`} {conds.length ? conds.join(rule.match === "all" ? " and " : " or ") : "…"}
-      {rule.holdSec > 0 ? ` for ${rule.holdSec} s` : ""}: {starts.length ? starts.join(", ") : "nothing"}
-      {ends.length ? `; when it stops: ${ends.join(", ")}` : ""}.
+      {ends.length ? t`${main}; when it stops: ${stops}.` : t({ message: `${main}.`, comment: "a sentence ending" })}
       {rule.confirm === false && rule.actions.some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle) && (
-        <span className="logic-summary-warn"> Vehicle commands are sent without asking.</span>
+        <span className="logic-summary-warn">
+          {" "}
+          <Trans>Vehicle commands are sent without asking.</Trans>
+        </span>
       )}
     </p>
   );
@@ -477,16 +561,40 @@ function Summary({ rule, rules, env }: { rule: LogicRule; rules: LogicRule[]; en
 
 function describeValues(c: Condition, input: InputDef, env: ChoiceEnv, units: ReturnType<typeof useUnits>): string {
   if (input.type === "bool") return boolWord(input, c.values[0] !== false);
-  if (input.type === "text") return c.values.map((v) => `"${v}"`).join(" or ");
+  const or = ` ${t({ message: "or", context: "either value" })} `;
+  if (input.type === "text") return c.values.map((v) => `"${v}"`).join(or);
   if (input.type === "choice") {
     const choices = input.choices?.(env) ?? [];
-    return c.values.map((v) => choices.find((x) => String(x.value).toLowerCase() === String(v).toLowerCase())?.label ?? String(v)).join(" or ");
+    return c.values.map((v) => choices.find((x) => String(x.value).toLowerCase() === String(v).toLowerCase())?.label ?? String(v)).join(or);
   }
   const show = (v: Scalar) => formatNumber(input, Number(v), units);
-  return c.op === "between" ? `${show(c.values[0])} and ${show(c.values[1] ?? 0)}` : show(c.values[0]);
+  if (c.op !== "between") return show(c.values[0]);
+  const low = show(c.values[0]);
+  const high = show(c.values[1] ?? 0);
+  return t({ message: `${low} and ${high}`, context: "between two values" });
 }
 
-const boolWord = (input: InputDef, b: boolean) => (input.boolLabels ?? ["Yes", "No"])[b ? 0 : 1];
+const boolWord = (input: InputDef, b: boolean) => (input.boolLabels ?? [t`Yes`, t`No`])[b ? 0 : 1];
+
+/** An input group's heading in the condition menu. */
+function inputGroupLabel(g: InputGroup): string {
+  switch (g) {
+    case "Vehicle":
+      return t({ message: "Vehicle", context: "group of inputs" });
+    case "Mission":
+      return t({ message: "Mission", context: "group of inputs" });
+    case "Readouts":
+      return t({ message: "Readouts", context: "group of inputs" });
+    case "RC & servos":
+      return t`RC & servos`;
+    case "Buttons & switches":
+      return t`Buttons & switches`;
+    case "Logic functions":
+      return t`Another logic function is active`;
+    default:
+      return g;
+  }
+}
 
 function formatNumber(input: InputDef, si: number, units: ReturnType<typeof useUnits>): string {
   if (!Number.isFinite(si)) return "?";
@@ -512,7 +620,7 @@ function InputSelect(props: { value: string; rule: LogicRule; rules: LogicRule[]
     <select className="logic-input" value={props.value} onChange={(e) => e.target.value && props.onChange(e.target.value)}>
       {props.placeholder && <option value="">{props.placeholder}</option>}
       {inputOptions(props.rule, props.rules, controls).map((g) => (
-        <optgroup key={g.group} label={g.group === "Logic functions" ? "Another logic function is active" : g.group}>
+        <optgroup key={g.group} label={inputGroupLabel(g.group)}>
           {g.inputs.map((i) => (
             <option key={i.id} value={i.id}>
               {i.label}
@@ -528,7 +636,7 @@ function AddCondition(props: { rule: LogicRule; rules: LogicRule[]; env: ChoiceE
   return (
     <InputSelect
       value=""
-      placeholder="＋ Add a condition…"
+      placeholder={t`＋ Add a condition…`}
       rule={props.rule}
       rules={props.rules}
       onChange={(id) => {
@@ -555,6 +663,7 @@ function ConditionRow(props: {
   const input = inputFor(c.input, rules, controls);
   const live = props.live ?? { ok: false, value: null };
   const ops = input ? opsFor(input) : [];
+  const nowValue = input ? liveText(input, live.value, env, units) : "—";
   return (
     <div className={`logic-row ${live.ok ? "ok" : ""}`}>
       <InputSelect
@@ -567,7 +676,9 @@ function ConditionRow(props: {
         }}
       />
       {!input ? (
-        <span className="muted">This input no longer exists</span>
+        <span className="muted">
+          <Trans>This input no longer exists</Trans>
+        </span>
       ) : (
         <>
           {input.arg === "point" && <PointField value={c.arg ?? ""} onChange={(arg) => onChange({ ...c, arg })} />}
@@ -589,16 +700,18 @@ function ConditionRow(props: {
               ))}
             </select>
           ) : (
-            <span className="logic-op">is</span>
+            <span className="logic-op">
+              <Trans context="condition: input is value">is</Trans>
+            </span>
           )}
           <ValueEditor c={c} input={input} env={env} onChange={onChange} />
         </>
       )}
       <span className="logic-spacer" />
-      <span className={`logic-live ${live.ok ? "ok" : ""}`} title={live.ok ? "True now" : "Not true now"}>
-        now: {input ? liveText(input, live.value, env, units) : "—"} {live.ok ? "✓" : "✗"}
+      <span className={`logic-live ${live.ok ? "ok" : ""}`} title={live.ok ? t`True now` : t`Not true now`}>
+        <Trans context="the live value">now: {nowValue}</Trans> {live.ok ? "✓" : "✗"}
       </span>
-      <button className="logic-remove" title="Remove this condition" onClick={props.onRemove}>
+      <button className="logic-remove" title={t`Remove this condition`} onClick={props.onRemove}>
         ✕
       </button>
     </div>
@@ -615,8 +728,8 @@ function PointField({ value, onChange }: { value: string; onChange: (s: string) 
       <input
         type="text"
         className={`logic-point ${bad ? "bad" : ""}`}
-        placeholder="lat, lon (degrees)"
-        title="The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+        placeholder={t`lat, lon (degrees)`}
+        title={t`The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)`}
         value={draft ?? value}
         spellCheck={false}
         onFocus={() => setDraft(value)}
@@ -629,10 +742,10 @@ function PointField({ value, onChange }: { value: string; onChange: (s: string) 
       />
       <button
         disabled={!v?.hasPosition}
-        title={v?.hasPosition ? "Use the vehicle's position now" : "No vehicle position"}
+        title={v?.hasPosition ? t`Use the vehicle's position now` : t`No vehicle position`}
         onClick={() => v && onChange(`${v.lat.toFixed(7)}, ${v.lon.toFixed(7)}`)}
       >
-        Vehicle here
+        <Trans>Vehicle here</Trans>
       </button>
     </span>
   );
@@ -640,11 +753,11 @@ function PointField({ value, onChange }: { value: string; onChange: (s: string) 
 
 function liveText(input: InputDef, value: Scalar | null, env: ChoiceEnv, units: ReturnType<typeof useUnits>): string {
   if (input.type === "text") {
-    if (value === null || value === undefined) return "no message just now";
+    if (value === null || value === undefined) return t`no message just now`;
     const last = String(value).split("\n")[0];
     return `"${last.length > 40 ? `${last.slice(0, 40)}…` : last}"`;
   }
-  if (value === null || value === undefined) return "unknown";
+  if (value === null || value === undefined) return t({ message: "unknown", context: "live value" });
   if (input.type === "bool") return boolWord(input, !!value);
   if (input.type === "choice") {
     return input.choices?.(env).find((x) => String(x.value).toLowerCase() === String(value).toLowerCase())?.label ?? String(value);
@@ -671,24 +784,28 @@ function ValueEditor(props: { c: Condition; input: InputDef; env: ChoiceEnv; onC
       <span className="logic-values">
         {c.values.map((v, i) => (
           <Fragment key={i}>
-            {i > 0 && <span className="logic-or">or</span>}
+            {i > 0 && <span className="logic-or">{t({ message: "or", context: "either value" })}</span>}
             <input
               type="text"
               className="logic-phrase"
               value={String(v)}
-              placeholder="words in the message"
+              placeholder={t`words in the message`}
               spellCheck={false}
               onChange={(e) => setValue(i, e.target.value)}
             />
             {c.values.length > 1 && (
-              <button className="logic-remove small" title="Remove this phrase" onClick={() => onChange({ ...c, values: c.values.filter((_, j) => j !== i) })}>
+              <button
+                className="logic-remove small"
+                title={t`Remove this phrase`}
+                onClick={() => onChange({ ...c, values: c.values.filter((_, j) => j !== i) })}
+              >
                 ✕
               </button>
             )}
           </Fragment>
         ))}
-        <button className="logic-or-add" title="Also match another phrase" onClick={() => onChange({ ...c, values: [...c.values, ""] })}>
-          + or
+        <button className="logic-or-add" title={t`Also match another phrase`} onClick={() => onChange({ ...c, values: [...c.values, ""] })}>
+          + {t({ message: "or", context: "either value" })}
         </button>
       </span>
     );
@@ -702,18 +819,26 @@ function ValueEditor(props: { c: Condition; input: InputDef; env: ChoiceEnv; onC
       <span className="logic-values">
         {values.map((v, i) => (
           <Fragment key={i}>
-            {i > 0 && <span className="logic-or">or</span>}
+            {i > 0 && <span className="logic-or">{t({ message: "or", context: "either value" })}</span>}
             <ChoiceSelect value={v} choices={choices} onChange={(x) => setValue(i, x)} />
             {values.length > 1 && (
-              <button className="logic-remove small" title="Remove this choice" onClick={() => onChange({ ...c, values: c.values.filter((_, j) => j !== i) })}>
+              <button
+                className="logic-remove small"
+                title={t`Remove this choice`}
+                onClick={() => onChange({ ...c, values: c.values.filter((_, j) => j !== i) })}
+              >
                 ✕
               </button>
             )}
           </Fragment>
         ))}
         {multi && (
-          <button className="logic-or-add" title="Also accept another value" onClick={() => onChange({ ...c, values: [...c.values, choices[0]?.value ?? ""] })}>
-            + or
+          <button
+            className="logic-or-add"
+            title={t`Also accept another value`}
+            onClick={() => onChange({ ...c, values: [...c.values, choices[0]?.value ?? ""] })}
+          >
+            + {t({ message: "or", context: "either value" })}
           </button>
         )}
       </span>
@@ -732,7 +857,7 @@ function ValueEditor(props: { c: Condition; input: InputDef; env: ChoiceEnv; onC
       {field(0)}
       {c.op === "between" && (
         <>
-          <span className="logic-or">and</span>
+          <span className="logic-or">{t({ message: "and", context: "between two values" })}</span>
           {field(1)}
         </>
       )}
@@ -773,19 +898,26 @@ function ChoiceSelect({ value, choices, onChange }: { value: Scalar; choices: Ch
 
 // ------------------------------------------------------------------ actions
 
-const ACTION_GROUP_LABEL: Record<string, string> = {
-  Show: "Show",
-  Sound: "Sound",
-  Vehicle: "Vehicle (sent once each time it becomes active)",
-  MCS: "MCS",
-};
+/** An action group's heading; a function's vehicle actions say when they are sent. */
+function actionGroupLabel(g: "Show" | "Sound" | "Vehicle" | "MCS", forControl: boolean): string {
+  switch (g) {
+    case "Show":
+      return t({ message: "Show", context: "group of actions: show text" });
+    case "Sound":
+      return t({ message: "Sound", context: "group of actions" });
+    case "Vehicle":
+      return forControl ? t({ message: "Vehicle", context: "group of actions" }) : t`Vehicle (sent once each time it becomes active)`;
+    case "MCS":
+      return "MCS";
+  }
+}
 
 /** The actions on offer (a button's own: not the "while active" ones, which need a function). */
 export function ActionOptions({ forControl = false }: { forControl?: boolean }) {
   return (
     <>
       {(["Show", "Sound", "Vehicle", "MCS"] as const).map((g) => (
-        <optgroup key={g} label={forControl ? g : ACTION_GROUP_LABEL[g]}>
+        <optgroup key={g} label={actionGroupLabel(g, forControl)}>
           {ACTIONS.filter((a) => a.group === g && !(forControl && a.whileActive)).map((a) => (
             <option key={a.kind} value={a.kind}>
               {a.label}
@@ -805,7 +937,7 @@ function CommonCommandPicker({ a, onChange }: { a: Action; onChange: (a: Action)
     <select
       className="logic-common-cmd"
       value={known ? COMMON_COMMANDS.indexOf(known) : ""}
-      title={known?.hint ?? "Pick a common command to fill in the number and parameters"}
+      title={known?.hint ?? t`Pick a common command to fill in the number and parameters`}
       onChange={(e) => {
         const c = COMMON_COMMANDS[Number(e.target.value)];
         if (!c) return;
@@ -813,7 +945,7 @@ function CommonCommandPicker({ a, onChange }: { a: Action; onChange: (a: Action)
       }}
     >
       <option value="" disabled>
-        {Number(a.params.command) ? "Custom command" : "Common command…"}
+        {Number(a.params.command) ? t`Custom command` : t`Common command…`}
       </option>
       {COMMON_COMMANDS.map((c, i) => (
         <option key={i} value={i} title={c.hint}>
@@ -829,10 +961,13 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
   const { a, env, onChange } = props;
   const controls = useStore(controlsStore);
   const def = ACTION_BY_KIND.get(a.kind);
+  const kind = a.kind;
   if (!def) {
     return (
       <div className="logic-row">
-        <span className="muted">Unknown action "{a.kind}"</span>
+        <span className="muted">
+          <Trans>Unknown action "{kind}"</Trans>
+        </span>
         <span className="logic-spacer" />
         <button className="logic-remove" onClick={props.onRemove}>
           ✕
@@ -878,25 +1013,29 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
           {p.type === "switch" &&
             (switches.length ? (
               <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
-                {!switches.some((s) => s.id === a.params[p.key]) && <option value="">Choose a switch…</option>}
+                {!switches.some((s) => s.id === a.params[p.key]) && <option value="">{t`Choose a switch…`}</option>}
                 {switches.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name || "(unnamed)"}
+                    {s.name || t`(unnamed)`}
                   </option>
                 ))}
               </select>
             ) : (
-              <span className="muted small">Add a switch first (SETTINGS › Buttons &amp; Switches)</span>
+              <span className="muted small">
+                <Trans>Add a switch first (SETTINGS › Buttons &amp; Switches)</Trans>
+              </span>
             ))}
         </label>
       ))}
       <span className="logic-spacer" />
       {props.forControl ? null : def.whileActive ? (
-        <span className="muted small logic-when">while active</span>
+        <span className="muted small logic-when">
+          <Trans>while active</Trans>
+        </span>
       ) : (
         <select className="logic-when" value={a.when} onChange={(e) => onChange({ ...a, when: e.target.value as Action["when"] })}>
-          <option value="start">when it becomes active</option>
-          <option value="end">when it stops</option>
+          <option value="start">{t`when it becomes active`}</option>
+          <option value="end">{t`when it stops`}</option>
         </select>
       )}
       {!props.forControl &&
@@ -906,16 +1045,16 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
         (asksFirst({ confirm: props.confirm }, a) ? (
           <span
             className="logic-ask-first"
-            title={def.alwaysAsk ? "Arming and disarming always ask first" : "Asks Send / Don't send first (Prompt for confirmation is on)"}
+            title={def.alwaysAsk ? t`Arming and disarming always ask first` : t`Asks Send / Don't send first (Prompt for confirmation is on)`}
           >
-            asks first
+            <Trans>asks first</Trans>
           </span>
         ) : (
-          <span className="logic-ask-first off" title="Sent straight away (Prompt for confirmation is off for this function)">
-            sent without asking
+          <span className="logic-ask-first off" title={t`Sent straight away (Prompt for confirmation is off for this function)`}>
+            <Trans>sent without asking</Trans>
           </span>
         ))}
-      <button className="logic-remove" title="Remove this action" onClick={props.onRemove}>
+      <button className="logic-remove" title={t`Remove this action`} onClick={props.onRemove}>
         ✕
       </button>
     </div>

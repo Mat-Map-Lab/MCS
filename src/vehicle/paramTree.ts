@@ -1,6 +1,7 @@
 // Group parameter names into a prefix tree, like Mission Planner's Full Parameter Tree: a branch
 // exists where at least two parameters share a prefix ending in "_" (SERVO_ → SERVO1_ …). The
 // tree holds only these groups; the grid next to it lists the parameters of the chosen group.
+import { t } from "@lingui/core/macro";
 import { naturalCompare } from "./paramStore";
 
 export interface TreeNode {
@@ -38,5 +39,5 @@ function build(names: string[], prefix: string): TreeNode[] {
 }
 
 export function buildTree(names: string[]): TreeNode {
-  return { prefix: "", label: "All", count: names.length, children: build(names, "") };
+  return { prefix: "", label: t({ message: "All", context: "all parameters" }), count: names.length, children: build(names, "") };
 }

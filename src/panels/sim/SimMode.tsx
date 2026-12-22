@@ -2,6 +2,7 @@
 // map locked to it): the start flag; click the map or drag the marker to choose where the simulated
 // vehicle starts (a new spot takes its ground altitude from terrain).
 import { useEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
 import { type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { MapControls } from "../map/MapControls";
 import type { ModeChrome } from "../map/MapView";
@@ -17,7 +18,7 @@ export function SimMode({ map, typeKey, chrome }: { map: MlMap; typeKey: string;
   useEffect(() => {
     // A flag standing on the start point, not the "H" of a vehicle's home: this is where the
     // simulator puts the vehicle, which then sets its own home.
-    const marker = startFlagMarker(map, "Simulator start position: drag the flag, or click the map, to move it", true)
+    const marker = startFlagMarker(map, t`Simulator start position: drag the flag, or click the map, to move it`, true)
       .setLngLat([optsRef.current.homeLon, optsRef.current.homeLat])
       .addTo(map);
     marker.on("dragend", () => {

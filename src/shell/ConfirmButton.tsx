@@ -20,10 +20,11 @@
 // invisible), so it never grows, wraps to the next row and moves away from the cursor before
 // the second click / the hold (user requirement).
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { t } from "@lingui/core/macro";
 import { logMessage, snapshotStore } from "../core/telemetry";
 import { type ConfirmStyle, allowsArmed, useConfirmStyle } from "./confirmStyles";
 
-const DISARMED_ONLY = "Works only while the vehicle is disarmed (SETTINGS › Confirmations)";
+const disarmedOnlyText = () => t`Works only while the vehicle is disarmed (SETTINGS › Confirmations)`;
 const plainText = (n: ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
 
 /** How long the button waits for the second click / the hold after the first click. */
@@ -88,10 +89,11 @@ export function ConfirmButton(props: {
     if (off || props.disabled || mode === "none") reset();
   }, [off, props.disabled, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const confirmText = props.confirmLabel ?? (typeof props.label === "string" ? `Confirm ${props.label}?` : "Confirm?");
+  const labelText = typeof props.label === "string" ? props.label : null;
+  const confirmText = props.confirmLabel ?? (labelText !== null ? t`Confirm ${labelText}?` : t`Confirm?`);
   const holdSecs = Math.round((style.holdMs / 1000) * 10) / 10;
   // Short, so it fits the button (the fill shows the rest).
-  const holdText = `Hold ${holdSecs} s`;
+  const holdText = t`Hold ${holdSecs} s`;
   const prompt = mode === "hold" ? holdText : confirmText;
   // Room is reserved only while a confirmation can be asked in the button itself.
   const stacked = (mode === "double" || mode === "hold") && (props.keepSize ?? true);
@@ -106,8 +108,8 @@ export function ConfirmButton(props: {
   /** Run it, if it may run now. */
   const run = () => {
     if (!offNow.current) return props.onConfirm();
-    const name = plainText(props.label) || plainText(props.confirmLabel) || "Button";
-    logMessage(`${name}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, 4);
+    const name = plainText(props.label) || plainText(props.confirmLabel) || t`Button`;
+    logMessage(t`${name}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, 4);
   };
   const fire = () => {
     reset();
@@ -160,7 +162,7 @@ export function ConfirmButton(props: {
     <button
       role={props.role}
       disabled={props.disabled || off}
-      title={off ? DISARMED_ONLY : mode === "hold" && asking ? `Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
+      title={off ? disarmedOnlyText() : mode === "hold" && asking ? t`Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
       style={props.style}
       className={`${props.className ?? ""} ${asking ? "confirm" : ""} ${mode === "hold" ? "confirm-holdable" : ""}`}
       onClick={onClick}
@@ -205,15 +207,16 @@ export function askInWindow(doc: Document, question: ReactNode, label: ReactNode
   box.className = "modal confirm-dialog";
   box.setAttribute("role", "alertdialog");
   const h = doc.createElement("h3");
-  h.textContent = text(question) || (text(label) ? `${text(label)}?` : "Are you sure?");
+  const name = text(label);
+  h.textContent = text(question) || (name ? t`${name}?` : t`Are you sure?`);
   const buttons = doc.createElement("div");
   buttons.className = "confirm-dialog-buttons";
   const ok = doc.createElement("button");
   ok.className = "danger";
-  ok.textContent = "Confirm";
+  ok.textContent = t`Confirm`;
   ok.disabled = true;
   const cancel = doc.createElement("button");
-  cancel.textContent = "Cancel";
+  cancel.textContent = t`Cancel`;
   buttons.append(ok, cancel);
   box.append(h, buttons);
   backdrop.appendChild(box);

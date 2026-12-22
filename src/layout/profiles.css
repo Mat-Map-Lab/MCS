@@ -68,7 +68,7 @@
 }
 .profiles-warnings {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 12px;
 }
 .profiles-warnings li {
@@ -112,7 +112,8 @@
   grid-template-columns: 18px 210px 1fr;
   align-items: baseline;
   gap: 6px;
-  padding: 2px 0 2px 4px;
+  padding-block: 2px;
+  padding-inline: 4px 0;
 }
 .profiles-choice:hover {
   background: var(--hover);

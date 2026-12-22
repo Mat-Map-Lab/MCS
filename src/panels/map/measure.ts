@@ -4,6 +4,7 @@
 // "Finish measuring" ends it and leaves it on the map until cleared; Esc cancels.
 // Great-circle distances and lines (a leg across the antimeridian takes the short way, split at
 // ±180), shown in the chosen units.
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import type { Feature } from "geojson";
@@ -190,7 +191,9 @@ export class MeasureTool {
     if (pts.length >= 2) {
       const last = pts[pts.length - 1];
       const prev = pts[pts.length - 2];
-      const text = pts.length > 2 ? `Total ${formatDistance(total)}` : `${formatDistance(total)} · ${legBearing(prev, last)}°`;
+      const distance = formatDistance(total);
+      const text =
+        pts.length > 2 ? t({ message: `Total ${distance}`, context: "measured distance: the whole line" }) : `${distance} · ${legBearing(prev, last)}°`;
       this.label(last, text, "total");
     }
   }

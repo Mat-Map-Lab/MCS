@@ -3,6 +3,7 @@
 // into it (red), the same marks the mission table puts on the waypoint's Alt. Hover: why; click:
 // selects the waypoint it was drawn for (by its uid, so an edit since doesn't move the click to
 // another row). Rebuilt when the marks change (a handful at most).
+import { t } from "@lingui/core/macro";
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import type { GroundMark } from "../../mission/groundCheck";
 import { type LayerGroup, groupClass } from "./layerGroups";
@@ -56,7 +57,9 @@ export class GroundMarkers {
       const el = document.createElement("div");
       el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}${groupClass(this.group)}`;
       el.textContent = "!";
-      el.title = `Item ${row(m.index)}: ${m.text}`;
+      const item = row(m.index);
+      const why = m.text;
+      el.title = t`Item ${item}: ${why}`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         if (m.uid !== undefined) this.onSelect(m.uid);

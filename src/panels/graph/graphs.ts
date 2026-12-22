@@ -1,5 +1,6 @@
 // The Mission Graph panel's graphs: each is a few series of values along the route (one per
 // profile point, SI), the lines worth comparing against, and the y quantity for units. Pure.
+import { t } from "@lingui/core/macro";
 import { distanceM } from "../../core/fields";
 import { CLEARANCE_M, curveId } from "../../mission/terrainLegs";
 import type { GroundMark } from "../../mission/groundCheck";
@@ -62,18 +63,67 @@ export interface GraphDef {
   title: string;
 }
 
+// Getters: `t` runs where the menu is shown, in the language of the moment.
 export const GRAPHS: GraphDef[] = [
-  { id: "agl", label: "Height above terrain", title: "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close" },
-  { id: "alt", label: "Altitude and terrain", title: "The altitude flown (above mean sea level) over the ground below it" },
-  { id: "angle", label: "Climb / descent angle", title: "The path's slope along the route, against the plane's pitch limits (once its parameters are read)" },
-  { id: "homeDist", label: "Distance from home", title: "How far the vehicle is from home along the route: radio and visual range" },
-  { id: "homeElev", label: "Elevation angle from home", title: "How high above the horizon the vehicle is, seen from home: where a ground antenna points" },
-  { id: "turn", label: "Turn at each waypoint", title: "How sharply the route turns at each waypoint (+ right, − left)" },
+  {
+    id: "agl",
+    get label() {
+      return t`Height above terrain`;
+    },
+    get title() {
+      return t`How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close`;
+    },
+  },
+  {
+    id: "alt",
+    get label() {
+      return t`Altitude and terrain`;
+    },
+    get title() {
+      return t`The altitude flown (above mean sea level) over the ground below it`;
+    },
+  },
+  {
+    id: "angle",
+    get label() {
+      return t`Climb / descent angle`;
+    },
+    get title() {
+      return t`The path's slope along the route, against the plane's pitch limits (once its parameters are read)`;
+    },
+  },
+  {
+    id: "homeDist",
+    get label() {
+      return t`Distance from home`;
+    },
+    get title() {
+      return t`How far the vehicle is from home along the route: radio and visual range`;
+    },
+  },
+  {
+    id: "homeElev",
+    get label() {
+      return t`Elevation angle from home`;
+    },
+    get title() {
+      return t`How high above the horizon the vehicle is, seen from home: where a ground antenna points`;
+    },
+  },
+  {
+    id: "turn",
+    get label() {
+      return t`Turn at each waypoint`;
+    },
+    get title() {
+      return t`How sharply the route turns at each waypoint (+ right, − left)`;
+    },
+  },
 ];
 
 export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
 
-const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round.";
+const routeNote = () => t`Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round.`;
 
 /** The caution distance (SYSTEM > Settings > Mission planning): meters, and as shown. */
 export interface Caution {
@@ -89,72 +139,86 @@ export function buildGraph(
   limits: ClimbLimits | null,
   caution: Caution = { m: CLEARANCE_M, text: `${CLEARANCE_M} m` },
 ): Graph {
+  const clearance = caution.text;
+  const ROUTE_NOTE = routeNote();
   switch (kind) {
     case "agl":
       return {
         y: "alt",
-        series: [{ name: "Above terrain", color: "var(--accent)", values: heightAboveGround(p) }],
+        series: [{ name: t`Above terrain`, color: "var(--accent)", values: heightAboveGround(p) }],
         refs: [
           // No line at 0: the ground line is there.
-          ...(caution.m > 0 ? [{ y: caution.m, label: "Clearance", color: "var(--warn)", dashed: true }] : []),
-          { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
+          ...(caution.m > 0 ? [{ y: caution.m, label: t`Clearance`, color: "var(--warn)", dashed: true }] : []),
+          { y: 0, label: t({ message: "Ground", context: "graph line: the terrain" }), color: "var(--danger)", shadeBelow: true },
         ],
         needsGround: true,
         markSeries: 0,
-        note: `Ground from SRTM; the clearance line is ${caution.text} (SETTINGS > General), as the mission table marks it. ${ROUTE_NOTE}`,
+        note: `${t`Ground from SRTM; the clearance line is ${clearance} (SETTINGS > General), as the mission table marks it.`} ${ROUTE_NOTE}`,
       };
     case "alt": {
-      const series: GraphSeries[] = [{ name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
+      const series: GraphSeries[] = [{ name: t`Terrain`, color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
       // The clearance line over the ground, as on Height above terrain (drawn under the flown line).
       if (caution.m > 0) {
-        series.push({ name: "Clearance", color: "var(--warn)", values: p.points.map((q) => (q.ground === null ? null : q.ground + caution.m)), dashed: true });
+        series.push({ name: t`Clearance`, color: "var(--warn)", values: p.points.map((q) => (q.ground === null ? null : q.ground + caution.m)), dashed: true });
       }
-      series.push({ name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) });
+      series.push({ name: t({ message: "Flown", context: "graph line: the altitude flown" }), color: "var(--accent)", values: p.points.map((q) => q.alt) });
       return {
         y: "alt",
         series,
         refs: [],
         needsGround: true,
         markSeries: series.length - 1,
-        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SETTINGS > General), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
+        note: `${
+          caution.m > 0
+            ? t`Above mean sea level; ground from SRTM. The clearance line is ${clearance} above it (SETTINGS > General), as the mission table marks it.`
+            : t`Above mean sea level; ground from SRTM.`
+        } ${ROUTE_NOTE}`,
       };
     }
     case "angle": {
-      const refs: GraphRef[] = [{ y: 0, label: "Level", color: "var(--text-muted)" }];
-      if (limits?.climb) refs.push({ y: limits.climb.deg, label: `Climb limit (${limits.climb.source})`, color: "var(--warn)", dashed: true });
-      if (limits?.descend) refs.push({ y: -limits.descend.deg, label: `Descent limit (${limits.descend.source})`, color: "var(--warn)", dashed: true });
+      const refs: GraphRef[] = [{ y: 0, label: t({ message: "Level", context: "graph line: zero climb angle" }), color: "var(--text-muted)" }];
+      if (limits?.climb) {
+        const source = limits.climb.source;
+        refs.push({ y: limits.climb.deg, label: t`Climb limit (${source})`, color: "var(--warn)", dashed: true });
+      }
+      if (limits?.descend) {
+        const source = limits.descend.source;
+        refs.push({ y: -limits.descend.deg, label: t`Descent limit (${source})`, color: "var(--warn)", dashed: true });
+      }
       return {
         y: "deg",
-        series: [{ name: "Angle", color: "var(--accent)", values: climbAngles(p) }],
+        series: [{ name: t({ message: "Angle", context: "graph line: climb angle" }), color: "var(--accent)", values: climbAngles(p) }],
         refs,
         needsGround: false,
-        note: `Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs.${limits ? "" : " Limits show for a plane once its parameters are read."} ${ROUTE_NOTE}`,
+        note: `${t`Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs.`}${limits ? "" : ` ${t`Limits show for a plane once its parameters are read.`}`} ${ROUTE_NOTE}`,
       };
     }
     case "homeDist":
       return {
         y: "dist",
-        series: [{ name: "From home", color: "var(--accent)", values: distanceFromHome(p) }],
+        series: [{ name: t`From home`, color: "var(--accent)", values: distanceFromHome(p) }],
         refs: [],
         needsGround: false,
-        note: `Straight-line distance over the ground. ${ROUTE_NOTE}`,
+        note: `${t`Straight-line distance over the ground.`} ${ROUTE_NOTE}`,
       };
     case "homeElev":
       return {
         y: "deg",
-        series: [{ name: "Elevation", color: "var(--accent)", values: elevationFromHome(p, 0) }],
-        refs: [{ y: 0, label: "Horizon", color: "var(--text-muted)" }],
+        series: [
+          { name: t({ message: "Elevation", context: "graph line: elevation angle from home" }), color: "var(--accent)", values: elevationFromHome(p, 0) },
+        ],
+        refs: [{ y: 0, label: t`Horizon`, color: "var(--text-muted)" }],
         needsGround: false,
-        note: `Seen from home's ground (an antenna on a mast sees a little less). ${ROUTE_NOTE}`,
+        note: `${t`Seen from home's ground (an antenna on a mast sees a little less).`} ${ROUTE_NOTE}`,
       };
     case "turn":
       return {
         y: "deg",
         series: [],
-        refs: [{ y: 0, label: "Straight on", color: "var(--text-muted)" }],
+        refs: [{ y: 0, label: t`Straight on`, color: "var(--text-muted)" }],
         bars: p.waypoints.filter((w) => w.turn !== null).map((w) => ({ index: w.index, value: w.turn! })),
         needsGround: false,
-        note: `The change of heading between the legs in and out of each waypoint. ${ROUTE_NOTE}`,
+        note: `${t`The change of heading between the legs in and out of each waypoint.`} ${ROUTE_NOTE}`,
       };
   }
 }
@@ -186,11 +250,11 @@ export function terrainAssumption(kind: GraphKind, hasTerrain: boolean, off: { p
   if (off)
     return {
       text: off.plane
-        ? "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
-        : "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here.",
+        ? t`This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here.`
+        : t`This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here.`,
       warn: true,
     };
-  return { text: "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn.", warn: false };
+  return { text: t`Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn.`, warn: false };
 }
 
 /** The y range to draw: the values, the stems and the refs, with a little room. */

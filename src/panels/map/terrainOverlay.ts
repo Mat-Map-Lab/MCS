@@ -11,6 +11,7 @@
 // (bottom right) shows the scale in the user's altitude unit.
 //
 // Added to a map the first time the overlay is shown on it; hidden, its tiles are not loaded.
+import { t } from "@lingui/core/macro";
 import type { ExpressionSpecification, IControl, Map as MlMap, RasterDEMSourceSpecification } from "maplibre-gl";
 import { RasterTileSource } from "maplibre-gl";
 import { api } from "../../core/api";
@@ -59,16 +60,14 @@ const START_SCALE: TerrainScale = { min: 0, max: 3000 };
 const levelOf = (map: MlMap) => Math.floor(map.getZoom() + 1);
 
 /** What the legend says. */
-export type LegendState =
-  | { kind: "zoomIn" }
-  | { kind: "scale"; scale: TerrainScale; downloading: boolean }
-  | { kind: "none"; downloading: boolean };
+export type LegendState = { kind: "zoomIn" } | { kind: "scale"; scale: TerrainScale; downloading: boolean } | { kind: "none"; downloading: boolean };
 
 /** The legend's text: the scale's ends in the altitude unit, or why there is none. */
 export function legendText(s: LegendState): { low: string; high: string; note: string } {
-  if (s.kind === "zoomIn") return { low: "", high: "", note: `Terrain: zoom in to level ${TERRAIN_MIN_LEVEL}` };
-  if (s.kind === "none") return { low: "", high: "", note: s.downloading ? "Terrain: downloading…" : "Terrain: no data here" };
-  return { low: formatQ("alt", s.scale.min, 0), high: formatQ("alt", s.scale.max, 0), note: s.downloading ? "downloading…" : "" };
+  const level = TERRAIN_MIN_LEVEL;
+  if (s.kind === "zoomIn") return { low: "", high: "", note: t`Terrain: zoom in to level ${level}` };
+  if (s.kind === "none") return { low: "", high: "", note: s.downloading ? t`Terrain: downloading…` : t`Terrain: no data here` };
+  return { low: formatQ("alt", s.scale.min, 0), high: formatQ("alt", s.scale.max, 0), note: s.downloading ? t`downloading…` : "" };
 }
 
 /** The legend under the map's bottom-right corner: the color bar with its lowest and highest
@@ -84,8 +83,7 @@ class TerrainLegend implements IControl {
 
   onAdd(): HTMLElement {
     this.el.className = "maplibregl-ctrl map-terrain-legend";
-    this.el.title =
-      "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving.";
+    this.el.title = t`Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving.`;
     this.bar.className = "map-terrain-legend-bar";
     this.bar.style.background = `linear-gradient(to right, ${TERRAIN_COLORS.join(", ")})`;
     const labels = document.createElement("div");
@@ -109,13 +107,13 @@ class TerrainLegend implements IControl {
   }
 
   private render() {
-    const t = legendText(this.state);
-    this.low.textContent = t.low;
-    this.high.textContent = t.high;
-    this.note.textContent = t.note;
+    const text = legendText(this.state);
+    this.low.textContent = text.low;
+    this.high.textContent = text.high;
+    this.note.textContent = text.note;
     const scale = this.state.kind === "scale";
     this.bar.style.visibility = scale ? "visible" : "hidden";
-    this.note.style.display = t.note ? "" : "none";
+    this.note.style.display = text.note ? "" : "none";
   }
 }
 

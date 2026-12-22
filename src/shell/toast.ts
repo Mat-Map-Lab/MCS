@@ -2,6 +2,7 @@
 // above everything, so nothing in the layout moves when one appears or goes. Use them for the
 // outcome of something the user just did (done, refused, failed); a message about a field the
 // user is filling in stays next to that field.
+import { t } from "@lingui/core/macro";
 
 export type ToastSeverity = "info" | "warn" | "bad";
 
@@ -60,14 +61,12 @@ export function toast(text: string, opts: ToastOptions = {}) {
   const ms = opts.ms ?? DEFAULT_MS[severity];
   const doc = opts.doc ?? (activeWindow.closed ? document : activeWindow.document);
   const stack = stackIn(doc);
-  const same = [...stack.querySelectorAll<HTMLElement>(".toast:not(.leaving)")].find(
-    (t) => t.textContent === text && t.classList.contains(severity),
-  );
+  const same = [...stack.querySelectorAll<HTMLElement>(".toast:not(.leaving)")].find((t) => t.textContent === text && t.classList.contains(severity));
   const el = same ?? doc.createElement("div");
   if (!same) {
     el.className = `toast ${severity}`;
     el.textContent = text;
-    el.title = "Click to close";
+    el.title = t`Click to close`;
     el.addEventListener("click", () => dismiss(el));
     stack.appendChild(el);
     const shown = stack.querySelectorAll<HTMLElement>(".toast:not(.leaving)");

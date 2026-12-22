@@ -6,6 +6,7 @@
 //  * Writing a column changes exactly one slot. Unmapped slots are never touched, so values
 //    from files/vehicles that the editor doesn't show are preserved.
 //  * Changing a row's command resets P1-P4 (their meaning changes with the command).
+import { t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import type { Catalog, CommandDef, FieldDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
@@ -19,20 +20,46 @@ export const SUB = 8;
 export type Family = typeof PLANE | typeof COPTER | typeof ROVER | typeof SUB;
 
 export const FAMILIES: { id: Family; label: string }[] = [
-  { id: PLANE, label: "Plane / QuadPlane" },
-  { id: COPTER, label: "Copter / Heli" },
-  { id: ROVER, label: "Rover / Boat" },
-  { id: SUB, label: "Sub" },
+  {
+    id: PLANE,
+    get label() {
+      return t`Plane / QuadPlane`;
+    },
+  },
+  {
+    id: COPTER,
+    get label() {
+      return t`Copter / Heli`;
+    },
+  },
+  {
+    id: ROVER,
+    get label() {
+      return t`Rover / Boat`;
+    },
+  },
+  {
+    id: SUB,
+    get label() {
+      return t({ message: "Sub", context: "vehicle type: submarine" });
+    },
+  },
 ];
 
 export function familyOf(fw: Firmware): Family | null {
   switch (fw) {
-    case "ArduPlane": return PLANE;
-    case "ArduCopter": return COPTER;
-    case "ArduRover": return ROVER;
-    case "ArduSub": return SUB;
-    case "Px4": return COPTER; // PX4 follows the MAVLink spec meanings, closest to Copter's
-    default: return null;
+    case "ArduPlane":
+      return PLANE;
+    case "ArduCopter":
+      return COPTER;
+    case "ArduRover":
+      return ROVER;
+    case "ArduSub":
+      return SUB;
+    case "Px4":
+      return COPTER; // PX4 follows the MAVLink spec meanings, closest to Copter's
+    default:
+      return null;
   }
 }
 
@@ -146,7 +173,31 @@ export function isPositional(item: MissionItem): boolean {
 }
 
 export const ALT_FRAMES = [
-  { id: 3, label: "Relative", short: "Rel" },
-  { id: 0, label: "Absolute (AMSL)", short: "Abs" },
-  { id: 10, label: "Terrain", short: "Ter" },
+  {
+    id: 3,
+    get label() {
+      return t({ message: "Relative", context: "altitude frame: above home" });
+    },
+    get short() {
+      return t({ message: "Rel", context: "altitude frame: above home, abbreviated" });
+    },
+  },
+  {
+    id: 0,
+    get label() {
+      return t({ message: "Absolute (AMSL)", context: "altitude frame: above mean sea level" });
+    },
+    get short() {
+      return t({ message: "Abs", context: "altitude frame: above mean sea level, abbreviated" });
+    },
+  },
+  {
+    id: 10,
+    get label() {
+      return t({ message: "Terrain", context: "altitude frame: above the ground" });
+    },
+    get short() {
+      return t({ message: "Ter", context: "altitude frame: above the ground, abbreviated" });
+    },
+  },
 ];

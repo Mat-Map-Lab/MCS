@@ -4,6 +4,8 @@
 // access to MCS, Tauri or the network (CSP from src-tauri/src/plugins.rs). It talks to MCS only
 // through plugins/pageBridge (theme, its saved data).
 import { useEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { usePanelSetting } from "../instances";
 import type { PanelVariants } from "../registry";
 import { useStore } from "../../core/store";
@@ -48,10 +50,10 @@ export function PluginPanel() {
       <div className="plugin-panel">
         <div className="plugin-empty muted">
           {!plugin && !chosen
-            ? "No plugin with a page is turned on. Add one, or turn one on, in SETTINGS > Plugins."
+            ? t`No plugin with a page is turned on. Add one, or turn one on, in SETTINGS > Plugins.`
             : !plugin
-              ? `The plugin "${chosen}" isn't in SETTINGS > Plugins any more.`
-              : `${name} is turned off or has a problem: see SETTINGS > Plugins.`}
+              ? t`The plugin "${chosen}" isn't in SETTINGS > Plugins any more.`
+              : t`${name} is turned off or has a problem: see SETTINGS > Plugins.`}
         </div>
       </div>
     );
@@ -59,11 +61,11 @@ export function PluginPanel() {
   return (
     <div className="plugin-panel">
       <div className="plugin-bar">
-        <button disabled={run.running} onClick={() => void runPlugin(id)} title={`Run ${name} (on the mission when it reads one)`}>
-          Run
+        <button disabled={run.running} onClick={() => void runPlugin(id)} title={t`Run ${name} (on the mission when it reads one)`}>
+          <Trans context="run a plugin">Run</Trans>
         </button>
         <button disabled={!run.running} onClick={() => cancelPlugin(id)}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <span className={run.failed ? "plugin-status plugin-failed" : "plugin-status"} title={run.status}>
           {run.status}
@@ -72,7 +74,9 @@ export function PluginPanel() {
       {run.page ? (
         <PluginFrame key={`${id} ${run.page}`} pluginId={id} src={run.page} title={name} />
       ) : (
-        <div className="plugin-empty muted">{name}: press Run to make its page.</div>
+        <div className="plugin-empty muted">
+          <Trans>{name}: press Run to make its page.</Trans>
+        </div>
       )}
     </div>
   );

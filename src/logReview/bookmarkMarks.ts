@@ -1,6 +1,7 @@
 // The log's bookmarks on the Log Map, in 2D and 3D: a numbered mark where the vehicle was at each
 // (on its main track). Pointing at one shows its moment everywhere, a click keeps it, a right-click
 // offers Play from here and Remove bookmark (BookmarkMenu.tsx).
+import { t } from "@lingui/core/macro";
 import { type Bookmark, bookmarkStore, bookmarksOf } from "../core/openLog";
 import { useStore } from "../core/store";
 import type { ReviewSummary } from "../core/types";
@@ -41,7 +42,9 @@ export function bookmarkMarkEl(doc: Document, b: Bookmark, onMenu: (at: Bookmark
   const el = doc.createElement("div");
   el.className = "log-bookmark-mark";
   el.textContent = String(b.n);
-  el.title = `Bookmark ${b.n} (${fmtTime(b.time, 1)}): click to show it; right-click to play from it or remove it`;
+  const n = b.n;
+  const time = fmtTime(b.time, 1);
+  el.title = t`Bookmark ${n} (${time}): click to show it; right-click to play from it or remove it`;
   el.addEventListener("mouseenter", () => hoverMoment(b.time));
   el.addEventListener("mouseleave", () => hoverMoment(null));
   el.addEventListener("click", (e) => {

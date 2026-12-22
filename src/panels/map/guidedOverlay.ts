@@ -3,6 +3,7 @@
 // from its parameter list), a dashed green circle of that radius around it: where it will circle,
 // with chevrons showing which way a plane flies it.
 // Shown while the vehicle stays in Guided (guidedTarget.ts).
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature } from "geojson";
 import { paramStore } from "../../vehicle/paramStore";
@@ -22,12 +23,16 @@ const PIN_SVG =
   `<path d="M13 1C6.4 1 1 6.3 1 12.8 1 21.6 13 35 13 35s12-13.4 12-22.2C25 6.3 19.6 1 13 1z" fill="${GUIDED_COLOR}" stroke="#0b2e14" stroke-width="1.5"/>` +
   `<circle cx="13" cy="13" r="4.5" fill="#0b2e14"/></svg>`;
 
-function pinTitle(t: GuidedTarget, radius: number | null): string {
-  const frame = ALT_FRAMES.find((f) => f.id === t.frame)?.label ?? `frame ${t.frame}`;
-  return (
-    `Guided target (system ${t.sysid}): ${formatPosition(t.lat, t.lon)} at ${Math.round(t.alt)} m (${frame})` +
-    (radius !== null ? `; loiter radius ${Math.round(radius)} m` : "")
-  );
+function pinTitle(target: GuidedTarget, radius: number | null): string {
+  const frameId = target.frame;
+  const frame = ALT_FRAMES.find((f) => f.id === frameId)?.label ?? t`frame ${frameId}`;
+  const sysid = target.sysid;
+  const position = formatPosition(target.lat, target.lon);
+  const alt = Math.round(target.alt);
+  const loiter = radius === null ? 0 : Math.round(radius);
+  return radius !== null
+    ? t`Guided target (system ${sysid}): ${position} at ${alt} m (${frame}); loiter radius ${loiter} m`
+    : t`Guided target (system ${sysid}): ${position} at ${alt} m (${frame})`;
 }
 
 export class GuidedTargetOverlay {

@@ -23,13 +23,13 @@ html.phone .wp-table {
 }
 html.phone .wp-table [data-col="idx"] {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 1;
   box-shadow: 12px 0 0 var(--pin-bg);
 }
 html.phone .wp-table [data-col="command"] {
   position: sticky;
-  left: calc(var(--idx-w, 30px) - 1px);
+  inset-inline-start: calc(var(--idx-w, 30px) - 1px);
   z-index: 2;
   box-shadow: inset -1px 0 var(--border);
 }
@@ -79,7 +79,8 @@ html.phone .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
   align-items: center;
   gap: 10px;
   height: 48px;
-  padding: 0 6px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 6px;
   background: linear-gradient(var(--topbar-top), var(--topbar-bottom));
   border-bottom: 1px solid #000;
 }

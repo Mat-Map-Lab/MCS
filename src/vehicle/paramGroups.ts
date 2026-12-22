@@ -2,6 +2,7 @@
 // "Failsafes". Added to from the parameter right-click menu; shown in the parameter tree and the
 // Param Groups panel (which can also add, rename and delete groups). Kept in settings, by name
 // only, so they work for any vehicle / file.
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, useSetting } from "../core/settings";
 
 export interface ParamGroup {
@@ -30,6 +31,15 @@ export function useParamGroups(): ParamGroup[] {
 }
 
 const write = (groups: ParamGroup[]) => setSetting(KEY, groups);
+
+/** A group's name as shown: a built-in "Group N" (stored in English) in the UI's language, a
+ *  name the user gave as it is. */
+export function groupLabel(name: string): string {
+  const m = /^Group (\d+)$/.exec(name);
+  if (!m) return name;
+  const n = m[1];
+  return t({ message: `Group ${n}`, comment: "a parameter group the user hasn't renamed" });
+}
 
 export function addToGroup(index: number, name: string) {
   const g = read();

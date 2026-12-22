@@ -2,6 +2,7 @@
 // samples arrive. Time runs to the right edge: now, or the moment it was paused. Pointing at it
 // marks that moment on every graph sharing its `cursor`, whose numbers are then of that moment.
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { type Store, useStore } from "../../core/store";
 import { themeStore } from "../../core/theme";
 import { niceTicks } from "../graph/graphs";
@@ -84,7 +85,8 @@ export function axisRange(min: number, max: number, least: number, target: numbe
 }
 
 /** "−30 s", "−2 min", "now". */
-export const timeLabel = (s: number) => (s === 0 ? "now" : s >= 120 && s % 60 === 0 ? `−${s / 60} min` : `−${s} s`);
+export const timeLabel = (s: number) =>
+  s === 0 ? t({ message: "now", context: "graph's right edge: the present" }) : s >= 120 && s % 60 === 0 ? `−${s / 60} min` : `−${s} s`;
 
 function draw(canvas: HTMLCanvasElement, view: View, lines: Line[], least: number, showTimes: boolean) {
   const w = canvas.clientWidth;
@@ -159,7 +161,7 @@ function draw(canvas: HTMLCanvasElement, view: View, lines: Line[], least: numbe
     ctx.stroke();
     if (!showTimes) continue;
     ctx.textAlign = s === 0 ? "right" : s >= view.seconds ? "left" : "center";
-    ctx.fillText(s === 0 && view.paused !== null ? "paused" : timeLabel(s), px, h - 3);
+    ctx.fillText(s === 0 && view.paused !== null ? t({ message: "paused", context: "graph's right edge while paused" }) : timeLabel(s), px, h - 3);
   }
 
   ctx.save();
@@ -174,7 +176,7 @@ function draw(canvas: HTMLCanvasElement, view: View, lines: Line[], least: numbe
     let last = -Infinity;
     // More than two samples a pixel: the lowest and highest of each pixel, in their order.
     const thin = to - from > pw * 2;
-    for (let i = from; i < to; ) {
+    for (let i = from; i < to;) {
       let low = i;
       let high = i;
       const column = Math.floor(x(b.t[i]));
@@ -198,18 +200,18 @@ function draw(canvas: HTMLCanvasElement, view: View, lines: Line[], least: numbe
   // The moment pointed at.
   const at = view.cursor.get();
   if (at === null) return;
-  const t = start + at * span;
+  const moment = start + at * span;
   ctx.strokeStyle = ink("--text-muted");
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x(t), PAD.top);
-  ctx.lineTo(x(t), bottom);
+  ctx.moveTo(x(moment), PAD.top);
+  ctx.lineTo(x(moment), bottom);
   ctx.stroke();
   for (const { b, factor, color } of shown) {
-    const v = valueAt(b, t);
+    const v = valueAt(b, moment);
     if (v === null) continue;
     ctx.beginPath();
-    ctx.arc(x(t), y(v * factor), 4, 0, 2 * Math.PI);
+    ctx.arc(x(moment), y(v * factor), 4, 0, 2 * Math.PI);
     ctx.fillStyle = color;
     ctx.strokeStyle = ink("--bg-panel");
     ctx.lineWidth = 2;

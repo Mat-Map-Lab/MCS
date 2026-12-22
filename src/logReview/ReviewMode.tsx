@@ -9,6 +9,8 @@
 // The log's bookmarks are numbered marks where the vehicle was (bookmarkMarks.ts); with the
 // Bookmark tool (Tools column) a click on a track or a dot bookmarks its moment (where the track
 // passes more than once, a menu asks which pass).
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import type { Feature, FeatureCollection } from "geojson";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker, type PointLike } from "maplibre-gl";
@@ -33,8 +35,8 @@ import {
   indexAtOrBefore,
   keptMoment,
   latestAt,
+  missionEventText,
   missionItemLabel,
-  missionVerb,
   showMoment,
 } from "./reviewStore";
 import { passesNear, pathColor } from "./logGeometry";
@@ -51,6 +53,12 @@ const fittedTo = new WeakMap<MlMap, number>();
 /** The sources and layers this mode adds (taken off when the map leaves it). */
 const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-cursor"];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+/** A track's tooltip: how many points it has. */
+function pointsTitle(n: number): string {
+  const count = n.toLocaleString();
+  return plural(n, { one: `${count} point`, other: `${count} points` });
+}
 /** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
 const MAX_HITS = 500;
 
@@ -310,16 +318,18 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
       // The times it started: pointing at it shows the next after the moment kept, a click keeps
       // that one (click again: the time after; a loiter mission starts the same items many times).
       const times = events.filter((e) => e.seq === i.seq).map((e) => e.time);
-      const name = i.home ? "Home" : missionItemLabel(i);
+      const name = i.home ? t({ message: "Home", context: "mission home position" }) : missionItemLabel(i);
       if (times.length) {
-        const verb = missionVerb(events.find((e) => e.seq === i.seq)!);
-        el.title = `${name} (the mission as stored), ${verb} at ${times
+        const reached = events.find((e) => e.seq === i.seq)!.reached;
+        const timeList = `${times
           .slice(0, 8)
-          .map((t) => fmtTime(t))
-          .join(", ")}${times.length > 8 ? ", …" : ""}${times.length > 1 ? "\nClick: each time in turn" : ""}`;
-        pointable(el, () => times.find((t) => t > (keptMoment() ?? -Infinity)) ?? times[0]);
+          .map((time) => fmtTime(time))
+          .join(", ")}${times.length > 8 ? ", …" : ""}`;
+        const said = reached ? t`${name} (the mission as stored), reached at ${timeList}` : t`${name} (the mission as stored), started at ${timeList}`;
+        el.title = times.length > 1 ? `${said}\n${t`Click: each time in turn`}` : said;
+        pointable(el, () => times.find((time) => time > (keptMoment() ?? -Infinity)) ?? times[0]);
         itemEls.set(i.seq, el);
-      } else el.title = `${name} (the mission as stored)${i.home ? "" : ", never started in this log"}`;
+      } else el.title = i.home ? t`${name} (the mission as stored)` : t`${name} (the mission as stored), never started in this log`;
       return new Marker({ element: el }).setLngLat([i.lon!, i.lat!]).addTo(map);
     });
     const hits = events.filter((e) => e.lat !== null && e.lon !== null).slice(0, MAX_HITS);
@@ -327,7 +337,9 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
       const el = doc.createElement("div");
       el.className = "log-wp-hit";
       el.textContent = String(e.seq);
-      el.title = `${missionItemLabel(e)} ${missionVerb(e)} at ${fmtTime(e.time)}`;
+      const event = missionEventText(e);
+      const time = fmtTime(e.time);
+      el.title = t({ message: `${event} at ${time}`, comment: "event: e.g. WP 3 WAYPOINT reached; time: when in the log" });
       pointable(el, () => e.time);
       // A flag off its point (its corner there), clear of the mission's own marker, which an item
       // usually starts on: both can be pointed at.
@@ -433,13 +445,13 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
         layersTop={chrome.layersTop}
         layers={
           paths.length > 0 && (
-            <LayersSection title="Log tracks">
+            <LayersSection title={t`Log tracks`}>
               {paths.map((p, i) => (
                 <LayerToggle
                   key={p.name}
                   label={p.label}
                   swatch={pathColor(paths, i, colors)}
-                  title={`${p.time.length.toLocaleString()} points`}
+                  title={pointsTitle(p.time.length)}
                   checked={!hidden.has(p.name)}
                   onChange={() =>
                     setHidden((h) => {
@@ -454,8 +466,16 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
           )
         }
       >
-        {!summary && <div className="map-status">No log open: LOG in the top bar opens one</div>}
-        {summary && paths.length === 0 && <div className="map-status">No positions in this log</div>}
+        {!summary && (
+          <div className="map-status">
+            <Trans>No log open: LOG in the top bar opens one</Trans>
+          </div>
+        )}
+        {summary && paths.length === 0 && (
+          <div className="map-status">
+            <Trans>No positions in this log</Trans>
+          </div>
+        )}
       </MapControls>
     </>
   );

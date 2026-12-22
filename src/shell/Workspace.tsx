@@ -6,6 +6,8 @@
 // every module (MODULES); LOG REVIEW has panels of its own that no other screen offers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ContextMenu, MenuItem } from "./ContextMenu";
 import {
   DockviewReact,
@@ -20,8 +22,8 @@ import "dockview-react/dist/styles/dockview.css";
 import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type ModuleHome, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
-import { DEMO, NOT_IN_DEMO, WEB } from "../core/platform";
-import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
+import { DEMO, WEB, notInDemo } from "../core/platform";
+import { notInDemoTitle } from "./NotInDemo";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
@@ -56,13 +58,17 @@ function EmptyScreen() {
   const locked = useUiLocked();
   return (
     <div className="workspace-empty">
-      <div className="placeholder-title">{label ?? "Empty screen"}</div>
-      <div>This screen has no panels yet.</div>
+      <div className="placeholder-title">{label ?? t`Empty screen`}</div>
+      <div>
+        <Trans>This screen has no panels yet.</Trans>
+      </div>
       {locked ? (
-        <div className="muted">Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.</div>
+        <div className="muted">
+          <Trans>Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.</Trans>
+        </div>
       ) : (
         <button className="big" onClick={(e) => openAddMenu(e.currentTarget)}>
-          Add panel…
+          <Trans>Add panel…</Trans>
         </button>
       )}
     </div>
@@ -522,7 +528,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     api.updateOptions({ disableDnd: isUiLocked() });
     const el = wrapRef.current!;
     workspaces.update((w) => ({ ...w, [def.id]: { def, api, el } }));
-    api.onDidOpenPopoutWindowFail(() => logMessage("Couldn't open a pop-out window; the panel stayed in MCS.", 4));
+    api.onDidOpenPopoutWindowFail(() => logMessage(t`Couldn't open a pop-out window; the panel stayed in MCS.`, 4));
 
     // A pop-out window is a separate document: give it the tab-bar right-click menu and the
     // planning shortcuts (Ctrl+Z…) when it holds a planning panel.
@@ -631,15 +637,18 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const api = apiRef.current;
   const menuGroup = live(menu?.group);
   const menuTab = menu?.tab && api?.getPanel(menu.tab.id) === menu.tab ? menu.tab : undefined;
+  const menuTabDef = menuTab ? defOf(menuTab.id) : undefined;
+  const tabBase = menuTab && menuTabDef ? (menuTabDef.variants ? baseTitle(menuTabDef, menuTab.id) : menuTabDef.title) : "";
+  const screenName = def.label;
 
   /** One module row of the window menu: adds it here; shows how many are open on this screen. */
   const moduleRow = (p: PanelDef) => {
     // The web demo lists what it can't run, marked, so it is still seen (shell/NotInDemo.tsx).
     if (DEMO && p.notInDemo) {
       return (
-        <MenuItem key={p.id} className="module-row module-row-not-in-demo" disabled title={NOT_IN_DEMO_TITLE}>
+        <MenuItem key={p.id} className="module-row module-row-not-in-demo" disabled title={notInDemoTitle()}>
           <span className="module-name">{p.title}</span>
-          <span className="not-in-demo">{NOT_IN_DEMO}</span>
+          <span className="not-in-demo">{notInDemo()}</span>
         </MenuItem>
       );
     }
@@ -655,16 +664,24 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       );
     }
     const here = !!menuGroup && open.some((x) => x.group === menuGroup);
-    const badge = !open.length ? "" : p.multi ? `${open.length} open` : here ? "here" : "open";
+    const count = open.length;
+    const title = p.title;
+    const badge = !count
+      ? ""
+      : p.multi
+        ? t({ message: `${count} open`, context: "panels open on this screen" })
+        : here
+          ? t({ message: "here", context: "panel is in this group" })
+          : t({ message: "open", context: "panel is open on this screen" });
     const hint = p.multi
-      ? open.length
-        ? `Add another ${p.title} here (each copy has its own settings)`
-        : `Add ${p.title} here`
-      : open.length
+      ? count
+        ? t`Add another ${title} here (each copy has its own settings)`
+        : t`Add ${title} here`
+      : count
         ? here
-          ? `${p.title} is in this group: show it`
-          : `Move ${p.title} here (only one per screen)`
-        : `Add ${p.title} here`;
+          ? t`${title} is in this group: show it`
+          : t`Move ${title} here (only one per screen)`
+        : t`Add ${title} here`;
     return (
       <MenuItem key={p.id} className="module-row" title={hint} onClick={() => act(() => addPanelHere(def.id, p.id, menuGroup))}>
         <span className="module-name">{p.title}</span>
@@ -680,11 +697,13 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       .filter((v) => (v.home ?? p.home) === home)
       .map((v) => {
         const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
-        const hint = open.length ? `Add another ${v.title} here` : `Add ${v.title} here`;
+        const title = v.title;
+        const count = open.length;
+        const hint = count ? t`Add another ${title} here` : t`Add ${title} here`;
         return (
           <MenuItem key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
             <span className="module-name">{v.title}</span>
-            {open.length > 0 && <span className="module-badge">{open.length} open</span>}
+            {count > 0 && <span className="module-badge">{t({ message: `${count} open`, context: "panels open on this screen" })}</span>}
           </MenuItem>
         );
       });
@@ -716,30 +735,34 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       </WorkspaceContext.Provider>
       {menu && menuTab && api && (
         <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} className="panel-menu tab-menu" onClose={() => setMenu(null)}>
-          <MenuItem onClick={() => act(() => menuTab.api.close())}>Close</MenuItem>
+          <MenuItem onClick={() => act(() => menuTab.api.close())}>
+            <Trans context="close a tab">Close</Trans>
+          </MenuItem>
           <MenuItem
             disabled={menuTab.group.panels.length < 2}
             onClick={() => act(() => menuTab.group.panels.filter((p) => p !== menuTab).forEach((p) => p.api.close()))}
           >
-            Close other tabs
+            <Trans>Close other tabs</Trans>
           </MenuItem>
           <hr />
           {locationOf(menuTab.group) === "grid" ? (
-            <MenuItem onClick={() => act(() => popOutGroup(api, menuTab))} title="This tab in its own OS window">
-              Pop out this tab
+            <MenuItem onClick={() => act(() => popOutGroup(api, menuTab))} title={t`This tab in its own OS window`}>
+              <Trans>Pop out this tab</Trans>
             </MenuItem>
           ) : (
-            <MenuItem onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">
-              Return window to MCS
+            <MenuItem onClick={() => act(() => returnToMcs(menuTab.group))} title={t`Closing the window does the same`}>
+              <Trans>Return window to MCS</Trans>
             </MenuItem>
           )}
           {defOf(menuTab.id)?.variants ? (
             <MenuItem onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
-              Add another {baseTitle(defOf(menuTab.id)!, menuTab.id)}
+              <Trans>Add another {tabBase}</Trans>
             </MenuItem>
           ) : (
             defOf(menuTab.id)?.multi && (
-              <MenuItem onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>Add another {defOf(menuTab.id)!.title}</MenuItem>
+              <MenuItem onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
+                <Trans>Add another {tabBase}</Trans>
+              </MenuItem>
             )
           )}
           {(() => {
@@ -748,7 +771,9 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
             return TabSettings ? (
               <>
                 <hr />
-                <div className="settings-title">Tab settings</div>
+                <div className="settings-title">
+                  <Trans>Tab settings</Trans>
+                </div>
                 <TabSettings panelId={menuTab.id} done={() => act(() => {})} />
               </>
             ) : null;
@@ -759,22 +784,24 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} className="panel-menu" style={{ width: menuW }} onClose={() => setMenu(null)}>
           {menuGroup && api && (
             <>
-              <div className="settings-title">Window</div>
+              <div className="settings-title">
+                <Trans context="OS window">Window</Trans>
+              </div>
               <div className="window-actions">
                 {locationOf(menuGroup) === "grid" ? (
-                  <MenuItem onClick={() => act(() => popOutGroup(api, menuGroup))} title="Its own OS window: any monitor, Windows Snap">
-                    Pop out
+                  <MenuItem onClick={() => act(() => popOutGroup(api, menuGroup))} title={t`Its own OS window: any monitor, Windows Snap`}>
+                    <Trans>Pop out</Trans>
                   </MenuItem>
                 ) : (
-                  <MenuItem onClick={() => act(() => returnToMcs(menuGroup))} title="Closing the window does the same">
-                    Return to MCS
+                  <MenuItem onClick={() => act(() => returnToMcs(menuGroup))} title={t`Closing the window does the same`}>
+                    <Trans>Return to MCS</Trans>
                   </MenuItem>
                 )}
               </div>
               <hr />
             </>
           )}
-          <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
+          <div className="settings-title">{menuGroup ? t`Add panel here` : t`Add panel`}</div>
           {/* Modules in one column per screen they come from; any can be added to any screen. */}
           <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
             {menuColumns.map((homes) => (
@@ -791,8 +818,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           {def.resettable && (
             <>
               <hr />
-              <MenuItem onClick={() => act(() => resetLayout(def.id))} title="Put this screen's panels back in their default places">
-                Reset {def.label ?? "screen"} layout
+              <MenuItem onClick={() => act(() => resetLayout(def.id))} title={t`Put this screen's panels back in their default places`}>
+                {screenName ? <Trans>Reset {screenName} layout</Trans> : <Trans>Reset screen layout</Trans>}
               </MenuItem>
             </>
           )}

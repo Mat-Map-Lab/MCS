@@ -3,6 +3,7 @@
 // its download group (SYSTEM > Online services). A group whose downloads can't happen (offline,
 // no connection, the group Off, Mirrors only without a mirror) shows only what is already on this
 // PC; the map says so (CachedOnlyNote in baseMap.tsx).
+import { t } from "@lingui/core/macro";
 import { LAYER_GROUPS } from "../../core/generated/tileLayers";
 import { type DownloadsBlocked, downloadsBlocked } from "../../core/network";
 import { DATASET_LABEL, datasetsFor } from "../../core/terrainSource";
@@ -45,13 +46,13 @@ export function mapData(active: MapType, overlay: OverlayDef | null, terrain: Te
 function why(b: DownloadsBlocked): string {
   switch (b.why) {
     case "offline":
-      return "MCS is offline (the network button at the top)";
+      return t`MCS is offline (the network button at the top)`;
     case "noConnection":
-      return "no connection: the network seems down";
+      return t`no connection: the network seems down`;
     case "groupOff":
-      return b.locked ? "downloads are off by your organization's policy" : "downloads are off (SETTINGS > Online services)";
+      return b.locked ? t`downloads are off by your organization's policy` : t`downloads are off (SETTINGS > Online services)`;
     case "noMirror":
-      return "Mirrors only, and it has no mirror (SETTINGS > Online services)";
+      return t`Mirrors only, and it has no mirror (SETTINGS > Online services)`;
   }
 }
 

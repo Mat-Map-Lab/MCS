@@ -2,6 +2,7 @@
 // shown/hidden, moved and resized (LAYOUT screen). A widget's placement is its CENTER as a
 // fraction of the HUD's width/height plus a size factor, so a layout fits any panel size.
 // Drawing is plain canvas (no React); each widget draws into its own box at (0,0)-(w,h).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
@@ -108,7 +109,31 @@ const DIMMED = "#8a9099";
 const STALE = "#f0c000";
 /** Speed / altitude target on the tapes. */
 const TARGET = "#30e060";
-const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
+/** GPS_FIX_TYPE as shown (only the one shown is looked up: drawn every frame). */
+function gpsFixName(fix: number): string {
+  switch (fix) {
+    case 0:
+      return t({ message: "No GPS", context: "GPS fix type" });
+    case 1:
+      return t({ message: "No Fix", context: "GPS fix type" });
+    case 2:
+      return t({ message: "2D Fix", context: "GPS fix type" });
+    case 3:
+      return t({ message: "3D Fix", context: "GPS fix type" });
+    case 4:
+      return t({ message: "3D DGPS", context: "GPS fix type" });
+    case 5:
+      return t({ message: "RTK Float", context: "GPS fix type" });
+    case 6:
+      return t({ message: "RTK Fixed", context: "GPS fix type" });
+    case 7:
+      return t({ message: "Static", context: "GPS fix type" });
+    case 8:
+      return "PPP";
+    default:
+      return String(fix);
+  }
+}
 const deg = Math.PI / 180;
 
 /** HUD unit size: 1 at Mission Planner's default HUD size (~560 x 420), so everything scales
@@ -167,8 +192,12 @@ const level = (value: number, caution: number, bad: number) => (value < caution 
 
 const headingTape: WidgetDef = {
   id: "heading",
-  label: "Heading tape",
-  hint: "Compass heading along the top",
+  get label() {
+    return t`Heading tape`;
+  },
+  get hint() {
+    return t`Compass heading along the top`;
+  },
   defaults: { x: 0.5, y: 0.04, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 32 * k }),
   draw(ctx, w, h, k, d) {
@@ -216,8 +245,12 @@ const headingTape: WidgetDef = {
 /** Roll indicator: a labeled arc that turns with the horizon under a fixed pointer. */
 const rollArc: WidgetDef = {
   id: "roll",
-  label: "Roll indicator",
-  hint: "Bank angle arc with a fixed pointer",
+  get label() {
+    return t`Roll indicator`;
+  },
+  get hint() {
+    return t`Bank angle arc with a fixed pointer`;
+  },
   defaults: { x: 0.5, y: 0.25, scale: 1, visible: true },
   size(W, H, k, scale) {
     const r = Math.min(W, H) * 0.42 * scale;
@@ -283,10 +316,14 @@ function tape(id: "speed" | "alt"): WidgetDef {
   const left = id === "speed";
   return {
     id,
-    label: left ? "Speed tape" : "Altitude tape",
-    hint: left
-      ? "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
-      : 'Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under "Altitude tape"; green bar on the outside edge = the altitude the autopilot is flying to (style under "Altitude tape")',
+    get label() {
+      return left ? t`Speed tape` : t`Altitude tape`;
+    },
+    get hint() {
+      return left
+        ? t`Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under "Speed tape". A dimmed number is one the autopilot isn't flying on`
+        : t`Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under "Altitude tape"; green bar on the outside edge = the altitude the autopilot is flying to (style under "Altitude tape")`;
+    },
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
@@ -405,8 +442,12 @@ function tape(id: "speed" | "alt"): WidgetDef {
 
 const vsi: WidgetDef = {
   id: "vsi",
-  label: "Climb rate bar",
-  hint: "Vertical speed, ±5 m/s full scale",
+  get label() {
+    return t`Climb rate bar`;
+  },
+  get hint() {
+    return t`Vertical speed, ±5 m/s full scale`;
+  },
   defaults: { x: 0.876, y: 0.5, scale: 1, visible: true },
   ownWidth: true,
   size: (_W, H, k, scale, widthScale) => ({ w: (8 * k * widthScale) / scale, h: H * 0.5 * scale }),
@@ -427,8 +468,12 @@ const vsi: WidgetDef = {
  *  pointer at the angle of attack. Shown once the vehicle sends AOA (ArduPilot AOA_SSA). */
 const aoaGauge: WidgetDef = {
   id: "aoa",
-  label: "Angle of attack",
-  hint: 'AOA gauge: blue / green / yellow / red zones (angles set under "Angle of attack gauge" below); shown when the vehicle sends AOA',
+  get label() {
+    return t`Angle of attack`;
+  },
+  get hint() {
+    return t`AOA gauge: blue / green / yellow / red zones (angles set under "Angle of attack gauge" below); shown when the vehicle sends AOA`;
+  },
   defaults: { x: 0.83, y: 0.66, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 48 * k, h: 120 * k }),
   draw(ctx, w, h, k, d) {
@@ -501,8 +546,12 @@ export function flightPathOffset(v: Pick<VehicleState, "flightPath" | "heading" 
  *  1 m/s over the ground. On LAYOUT it is drawn at its box, where it is grabbed. */
 const flightPath: WidgetDef = {
   id: "flightPath",
-  label: "Flight path marker",
-  hint: "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s",
+  get label() {
+    return t`Flight path marker`;
+  },
+  get hint() {
+    return t`Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s`;
+  },
   defaults: { x: 0.5, y: 0.5, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 60 * k, h: 36 * k }),
   draw(ctx, w, h, k, d) {
@@ -544,8 +593,12 @@ const flightPath: WidgetDef = {
 
 const speeds: WidgetDef = {
   id: "speeds",
-  label: "Air / ground speed",
-  hint: "AS and GS readouts",
+  get label() {
+    return t`Air / ground speed`;
+  },
+  get hint() {
+    return t`AS and GS readouts`;
+  },
   defaults: { x: 0.105, y: 0.865, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 116 * k, h: 36 * k }),
   draw(ctx, _w, h, k, d) {
@@ -560,14 +613,22 @@ const speeds: WidgetDef = {
 
 const mode: WidgetDef = {
   id: "mode",
-  label: "Flight mode",
-  hint: "Current mode name",
+  get label() {
+    return t`Flight mode`;
+  },
+  get hint() {
+    return t`Current mode name`;
+  },
   defaults: { x: 0.885, y: 0.855, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 130 * k, h: 24 * k }),
   draw(ctx, w, h, k, d) {
     ctx.font = font(k, 17, 700);
     ctx.textAlign = "right";
-    const name = d.v ? d.v.modeName || "Unknown" : d.editing ? "Unknown" : "";
+    const name = d.v
+      ? d.v.modeName || t({ message: "Unknown", context: "HUD: flight mode not known" })
+      : d.editing
+        ? t({ message: "Unknown", context: "HUD: flight mode not known" })
+        : "";
     if (!name) return false;
     text(ctx, name, w, h / 2, d.v?.modeName ? "#fff" : "#ff3030");
   },
@@ -575,8 +636,12 @@ const mode: WidgetDef = {
 
 const waypoint: WidgetDef = {
   id: "waypoint",
-  label: "Waypoint",
-  hint: "Distance to the current waypoint > its number",
+  get label() {
+    return t`Waypoint`;
+  },
+  get hint() {
+    return t`Distance to the current waypoint > its number`;
+  },
   defaults: { x: 0.9, y: 0.9, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 110 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {
@@ -591,8 +656,12 @@ const waypoint: WidgetDef = {
 /** Battery icon filled by remaining %, then volts / amps / %. */
 const battery: WidgetDef = {
   id: "battery",
-  label: "Battery",
-  hint: "Battery icon, voltage, current and remaining %",
+  get label() {
+    return t`Battery`;
+  },
+  get hint() {
+    return t`Battery icon, voltage, current and remaining %`;
+  },
   defaults: { x: 0.2, y: 0.955, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 200 * k, h: 30 * k }),
   draw(ctx, _w, h, k, d) {
@@ -625,8 +694,12 @@ const battery: WidgetDef = {
 
 const prearm: WidgetDef = {
   id: "prearm",
-  label: "Ready / Not Ready to Arm",
-  hint: "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons",
+  get label() {
+    return t`Ready / Not Ready to Arm`;
+  },
+  get hint() {
+    return t`While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons`;
+  },
   defaults: { x: 0.5, y: 0.905, scale: 1, visible: true },
   clickable: true,
   size: (_W, _H, k) => ({ w: 134 * k, h: 22 * k }),
@@ -634,16 +707,20 @@ const prearm: WidgetDef = {
     const v = d.v;
     // Hidden when armed, and while the vehicle hasn't reported its pre-arm state (null).
     const ready = v && !v.armed ? v.prearmOk : null;
-    if (ready === true) return pill(ctx, w, h, k, "Ready to Arm", GREEN);
-    if (ready === false || d.editing) return pill(ctx, w, h, k, "Not Ready to Arm", RED);
+    if (ready === true) return pill(ctx, w, h, k, t`Ready to Arm`, GREEN);
+    if (ready === false || d.editing) return pill(ctx, w, h, k, t`Not Ready to Arm`, RED);
     return false;
   },
 };
 
 const ekf: WidgetDef = {
   id: "ekf",
-  label: "EKF",
-  hint: "Estimator health (worst variance); click for details",
+  get label() {
+    return t`EKF`;
+  },
+  get hint() {
+    return t`Estimator health (worst variance); click for details`;
+  },
   defaults: { x: 0.44, y: 0.962, scale: 1, visible: true },
   clickable: true,
   size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
@@ -669,8 +746,12 @@ export function airspeedFlagColor(source: AirspeedSource, sensorFitted: boolean)
 
 const airspeedSource: WidgetDef = {
   id: "airspeedSource",
-  label: "Airspeed source",
-  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
+  get label() {
+    return t`Airspeed source`;
+  },
+  get hint() {
+    return t`What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under "Speed tape". Hidden for other vehicles`;
+  },
   defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
   // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
   size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),
@@ -683,8 +764,12 @@ const airspeedSource: WidgetDef = {
 
 const vibe: WidgetDef = {
   id: "vibe",
-  label: "VIBE",
-  hint: "Vibration level (30 / 60 m/s² thresholds); click for details",
+  get label() {
+    return t`VIBE`;
+  },
+  get hint() {
+    return t`Vibration level (30 / 60 m/s² thresholds); click for details`;
+  },
   defaults: { x: 0.56, y: 0.962, scale: 1, visible: true },
   clickable: true,
   size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
@@ -697,8 +782,12 @@ const vibe: WidgetDef = {
 
 const gps: WidgetDef = {
   id: "gps",
-  label: "GPS status",
-  hint: "Red box without a 3D fix, otherwise fix type and satellites",
+  get label() {
+    return t`GPS status`;
+  },
+  get hint() {
+    return t`Red box without a 3D fix, otherwise fix type and satellites`;
+  },
   defaults: { x: 0.93, y: 0.962, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 76 * k, h: 22 * k }),
   draw(ctx, w, h, k, d) {
@@ -707,10 +796,10 @@ const gps: WidgetDef = {
     if (fix >= 3 && v) {
       ctx.font = font(k, 12);
       ctx.textAlign = "right";
-      text(ctx, `${GPS_FIX[fix] ?? fix} ${v.gpsSats}`, w, h / 2);
+      text(ctx, `${gpsFixName(fix)} ${v.gpsSats}`, w, h / 2);
       return;
     }
-    pill(ctx, w, h, k, (GPS_FIX[fix] ?? "No GPS").toUpperCase(), RED);
+    pill(ctx, w, h, k, (fix >= 0 && fix <= 8 ? gpsFixName(fix) : t({ message: "No GPS", context: "GPS fix type" })).toUpperCase(), RED);
   },
 };
 
@@ -718,8 +807,12 @@ const gps: WidgetDef = {
  *  telemetry radio, also its local / remote RSSI. */
 const link: WidgetDef = {
   id: "link",
-  label: "Telemetry link",
-  hint: "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it",
+  get label() {
+    return t`Telemetry link`;
+  },
+  get hint() {
+    return t`Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it`;
+  },
   defaults: { x: 0.9, y: 0.11, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 112 * k, h: 36 * k }),
   draw(ctx, w, _h, k, d) {
@@ -761,8 +854,12 @@ const link: WidgetDef = {
 
 const clock: WidgetDef = {
   id: "clock",
-  label: "Clock",
-  hint: "Local time; while a log plays, the time in the log",
+  get label() {
+    return t`Clock`;
+  },
+  get hint() {
+    return t`Local time; while a log plays, the time in the log`;
+  },
   defaults: { x: 0.925, y: 0.165, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 70 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {
@@ -775,8 +872,12 @@ const clock: WidgetDef = {
 
 const armed: WidgetDef = {
   id: "armed",
-  label: "Armed state",
-  hint: "Big DISARMED text while disarmed; ARMED for 5 s after arming",
+  get label() {
+    return t`Armed state`;
+  },
+  get hint() {
+    return t`Big DISARMED text while disarmed; ARMED for 5 s after arming`;
+  },
   defaults: { x: 0.5, y: 0.355, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 230 * k, h: 70 * k }),
   draw(ctx, w, h, k, d) {
@@ -784,10 +885,10 @@ const armed: WidgetDef = {
     ctx.textAlign = "center";
     if (!d.v.armed) {
       ctx.font = font(k, 27, 700);
-      text(ctx, "DISARMED", w / 2, h / 2, "#ff2020");
+      text(ctx, t`DISARMED`, w / 2, h / 2, "#ff2020");
     } else if (d.armedBanner || d.editing) {
       ctx.font = font(k, 60, 700);
-      text(ctx, "ARMED", w / 2, h / 2, "#30ff60");
+      text(ctx, t`ARMED`, w / 2, h / 2, "#30ff60");
     } else {
       return false;
     }
@@ -796,12 +897,16 @@ const armed: WidgetDef = {
 
 const message: WidgetDef = {
   id: "message",
-  label: "Status message",
-  hint: "Latest message from the vehicle, for a few seconds",
+  get label() {
+    return t`Status message`;
+  },
+  get hint() {
+    return t`Latest message from the vehicle, for a few seconds`;
+  },
   defaults: { x: 0.5, y: 0.8, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.6 * scale, h: 22 * k }),
   draw(ctx, w, h, k, d) {
-    const m = d.message ?? (d.editing ? { text: "PreArm: example status message", severity: 4 } : null);
+    const m = d.message ?? (d.editing ? { text: t`PreArm: example status message`, severity: 4 } : null);
     if (!m) return false;
     ctx.textAlign = "center";
     ctx.font = font(k, 14);
@@ -812,12 +917,16 @@ const message: WidgetDef = {
 
 const logicText: WidgetDef = {
   id: "logicText",
-  label: "Logic function text",
-  hint: "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box",
+  get label() {
+    return t`Logic function text`;
+  },
+  get hint() {
+    return t`Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box`;
+  },
   defaults: { x: 0.5, y: 0.64, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 96 * k }),
   draw(ctx, w, _h, k, d) {
-    const lines = d.logicTexts?.length ? d.logicTexts : d.editing ? [{ text: "Logic function text", color: "#30ff60", large: true }] : [];
+    const lines = d.logicTexts?.length ? d.logicTexts : d.editing ? [{ text: t`Logic function text`, color: "#30ff60", large: true }] : [];
     if (!lines.length) return false;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -839,12 +948,14 @@ function userWidget(item: UserItem): WidgetDef {
   return {
     id: item.id,
     label: itemLabel(item),
-    hint: "Your own text and value",
+    get hint() {
+      return t`Your own text and value`;
+    },
     // Hidden unless the layout places it: a preset or profile from before it doesn't show it.
     defaults: { x: 0.5, y: 0.7, scale: 1, visible: false },
     size: (_W, _H, k) => ({ w: chars * 7.6 * k, h: 20 * k }),
     draw(ctx, w, h, k, d) {
-      const s = itemText(item, d.v, d.units, d.sample) || (d.editing ? "New item" : "");
+      const s = itemText(item, d.v, d.units, d.sample) || (d.editing ? t`New item` : "");
       if (!s) return false;
       ctx.font = font(k, 14);
       ctx.textAlign = item.align;

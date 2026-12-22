@@ -2,6 +2,8 @@
 // per sending component, with its rate and bandwidth; click one to see its latest field values.
 // Rust keeps the messages (mcs-vehicle inspector.rs); this polls it while the panel is open.
 import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
 import type { InspectorComponent, InspectorKey, InspectorMessage, InspectorSnapshot } from "../../core/types";
@@ -25,12 +27,22 @@ export function bytesText(bps: number): string {
 
 export function ageText(ms: number): string {
   const s = ms / 1000;
-  return s < 60 ? `${s.toFixed(0)} s ago` : s < 3600 ? `${(s / 60).toFixed(0)} min ago` : `${(s / 3600).toFixed(0)} h ago`;
+  if (s < 60) {
+    const secs = s.toFixed(0);
+    return t`${secs} s ago`;
+  }
+  if (s < 3600) {
+    const mins = (s / 60).toFixed(0);
+    return t`${mins} min ago`;
+  }
+  const hours = (s / 3600).toFixed(0);
+  return t`${hours} h ago`;
 }
 
 function componentTitle(c: InspectorComponent): string {
-  if (c.ours) return "MCS (sent)";
-  const parts = [`System ${c.sysid}`, c.component ? `${c.component} (comp ${c.compid})` : `Comp ${c.compid}`];
+  if (c.ours) return t`MCS (sent)`;
+  const { sysid, compid, component } = c;
+  const parts = [t`System ${sysid}`, component ? t`${component} (comp ${compid})` : t`Comp ${compid}`];
   if (c.mavType) parts.push(c.mavType);
   return parts.join(" · ");
 }
@@ -100,23 +112,26 @@ export function MavlinkInspectorPanel() {
   return (
     <div className="inspector">
       <div className="panel-toolbar">
-        <input className="inspector-filter" placeholder="Filter by name or id…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <label title="Messages from ground stations: what MCS sends, and any other GCS on the link">
-          <input type="checkbox" checked={showGcs} onChange={(e) => setShowGcs(e.target.checked)} /> GCS traffic
+        <input className="inspector-filter" placeholder={t`Filter by name or id…`} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <label title={t`Messages from ground stations: what MCS sends, and any other GCS on the link`}>
+          <input type="checkbox" checked={showGcs} onChange={(e) => setShowGcs(e.target.checked)} /> <Trans>GCS traffic</Trans>
         </label>
-        <button onClick={() => setOpen(new Set())} disabled={open.size === 0} title="Close every open message">
-          Collapse all
+        <button onClick={() => setOpen(new Set())} disabled={open.size === 0} title={t`Close every open message`}>
+          <Trans>Collapse all</Trans>
         </button>
-        <span className="inspector-summary muted small" title={hiddenGcs ? `${hiddenGcs} ground station component(s) hidden` : undefined}>
-          {shownTypes} type{shownTypes === 1 ? "" : "s"} · {bytesText(totalBps)}
+        <span
+          className="inspector-summary muted small"
+          title={hiddenGcs ? plural(hiddenGcs, { one: "# ground station component hidden", other: "# ground station components hidden" }) : undefined}
+        >
+          <Plural value={shownTypes} one="# type" other="# types" /> · {bytesText(totalBps)}
         </span>
       </div>
       <div className="inspector-body">
         {groups.length === 0 ? (
           <div className="panel-empty">
             {snap.messages.length
-              ? "No messages match."
-              : "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."}
+              ? t`No messages match.`
+              : t`No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values.`}
           </div>
         ) : (
           groups.map(({ comp, messages, bytesPerSec }) => {
@@ -135,10 +150,16 @@ export function MavlinkInspectorPanel() {
                   <>
                     <div className="inspector-row inspector-colhead muted small">
                       <span />
-                      <span>Message</span>
-                      <span>ID</span>
+                      <span>
+                        <Trans>Message</Trans>
+                      </span>
+                      <span>
+                        <Trans context="message id column">ID</Trans>
+                      </span>
                       <span>Hz</span>
-                      <span>Bandwidth</span>
+                      <span>
+                        <Trans>Bandwidth</Trans>
+                      </span>
                     </div>
                     {messages.map((m) => (
                       <MessageRow key={keyText(m.key)} m={m} isOpen={open.has(keyText(m.key))} onToggle={() => setOpen(toggle(open, keyText(m.key)))} />
@@ -156,9 +177,15 @@ export function MavlinkInspectorPanel() {
 
 function MessageRow({ m, isOpen, onToggle }: { m: InspectorMessage; isOpen: boolean; onToggle: () => void }) {
   const stale = m.ageMs > STALE_MS;
+  const count = m.count;
+  const age = ageText(m.ageMs);
   return (
     <>
-      <div className={`inspector-row inspector-msg${stale ? " stale" : ""}${isOpen ? " open" : ""}`} onClick={onToggle} title={`${m.count} received · last ${ageText(m.ageMs)}`}>
+      <div
+        className={`inspector-row inspector-msg${stale ? " stale" : ""}${isOpen ? " open" : ""}`}
+        onClick={onToggle}
+        title={t`${count} received · last ${age}`}
+      >
         <span className="inspector-caret">{isOpen ? "▾" : "▸"}</span>
         <span className="inspector-name">{m.name}</span>
         <span className="inspector-num muted">#{m.key.id}</span>
@@ -170,7 +197,9 @@ function MessageRow({ m, isOpen, onToggle }: { m: InspectorMessage; isOpen: bool
           {m.fields === null ? (
             <span className="muted small">…</span>
           ) : m.fields.length === 0 ? (
-            <span className="muted small">No fields</span>
+            <span className="muted small">
+              <Trans>No fields</Trans>
+            </span>
           ) : (
             m.fields.map((f) => (
               <div key={f.name} className={`inspector-field${f.value.length > WIDE_VALUE ? " wide" : ""}`}>

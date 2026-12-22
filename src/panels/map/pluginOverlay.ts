@@ -3,6 +3,7 @@
 // simplestyle properties (`stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`,
 // `marker-color`), else the theme's accent; each carries "Plugin: <name>" as its attribution.
 // A draggable marker reports where the user dropped it to the plugin that placed it.
+import { t } from "@lingui/core/macro";
 import { type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { GeoJSON } from "geojson";
 import { themeStore } from "../../core/theme";
@@ -96,17 +97,32 @@ export class PluginOverlay {
     try {
       this.map.addSource(sid, { type: "geojson", data: geojson as GeoJSON, attribution: `Plugin: ${escapeHtml(pluginName(plugin))}` });
       this.map.addLayer({
-        id: `${sid}-fill`, type: "fill", source: sid, filter: isType("Polygon", "MultiPolygon"),
+        id: `${sid}-fill`,
+        type: "fill",
+        source: sid,
+        filter: isType("Polygon", "MultiPolygon"),
         paint: { "fill-color": color("fill", a), "fill-opacity": num("fill-opacity", 0.2, 0, 1) },
       });
       this.map.addLayer({
-        id: `${sid}-line`, type: "line", source: sid, filter: isType("LineString", "MultiLineString", "Polygon", "MultiPolygon"),
+        id: `${sid}-line`,
+        type: "line",
+        source: sid,
+        filter: isType("LineString", "MultiLineString", "Polygon", "MultiPolygon"),
         layout: { "line-join": "round", "line-cap": "round" },
         paint: { "line-color": color("stroke", a), "line-width": num("stroke-width", 2, 0, 20), "line-opacity": num("stroke-opacity", 0.9, 0, 1) },
       });
       this.map.addLayer({
-        id: `${sid}-point`, type: "circle", source: sid, filter: isType("Point", "MultiPoint"),
-        paint: { "circle-color": color("marker-color", a), "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1, "circle-stroke-opacity": 0.6 },
+        id: `${sid}-point`,
+        type: "circle",
+        source: sid,
+        filter: isType("Point", "MultiPoint"),
+        paint: {
+          "circle-color": color("marker-color", a),
+          "circle-radius": 5,
+          "circle-stroke-color": "#000",
+          "circle-stroke-width": 1,
+          "circle-stroke-opacity": 0.6,
+        },
       });
     } catch (e) {
       // A shape MapLibre can't take is the plugin's problem; the map goes on.
@@ -138,7 +154,9 @@ export class PluginOverlay {
         if (!pin.marker.getElement().classList.contains("dragging")) pin.marker.setLngLat([m.lon, m.lat]);
         pin.label.textContent = m.label;
         pin.label.hidden = !m.label;
-        pin.marker.getElement().title = `${m.label || key.slice(key.indexOf(":") + 1)} (${pluginName(plugin)})${m.draggable ? ": drag to move" : ""}`;
+        const name = m.label || key.slice(key.indexOf(":") + 1);
+        const pluginTitle = pluginName(plugin);
+        pin.marker.getElement().title = m.draggable ? t`${name} (${pluginTitle}): drag to move` : `${name} (${pluginTitle})`;
       }
     }
     for (const [k, pin] of this.pins) {

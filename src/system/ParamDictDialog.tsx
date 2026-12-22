@@ -3,15 +3,25 @@
 // lists what is already on this PC (bringing it in would change nothing) without a tick.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { DocsCatalog, DocsFile, Firmware } from "../core/types";
 import "../layout/profiles.css";
 import "./system.css";
 
 export const DICT_NAMES: Partial<Record<Firmware, string>> = {
-  ArduPlane: "Plane",
-  ArduCopter: "Copter and Heli",
-  ArduRover: "Rover and Boat",
-  ArduSub: "Sub",
+  get ArduPlane() {
+    return t({ message: "Plane", context: "ArduPilot vehicle type" });
+  },
+  get ArduCopter() {
+    return t({ message: "Copter and Heli", context: "ArduPilot vehicle types" });
+  },
+  get ArduRover() {
+    return t({ message: "Rover and Boat", context: "ArduPilot vehicle types" });
+  },
+  get ArduSub() {
+    return t({ message: "Sub", context: "ArduPilot vehicle type" });
+  },
 };
 const ORDER = Object.keys(DICT_NAMES);
 
@@ -39,25 +49,33 @@ export function dictRows(kind: "export" | "import", files: DocsFile[], here: Doc
   const groups = new Map<Firmware, Row[]>();
   for (const file of files) {
     const pc = here?.find((c) => c.firmware === file.firmware);
-    let note = `downloaded ${file.date}`;
+    const date = file.date;
+    let note = t`downloaded ${date}`;
     let usable = true;
     if (kind === "import") {
       if (file.version === null) {
         const mine = pc?.latestDate ?? null;
         usable = !mine || file.date > mine;
-        note = !mine ? `from ${file.date}; not on this PC` : usable ? `from ${file.date}; newer than this PC's (${mine})` : `from ${file.date}; this PC's is as new (${mine})`;
+        note = !mine
+          ? t`from ${date}; not on this PC`
+          : usable
+            ? t`from ${date}; newer than this PC's (${mine})`
+            : t`from ${date}; this PC's is as new (${mine})`;
       } else {
         usable = !pc?.releases.some((r) => r.version === file.version && r.cached);
-        note = usable ? "not on this PC" : "already on this PC";
+        note = usable ? t`not on this PC` : t`already on this PC`;
       }
     }
-    const row = { key: dictKey(file), file, label: file.version ?? "Latest (development)", note, usable };
+    const row = { key: dictKey(file), file, label: file.version ?? t`Latest (development)`, note, usable };
     groups.set(file.firmware, [...(groups.get(file.firmware) ?? []), row]);
   }
   const rank = (f: string) => (ORDER.includes(f) ? ORDER.indexOf(f) : ORDER.length);
   return [...groups.entries()]
     .sort(([a], [b]) => rank(a) - rank(b))
-    .map(([fw, rows]) => [fw, rows.sort((a, b) => (a.file.version === null ? -1 : b.file.version === null ? 1 : compareVersions(a.file.version, b.file.version)))]);
+    .map(([fw, rows]) => [
+      fw,
+      rows.sort((a, b) => (a.file.version === null ? -1 : b.file.version === null ? 1 : compareVersions(a.file.version, b.file.version))),
+    ]);
 }
 
 export function ParamDictDialog(props: {
@@ -100,7 +118,8 @@ export function ParamDictDialog(props: {
   };
 
   const isImport = props.kind === "import";
-  const title = isImport ? `Import parameter dictionaries from ${props.source ?? "file"}` : "Export parameter dictionaries";
+  const source = props.source ?? t`file`;
+  const title = isImport ? t`Import parameter dictionaries from ${source}` : t`Export parameter dictionaries`;
   const count = usable.filter((r) => chosen.has(r.key)).length;
   return createPortal(
     <div className="modal-backdrop" onMouseDown={() => !busy && props.onClose()}>
@@ -108,9 +127,27 @@ export function ParamDictDialog(props: {
         <div className="modal-head">{title}</div>
         <div className="profiles-dialog-body">
           <div className="profiles-dialog-tools">
-            <span className="small muted">{isImport ? "Add these to this PC:" : "Put these in the file:"}</span>
-            <button onClick={() => set(usable.map((r) => r.key), true)}>All</button>
-            <button onClick={() => set(usable.map((r) => r.key), false)}>None</button>
+            <span className="small muted">{isImport ? t`Add these to this PC:` : t`Put these in the file:`}</span>
+            <button
+              onClick={() =>
+                set(
+                  usable.map((r) => r.key),
+                  true,
+                )
+              }
+            >
+              <Trans context="select all">All</Trans>
+            </button>
+            <button
+              onClick={() =>
+                set(
+                  usable.map((r) => r.key),
+                  false,
+                )
+              }
+            >
+              <Trans context="select none">None</Trans>
+            </button>
           </div>
           {groups.map(([fw, rows]) => {
             const keys = rows.filter((r) => r.usable).map((r) => r.key);
@@ -118,12 +155,23 @@ export function ParamDictDialog(props: {
             return (
               <div key={fw} className="profiles-group">
                 <label className="profiles-group-title param-dict-type">
-                  <TypeBox checked={keys.length > 0 && on === keys.length} mixed={on > 0 && on < keys.length} disabled={!keys.length} onChange={(v) => set(keys, v)} />
+                  <TypeBox
+                    checked={keys.length > 0 && on === keys.length}
+                    mixed={on > 0 && on < keys.length}
+                    disabled={!keys.length}
+                    onChange={(v) => set(keys, v)}
+                  />
                   {DICT_NAMES[fw] ?? fw}
                 </label>
                 {rows.map((r) => (
                   <label key={r.key} className={`profiles-choice param-dict-choice ${r.usable ? "" : "disabled"}`}>
-                    <input type="checkbox" aria-label={r.label} checked={r.usable && chosen.has(r.key)} disabled={!r.usable} onChange={(e) => set([r.key], e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      aria-label={r.label}
+                      checked={r.usable && chosen.has(r.key)}
+                      disabled={!r.usable}
+                      onChange={(e) => set([r.key], e.target.checked)}
+                    />
                     <span>{r.label}</span>
                     <span className="muted small">{r.note}</span>
                   </label>
@@ -131,15 +179,21 @@ export function ParamDictDialog(props: {
               </div>
             );
           })}
-          {groups.length === 0 && <div className="muted">{isImport ? "That file has no dictionaries." : "There are no dictionaries on this PC."}</div>}
-          {isImport && <div className="muted small">Nothing on this PC is removed or replaced by an older copy.</div>}
+          {groups.length === 0 && <div className="muted">{isImport ? t`That file has no dictionaries.` : t`There are no dictionaries on this PC.`}</div>}
+          {isImport && (
+            <div className="muted small">
+              <Trans>Nothing on this PC is removed or replaced by an older copy.</Trans>
+            </div>
+          )}
         </div>
         <div className="modal-actions">
-          <span className="muted small param-dict-count">{count} selected</span>
+          <span className="muted small param-dict-count">{plural(count, { other: "# selected" })}</span>
           <span style={{ flex: 1 }} />
-          <button onClick={props.onClose} disabled={busy}>Cancel</button>
+          <button onClick={props.onClose} disabled={busy}>
+            <Trans>Cancel</Trans>
+          </button>
           <button className="primary" disabled={busy || count === 0} onClick={() => void go()}>
-            {isImport ? "Import" : "Export…"}
+            {isImport ? t`Import` : t`Export…`}
           </button>
         </div>
       </div>
