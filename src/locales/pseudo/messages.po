@@ -9327,6 +9327,10 @@ msgstr ""
 msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
 msgstr ""
 
+#: src/vehicle/paramWarnings.tsx
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr ""
+
 #: src/vehicle/pidLoops.ts
 msgid "Right wheel rate"
 msgstr ""

@@ -9340,6 +9340,10 @@ msgstr "从此处开始测绘区域"
 msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
 msgstr "此标签页中有风险的按钮在执行前如何询问。MCS 中所有会询问的按钮都在“设置 › 确认”中。"
 
+#: src/vehicle/paramWarnings.tsx
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "越过围栏后您将无法控制飞行器：此参数为 {value} 时，在飞行器返回围栏内之前，所有模式切换都会被拒绝。强烈建议将其设为 {safe}。"
+
 #: src/vehicle/pidLoops.ts
 msgid "Right wheel rate"
 msgstr "右轮速率"
