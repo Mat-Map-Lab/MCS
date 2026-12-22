@@ -2046,6 +2046,7 @@ dependencies = [
  "mcs-map",
  "mcs-net",
  "mcs-plugin",
+ "mcs-rtk",
  "mcs-util",
  "mcs-vehicle",
  "png",
@@ -2172,6 +2173,18 @@ dependencies = [
  "mcs-util",
  "serde",
  "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "mcs-rtk"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mcs-net",
+ "serde",
+ "serde_json",
+ "serialport",
  "ts-rs",
 ]
 

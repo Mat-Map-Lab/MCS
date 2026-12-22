@@ -320,7 +320,15 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
 
 /** A text box applied on Enter or leaving it (Escape puts the saved value back, and so does
  *  `onCommit` returning false: a value it refused). */
-function TextField(props: { value: string; placeholder?: string; className?: string; label: string; onCommit: (v: string) => boolean | void }) {
+export function TextField(props: {
+  value: string;
+  placeholder?: string;
+  className?: string;
+  label: string;
+  onCommit: (v: string) => boolean | void;
+  disabled?: boolean;
+  type?: "text" | "password";
+}) {
   const [draft, setDraft] = useState(props.value);
   useEffect(() => setDraft(props.value), [props.value]);
   const commit = () => {
@@ -328,8 +336,9 @@ function TextField(props: { value: string; placeholder?: string; className?: str
   };
   return (
     <input
-      type="text"
+      type={props.type ?? "text"}
       aria-label={props.label}
+      disabled={props.disabled}
       className={props.className}
       value={draft}
       placeholder={props.placeholder}
@@ -345,12 +354,13 @@ function TextField(props: { value: string; placeholder?: string; className?: str
 }
 
 /** A port number, 1-65535, applied like TextField. */
-function NumberField(props: { value: number; label: string; onCommit: (v: number) => void }) {
+export function NumberField(props: { value: number; label: string; onCommit: (v: number) => void; disabled?: boolean }) {
   return (
     <TextField
       value={String(props.value)}
       className="relay-port"
       label={props.label}
+      disabled={props.disabled}
       onCommit={(text) => {
         const n = Number(text);
         if (!Number.isInteger(n) || n < 1 || n > 65535) return false;

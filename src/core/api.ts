@@ -38,6 +38,10 @@ import type {
   PluginParamValue,
   PluginPermission,
   RelayConfig,
+  BasePosition,
+  Caster,
+  RtkConnect,
+  SurveyInSettings,
   SetupCommand,
   SitlOptions,
   StartupMark,
@@ -113,6 +117,18 @@ export const api = {
   relayStatus: () => call("relay_status"),
   /** Disconnect a ground station from a server endpoint (kept out until the endpoint reopens). */
   relayKick: (endpoint: string, client: number) => call("relay_kick", { endpoint, client }),
+  /** SETTINGS > RTK / GPS Inject: connect to a correction source (closing the open one). */
+  rtkConnect: (config: RtkConnect, inject: boolean) => call("rtk_connect", { config, inject }),
+  rtkDisconnect: () => call("rtk_disconnect"),
+  /** Send what arrives to the vehicle, or only show it. */
+  rtkSetInject: (on: boolean) => call("rtk_set_inject", { on }),
+  rtkStatus: () => call("rtk_status"),
+  /** Start the base's survey-in again (a base on a serial port). */
+  rtkSurveyIn: (settings: SurveyInSettings) => call("rtk_survey_in", { settings }),
+  /** Make the base a fixed station at a saved position. */
+  rtkUsePosition: (position: BasePosition) => call("rtk_use_position", { position }),
+  /** The streams an NTRIP caster offers (its source table). */
+  ntripMountpoints: (caster: Caster) => call("ntrip_mountpoints", { caster }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),

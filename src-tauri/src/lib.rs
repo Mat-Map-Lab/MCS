@@ -24,6 +24,7 @@ mod plugin_services;
 mod plugins;
 mod popouts;
 mod review;
+mod rtk;
 mod sim;
 mod startup;
 mod syslog;
@@ -990,6 +991,7 @@ pub fn run() {
             let mission_busy = Arc::new(AtomicBool::new(false));
             app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
             app.manage(joystick::start(app.handle(), hub.clone(), Box::new(mcs_joystick::pad::SystemPads::default())));
+            app.manage(rtk::start(hub.clone()));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -1159,6 +1161,13 @@ pub fn run() {
             joystick::joystick_set_config,
             joystick::joystick_start,
             joystick::joystick_stop,
+            rtk::rtk_connect,
+            rtk::rtk_disconnect,
+            rtk::rtk_set_inject,
+            rtk::rtk_status,
+            rtk::rtk_survey_in,
+            rtk::rtk_use_position,
+            rtk::ntrip_mountpoints,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,

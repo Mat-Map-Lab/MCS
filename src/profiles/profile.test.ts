@@ -189,6 +189,8 @@ describe("every setting has a place", () => {
       "profiles.presets.v1",
       "quick.colors",
       "relay.config.v1",
+      "rtk.positions.v1",
+      "rtk.settings.v1",
       "quick.columns",
       "quick.fields",
       "quick.rows",

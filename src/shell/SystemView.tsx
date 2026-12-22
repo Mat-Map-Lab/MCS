@@ -20,6 +20,7 @@ const HudLayoutEditor = lazyRetry(() => import("../layout/HudLayoutEditor").then
 const ActionsLayoutEditor = lazyRetry(() => import("../layout/ActionsLayoutEditor").then((m) => m.ActionsLayoutEditor), loading).component;
 const ProfilesEditor = lazyRetry(() => import("../layout/ProfilesEditor").then((m) => m.ProfilesEditor), loading).component;
 const AdsbEditor = lazyRetry(() => import("../layout/AdsbEditor").then((m) => m.AdsbEditor), loading).component;
+const RtkInject = lazyRetry(() => import("../system/RtkInject").then((m) => m.RtkInject), loading).component;
 
 interface McsPage extends SetupPage {
   /** Not in the web planner. "pc": it runs on the PC (logic engine, relay, network, plugins), so
@@ -97,6 +98,15 @@ const ALL: { label: string; pages: McsPage[] }[] = [
         description: "Share the vehicle link with other ground stations, with or without control",
         keywords: "forward udp tcp serial",
         page: GcsRelay,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "rtk",
+        label: "RTK / GPS Inject",
+        description: "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP",
+        keywords: "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p",
+        page: () => <RtkInject />,
         ownTitle: true,
         needs: "pc",
       },

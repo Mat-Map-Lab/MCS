@@ -116,6 +116,11 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::joystick::joystick_start,
             super::joystick::joystick_stop,
             super::joystick::joystick_state,
+            super::rtk::rtk_connect,
+            super::rtk::rtk_disconnect,
+            super::rtk::rtk_set_inject,
+            super::rtk::rtk_status,
+            super::rtk::rtk_survey_in,
             super::firmware::firmware_file_info,
             super::firmware::firmware_flash,
             super::firmware::firmware_state,
@@ -1413,4 +1418,74 @@ fn firmware_commands_check_before_starting() {
     // Nothing started.
     let s = invoke(&webview, "firmware_state", json!({})).unwrap();
     assert_eq!((s["phase"].clone(), s["job"].clone()), (json!("idle"), json!("firmware")));
+}
+
+/// RTK / GPS Inject's path: corrections from a base on TCP reach the vehicle as GPS_RTCM_DATA (a
+/// short frame whole, a long one in fragments with one sequence id); with sending off they are
+/// counted but not sent; a TCP source can't be surveyed in.
+#[test]
+fn rtk_corrections_reach_the_vehicle() {
+    use mcs_rtk::packets::rtcm_frame;
+    use std::io::Write as _;
+    let (app, webview, hub, port) = app();
+    app.manage(super::rtk::start(hub.clone()));
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let base = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base_port = base.local_addr().unwrap().port();
+    let (go, wait_go) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let (mut sock, _) = base.accept().unwrap();
+        let frame = |number: u16, len: usize| {
+            let mut p = vec![0u8; len];
+            p[0] = (number >> 4) as u8;
+            p[1] = ((number & 0x0f) << 4) as u8;
+            rtcm_frame(&p)
+        };
+        // Each send waits for the test, so it knows whether sending was on.
+        while wait_go.recv().is_ok() {
+            sock.write_all(&frame(1005, 19)).unwrap();
+            sock.write_all(&frame(1074, 400)).unwrap();
+        }
+    });
+    let config =
+        json!({ "source": { "kind": "tcp", "host": "127.0.0.1", "port": base_port }, "ubloxSetup": false, "surveyIn": { "accuracyM": 2.0, "durationS": 60 } });
+    let s = invoke(&webview, "rtk_connect", json!({ "config": config, "inject": true })).unwrap();
+    assert_eq!(s["source"], json!(format!("TCP 127.0.0.1:{base_port}")));
+    assert!(wait_until(
+        Duration::from_secs(5),
+        || invoke(&webview, "rtk_status", json!({})).unwrap()["state"] == json!("connected")
+    ));
+    go.send(()).unwrap();
+
+    // 25-byte frame: one message; 406-byte frame: 180 + 180 + 46, fragmented, one sequence id.
+    let mut got: Vec<(u8, u8)> = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while got.len() < 4 {
+        let left = deadline.checked_duration_since(Instant::now()).expect("GPS_RTCM_DATA didn't reach the vehicle");
+        if let Ok((MavMessage::GPS_RTCM_DATA(d), _)) = rx.recv_timeout(left) {
+            got.push((d.flags, d.len));
+        }
+    }
+    assert_eq!(got[0].0 & 1, 0, "not fragmented");
+    assert_eq!(got[0].1, 25);
+    assert_eq!(got[1..].iter().map(|g| g.1).collect::<Vec<_>>(), vec![180, 180, 46]);
+    assert_eq!(got[1..].iter().map(|g| (g.0 >> 1) & 3).collect::<Vec<_>>(), vec![0, 1, 2]);
+    assert!(got[1..].iter().all(|g| g.0 & 1 == 1 && g.0 >> 3 == got[1].0 >> 3));
+    let s = invoke(&webview, "rtk_status", json!({})).unwrap();
+    assert_eq!((s["frames"].clone(), s["sent"].clone()), (json!(2), json!(2)));
+
+    // Sending off: counted, not sent.
+    assert_eq!(invoke(&webview, "rtk_set_inject", json!({ "on": false })).unwrap()["inject"], json!(false));
+    go.send(()).unwrap();
+    assert!(wait_until(
+        Duration::from_secs(5),
+        || invoke(&webview, "rtk_status", json!({})).unwrap()["frames"] == json!(4)
+    ));
+    assert_eq!(invoke(&webview, "rtk_status", json!({})).unwrap()["sent"], json!(2));
+
+    let refused = invoke(&webview, "rtk_survey_in", json!({ "settings": { "accuracyM": 2.0, "durationS": 60 } })).unwrap_err();
+    assert!(refused.as_str().unwrap().contains("serial port"), "{refused}");
+    assert_eq!(invoke(&webview, "rtk_disconnect", json!({})).unwrap()["state"], json!("off"));
 }

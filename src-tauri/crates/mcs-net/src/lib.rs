@@ -104,6 +104,9 @@ pub enum Refusal {
     RedirectedElsewhere,
     /// The policy's proxy can't be used: nothing is sent without it.
     BadProxy,
+    /// A stream (an NTRIP caster) can't go through the proxy the policy sets, and may not go
+    /// around it.
+    StreamPastProxy,
 }
 
 impl fmt::Display for Refusal {
@@ -127,6 +130,7 @@ impl fmt::Display for Refusal {
             Refusal::NoConnection { left } => write!(f, "no connection (trying again in {} s)", secs(left)),
             Refusal::RedirectedElsewhere => f.write_str("the server sent MCS on to an address it may not use"),
             Refusal::BadProxy => f.write_str("the proxy your organization set can't be used"),
+            Refusal::StreamPastProxy => f.write_str("this stream can't go through the proxy your organization set"),
         }
     }
 }
@@ -294,6 +298,7 @@ fn after_refusal(service: Service, r: Refusal) {
         Refusal::Metered { .. } => 6,
         Refusal::RedirectedElsewhere => 7,
         Refusal::BadProxy => 8,
+        Refusal::StreamPastProxy => 9,
         // Logged by the back-off (refusals), or by the caller (its failure).
         Refusal::RefusedByServer { .. } | Refusal::NoConnection { .. } => return,
     };
@@ -521,6 +526,65 @@ pub fn check(service: Service, url: &str) -> Result<(), Refusal> {
         return Err(Refusal::BadProxy);
     }
     backoff::check(service, &authority, &authority)
+}
+
+/// A TCP connection for `service` to the host and port of `url` (`http://host:port/…`), for a
+/// stream that isn't an HTTP download (an NTRIP caster's corrections): the gate decides as for a
+/// request (state, group, the policy's hosts, back-off), then MCS connects directly. The caller
+/// speaks the protocol. With a proxy set by the administrator's policy nothing is sent: a stream
+/// can't go through it, and going around it is what the policy forbids. Read and write timeouts
+/// are the service's `per_read` and `connect`.
+pub fn connect_tcp(service: Service, url: &str) -> Result<std::net::TcpStream, NetError> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let refused = |r: Refusal| {
+        count(service, |s| s.refused += 1);
+        after_refusal(service, r);
+        Err(NetError::Refused(r))
+    };
+    let Some(authority) = authority_of(url) else { return Err(NetError::BadUrl) };
+    let target = match config::decide(service, url, metered) {
+        Ok(t) => t,
+        Err(r) => return refused(r),
+    };
+    if let Err(r) = backoff::check(service, &authority, &authority) {
+        return refused(r);
+    }
+    if config::policy_proxy().is_some() {
+        return refused(Refusal::StreamPastProxy);
+    }
+    let host = host_of(&target).ok_or(NetError::BadUrl)?;
+    let port = authority_of(&target)
+        .and_then(|a| a.rsplit_once(':').filter(|(_, p)| !p.contains(']')).map(|(_, p)| p.to_string()))
+        .map_or(Ok(80), |p| p.parse::<u16>().map_err(|_| NetError::BadUrl))?;
+    count(service, |s| {
+        s.requests += 1;
+        s.last_request_ms = SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as i64);
+    });
+    let t = service.info().timeouts;
+    let failed = |e: std::io::Error| {
+        count(service, |s| s.failed += 1);
+        backoff::note_network_failure(service, &authority);
+        NetError::Network(e.to_string())
+    };
+    let addrs = (host.as_str(), port).to_socket_addrs().map_err(failed)?;
+    let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, "the server's name didn't resolve to an address");
+    for addr in addrs {
+        let tried = match t.connect {
+            Some(limit) => TcpStream::connect_timeout(&addr, limit),
+            None => TcpStream::connect(addr),
+        };
+        match tried {
+            Ok(stream) => {
+                let _ = stream.set_read_timeout(t.per_read);
+                let _ = stream.set_write_timeout(t.connect);
+                let _ = stream.set_nodelay(true);
+                backoff::note_answer(service, &authority);
+                return Ok(stream);
+            }
+            Err(e) => last = e,
+        }
+    }
+    Err(failed(last))
 }
 
 pub struct Request {
@@ -866,5 +930,22 @@ mod tests {
     fn errors_never_repeat_the_address() {
         let e = get(Service::UserTileServers, "http://exa mple.com/?key=SECRET").bytes().unwrap_err();
         assert!(!e.to_string().contains("SECRET"), "{e}");
+    }
+
+    #[test]
+    fn a_stream_connects_through_the_gate_and_is_counted() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let before = stats().into_iter().find(|(s, _)| *s == Service::NtripCasters).map_or(0, |(_, st)| st.requests);
+        let s = connect_tcp(Service::NtripCasters, &format!("http://127.0.0.1:{port}/MOUNT")).unwrap();
+        assert_eq!(s.peer_addr().unwrap().port(), port);
+        let after = stats().into_iter().find(|(s, _)| *s == Service::NtripCasters).unwrap().1.requests;
+        assert_eq!(after, before + 1);
+        assert_eq!(connect_tcp(Service::NtripCasters, "caster.example:2101").unwrap_err(), NetError::BadUrl);
+        // A service with hosts of its own keeps to them for streams too.
+        assert_eq!(
+            connect_tcp(Service::NoaaRadar, "http://example.com:80/").unwrap_err(),
+            NetError::Refused(Refusal::NotItsAddress)
+        );
     }
 }

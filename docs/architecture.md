@@ -40,6 +40,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-plugin`            | plugins: programs outside MCS that it starts, supervises and serves pages for                                                                                                                                                                 | `mcs-util`                                                                                                                                    |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                 |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                               |
+| `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-net`                                                                                                                                     |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                        |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake)                                                                                                                                                         | all of them but `mcs-web`                                                                                                                     |
@@ -58,7 +59,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick, crates/mcs-firmware, crates/mcs-flash) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick, crates/mcs-rtk, crates/mcs-firmware, crates/mcs-flash) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -81,6 +82,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         is connected and SETTINGS > General says so; updated by the telemetry pump
   src/joystick.rs       Joystick panel commands (preset / state / setup / start / stop), the `joystick` event;
                         mcs-joystick's sender = `Hub::rc_override` / `Hub::manual_control` on the link it was turned on for
+  src/rtk.rs            SETTINGS > RTK / GPS Inject commands (connect, status, survey-in, use a position, mountpoints);
+                        mcs-rtk's sink = `Hub::send_rtcm`, the caster's position = the first vehicle with one
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SETTINGS > General),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
   src/review.rs         REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
@@ -137,6 +140,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
                         COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SETTINGS > General)
+  src/rtcm_inject.rs    an RTK correction frame (mcs-rtk) as GPS_RTCM_DATA: fragments of 180, at most 4 (`Hub::send_rtcm`)
   src/relay.rs          GCS relay (SETTINGS > GCS Relay): other ground stations share the link through
                         endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
                         monitor (nothing to the vehicle, commands refused at once) or control (sent
@@ -283,6 +287,14 @@ src-tauri/crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app 
                         stick → PWM in RCn_MIN / TRIM / MAX, MANUAL_CONTROL values, validation, the release
   src/runner.rs         the thread: 50 Hz read, 25 Hz send; off by itself (device, link, vehicle, setup,
                         button, panic) with the release sent; `Core` takes the clock, for tests
+src-tauri/crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
+  src/lib.rs            `Rtk`: one source at a time on its own thread (open, read, send on, open again), status,
+                        survey-in and a saved position written to the base
+  src/packets.rs        RTCM 3 frames (CRC-24Q) and UBX frames out of a byte stream
+  src/rtcm.rs           message numbers in words, their satellite systems
+  src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
+  src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
+  src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
 src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
   src/apj.rs            firmware files (.apj, .px4): board id, image (zlib + base64), refused when inconsistent
   src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash

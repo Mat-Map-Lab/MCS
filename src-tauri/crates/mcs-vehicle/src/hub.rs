@@ -1313,6 +1313,19 @@ impl Hub {
         }
     }
 
+    /// An RTK correction frame (RTCM 3, from `mcs-rtk`) to every vehicle on the link, as
+    /// GPS_RTCM_DATA (`rtcm_inject`). Fails with no link, or a frame too long to send.
+    pub fn send_rtcm(&self, frame: &[u8]) -> Result<(), String> {
+        let msgs = crate::rtcm_inject::messages(frame, crate::rtcm_inject::next_seq())
+            .ok_or_else(|| format!("{} bytes is longer than GPS_RTCM_DATA can carry", frame.len()))?;
+        let slot = self.link.lock().unwrap();
+        let Some(link) = slot.as_ref() else { return Err("no vehicle link".into()) };
+        for m in &msgs {
+            link.send(m).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     /// Which link is open now: changes whenever a link opens or closes.
     pub fn link_id(&self) -> u64 {
         self.shared.link_id.load(Ordering::SeqCst)
