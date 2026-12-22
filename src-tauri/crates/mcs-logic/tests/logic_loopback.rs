@@ -9,9 +9,9 @@ use std::time::Duration;
 mod common;
 
 use common::{fake_vehicle, listen, wait_for};
-use mcs_vehicle::hub::Hub;
 use mcs_logic::model::*;
 use mcs_logic::runner::{ActionOutcome, AskFrom, Logic, LogicEvent, LogicOptions, Request, SwitchState};
+use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavMissionResult, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
 use mcs_vehicle::mission::{Mission, MissionItem};
@@ -47,36 +47,56 @@ impl Drop for Rig {
 fn rig() -> Rig {
     let hub = Arc::new(Hub::new(|_| {}));
     let port = listen(&hub);
-    let knobs = Arc::new(Knobs { battery: AtomicI8::new(80), ..Default::default() });
+    let knobs = Arc::new(Knobs {
+        battery: AtomicI8::new(80),
+        ..Default::default()
+    });
     let got: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
     let say: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
     let v = Arc::new(fake_vehicle(port));
-    let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: SYSID as u32,
+        component_id: 1,
+        sequence: 0,
+    };
 
     // Telemetry, 20 Hz.
     {
         let (v, knobs, say) = (v.clone(), knobs.clone(), say.clone());
         std::thread::spawn(move || {
             while !knobs.stop.load(Ordering::Relaxed) {
-                let armed = if knobs.armed.load(Ordering::Relaxed) { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() };
-                let _ = v.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                    custom_mode: 10, // Auto
-                    mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
-                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | armed,
-                    system_status: apm::MavState::MAV_STATE_STANDBY,
-                    mavlink_version: 3,
-                }));
-                let _ = v.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
-                    voltage_battery: 12_600,
-                    current_battery: 150,
-                    battery_remaining: knobs.battery.load(Ordering::Relaxed),
-                    ..Default::default()
-                }));
-                let _ = v.send(&h, &MavMessage::MISSION_CURRENT(apm::MISSION_CURRENT_DATA {
-                    seq: knobs.current_wp.load(Ordering::Relaxed),
-                    ..Default::default()
-                }));
+                let armed = if knobs.armed.load(Ordering::Relaxed) {
+                    MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                } else {
+                    MavModeFlag::empty()
+                };
+                let _ = v.send(
+                    &h,
+                    &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                        custom_mode: 10, // Auto
+                        mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | armed,
+                        system_status: apm::MavState::MAV_STATE_STANDBY,
+                        mavlink_version: 3,
+                    }),
+                );
+                let _ = v.send(
+                    &h,
+                    &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                        voltage_battery: 12_600,
+                        current_battery: 150,
+                        battery_remaining: knobs.battery.load(Ordering::Relaxed),
+                        ..Default::default()
+                    }),
+                );
+                let _ = v.send(
+                    &h,
+                    &MavMessage::MISSION_CURRENT(apm::MISSION_CURRENT_DATA {
+                        seq: knobs.current_wp.load(Ordering::Relaxed),
+                        ..Default::default()
+                    }),
+                );
                 for m in say.lock().unwrap().drain(..) {
                     let _ = v.send(&h, &m);
                 }
@@ -100,7 +120,14 @@ fn rig() -> Rig {
                     param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
                 })
             };
-            let request = |seq| MavMessage::MISSION_REQUEST_INT(apm::MISSION_REQUEST_INT_DATA { seq, target_system: 255, target_component: 190, ..Default::default() });
+            let request = |seq| {
+                MavMessage::MISSION_REQUEST_INT(apm::MISSION_REQUEST_INT_DATA {
+                    seq,
+                    target_system: 255,
+                    target_component: 190,
+                    ..Default::default()
+                })
+            };
             while !knobs.stop.load(Ordering::Relaxed) {
                 let Ok((_, m)) = v.recv() else { continue };
                 got.lock().unwrap().push(m.clone());
@@ -117,7 +144,11 @@ fn rig() -> Rig {
                             MavCmd::MAV_CMD_USER_1 => MAV_RESULT_UNSUPPORTED,
                             _ => MAV_RESULT_ACCEPTED,
                         };
-                        Some(MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result, ..Default::default() }))
+                        Some(MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                            command: c.command,
+                            result,
+                            ..Default::default()
+                        }))
                     }
                     MavMessage::MISSION_COUNT(c) => {
                         expecting = Some((0, c.count));
@@ -145,7 +176,10 @@ fn rig() -> Rig {
             }
         });
     }
-    assert!(wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == SYSID)), "no vehicle");
+    assert!(
+        wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == SYSID)),
+        "no vehicle"
+    );
     Rig { hub, port, knobs, got, say }
 }
 
@@ -154,7 +188,14 @@ type Events = Arc<Mutex<Vec<LogicEvent>>>;
 fn logic(r: &Rig, store: Option<std::path::PathBuf>) -> (Logic, Events) {
     let events: Events = Arc::default();
     let e = events.clone();
-    let l = Logic::start(r.hub.clone(), LogicOptions { store, mission_busy: Arc::default() }, move |ev| e.lock().unwrap().push(ev));
+    let l = Logic::start(
+        r.hub.clone(),
+        LogicOptions {
+            store,
+            mission_busy: Arc::default(),
+        },
+        move |ev| e.lock().unwrap().push(ev),
+    );
     (l, events)
 }
 
@@ -163,13 +204,35 @@ fn id() -> String {
     format!("i{}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 fn cond(input: &str, op: Op, values: Vec<Scalar>) -> Condition {
-    Condition { id: id(), input: input.into(), op, values, arg: None }
+    Condition {
+        id: id(),
+        input: input.into(),
+        op,
+        values,
+        arg: None,
+    }
 }
 fn act(kind: ActionKind, params: &[(&str, Scalar)]) -> Action {
-    Action { id: id(), kind, when: When::Start, params: params.iter().map(|(k, v)| ((*k).into(), v.clone())).collect() }
+    Action {
+        id: id(),
+        kind,
+        when: When::Start,
+        params: params.iter().map(|(k, v)| ((*k).into(), v.clone())).collect(),
+    }
 }
 fn rule(confirm: bool, conditions: Vec<Condition>, actions: Vec<Action>) -> LogicRule {
-    LogicRule { id: id(), name: "R".into(), enabled: true, confirm, match_: Match::All, conditions, hold_sec: 0.0, actions, vehicle: Default::default(), vehicle_kind: Default::default() }
+    LogicRule {
+        id: id(),
+        name: "R".into(),
+        enabled: true,
+        confirm,
+        match_: Match::All,
+        conditions,
+        hold_sec: 0.0,
+        actions,
+        vehicle: Default::default(),
+        vehicle_kind: Default::default(),
+    }
 }
 fn low() -> Condition {
     cond("field:batteryRemaining", Op::Lt, vec![Scalar::Number(20.0)])
@@ -209,16 +272,27 @@ fn texts(events: &Events) -> Vec<String> {
 fn low_battery_sends_once_and_shows_on_the_hud() {
     let r = rig();
     let (l, ev) = logic(&r, None);
-    let hud = act(ActionKind::HudText, &[("text", Scalar::Text("LOW".into())), ("color", Scalar::Text("red".into()))]);
+    let hud = act(
+        ActionKind::HudText,
+        &[("text", Scalar::Text("LOW".into())), ("color", Scalar::Text("red".into()))],
+    );
     let f = rule(false, vec![low()], vec![servo(1900.0), hud]);
     l.set_rules(vec![f.clone()]).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     assert!(servo_cmds(&r).is_empty(), "battery 80 %: nothing");
 
     r.knobs.battery.store(15, Ordering::Relaxed);
-    assert!(wait_for(Duration::from_secs(2), || servo_cmds(&r) == [1900.0]), "DO_SET_SERVO 9 1900 never arrived");
-    assert!(wait_for(Duration::from_secs(1), || texts(&ev).iter().any(|t| t == "Logic \"R\": sent: set servo 9 to 1900 µs")));
-    assert!(has(&ev, |e| matches!(e, LogicEvent::State(s) if s.active.get(&f.id) == Some(&true) && s.hud.len() == 1 && s.hud[0].text == "LOW")));
+    assert!(
+        wait_for(Duration::from_secs(2), || servo_cmds(&r) == [1900.0]),
+        "DO_SET_SERVO 9 1900 never arrived"
+    );
+    assert!(wait_for(Duration::from_secs(1), || texts(&ev)
+        .iter()
+        .any(|t| t == "Logic \"R\": sent: set servo 9 to 1900 µs")));
+    assert!(has(
+        &ev,
+        |e| matches!(e, LogicEvent::State(s) if s.active.get(&f.id) == Some(&true) && s.hud.len() == 1 && s.hud[0].text == "LOW")
+    ));
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(servo_cmds(&r).len(), 1, "never repeated while active");
     assert!(l.snapshot().state.active[&f.id]);
@@ -228,9 +302,16 @@ fn low_battery_sends_once_and_shows_on_the_hud() {
 fn asks_first_and_sends_only_on_send() {
     let r = rig();
     let (l, ev) = logic(&r, None);
-    l.set_rules(vec![rule(true, vec![low()], vec![servo(1900.0)]), rule(false, vec![low()], vec![act(ActionKind::Arm, &[])])]).unwrap();
+    l.set_rules(vec![
+        rule(true, vec![low()], vec![servo(1900.0)]),
+        rule(false, vec![low()], vec![act(ActionKind::Arm, &[])]),
+    ])
+    .unwrap();
     r.knobs.battery.store(15, Ordering::Relaxed);
-    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 2), "two questions (arm always asks)");
+    assert!(
+        wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 2),
+        "two questions (arm always asks)"
+    );
     std::thread::sleep(Duration::from_millis(200));
     assert!(servo_cmds(&r).is_empty());
     let asks = l.snapshot().state.asks;
@@ -241,7 +322,13 @@ fn asks_first_and_sends_only_on_send() {
     assert!(l.snapshot().state.asks.is_empty());
     assert!(has(&ev, |e| matches!(e, LogicEvent::AskClosed { .. })));
     assert!(texts(&ev).iter().any(|t| t.contains("not sent: ARM the vehicle")));
-    let arms = r.got.lock().unwrap().iter().filter(|m| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM)).count();
+    let arms = r
+        .got
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|m| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+        .count();
     assert_eq!(arms, 0);
 }
 
@@ -258,7 +345,14 @@ fn buttons_switches_and_ui_actions() {
     let on = cond("ctrl:s", Op::Is, vec![Scalar::Bool(true)]);
     l.set_rules(vec![
         rule(false, vec![pressed], vec![servo(1900.0)]),
-        rule(false, vec![on], vec![act(ActionKind::Say, &[("text", Scalar::Text("holding".into()))]), act(ActionKind::Screen, &[("screen", Scalar::Text("plan".into()))])]),
+        rule(
+            false,
+            vec![on],
+            vec![
+                act(ActionKind::Say, &[("text", Scalar::Text("holding".into()))]),
+                act(ActionKind::Screen, &[("screen", Scalar::Text("plan".into()))]),
+            ],
+        ),
     ])
     .unwrap();
     l.press("b");
@@ -268,7 +362,10 @@ fn buttons_switches_and_ui_actions() {
     assert!(wait_for(Duration::from_secs(2), || servo_cmds(&r).len() == 2), "pressed again: sent again");
 
     l.set_switch("s", SwitchState::On);
-    assert!(wait_for(Duration::from_secs(1), || has(&ev, |e| matches!(e, LogicEvent::Say { text } if text == "holding"))));
+    assert!(wait_for(Duration::from_secs(1), || has(
+        &ev,
+        |e| matches!(e, LogicEvent::Say { text } if text == "holding")
+    )));
     assert!(has(&ev, |e| matches!(e, LogicEvent::Screen { screen } if screen == "plan")));
     assert_eq!(l.snapshot().state.switches.get("s"), Some(&true));
 }
@@ -311,18 +408,30 @@ fn a_buttons_own_actions_report_the_vehicles_answer() {
     assert_eq!(out.len(), 1);
     assert!(out[0].ok && out[0].detail == "accepted", "{out:?}");
     assert_eq!(commands(&r, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN), [[1.0, 0.0]]);
-    assert!(texts(&ev).iter().any(|t| t.starts_with("Button \"Reboot\": ") && t.ends_with(": accepted")), "{:?}", texts(&ev));
+    assert!(
+        texts(&ev).iter().any(|t| t.starts_with("Button \"Reboot\": ") && t.ends_with(": accepted")),
+        "{:?}",
+        texts(&ev)
+    );
 
     // Armed: MCS sends it (as Mission Planner does) and ArduPilot refuses; the answer says why.
     r.knobs.armed.store(true, Ordering::Relaxed);
-    assert!(wait_for(Duration::from_secs(2), || r.hub.snapshot().vehicles.iter().any(|v| v.sysid == SYSID && v.armed)));
+    assert!(wait_for(Duration::from_secs(2), || r
+        .hub
+        .snapshot()
+        .vehicles
+        .iter()
+        .any(|v| v.sysid == SYSID && v.armed)));
     let out = l.press("rb");
     assert!(!out[0].ok && out[0].detail == "failed (the autopilot refuses to reboot while armed)", "{out:?}");
     assert_eq!(commands(&r, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN).len(), 2);
 
     // An unsupported command, then a number that isn't a MAVLink command: each gets its answer.
     let out = l.press("odd");
-    assert_eq!(out.iter().map(|o| (o.ok, o.detail.as_str())).collect::<Vec<_>>(), [(false, "not supported by the vehicle"), (false, "1 is not a MAVLink command MCS knows")]);
+    assert_eq!(
+        out.iter().map(|o| (o.ok, o.detail.as_str())).collect::<Vec<_>>(),
+        [(false, "not supported by the vehicle"), (false, "1 is not a MAVLink command MCS knows")]
+    );
 
     // A switch: its "on" actions, then its "off" ones; turning it on again while on does nothing.
     let out = l.set_switch("l", SwitchState::On);
@@ -349,7 +458,10 @@ fn a_vehicle_message_triggers_a_parameter_change() {
     l.set_rules(vec![rule(
         false,
         vec![cond("message", Op::Contains, vec![Scalar::Text("airspeed 1 unhealthy".into())])],
-        vec![act(ActionKind::SetParam, &[("name", Scalar::Text("arspd_autocal".into())), ("value", Scalar::Number(1.0))])],
+        vec![act(
+            ActionKind::SetParam,
+            &[("name", Scalar::Text("arspd_autocal".into())), ("value", Scalar::Number(1.0))],
+        )],
     )])
     .unwrap();
     r.say.lock().unwrap().push(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
@@ -358,15 +470,31 @@ fn a_vehicle_message_triggers_a_parameter_change() {
         ..Default::default()
     }));
     assert!(
-        wait_for(Duration::from_secs(5), || has(&ev, |e| matches!(e, LogicEvent::ParamWritten { name, value, .. } if name == "ARSPD_AUTOCAL" && *value == 1.0))),
+        wait_for(Duration::from_secs(5), || has(
+            &ev,
+            |e| matches!(e, LogicEvent::ParamWritten { name, value, .. } if name == "ARSPD_AUTOCAL" && *value == 1.0)
+        )),
         "{:?}",
         texts(&ev)
     );
-    assert!(wait_for(Duration::from_secs(1), || texts(&ev).iter().any(|t| t.ends_with("sent: set parameter arspd_autocal to 1"))));
+    assert!(wait_for(Duration::from_secs(1), || texts(&ev)
+        .iter()
+        .any(|t| t.ends_with("sent: set parameter arspd_autocal to 1"))));
 }
 
 fn item(command: u16) -> MissionItem {
-    MissionItem { command, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: 41.0, y: -87.0, z: 100.0, autocontinue: true }
+    MissionItem {
+        command,
+        frame: 3,
+        param1: 0.0,
+        param2: 0.0,
+        param3: 0.0,
+        param4: 0.0,
+        x: 41.0,
+        y: -87.0,
+        z: 100.0,
+        autocontinue: true,
+    }
 }
 
 #[test]
@@ -387,7 +515,13 @@ fn write_mission_asks_the_ui_for_the_plan_then_mission_command_follows_it() {
                     _ => None,
                 });
                 if let Some(request) = req {
-                    l.plan_reply(request, Some(Mission { home: Some(item(16)), items: vec![item(22), item(16)] }));
+                    l.plan_reply(
+                        request,
+                        Some(Mission {
+                            home: Some(item(16)),
+                            items: vec![item(22), item(16)],
+                        }),
+                    );
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(20));
@@ -396,7 +530,10 @@ fn write_mission_asks_the_ui_for_the_plan_then_mission_command_follows_it() {
     }
     r.knobs.battery.store(15, Ordering::Relaxed);
     assert!(
-        wait_for(Duration::from_secs(5), || has(&ev, |e| matches!(e, LogicEvent::MissionWritten { mission, .. } if mission.items.len() == 2))),
+        wait_for(Duration::from_secs(5), || has(
+            &ev,
+            |e| matches!(e, LogicEvent::MissionWritten { mission, .. } if mission.items.len() == 2)
+        )),
         "{:?}",
         texts(&ev)
     );
@@ -436,8 +573,13 @@ fn write_mission_refuses_an_empty_plan_and_a_silent_ui() {
         });
     }
     r.knobs.battery.store(15, Ordering::Relaxed);
-    assert!(wait_for(Duration::from_secs(3), || texts(&ev).iter().any(|t| t.ends_with("failed: the planned mission is empty"))));
-    assert!(!r.got.lock().unwrap().iter().any(|m| matches!(m, MavMessage::MISSION_COUNT(_))), "nothing written");
+    assert!(wait_for(Duration::from_secs(3), || texts(&ev)
+        .iter()
+        .any(|t| t.ends_with("failed: the planned mission is empty"))));
+    assert!(
+        !r.got.lock().unwrap().iter().any(|m| matches!(m, MavMessage::MISSION_COUNT(_))),
+        "nothing written"
+    );
 }
 
 #[test]
@@ -466,20 +608,33 @@ fn functions_are_saved_and_come_back() {
 fn second_vehicle(r: &Rig, sysid: u8, mavtype: apm::MavType, battery: i8) -> Arc<Mutex<Vec<MavMessage>>> {
     let v = Arc::new(fake_vehicle(r.port));
     let got: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
-    let h = MavHeader { system_id: sysid as u32, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: sysid as u32,
+        component_id: 1,
+        sequence: 0,
+    };
     {
         let (v, knobs) = (v.clone(), r.knobs.clone());
         std::thread::spawn(move || {
             while !knobs.stop.load(Ordering::Relaxed) {
-                let _ = v.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                    custom_mode: 0,
-                    mavtype,
-                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
-                    system_status: apm::MavState::MAV_STATE_STANDBY,
-                    mavlink_version: 3,
-                }));
-                let _ = v.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { battery_remaining: battery, ..Default::default() }));
+                let _ = v.send(
+                    &h,
+                    &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                        custom_mode: 0,
+                        mavtype,
+                        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                        system_status: apm::MavState::MAV_STATE_STANDBY,
+                        mavlink_version: 3,
+                    }),
+                );
+                let _ = v.send(
+                    &h,
+                    &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                        battery_remaining: battery,
+                        ..Default::default()
+                    }),
+                );
                 std::thread::sleep(Duration::from_millis(50));
             }
         });
@@ -494,7 +649,10 @@ fn second_vehicle(r: &Rig, sysid: u8, mavtype: apm::MavType, battery: i8) -> Arc
             }
         });
     }
-    assert!(wait_for(Duration::from_secs(3), || r.hub.snapshot().vehicles.iter().any(|v| v.sysid == sysid)), "no vehicle {sysid}");
+    assert!(
+        wait_for(Duration::from_secs(3), || r.hub.snapshot().vehicles.iter().any(|v| v.sysid == sysid)),
+        "no vehicle {sysid}"
+    );
     got
 }
 
@@ -518,9 +676,18 @@ fn each_function_watches_and_commands_its_own_vehicle() {
     let copter = second_vehicle(&r, 2, apm::MavType::MAV_TYPE_QUADROTOR, 15);
     let (l, _ev) = logic(&r, None);
     l.select_vehicle(Some(1));
-    let named = LogicRule { vehicle: VehicleTarget::Sysid { sysid: 2 }, ..rule(false, vec![low()], vec![servo(1900.0)]) };
-    let plane = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(false, vec![low()], vec![servo(1500.0)]) };
-    let multirotor = LogicRule { vehicle_kind: VehicleKind::Multirotor, ..rule(false, vec![low()], vec![servo(1700.0)]) };
+    let named = LogicRule {
+        vehicle: VehicleTarget::Sysid { sysid: 2 },
+        ..rule(false, vec![low()], vec![servo(1900.0)])
+    };
+    let plane = LogicRule {
+        vehicle_kind: VehicleKind::FixedWing,
+        ..rule(false, vec![low()], vec![servo(1500.0)])
+    };
+    let multirotor = LogicRule {
+        vehicle_kind: VehicleKind::Multirotor,
+        ..rule(false, vec![low()], vec![servo(1700.0)])
+    };
     let selected = rule(false, vec![low()], vec![servo(1100.0)]);
     l.set_rules(vec![named.clone(), plane.clone(), multirotor.clone(), selected.clone()]).unwrap();
 
@@ -549,7 +716,17 @@ fn request(l: &Logic, action: Action, ask: bool, mission: Option<Mission>) -> Ar
 fn request_armed(l: &Logic, action: Action, ask: bool, ask_when_armed: bool, mission: Option<Mission>) -> Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> {
     let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
     let o = out.clone();
-    l.request(Request { from: "Tracker".into(), action, sysid: None, ask, ask_when_armed, mission }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    l.request(
+        Request {
+            from: "Tracker".into(),
+            action,
+            sysid: None,
+            ask,
+            ask_when_armed,
+            mission,
+        },
+        move |r, m| *o.lock().unwrap() = Some((r, m)),
+    );
     out
 }
 
@@ -566,7 +743,14 @@ fn a_plugin_request_reports_the_vehicles_answer_and_asks_when_told() {
     // Without asking: straight to the vehicle, its COMMAND_ACK reported.
     let out = request(&l, servo(1500.0), false, None);
     assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some()));
-    assert_eq!(outcome(&out).unwrap(), ActionOutcome { what: "set servo 9 to 1500 µs".into(), ok: true, detail: "accepted".into() });
+    assert_eq!(
+        outcome(&out).unwrap(),
+        ActionOutcome {
+            what: "set servo 9 to 1500 µs".into(),
+            ok: true,
+            detail: "accepted".into()
+        }
+    );
     assert_eq!(servo_cmds(&r), [1500.0]);
     assert!(texts(&ev).iter().any(|t| t == "Plugin \"Tracker\": set servo 9 to 1500 µs: accepted"));
 
@@ -592,14 +776,30 @@ fn a_plugin_request_reports_the_vehicles_answer_and_asks_when_told() {
     l.answer(l.snapshot().state.asks[0].id, false);
     assert!(wait_for(Duration::from_secs(2), || outcome(&out).is_some()));
     assert_eq!(outcome(&out).unwrap().detail, "not sent (the user said no)");
-    assert!(!r.got.lock().unwrap().iter().any(|m| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM)));
+    assert!(
+        !r.got
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|m| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+    );
 
     // Not a vehicle action, or a vehicle that isn't there: refused at once.
     let out = request(&l, act(ActionKind::Say, &[("text", Scalar::Text("hi".into()))]), false, None);
     assert_eq!(outcome(&out).unwrap().detail, "not a vehicle command");
     let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
     let o = out.clone();
-    l.request(Request { from: "Tracker".into(), action: servo(1100.0), sysid: Some(42), ask: false, ask_when_armed: false, mission: None }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    l.request(
+        Request {
+            from: "Tracker".into(),
+            action: servo(1100.0),
+            sysid: Some(42),
+            ask: false,
+            ask_when_armed: false,
+            mission: None,
+        },
+        move |r, m| *o.lock().unwrap() = Some((r, m)),
+    );
     assert_eq!(outcome(&out).unwrap().detail, "no vehicle 42");
 }
 
@@ -640,14 +840,20 @@ fn a_plugin_writes_its_own_mission_never_an_empty_one_and_leaves_plan_alone() {
     assert!(wait_for(Duration::from_secs(2), || outcome(&empty).is_some()));
     assert_eq!(outcome(&empty).unwrap().detail, "the mission is empty");
 
-    let m = Mission { home: Some(item(16)), items: vec![item(22), item(16), item(21)] };
+    let m = Mission {
+        home: Some(item(16)),
+        items: vec![item(22), item(16), item(21)],
+    };
     let out = request(&l, act(ActionKind::WriteMission, &[]), false, Some(m));
     assert!(wait_for(Duration::from_secs(5), || outcome(&out).is_some()), "{:?}", texts(&ev));
     let o = outcome(&out).unwrap();
     assert!(o.ok, "{o:?}");
     assert_eq!(o.what, "write a mission of 3 items to the vehicle");
     assert!(!has(&ev, |e| matches!(e, LogicEvent::NeedPlan { .. })), "the PLAN screen isn't asked");
-    assert!(has(&ev, |e| matches!(e, LogicEvent::MissionWritten { plan: false, mission, .. } if mission.items.len() == 3)));
+    assert!(has(
+        &ev,
+        |e| matches!(e, LogicEvent::MissionWritten { plan: false, mission, .. } if mission.items.len() == 3)
+    ));
     let count = r.got.lock().unwrap().iter().find_map(|m| match m {
         MavMessage::MISSION_COUNT(c) => Some(c.count),
         _ => None,
@@ -660,20 +866,35 @@ fn a_plugin_writes_its_own_mission_never_an_empty_one_and_leaves_plan_alone() {
 #[test]
 fn functions_pause_while_a_telemetry_log_plays() {
     use mcs_vehicle::tlog::{encode, now_us};
-    let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: SYSID as u32,
+        component_id: 1,
+        sequence: 0,
+    };
     let t0 = now_us();
     let mut bytes = Vec::new();
     for i in 0..60u64 {
         let t = t0 + i * 100_000; // 6 s of log, 10 Hz
-        bytes.extend(encode(t, &h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            custom_mode: 10,
-            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
-            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
-            system_status: apm::MavState::MAV_STATE_STANDBY,
-            mavlink_version: 3,
-        })));
-        bytes.extend(encode(t, &h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { battery_remaining: 15, ..Default::default() })));
+        bytes.extend(encode(
+            t,
+            &h,
+            &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                custom_mode: 10,
+                mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                system_status: apm::MavState::MAV_STATE_STANDBY,
+                mavlink_version: 3,
+            }),
+        ));
+        bytes.extend(encode(
+            t,
+            &h,
+            &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                battery_remaining: 15,
+                ..Default::default()
+            }),
+        ));
     }
     let path = std::env::temp_dir().join(format!("mcs-logic-playback-{}.tlog", std::process::id()));
     std::fs::write(&path, bytes).unwrap();
@@ -681,19 +902,43 @@ fn functions_pause_while_a_telemetry_log_plays() {
     let hub = Arc::new(Hub::new(|_| {}));
     let events: Events = Arc::default();
     let e = events.clone();
-    let l = Logic::start(hub.clone(), LogicOptions { store: None, mission_busy: Arc::default() }, move |ev| e.lock().unwrap().push(ev));
-    let hud = act(ActionKind::HudText, &[("text", Scalar::Text("LOW".into())), ("color", Scalar::Text("red".into()))]);
+    let l = Logic::start(
+        hub.clone(),
+        LogicOptions {
+            store: None,
+            mission_busy: Arc::default(),
+        },
+        move |ev| e.lock().unwrap().push(ev),
+    );
+    let hud = act(
+        ActionKind::HudText,
+        &[("text", Scalar::Text("LOW".into())), ("color", Scalar::Text("red".into()))],
+    );
     let f = rule(false, vec![low()], vec![hud]);
     l.set_rules(vec![f.clone()]).unwrap();
-    hub.connect(mcs_vehicle::link::LinkConfig::Tlog { path: path.display().to_string() }).unwrap();
+    hub.connect(mcs_vehicle::link::LinkConfig::Tlog {
+        path: path.display().to_string(),
+    })
+    .unwrap();
 
-    assert!(wait_for(Duration::from_secs(2), || texts(&events).iter().any(|t| t == "Logic functions paused while a telemetry log plays")));
-    assert!(wait_for(Duration::from_secs(2), || hub.vehicle_snapshot(SYSID).is_some_and(|v| v.battery_remaining == 15)));
+    assert!(wait_for(Duration::from_secs(2), || texts(&events)
+        .iter()
+        .any(|t| t == "Logic functions paused while a telemetry log plays")));
+    assert!(wait_for(Duration::from_secs(2), || hub
+        .vehicle_snapshot(SYSID)
+        .is_some_and(|v| v.battery_remaining == 15)));
     std::thread::sleep(Duration::from_millis(300));
-    assert_ne!(l.snapshot().state.active.get(&f.id), Some(&true), "paused: the low battery in the log does nothing");
+    assert_ne!(
+        l.snapshot().state.active.get(&f.id),
+        Some(&true),
+        "paused: the low battery in the log does nothing"
+    );
 
     l.set_hold_in_playback(false);
-    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.active.get(&f.id) == Some(&true)), "unpaused: runs on the log");
+    assert!(
+        wait_for(Duration::from_secs(2), || l.snapshot().state.active.get(&f.id) == Some(&true)),
+        "unpaused: runs on the log"
+    );
     assert!(texts(&events).iter().any(|t| t == "Logic functions running again"));
     hub.disconnect();
     let _ = std::fs::remove_file(&path);
