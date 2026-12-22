@@ -8,7 +8,7 @@ use std::time::Duration;
 
 mod common;
 
-use common::{fake_vehicle, listen, wait_for};
+use common::{fake_vehicle, listen, recv, wait_for};
 use mcs_logic::model::*;
 use mcs_logic::runner::{ActionOutcome, AskFrom, Logic, LogicEvent, LogicOptions, Request, SwitchState};
 use mcs_vehicle::hub::Hub;
@@ -129,7 +129,7 @@ fn rig() -> Rig {
                 })
             };
             while !knobs.stop.load(Ordering::Relaxed) {
-                let Ok((_, m)) = v.recv() else { continue };
+                let Some(m) = recv(&v) else { continue };
                 got.lock().unwrap().push(m.clone());
                 let reply = match &m {
                     MavMessage::PARAM_REQUEST_READ(r) if r.param_id.to_str().unwrap_or("") == "ARSPD_AUTOCAL" => Some(pv(param)),
@@ -643,7 +643,7 @@ fn second_vehicle(r: &Rig, sysid: u8, mavtype: apm::MavType, battery: i8) -> Arc
         let (v, knobs, got) = (v.clone(), r.knobs.clone(), got.clone());
         std::thread::spawn(move || {
             while !knobs.stop.load(Ordering::Relaxed) {
-                if let Ok((_, m)) = v.recv() {
+                if let Some(m) = recv(&v) {
                     got.lock().unwrap().push(m);
                 }
             }
