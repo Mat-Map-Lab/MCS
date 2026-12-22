@@ -254,7 +254,8 @@ const SATS_H = 80;
 function Timeline({ samples }: { samples: GpsSample[] }) {
   const [hover, setHover] = useState<GpsSample | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const end = samples[samples.length - 1].t;
+  // The right edge is "now": the newest sample is drawn as old as it is.
+  const end = Math.max(Date.now(), samples[samples.length - 1].t);
   const start = end - HISTORY_S * 1000;
   const x = (t: number) => GUTTER + ((t - start) / (end - start)) * (TL_W - GUTTER);
   const maxSats = Math.max(12, ...samples.map((s) => (s.sats === 255 ? 0 : s.sats)));

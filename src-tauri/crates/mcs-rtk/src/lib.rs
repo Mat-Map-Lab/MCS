@@ -686,8 +686,10 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
     }
     if let Conn::Ntrip { stream, .. } = &mut conn {
         let first = std::mem::take(&mut stream.first);
-        if !first.is_empty() {
-            set(shared, |l| l.received(first.len(), last_data));
+        // The raw bytes, as later reads count them (chunk framing included).
+        let raw = stream.first_raw;
+        if raw > 0 {
+            set(shared, |l| l.received(raw, last_data));
         }
         handle(shared, &mut splitter, &first);
     }

@@ -116,6 +116,8 @@ pub struct Stream {
     pub body: Body,
     /// Data that arrived with the head, already through `body`.
     pub first: Vec<u8>,
+    /// How many bytes `first` came in (chunk framing included), counted like any later read.
+    pub first_raw: usize,
 }
 
 /// Open `mount` on `caster`; `stop` ends the wait for the caster's answer.
@@ -130,7 +132,12 @@ pub fn open(caster: &Caster, mount: &str, stop: &AtomicBool) -> Result<Stream, S
         HeadKind::Ok => {
             let mut body = if head.chunked { Body::chunked() } else { Body::Plain };
             let first = body.push(&rest);
-            Ok(Stream { socket, body, first })
+            Ok(Stream {
+                socket,
+                body,
+                first,
+                first_raw: rest.len(),
+            })
         }
         HeadKind::SourceTable => Err(format!("the caster has no mountpoint \"{mount}\" (get the list again and pick one)")),
         HeadKind::Unauthorized => Err("the caster refused the username or password".into()),
@@ -271,13 +278,17 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
     }
     // The blank line; with no headers it begins at the status line's own CRLF.
     let end = line_end + got[line_end..].windows(4).position(|w| w == b"\r\n\r\n")?;
-    let headers = String::from_utf8_lossy(&got[(line_end + 2).min(end)..end]).to_ascii_lowercase();
+    let raw_headers = String::from_utf8_lossy(&got[(line_end + 2).min(end)..end]).to_string();
+    let headers = raw_headers.to_ascii_lowercase();
     let chunked = headers
         .lines()
         .any(|h| h.split_once(':').is_some_and(|(k, v)| k.trim() == "transfer-encoding" && v.contains("chunked")));
-    let retry_after = headers.lines().find_map(|h| {
+    // From the headers as sent: an HTTP date's month and "GMT" are case-sensitive.
+    let retry_after = raw_headers.lines().find_map(|h| {
         let (k, v) = h.split_once(':')?;
-        (k.trim() == "retry-after").then(|| mcs_net::backoff::parse_retry_after(v.trim(), SystemTime::now()))?
+        k.trim()
+            .eq_ignore_ascii_case("retry-after")
+            .then(|| mcs_net::backoff::parse_retry_after(v.trim(), SystemTime::now()))?
     });
     let code = upper.split_whitespace().nth(1).unwrap_or("");
     let http_code = if upper.starts_with("HTTP/") { code.parse::<u16>().ok() } else { None };
@@ -417,6 +428,12 @@ mod tests {
         assert_eq!(head.kind, HeadKind::Other);
         assert_eq!(head.code, Some(429));
         assert_eq!(head.retry_after, Some(Duration::from_secs(120)));
+        let (dated, _) = parse_head(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: Fri, 01 Jan 2100 00:00:00 GMT\r\n\r\n").unwrap();
+        assert!(
+            dated.retry_after.is_some_and(|d| d > Duration::from_secs(365 * 86_400)),
+            "{:?}",
+            dated.retry_after
+        );
         let (icy, _) = parse_head(b"ICY 200 OK\r\n").unwrap();
         assert_eq!((icy.code, icy.retry_after), (None, None));
     }
