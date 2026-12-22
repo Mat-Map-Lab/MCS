@@ -190,8 +190,6 @@ const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentTy
 ];
 export const EXAGGERATIONS = [1, 1.5, 2, 3, 5];
 
-/** The deepest imagery level the 3D map loads (see where it is used). */
-const IMAGERY_MAX_ZOOM = 15;
 /** What covers the terrain: elevation colors, or the map type chosen as on the 2D maps. */
 export type Ground = "elevation" | "map";
 const CHASE_BACK_M = 150;
@@ -921,9 +919,9 @@ function View3d({
     // relief and shading, KML draped on the ground, and the 3D scene on top.
     const style = buildStyle(getSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)), dataDirStore.get().tileKey);
     for (const l of style.layers) if (l.type === "raster") l.layout = { ...l.layout, visibility: "none" };
-    // Imagery past IMAGERY_MAX_ZOOM adds nothing: each terrain tile is drawn into a 512 px texture,
-    // which level-15 tiles already fill; deeper levels only cost downloads and draws.
-    for (const src of Object.values(style.sources)) if (src.type === "raster") src.maxzoom = Math.min(src.maxzoom ?? 21, IMAGERY_MAX_ZOOM);
+    // Imagery to each source's own deepest level, as on the 2D maps: MapLibre's terrain tiles go to
+    // level 22 (overscaling the DEM), each drawn into its own texture, so a cap here (it was 15)
+    // left close-up ground blurred. Far ground still loads coarse levels.
     style.layers[0] = { id: "background", type: "background", paint: { "background-color": GROUND_BEYOND } };
     style.sky = skyFor(false);
     const map = new MlMap({
@@ -939,7 +937,7 @@ function View3d({
     if (synthetic) foldAttribution(map);
     addViewSlot(map); // top right, as on the 2D maps: the cameras and Layers (MapControls)
     trackStyleReady(map);
-    const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
+    const stopTiles = followTileChanges(map);
     map.setCenterClampedToGround(false);
     for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom])
       h.disable();
