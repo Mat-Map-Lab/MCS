@@ -692,7 +692,7 @@ function SurveyIn(props: {
                 plural(observations, { one: "# observation", other: "# observations" }),
               ].join(" · ")}
             </span>
-            <PositionText p={sv.position} />
+            {sv.position && <PositionText p={sv.position} />}
           </>
         ) : (
           <span className="muted">{props.status?.canConfigure ? t`No survey-in reported yet.` : t`Connect the base GPS to survey in.`}</span>

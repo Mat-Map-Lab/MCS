@@ -136,14 +136,16 @@ pub struct BasePosition {
 }
 
 impl BasePosition {
-    fn from_ecef(ecef: [f64; 3], accuracy_m: f64) -> Self {
+    /// None for a point that isn't a position: Earth's center (a survey-in's mean before its first
+    /// observation) converts to NaN, which would reach the page as null.
+    fn from_ecef(ecef: [f64; 3], accuracy_m: f64) -> Option<Self> {
         let (lat, lon, height_m) = geo::ecef_to_llh(ecef);
-        BasePosition {
+        [lat, lon, height_m, accuracy_m].iter().all(|v| v.is_finite()).then_some(BasePosition {
             lat,
             lon,
             height_m,
             accuracy_m,
-        }
+        })
     }
 }
 
@@ -165,8 +167,8 @@ pub enum RtkState {
 #[serde(rename_all = "camelCase")]
 pub struct SurveyInStatus {
     pub duration_s: u32,
-    /// The mean position so far, and its accuracy.
-    pub position: BasePosition,
+    /// The mean position so far, and its accuracy; none before the first observation.
+    pub position: Option<BasePosition>,
     pub observations: u32,
     /// Finished: the position is good enough.
     pub valid: bool,
@@ -745,6 +747,31 @@ fn secs_of_day() -> f64 {
 }
 
 /// Packets out of `data`: RTCM to the vehicle and the counts, UBX into the survey-in status.
+/// A UBX-NAV-SVIN from the base.
+fn survey_in_report(l: &mut Live, s: &ubx::SurveyIn) {
+    // Before the first observation the mean is all zeros (Earth's center), not a position.
+    let position = if s.observations > 0 {
+        BasePosition::from_ecef(s.mean, s.accuracy_m)
+    } else {
+        None
+    };
+    if s.valid {
+        if let Some(p) = &position {
+            l.base = Some(p.clone());
+        }
+    }
+    // A receiver in fixed mode reports an idle survey-in: keep the position MCS set.
+    if s.active || s.valid || l.survey_in.is_some() {
+        l.survey_in = Some(SurveyInStatus {
+            duration_s: s.duration_s,
+            position,
+            observations: s.observations,
+            valid: s.valid,
+            active: s.active,
+        });
+    }
+}
+
 fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
     if data.is_empty() {
         return;
@@ -798,21 +825,7 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
             Packet::Ubx { class, id, payload } => {
                 if class == ubx::CLASS_NAV && id == ubx::NAV_SVIN {
                     if let Some(s) = ubx::parse_survey_in(&payload) {
-                        let position = BasePosition::from_ecef(s.mean, s.accuracy_m);
-                        let mut l = shared.live.lock().unwrap();
-                        if s.valid {
-                            l.base = Some(position.clone());
-                        }
-                        // A receiver in fixed mode reports an idle survey-in: keep the position MCS set.
-                        if s.active || s.valid || l.survey_in.is_some() {
-                            l.survey_in = Some(SurveyInStatus {
-                                duration_s: s.duration_s,
-                                position,
-                                observations: s.observations,
-                                valid: s.valid,
-                                active: s.active,
-                            });
-                        }
+                        survey_in_report(&mut shared.live.lock().unwrap(), &s);
                     }
                 } else if class == ubx::CLASS_ACK {
                     let mut l = shared.live.lock().unwrap();
@@ -827,5 +840,49 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
     }
     if bad > 0 {
         shared.live.lock().unwrap().bad_frames += bad;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn report(observations: u32, mean: [f64; 3], valid: bool) -> ubx::SurveyIn {
+        ubx::SurveyIn {
+            duration_s: 1,
+            mean,
+            accuracy_m: 0.0,
+            observations,
+            valid,
+            active: !valid,
+        }
+    }
+
+    /// Issue #250: the first NAV-SVIN after a survey-in starts has no observations and a mean at
+    /// Earth's center; it became NaN, sent to the page as null, and the page crashed on it.
+    #[test]
+    fn a_survey_in_without_observations_has_no_position() {
+        let mut l = Live::new(RtkState::Connected, None);
+        survey_in_report(&mut l, &report(0, [0.0; 3], false));
+        let sv = l.survey_in.clone().expect("an active survey-in is shown");
+        assert_eq!(sv.position, None);
+        let json = serde_json::to_value(&sv).unwrap();
+        assert!(json["position"].is_null());
+        assert!(l.base.is_none());
+    }
+
+    #[test]
+    fn a_survey_in_with_observations_has_its_position() {
+        let mut l = Live::new(RtkState::Connected, None);
+        let mean = geo::llh_to_ecef(41.8586, -87.6081, 180.0);
+        survey_in_report(&mut l, &report(75, mean, true));
+        let p = l.survey_in.as_ref().unwrap().position.clone().unwrap();
+        assert!((p.lat - 41.8586).abs() < 1e-9 && (p.height_m - 180.0).abs() < 1e-4);
+        assert_eq!(l.base, Some(p));
+    }
+
+    #[test]
+    fn earths_center_is_not_a_position() {
+        assert_eq!(BasePosition::from_ecef([0.0; 3], 1.0), None);
     }
 }
