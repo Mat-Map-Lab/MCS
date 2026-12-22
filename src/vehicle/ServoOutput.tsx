@@ -62,6 +62,15 @@ export function ServoOutput() {
   /** Parameters being written → the value to write next (null = none waiting). One write per
    *  parameter at a time: two at once could each see the other's echo. */
   const queue = useRef(new Map<string, number | null>());
+  /** The timers that stop showing a written value: cleared when the page closes. */
+  const doneTimers = useRef(new Set<number>());
+  useEffect(() => {
+    const timers = doneTimers.current;
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
   const write = async (name: string, value: number, confirm = confirmWrite) => {
     setWriting((w) => new Map(w).set(name, value));
     if (queue.current.has(name)) {
@@ -93,7 +102,13 @@ export function ServoOutput() {
         });
       // Keep showing the written value until the (throttled) parameter list has it too.
       if (failed) done();
-      else window.setTimeout(done, PARAMS_REDRAW_MS + 50);
+      else {
+        const id = window.setTimeout(() => {
+          doneTimers.current.delete(id);
+          done();
+        }, PARAMS_REDRAW_MS + 50);
+        doneTimers.current.add(id);
+      }
     }
   };
 
