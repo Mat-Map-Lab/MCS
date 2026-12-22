@@ -38,7 +38,7 @@ profile, never the user's own MCS (port 9333).
 `app-release` starts the release itself (`global-setup.ts`), unpacking a zip first, on port 9335:
 
 ```sh
-MCS_E2E_APP_EXE=src-tauri/target/release/bundle/portable/MCS_0.9.2_x64-portable.zip npm run e2e -- --project=app-release
+MCS_E2E_APP_EXE=target/release/bundle/portable/MCS_0.9.2_x64-portable.zip npm run e2e -- --project=app-release
 ```
 
 A release needs no change to be driven: WebView2 appends `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`

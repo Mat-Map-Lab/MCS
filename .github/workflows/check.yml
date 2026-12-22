@@ -80,7 +80,6 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - name: Chromium for Playwright

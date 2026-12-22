@@ -23,6 +23,8 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --pr
 WORKDIR /src
 # Dependencies first, so a code change doesn't download them again.
 COPY package.json package-lock.json ./
+# npm ci runs the "prepare" script (it does nothing here, outside a git checkout).
+COPY scripts/install-hooks.mjs scripts/
 RUN npm ci
 COPY . .
 # Its paths are relative: served at the root here, at /MCS/plan/ on the Pages site.

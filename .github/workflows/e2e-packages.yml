@@ -48,7 +48,6 @@ jobs:
       - if: ${{ contains(inputs.grep, '@full') }}
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: ${{ contains(inputs.grep, '@full') }}
         run: npm run e2e:fakes
