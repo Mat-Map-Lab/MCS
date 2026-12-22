@@ -107,6 +107,7 @@
   border-bottom: 1px solid var(--row-line);
 }
 .osd-rows tr.selected td {
+  background: var(--hover);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .osd-rows .setup-field {
