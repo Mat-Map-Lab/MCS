@@ -26,11 +26,6 @@ uniform float u_alpha;
 in vec3 v_col;
 out vec4 o;
 void main() { o = vec4(v_col, u_alpha); }`;
-const FS = `#version 300 es
-precision mediump float;
-uniform vec4 u_color;
-out vec4 o;
-void main() { o = u_color; }`;
 // Lines: each vertex carries its segment's two ends and is pushed sideways in screen space, so a
 // line keeps its width in pixels from any angle (a flat ribbon would vanish edge-on).
 const LINE_VS = `#version 300 es
@@ -41,6 +36,7 @@ in vec3 a_a;
 in vec3 a_b;
 in float a_end;  // 0: this vertex is at a, 1: at b
 in float a_side; // -1 or 1
+out float v_px;  // pixels from the line's middle, across it (signed)
 void main() {
   vec4 a = u_m * vec4(a_a, 1.0);
   vec4 b = u_m * vec4(a_b, 1.0);
@@ -52,8 +48,22 @@ void main() {
   // The segment's direction in pixels, its normal, then back to clip units.
   vec2 d = (b.xy / b.w - a.xy / a.w) * u_vp;
   d = dot(d, d) > 0.0 ? normalize(d) : vec2(1.0, 0.0);
-  vec2 off = vec2(-d.y, d.x) * u_width / u_vp; // half the width each side, in NDC (2 per viewport)
+  // Half the width each side, in NDC (2 per viewport), and half a pixel more for its soft edge.
+  float w = u_width + 1.0;
+  vec2 off = vec2(-d.y, d.x) * w / u_vp;
+  v_px = a_side * w * 0.5;
   gl_Position = p + vec4(off * a_side * p.w, 0.0, 0.0);
+}`;
+// Lines: antialiased, their edge faded over a pixel (from half a pixel in to half a pixel out).
+const LINE_FS = `#version 300 es
+precision mediump float;
+uniform vec4 u_color;
+uniform highp float u_width; // as the vertex shader's (a uniform in both must match precision)
+in float v_px;
+out vec4 o;
+void main() {
+  float cover = clamp(u_width * 0.5 + 0.5 - abs(v_px), 0.0, 1.0);
+  o = vec4(u_color.rgb, u_color.a * cover);
 }`;
 
 /** Map data colors (not UI chrome): the same in every theme. */
@@ -243,7 +253,7 @@ export class Scene3d implements CustomLayerInterface {
       return p;
     };
     this.meshProg = link(MESH_VS, MESH_FS);
-    this.lineProg = link(LINE_VS, FS);
+    this.lineProg = link(LINE_VS, LINE_FS);
     this.buf = g.createBuffer();
   }
 
