@@ -44,7 +44,7 @@ export function translate(locale: string, message: string, context?: string): st
   if (locale === "en") return message;
   const e = catalog(locale).find((x) => x.message === message && x.context === context);
   if (!e) throw new Error(`No message "${message}"${context ? ` (${context})` : ""} in the ${locale} catalog`);
-  return e.translation;
+  return e.translation || message; // not translated yet: shown in English
 }
 
 /** The id of every message in the UI. */

@@ -49,7 +49,8 @@
 }
 .map-tools.plan-tools > .tool-group {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Not 1fr: a column would grow with a long translation and push the other out. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
 }
 .map-tools.plan-tools > .tool-group + .tool-group,

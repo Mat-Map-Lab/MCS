@@ -326,7 +326,7 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
       fail(
         main
           ? `the window exists but the UI did not render within ${appS} s (look for a script error in the log)`
-          : `no WebView debug target within ${appS} s of mcs.exe starting (crashed? debug port ${port} not applied?)`,
+          : `no WebView debug target within ${appS} s of mcs.exe starting (crashed? debug port ${port} not applied? WebView2 ignores it from an elevated terminal: e2e/README.md)`,
       );
     }
   }

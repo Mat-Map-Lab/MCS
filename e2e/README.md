@@ -42,7 +42,13 @@ MCS_E2E_APP_EXE=target/release/bundle/portable/MCS_0.9.2_x64-portable.zip npm ru
 ```
 
 A release needs no change to be driven: WebView2 appends `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
-(the debug port) to its own arguments. The launcher keeps a run away from the user's MCS: the
+(the debug port) to its own arguments. Not from an elevated (administrator) terminal: there WebView2
+150 and newer [ignores the `WEBVIEW2_*` variables](https://learn.microsoft.com/microsoft-edge/webview2/concepts/security),
+so the port never opens and the profile isn't the scratch one. Run the tests from a normal terminal.
+GitHub's Windows runners are always elevated: `e2e-packages.yml` sets the port with a machine-wide
+policy there instead (never do that on your own PC: it opens the port on every MCS you start).
+
+The launcher keeps a run away from the user's MCS: the
 WebView2 profile, `LOCALAPPDATA` (system log, network settings, plugins), the logic and plan files
 (`MCS_LOGIC_FILE`, `MCS_PLAN_FILE`), the data folder (`MCS_DATA_DIR`) and telemetry logs
 (`MCS_TLOG_DIR`) all go to its scratch folder. One of those four paths already set (not empty) in
@@ -105,7 +111,7 @@ SITL listens on all interfaces: on a PC Windows Firewall asks once per new copy.
 - In the web builds nothing leaves 127.0.0.1: map tiles get a fake tile, other outside requests
   are refused and noted on the test. The app's requests aren't intercepted: they follow MCS's
   network settings (a fresh profile is online; the portable zip starts offline). Its maps use the
-  `tiles` fixture's server on 127.0.0.1.
+  `tiles` fixture's server on 127.0.0.1; if MCS is offline, the fixture sets Mirrors only for the test.
 - Few tests per feature: one path through, plus what has broken before.
 
 ## Readiness markers

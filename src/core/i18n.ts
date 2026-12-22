@@ -14,7 +14,7 @@ import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { useSyncExternalStore } from "react";
 import { getSetting, setSetting } from "./settings";
 
-export type Locale = "en" | "es" | "he" | "zh-Hans" | "pseudo";
+export type Locale = "en" | "es" | "he" | "zh-Hans" | "pt-BR" | "uk" | "ja" | "de" | "pseudo";
 
 /** The languages offered, each named in itself (a user who can't read the current language still
  *  finds theirs). Keep in step with `locales` in lingui.config.ts. */
@@ -23,6 +23,10 @@ export const LANGUAGES: { id: Locale; name: string; english: string; rtl?: boole
   { id: "es", name: "Español", english: "Spanish" },
   { id: "he", name: "עברית", english: "Hebrew", rtl: true },
   { id: "zh-Hans", name: "简体中文", english: "Chinese (Simplified)" },
+  { id: "pt-BR", name: "Português (Brasil)", english: "Brazilian Portuguese" },
+  { id: "uk", name: "Українська", english: "Ukrainian" },
+  { id: "ja", name: "日本語", english: "Japanese" },
+  { id: "de", name: "Deutsch", english: "German" },
   { id: "pseudo", name: "Pseudo (testing)", english: "Pseudo-locale", devOnly: true },
 ];
 
@@ -37,7 +41,7 @@ export function offeredLanguages() {
 const known = (id: unknown): id is Locale => offeredLanguages().some((l) => l.id === id);
 
 /** The locale a setting stands for: "system" picks from navigator.languages (zh-CN, zh-SG and
- *  plain zh read as Simplified Chinese; iw is Hebrew's old code). */
+ *  plain zh read as Simplified Chinese; iw is Hebrew's old code; any Portuguese is read as Brazilian). */
 export function resolveLocale(setting: LanguageSetting, preferred: readonly string[] = navigator.languages ?? [navigator.language]): Locale {
   if (setting !== "system") return known(setting) ? setting : "en";
   for (const tag of preferred) {
@@ -45,7 +49,8 @@ export function resolveLocale(setting: LanguageSetting, preferred: readonly stri
     const lang = lower.split("-")[0];
     if (lang === "zh" && !/-(hant|tw|hk|mo)\b/.test(lower)) return "zh-Hans";
     if (lang === "iw" || lang === "he") return "he";
-    if (lang === "es") return "es";
+    if (lang === "pt") return "pt-BR";
+    if (lang === "es" || lang === "uk" || lang === "ja" || lang === "de") return lang;
     if (lang === "en") return "en";
   }
   return "en";
@@ -80,6 +85,14 @@ async function loadCatalog(locale: Locale): Promise<Record<string, unknown>> {
       return (await import("../locales/he/messages.po")).messages;
     case "zh-Hans":
       return (await import("../locales/zh-Hans/messages.po")).messages;
+    case "pt-BR":
+      return (await import("../locales/pt-BR/messages.po")).messages;
+    case "uk":
+      return (await import("../locales/uk/messages.po")).messages;
+    case "ja":
+      return (await import("../locales/ja/messages.po")).messages;
+    case "de":
+      return (await import("../locales/de/messages.po")).messages;
     case "pseudo":
       // Dev only: the check keeps the 0.5 MB catalog out of the shipped build.
       if (!import.meta.env.DEV) return {};

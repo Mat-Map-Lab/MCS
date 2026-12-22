@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { launchApp, stopApp } from "./driver/launch.ts";
 
+// Also in .github/workflows/e2e-packages.yml (the WebView2 policy for the elevated runner).
 export const RELEASE_PORT = 9335;
 
 /** The mcs.exe in a folder (the portable zip has one folder inside). */

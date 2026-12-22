@@ -4473,6 +4473,10 @@ msgstr "接收机不再收到某飞行器时会停止报告；10 s 后将以淡�
 msgid "There are {most} presets: save over one or delete one"
 msgstr "已有 {most} 个预设：请覆盖或删除一个"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr "使用 RealFlight 时，航向由 RealFlight 的飞机决定：此值不起作用。"
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "RTL 模式按钮"
@@ -7249,6 +7253,10 @@ msgstr "载具在要求的姿态保持静止 {holdSeconds} 秒后自动发送“
 msgid "Import failed: {error}"
 msgstr "导入失败：{error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB（默认）"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8251,6 +8259,10 @@ msgstr "书签 {n}（{time}）：点击显示；右键从此处播放或删除"
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "已更新预设“{name}”。"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "每个 1° 方格最多占用 25 MB。超出上限时，最久未使用的方格会被移除，需要时再从数据文件夹读取。如果任务或飞行跨越许多方格，请调高此值。"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10145,6 +10157,10 @@ msgstr "已锁定"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "配置文件就是你的 MCS 设置：屏幕及其面板、HUD、动作标签页、确认方式、主题、单位、逻辑功能、参数组等。可将其保存为此计算机上的预设，或导出为文件在另一台计算机上使用。你可以选择保存和加载哪些部分。由更新或更旧版本 MCS 创建的配置文件会加载此版本支持的内容，并列出无法加载的部分。"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "保留在内存中的 SRTM 方格"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "开始记录"
@@ -11802,6 +11818,10 @@ msgstr "OSD 类型"
 msgid "Read the parameters to see the sensors."
 msgstr "读取参数以查看传感器。"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "地形内存"
+
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
 msgstr "{shownCount} / {totalCount}"
@@ -12770,6 +12790,11 @@ msgstr "这些参数并非来自已连接的载具"
 msgid "Change image…"
 msgstr "更换图片…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "自定义"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "转发全部"
@@ -13535,6 +13560,10 @@ msgstr "OSD 设置尚未出现在参数列表中：请重启飞控，然后使�
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, other {IMU{imu}：自载具启动以来削波 # 次，最近 {seconds} 秒内 {rise}}}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr "要在地图上看到 RealFlight 的场地，请在 RealFlight 中打开与此处“飞行场地”相同的机场：起始位置就是 RealFlight 放置飞机的位置。其航向由 RealFlight 决定。"
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
@@ -15543,6 +15572,10 @@ msgstr "左轮速率"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "纬度"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "飞行场地 (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -17660,6 +17693,7 @@ msgstr "更改本 GCS ID（设置 > 常规，载具 > 失控保护）"
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"
@@ -18170,6 +18204,10 @@ msgstr "舵机和电机已激活（安全开关关闭）。点击后确认，即
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "重新加载面板"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "RealFlight 机场在现实世界中的位置：设置下方的起始位置、地面高度和航向。"
 
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."

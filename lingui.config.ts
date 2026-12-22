@@ -1,8 +1,8 @@
 // Lingui (https://lingui.dev): the UI's text in other languages. The English text in the source is
 // the message; `npm run i18n:extract` collects it into src/locales/<locale>/messages.po, translators
 // fill those in, and the Vite plugin compiles a catalog when the UI loads it (src/core/i18n.ts).
-// `npm run check:i18n` (part of `npm run check`) fails when a catalog is out of date or a message has
-// no translation. Rust's log lines and the vehicle's own text (parameters, modes, messages) are not
+// `npm run check:i18n` (part of `npm run check`) fails when a catalog is out of date. A message with no
+// translation is shown in English; a release needs them all (`npm run check:i18n:release`). Rust's log lines and the vehicle's own text (parameters, modes, messages) are not
 // translated. See .agents/skills/mcs-i18n/SKILL.md.
 import { defineConfig } from "@lingui/cli";
 import { formatter } from "@lingui/format-po";
@@ -10,7 +10,7 @@ import { formatter } from "@lingui/format-po";
 export default defineConfig({
   sourceLocale: "en",
   // Keep in step with LANGUAGES in src/core/i18n.ts.
-  locales: ["en", "es", "he", "zh-Hans", "pseudo"],
+  locales: ["en", "es", "he", "zh-Hans", "pt-BR", "uk", "ja", "de", "pseudo"],
   // Text stretched and accented (dev builds only, SETTINGS > General > Language): shows text that
   // isn't translated yet and layouts that break with longer text.
   pseudoLocale: { locale: "pseudo", prepend: "⟦", append: "⟧", extend: 0.3 },

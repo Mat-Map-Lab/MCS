@@ -32,7 +32,7 @@ test.describe("@smoke", () => {
     }
   });
 
-  for (const locale of ["es", "he", "zh-Hans"]) {
+  for (const locale of ["es", "he", "zh-Hans", "pt-BR", "uk", "ja", "de"]) {
     test(`switching to ${locale} shows its catalog's text, and back to English`, async ({ mcs }) => {
       const ids = await mcs.screenIds();
       const labels = () => Promise.all(ids.map((id) => mcs.screenButton(id).locator(".menu-label").innerText()));
