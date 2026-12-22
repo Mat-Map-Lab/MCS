@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LOCALES = ["es", "he", "zh-Hans"];
+const LOCALES = ["es", "he", "zh-Hans", "pt-BR", "uk", "ja", "de"];
 
 /** The entries of a .po file: msgctxt, msgid, msgstr (continuation lines joined). */
 function entries(text) {

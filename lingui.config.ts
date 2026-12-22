@@ -10,7 +10,7 @@ import { formatter } from "@lingui/format-po";
 export default defineConfig({
   sourceLocale: "en",
   // Keep in step with LANGUAGES in src/core/i18n.ts.
-  locales: ["en", "es", "he", "zh-Hans", "pseudo"],
+  locales: ["en", "es", "he", "zh-Hans", "pt-BR", "uk", "ja", "de", "pseudo"],
   // Text stretched and accented (dev builds only, SETTINGS > General > Language): shows text that
   // isn't translated yet and layouts that break with longer text.
   pseudoLocale: { locale: "pseudo", prepend: "⟦", append: "⟧", extend: 0.3 },

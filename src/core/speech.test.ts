@@ -85,11 +85,12 @@ describe("speech", () => {
   it("picks a voice that speaks the UI's language when none is chosen", async () => {
     const { voiceForLocale, voiceSpeaks } = await import("./speech");
     const v = (name: string, lang: string, isDefault = false) => ({ name, lang, default: isDefault }) as SpeechSynthesisVoice;
-    const list = [v("David", "en-US", true), v("Huihui", "zh-CN"), v("Asaf", "iw-IL"), v("Helena", "es-ES")];
+    const list = [v("David", "en-US", true), v("Huihui", "zh-CN"), v("Asaf", "iw-IL"), v("Helena", "es-ES"), v("Helia", "pt-PT"), v("Maria", "pt-BR")];
     expect(voiceForLocale("en", list)).toBeUndefined(); // the default voice speaks it: left to the browser
     expect(voiceForLocale("zh-Hans", list)?.name).toBe("Huihui");
     expect(voiceForLocale("he", list)?.name).toBe("Asaf");
     expect(voiceForLocale("es", list)?.name).toBe("Helena");
+    expect(voiceForLocale("pt-BR", list)?.name).toBe("Maria");
     expect(voiceSpeaks(v("x", "en_GB"), "en")).toBe(true);
     expect(voiceSpeaks(v("x", "es-ES"), "en")).toBe(false);
   });

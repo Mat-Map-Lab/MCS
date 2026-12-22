@@ -29,7 +29,7 @@
     "prepare": "node scripts/install-hooks.mjs",
     "i18n:extract": "lingui extract --clean",
     "i18n:missing": "node scripts/i18n-missing.mjs",
-    "check:i18n": "lingui check sync && lingui check missing --mode catalog --locale es,he,zh-Hans",
+    "check:i18n": "lingui check sync && lingui check missing --mode catalog --locale es,he,zh-Hans,pt-BR,uk,ja,de",
     "e2e": "playwright test -c e2e",
     "e2e:fakes": "cargo build -p mcs-vehicle -p mcs-rtk --example sim_vehicle --example fake_base",
     "check:e2e": "tsc --noEmit -p e2e && npm run build:demo && npm run build:web && npm run e2e -- --grep @smoke"
