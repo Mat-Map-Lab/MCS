@@ -4405,6 +4405,10 @@ msgstr ""
 msgid "There are {most} presets: save over one or delete one"
 msgstr ""
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr ""
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr ""
@@ -12579,6 +12583,11 @@ msgstr ""
 msgid "Change image…"
 msgstr ""
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr ""
@@ -13335,6 +13344,10 @@ msgstr ""
 
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
 msgstr ""
 
 #: src/vehicle/RadioCalibration.tsx
@@ -15312,6 +15325,10 @@ msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
 msgstr ""
 
 #: src/panels/map/adsb.ts
@@ -17908,6 +17925,10 @@ msgstr ""
 
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
 msgstr ""
 
 #: src/shell/uiLock.tsx
