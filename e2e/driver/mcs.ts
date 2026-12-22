@@ -16,7 +16,7 @@ export const SCREEN_NAMES: Record<string, string> = {
 };
 
 /** `text` as a literal in a RegExp. */
-const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export class Mcs {
   readonly page: Page;
@@ -90,7 +90,8 @@ export class Mcs {
 
   /** The panel tab titled `title` (the tab text: "Map", "Quick 2"…), in any window of this page. */
   tab(title: string): Locator {
-    return this.page.locator(".dv-tab").filter({ hasText: new RegExp(`^\\s*${literal(title)}\\s*$`) });
+    // Visible only: the screens not shown stay mounted, and may have a panel of the same name.
+    return this.page.locator(".dv-tab:visible").filter({ hasText: new RegExp(`^\\s*${literal(title)}\\s*$`) });
   }
 
   /** The group (tab bar and content) holding the panel titled `title`. */

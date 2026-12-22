@@ -30,9 +30,15 @@ const TYPES = {
 };
 
 createServer((req, res) => {
-  const rel = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+  let rel;
+  try {
+    rel = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+  } catch {
+    return res.writeHead(400).end();
+  }
   let file = path.join(dir, rel);
-  if (!file.startsWith(dir)) return res.writeHead(403).end();
+  const inside = path.relative(dir, file);
+  if (inside === ".." || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) return res.writeHead(403).end();
   if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!existsSync(file)) return res.writeHead(404).end();
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });

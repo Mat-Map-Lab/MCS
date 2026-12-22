@@ -21,6 +21,16 @@ export default async function globalSetup() {
   const given = process.env.MCS_E2E_APP_EXE;
   if (!given) return;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcs-e2e-"));
+  const removeDir = () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  try {
+    return await start(given, dir, removeDir);
+  } catch (e) {
+    removeDir();
+    throw e;
+  }
+}
+
+async function start(given: string, dir: string, removeDir: () => void) {
   let exe = path.resolve(given);
   if (exe.toLowerCase().endsWith(".zip")) {
     const unpacked = path.join(dir, "app");
@@ -41,10 +51,10 @@ export default async function globalSetup() {
   const app = await launchApp({ exe, dir: path.join(dir, "run"), port: RELEASE_PORT, progress: console.log });
   console.log(`MCS release ready in ${app.readyS.toFixed(1)} s: ${exe} (scratch ${dir})`);
   // For the tests (workers inherit the environment): where this run's data must go.
-  process.env.MCS_E2E_DATA_DIR = path.join(app.dir, "data");
+  process.env.MCS_E2E_DATA_DIR = process.env.MCS_DATA_DIR || path.join(app.dir, "data");
   return () => {
     stopApp(app.dir);
-    // WebView2 may still hold its profile a moment after the process ends.
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    // WebView2 may still hold its profile a moment after the process ends (retries).
+    removeDir();
   };
 }

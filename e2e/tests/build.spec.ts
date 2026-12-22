@@ -2,14 +2,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect } from "../driver/fixtures.ts";
+import { literal } from "../driver/mcs.ts";
 
 /** The version under test: MCS_E2E_VERSION (a build stamped with another), else package.json's. */
 const VERSION = process.env.MCS_E2E_VERSION ?? JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf8")).version;
 
 test.describe("@smoke", () => {
   test("the title shows the version and commit the build was made from", async ({ mcs }) => {
-    const literal = VERSION.replace(/[.+]/g, "\\$&");
-    await expect(mcs.page).toHaveTitle(new RegExp(`^MCS - Mission Control System V${literal} \\([0-9a-f]{7}\\+?\\)`));
+    await expect(mcs.page).toHaveTitle(new RegExp(`^MCS - Mission Control System V${literal(VERSION)} \\([0-9a-f]{7}\\+?\\)`));
   });
 
   test("a release run keeps its data in its own folder", async ({ mcs, target }) => {

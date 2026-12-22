@@ -45,7 +45,9 @@ A release needs no change to be driven: WebView2 appends `WEBVIEW2_ADDITIONAL_BR
 (the debug port) to its own arguments. The launcher keeps a run away from the user's MCS: the
 WebView2 profile, `LOCALAPPDATA` (system log, network settings, plugins), the logic and plan files
 (`MCS_LOGIC_FILE`, `MCS_PLAN_FILE`), the data folder (`MCS_DATA_DIR`) and telemetry logs
-(`MCS_TLOG_DIR`) all go to its scratch folder. `MCS_E2E_VERSION` names the version a build was
+(`MCS_TLOG_DIR`) all go to its scratch folder. One of those four paths already set (not empty) in
+the environment is kept: unset them unless the run is meant to use that data. The WebView2
+profile is always the scratch one, since tests clear its localStorage. `MCS_E2E_VERSION` names the version a build was
 stamped with when it isn't package.json's (a nightly).
 
 ## Driving MCS from a script
@@ -100,8 +102,10 @@ SITL listens on all interfaces: on a PC Windows Firewall asks once per new copy.
   holds. A feature a test has to wait for gets a readiness marker (below).
 - The test fails if the page had an uncaught error, a console error (the CSP refusing something
   is one) or a panel showing its error boundary (`problems` fixture).
-- Nothing leaves 127.0.0.1: in the web builds map tiles get a fake tile, other outside requests
-  are refused and noted on the test.
+- In the web builds nothing leaves 127.0.0.1: map tiles get a fake tile, other outside requests
+  are refused and noted on the test. The app's requests aren't intercepted: they follow MCS's
+  network settings (a fresh profile is online; the portable zip starts offline). Its maps use the
+  `tiles` fixture's server on 127.0.0.1.
 - Few tests per feature: one path through, plus what has broken before.
 
 ## Readiness markers

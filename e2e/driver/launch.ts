@@ -82,25 +82,39 @@ async function cdpTargets(port: number): Promise<Target[] | null> {
   }
 }
 
-/** Evaluate in the main window: is the UI rendered, or is Vite showing an error? */
+/** Evaluate in the main window: is the UI rendered, or is Vite showing an error? Gives up (an
+ *  empty answer) after 5 s or when the socket closes, so the launcher's deadlines still run. */
 async function pageState(target: Target): Promise<{ ready?: boolean; viteError?: string | null }> {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("no answer")), 5000);
+    ws.onclose = () => reject(new Error("closed"));
+  });
+  giveUp.catch(() => {});
   try {
-    await new Promise((resolve, reject) => {
-      ws.onopen = resolve;
-      ws.onerror = reject;
-    });
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        ws.onopen = resolve;
+        ws.onerror = reject;
+      }),
+      giveUp,
+    ]);
     const expression = `JSON.stringify({
       ready: document.readyState === "complete" && (document.getElementById("root")?.childElementCount ?? 0) > 0,
       viteError: document.querySelector("vite-error-overlay")?.shadowRoot?.querySelector(".message")?.textContent ?? null })`;
-    const reply = await new Promise<{ result?: { result?: { value?: string } } }>((resolve) => {
-      ws.onmessage = (m) => resolve(JSON.parse(String(m.data)));
-      ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
-    });
+    const reply = await Promise.race([
+      new Promise<{ result?: { result?: { value?: string } } }>((resolve) => {
+        ws.onmessage = (m) => resolve(JSON.parse(String(m.data)));
+        ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
+      }),
+      giveUp,
+    ]);
     return JSON.parse(reply.result?.result?.value ?? "{}");
   } catch {
     return {};
   } finally {
+    clearTimeout(timer);
     ws.close();
   }
 }
@@ -191,13 +205,17 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
     }
   }
 
+  // A path set in the environment is kept (a run on purpose with other data), unless empty: MCS
+  // reads an empty one as unset, which is the user's own folder. The WebView2 profile is always
+  // the run's: scripts and tests clear its localStorage.
+  const given = (name: string, scratch: string) => process.env[name] || path.join(dir, scratch);
   const env = {
     ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? path.join(dir, "wv2"),
-    MCS_LOGIC_FILE: process.env.MCS_LOGIC_FILE ?? path.join(dir, "logic.json"),
-    MCS_PLAN_FILE: process.env.MCS_PLAN_FILE ?? path.join(dir, "plan.mission"),
-    MCS_DATA_DIR: process.env.MCS_DATA_DIR ?? path.join(dir, "data"),
-    MCS_TLOG_DIR: process.env.MCS_TLOG_DIR ?? path.join(dir, "tlogs"),
+    WEBVIEW2_USER_DATA_FOLDER: path.join(dir, "wv2"),
+    MCS_LOGIC_FILE: given("MCS_LOGIC_FILE", "logic.json"),
+    MCS_PLAN_FILE: given("MCS_PLAN_FILE", "plan.mission"),
+    MCS_DATA_DIR: given("MCS_DATA_DIR", "data"),
+    MCS_TLOG_DIR: given("MCS_TLOG_DIR", "tlogs"),
     // Not for tauri dev: the build tools keep their own caches there.
     ...(exe ? { LOCALAPPDATA: appData } : {}),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [

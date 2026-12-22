@@ -19,13 +19,22 @@ test.describe("@sitl", () => {
       await mcs.screen("sim");
       const sim = mcs.screenContent("sim");
       await sim.locator(".sim-vehicles button", { hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
+      const stop = sim.getByRole("button", { name: "Stop", exact: true });
       await sim.getByRole("button", { name: "Start", exact: true }).click();
-      await expect(mcs.connection()).toHaveAttribute("data-state", "connected", { timeout: 240_000 });
-      await mcs.screen("data");
-      await expect(mcs.page.locator(".hud-host").first()).not.toHaveAttribute("data-stale", { timeout: 60_000 });
-      await mcs.screen("sim");
-      await sim.getByRole("button", { name: "Stop", exact: true }).click();
-      await expect.poll(() => running(exe), { message: `${exe} has ended`, timeout: 30_000 }).toBe(false);
+      try {
+        await expect(mcs.connection()).toHaveAttribute("data-state", "connected", { timeout: 240_000 });
+        await mcs.screen("data");
+        await expect(mcs.page.locator(".hud-host").first()).not.toHaveAttribute("data-stale", { timeout: 60_000 });
+        await mcs.screen("sim");
+        await stop.click();
+        await expect.poll(() => running(exe), { message: `${exe} has ended`, timeout: 30_000 }).toBe(false);
+      } finally {
+        // Failed half way: stop it anyway, so the next test starts from Start, not Restart.
+        if (running(exe)) {
+          await mcs.screen("sim");
+          await stop.click({ timeout: 10_000 }).catch(() => {});
+        }
+      }
     });
   }
 });

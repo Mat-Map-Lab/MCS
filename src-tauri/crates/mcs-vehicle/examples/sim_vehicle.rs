@@ -121,7 +121,13 @@ fn main() {
     {
         let conn = conn.clone();
         let sim = sim.clone();
-        let mut record = std::env::var_os("MCS_SIM_RECORD").map(|f| std::fs::File::create(f).expect("MCS_SIM_RECORD: create the file"));
+        let mut record = std::env::var_os("MCS_SIM_RECORD").map(|f| match std::fs::File::create(&f) {
+            Ok(file) => file,
+            Err(e) => {
+                eprintln!("MCS_SIM_RECORD: can't create {}: {e}", f.to_string_lossy());
+                std::process::exit(2);
+            }
+        });
         std::thread::spawn(move || {
             let mut greeted = false;
             loop {
