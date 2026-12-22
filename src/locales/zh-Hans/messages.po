@@ -4859,6 +4859,10 @@ msgstr "拟合度 {fitness}"
 msgid "Dead reckon for"
 msgstr "航位推算时长"
 
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "参考系 {frameId}"
+
 #: src/panels/hud/drawHud.ts
 msgid "Position lost: attitude only"
 msgstr "位置丢失：仅姿态"
@@ -12300,10 +12304,6 @@ msgstr "这些参数并非来自已连接的载具"
 msgid "Change image…"
 msgstr "更换图片…"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{alt} AMSL"
-msgstr "{alt} AMSL"
-
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "转发全部"
@@ -14483,6 +14483,10 @@ msgstr "{component}，经由 {source}"
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
 msgstr "旧版 MCS 保存在设置中的测绘区域、地图叠加层和 天线视线地面站已保存到 {where}：打开它即可使用。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt}（{altFrame}）"
 
 #: src/system/ThemeSettings.tsx
 msgid "Your themes"
