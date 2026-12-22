@@ -66,6 +66,7 @@ import {
   editPoint,
   endPointDrag,
   firstSeq,
+  graphCursorStore,
   newWaypoint,
   planModeStore,
   pointDragStepTaken,
@@ -587,6 +588,18 @@ function foldAttribution(map: MlMap) {
  *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
 /** Review: the log's vehicle (on its main track) at the moment playing, else the one kept (clicked),
  *  else its start; `pointed`: at the moment pointed at, if any. Null: no log, or no positions. */
+/** The point of `path` nearest lon, lat: there, at its altitude (null: no path). */
+function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
+  let best: Point3 | null = null;
+  let bestD = Infinity;
+  for (const line of path)
+    for (const p of line) {
+      const d = (p[0] - lon) ** 2 + (p[1] - lat) ** 2;
+      if (d < bestD) [best, bestD] = [p, d];
+    }
+  return best && [lon, lat, best[2]];
+}
+
 /** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). */
 function groupMarks(marks: Mark[], group: LayerGroup): Mark[] {
   return marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
@@ -775,6 +788,8 @@ function View3d({
   const otherMarksRef = useRef<WaypointMarks | null>(null);
   /** The labels and arrowheads of the missions' orange lines (jumpMarks3d.ts). */
   const jumpBox = useRef<HTMLDivElement>(null);
+  /** The Mission Graph's crosshair on the plan's line, as on the 2D map (graphCursorStore). */
+  const cursorRef = useRef<HTMLDivElement>(null);
   const jumpMarksRef = useRef<JumpMarks3d | null>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
   /** The rally points' markers (the plan's or the vehicle's), and while editing the ground
@@ -941,6 +956,11 @@ function View3d({
     sceneRef.current = scene;
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
+    const cursorEl = cursorRef.current!;
+    scene.onCursor = (xy) => {
+      cursorEl.style.display = xy ? "" : "none";
+      if (xy) cursorEl.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px) translate(-50%, -50%)`;
+    };
     const jumpMarks = new JumpMarks3d(jumpBox.current!);
     jumpMarksRef.current = jumpMarks;
     scene.onJumpPoints = (xy) => jumpMarks.place(xy);
@@ -2040,6 +2060,20 @@ function View3d({
   /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
    *  their altitude not known (a Terrain-frame leg over unknown ground). */
   const { path: missionPath, partial: pathPartial } = flown ?? straight;
+  // The Mission Graph's crosshair (it graphs the plan): on the plan's line drawn here, at the
+  // altitude of its nearest point.
+  const planPath = missionGroup === "plan" ? missionPath : otherGroup === "plan" ? (otherFlown?.path ?? null) : null;
+  useEffect(() => {
+    const show = () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const c = graphCursorStore.get();
+      scene.cursor = c && planPath ? onPath(planPath, c.lon, c.lat) : null;
+      mapRef.current?.triggerRepaint();
+    };
+    show();
+    return graphCursorStore.subscribe(show);
+  }, [planPath, mapInstance]);
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.missionPath = missionPath;
@@ -2391,6 +2425,9 @@ function View3d({
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={jumpBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        <div ref={cursorRef} className="graph-cursor-marker lg-plan" style={{ position: "absolute", left: 0, top: 0, display: "none" }} />
+      </div>
       {/* Both missions drawn: only the plan's markers keep their numbers, over the vehicle's dots
           (mapView.css .lists-both-mission, as on the 2D maps). */}
       <div className={otherGroup ? "lists-both-mission" : undefined} style={{ display: "contents" }}>

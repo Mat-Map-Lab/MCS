@@ -164,6 +164,9 @@ export class Scene3d implements CustomLayerInterface {
   jumpLines: { lines: Point3[][]; color: number[] }[] = [];
   jumpPoints: Point3[] = [];
   onJumpPoints: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The Mission Graph's crosshair, as a point on the plan's line (m AMSL), to onCursor. */
+  cursor: Point3 | null = null;
+  onCursor: ((xy: [number, number] | null) => void) | null = null;
   /** What the aircraft is expected to fly of it (expectedPath.ts); empty while that is off. */
   expectedPath: Point3[][] = [];
   /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
@@ -306,6 +309,7 @@ export class Scene3d implements CustomLayerInterface {
       this.onLogDots?.(this.logDots.map(() => null));
       this.onLogMarks?.(this.logMarks.map(() => null));
       this.onJumpPoints?.(this.jumpPoints.map(() => null));
+      this.onCursor?.(null);
       return;
     }
     const ex = map.getTerrain()?.exaggeration ?? 1;
@@ -470,6 +474,11 @@ export class Scene3d implements CustomLayerInterface {
     if (this.onLogDots) {
       const canvas = map.getCanvas();
       this.onLogDots(this.logDots.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.onCursor) {
+      const canvas = map.getCanvas();
+      const c = this.cursor;
+      this.onCursor(c && this.showMission ? project(mo, rel(...c), canvas.clientWidth, canvas.clientHeight) : null);
     }
     if (this.onJumpPoints) {
       const canvas = map.getCanvas();

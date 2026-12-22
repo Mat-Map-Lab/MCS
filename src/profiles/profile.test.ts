@@ -730,7 +730,7 @@ describe("profiles from another version", () => {
 
   it("a setting in another format version is not read and the current one is kept", async () => {
     put("actions.grid.v2", { cols: 3, rows: 3, locked: true, tiles: [] });
-    put("layout.plan.v5", layout("omniMap"));
+    put("layout.plan.v6", layout("omniMap"));
     await boot();
     const plan = await importAll({
       format: "mcs-ui-profile",
@@ -742,7 +742,7 @@ describe("profiles from another version", () => {
           id: "screen:plan",
           label: "PLAN screen",
           screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true },
-          settings: { "layout.plan.v4": layout("waypoints") },
+          settings: { "layout.plan.v5": layout("waypoints") },
         },
       ],
     });
@@ -751,8 +751,8 @@ describe("profiles from another version", () => {
       `PLAN screen: its layout was saved in an older format this version can't read; the screen keeps its current layout.`,
     ]);
     expect(get("actions.grid.v2").cols).toBe(3);
-    expect(get("layout.plan.v5")).toEqual(layout("omniMap"));
-    expect(get("layout.plan.v4")).toBeUndefined();
+    expect(get("layout.plan.v6")).toEqual(layout("omniMap"));
+    expect(get("layout.plan.v5")).toBeUndefined();
   });
 
   it("a profile lists what its MCS knew, so absent = at its default there", async () => {
@@ -837,21 +837,21 @@ describe("profiles from another version", () => {
   });
 
   it("a leftover old-format layout on this computer is not exported, and is ignored beside the current one", async () => {
-    // PLAN moved from v3 to v4; computers that used the old one still have layout.plan.v4 saved.
-    put("layout.plan.v4", layout("waypoints"));
-    put("layout.plan.v5", layout("omniMap", "waypoints"));
+    // PLAN moved from v5 to v6; computers that used the old one still have layout.plan.v5 saved.
+    put("layout.plan.v5", layout("waypoints"));
+    put("layout.plan.v6", layout("omniMap", "waypoints"));
     await boot();
     const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["screen:plan"]))));
-    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v5"]);
+    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v6"]);
 
     // A profile written before this fix carries both: no warning, the current layout comes in.
-    put("layout.plan.v5", layout("omniMap"));
+    put("layout.plan.v6", layout("omniMap"));
     await boot();
-    profile.parts[0].settings["layout.plan.v4"] = layout("waypoints");
+    profile.parts[0].settings["layout.plan.v5"] = layout("waypoints");
     const plan = await importAll(profile);
     expect(plan.warnings).toEqual([]);
-    expect(get("layout.plan.v5")).toEqual(layout("omniMap", "waypoints"));
-    expect(get("layout.plan.v4")).toBeUndefined(); // the leftover is cleaned up
+    expect(get("layout.plan.v6")).toEqual(layout("omniMap", "waypoints"));
+    expect(get("layout.plan.v5")).toBeUndefined(); // the leftover is cleaned up
   });
 
   it("a logic function using an action this version lacks comes in switched off, and is named", async () => {

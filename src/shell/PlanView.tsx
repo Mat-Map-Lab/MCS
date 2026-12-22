@@ -1,5 +1,6 @@
 // The MISSION screen's default layout: the map (a Map tab opening in Plan) on top, the Mission panel
-// (the waypoint table with its vehicle, file and editing controls) below. Every panel can be moved.
+// (the waypoint table with its vehicle, file and editing controls) below, the Mission Graph beside
+// it. Every panel can be moved.
 // Its keyboard shortcuts (Ctrl+Z / Ctrl+Y, Delete) are in planShortcuts.ts and work on any screen
 // with a planning panel.
 import type { DockviewApi } from "dockview-react";
@@ -12,6 +13,7 @@ function defaultLayout(api: DockviewApi) {
   const map = newMapTab("plan");
   addModule(api, MAP_MODULE, { id: map });
   addModule(api, "waypoints", { position: { referencePanel: map, direction: "below" }, initialHeight: 300 });
+  addModule(api, "missionGraph", { position: { referencePanel: "waypoints", direction: "right" } });
 }
 
 // layoutVersion 3: the v2 default could leave the Mission column squashed.
@@ -20,4 +22,5 @@ function defaultLayout(api: DockviewApi) {
 // The Mission side panel was later folded into the waypoint table (now titled Mission); saved
 // layouts simply drop it (unknown panels are dropped), so the version stays.
 // layoutVersion 5: a Map panel (its tab opens in Plan) instead of the Planner Map, and no Messages.
-export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", label: "MISSION", panels: MODULES, defaultLayout, layoutVersion: 5 };
+// layoutVersion 6: the Mission Graph beside the Mission panel.
+export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", label: "MISSION", panels: MODULES, defaultLayout, layoutVersion: 6 };
