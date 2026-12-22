@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/vehicle/Passthrough.tsx
+msgid "serial ports"
+msgstr "puertos serie"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "No RC channel parameters (RC1_MIN …)."
 msgstr "No hay parámetros de canales RC (RC1_MIN …)."
@@ -999,6 +1003,10 @@ msgstr "Factor de reducción"
 msgid "Connect a vehicle to read its rally points"
 msgstr "Conecta un vehículo para leer sus puntos de reunión"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "Primero actualiza los parámetros: los puertos salen de los parámetros del vehículo"
+
 #: src/system/TileServersEditor.tsx
 msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
 msgstr "En qué menú de mapa aparece (su nombre es la fuente), o una superposición: en el menú de superposiciones de los mapas"
@@ -1359,6 +1367,10 @@ msgctxt "map layer: heading line"
 msgid "Heading"
 msgstr "Rumbo"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "Usar el segundo puerto USB de la placa ({secondCom}): MCS sigue conectado"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Derivative gain"
 msgstr "Ganancia derivativa"
@@ -1436,6 +1448,7 @@ msgstr "Desde un archivo"
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/RtkInject.tsx
+#: src/vehicle/Passthrough.tsx
 msgid "Baud rate"
 msgstr "Velocidad en baudios"
 
@@ -1493,6 +1506,11 @@ msgstr "Filtro de aceleración"
 #: src/logic/model.ts
 msgid "Critical battery RTL"
 msgstr "RTL por batería crítica"
+
+#: src/shell/confirmStyles.ts
+#: src/vehicle/Passthrough.tsx
+msgid "Forget the old values?"
+msgstr "¿Olvidar los valores anteriores?"
 
 #. placeholder {0}: r.saved.length
 #: src/vehicle/VehicleLogsButton.tsx
@@ -1838,6 +1856,10 @@ msgstr "Bajar"
 #: src/panels/tuning/controls.tsx
 msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
 msgstr "Con qué frecuencia se pide al vehículo que envíe los valores mostrados aquí. Sus propias tasas son lentas (de 2 a 10 por segundo): para sintonizar por USB o Wi-Fi elige 25 o 50 Hz. A un vehículo que rechaza la tasa (ArduPlane permite 25 Hz salvo que se aumente SCHED_LOOP_RATE) se le pide la mitad. Una radio de telemetría lenta puede no dar abasto. La tasa propia del vehículo vuelve cuando la gráfica se oculta o se cierra."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Open DroneCAN"
+msgstr "Abrir DroneCAN"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
@@ -2219,6 +2241,10 @@ msgstr "Mostrar un archivo en su carpeta"
 msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
 msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reinicio). ArduPilot lo rechaza mientras está armado."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "Conecta el vehículo {sysid} y luego restáuralos."
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Min of output {n}"
 msgstr "Mín de la salida {n}"
@@ -2256,6 +2282,10 @@ msgstr "Motores y empuje VTOL"
 msgid "Unlock the selected rows"
 msgstr "Desbloquear las filas seleccionadas"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "El autopiloto termina el paso directo por sí solo cuando el programa no ha enviado nada durante este tiempo (SERIAL_PASSTIMO)"
+
 #: src/panels/logic/LogicControlsPanel.tsx
 msgctxt "a logic switch's state"
 msgid "OFF"
@@ -2264,6 +2294,10 @@ msgstr "OFF"
 #: src/vehicle/DroneCan.tsx
 msgid "Load a .param file: its values become changes to write"
 msgstr "Cargar un archivo .param: sus valores pasan a ser cambios por escribir"
+
+#: src/vehicle/Passthrough.tsx
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "En la página DroneCAN elige MAVLink CAN1 (o CAN2) y pulsa Conectar."
 
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center up-down, as % of the HUD (50 = center)"
@@ -3533,6 +3567,10 @@ msgstr "Activar los servos (Servos seguros)"
 msgid "ARM the vehicle"
 msgstr "ARMAR el vehículo"
 
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "Iniciar el paso directo serie (VEHÍCULO > Paso directo)"
+
 #: src/panels/map/TrackControls.tsx
 msgid "Clear the flight track (on every map)"
 msgstr "Borrar la traza de vuelo (en todos los mapas)"
@@ -3786,6 +3824,10 @@ msgstr "Predeterminada para el idioma"
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle min"
 msgstr "Acelerador mín"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Finish passthrough"
+msgstr "Terminar el paso directo"
 
 #: src/profiles/profile.ts
 msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
@@ -4466,6 +4508,10 @@ msgstr "No se pudo iniciar el survey-in: {error}"
 msgid "Set Mode"
 msgstr "Fijar modo"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "Los parámetros se cambian al iniciar y se restauran al terminar."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Pitch limit down"
 msgstr "Límite de cabeceo abajo"
@@ -4540,6 +4586,10 @@ msgstr "{level} ({count})"
 msgid "Off. Ready."
 msgstr "Apagado. Listo."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Autopilot port"
+msgstr "Puerto del autopiloto"
+
 #: src/layout/TapesEditor.tsx
 msgid "Airspeed colors width"
 msgstr "Ancho de los colores de velocidad aerodinámica"
@@ -4595,6 +4645,10 @@ msgstr "Opacidad"
 #: src/system/RtkInject.tsx
 msgid "Saved base positions"
 msgstr "Posiciones de base guardadas"
+
+#: src/vehicle/Passthrough.tsx
+msgid "The device is on"
+msgstr "El dispositivo está en"
 
 #: src/system/SystemSettings.tsx
 msgid "Pick the folder that contains gmapcache and srtm, not one of them."
@@ -4728,6 +4782,10 @@ msgstr "Separadores de filas"
 #: src/panels/hud/HudPopups.tsx
 msgid "Horizontal position (relative)"
 msgstr "Posición horizontal (relativa)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "¿Aún sin usar? El autopiloto termina el paso directo {timeoutS} s después de los últimos datos del programa (como muy pronto, dentro de {left} s)."
 
 #: src/system/TileServersEditor.tsx
 msgid "Unix milliseconds (1796442000000)"
@@ -5164,6 +5222,10 @@ msgstr "Solo espejos, y {service} no tiene espejo (arriba)."
 msgid "Colors in use and your saved themes"
 msgstr "Colores en uso y tus temas guardados"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Pick the port the device is on"
+msgstr "Elige el puerto donde está el dispositivo"
+
 #: src/vehicle/CompassCalibration.tsx
 msgid "Onboard calibration"
 msgstr "Calibración a bordo"
@@ -5265,6 +5327,10 @@ msgstr "Cambiar velocidad"
 #: src/shell/confirmStyles.ts
 msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
 msgstr "Dar el control a una estación de tierra retransmitida (AJUSTES > Retransmisión GCS)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Looking for the autopilot's USB port…"
+msgstr "Buscando el puerto USB del autopiloto…"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
@@ -5453,6 +5519,10 @@ msgstr "Elegir el valor que muestra este elemento"
 #: src/layout/AoaZonesEditor.tsx
 msgid "Below the green angle"
 msgstr "Por debajo del ángulo verde"
+
+#: src/vehicle/Passthrough.tsx
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCS se desconecta y deja {com} al otro programa"
 
 #: src/system/RtkInject.tsx
 msgctxt "button: use this base position"
@@ -5906,6 +5976,10 @@ msgstr "{waypoints, plural, one {<0>#</0> waypoint + {cam} comandos de cámara} 
 msgid "How many frames the loop shows (2 to 48)"
 msgstr "Cuántos fotogramas muestra el bucle (2 a 48)"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Changed for the passthrough"
+msgstr "Cambiado para el paso directo"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Time constant"
 msgstr "Constante de tiempo"
@@ -5947,6 +6021,10 @@ msgstr "/APM/LOGS: registros de vuelo"
 #: src/system/ButtonsSwitches.tsx
 msgid "Logic Functions…"
 msgstr "Funciones lógicas…"
+
+#: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "Dejar los ajustes de un paso directo en el vehículo (VEHÍCULO > Paso directo)"
 
 #: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
@@ -6263,6 +6341,10 @@ msgstr "Punto"
 msgid "Click a value to add it, again to remove it."
 msgstr "Haz clic en un valor para añadirlo, y otra vez para quitarlo."
 
+#: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS olvida los valores que tenían antes los parámetros"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
@@ -6491,6 +6573,10 @@ msgstr "PID de velocidad norte: términos"
 msgid "Send the firmware to the node: it is out of action until it restarts"
 msgstr "Enviar el firmware al nodo: queda fuera de servicio hasta que se reinicie"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Disarm first"
+msgstr "Desarma primero"
+
 #. scatter plot: only the positions since the fix type last changed
 #: src/system/GpsPlot.tsx
 msgid "This fix"
@@ -6540,6 +6626,11 @@ msgstr "Cierra el enlace con el vehículo. CONECTAR, y terminar la reproducción
 #: src/logic/commonCommands.ts
 msgid "Gripper: grab"
 msgstr "Pinza: agarrar"
+
+#: src/shell/confirmStyles.ts
+#: src/vehicle/Passthrough.tsx
+msgid "Hand the port over?"
+msgstr "¿Ceder el puerto?"
 
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert: distance from home callout"
@@ -7866,6 +7957,10 @@ msgstr "Estable (última versión)"
 msgid "GPS: inject RTCM (TCP 5791)"
 msgstr "GPS: inyectar RTCM (TCP 5791)"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "La velocidad propia del dispositivo. Pon la misma en el programa: el autopiloto se la pasa al dispositivo."
+
 #: src/logic/model.ts
 msgid "Cyan"
 msgstr "Cian"
@@ -8005,6 +8100,10 @@ msgstr "Usarlo"
 msgctxt "button: stop the motor test"
 msgid "Stop"
 msgstr "Detener"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "Accede desde un programa de este PC a una radio de telemetría o un GPS conectado al autopiloto"
 
 #: src/system/MissionPlanningSetting.tsx
 msgid "Terrain caution distance"
@@ -8327,6 +8426,7 @@ msgstr "Las descripciones, opciones y rangos de cada parámetro, de ArduPilot, u
 
 #: src/system/ParamDocsSettings.tsx
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/Passthrough.tsx
 msgid "{what}: {error}"
 msgstr "{what}: {error}"
 
@@ -8983,6 +9083,10 @@ msgstr "Aceptar"
 msgid "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows)."
 msgstr "Haz clic en una fila para seleccionarla, Ctrl+clic para añadir o quitar una, Mayús+clic para un rango, Ctrl+A para todas. Mayús / Ctrl+clic en Comando, un parámetro, Alt o Marco también marca las celdas de esa columna en las filas seleccionadas: un valor escrito o elegido en una se aplica a todas. Arrastra el número de una fila para moverla (con las demás filas seleccionadas)."
 
+#: src/vehicle/Passthrough.tsx
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCS espera hasta que el paso directo haya terminado con seguridad, se conecta al vehículo {sysid} en {com} y los restaura. O conéctalo tú antes."
+
 #: src/system/netSettings.tsx
 msgctxt "a service's downloads"
 msgid "On"
@@ -9384,6 +9488,10 @@ msgstr "Línea de visión geométrica"
 msgid "Rows"
 msgstr "Filas"
 
+#: src/vehicle/Passthrough.tsx
+msgid "{wait, plural, one {Waiting for the autopilot to end passthrough: # s} other {Waiting for the autopilot to end passthrough: # s}}"
+msgstr "{wait, plural, one {Esperando a que el autopiloto termine el paso directo: # s} other {Esperando a que el autopiloto termine el paso directo: # s}}"
+
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Remove {name}"
 msgstr "Quitar {name}"
@@ -9768,6 +9876,10 @@ msgstr "Los comandos al vehículo se envían sin preguntar."
 msgid "Linking…"
 msgstr "Vinculando…"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "El vehículo {sysid} está conectado: restáuralos ahora."
+
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert"
 msgid "Disarmed"
@@ -9804,6 +9916,10 @@ msgstr "{height} (terreno)"
 #: src/panels/quick/QuickPanel.tsx
 msgid "Smaller text"
 msgstr "Texto más pequeño"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "Usa en el programa la velocidad propia del dispositivo: el autopiloto la transmite."
 
 #: src/vehicle/MotorTest.tsx
 msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
@@ -9989,6 +10105,10 @@ msgstr "{file}: cargado como superposición del mapa ({described})"
 msgctxt "profile part group"
 msgid "Settings"
 msgstr "Ajustes"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Put the settings back"
+msgstr "Restaurar los ajustes"
 
 #: src/panels/tlog/PlaybackControls.tsx
 #: src/panels/tuning/controls.tsx
@@ -10217,6 +10337,10 @@ msgstr "Indica primero adónde se conecta"
 msgid "Send the vehicle's position to the caster"
 msgstr "Enviar la posición del vehículo al caster"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "El paso directo dura hasta que el autopiloto se reinicie: desconecta su USB y la batería antes de pulsar Terminar."
+
 #: src/vehicle/Failsafes.tsx
 msgctxt "failsafe section: battery"
 msgid "Battery"
@@ -10392,6 +10516,10 @@ msgstr "Entiendo, activar"
 #: src/panels/hud/hudWidgets.ts
 msgid "Logic function text"
 msgstr "Texto de funciones lógicas"
+
+#: src/vehicle/Passthrough.tsx
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "Un programa de este PC (RFD900 tools, u-center) habla con un dispositivo en uno de los puertos serie del autopiloto, a través del cable USB del autopiloto. MCS ajusta los parámetros, libera el puerto COM y te avisa cuándo abrirlo en el programa. Terminar vuelve a conectar MCS y restaura los parámetros."
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Radio lost"
@@ -10594,6 +10722,10 @@ msgstr "del vehículo"
 #: src/panels/actions/actionTiles.tsx
 msgid "Choose an action…"
 msgstr "Elegir una acción…"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Starting…"
+msgstr "Iniciando…"
 
 #: src/shell/Workspace.tsx
 msgctxt "panels open on this screen"
@@ -10850,6 +10982,7 @@ msgstr "Para qué tipo de vehículo es esta función. Si no hay ninguno de ese t
 "se queda apagada, como si estuviera desactivada, así un mismo conjunto de funciones sirve para un avión y un multicóptero."
 
 #: src/panels/map3d/Map3dPanel.tsx
+#: src/vehicle/Passthrough.tsx
 msgid "Finish"
 msgstr "Terminar"
 
@@ -10872,6 +11005,10 @@ msgstr "Elegir archivo…"
 #: src/vehicle/failsafeFlow.ts
 msgid "Compass {compass}, velocity {velocity}, position {position}"
 msgstr "Brújula {compass}, velocidad {velocity}, posición {position}"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "Mientras tanto no conectes MCS a {com}: sus mensajes irían al dispositivo."
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "Download with folder contents…"
@@ -11424,9 +11561,17 @@ msgstr "{0, plural, one {# ruta copiada} other {# rutas copiadas}}"
 msgid "Trim must be between Min and Max"
 msgstr "El trim debe estar entre Mín y Máx"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Ready: open <0>{com}</0> in your program"
+msgstr "Listo: abre <0>{com}</0> en tu programa"
+
 #: src/system/MissionPlanningSetting.tsx
 msgid "Default ({standard})"
 msgstr "Predeterminado ({standard})"
+
+#: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS se desconecta y deja el puerto USB del autopiloto a otro programa"
 
 #: src/vehicle/sensorIds.ts
 msgid "Note"
@@ -11655,6 +11800,10 @@ msgstr "Dos o más estaciones de tierra ven el vehículo con claridad en {length
 msgid "Read the parameters to see the sensors."
 msgstr "Lee los parámetros para ver los sensores."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Putting the settings back…"
+msgstr "Restaurando los ajustes…"
+
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
 msgstr "{shownCount} de {totalCount}"
@@ -11725,6 +11874,10 @@ msgstr "RC_OVERRIDE_TIME es -1: las anulaciones nunca caducan. Si el enlace se c
 msgctxt "radio table column: RCn_TRIM"
 msgid "Trim"
 msgstr "Trim"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "Clic derecho en el GPS en la lista de nodos. Here3+ / Here4: \"GPS: túnel u-center\". Correcciones RTCM para un Here3: \"GPS: inyectar RTCM\"."
 
 #: src/panels/hud/hudWidgets.ts
 msgid "Latest message from the vehicle, for a few seconds"
@@ -12100,6 +12253,10 @@ msgstr "Advertencias de terreno"
 #: src/panels/plugin/PluginPanel.tsx
 msgid "The plugin \"{chosen}\" isn't in SETTINGS > Plugins any more."
 msgstr "El complemento \"{chosen}\" ya no está en AJUSTES > Complementos."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "¿Has acabado? Cierra el puerto en el programa y pulsa Terminar."
 
 #: src/system/RtkInject.tsx
 msgctxt "waiting for the caster's answer"
@@ -12908,6 +13065,10 @@ msgstr "{name} · ID {sysid}"
 msgid "＋ Add an action…"
 msgstr "＋ Añadir una acción…"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough to SERIAL{port}"
+msgstr "Paso directo a SERIAL{port}"
+
 #: src/panels/graph/graphs.ts
 msgid "Straight-line distance over the ground."
 msgstr "Distancia en línea recta sobre el suelo."
@@ -13231,6 +13392,10 @@ msgstr "Amperios por voltio"
 msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr "Restablecer los parámetros del vehículo simulado a los valores por defecto"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Ends after"
+msgstr "Termina tras"
+
 #: src/vehicle/DroneCan.tsx
 msgid "from {node} · {count} heard"
 msgstr "de {node} · {count} oídos"
@@ -13295,6 +13460,10 @@ msgstr "Guardar, cargar, importar y exportar toda tu configuración (o partes de
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "Waypoint: haz clic en el terreno para añadir uno después del seleccionado (arrastra un marcador para moverlo sobre el suelo, Mayús+arrastrar para cambiar su altitud)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "the autopilot restarts"
+msgstr "el reinicio del autopiloto"
 
 #: src/system/LogicFunctions.tsx
 msgid "Choose a switch…"
@@ -13533,6 +13702,10 @@ msgstr "paneles, diseño, campos de Rápido, columnas de tablas…"
 #: src/panels/tlog/TlogPanel.tsx
 msgid "End of the log. Play starts it over; drag the slider to see another moment."
 msgstr "Fin del registro. Reproducir lo empieza de nuevo; arrastra el control deslizante para ver otro momento."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "Configurado por ArduPilot como SERIAL{secondPort}"
 
 #: src/shell/VehicleView.tsx
 msgid "Files on the vehicle: logs, scripts, system reports"
@@ -14457,6 +14630,10 @@ msgstr "Leer"
 #: src/logReview/messageDots.tsx
 msgid "and {more} more"
 msgstr "y {more} más"
+
+#: src/vehicle/Passthrough.tsx
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "El autopiloto termina el paso directo {timeoutS} s después de los últimos datos del programa. Si el programa no recibe respuesta, ha terminado: pulsa Terminar y empieza de nuevo."
 
 #: src/logic/commonCommands.ts
 msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
@@ -15756,6 +15933,11 @@ msgstr "Calibrar acelerómetros"
 msgid "Logic functions"
 msgstr "Funciones lógicas"
 
+#: src/shell/VehicleView.tsx
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough"
+msgstr "Paso directo"
+
 #: src/layout/AdsbEditor.tsx
 msgctxt "between one altitude and another"
 msgid "and"
@@ -15954,6 +16136,10 @@ msgstr "Retraso <0/> min"
 msgid "Clear the selection (or click the graph)"
 msgstr "Borrar la selección (o haz clic en la gráfica)"
 
+#: src/vehicle/Passthrough.tsx
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "Los ajustes de un paso directo anterior siguen en el vehículo"
+
 #: src/logic/model.ts
 msgid "ABOVE 400 FT"
 msgstr "POR ENCIMA DE 400 FT"
@@ -16066,6 +16252,10 @@ msgstr "Lee primero los parámetros de este vehículo"
 msgid "The connected vehicle's kind"
 msgstr "El tipo del vehículo conectado"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough on {com}"
+msgstr "Paso directo en {com}"
+
 #: src/vehicle/failsafeFlow.ts
 msgctxt "failsafe field: the action taken"
 msgid "Action"
@@ -16078,6 +16268,10 @@ msgstr "Comprobaciones previas al armado superadas"
 #: src/panels/map/FlyTo.tsx
 msgid "Starts as the Waypoints tab's altitude frame"
 msgstr "Empieza con el marco de altitud de la pestaña Waypoints"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Connecting to the vehicle again…"
+msgstr "Conectando de nuevo con el vehículo…"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Show the selected rally points in the Mission panel"
@@ -16221,6 +16415,10 @@ msgstr "esto no es un perfil de interfaz de MCS (no es JSON)"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Outside to inside"
 msgstr "De fuera hacia dentro"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "Dispositivo serie: radio de telemetría, GPS…"
 
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"
@@ -16410,6 +16608,10 @@ msgstr "Indicador de armado"
 #: src/core/spokenAlerts.ts
 msgid "Warning and worse"
 msgstr "Advertencia y más graves"
+
+#: src/vehicle/Passthrough.tsx
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCS olvida los valores anteriores de la lista y no cambia nada en el vehículo"
 
 #: src/panels/hud/hudWidgets.ts
 msgid "Local time; while a log plays, the time in the log"
@@ -17042,6 +17244,10 @@ msgstr "EKF (estimación de posición)"
 msgid "Only parameters that differ from the node's default"
 msgstr "Solo los parámetros que difieren del valor predeterminado del nodo"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Pick a port"
+msgstr "Elige un puerto"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
 msgstr "Bloqueado: la posición"
@@ -17148,6 +17354,10 @@ msgstr "Quita todas las hélices antes de probar los motores."
 #: src/panels/debug/SystemLogPanel.tsx
 msgid "Nothing logged yet."
 msgstr "Aún no hay nada registrado."
+
+#: src/vehicle/Passthrough.tsx
+msgid "The port's own baud rate"
+msgstr "La velocidad propia del puerto"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Acro pitch rate"
@@ -17359,6 +17569,11 @@ msgstr "{what} necesita la aplicación de escritorio de MCS ({url})"
 #: src/vehicle/DroneCan.tsx
 msgid "DNA server"
 msgstr "Servidor DNA"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge puerto serie puente"
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Edit arrow steps"
@@ -17938,6 +18153,10 @@ msgstr "Misión"
 #: src/panels/plan/PlanMode.tsx
 msgid "Delete rally point R{itemNumber}"
 msgstr "Eliminar punto de reunión R{itemNumber}"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Serial passthrough"
+msgstr "El paso directo serie"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight runs in real time"
@@ -18524,6 +18743,10 @@ msgstr "ajustes configuración sintonización"
 msgid "Can't compare these altitude frames"
 msgstr "No se pueden comparar estos marcos de altitud"
 
+#: src/vehicle/Passthrough.tsx
+msgid "In u-center add a network connection (TCP client) to <0>127.0.0.1:5792</0>. RTCM corrections go to <1>127.0.0.1:5791</1>."
+msgstr "En u-center añade una conexión de red (cliente TCP) a <0>127.0.0.1:5792</0>. Las correcciones RTCM van a <1>127.0.0.1:5791</1>."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Position controller"
 msgstr "Controlador de posición"
@@ -18594,6 +18817,10 @@ msgstr "Tema de MCS"
 #: src/panels/map/baseMap.tsx
 msgid "Map source: {source} (the only one for this base map in the web demo)"
 msgstr "Fuente del mapa: {source} (la única para este mapa base en la demo web)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "El paso directo ha terminado por sí solo ({timeoutS} s sin datos). Terminar restaura los ajustes."
 
 #: src/panels/tuning/ImuPanel.tsx
 msgid "Differences"
@@ -19032,6 +19259,10 @@ msgstr "Líneas"
 msgid "Does (while the joystick is on)"
 msgstr "Hace (mientras el joystick está activado)"
 
+#: src/vehicle/Passthrough.tsx
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "A un GPS en el bus CAN se accede desde la página DroneCAN. MCS sigue conectado."
+
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
 msgstr "Loiter (elemento {item}): su círculo volado una vuelta, desde donde llega el tramo de entrada hasta donde sale por la tangente de salida."
@@ -19106,6 +19337,10 @@ msgstr "Ahora en la pestaña Acciones"
 #: src/core/terrainSource.ts
 msgid "Terrain: {credits}"
 msgstr "Terreno: {credits}"
+
+#: src/vehicle/Passthrough.tsx
+msgid "{s} s without data from the program"
+msgstr "{s} s sin datos del programa"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrate Accel"
@@ -20157,6 +20392,10 @@ msgctxt "table column: the stream's data format"
 msgid "Format"
 msgstr "Formato"
 
+#: src/vehicle/Passthrough.tsx
+msgid "CAN device: Here3, Here4…"
+msgstr "Dispositivo CAN: Here3, Here4…"
+
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, one {se añadió # zona de exclusión a la geovalla ({corners} vértices)} other {se añadieron # zonas de exclusión a la geovalla ({corners} vértices)}}"
@@ -20469,6 +20708,10 @@ msgstr "Solo favoritos (★)"
 msgid "TECS on the approach and flare of an automatic landing."
 msgstr "TECS en la aproximación y el flare de un aterrizaje automático."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Connect the vehicle first"
+msgstr "Conecta primero el vehículo"
+
 #: src/shell/confirmStyles.ts
 #: src/shell/ConnectionControls.tsx
 msgid "DISCONNECT?"
@@ -20688,6 +20931,10 @@ msgstr "hace {mins} min"
 msgid "The file matches the shown values."
 msgstr "El archivo coincide con los valores mostrados."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Timeout"
+msgstr "Tiempo de espera"
+
 #: src/panels/map/CursorReadout.tsx
 msgid "Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), {group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s)."
 msgstr "No está en la carpeta de datos de terreno y no se puede descargar ahora: MCS está sin conexión (el botón de red de arriba), {group} está desactivado o esperando tu respuesta (AJUSTES > Servicios en línea), o falló la red (se reintentó después de 30 s)."
@@ -20809,6 +21056,10 @@ msgstr "Diseño del HUD"
 #: src/panels/hud/drawHud.ts
 msgid "Connect using the controls at the top right"
 msgstr "Conéctese con los controles de arriba a la derecha"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Pick the device's baud rate"
+msgstr "Elige la velocidad en baudios del dispositivo"
 
 #: src/panels/map/FlyTo.tsx
 msgid "No vehicle selected"
@@ -21455,6 +21706,11 @@ msgctxt "fence tool: inclusion polygon"
 msgid "Inclusion"
 msgstr "Inclusión"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/Passthrough.tsx
+msgid "Start passthrough"
+msgstr "Iniciar paso directo"
+
 #: src/vehicle/MotorTest.tsx
 msgid "QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
 msgstr "QuadPlane: como máximo {MAX_DURATION_PLANE} s por motor y {PLANE_MAX_SEQUENCE} motores en una secuencia. ArduPlane 4.5 y anteriores rechazan Detener mientras una prueba está en curso: mantén la duración corta."
@@ -21921,6 +22177,11 @@ msgstr "Ganancia de guiñada en tierra ×"
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Reset this setup?"
 msgstr "¿Restablecer esta configuración?"
+
+#: src/shell/confirmStyles.ts
+#: src/vehicle/Passthrough.tsx
+msgid "Leave them as they are"
+msgstr "Dejarlos como están"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL program"

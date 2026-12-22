@@ -44,8 +44,8 @@ MCS_E2E_APP_EXE=target/release/bundle/portable/MCS_0.9.2_x64-portable.zip npm ru
 A release needs no change to be driven: WebView2 appends `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
 (the debug port) to its own arguments. The launcher keeps a run away from the user's MCS: the
 WebView2 profile, `LOCALAPPDATA` (system log, network settings, plugins), the logic and plan files
-(`MCS_LOGIC_FILE`, `MCS_PLAN_FILE`), the data folder (`MCS_DATA_DIR`) and telemetry logs
-(`MCS_TLOG_DIR`) all go to its scratch folder. One of those four paths already set (not empty) in
+(`MCS_LOGIC_FILE`, `MCS_PLAN_FILE`, `MCS_PASSTHROUGH_FILE`), the data folder (`MCS_DATA_DIR`) and telemetry logs
+(`MCS_TLOG_DIR`) all go to its scratch folder. One of those paths already set (not empty) in
 the environment is kept: unset them unless the run is meant to use that data. The WebView2
 profile is always the scratch one, since tests clear its localStorage. `MCS_E2E_VERSION` names the version a build was
 stamped with when it isn't package.json's (a nightly).

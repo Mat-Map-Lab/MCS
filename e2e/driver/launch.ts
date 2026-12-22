@@ -214,6 +214,7 @@ export async function launchApp(o: LaunchOptions): Promise<Launched> {
     WEBVIEW2_USER_DATA_FOLDER: path.join(dir, "wv2"),
     MCS_LOGIC_FILE: given("MCS_LOGIC_FILE", "logic.json"),
     MCS_PLAN_FILE: given("MCS_PLAN_FILE", "plan.mission"),
+    MCS_PASSTHROUGH_FILE: given("MCS_PASSTHROUGH_FILE", "passthrough.json"),
     MCS_DATA_DIR: given("MCS_DATA_DIR", "data"),
     MCS_TLOG_DIR: given("MCS_TLOG_DIR", "tlogs"),
     // Not for tauri dev: the build tools keep their own caches there.
