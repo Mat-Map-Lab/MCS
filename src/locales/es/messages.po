@@ -7166,6 +7166,10 @@ msgstr "Enviar \"done\" automáticamente cuando el vehículo haya estado en la p
 msgid "Import failed: {error}"
 msgstr "Error al importar: {error}"
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (predeterminado)"
+
 #: src/panels/plan/PlanMode.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
@@ -8160,6 +8164,10 @@ msgstr "Marcador {n} ({time}): clic para mostrarlo; clic derecho para reproducir
 #: src/system/ThemeSettings.tsx
 msgid "Updated the preset \"{name}\"."
 msgstr "Se actualizó el preajuste \"{name}\"."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Cada cuadrado de 1° ocupa hasta 25 MB. Al superar el límite, se descartan los usados hace más tiempo y se vuelven a leer de la carpeta de datos cuando hacen falta. Auméntelo si las misiones o los vuelos cruzan muchos cuadrados."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -10020,6 +10028,10 @@ msgstr "bloqueado"
 msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
 msgstr "Un perfil es tu configuración de MCS: pantallas y sus paneles, el HUD, la pestaña Acciones, confirmaciones, tema, unidades, funciones lógicas, grupos de parámetros y más. Guárdalo como preajuste en este equipo, o expórtalo a un archivo para usarlo en otro. Tú eliges qué partes guardar y cuáles cargar. Un perfil creado por un MCS más nuevo o más antiguo carga lo que tiene esta versión y lista lo que no pudo cargar."
 
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "Cuadrados SRTM en memoria"
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Start recording"
 msgstr "Empezar a grabar"
@@ -11654,6 +11666,10 @@ msgstr "Dos o más estaciones de tierra ven el vehículo con claridad en {length
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "Lee los parámetros para ver los sensores."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "Memoria del terreno"
 
 #: src/logReview/LogParams.tsx
 msgid "{shownCount} of {totalCount}"
@@ -17416,6 +17432,7 @@ msgstr "Cambiar el ID de esta GCS (AJUSTES > General, VEHÍCULO > Failsafes)"
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
 #: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
 #: src/system/TerrainSourceSetting.tsx
 #: src/system/TlogSetting.tsx
 msgid "Could not change it: {error}"

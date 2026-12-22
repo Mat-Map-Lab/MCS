@@ -333,6 +333,8 @@ export const api = {
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
   /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */
   setTerrainSettings: (settings: TerrainSettings) => call("set_terrain_settings", { settings }),
+  /** How much memory loaded SRTM squares may take, MB (core/terrainMemory.ts). */
+  setTerrainMemory: (megabytes: number) => call("set_terrain_memory", { megabytes }),
 
   // Telemetry logs (src-tauri/src/tlog.rs). A log is played with `connect({ kind: "tlog", path })`
   // and stopped with `disconnect`, like any link.

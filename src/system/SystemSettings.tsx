@@ -6,8 +6,9 @@
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts), which terrain
-//    answers ground heights (TerrainSourceSetting, core/terrainSource.ts), and how far the 3D
-//    views show it (TerrainRadiusSetting, panels/map3d/terrainRadius.ts).
+//    answers ground heights (TerrainSourceSetting, core/terrainSource.ts), how much memory it may
+//    take (TerrainMemorySetting, core/terrainMemory.ts), and how far the 3D views show it
+//    (TerrainRadiusSetting, panels/map3d/terrainRadius.ts).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
@@ -33,6 +34,7 @@ import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
 import { TerrainSourceSetting } from "./TerrainSourceSetting";
+import { TerrainMemorySetting } from "./TerrainMemorySetting";
 import { TerrainRadiusSetting } from "./TerrainRadiusSetting";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 import "./system.css";
@@ -318,6 +320,7 @@ function DataFolderSection() {
       </div>
       <DataFolderStatus info={info} setting={setting} busy={busy} error={error} />
       <TerrainSourceSetting />
+      <TerrainMemorySetting />
       <TerrainRadiusSetting />
     </section>
   );

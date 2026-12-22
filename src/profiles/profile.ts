@@ -498,6 +498,8 @@ export const NOT_IN_PROFILES = [
   "plan.defaultFenceRadius",
   "plan.family",
   "map.commercialTiles",
+  // How much of this PC's memory terrain may take.
+  "terrain.memoryMb",
   // The network state is Rust's (SETTINGS > Online services), this only marks the old settings handed over.
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
