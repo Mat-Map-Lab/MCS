@@ -150,6 +150,75 @@ export class Mcs {
     return win;
   }
 
+  /** The connection controls (top right); `data-state`: disconnected, connected, reconnecting. */
+  connection(): Locator {
+    return this.page.locator("header .conn");
+  }
+
+  /** Connect over UDP, listening on `port` (a fake vehicle sends there). Parameters aren't pulled
+   *  on connect (a test asks for them when it wants them). */
+  async connectUdp(port: number) {
+    const conn = this.connection();
+    await conn.locator(".conn-port").selectOption("UDP");
+    await conn.locator(".conn-portnum").fill(String(port));
+    await conn.getByRole("checkbox", { name: "Pull params on connect" }).uncheck();
+    await conn.locator(".conn-button").click();
+    await expect(conn).toHaveAttribute("data-state", "connected");
+    // "connected" is the open port; a vehicle is there once it is picked (its first heartbeat).
+    await expect(conn.locator(".conn-vehicle")).not.toHaveValue("");
+  }
+
+  /** Click a risky button with the "double" confirmation: its name becomes "Confirm <label>?"
+   *  while it asks. */
+  async confirmTwice(label: string) {
+    await this.page.getByRole("button", { name: label, exact: true }).click();
+    await this.page.getByRole("button", { name: `Confirm ${label}?`, exact: true }).click();
+  }
+
+  /** Disconnect. DISCONNECT asks only while the vehicle is armed (or a reconnect is waited for):
+   *  then it takes a second click, on the button that now asks. */
+  async disconnect() {
+    const conn = this.connection();
+    await conn.locator(".conn-button").click();
+    const asking = conn.locator(".conn-button", { hasText: "DISCONNECT?" });
+    await expect(conn.and(this.page.locator('[data-state="disconnected"]')).or(asking)).toBeVisible();
+    if (await asking.isVisible()) await asking.click();
+    await expect(conn).toHaveAttribute("data-state", "disconnected");
+  }
+
+  /** The value a Quick panel cell shows for `label` ("Altitude", "Ground Speed"…). */
+  quickValue(label: string): Locator {
+    return this.page
+      .locator(".quick-cell")
+      .filter({ has: this.page.locator(".quick-label", { hasText: new RegExp(`^${literal(label)}\\b`) }) })
+      .locator(".quick-value");
+  }
+
+  /** Add a map tile server on SETTINGS > Online services (a base map, listed as a satellite source
+   *  named `name`). */
+  async addTileServer(name: string, template: string) {
+    await this.settingsPage("Online services");
+    const page = this.screenContent("system");
+    await page.getByRole("button", { name: "Add a tile server…" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Address", { exact: true }).fill(template);
+    await page.getByLabel("Attribution", { exact: true }).fill(`© ${name}`);
+    await page.getByRole("button", { name: "Add server" }).click();
+    await expect(page.getByText(template)).toBeVisible();
+  }
+
+  /** On screen `id`'s map, pick the base map: its kind (Layers > Map; a tile server added in
+   *  SETTINGS is a satellite map unless given another kind) and the source named `source`. */
+  async setMapSource(id: string, source: string, kind = "satellite") {
+    await this.screen(id);
+    const layers = this.screenContent(id).locator(".map-panel:visible").first().getByRole("button", { name: "Layers" }).first();
+    await layers.click();
+    const fields = this.page.locator(".layers-fields:visible").first();
+    await fields.getByLabel("Base map").selectOption(kind);
+    await fields.getByLabel("Map source").selectOption({ label: source });
+    await layers.click();
+  }
+
   /** Panels that crashed and show their error boundary. */
   errorBoundaries(): Locator {
     return this.page.locator(".panel-error");

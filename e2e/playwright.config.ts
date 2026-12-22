@@ -45,8 +45,9 @@ export default defineConfig<McsOptions>({
     // Only by name (they need a running MCS). One window: one test at a time.
     ...(onlyApp
       ? [
-          { name: "app-dev", workers: 1, use: { target: "app" as const, cdpPort: Number(process.env.MCS_E2E_CDP_PORT ?? 9334) } },
-          { name: "app-release", workers: 1, use: { target: "app" as const, cdpPort: 9335 } }, // RELEASE_PORT
+          // screenshot off: the fixture attaches MCS's window on a failure (fixtures.ts).
+          { name: "app-dev", workers: 1, use: { target: "app" as const, screenshot: "off" as const, cdpPort: Number(process.env.MCS_E2E_CDP_PORT ?? 9334) } },
+          { name: "app-release", workers: 1, use: { target: "app" as const, screenshot: "off" as const, cdpPort: 9335 } }, // RELEASE_PORT
         ]
       : []),
   ],

@@ -1,6 +1,7 @@
 // HUD panel: the shared HUD canvas. Clicking Not Ready to Arm / EKF / VIBE opens that detail
 // panel as a tab beside the HUD, on the screen this HUD is on (an ordinary dock panel, so it can
 // be moved or popped out). The layout is edited on the LAYOUT screen.
+import { useStaleMarker } from "../../core/staleMarker";
 import { useRef } from "react";
 import { showPanel, workspaces } from "../../shell/Workspace";
 import { HudCanvas } from "./HudCanvas";
@@ -24,6 +25,7 @@ export function openHudDetail(id: string, el: HTMLElement | null, hostPanel: str
 export function HudPanel() {
   const ref = useRef<HTMLDivElement>(null);
   const openDetail = (id: string) => openHudDetail(id, ref.current, "hud");
+  useStaleMarker(ref);
   return (
     <div className="hud-host" ref={ref}>
       <HudCanvas onWidgetClick={openDetail} />

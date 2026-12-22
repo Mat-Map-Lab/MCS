@@ -12,6 +12,8 @@
 //!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
 //!
 //! Set MCS_SIM_ARMED=1 to start armed and flying. In MCS connect with "UDP" port 14550. For real flight-dynamics testing use ArduPilot SITL.
+//! MCS_SIM_RECORD=<file> writes every message it receives (but heartbeats) to the file, one line
+//! each, as it arrives: what the end-to-end tests check MCS sent (e2e/driver/vehicle.ts).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -50,7 +52,7 @@ fn main() {
         armed: std::env::var_os("MCS_SIM_ARMED").is_some(),
         mode: if copter { 0 } else { 5 }, // Stabilize / FBWA
         copter,
-        pending_text: vec![(apm::MavSeverity::MAV_SEVERITY_INFO, "MCS sim vehicle ready".into())],
+        pending_text: Vec::new(),
     }));
     println!("sim {} sysid {sysid} sending to {target}", if copter { "ArduCopter" } else { "ArduPlane" });
 
@@ -119,13 +121,29 @@ fn main() {
     {
         let conn = conn.clone();
         let sim = sim.clone();
+        let mut record = std::env::var_os("MCS_SIM_RECORD").map(|f| std::fs::File::create(f).expect("MCS_SIM_RECORD: create the file"));
         std::thread::spawn(move || {
+            let mut greeted = false;
             loop {
                 let Ok((_h, msg)) = conn.recv() else {
                     // udpout has no peer until we send; avoid a hot loop.
                     std::thread::sleep(Duration::from_millis(20));
                     continue;
                 };
+                // Say hello once a ground station is there to hear it (sent before, it is lost).
+                if !greeted {
+                    greeted = true;
+                    sim.lock()
+                        .unwrap()
+                        .pending_text
+                        .push((apm::MavSeverity::MAV_SEVERITY_INFO, "MCS sim vehicle ready".into()));
+                }
+                if let Some(f) = record.as_mut()
+                    && !matches!(msg, MavMessage::HEARTBEAT(_))
+                {
+                    use std::io::Write;
+                    let _ = writeln!(f, "{msg:?}");
+                }
                 answer_adsb_params(&*conn, sysid, &adsb_params, &msg);
                 if let MavMessage::CAN_FRAME(f) = &msg
                     && f.target_system as u32 == sysid
@@ -352,13 +370,14 @@ fn main() {
             for a in traffic(t, home_lat, home_lon, home_alt) {
                 let _ = conn.send(&adsb_header(sysid), &MavMessage::ADSB_VEHICLE(a));
             }
-            for (severity, text) in texts {
-                send(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
-                    severity,
-                    text: text.as_str().into(),
-                    ..Default::default()
-                }));
-            }
+        }
+        // Every tick: the texts were taken from the queue on this one.
+        for (severity, text) in texts {
+            send(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity,
+                text: text.as_str().into(),
+                ..Default::default()
+            }));
         }
 
         tick += 1;

@@ -30,6 +30,7 @@ npx tsc --noEmit                       # type-check the UI
 npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
 npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
+npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
 npm run format                         # format the files you changed (rustfmt, Prettier)
 npm run i18n:extract                   # after changing UI text: update src/locales/*/messages.po
 npm run i18n:missing                   # the messages each language still needs translated

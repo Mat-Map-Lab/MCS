@@ -11,10 +11,12 @@ test.describe("@smoke", () => {
     for (const id of ids) await test.step(id, () => mcs.screen(id));
   });
 
-  test("the first screen's map is drawn", async ({ mcs }) => {
+  // Tiles from 127.0.0.1 (the `tiles` fixture): the same on every run, online or not.
+  test("the first screen's map is drawn", async ({ mcs, tiles }) => {
     const first = await mcs.page.locator("header .menu-strip button[aria-current=page]").getAttribute("data-screen");
-    await mcs.ready(first!);
+    await mcs.screen(first!);
     await mcs.mapsDrawn(first!);
+    expect(tiles.requests()).toBeGreaterThan(0);
   });
 
   test("every visible text is real text", async ({ mcs }) => {

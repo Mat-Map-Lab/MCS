@@ -17,12 +17,12 @@ The first run needs Playwright's Chromium: `npx playwright install chromium`.
 
 A project in `playwright.config.ts` names the build. A test doesn't know which one it runs on.
 
-| Project       | Build                                                       | When                             |
-| ------------- | ----------------------------------------------------------- | -------------------------------- |
-| `web-demo`    | `dist-demo` (`npm run build:demo`), served on 127.0.0.1     | every PR (`check.yml`)           |
-| `web-planner` | `dist-web` (`npm run build:web`), served on 127.0.0.1       | every PR (`check.yml`)           |
-| `app-dev`     | an MCS started with the drive-mcs launcher, attached on CDP | by hand, by name only            |
-| `app-release` | a release mcs.exe or portable zip (`MCS_E2E_APP_EXE`)       | nightly (`nightly.yml`), by name |
+| Project       | Build                                                       | When                       |
+| ------------- | ----------------------------------------------------------- | -------------------------- |
+| `web-demo`    | `dist-demo` (`npm run build:demo`), served on 127.0.0.1     | every PR (`check.yml`)     |
+| `web-planner` | `dist-web` (`npm run build:web`), served on 127.0.0.1       | every PR (`check.yml`)     |
+| `app-dev`     | an MCS started with the drive-mcs launcher, attached on CDP | by hand, by name only      |
+| `app-release` | a release mcs.exe or portable zip (`MCS_E2E_APP_EXE`)       | releases, nightly, by name |
 
 `MCS_E2E_DEMO_DIR` / `MCS_E2E_PLANNER_DIR` point the web projects at another build (a release's
 unpacked zip). `app-dev` attaches to port 9334 (`MCS_E2E_CDP_PORT`):
@@ -66,13 +66,30 @@ A script that proves useful can become a test with little change: same page obje
 | `driver/attach.ts`   | attach to a running MCS over CDP; pop-out windows opened later         |
 | `driver/mcs.ts`      | the page object: screens, panels, menus, pop-outs, settings            |
 | `driver/shot.ts`     | settled screenshots (animations off, two equal frames)                 |
-| `driver/fixtures.ts` | the tests' `mcs` and `problems` fixtures                               |
+| `driver/fixtures.ts` | the tests' fixtures: `mcs`, `problems`, `tiles`, `vehicle`, `ntrip`    |
+| `driver/fakes.ts`    | the fake vehicle, tile server and NTRIP caster, on 127.0.0.1           |
 | `drive.ts`           | runs a drive script; `--reset`, `--trace <zip>`                        |
 
 ## Tags
 
-`@smoke`: every PR and every release (fast, no vehicle). Later: `@full` nightly on the release app
-with a fake vehicle, `@sitl` nightly with the bundled simulators.
+| Tag      | What                                                         | When                                   |
+| -------- | ------------------------------------------------------------ | -------------------------------------- |
+| `@smoke` | starts, every screen, languages, maps; no vehicle            | every PR (web), every release, nightly |
+| `@full`  | the app with the fakes: link, telemetry, Arm, modes, RTK…    | nightly (`e2e-packages.yml`), by hand  |
+| `@sitl`  | the bundled ArduPilot simulators from SIMULATE (a release's) | nightly, by hand                       |
+
+The `@full` tests skip on the web builds. Their fakes are Rust examples:
+`npm run e2e:fakes` builds them (`MCS_E2E_FAKES_DIR` finds them elsewhere):
+
+- `vehicle`: `sim_vehicle` (mcs-vehicle) sending to UDP 14561. It writes every message it receives
+  to a file (`MCS_SIM_RECORD`), so a test checks what MCS sent, not what the UI says it did; the
+  file is attached to the test.
+- `tiles`: a tile server on 127.0.0.1, added in SETTINGS > Online services and picked on FLIGHT's
+  map (on the web builds: the fake tiles above); `requests()` counts the tiles fetched.
+- `ntrip`: `fake_base` (mcs-rtk), an NTRIP caster on 127.0.0.1:2111.
+
+`@sitl` needs the simulators beside the exe (`sitl\`, a release or `npx tauri build --no-bundle`).
+SITL listens on all interfaces: on a PC Windows Firewall asks once per new copy.
 
 ## Writing a test
 
@@ -97,3 +114,6 @@ MCS marks in its DOM when what a script waits for is ready (every build; plain a
 | code still loading (a panel, a page)    | `aria-busy="true"` on its placeholder                                        |
 | a map: `.map-canvas`                    | `data-ready="true"` when drawn (MapLibre idle), `"error"` if a source failed |
 | the top menu's screen buttons           | `data-screen`; the one shown has `aria-current="page"`                       |
+| the link: `.conn`                       | `data-state`: `connected` (the port is open), `reconnecting`, `disconnected` |
+| the vehicle: `.conn-vehicle`            | a value once a vehicle is picked (its first heartbeat)                       |
+| readouts: `.hud-host`, `.quick-panel`   | `data-stale` while there is no vehicle or it has gone quiet                  |

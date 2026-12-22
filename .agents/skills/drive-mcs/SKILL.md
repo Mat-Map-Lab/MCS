@@ -85,7 +85,9 @@ export default async ({ mcs, page, shot, expect, args }) => {
   `reset()`. Anything else: Playwright locators on `mcs.page` (`getByRole`, `getByText`,
   `locator`), which wait until the element is visible, enabled and still before acting, and
   send real mouse events (right-click: `click({ button: "right" })`; drag: `dragTo`; hover:
-  `hover()`). A two-click confirm button is two clicks.
+  `hover()`). A two-click confirm button: `mcs.confirmTwice("Arm")` (its name changes while it
+  asks). A vehicle: `mcs.connectUdp(port)` returns once its heartbeat is in; markers in
+  `e2e/README.md`.
 - Check state with `expect(locator).toHaveText(…)` and the like: they retry until true.
 - `shot(pageOrLocator, file, { clip })` (`e2e/driver/shot.ts`): animations off, caret hidden,
   taken again until two frames match. Wait for what it shows first (`mcs.screen`, `mapsDrawn`).

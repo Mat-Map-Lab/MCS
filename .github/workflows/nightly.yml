@@ -67,13 +67,14 @@ jobs:
     with:
       version: ${{ needs.plan.outputs.version }}
 
-  # The end-to-end @smoke tests on the packages as this nightly ships them (e2e-packages.yml).
-  # Beside publishing: a failure shows on the run and blocks nothing.
+  # The end-to-end tests, all of them, on the packages as this nightly ships them
+  # (e2e-packages.yml). Beside publishing: a failure shows on the run and blocks nothing.
   e2e:
     needs: [plan, build]
     uses: ./.github/workflows/e2e-packages.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      grep: "@smoke|@full|@sitl"
 
   publish:
     name: Update the nightly prerelease
