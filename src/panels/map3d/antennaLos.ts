@@ -8,6 +8,7 @@
 // obstruction criteria and the colors, and the obstructed stretches of the path with how long each
 // takes to fly at the cruise speed, and with several ground stations (other crews taking the link
 // over) where two or more see it: the windows to hand the link over in.
+import { t } from "@lingui/core/macro";
 import { distanceM } from "../../core/fields";
 import { createStore } from "../../core/store";
 import type { LosAntenna, LosCriterion, LosRadio, LosResult, LosSample, LosStatus, MissionItem } from "../../core/types";
@@ -25,10 +26,34 @@ export function vehicleCruise(param: (name: string) => number | undefined): numb
 }
 
 export const CRITERIA: { id: LosCriterion; label: string; mhz?: number; pct?: number }[] = [
-  { id: "geometric", label: "Geometric line of sight" },
-  { id: "f2400", label: "2.4 GHz, 60% of the first Fresnel zone", mhz: 2400, pct: 60 },
-  { id: "f900", label: "900 MHz, 30% of the first Fresnel zone", mhz: 900, pct: 30 },
-  { id: "custom", label: "Custom Fresnel zone" },
+  {
+    id: "geometric",
+    get label() {
+      return t`Geometric line of sight`;
+    },
+  },
+  {
+    id: "f2400",
+    get label() {
+      return t`2.4 GHz, 60% of the first Fresnel zone`;
+    },
+    mhz: 2400,
+    pct: 60,
+  },
+  {
+    id: "f900",
+    get label() {
+      return t`900 MHz, 30% of the first Fresnel zone`;
+    },
+    mhz: 900,
+    pct: 30,
+  },
+  {
+    id: "custom",
+    get label() {
+      return t`Custom Fresnel zone`;
+    },
+  },
 ];
 
 /** What Rust checks against, from the plan's criterion. */
@@ -79,10 +104,18 @@ export function overlapRgba(): number[] {
   return rgba(/^#[0-9a-f]{6}$/i.test(v) ? v : OVERLAP_FALLBACK, 0.95);
 }
 export const LOS_LABEL: Record<LosStatus, string> = {
-  clear: "Clear",
-  fresnel: "Fresnel zone obstructed",
-  blocked: "Terrain blocked",
-  unknown: "Terrain not known",
+  get clear() {
+    return t({ message: "Clear", context: "line of sight: nothing in the way" });
+  },
+  get fresnel() {
+    return t`Fresnel zone obstructed`;
+  },
+  get blocked() {
+    return t`Terrain blocked`;
+  },
+  get unknown() {
+    return t`Terrain not known`;
+  },
 };
 const rgba = (hex: string, a: number) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).concat(a);
 export const LOS_RGBA: Record<LosStatus, number[]> = {

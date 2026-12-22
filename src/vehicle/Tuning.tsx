@@ -7,6 +7,8 @@
 // Above the sections, pinned, one live graph of a PID loop as the vehicle runs it (PidLiveGraph);
 // sections not being tuned fold away (each, or all at once; kept in settings). The same sections
 // and graph are also panels for any screen (TuningPanels.tsx), through useTuning / usePidGraph.
+import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 import { useMemo, useState } from "react";
 import { openExternal } from "../core/externalLinks";
 import { useSetting } from "../core/settings";
@@ -58,22 +60,22 @@ export function usePidGraph(st: SetupState) {
 }
 
 /** The More PID terms / Roll and pitch together toggles (the page's toolbar and the panel's). */
-export function TuningToggles({ t }: { t: ReturnType<typeof useTuning> }) {
+export function TuningToggles({ tuning }: { tuning: ReturnType<typeof useTuning> }) {
   return (
     <>
-      {t.hasMore && (
-        <label className="tune-toggle" title="Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids">
-          <input type="checkbox" checked={t.more} onChange={(e) => t.setMore(e.target.checked)} />
-          More PID terms
+      {tuning.hasMore && (
+        <label className="tune-toggle" title={t`Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids`}>
+          <input type="checkbox" checked={tuning.more} onChange={(e) => tuning.setMore(e.target.checked)} />
+          <Trans>More PID terms</Trans>
         </label>
       )}
-      {t.hasRollPitch && (
+      {tuning.hasRollPitch && (
         <label
           className="tune-toggle"
-          title="On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+          title={t`On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical.`}
         >
-          <input type="checkbox" checked={t.together} onChange={(e) => t.setTogether(e.target.checked)} />
-          Roll and pitch together
+          <input type="checkbox" checked={tuning.together} onChange={(e) => tuning.setTogether(e.target.checked)} />
+          <Trans>Roll and pitch together</Trans>
         </label>
       )}
     </>
@@ -81,15 +83,15 @@ export function TuningToggles({ t }: { t: ReturnType<typeof useTuning> }) {
 }
 
 export function Tuning() {
-  const t = useTuning("Tuning");
-  const { st, w, sections, more, together } = t;
+  const tuning = useTuning(t`Tuning`);
+  const { st, w, sections, more, together } = tuning;
   const names = st.s.params;
   const [flash, setFlash] = useState<string | null>(null);
   const [savedCollapsed, setCollapsed] = useSetting<string[]>(COLLAPSED_KEY, []);
   const collapsed = new Set(Array.isArray(savedCollapsed) ? savedCollapsed : []);
   const [graphOpen, setGraphOpen] = useSetting<boolean>(GRAPH_OPEN_KEY, true);
   const { loops, loop, setLoopId, maskOn } = usePidGraph(st);
-  if (st.firmware === "Px4") return <Px4Note what="Tuning" />;
+  if (st.firmware === "Px4") return <Px4Note what={t`Tuning`} />;
 
   const setOpen = (ids: string[], open: boolean) => {
     const next = new Set(collapsed);
@@ -108,6 +110,7 @@ export function Tuning() {
     );
   };
   const graphed = new Set([loop?.section, loop?.vtolSection].filter(Boolean));
+  const loopLabel = loop?.label;
 
   const jump = (id: string) => {
     if (collapsed.has(id)) setOpen([id], true);
@@ -118,8 +121,8 @@ export function Tuning() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} what="tuning">
-        <TuningToggles t={t} />
+      <SetupToolbar st={st} what={t`tuning`}>
+        <TuningToggles tuning={tuning} />
         {sections.length > 0 && (
           <>
             <button
@@ -129,9 +132,9 @@ export function Tuning() {
                   false,
                 )
               }
-              title="Fold every section to its title: open the ones you are tuning"
+              title={t`Fold every section to its title: open the ones you are tuning`}
             >
-              Collapse all
+              <Trans>Collapse all</Trans>
             </button>
             <button
               onClick={() =>
@@ -140,9 +143,9 @@ export function Tuning() {
                   true,
                 )
               }
-              title="Open every section"
+              title={t`Open every section`}
             >
-              Expand all
+              <Trans>Expand all</Trans>
             </button>
           </>
         )}
@@ -153,9 +156,9 @@ export function Tuning() {
             className="tune-graph-head"
             aria-expanded={graphOpen}
             onClick={() => setGraphOpen(!graphOpen)}
-            title={graphOpen ? "Hide the live graph" : "Show the live graph"}
+            title={graphOpen ? t`Hide the live graph` : t`Show the live graph`}
           >
-            <span className="tune-caret">{graphOpen ? "▾" : "▸"}</span> Live response{loop ? `: ${loop.label}` : ""}
+            <span className="tune-caret">{graphOpen ? "▾" : "▸"}</span> {loopLabel ? t`Live response: ${loopLabel}` : t`Live response`}
           </button>
           {graphOpen && <PidLiveGraph loops={loops} loop={loop} onLoop={pickLoop} maskOn={maskOn} />}
         </div>
@@ -163,11 +166,15 @@ export function Tuning() {
       <div className="setup-scroll">
         <RebootBanner st={st} />
         {!names.length ? (
-          <div className="panel-empty">Read the parameters to see the tuning.</div>
+          <div className="panel-empty">
+            <Trans>Read the parameters to see the tuning.</Trans>
+          </div>
         ) : !sections.length ? (
-          <div className="panel-empty">No tuning parameters in this vehicle's list.</div>
+          <div className="panel-empty">
+            <Trans>No tuning parameters in this vehicle's list.</Trans>
+          </div>
         ) : (
-          <nav className="tune-jump" aria-label="Tuning sections">
+          <nav className="tune-jump" aria-label={t`Tuning sections`}>
             {sections.map((s) => (
               <button key={s.id} onClick={() => jump(s.id)}>
                 {s.title}
@@ -207,6 +214,7 @@ export function TuningSection(props: {
   graphed: boolean;
 }) {
   const { s, st, w, open } = props;
+  const doc = s.doc;
   return (
     <SetupSection
       className={open ? "" : "tune-folded"}
@@ -214,23 +222,31 @@ export function TuningSection(props: {
         !props.onOpen ? (
           <>
             {s.title}
-            {props.graphed && <span className="tune-graphed">● on the graph</span>}
+            {props.graphed && (
+              <span className="tune-graphed">
+                ● <Trans>on the graph</Trans>
+              </span>
+            )}
           </>
         ) : (
           <button
             className="tune-fold"
             aria-expanded={open}
             onClick={() => props.onOpen?.(!open)}
-            title={open ? "Fold this section to its title" : "Open this section"}
+            title={open ? t`Fold this section to its title` : t`Open this section`}
           >
             <span className="tune-caret">{open ? "▾" : "▸"}</span> {s.title}
-            {props.graphed && <span className="tune-graphed">● on the graph</span>}
+            {props.graphed && (
+              <span className="tune-graphed">
+                ● <Trans>on the graph</Trans>
+              </span>
+            )}
           </button>
         )
       }
       aside={
-        <button onClick={() => openExternal(s.doc).catch(() => {})} title={`ArduPilot's guide: ${s.doc}`}>
-          ArduPilot docs ↗
+        <button onClick={() => openExternal(s.doc).catch(() => {})} title={t`ArduPilot's guide: ${doc}`}>
+          <Trans>ArduPilot docs ↗</Trans>
         </button>
       }
     >

@@ -4,6 +4,8 @@
 // Settings. The drawer is part of the layout, not a floating window: the map shrinks above it.
 // Tablets and desktop browsers get App (dock workspaces) as usual.
 import { type PointerEvent as ReactPointerEvent, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { reportFirstFrame, startupAwait } from "../core/startup";
 import { DOWNLOAD_URL } from "../core/platform";
 import { PanelInstanceContext, instanceKey } from "../panels/instances";
@@ -19,10 +21,20 @@ const SystemView = lazy(() => import("../shell/SystemView").then((m) => ({ defau
 /** How far the drawer is open: its tab row only, half the screen, or most of it. */
 type Stop = "peek" | "half" | "full";
 const STOPS: Stop[] = ["peek", "half", "full"];
-/** The drawer's tabs: module ids from panels/registry.ts. */
+/** The drawer's tabs: module ids from panels/registry.ts (labels are getters: `t` runs when shown). */
 const TABS = [
-  { id: "waypoints", label: "Mission" },
-  { id: "missionGraph", label: "Graph" },
+  {
+    id: "waypoints",
+    get label() {
+      return t({ message: "Mission", context: "phone drawer tab" });
+    },
+  },
+  {
+    id: "missionGraph",
+    get label() {
+      return t({ message: "Graph", context: "phone drawer tab: the Mission Graph" });
+    },
+  },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -136,17 +148,17 @@ export function PhoneApp() {
     <div className="app phone-app">
       <header className="phone-bar">
         {settings ? (
-          <button className="phone-icon-button" title="Back to the map" onClick={() => setPage("map")}>
+          <button className="phone-icon-button" title={t`Back to the map`} onClick={() => setPage("map")}>
             ‹
           </button>
         ) : null}
-        <strong className="phone-title">{settings ? "Settings" : "MCS planner"}</strong>
+        <strong className="phone-title">{settings ? t`Settings` : t`MCS planner`}</strong>
         <span className="phone-spacer" />
-        <a href={DOWNLOAD_URL} target="_blank" rel="noopener" title="Download MCS for Windows to fly the plan">
-          Get MCS to fly it
+        <a href={DOWNLOAD_URL} target="_blank" rel="noopener" title={t`Download MCS for Windows to fly the plan`}>
+          <Trans>Get MCS to fly it</Trans>
         </a>
         {!settings && (
-          <button className="phone-icon-button" title="Settings" onClick={() => setPage("settings")}>
+          <button className="phone-icon-button" title={t`Settings`} onClick={() => setPage("settings")}>
             ⚙
           </button>
         )}
@@ -161,7 +173,13 @@ export function PhoneApp() {
       {settings && (
         <main className="phone-page">
           <PanelErrorBoundary name="Settings">
-            <Suspense fallback={<div className="panel-empty">Loading…</div>}>
+            <Suspense
+              fallback={
+                <div className="panel-empty">
+                  <Trans>Loading…</Trans>
+                </div>
+              }
+            >
               <SystemView />
             </Suspense>
           </PanelErrorBoundary>

@@ -3,6 +3,7 @@
 // that Rust keeps in %LOCALAPPDATA%\MCS\plan.mission (the web planner: the browser's storage,
 // src/web/backend.ts). Restored at startup, saved a moment after each change. It is not the
 // user's own file: keeping it doesn't mark a list saved.
+import { t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { WEB } from "../core/platform";
 import { getSetting, isSettingSaved, removeSettings } from "../core/settings";
@@ -120,13 +121,19 @@ export function holdsOld(p: PlanFile, old: PlanFile): boolean {
  *  MCS was started with a file): a .mission file of their own beside the kept plan, then removed.
  *  If that can't be written they stay, for the next run. */
 async function keepOldAside(old: PlanFile) {
-  const what = "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings";
   try {
     const where = await api.planKeepAside(old);
     forgetOldSettings();
-    toast(`${what} were saved to ${where}: open it to use them.`, { severity: "info", ms: 20000 });
+    toast(t`The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to ${where}: open it to use them.`, {
+      severity: "info",
+      ms: 20000,
+    });
   } catch (e) {
-    toast(`${what} couldn't be saved to a file of their own (${e}); they stay in the settings for the next run.`, { severity: "warn", ms: 15000 });
+    const error = String(e);
+    toast(
+      t`The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own (${error}); they stay in the settings for the next run.`,
+      { severity: "warn", ms: 15000 },
+    );
   }
 }
 
@@ -140,12 +147,13 @@ async function openStartupFile(): Promise<boolean> {
     path = await api.planStartupFile();
     if (!path) return false;
     const f = await api.planLoadFile(path);
-    if (f.kind !== "plan") throw new Error("not an MCS plan");
+    if (f.kind !== "plan") throw new Error(t`not an MCS plan`);
     openPlan(f.plan, path);
     screenStore.set("plan");
     return true;
   } catch (e) {
-    toast(`${path ?? "The file MCS was started with"} couldn't be opened: ${e}`, { severity: "warn", ms: 15000 });
+    const error = String(e);
+    toast(path ? t`${path} couldn't be opened: ${error}` : t`The file MCS was started with couldn't be opened: ${error}`, { severity: "warn", ms: 15000 });
     return false;
   }
 }
@@ -161,7 +169,8 @@ export async function startPlanAutosave() {
   try {
     r = await api.planRestore();
   } catch (e) {
-    r = { plan: null, problem: `The plan from the last run couldn't be read: ${e}` };
+    const error = String(e);
+    r = { plan: null, problem: t`The plan from the last run couldn't be read: ${error}` };
   }
   // Settings of an older MCS: moved into the plan when none was kept, and removed only once a
   // plan holding them is kept. If they can't be read (their reader didn't load) they stay as they
@@ -238,7 +247,8 @@ export async function startPlanAutosave() {
         (e) => {
           if (failed) return; // said once until it works again (the next change tries again)
           failed = true;
-          toast(`The plan couldn't be kept for the next run: ${e}`, { severity: "warn" });
+          const error = String(e);
+          toast(t`The plan couldn't be kept for the next run: ${error}`, { severity: "warn" });
         },
       )
       .finally(() => {

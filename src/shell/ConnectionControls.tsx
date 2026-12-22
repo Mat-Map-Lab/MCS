@@ -1,5 +1,7 @@
 // Top-right connection controls, Mission Planner style: port, baud, CONNECT.
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
@@ -25,7 +27,11 @@ export function ConnectionControls() {
   const [pullParams, setPullParams] = useSetting(PULL_ON_CONNECT_KEY, true);
   const [busy, setBusy] = useState(false);
 
-  const refreshPorts = () => api.listPorts().then(setPorts).catch(() => setPorts([]));
+  const refreshPorts = () =>
+    api
+      .listPorts()
+      .then(setPorts)
+      .catch(() => setPorts([]));
   useEffect(() => {
     refreshPorts();
   }, []);
@@ -33,13 +39,18 @@ export function ConnectionControls() {
   // The link's own settings can't change while it is open or being waited for.
   const open = link.connected || link.reconnecting;
   const isSerial = !NET.includes(port);
+  const description = link.description;
 
   const config = (): LinkConfig => {
     switch (port) {
-      case "UDP": return { kind: "udpIn", port: udpPort };
-      case "UDPCl": return { kind: "udpOut", host, port: udpPort };
-      case "TCP": return { kind: "tcpOut", host, port: tcpPort };
-      default: return { kind: "serial", port, baud };
+      case "UDP":
+        return { kind: "udpIn", port: udpPort };
+      case "UDPCl":
+        return { kind: "udpOut", host, port: udpPort };
+      case "TCP":
+        return { kind: "tcpOut", host, port: tcpPort };
+      default:
+        return { kind: "serial", port, baud };
     }
   };
 
@@ -50,7 +61,11 @@ export function ConnectionControls() {
       else if (what === "Stop waiting") await api.stopReconnecting();
       else await api.connect(config());
     } catch (e) {
-      logMessage(`${what} failed: ${e}`, 3);
+      const error = String(e);
+      logMessage(
+        what === "Disconnect" ? t`Disconnect failed: ${error}` : what === "Stop waiting" ? t`Stop waiting failed: ${error}` : t`Connect failed: ${error}`,
+        3,
+      );
       alertLater(String(e));
     } finally {
       setBusy(false);
@@ -68,18 +83,17 @@ export function ConnectionControls() {
           selectComponent({ sysid, compid });
         }}
         disabled={!snap.components.length}
-        title={
-          "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, " +
-          "and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). " +
-          "Flight commands always go to the vehicle's autopilot."
-        }
+        title={t`Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot.`}
       >
-        {!picked && <option value="">{snap.components.length ? "Pick a vehicle" : "No vehicle"}</option>}
-        {snap.components.map((c) => (
-          <option key={`${c.sysid}:${c.compid}`} value={`${c.sysid}:${c.compid}`} title={`System ${c.sysid}, component ${c.compid}`}>
-            {componentLabel(c)}
-          </option>
-        ))}
+        {!picked && <option value="">{snap.components.length ? t`Pick a vehicle` : t`No vehicle`}</option>}
+        {snap.components.map((c) => {
+          const { sysid, compid } = c;
+          return (
+            <option key={`${sysid}:${compid}`} value={`${sysid}:${compid}`} title={t`System ${sysid}, component ${compid}`}>
+              {componentLabel(c)}
+            </option>
+          );
+        })}
       </select>
       <div className="conn-stack">
         <div className="conn-fields">
@@ -89,39 +103,48 @@ export function ConnectionControls() {
             onChange={(e) => setPort(e.target.value)}
             onFocus={refreshPorts}
             disabled={open}
-            title={isSerial ? "Serial port" : "Protocol (or a serial port)"}
+            title={isSerial ? t`Serial port` : t`Protocol (or a serial port)`}
           >
-            {NET.map((n) => <option key={n} value={n}>{n}</option>)}
-            {ports.map((p) => (
-              <option key={p.name} value={p.name}>{p.name}{p.description ? ` ${p.description}` : ""}</option>
+            {NET.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
             ))}
-            {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{port} (not found)</option>}
+            {ports.map((p) => (
+              <option key={p.name} value={p.name}>
+                {p.name}
+                {p.description ? ` ${p.description}` : ""}
+              </option>
+            ))}
+            {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{t`${port} (not found)`}</option>}
           </select>
           {isSerial ? (
-            <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={open} title="Baud rate">
-              {BAUDS.map((b) => <option key={b} value={b}>{b}</option>)}
+            <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={open} title={t`Baud rate`}>
+              {BAUDS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
             </select>
           ) : (
             <>
-              {port !== "UDP" && (
-                <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={open} title="Host" />
-              )}
+              {port !== "UDP" && <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={open} title={t`Host`} />}
               <input
                 className="conn-portnum"
                 type="number"
                 value={port === "TCP" ? tcpPort : udpPort}
                 onChange={(e) => (port === "TCP" ? setTcpPort : setUdpPort)(Number(e.target.value))}
                 disabled={open}
-                title={port === "UDP" ? "Listen port" : "Port"}
+                title={port === "UDP" ? t`Listen port` : t`Port`}
               />
             </>
           )}
         </div>
         <label
           className="conn-option"
-          title="Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+          title={t`Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE.`}
         >
-          <input type="checkbox" checked={pullParams} onChange={(e) => setPullParams(e.target.checked)} /> Pull params on connect
+          <input type="checkbox" checked={pullParams} onChange={(e) => setPullParams(e.target.checked)} /> <Trans>Pull params on connect</Trans>
         </label>
       </div>
       {/* Two buttons (keys): a link that drops while DISCONNECT asks leaves no question behind on
@@ -132,24 +155,24 @@ export function ConnectionControls() {
           className="conn-button reconnecting"
           onClick={() => run("Stop waiting")}
           disabled={busy}
-          title={`${link.description} dropped: MCS connects again when its port is back. Click to stop waiting.`}
+          title={t`${description} dropped: MCS connects again when its port is back. Click to stop waiting.`}
         >
-          <ConnLabel icon="⟳" text={busy ? "…" : "RECONNECTING"} />
+          <ConnLabel icon="⟳" text={busy ? "…" : t`RECONNECTING`} />
         </button>
       ) : link.connected ? (
         <ConfirmButton
           key="disconnect"
           confirmId="disconnect"
           className="conn-button connected"
-          label={<ConnLabel icon="⏏" text={busy ? "…" : "DISCONNECT"} />}
-          confirmLabel="DISCONNECT?"
+          label={<ConnLabel icon="⏏" text={busy ? "…" : t`DISCONNECT`} />}
+          confirmLabel={t`DISCONNECT?`}
           needsConfirm={!link.playback}
           onConfirm={() => run("Disconnect")}
           disabled={busy}
         />
       ) : (
         <button key="connect" className="conn-button" onClick={() => run("Connect")} disabled={busy}>
-          <ConnLabel icon="⇄" text={busy ? "…" : "CONNECT"} />
+          <ConnLabel icon="⇄" text={busy ? "…" : t`CONNECT`} />
         </button>
       )}
     </div>

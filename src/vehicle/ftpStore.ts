@@ -2,6 +2,7 @@
 // @SYS / @PARAM / @ROMFS folders, PX4's file system) over MAVLink FTP. Rust does the protocol
 // (mcs_vehicle::ftp); this keeps the folder shown, its entries and the running transfer, and
 // runs batches (several files, whole folders) one file at a time.
+import { t } from "@lingui/core/macro";
 import { type FtpAt, api } from "../core/api";
 import { onEvent } from "../core/events";
 import { createStore } from "../core/store";
@@ -42,14 +43,50 @@ export const filesStore = createStore<FilesState>({ target: null, link: null, pa
 const update = (p: Partial<FilesState>) => filesStore.set({ ...filesStore.get(), ...p });
 
 /** Shortcuts to the folders that matter on an ArduPilot vehicle. */
+// Labels are getters: `t` runs when the list is shown, in the language of the moment.
 export const PLACES: { path: string; label: string }[] = [
-  { path: "/", label: "/ (root)" },
-  { path: "/APM/LOGS", label: "/APM/LOGS: flight logs" },
-  { path: "/APM/scripts", label: "/APM/scripts: Lua scripts" },
-  { path: "/APM/terrain", label: "/APM/terrain: terrain data" },
-  { path: "@SYS", label: "@SYS: system reports" },
-  { path: "@PARAM", label: "@PARAM: packed parameters" },
-  { path: "@ROMFS", label: "@ROMFS: firmware files" },
+  {
+    path: "/",
+    get label() {
+      return t`/ (root)`;
+    },
+  },
+  {
+    path: "/APM/LOGS",
+    get label() {
+      return t`/APM/LOGS: flight logs`;
+    },
+  },
+  {
+    path: "/APM/scripts",
+    get label() {
+      return t`/APM/scripts: Lua scripts`;
+    },
+  },
+  {
+    path: "/APM/terrain",
+    get label() {
+      return t`/APM/terrain: terrain data`;
+    },
+  },
+  {
+    path: "@SYS",
+    get label() {
+      return t`@SYS: system reports`;
+    },
+  },
+  {
+    path: "@PARAM",
+    get label() {
+      return t`@PARAM: packed parameters`;
+    },
+  },
+  {
+    path: "@ROMFS",
+    get label() {
+      return t`@ROMFS: firmware files`;
+    },
+  },
 ];
 
 /** `dir` and `name` joined with one "/". */
@@ -97,35 +134,37 @@ export function formatSize(bytes: number): string {
 
 /** Seconds as "0:42", "12:05", "1:02:03". */
 export function formatDuration(s: number): string {
-  const t = Math.max(0, Math.round(s));
-  const h = Math.floor(t / 3600);
-  const m = Math.floor((t % 3600) / 60);
-  const ss = String(t % 60).padStart(2, "0");
+  const total = Math.max(0, Math.round(s));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const ss = String(total % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
 /** Speed and time left of a transfer, once it has run long enough to tell: "4.2 KB/s · 0:42 left". */
-export function transferRate(t: Transfer, now: number): string | null {
-  const secs = (now - t.started) / 1000;
-  if (secs < 1 || t.done <= 0) return null;
-  const rate = t.done / secs;
-  const left = t.total > t.done ? ` · ${formatDuration((t.total - t.done) / rate)} left` : "";
-  return `${formatSize(rate)}/s${left}`;
+export function transferRate(tr: Transfer, now: number): string | null {
+  const secs = (now - tr.started) / 1000;
+  if (secs < 1 || tr.done <= 0) return null;
+  const rate = tr.done / secs;
+  const speed = `${formatSize(rate)}/s`;
+  if (tr.total <= tr.done) return speed;
+  const left = formatDuration((tr.total - tr.done) / rate);
+  return t`${speed} · ${left} left`;
 }
 
 /** A name from the vehicle that can't be a file or folder on this PC, as one path part (a
  *  folder download would otherwise put it elsewhere, or fail). */
 export function localNameProblem(name: string): string | null {
-  if (!name || name === "." || name === ".." || /[<>:"/\\|?*\x00-\x1f]/.test(name) || /[. ]$/.test(name)) return "not a name a file on this PC can have";
-  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return "a reserved name on Windows";
+  if (!name || name === "." || name === ".." || /[<>:"/\\|?*\x00-\x1f]/.test(name) || /[. ]$/.test(name)) return t`not a name a file on this PC can have`;
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return t`a reserved name on Windows`;
   return null;
 }
 
 /** A name the vehicle can store as one path part. */
 export function nameProblem(name: string): string | null {
-  if (!name.trim()) return "Type a name";
-  if (/[/\\\0]/.test(name)) return "No / or \\ in a name";
-  if (name === "." || name === "..") return "Not a name";
+  if (!name.trim()) return t`Type a name`;
+  if (/[/\\\0]/.test(name)) return t`No / or \\ in a name`;
+  if (name === "." || name === "..") return t`Not a name`;
   return null;
 }
 
@@ -153,7 +192,10 @@ export function currentTarget(): ComponentId | null {
 export function onLink(t: ComponentId | null): boolean {
   if (!t) return false;
   const snap = snapshotStore.get();
-  return snap.vehicles.some((v) => v.sysid === t.sysid && v.compid === t.compid && v.connected) || snap.components.some((c) => c.sysid === t.sysid && c.compid === t.compid);
+  return (
+    snap.vehicles.some((v) => v.sysid === t.sysid && v.compid === t.compid && v.connected) ||
+    snap.components.some((c) => c.sysid === t.sysid && c.compid === t.compid)
+  );
 }
 
 /** The compid the commands take: null for the vehicle's autopilot. */
@@ -198,7 +240,7 @@ export interface Place {
 /** The folder shown, its component and link. */
 export function here(): Place {
   const { target, path, link } = filesStore.get();
-  if (!target || link === null) throw new Error("No vehicle");
+  if (!target || link === null) throw new Error(t`No vehicle`);
   return { target, path, link };
 }
 
@@ -257,7 +299,7 @@ async function filesUnder(p: Place, entries: FtpEntry[], destDir: string, failed
       if (stopped) throw "cancelled";
       const remote = joinPath(dir, e.name);
       const bad = localNameProblem(e.name);
-      if (bad) failed.push(`${remote}: ${bad}`);
+      if (bad) failed.push(t`${remote}: ${bad}`);
       else if (e.kind === "file") out.push({ remote, local: joinLocal(local, e.name), name: e.name });
       else {
         update({ transfer: { path: remote, direction: "download", done: 0, total: 0, started: performance.now(), batch: { index: 0, count: 0 } } });
@@ -290,7 +332,9 @@ export async function downloadMany(p: Place, entries: FtpEntry[], destDir: strin
       }
     } catch (e) {
       if (ends(e)) throw e;
-      r.failed.push(`${j.name}: ${e}`);
+      const name = j.name;
+      const error = String(e);
+      r.failed.push(t`${name}: ${error}`);
     }
   }
   return r;
@@ -310,7 +354,8 @@ export async function uploadMany(p: Place, sources: string[]): Promise<BatchResu
         r.files++;
       } catch (e) {
         if (ends(e)) throw e;
-        r.failed.push(`${name}: ${e}`);
+        const error = String(e);
+        r.failed.push(t`${name}: ${error}`);
       }
     }
   } finally {
@@ -339,7 +384,7 @@ async function op<T>(p: Place, run: (at: FtpAt) => Promise<T>, reread = true): P
  *  of the listing shown for `p` (none while another folder's listing is on its way). */
 export async function removeMany(p: Place, entries: FtpEntry[]): Promise<string[]> {
   if (!stillHere(p) || entries.some((e) => !filesStore.get().entries.some((x) => x.name === e.name && x.kind === e.kind))) {
-    throw new Error("The folder shown changed: nothing was deleted");
+    throw new Error(t`The folder shown changed: nothing was deleted`);
   }
   const failed: string[] = [];
   try {
@@ -348,7 +393,9 @@ export async function removeMany(p: Place, entries: FtpEntry[]): Promise<string[
         await api.ftpRemove(at(p), joinPath(p.path, e.name), e.kind);
       } catch (err) {
         if (ends(err)) throw err;
-        failed.push(`${e.name}: ${e.kind === "dir" && String(err).endsWith("failed") ? "not empty" : err}`);
+        const name = e.name;
+        const error = String(err);
+        failed.push(e.kind === "dir" && error.endsWith("failed") ? t`${name}: not empty` : t`${name}: ${error}`);
       }
     }
   } finally {

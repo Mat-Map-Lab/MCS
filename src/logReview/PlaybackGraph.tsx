@@ -4,6 +4,8 @@
 // click plays from there); the controls are Log Playback's own panel. The log's bookmarks are drawn
 // playing or not; right-click plays from a moment or bookmarks it (BookmarkMenu.tsx). Fields are
 // picked from the log's field list beside the graph (Fields in the graph's bar shows or hides it).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { useStore } from "../core/store";
 import { LogFields } from "./LogFields";
@@ -34,10 +36,10 @@ export function PlaybackGraph() {
               <button
                 className={fields ? "active" : ""}
                 onClick={() => setFields(!fields)}
-                title="Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+                title={t`Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis`}
                 aria-pressed={fields}
               >
-                Fields
+                <Trans context="button: show the log's field list">Fields</Trans>
               </button>
             }
           />

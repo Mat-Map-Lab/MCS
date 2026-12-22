@@ -2,6 +2,8 @@
 // the plan's files: Load (a .mission file: the whole plan; a .waypoints file: the lists in it),
 // Save / Save as (.mission, mission/planFile.ts), Export (Mission Planner's .waypoints files),
 // Load KML. Used by the Mission panel's toolbar (so they also work from the DATA screen).
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
@@ -13,18 +15,7 @@ import type { ExportFormat, Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
 import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan, setPaths } from "../../mission/planFile";
-import {
-  docStore,
-  editsNoList,
-  kindNoun,
-  loadMission,
-  markSavedAt,
-  requestPlanFit,
-  savePoint,
-  setPlanMode,
-  toMission,
-  usePlanMode,
-} from "../../mission/planStore";
+import { docStore, editsNoList, loadMission, markSavedAt, requestPlanFit, savePoint, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
@@ -32,24 +23,30 @@ import { toast } from "../../shell/toast";
 const PLAN_EXTENSIONS = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
 /** Flight logs: their mission (DataFlash), or the lists transferred (telemetry). PC only. */
 const LOG_EXTENSIONS = ["bin", "log", "tlog"];
-const OPEN_FILTERS = [
-  { name: "Plans and waypoint files", extensions: PLANNER ? PLAN_EXTENSIONS : [...PLAN_EXTENSIONS, ...LOG_EXTENSIONS] },
-  { name: "MCS plan", extensions: ["mission"] },
-  { name: "QGroundControl plan", extensions: ["plan"] },
-  { name: "Waypoint files (Mission Planner)", extensions: ["waypoints", "txt", "fence", "rally"] },
-  ...(PLANNER ? [] : [{ name: "Flight logs (the mission in them)", extensions: LOG_EXTENSIONS }]),
+const openFilters = () => [
+  { name: t`Plans and waypoint files`, extensions: PLANNER ? PLAN_EXTENSIONS : [...PLAN_EXTENSIONS, ...LOG_EXTENSIONS] },
+  { name: t`MCS plan`, extensions: ["mission"] },
+  { name: t`QGroundControl plan`, extensions: ["plan"] },
+  { name: t`Waypoint files (Mission Planner)`, extensions: ["waypoints", "txt", "fence", "rally"] },
+  ...(PLANNER ? [] : [{ name: t`Flight logs (the mission in them)`, extensions: LOG_EXTENSIONS }]),
 ];
-const PLAN_FILTERS = [{ name: "MCS plan", extensions: ["mission"] }];
-const WAYPOINT_FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
+const planFilters = () => [{ name: t`MCS plan`, extensions: ["mission"] }];
+const waypointFilters = () => [{ name: t`Waypoint files`, extensions: ["waypoints", "txt"] }];
+
+/** One of three texts, by list: whole sentences, so each reads right in every language. */
+const byKind = (kind: MissionKind, texts: Record<MissionKind, string>) => texts[kind];
 const DEFAULT_NAME: Record<MissionKind, string> = { mission: "mission.waypoints", fence: "fence.waypoints", rally: "rally.waypoints" };
 
-/** Run an action; on failure log it and show a toast (in the window the click came from). */
+/** Run an action (`what`: its name as shown); on failure log it and show a toast (in the window
+ *  the click came from). */
 export async function runMissionAction(what: string, fn: () => Promise<unknown>, doc: Document = document) {
   try {
     await fn();
   } catch (e) {
-    logMessage(`${what} failed: ${e}`, 3);
-    toast(`${what} failed: ${e}`, { doc });
+    const error = String(e);
+    const text = t`${what} failed: ${error}`;
+    logMessage(text, 3);
+    toast(text, { doc });
   }
 }
 
@@ -59,17 +56,40 @@ export async function runMissionAction(what: string, fn: () => Promise<unknown>,
  * file loaded in Mission mode lands in the fence, and the view switches to it).
  */
 function loadWaypointsFile(m: Mission, mode: MissionKind, path: string) {
-  const byKind: Record<MissionKind, Mission["items"]> = { mission: [], fence: [], rally: [] };
-  for (const it of m.items) byKind[kindOf(it.command)].push(it);
-  const found = (Object.keys(byKind) as MissionKind[]).filter((k) => byKind[k].length > 0);
+  const lists: Record<MissionKind, Mission["items"]> = { mission: [], fence: [], rally: [] };
+  for (const it of m.items) lists[kindOf(it.command)].push(it);
+  const found = (Object.keys(lists) as MissionKind[]).filter((k) => lists[k].length > 0);
   // An empty file (or only home) clears the current list.
   const targets = found.length ? found : [mode];
-  for (const k of targets) loadMission({ home: k === "mission" ? m.home : null, items: byKind[k] }, false, k);
+  for (const k of targets) loadMission({ home: k === "mission" ? m.home : null, items: lists[k] }, false, k);
   // The home line of a fence/rally file is Mission Planner's home: keep the mission's own.
   if (!targets.includes(mode)) setPlanMode(targets[0]);
   requestPlanFit();
-  const what = targets.map((k) => `${byKind[k].length} ${kindNoun(k)} item${byKind[k].length === 1 ? "" : "s"}`).join(", ");
-  logMessage(`Loaded ${path}: ${what}`);
+  const what = targets
+    .map((k) =>
+      byKind(k, {
+        mission: plural(lists[k].length, { one: "# mission item", other: "# mission items" }),
+        fence: plural(lists[k].length, { one: "# fence item", other: "# fence items" }),
+        rally: plural(lists[k].length, { one: "# rally item", other: "# rally items" }),
+      }),
+    )
+    .join(t({ message: ", ", comment: "Separator between the items of a list" }));
+  logMessage(t`Loaded ${path}: ${what}`);
+}
+
+/** The Read / Write buttons' tooltip while a transfer runs. */
+function transferTitle(op: "download" | "upload", kind: MissionKind, done: number, total: number): string {
+  if (op === "download")
+    return byKind(kind, {
+      mission: t`Reading mission ${done}/${total}`,
+      fence: t`Reading fence ${done}/${total}`,
+      rally: t`Reading rally points ${done}/${total}`,
+    });
+  return byKind(kind, {
+    mission: t`Writing mission ${done}/${total}`,
+    fence: t`Writing fence ${done}/${total}`,
+    rally: t`Writing rally points ${done}/${total}`,
+  });
 }
 
 export function MissionButtons(props: {
@@ -89,7 +109,6 @@ export function MissionButtons(props: {
   // The web planner has no vehicle: files only.
   const show = PLANNER ? (props.show === "vehicle" ? "none" : "file") : (props.show ?? "both");
   const c = props.compact;
-  const noun = kindNoun(mode);
   const empty = useStore(docStore(mode)).items.length === 0;
   // Transfer progress fills the Read / Write button from the left instead of adding text next
   // to it, so nothing in the toolbar moves while it runs (the numbers are in the tooltip).
@@ -98,12 +117,16 @@ export function MissionButtons(props: {
     const pct = transfer.total ? Math.round((100 * transfer.done) / transfer.total) : 0;
     return { backgroundImage: `linear-gradient(to right, rgba(140,198,63,0.55) ${pct}%, transparent ${pct}%)` };
   };
-  const progressTitle = transfer ? `${transfer.op === "download" ? "Reading" : "Writing"} ${kindNoun(transfer.kind)} ${transfer.done}/${transfer.total}` : null;
+  const progressTitle = transfer ? transferTitle(transfer.op, transfer.kind, transfer.done, transfer.total) : null;
 
   const read = (e: React.MouseEvent) =>
-    runMissionAction(`Read ${noun}`, async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode), e.currentTarget.ownerDocument);
+    runMissionAction(
+      byKind(mode, { mission: t`Read mission`, fence: t`Read fence`, rally: t`Read rally points` }),
+      async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode),
+      e.currentTarget.ownerDocument,
+    );
   const write = () =>
-    runMissionAction(`Write ${noun}`, async () => {
+    runMissionAction(byKind(mode, { mission: t`Write mission`, fence: t`Write fence`, rally: t`Write rally points` }), async () => {
       const at = savePoint(mode);
       await writeToVehicle(vehicle!.sysid, toMission(mode), mode);
       markSavedAt(mode, at);
@@ -117,9 +140,9 @@ export function MissionButtons(props: {
   const loadFile = (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
     return runMissionAction(
-      "Load file",
+      t`Load file`,
       async () => {
-        const path = await open({ filters: OPEN_FILTERS, multiple: false, directory: false });
+        const path = await open({ filters: openFilters(), multiple: false, directory: false });
         if (typeof path !== "string") return;
         const f = await api.planLoadFile(path);
         if (f.kind === "plan") openPlan(f.plan, path);
@@ -133,19 +156,19 @@ export function MissionButtons(props: {
     );
   };
   const saveAs = async () => {
-    const path = await save({ filters: PLAN_FILTERS, defaultPath: linked ? fileName(linked) : "plan.mission" });
+    const path = await save({ filters: planFilters(), defaultPath: linked ? fileName(linked) : "plan.mission" });
     if (path) await savePlan(path);
   };
   const saveFile = (e: React.MouseEvent) =>
     runMissionAction(
-      "Save",
+      t({ message: "Save", context: "action: save the plan" }),
       () => {
         const to = writable(planFileStore.get());
         return to ? savePlan(to) : saveAs();
       },
       e.currentTarget.ownerDocument,
     );
-  const saveFileAs = (e: React.MouseEvent) => runMissionAction("Save as", saveAs, e.currentTarget.ownerDocument);
+  const saveFileAs = (e: React.MouseEvent) => runMissionAction(t`Save as`, saveAs, e.currentTarget.ownerDocument);
   if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
@@ -158,23 +181,50 @@ export function MissionButtons(props: {
             disabled={!vehicle || busy}
             onClick={read}
             style={progressFill("download")}
-            title={progressTitle ?? (vehicle ? `Download the ${noun} from the vehicle` : `Connect a vehicle to read its ${noun}`)}
+            title={
+              progressTitle ??
+              (vehicle
+                ? byKind(mode, {
+                    mission: t`Download the mission from the vehicle`,
+                    fence: t`Download the fence from the vehicle`,
+                    rally: t`Download the rally points from the vehicle`,
+                  })
+                : byKind(mode, {
+                    mission: t`Connect a vehicle to read its mission`,
+                    fence: t`Connect a vehicle to read its fence`,
+                    rally: t`Connect a vehicle to read its rally points`,
+                  }))
+            }
           >
-            ⇩ Read
+            ⇩ <Trans context="button: read from the vehicle">Read</Trans>
           </button>
           <ConfirmButton
             confirmId="missionWriteArmed"
             armed={!!vehicle?.armed}
-            label="⇧ Write"
-            confirmLabel="ARMED: write?"
+            label={`⇧ ${t({ message: "Write", context: "button: write to the vehicle" })}`}
+            confirmLabel={t`ARMED: write?`}
             needsConfirm={!!vehicle?.armed}
             className="primary"
             disabled={!vehicle || busy}
             title={
               progressTitle ??
               (vehicle
-                ? `Upload this ${noun} to the vehicle (replaces its ${noun}${empty ? "; empty = clears it" : ""})`
-                : `Connect a vehicle to write the ${noun}`)
+                ? empty
+                  ? byKind(mode, {
+                      mission: t`Upload this mission to the vehicle (replaces its mission; empty = clears it)`,
+                      fence: t`Upload this fence to the vehicle (replaces its fence; empty = clears it)`,
+                      rally: t`Upload these rally points to the vehicle (replaces its rally points; empty = clears them)`,
+                    })
+                  : byKind(mode, {
+                      mission: t`Upload this mission to the vehicle (replaces its mission)`,
+                      fence: t`Upload this fence to the vehicle (replaces its fence)`,
+                      rally: t`Upload these rally points to the vehicle (replaces its rally points)`,
+                    })
+                : byKind(mode, {
+                    mission: t`Connect a vehicle to write the mission`,
+                    fence: t`Connect a vehicle to write the fence`,
+                    rally: t`Connect a vehicle to write the rally points`,
+                  }))
             }
             onConfirm={write}
             style={progressFill("upload")}
@@ -185,22 +235,26 @@ export function MissionButtons(props: {
         <>
           <button
             onClick={loadFile}
-            title={`Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)${PLANNER ? "" : ", or a flight log (.bin, .tlog: the mission in it)"}`}
+            title={
+              PLANNER
+                ? t`Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)`
+                : t`Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)`
+            }
           >
-            {c ? "Load" : "Load file…"}
+            {c ? t({ message: "Load", context: "button: open a plan file" }) : t`Load file…`}
           </button>
           <button
             onClick={saveFile}
             title={
               planFile
-                ? `Save the whole plan (mission, fence, rally points, surveys, overlays) to ${planFile}`
-                : "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
+                ? t`Save the whole plan (mission, fence, rally points, surveys, overlays) to ${planFile}`
+                : t`Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file`
             }
           >
-            Save
+            <Trans context="button: save the plan">Save</Trans>
           </button>
-          <button onClick={saveFileAs} title="Save the whole plan to another .mission file, which Save then writes to">
-            {c ? "Save as" : "Save as…"}
+          <button onClick={saveFileAs} title={t`Save the whole plan to another .mission file, which Save then writes to`}>
+            {c ? t`Save as` : t`Save as…`}
           </button>
           <ExportMenu kind={mode} />
           <LoadKmlButton compact={c} />
@@ -236,36 +290,36 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
       doc.removeEventListener("keydown", esc);
     };
   }, [at]);
-  const noun = kindNoun(kind);
   const run = (e: React.MouseEvent, what: string, fn: () => Promise<unknown>) => {
     const doc = e.currentTarget.ownerDocument;
     setAt(null);
     void runMissionAction(what, fn, doc);
   };
   const exportOne = (doc: Document) => async () => {
-    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: DEFAULT_NAME[kind] });
+    const path = await save({ filters: waypointFilters(), defaultPath: DEFAULT_NAME[kind] });
     if (path) showLosses(await exportList(kind, path), doc);
   };
   const exportAs = (format: ExportFormat, ext: string, doc: Document) => async () => {
     const plan = planFileStore.get();
     const base = plan ? fileName(plan).replace(/\.mission$/i, "") : "plan";
     const path = await save({
-      filters: [{ name: format === "qgc" ? "QGroundControl plan" : "Google Earth", extensions: [ext] }],
+      filters: [{ name: format === "qgc" ? t`QGroundControl plan` : "Google Earth", extensions: [ext] }],
       defaultPath: `${base}.${ext}`,
     });
     if (path) showLosses(await exportPlan(format, path), doc);
   };
   const exportSet = (doc: Document) => async () => {
     const plan = planFileStore.get();
-    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
+    const path = await save({ filters: waypointFilters(), defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
     if (!path) return;
     // The save dialog asked about the file picked; the set's other files are written too.
     const others = Object.values(setPaths(path)).filter((p) => p !== path);
     const there = await api.planFilesExisting(others);
+    const files = there.map(fileName).join(t({ message: " and ", comment: "Between two file names" }));
     if (
       there.length &&
-      !(await ask(`${there.map(fileName).join(" and ")} already ${there.length === 1 ? "exists" : "exist"}. Replace ${there.length === 1 ? "it" : "them"}?`, {
-        title: "Export",
+      !(await ask(plural(there.length, { one: `${files} already exists. Replace it?`, other: `${files} already exist. Replace them?` }), {
+        title: t({ message: "Export", context: "dialog title: export the plan" }),
         kind: "warning",
       }))
     )
@@ -281,37 +335,51 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
           const win = e.currentTarget.ownerDocument.defaultView ?? window;
           setAt(r.bottom + 180 > win.innerHeight ? { left: r.left, bottom: win.innerHeight - r.top + 2 } : { left: r.left, top: r.bottom + 2 });
         }}
-        title="Save Mission Planner .waypoints files (surveys become plain waypoints; locks and overlays aren't in them)"
+        title={t`Save Mission Planner .waypoints files (surveys become plain waypoints; locks and overlays aren't in them)`}
       >
-        Export ▾
+        <Trans context="button: export the plan">Export</Trans> ▾
       </button>
       {at && (
         <div className="settings-menu file-export-menu" style={{ left: at.left, top: at.top ?? "auto", bottom: at.bottom ?? "auto" }}>
           <button
             className="settings-item"
-            onClick={(e) => run(e, `Export ${noun}`, exportOne(e.currentTarget.ownerDocument))}
-            title={`The ${noun} only, as one .waypoints file`}
+            onClick={(e) =>
+              run(
+                e,
+                byKind(kind, { mission: t`Export mission`, fence: t`Export fence`, rally: t`Export rally points` }),
+                exportOne(e.currentTarget.ownerDocument),
+              )
+            }
+            title={byKind(kind, {
+              mission: t`The mission only, as one .waypoints file`,
+              fence: t`The fence only, as one .waypoints file`,
+              rally: t`The rally points only, as one .waypoints file`,
+            })}
           >
-            This list ({noun}) as .waypoints…
+            {byKind(kind, {
+              mission: t`This list (mission) as .waypoints…`,
+              fence: t`This list (fence) as .waypoints…`,
+              rally: t`This list (rally points) as .waypoints…`,
+            })}
           </button>
           <button
             className="settings-item"
-            onClick={(e) => run(e, "Export for Mission Planner", exportSet(e.currentTarget.ownerDocument))}
-            title="Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally"
+            onClick={(e) => run(e, t`Export for Mission Planner`, exportSet(e.currentTarget.ownerDocument))}
+            title={t`Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally`}
           >
-            Mission Planner set (.waypoints, .fence, .rally)…
+            <Trans>Mission Planner set (.waypoints, .fence, .rally)…</Trans>
           </button>
           <button
             className="settings-item"
-            onClick={(e) => run(e, "Export for QGroundControl", exportAs("qgc", "plan", e.currentTarget.ownerDocument))}
-            title="Mission, fence and rally points in one QGroundControl .plan file"
+            onClick={(e) => run(e, t`Export for QGroundControl`, exportAs("qgc", "plan", e.currentTarget.ownerDocument))}
+            title={t`Mission, fence and rally points in one QGroundControl .plan file`}
           >
-            QGroundControl plan (.plan)…
+            <Trans>QGroundControl plan (.plan)…</Trans>
           </button>
           <button
             className="settings-item"
-            onClick={(e) => run(e, "Export to Google Earth", exportAs("kml", "kml", e.currentTarget.ownerDocument))}
-            title="The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
+            onClick={(e) => run(e, t`Export to Google Earth`, exportAs("kml", "kml", e.currentTarget.ownerDocument))}
+            title={t`The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)`}
           >
             Google Earth (.kml)…
           </button>
@@ -328,11 +396,11 @@ export function LoadKmlButton({ compact }: { compact?: boolean }) {
     <button
       onClick={(e) => {
         const doc = e.currentTarget.ownerDocument;
-        runMissionAction("Load KML", () => loadKml(doc), doc);
+        runMissionAction(t`Load KML`, () => loadKml(doc), doc);
       }}
-      title="Open a Google Earth .kml / .kmz file and load it as a fence inclusion zone, a fence exclusion zone, or a map overlay"
+      title={t`Open a Google Earth .kml / .kmz file and load it as a fence inclusion zone, a fence exclusion zone, or a map overlay`}
     >
-      {compact ? "Load KML" : "Load KML…"}
+      {compact ? t`Load KML` : t`Load KML…`}
     </button>
   );
 }

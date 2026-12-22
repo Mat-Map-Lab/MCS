@@ -2,6 +2,7 @@
 // horizon line, and an optional user image used as the horizon background. The image's vertical
 // middle is the horizon; it rolls and pitches with the attitude and the pitch ladder, roll arc and
 // every widget are drawn on top. Saved in settings (the image as a data URL, scaled down first).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "../../core/settings";
 
 export interface HorizonStyle {
@@ -76,13 +77,13 @@ const MAX_DATA_URL = 3_000_000;
 
 /** Read a .png / .jpg file into a data URL, scaled down to MAX_SIDE (PNG keeps transparency). */
 export async function imageFileToDataUrl(file: File): Promise<string> {
-  if (!/^image\/(png|jpeg)$/.test(file.type)) throw new Error("Please choose a .png or .jpg image");
+  if (!/^image\/(png|jpeg)$/.test(file.type)) throw new Error(t`Please choose a .png or .jpg image`);
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error("That file isn't a readable image"));
+      img.onerror = () => reject(new Error(t`That file isn't a readable image`));
       img.src = url;
     });
     // Settings live in the browser's storage (a few MB in all): shrink until it fits comfortably.

@@ -4,6 +4,8 @@
 // a track passes the spot more than once (a loiter circle), each item's moments are a submenu:
 // pointing at one shows it everywhere, clicking it acts on it. The map's Bookmark tool asks the
 // same way which pass a click meant (`pick`).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { logName } from "../core/tlog";
 import { ContextMenu, MenuItem, SubMenu } from "../shell/ContextMenu";
 import { toast } from "../shell/toast";
@@ -33,26 +35,32 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
     onClose();
   };
   const { passes } = at;
-  const play = (t: number) => {
-    showMoment(t);
+  const play = (time: number) => {
+    showMoment(time);
     const path = docStore.get().summary?.path;
-    playHere(t)?.catch((e) => toast(`Could not play ${path ? logName(path) : "the log"}: ${e instanceof Error ? e.message : e}`));
+    playHere(time)?.catch((e) => {
+      const error = e instanceof Error ? e.message : String(e);
+      if (path) {
+        const name = logName(path);
+        toast(t`Could not play ${name}: ${error}`);
+      } else toast(t`Could not play the log: ${error}`);
+    });
   };
-  const item = (label: string, act: (t: number) => void, title: string) =>
+  const item = (label: string, act: (time: number) => void, title: string) =>
     passes.length > 1 ? (
       <SubMenu key={label} label={label} title={title}>
-        {passes.map((t) => (
+        {passes.map((time) => (
           <MenuItem
-            key={t}
-            onMouseEnter={() => hoverMoment(t)}
+            key={time}
+            onMouseEnter={() => hoverMoment(time)}
             onMouseLeave={() => hoverMoment(null)}
-            onFocus={() => hoverMoment(t)}
+            onFocus={() => hoverMoment(time)}
             onClick={() => {
               close();
-              act(t);
+              act(time);
             }}
           >
-            {fmtTime(t, 1)}
+            {fmtTime(time, 1)}
           </MenuItem>
         ))}
       </SubMenu>
@@ -60,7 +68,7 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
       <MenuItem
         key={label}
         disabled={!passes.length}
-        title={passes.length ? title : "Right-click a track or a message dot: its moment"}
+        title={passes.length ? title : t`Right-click a track or a message dot: its moment`}
         onClick={() => {
           close();
           act(passes[0]);
@@ -70,22 +78,26 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
       </MenuItem>
     );
   const { bookmark } = at;
+  const bookmarkN = bookmark?.n;
+  const bookmarkTime = bookmark ? fmtTime(bookmark.time, 1) : "";
   if (at.pick)
     return (
-      <ContextMenu x={at.x} y={at.y} container={container} onClose={close} aria-label="Bookmark which pass">
-        <div className="menu-coords">Bookmark which pass?</div>
-        {passes.map((t) => (
+      <ContextMenu x={at.x} y={at.y} container={container} onClose={close} aria-label={t`Bookmark which pass`}>
+        <div className="menu-coords">
+          <Trans>Bookmark which pass?</Trans>
+        </div>
+        {passes.map((time) => (
           <MenuItem
-            key={t}
-            onMouseEnter={() => hoverMoment(t)}
+            key={time}
+            onMouseEnter={() => hoverMoment(time)}
             onMouseLeave={() => hoverMoment(null)}
-            onFocus={() => hoverMoment(t)}
+            onFocus={() => hoverMoment(time)}
             onClick={() => {
               close();
-              bookmarkHere(t);
+              bookmarkHere(time);
             }}
           >
-            {fmtTime(t, 1)}
+            {fmtTime(time, 1)}
           </MenuItem>
         ))}
       </ContextMenu>
@@ -94,12 +106,14 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
     <ContextMenu x={at.x} y={at.y} container={container} onClose={close}>
       {bookmark ? (
         <div className="menu-coords">
-          Bookmark {bookmark.n}, {fmtTime(bookmark.time, 1)}
+          <Trans>
+            Bookmark {bookmarkN}, {bookmarkTime}
+          </Trans>
         </div>
       ) : (
         passes.length === 1 && <div className="menu-coords">{fmtTime(passes[0], 1)}</div>
       )}
-      {item("Play from here", play, "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.")}
+      {item(t`Play from here`, play, t`Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.`)}
       {bookmark ? (
         <MenuItem
           onClick={() => {
@@ -108,10 +122,10 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
             if (path) removeBookmark(path, bookmark.n);
           }}
         >
-          Remove bookmark {bookmark.n}
+          <Trans>Remove bookmark {bookmarkN}</Trans>
         </MenuItem>
       ) : (
-        item("Add bookmark here", (t) => void bookmarkHere(t), "Bookmark this moment, to play from it later (kept while this log is open or playing)")
+        item(t`Add bookmark here`, (time) => void bookmarkHere(time), t`Bookmark this moment, to play from it later (kept while this log is open or playing)`)
       )}
     </ContextMenu>
   );

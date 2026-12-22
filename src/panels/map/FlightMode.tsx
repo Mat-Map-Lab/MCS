@@ -4,6 +4,7 @@
 // vehicles and their lines move every frame, smoothed between telemetry messages (motion.ts).
 // Everything it adds to the map is taken off again when the map leaves Flight mode.
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
@@ -62,16 +63,57 @@ const TRACK_OPTION = { track: <TrackLengthOption /> };
 /** What the Flight Map draws that its Layers panel can hide (dataLayers.ts). The vehicles, their
  *  homes and where Fly To Here sent them are always drawn. */
 const FLIGHT_LAYERS: DataLayer[] = [
-  { id: "track", label: "Track", swatch: TRACK_COLOR, layers: ["track"], title: "Where the vehicles have flown (Clear track empties it)" },
-  { id: "heading", label: "Heading", swatch: HEADING_COLOR, title: "A line ahead of each vehicle along its heading" },
+  {
+    id: "track",
+    get label() {
+      return t({ message: "Track", context: "map layer: the flight track" });
+    },
+    swatch: TRACK_COLOR,
+    layers: ["track"],
+    get title() {
+      return t`Where the vehicles have flown (Clear track empties it)`;
+    },
+  },
+  {
+    id: "heading",
+    get label() {
+      return t({ message: "Heading", context: "map layer: heading line" });
+    },
+    swatch: HEADING_COLOR,
+    get title() {
+      return t`A line ahead of each vehicle along its heading`;
+    },
+  },
   {
     id: "bearing",
-    label: "Target bearing",
+    get label() {
+      return t`Target bearing`;
+    },
     swatch: BEARING_COLOR,
-    title: "A line toward the waypoint each armed vehicle is flying to",
+    get title() {
+      return t`A line toward the waypoint each armed vehicle is flying to`;
+    },
   },
-  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the MISSION screen (Overlay)" },
-  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
+  {
+    id: "kml",
+    get label() {
+      return t`Overlays`;
+    },
+    layers: ["kml-overlays-"],
+    get title() {
+      return t`The overlay files loaded on the MISSION screen (Overlay)`;
+    },
+  },
+  {
+    id: "plugins",
+    get label() {
+      return t`Plugin drawings`;
+    },
+    layers: ["plugin-overlay-"],
+    get title() {
+      return t`What plugins with the map permission draw (SETTINGS > Plugins)`;
+    },
+  },
   SIM_START_LAYER,
 ];
 /** The mission lists (listLayers.ts): the vehicle's and the plan's, both shown. */
@@ -265,7 +307,8 @@ export function FlightMode({
           const el = doc.createElement("div");
           el.className = "map-vehicle";
           el.innerHTML = `<div class="map-nav-line heading"></div><div class="map-nav-line target"></div>${vehicleSvg(v.vehicleClass, color)}`;
-          el.title = `System ${v.sysid}`;
+          const sysid = v.sysid;
+          el.title = t`System ${sysid}`;
           el.onclick = () => selectedSysidStore.set(v.sysid);
           const marker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(map);
           m = { marker, el, target: el.querySelector<HTMLDivElement>(".map-nav-line.target")!, cls: v.vehicleClass + color, shown: "" };
@@ -278,7 +321,8 @@ export function FlightMode({
             const el = doc.createElement("div");
             el.className = "map-home";
             el.textContent = "H";
-            el.title = `Home (system ${v.sysid})`;
+            const sysid = v.sysid;
+            el.title = t`Home (system ${sysid})`;
             h = new Marker({ element: el }).setLngLat([v.home.lon, v.home.lat]).addTo(map);
             homes.set(v.sysid, h);
           }
@@ -404,31 +448,36 @@ export function FlightMode({
           <>
             {chrome.view}
             <ViewButton
-              label="Follow"
-              title="Follow: keep the selected vehicle centered (dragging the map stops it)"
+              label={t({ message: "Follow", context: "map button: follow the vehicle" })}
+              title={t`Follow: keep the selected vehicle centered (dragging the map stops it)`}
               icon={<IconFollow />}
               active={follow}
               onClick={() => setFollow(!follow)}
             />
-            <ViewButton label="Center" title="Center on the selected vehicle" icon={<IconCenter />} onClick={centerOnVehicle} />
+            <ViewButton
+              label={t({ message: "Center", context: "map button: center on the vehicle" })}
+              title={t`Center on the selected vehicle`}
+              icon={<IconCenter />}
+              onClick={centerOnVehicle}
+            />
           </>
         }
         layers={
           <>
-            <LayersSection title="On vehicle">
+            <LayersSection title={t`On vehicle`}>
               <DataLayerToggles defs={VEHICLE_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} />
             </LayersSection>
-            <LayersSection title="Plan">
+            <LayersSection title={t({ message: "Plan", context: "map layers: the mission plan being edited" })}>
               <DataLayerToggles defs={PLAN_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} />
             </LayersSection>
-            <LayersSection title="On this map">
+            <LayersSection title={t`On this map`}>
               <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} options={TRACK_OPTION} />
               {/* The same setting as LAYOUT > ADS-B traffic's "Display on Flight Map" (every Flight Map). */}
               <LayerToggle
-                label="ADS-B traffic"
+                label={t`ADS-B traffic`}
                 checked={adsb.show}
                 onChange={(show) => setAdsb({ show })}
-                title="Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+                title={t`Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)`}
               />
             </LayersSection>
           </>
@@ -452,10 +501,10 @@ export function FlightMode({
       {jumpOpen && (
         <JumpToDialog
           doc={doc}
-          onJump={(t) => {
+          onJump={(target) => {
             setSetting(followKey, false); // or following the vehicle would move the map back
             firstFix.cancel(); // nor its first position, when it gets one
-            if (mapRef.current) jumpMap(mapRef.current, t);
+            if (mapRef.current) jumpMap(mapRef.current, target);
           }}
           onClose={() => setJumpOpen(false)}
           returnFocus={() => mapRef.current?.getCanvas()}

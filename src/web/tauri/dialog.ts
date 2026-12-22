@@ -1,6 +1,7 @@
 // `@tauri-apps/plugin-dialog` in the web planner: the browser's file picker, save picker (or a
 // download) and confirm / alert boxes. A picked file is read into memory (src/web/files.ts) and
 // its name returned as the "path" the commands then read.
+import { t } from "@lingui/core/macro";
 import { desktopOnly } from "../../core/platform";
 import { addPickedFile, addSaveTarget } from "../files";
 
@@ -27,12 +28,11 @@ export interface MessageDialogOptions {
   cancelLabel?: string;
 }
 
-const accept = (filters?: DialogFilter[]) =>
-  (filters ?? []).flatMap((f) => f.extensions.filter((e) => e !== "*").map((e) => `.${e}`)).join(",");
+const accept = (filters?: DialogFilter[]) => (filters ?? []).flatMap((f) => f.extensions.filter((e) => e !== "*").map((e) => `.${e}`)).join(",");
 
 /** Pick one or more files; resolves to their path(s), or null when the user cancels. */
 export function open(options: OpenDialogOptions = {}): Promise<string | string[] | null> {
-  if (options.directory) return Promise.reject(desktopOnly("Choosing a folder"));
+  if (options.directory) return Promise.reject(desktopOnly(t`Choosing a folder`));
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";

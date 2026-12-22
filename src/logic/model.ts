@@ -7,6 +7,7 @@
 //
 // Values are stored the way MCS stores everything: SI (meters, m/s). The editor shows and takes
 // them in the display units, like every other screen.
+import { t } from "@lingui/core/macro";
 import { ACTIONS as GEN_ACTIONS, INPUTS as GEN_INPUTS } from "../core/generated/logicCatalog";
 import type {
   Action,
@@ -78,18 +79,22 @@ const INPUT_BY_ID = new Map(INPUTS.map((i) => [i.id, i]));
 
 /** "Another logic function is active" as an input. */
 export function ruleInput(rule: Pick<LogicRule, "id" | "name">): InputDef {
-  return { id: `rule:${rule.id}`, label: rule.name || "(unnamed)", group: "Logic functions", type: "bool" };
+  return { id: `rule:${rule.id}`, label: rule.name || t`(unnamed)`, group: "Logic functions", type: "bool" };
 }
 
 /** "Button X is pressed" / "Switch X is on" as an input. */
 export function controlInput(c: LogicControl): InputDef {
+  const name = c.name || t`(unnamed)`;
   return {
     id: `ctrl:${c.id}`,
-    label: `${c.type === "button" ? "Button" : "Switch"} "${c.name || "(unnamed)"}"`,
+    label: c.type === "button" ? t`Button "${name}"` : t`Switch "${name}"`,
     group: "Buttons & switches",
     type: "bool",
-    boolLabels: c.type === "button" ? ["pressed", "not pressed"] : ["on", "off"],
-    hint: c.type === "button" ? "True for a moment each time the button is pressed" : undefined,
+    boolLabels:
+      c.type === "button"
+        ? [t({ message: "pressed", context: "a logic button's state" }), t({ message: "not pressed", context: "a logic button's state" })]
+        : [t({ message: "on", context: "a logic switch's state" }), t({ message: "off", context: "a logic switch's state" })],
+    hint: c.type === "button" ? t`True for a moment each time the button is pressed` : undefined,
   };
 }
 
@@ -107,17 +112,38 @@ export function inputFor(id: string, rules: LogicRule[], controls: LogicControl[
 
 // ------------------------------------------------------------------ operators
 
+// Getters: the words are read when shown, in the language of the moment.
 export const OP_LABEL: Record<Op, string> = {
-  is: "is",
-  isNot: "is not",
-  atLeast: "is at least",
-  below: "is below",
-  gt: "is above",
-  lt: "is below",
-  ge: "is at least",
-  le: "is at most",
-  between: "is between",
-  contains: "contains",
+  get is() {
+    return t({ message: "is", context: "logic condition operator" });
+  },
+  get isNot() {
+    return t({ message: "is not", context: "logic condition operator" });
+  },
+  get atLeast() {
+    return t({ message: "is at least", context: "logic condition operator" });
+  },
+  get below() {
+    return t({ message: "is below", context: "logic condition operator" });
+  },
+  get gt() {
+    return t({ message: "is above", context: "logic condition operator" });
+  },
+  get lt() {
+    return t({ message: "is below", context: "logic condition operator" });
+  },
+  get ge() {
+    return t({ message: "is at least", context: "logic condition operator" });
+  },
+  get le() {
+    return t({ message: "is at most", context: "logic condition operator" });
+  },
+  get between() {
+    return t({ message: "is between", context: "logic condition operator" });
+  },
+  get contains() {
+    return t({ message: "contains", context: "logic condition operator" });
+  },
 };
 
 /** The comparison as a symbol, shown next to the words in the operator drop-downs. */
@@ -167,11 +193,41 @@ export function metByLive(rule: LogicRule, live: Record<string, { ok: boolean }>
 export type ActionGroup = ActionDef["group"];
 
 export const HUD_COLORS = [
-  { value: "green", label: "Green", css: "#30ff60" },
-  { value: "white", label: "White", css: "#ffffff" },
-  { value: "yellow", label: "Yellow", css: "#ffd040" },
-  { value: "red", label: "Red", css: "#ff4848" },
-  { value: "cyan", label: "Cyan", css: "#40e0ff" },
+  {
+    value: "green",
+    get label() {
+      return t`Green`;
+    },
+    css: "#30ff60",
+  },
+  {
+    value: "white",
+    get label() {
+      return t`White`;
+    },
+    css: "#ffffff",
+  },
+  {
+    value: "yellow",
+    get label() {
+      return t`Yellow`;
+    },
+    css: "#ffd040",
+  },
+  {
+    value: "red",
+    get label() {
+      return t`Red`;
+    },
+    css: "#ff4848",
+  },
+  {
+    value: "cyan",
+    get label() {
+      return t`Cyan`;
+    },
+    css: "#40e0ff",
+  },
 ];
 
 export interface SelectOption {
@@ -197,7 +253,7 @@ export function defaultAction(kind: ActionKind): Action {
   return { id: newId(), kind, when: "start", params: { ...def.defaults } };
 }
 
-export function newRule(name = "New logic function"): LogicRule {
+export function newRule(name = t`New logic function`): LogicRule {
   return {
     id: newId(),
     name,
@@ -214,17 +270,38 @@ export function newRule(name = "New logic function"): LogicRule {
 
 /** "For" choices: which kind of vehicle a function is for (Rust: model::VehicleKind). */
 export const VEHICLE_KINDS: { value: VehicleKind; label: string }[] = [
-  { value: "any", label: "Any vehicle" },
-  { value: "fixedWing", label: "Fixed wing (incl. VTOL)" },
-  { value: "multirotor", label: "Multirotor / heli" },
+  {
+    value: "any",
+    get label() {
+      return t`Any vehicle`;
+    },
+  },
+  {
+    value: "fixedWing",
+    get label() {
+      return t`Fixed wing (incl. VTOL)`;
+    },
+  },
+  {
+    value: "multirotor",
+    get label() {
+      return t`Multirotor / heli`;
+    },
+  },
 ];
-const KIND_WORDS: Record<VehicleKind, string> = { any: "", fixedWing: "fixed-wing ", multirotor: "multirotor " };
 
 /** "the selected vehicle", "the fixed-wing vehicle", "vehicle 2 (if fixed-wing)"… (the editor's summary). */
 export function vehicleWords(rule: Pick<LogicRule, "vehicle" | "vehicleKind">): string {
-  const kind = KIND_WORDS[rule.vehicleKind] ?? "";
-  if (rule.vehicle.kind === "sysid") return `vehicle ${rule.vehicle.sysid}${kind ? ` (if ${kind.trim()})` : ""}`;
-  return kind ? `the ${kind}vehicle` : "the selected vehicle";
+  const kind = rule.vehicleKind;
+  if (rule.vehicle.kind === "sysid") {
+    const sysid = rule.vehicle.sysid;
+    if (kind === "fixedWing") return t`vehicle ${sysid} (if fixed-wing)`;
+    if (kind === "multirotor") return t`vehicle ${sysid} (if multirotor)`;
+    return t`vehicle ${sysid}`;
+  }
+  if (kind === "fixedWing") return t`the fixed-wing vehicle`;
+  if (kind === "multirotor") return t`the multirotor vehicle`;
+  return t`the selected vehicle`;
 }
 
 /** Does this action ask Send / Don't send before it runs? Rust: catalog::asks_first. */
@@ -255,119 +332,163 @@ const FT = 0.3048;
 
 export const EXAMPLES: Example[] = [
   {
-    title: "Auto Takeoff on the HUD",
-    description: 'Armed, in Auto and doing a takeoff command: "Auto Takeoff" on the HUD until the takeoff is done',
+    get title() {
+      return t`Auto Takeoff on the HUD`;
+    },
+    get description() {
+      return t`Armed, in Auto and doing a takeoff command: "Auto Takeoff" on the HUD until the takeoff is done`;
+    },
     make: () =>
       one({
-        ...newRule("Auto Takeoff"),
+        ...newRule(t`Auto Takeoff`),
         conditions: [
           cond("armed", "is", [true]),
           cond("mode", "is", ["Auto"]),
           cond("missionCommand", "is", [22, 84]), // NAV_TAKEOFF, NAV_VTOL_TAKEOFF
         ],
-        actions: [act("hudText", { text: "Auto Takeoff", color: "green", size: "large" })],
+        actions: [act("hudText", { text: t`Auto Takeoff`, color: "green", size: "large" })],
       }),
   },
   {
-    title: "Auto Landing on the HUD and spoken",
-    description: 'Executing a land command in Auto: "Auto Land" on the HUD, and say "Landing" once',
+    get title() {
+      return t`Auto Landing on the HUD and spoken`;
+    },
+    get description() {
+      return t`Executing a land command in Auto: "Auto Land" on the HUD, and say "Landing" once`;
+    },
     make: () =>
       one({
-        ...newRule("Auto Land"),
+        ...newRule(t`Auto Land`),
         conditions: [cond("mode", "is", ["Auto"]), cond("missionCommand", "is", [21, 85, 189])], // LAND, VTOL_LAND, DO_LAND_START
-        actions: [act("hudText", { text: "Auto Land", color: "yellow", size: "large" }), act("say", { text: "Landing" })],
+        actions: [act("hudText", { text: t`Auto Land`, color: "yellow", size: "large" }), act("say", { text: t`Landing` })],
       }),
   },
   {
-    title: "Low battery warning",
-    description: "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once",
+    get title() {
+      return t`Low battery warning`;
+    },
+    get description() {
+      return t`Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once`;
+    },
     make: () =>
       one({
-        ...newRule("Low battery"),
+        ...newRule(t`Low battery`),
         holdSec: 5,
         conditions: [cond("field:batteryRemaining", "lt", [25])],
-        actions: [act("hudText", { text: "BATTERY LOW", color: "red", size: "large" }), act("say", { text: "Battery low" })],
+        actions: [act("hudText", { text: t`BATTERY LOW`, color: "red", size: "large" }), act("say", { text: t`Battery low` })],
       }),
   },
   {
-    title: "Altitude limit (400 ft)",
-    description: "Above 400 ft: red text on the HUD and an alert sound",
+    get title() {
+      return t`Altitude limit (400 ft)`;
+    },
+    get description() {
+      return t`Above 400 ft: red text on the HUD and an alert sound`;
+    },
     make: () =>
       one({
-        ...newRule("Above 400 ft"),
+        ...newRule(t`Above 400 ft`),
         conditions: [cond("armed", "is", [true]), cond("field:altRel", "gt", [400 * FT])],
-        actions: [act("hudText", { text: "ABOVE 400 FT", color: "red", size: "normal" }), act("sound", { sound: "alert" })],
+        actions: [act("hudText", { text: t`ABOVE 400 FT`, color: "red", size: "normal" }), act("sound", { sound: "alert" })],
       }),
   },
   {
-    title: "Weak link",
-    description: "Link quality below 60 % for 3 seconds: yellow text on the HUD",
+    get title() {
+      return t`Weak link`;
+    },
+    get description() {
+      return t`Link quality below 60 % for 3 seconds: yellow text on the HUD`;
+    },
     make: () =>
       one({
-        ...newRule("Weak link"),
+        ...newRule(t`Weak link`),
         holdSec: 3,
         conditions: [cond("connected", "is", [true]), cond("field:linkQuality", "lt", [60])],
-        actions: [act("hudText", { text: "WEAK LINK", color: "yellow", size: "normal" })],
+        actions: [act("hudText", { text: t`WEAK LINK`, color: "yellow", size: "normal" })],
       }),
   },
   {
-    title: "High angle of attack",
-    description: 'Angle of attack 9° or more: yellow "High AOA" on the HUD while it lasts',
+    get title() {
+      return t`High angle of attack`;
+    },
+    get description() {
+      return t`Angle of attack 9° or more: yellow "High AOA" on the HUD while it lasts`;
+    },
     make: () =>
       one({
-        ...newRule("High AOA"),
+        ...newRule(t`High AOA`),
         vehicleKind: "fixedWing",
         conditions: [cond("field:aoa", "ge", [9])],
-        actions: [act("hudText", { text: "High AOA", color: "yellow", size: "normal" })],
+        actions: [act("hudText", { text: t`High AOA`, color: "yellow", size: "normal" })],
       }),
   },
   {
-    title: "Critical battery: offer RTL",
-    description: "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL",
+    get title() {
+      return t`Critical battery: offer RTL`;
+    },
+    get description() {
+      return t`Armed with less than 15 % battery for 5 seconds: asks whether to send RTL`;
+    },
     make: () =>
       one({
-        ...newRule("Critical battery RTL"),
+        ...newRule(t`Critical battery RTL`),
         holdSec: 5,
         conditions: [cond("armed", "is", [true]), cond("field:batteryRemaining", "lt", [15])],
-        actions: [act("hudText", { text: "BATTERY CRITICAL", color: "red", size: "large" }), act("say", { text: "Battery critical" }), act("rtl", {})],
+        actions: [act("hudText", { text: t`BATTERY CRITICAL`, color: "red", size: "large" }), act("say", { text: t`Battery critical` }), act("rtl", {})],
       }),
   },
   {
-    title: "Failsafe alarm",
-    description: "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken",
+    get title() {
+      return t`Failsafe alarm`;
+    },
+    get description() {
+      return t`The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken`;
+    },
     make: () =>
       one({
-        ...newRule("Failsafe"),
+        ...newRule(t`Failsafe`),
         conditions: [cond("failsafe", "is", [true])],
-        actions: [act("hudText", { text: "FAILSAFE", color: "red", size: "large" }), act("sound", { sound: "alarm" }), act("say", { text: "Failsafe" })],
+        actions: [act("hudText", { text: t`FAILSAFE`, color: "red", size: "large" }), act("sound", { sound: "alarm" }), act("say", { text: t`Failsafe` })],
       }),
   },
   {
-    title: "Fence breach",
-    description: "Outside the geofence: red FENCE BREACH on the HUD and an alarm",
+    get title() {
+      return t`Fence breach`;
+    },
+    get description() {
+      return t`Outside the geofence: red FENCE BREACH on the HUD and an alarm`;
+    },
     make: () =>
       one({
-        ...newRule("Fence breach"),
+        ...newRule(t`Fence breach`),
         conditions: [cond("fenceBreached", "is", [true])],
-        actions: [act("hudText", { text: "FENCE BREACH", color: "red", size: "large" }), act("sound", { sound: "alarm" })],
+        actions: [act("hudText", { text: t`FENCE BREACH`, color: "red", size: "large" }), act("sound", { sound: "alarm" })],
       }),
   },
   {
-    title: "Stay within 2 km of a point",
-    description: "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken",
+    get title() {
+      return t`Stay within 2 km of a point`;
+    },
+    get description() {
+      return t`Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken`;
+    },
     make: () =>
       one({
-        ...newRule("Outside 2 km"),
+        ...newRule(t`Outside 2 km`),
         conditions: [{ ...cond("distFromPoint", "gt", [2000]), arg: "41.8593747, -87.6084718" }],
-        actions: [act("hudText", { text: "OUTSIDE 2 KM", color: "yellow", size: "normal" }), act("say", { text: "Outside two kilometers" })],
+        actions: [act("hudText", { text: t`OUTSIDE 2 KM`, color: "yellow", size: "normal" }), act("say", { text: t`Outside two kilometers` })],
       }),
   },
   {
-    title: "Airspeed sensor failure: turn on airspeed auto-calibration",
-    description: "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so",
+    get title() {
+      return t`Airspeed sensor failure: turn on airspeed auto-calibration`;
+    },
+    get description() {
+      return t`The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so`;
+    },
     make: () =>
       one({
-        ...newRule("Airspeed failure → ARSPD_AUTOCAL"),
+        ...newRule(t`Airspeed failure → ARSPD_AUTOCAL`),
         vehicleKind: "fixedWing",
         conditions: [
           // ArduPilot (AP_Airspeed_Health): "Airspeed sensor 1 failure. Disabling";
@@ -376,40 +497,48 @@ export const EXAMPLES: Example[] = [
         ],
         actions: [
           act("setParam", { name: "ARSPD_AUTOCAL", value: 1 }),
-          act("say", { text: "Airspeed sensor failed" }),
-          act("message", { text: "Airspeed sensor 1 failed (disabled by the autopilot)", level: "warning", popup: true }),
+          act("say", { text: t`Airspeed sensor failed` }),
+          act("message", { text: t`Airspeed sensor 1 failed (disabled by the autopilot)`, level: "warning", popup: true }),
         ],
       }),
   },
   {
-    title: "Payload release button",
-    description: 'Adds a "Release" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking',
+    get title() {
+      return t`Payload release button`;
+    },
+    get description() {
+      return t`Adds a "Release" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking`;
+    },
     make: () => {
-      const button = newControl("button", "Release");
+      const button = newControl("button", t`Release`);
       return {
         controls: [button],
         rule: {
-          ...newRule("Payload release"),
+          ...newRule(t`Payload release`),
           conditions: [cond(`ctrl:${button.id}`, "is", [true])],
-          actions: [act("setServo", { servo: 9, pwm: 1900 }), act("say", { text: "Release" })],
+          actions: [act("setServo", { servo: 9, pwm: 1900 }), act("say", { text: t`Release` })],
         },
       };
     },
   },
   {
-    title: "Loiter hold switch",
-    description: 'Adds a "Hold" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)',
+    get title() {
+      return t`Loiter hold switch`;
+    },
+    get description() {
+      return t`Adds a "Hold" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)`;
+    },
     make: () => {
-      const sw = newControl("switch", "Hold");
+      const sw = newControl("switch", t`Hold`);
       return {
         controls: [sw],
         rule: {
-          ...newRule("Loiter hold"),
+          ...newRule(t`Loiter hold`),
           conditions: [cond(`ctrl:${sw.id}`, "is", [true])],
           actions: [
             act("setMode", { mode: "Loiter" }),
             act("setMode", { mode: "Auto" }, "end"),
-            act("hudText", { text: "HOLD", color: "cyan", size: "normal" }),
+            act("hudText", { text: t`HOLD`, color: "cyan", size: "normal" }),
           ],
         },
       };

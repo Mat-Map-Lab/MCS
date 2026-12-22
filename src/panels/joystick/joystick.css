@@ -40,7 +40,7 @@
 }
 .js-checks {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 .js-checks li.error {
   color: var(--danger);
@@ -56,7 +56,7 @@
   width: 100%;
 }
 .js-table th {
-  text-align: left;
+  text-align: start;
   font-weight: normal;
   color: var(--text-muted);
   padding: 2px 6px;
@@ -73,7 +73,7 @@
   width: 4.5em;
 }
 .js-range {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-size: 0.9em;
 }
 .js-sent {
@@ -85,7 +85,7 @@
 }
 .js-detect {
   width: 6.5em;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .js-detecting td {
   background: var(--accent-tint);
@@ -107,6 +107,7 @@
   border-top-style: dashed;
 }
 .js-bar {
+  direction: ltr;
   position: relative;
   display: inline-block;
   width: 80px;

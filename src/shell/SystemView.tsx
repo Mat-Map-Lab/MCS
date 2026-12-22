@@ -1,6 +1,9 @@
 // SETTINGS screen: this program on this PC, never the vehicle's own setup (that is VEHICLE,
 // VehicleView): your buttons and logic functions, how the HUD and the Actions tab look, sharing
 // the link, plugins and settings. Pages are entries in ALL, shown by SetupScreen.
+import { useMemo } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { lazyRetry } from "../core/lazyRetry";
 import { PLANNER, WEB } from "../core/platform";
 import { useSetting } from "../core/settings";
@@ -15,7 +18,11 @@ import { type SetupGroup, type SetupPage, SetupScreen } from "./SetupScreen";
 import "../layout/layout.css";
 
 // The editors of how things look: loaded when first opened.
-const loading = <div className="panel-empty">Loading…</div>;
+const loading = (
+  <div className="panel-empty">
+    <Trans>Loading…</Trans>
+  </div>
+);
 const HudLayoutEditor = lazyRetry(() => import("../layout/HudLayoutEditor").then((m) => m.HudLayoutEditor), loading).component;
 const ActionsLayoutEditor = lazyRetry(() => import("../layout/ActionsLayoutEditor").then((m) => m.ActionsLayoutEditor), loading).component;
 const ProfilesEditor = lazyRetry(() => import("../layout/ProfilesEditor").then((m) => m.ProfilesEditor), loading).component;
@@ -27,40 +34,41 @@ interface McsPage extends SetupPage {
   needs?: "pc" | "vehicle";
 }
 
-const ALL: { label: string; pages: McsPage[] }[] = [
+// A function: `t` runs when the screen is drawn, in the language of the moment.
+const all = (): { label: string; pages: McsPage[] }[] => [
   {
-    label: "Controls",
+    label: t`Controls`,
     pages: [
       {
         id: "controls",
-        label: "Buttons & Switches",
-        description: "Your own buttons and switches: modes, commands, reboot…",
+        label: t`Buttons & Switches`,
+        description: t`Your own buttons and switches: modes, commands, reboot…`,
         page: ButtonsSwitches,
         ownTitle: true,
         needs: "pc",
       },
       {
         id: "logic",
-        label: "Logic Functions",
-        description: "When … then …: HUD text, speech, sounds, commands",
-        keywords: "automation rules conditions",
+        label: t`Logic Functions`,
+        description: t`When … then …: HUD text, speech, sounds, commands`,
+        keywords: t({ message: "automation rules conditions", comment: "search words for Find (not shown)" }),
         page: LogicFunctions,
         ownTitle: true,
         needs: "pc",
       },
       {
         id: "actions",
-        label: "Actions tab",
-        description: "The tab's button grid (lockable); how its buttons confirm",
-        keywords: "layout tiles presets",
+        label: t`Actions tab`,
+        description: t`The tab's button grid (lockable); how its buttons confirm`,
+        keywords: t({ message: "layout tiles presets", comment: "search words for Find (not shown)" }),
         page: () => <ActionsLayoutEditor />,
         ownTitle: true,
         needs: "vehicle",
       },
       {
         id: "confirm",
-        label: "Confirmations",
-        description: "How every risky button asks: click twice, hold, window…",
+        label: t`Confirmations`,
+        description: t`How every risky button asks: click twice, hold, window…`,
         page: ConfirmationsEditor,
         ownTitle: true,
         needs: "vehicle",
@@ -68,20 +76,20 @@ const ALL: { label: string; pages: McsPage[] }[] = [
     ],
   },
   {
-    label: "Display",
+    label: t`Display`,
     pages: [
       {
         id: "hud",
-        label: "AHRS / HUD",
-        description: "Move, resize, show or hide the HUD's elements",
-        keywords: "layout horizon tapes airspeed altitude user items",
+        label: t`AHRS / HUD`,
+        description: t`Move, resize, show or hide the HUD's elements`,
+        keywords: t({ message: "layout horizon tapes airspeed altitude user items", comment: "search words for Find (not shown)" }),
         page: () => <HudLayoutEditor />,
         needs: "vehicle",
       },
       {
         id: "adsb",
-        label: "ADS-B traffic",
-        description: "Aircraft on the Flight Map: on / off, icons, range, altitude, types",
+        label: t`ADS-B traffic`,
+        description: t`Aircraft on the Flight Map: on / off, icons, range, altitude, types`,
         page: () => <AdsbEditor />,
         ownTitle: true,
         needs: "vehicle",
@@ -89,22 +97,25 @@ const ALL: { label: string; pages: McsPage[] }[] = [
     ],
   },
   {
-    label: "Connections",
+    label: t`Connections`,
     pages: [
       {
         id: "relay",
-        label: "GCS Relay",
-        description: "Share the vehicle link with other ground stations, with or without control",
-        keywords: "forward udp tcp serial",
+        label: t`GCS Relay`,
+        description: t`Share the vehicle link with other ground stations, with or without control`,
+        keywords: t({ message: "forward udp tcp serial", comment: "search words for Find (not shown)" }),
         page: GcsRelay,
         ownTitle: true,
         needs: "pc",
       },
       {
         id: "net",
-        label: "Online services",
-        description: "Online, mirrors only or offline; each outside service, its mirror and what was sent",
-        keywords: "internet network proxy tile servers maps terrain downloads parameter dictionaries",
+        label: t`Online services`,
+        description: t`Online, mirrors only or offline; each outside service, its mirror and what was sent`,
+        keywords: t({
+          message: "internet network proxy tile servers maps terrain downloads parameter dictionaries",
+          comment: "search words for Find (not shown)",
+        }),
         page: OnlineServices,
         ownTitle: true,
         needs: "pc",
@@ -112,31 +123,34 @@ const ALL: { label: string; pages: McsPage[] }[] = [
     ],
   },
   {
-    label: "Program",
+    label: t`Program`,
     pages: [
       {
         id: "settings",
-        label: "General",
-        description: "Units, map and terrain data, connection, logs, spoken alerts, theme",
-        keywords:
-          "settings colors position format coordinates utm mgrs gcs id data folder telemetry logs recording spoken alerts voice speech sleep reconnect caution distance",
+        label: t`General`,
+        description: t`Units, map and terrain data, connection, logs, spoken alerts, theme`,
+        keywords: t({
+          message:
+            "settings colors position format coordinates utm mgrs gcs id data folder telemetry logs recording spoken alerts voice speech sleep reconnect caution distance",
+          comment: "search words for Find (not shown)",
+        }),
         page: SystemSettings,
         ownTitle: true,
       },
       {
         id: "profiles",
-        label: "Profiles",
-        description: "Save, load, import and export your whole setup (or parts of it)",
-        keywords: "backup presets share",
+        label: t`Profiles`,
+        description: t`Save, load, import and export your whole setup (or parts of it)`,
+        keywords: t({ message: "backup presets share", comment: "search words for Find (not shown)" }),
         page: () => <ProfilesEditor />,
         ownTitle: true,
         needs: "vehicle",
       },
       {
         id: "plugins",
-        label: "Plugins",
-        description: "Programs that add to MCS: add their folder, set them up, run them",
-        keywords: "extensions python",
+        label: t`Plugins`,
+        description: t`Programs that add to MCS: add their folder, set them up, run them`,
+        keywords: t({ message: "extensions python", comment: "search words for Find (not shown)" }),
         page: PluginsSettings,
         needs: "pc",
       },
@@ -146,19 +160,24 @@ const ALL: { label: string; pages: McsPage[] }[] = [
 
 /** The web planner has Settings only (units, positions, theme). The web demo lists every page so
  *  they are seen, the ones that need the PC marked and not opened. */
-const GROUPS: SetupGroup[] = ALL.map((g) => ({
-  label: g.label,
-  pages: g.pages.filter((p) => !PLANNER || !p.needs).map((p) => (WEB && p.needs === "pc" ? { ...p, closed: true, notInDemo: true } : p)),
-})).filter((g) => g.pages.length);
+const groups = (): SetupGroup[] =>
+  all()
+    .map((g) => ({
+      label: g.label,
+      pages: g.pages.filter((p) => !PLANNER || !p.needs).map((p) => (WEB && p.needs === "pc" ? { ...p, closed: true, notInDemo: true } : p)),
+    }))
+    .filter((g) => g.pages.length);
 
 export function SystemView() {
   const [current, setCurrent] = useSetting<string>("system.page", WEB ? "settings" : "controls");
+  // Built once per language (main.tsx LocaleRoot draws the UI again on a change).
+  const pageGroups = useMemo(groups, []);
   return (
     <SetupScreen
       kind="mcs"
-      title="Settings"
-      subject={WEB ? "This program, not the vehicle" : "This program on this PC, not the vehicle"}
-      groups={GROUPS}
+      title={t`Settings`}
+      subject={WEB ? t`This program, not the vehicle` : t`This program on this PC, not the vehicle`}
+      groups={pageGroups}
       current={current}
       onSelect={setCurrent}
     />

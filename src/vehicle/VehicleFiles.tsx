@@ -4,6 +4,8 @@
 // or a right-click menu; Ctrl / Shift click selects several. Transfers show in the status line
 // (speed, time left) and can be cancelled; while the vehicle is armed a transfer asks first (it
 // shares the radio link).
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { useStore, useThrottledStore } from "../core/store";
@@ -18,6 +20,7 @@ import {
   PLACES,
   type Place,
   type SortKey,
+  type Transfer,
   baseName,
   cancelTransfer,
   crc,
@@ -56,8 +59,37 @@ type Editing = { kind: "mkdir"; name: string } | { kind: "rename"; from: string;
 function countText(entries: FtpEntry[]): string {
   const files = entries.filter((e) => e.kind === "file").length;
   const dirs = entries.length - files;
-  const parts = [files && `${files} file${files === 1 ? "" : "s"}`, dirs && `${dirs} folder${dirs === 1 ? "" : "s"}`].filter(Boolean);
-  return parts.join(", ") || "nothing";
+  const fileText = plural(files, { one: "# file", other: "# files" });
+  const folderText = plural(dirs, { one: "# folder", other: "# folders" });
+  if (files && dirs) return t`${fileText}, ${folderText}`;
+  if (files) return fileText;
+  if (dirs) return folderText;
+  return t({ message: "nothing", context: "no files or folders" });
+}
+
+/** "Uploading params.parm (2 of 3)… 12 KB of 40 KB" */
+function transferText(tr: Transfer): string {
+  const path = tr.path;
+  if (tr.batch?.count === 0) return t`Listing ${path}…`;
+  const name = tr.batch ? baseName(tr.path) : tr.path;
+  const index = tr.batch?.index ?? 0;
+  const count = tr.batch?.count ?? 0;
+  const done = formatSize(tr.done);
+  const total = formatSize(tr.total);
+  const upload = tr.direction === "upload";
+  if (tr.batch) {
+    if (tr.total)
+      return upload ? t`Uploading ${name} (${index} of ${count})… ${done} of ${total}` : t`Reading ${name} (${index} of ${count})… ${done} of ${total}`;
+    return upload ? t`Uploading ${name} (${index} of ${count})… ${done}` : t`Reading ${name} (${index} of ${count})… ${done}`;
+  }
+  if (tr.total) return upload ? t`Uploading ${name}… ${done} of ${total}` : t`Reading ${name}… ${done} of ${total}`;
+  return upload ? t`Uploading ${name}… ${done}` : t`Reading ${name}… ${done}`;
+}
+
+/** "3 selected, 1.2 MB" */
+function selectedText(count: number, bytes: number): string {
+  const size = formatSize(bytes);
+  return bytes ? t`${count} selected, ${size}` : t`${count} selected`;
 }
 
 const NO_ENTRIES: FtpEntry[] = [];
@@ -93,7 +125,8 @@ export function VehicleFiles() {
   const vehicle = snap.vehicles.find((v) => v.sysid === target?.sysid);
   const armed = !!vehicle?.armed;
   const comp = target && snap.components.find((c) => c.sysid === target.sysid && c.compid === target.compid);
-  const targetName = comp ? componentLabel(comp) : target ? `Vehicle ${target.sysid}` : "";
+  const targetSysid = target?.sysid ?? 0;
+  const targetName = comp ? componentLabel(comp) : target ? t`Vehicle ${targetSysid}` : "";
   const busy = running;
   const noVehicle = !connected;
   const folderOk = !noVehicle && !s.listing && !s.error;
@@ -138,8 +171,8 @@ export function VehicleFiles() {
       await f();
     } catch (e) {
       const text = String(e);
-      if (text === "cancelled") toast(`${what}: cancelled`, { severity: "info", doc });
-      else toast(`${what}: ${text}`, { doc });
+      if (text === "cancelled") toast(t`${what}: cancelled`, { severity: "info", doc });
+      else toast(t`${what}: ${text}`, { doc });
     }
   };
   /** Just before a transfer starts (after any file dialog): the folder shown must still be
@@ -156,75 +189,95 @@ export function VehicleFiles() {
         p.link !== linkStore.get().link
       );
     };
-    if (changed()) throw new Error("The folder or vehicle shown changed: nothing was done");
+    if (changed()) throw new Error(t`The folder or vehicle shown changed: nothing was done`);
     const armedNow = snapshotStore.get().vehicles.some((v) => v.sysid === p.target.sysid && v.armed);
-    if (armedNow && !(await ask(`The vehicle is ARMED. ${what} anyway? It shares the telemetry link while it runs.`, { title: "MAVFTP", kind: "warning" })))
+    if (armedNow && !(await ask(t`The vehicle is ARMED. ${what} anyway? It shares the telemetry link while it runs.`, { title: "MAVFTP", kind: "warning" })))
       return false;
-    if (changed()) throw new Error("The folder or vehicle shown changed: nothing was done");
+    if (changed()) throw new Error(t`The folder or vehicle shown changed: nothing was done`);
     return true;
   };
   /** What a batch did, as one toast. */
-  const report = (verb: string, r: BatchResult, doc: Document) => {
-    const skipped = r.skipped ? `; ${r.skipped} already there, kept` : "";
-    const done = `${verb} ${r.files} file${r.files === 1 ? "" : "s"} (${formatSize(r.bytes)})${skipped}`;
-    if (r.failed.length) toast(`${done}; ${r.failed.length} failed:\n${r.failed.join("\n")}`, { severity: "warn", doc });
+  const report = (kind: "download" | "upload", r: BatchResult, doc: Document) => {
+    const size = formatSize(r.bytes);
+    const parts = [
+      kind === "download"
+        ? plural(r.files, { one: `Downloaded # file (${size})`, other: `Downloaded # files (${size})` })
+        : plural(r.files, { one: `Uploaded # file (${size})`, other: `Uploaded # files (${size})` }),
+    ];
+    if (r.skipped) parts.push(plural(r.skipped, { one: "# already there, kept", other: "# already there, kept" }));
+    const done = parts.join("; ");
+    const failed = r.failed.join("\n");
+    if (r.failed.length)
+      toast(`${done}; ` + plural(r.failed.length, { one: `# failed:\n${failed}`, other: `# failed:\n${failed}` }), { severity: "warn", doc });
     else toast(done, { severity: "info", doc });
   };
 
-  const onDownload = (items: FtpEntry[], doc: Document) =>
-    run(
-      items.length === 1 ? `Download ${items[0].name}` : "Download",
+  const onDownload = (items: FtpEntry[], doc: Document) => {
+    const first = items[0]?.name ?? "";
+    const what = countText(items);
+    return run(
+      items.length === 1 ? t`Download ${first}` : t({ message: "Download", context: "verb" }),
       async () => {
         const p = here();
         if (items.length === 1 && items[0].kind === "file") {
           const e = items[0];
+          const name = e.name;
           const dest = await save({ defaultPath: e.name });
-          if (!dest || !(await readyFor(p, `Download ${e.name}`))) return;
-          const n = await download(p, e.name, dest);
-          toast(`Downloaded ${e.name} (${formatSize(n)})`, { severity: "info", doc });
+          if (!dest || !(await readyFor(p, t`Download ${name}`))) return;
+          const size = formatSize(await download(p, e.name, dest));
+          toast(t`Downloaded ${name} (${size})`, { severity: "info", doc });
           return;
         }
-        const dir = await open({ directory: true, multiple: false, title: `Download ${countText(items)} into…` });
-        if (typeof dir !== "string" || !(await readyFor(p, `Download ${countText(items)}`))) return;
-        report("Downloaded", await downloadMany(p, items, dir), doc);
+        const dir = await open({ directory: true, multiple: false, title: t`Download ${what} into…` });
+        if (typeof dir !== "string" || !(await readyFor(p, t`Download ${what}`))) return;
+        report("download", await downloadMany(p, items, dir), doc);
       },
       doc,
     );
-  const onView = (e: FtpEntry, doc: Document) =>
-    run(
-      `View ${e.name}`,
+  };
+  const onView = (e: FtpEntry, doc: Document) => {
+    const name = e.name;
+    return run(
+      t`View ${name}`,
       async () => {
         const p = here();
-        if (!(await readyFor(p, `Read ${e.name}`))) return;
+        if (!(await readyFor(p, t`Read ${name}`))) return;
         setViewing({ path: joinPath(p.path, e.name), text: await viewText(p, e.name) });
       },
       doc,
     );
+  };
   const onUpload = (doc: Document) =>
     run(
-      "Upload",
+      t({ message: "Upload", context: "verb" }),
       async () => {
         const p = here();
-        const chosen = await open({ multiple: true, directory: false, title: `Upload into ${p.path}` });
+        const folder = p.path;
+        const chosen = await open({ multiple: true, directory: false, title: t`Upload into ${folder}` });
         const sources = typeof chosen === "string" ? [chosen] : (chosen ?? []);
         if (!sources.length) return;
-        if (!stillHere(p)) throw new Error("The folder or vehicle shown changed: nothing was done");
+        if (!stillHere(p)) throw new Error(t`The folder or vehicle shown changed: nothing was done`);
         const replaced = sources.map(baseName).filter((n) => filesStore.get().entries.some((x) => x.name === n));
-        if (replaced.length && !(await ask(`Replace ${replaced.join(", ")} in ${p.path} on the vehicle?`, { title: "MAVFTP", kind: "warning" }))) return;
-        if (!(await readyFor(p, `Upload ${sources.length === 1 ? baseName(sources[0]) : `${sources.length} files`}`))) return;
+        const names = replaced.join(", ");
+        if (replaced.length && !(await ask(t`Replace ${names} in ${folder} on the vehicle?`, { title: "MAVFTP", kind: "warning" }))) return;
+        const name = baseName(sources[0]);
+        const what = sources.length === 1 ? t`Upload ${name}` : plural(sources.length, { one: "Upload # file", other: "Upload # files" });
+        if (!(await readyFor(p, what))) return;
         const r = await uploadMany(p, sources);
         setSelected(sources.map(baseName));
-        if (sources.length === 1 && !r.failed.length) toast(`Uploaded ${baseName(sources[0])} (checked)`, { severity: "info", doc });
-        else report("Uploaded", r, doc);
+        if (sources.length === 1 && !r.failed.length) toast(t`Uploaded ${name} (checked)`, { severity: "info", doc });
+        else report("upload", r, doc);
       },
       doc,
     );
-  const onCrc = (e: FtpEntry, doc: Document) =>
-    run(
-      `CRC32 of ${e.name}`,
+  const onCrc = (e: FtpEntry, doc: Document) => {
+    const name = e.name;
+    return run(
+      t`CRC32 of ${name}`,
       async () => {
         const v = await crc(here(), e.name);
-        toast(v === null ? "The vehicle can't compute a CRC32" : `CRC32 of ${e.name}: ${v.toString(16).toUpperCase().padStart(8, "0")}`, {
+        const value = v === null ? "" : v.toString(16).toUpperCase().padStart(8, "0");
+        toast(v === null ? t`The vehicle can't compute a CRC32` : t`CRC32 of ${name}: ${value}`, {
           severity: "info",
           doc,
           ms: 10_000,
@@ -232,20 +285,22 @@ export function VehicleFiles() {
       },
       doc,
     );
+  };
   const onDelete = (items: FtpEntry[], doc: Document) =>
     run(
-      "Delete",
+      t({ message: "Delete", context: "verb" }),
       async () => {
         const failed = await removeMany(here(), items);
         setSelected([]);
-        if (failed.length) toast(`Not deleted:\n${failed.join("\n")}`, { doc });
+        const list = failed.join("\n");
+        if (failed.length) toast(t`Not deleted:\n${list}`, { doc });
       },
       doc,
     );
   const onCopyPath = (items: FtpEntry[], doc: Document) => {
     const text = items.length ? items.map((e) => joinPath(s.path, e.name)).join("\n") : s.path;
     void navigator.clipboard?.writeText(text);
-    toast(`Copied ${items.length > 1 ? `${items.length} paths` : text}`, { severity: "info", doc });
+    toast(items.length > 1 ? plural(items.length, { one: "Copied # path", other: "Copied # paths" }) : t`Copied ${text}`, { severity: "info", doc });
   };
   const commitEdit = (doc: Document) => {
     if (!editing) return;
@@ -253,8 +308,12 @@ export function VehicleFiles() {
     if (problem) return toast(problem, { severity: "warn", doc });
     const ed = editing;
     setEditing(null);
-    if (ed.kind === "mkdir") void run(`New folder ${ed.name}`, async () => (await createFolder(here(), ed.name), setSelected([ed.name])), doc);
-    else if (ed.name !== ed.from) void run(`Rename ${ed.from}`, async () => (await rename(here(), ed.from, ed.name), setSelected([ed.name])), doc);
+    const name = ed.name;
+    if (ed.kind === "mkdir") void run(t`New folder ${name}`, async () => (await createFolder(here(), ed.name), setSelected([ed.name])), doc);
+    else if (ed.name !== ed.from) {
+      const from = ed.from;
+      void run(t`Rename ${from}`, async () => (await rename(here(), ed.from, ed.name), setSelected([ed.name])), doc);
+    }
   };
   const activate = (e: FtpEntry, doc: Document) => {
     if (e.kind === "dir") go(joinPath(s.path, e.name));
@@ -295,19 +354,22 @@ export function VehicleFiles() {
   const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ▾" : " ▴") : "");
   const closeMenu = () => setMenu(null);
 
-  const t = s.transfer;
-  const pct = t?.total ? Math.min(100, Math.round((100 * t.done) / t.total)) : null;
-  const rate = t ? transferRate(t, now) : null;
+  const tr = s.transfer;
+  const pct = tr?.total ? Math.min(100, Math.round((100 * tr.done) / tr.total)) : null;
+  const rate = tr ? transferRate(tr, now) : null;
   const selBytes = sel.reduce((n, e) => n + e.size, 0);
+  const viewMaxKb = VIEW_MAX / 1024;
+  const selCount = sel.length;
+  const shownCount = rows.length;
 
   return (
     <div className="param-page ftp-page" ref={pageRef}>
       <div className="param-toolbar">
-        <button onClick={() => up !== null && go(up)} disabled={noVehicle || up === null || busy} title="The folder above (Backspace)">
-          ↑ Up
+        <button onClick={() => up !== null && go(up)} disabled={noVehicle || up === null || busy} title={t`The folder above (Backspace)`}>
+          <Trans context="parent folder">↑ Up</Trans>
         </button>
-        <button onClick={() => void refresh()} disabled={noVehicle || busy} title="Read this folder again (F5)">
-          ⟳ Refresh
+        <button onClick={() => void refresh()} disabled={noVehicle || busy} title={t`Read this folder again (F5)`}>
+          <Trans>⟳ Refresh</Trans>
         </button>
         <form
           className="ftp-path"
@@ -321,16 +383,16 @@ export function VehicleFiles() {
             onChange={(e) => setTypedPath(e.target.value)}
             disabled={noVehicle}
             spellCheck={false}
-            title="A folder on the vehicle: type it and press Enter"
+            title={t`A folder on the vehicle: type it and press Enter`}
           />
         </form>
         <select
           value=""
           disabled={noVehicle || busy}
           onChange={(e) => e.target.value && go(e.target.value)}
-          title="Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+          title={t`Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)`}
         >
-          <option value="">Go to…</option>
+          <option value="">{t`Go to…`}</option>
           {PLACES.map((p) => (
             <option key={p.path} value={p.path}>
               {p.label}
@@ -339,45 +401,45 @@ export function VehicleFiles() {
         </select>
         <input
           className="ftp-filter"
-          placeholder="Filter names…"
+          placeholder={t`Filter names…`}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           disabled={!folderOk}
-          title="Show only names containing this"
+          title={t`Show only names containing this`}
         />
         <span className="sep" />
         <button
           onClick={(e) => void onUpload(e.currentTarget.ownerDocument)}
           disabled={!folderOk || busy}
-          title="Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+          title={t`Copy files from this PC into this folder (each checked by the vehicle's CRC32)`}
         >
-          ⇧ Upload…
+          <Trans>⇧ Upload…</Trans>
         </button>
-        <button onClick={startMkdir} disabled={!folderOk || busy} title="Create a folder here">
-          + New folder
+        <button onClick={startMkdir} disabled={!folderOk || busy} title={t`Create a folder here`}>
+          <Trans>+ New folder</Trans>
         </button>
         <span className="sep" />
         <button
           onClick={(e) => void onDownload(sel, e.currentTarget.ownerDocument)}
           disabled={noVehicle || busy || !sel.length}
-          title="Copy the selection to this PC (folders with everything in them)"
+          title={t`Copy the selection to this PC (folders with everything in them)`}
         >
-          ⇩ Download…
+          <Trans>⇩ Download…</Trans>
         </button>
         <button
           onClick={(e) => oneFile && void onView(oneFile, e.currentTarget.ownerDocument)}
           disabled={noVehicle || busy || !oneFile || oneFile.size > VIEW_MAX}
-          title={`Show the selected file as text (up to ${VIEW_MAX / 1024} KB)`}
+          title={t`Show the selected file as text (up to ${viewMaxKb} KB)`}
         >
-          View
+          <Trans context="view a file">View</Trans>
         </button>
-        <button onClick={startRename} disabled={noVehicle || busy || !one} title="Rename the selected file or folder (F2)">
-          Rename
+        <button onClick={startRename} disabled={noVehicle || busy || !one} title={t`Rename the selected file or folder (F2)`}>
+          <Trans>Rename</Trans>
         </button>
         <button
           onClick={(e) => oneFile && void onCrc(oneFile, e.currentTarget.ownerDocument)}
           disabled={noVehicle || busy || !oneFile}
-          title="The vehicle's CRC32 of the selected file (to compare with a copy)"
+          title={t`The vehicle's CRC32 of the selected file (to compare with a copy)`}
         >
           CRC32
         </button>
@@ -385,31 +447,31 @@ export function VehicleFiles() {
           key={deleteKey}
           confirmId="ftpDelete"
           armed={armed}
-          label="Delete"
-          confirmLabel={sel.length > 1 ? `Delete ${sel.length}?` : "Delete it?"}
+          label={t({ message: "Delete", context: "verb" })}
+          confirmLabel={sel.length > 1 ? t`Delete ${selCount}?` : t`Delete it?`}
           className="danger"
           disabled={noVehicle || busy || !sel.length}
-          title="Delete the selection from the vehicle (folders only when empty)"
+          title={t`Delete the selection from the vehicle (folders only when empty)`}
           onConfirm={() => void onDelete(sel, pageRef.current?.ownerDocument ?? document)}
         />
       </div>
 
       <div className="param-status">
-        {t ? (
+        {tr ? (
           <span className="param-progress">
-            {t.batch?.count === 0
-              ? `Listing ${t.path}…`
-              : `${t.direction === "upload" ? "Uploading" : "Reading"} ${t.batch ? baseName(t.path) : t.path}${t.batch ? ` (${t.batch.index} of ${t.batch.count})` : ""}… ${formatSize(t.done)}${t.total ? ` of ${formatSize(t.total)}` : ""}`}
+            {transferText(tr)}
             <span className="bar">
               <span style={{ width: `${pct ?? 5}%` }} />
             </span>
             {rate && <span className="muted">{rate}</span>}
-            <button className="ftp-cancel" onClick={() => void cancelTransfer()} title="Stop this transfer (and the rest of the batch)">
-              Cancel
+            <button className="ftp-cancel" onClick={() => void cancelTransfer()} title={t`Stop this transfer (and the rest of the batch)`}>
+              <Trans>Cancel</Trans>
             </button>
           </span>
         ) : noVehicle ? (
-          <span className="muted">Connect a vehicle to see its files.</span>
+          <span className="muted">
+            <Trans>Connect a vehicle to see its files.</Trans>
+          </span>
         ) : (
           <span className="ftp-crumbs">
             {targetName}:{" "}
@@ -420,20 +482,23 @@ export function VehicleFiles() {
               </span>
             ))}
             {s.listing ? (
-              <span className="muted"> · reading…</span>
+              <span className="muted">
+                {" · "}
+                <Trans>reading…</Trans>
+              </span>
             ) : (
               !s.error && (
                 <span className="muted">
                   {" "}
                   · {countText(entries)}
-                  {filter && ` · ${rows.length} shown`}
-                  {sel.length > 1 && ` · ${sel.length} selected${selBytes ? `, ${formatSize(selBytes)}` : ""}`}
+                  {filter && " · " + t`${shownCount} shown`}
+                  {sel.length > 1 && " · " + selectedText(selCount, selBytes)}
                 </span>
               )
             )}
           </span>
         )}
-        {s.error && !t && <span className="bad-text"> · {s.error}</span>}
+        {s.error && !tr && <span className="bad-text"> · {s.error}</span>}
       </div>
 
       <div className="ftp-main">
@@ -467,11 +532,13 @@ export function VehicleFiles() {
           <table className="ftp-table">
             <thead>
               <tr>
-                <th className="ftp-name sortable" onClick={() => sortBy("name")} title="Sort by name">
-                  Name{arrow("name")}
+                <th className="ftp-name sortable" onClick={() => sortBy("name")} title={t`Sort by name`}>
+                  <Trans>Name</Trans>
+                  {arrow("name")}
                 </th>
-                <th className="ftp-size sortable" onClick={() => sortBy("size")} title="Sort by size">
-                  Size{arrow("size")}
+                <th className="ftp-size sortable" onClick={() => sortBy("size")} title={t`Sort by size`}>
+                  <Trans>Size</Trans>
+                  {arrow("size")}
                 </th>
               </tr>
             </thead>
@@ -482,7 +549,7 @@ export function VehicleFiles() {
                     <span className="ftp-icon">📁</span>
                     <NameInput
                       value={editing.name}
-                      placeholder="Folder name"
+                      placeholder={t`Folder name`}
                       onChange={(name) => setEditing({ ...editing, name })}
                       onDone={commitEdit}
                       onCancel={() => setEditing(null)}
@@ -492,7 +559,7 @@ export function VehicleFiles() {
                 </tr>
               )}
               {up !== null && folderOk && !filter && (
-                <tr className="ftp-up" onDoubleClick={() => !busy && go(up)} title="The folder above">
+                <tr className="ftp-up" onDoubleClick={() => !busy && go(up)} title={t`The folder above`}>
                   <td className="ftp-name">
                     <span className="ftp-icon">📁</span>..
                   </td>
@@ -526,7 +593,7 @@ export function VehicleFiles() {
                     ) : e.size ? (
                       formatSize(e.size)
                     ) : (
-                      <span className="muted" title="The vehicle doesn't say (a virtual file)">
+                      <span className="muted" title={t`The vehicle doesn't say (a virtual file)`}>
                         ?
                       </span>
                     )}
@@ -536,7 +603,7 @@ export function VehicleFiles() {
             </tbody>
           </table>
           {folderOk && rows.length === 0 && editing?.kind !== "mkdir" && (
-            <div className="param-empty muted">{filter ? "No names match the filter." : "Empty folder"}</div>
+            <div className="param-empty muted">{filter ? t`No names match the filter.` : t`Empty folder`}</div>
           )}
         </div>
         {viewing && (
@@ -544,10 +611,10 @@ export function VehicleFiles() {
             <div className="ftp-view-head">
               <b>{viewing.path}</b>
               <span className="grow" />
-              <button onClick={() => void navigator.clipboard?.writeText(viewing.text)} title="Copy the text">
-                Copy
+              <button onClick={() => void navigator.clipboard?.writeText(viewing.text)} title={t`Copy the text`}>
+                <Trans>Copy</Trans>
               </button>
-              <button onClick={() => setViewing(null)} title="Close the view">
+              <button onClick={() => setViewing(null)} title={t`Close the view`}>
                 ✕
               </button>
             </div>
@@ -560,26 +627,32 @@ export function VehicleFiles() {
         <ContextMenu x={menu.x} y={menu.y} doc={menu.doc} container={pageRef.current} className="ftp-menu" onClose={() => setMenu(null)}>
           {menu.onRow && sel.length > 0 ? (
             <>
-              <div className="menu-coords">{one ? one.name : `${sel.length} selected${selBytes ? `, ${formatSize(selBytes)}` : ""}`}</div>
-              {one?.kind === "dir" && <Item label="Open" onClick={() => go(joinPath(s.path, one.name))} close={closeMenu} />}
+              <div className="menu-coords">{one ? one.name : selectedText(selCount, selBytes)}</div>
+              {one?.kind === "dir" && <Item label={t`Open`} onClick={() => go(joinPath(s.path, one.name))} close={closeMenu} />}
               {oneFile && (
                 <Item
-                  label="View as text"
+                  label={t`View as text`}
                   disabled={busy || oneFile.size > VIEW_MAX}
-                  title={oneFile.size > VIEW_MAX ? `Larger than ${VIEW_MAX / 1024} KB: download it` : undefined}
+                  title={oneFile.size > VIEW_MAX ? t`Larger than ${viewMaxKb} KB: download it` : undefined}
                   onClick={() => void onView(oneFile, menu.doc)}
                   close={closeMenu}
                 />
               )}
               <Item
-                label={sel.some((e) => e.kind === "dir") ? "Download with folder contents…" : sel.length > 1 ? `Download ${sel.length} files…` : "Download…"}
+                label={
+                  sel.some((e) => e.kind === "dir")
+                    ? t`Download with folder contents…`
+                    : sel.length > 1
+                      ? plural(selCount, { one: "Download # file…", other: "Download # files…" })
+                      : t`Download…`
+                }
                 disabled={busy}
                 onClick={() => void onDownload(sel, menu.doc)}
                 close={closeMenu}
               />
               <hr />
-              <Item label="Rename" disabled={busy || !one} onClick={startRename} close={closeMenu} />
-              <Item label={sel.length > 1 ? "Copy paths" : "Copy path"} onClick={() => onCopyPath(sel, menu.doc)} close={closeMenu} />
+              <Item label={t`Rename`} disabled={busy || !one} onClick={startRename} close={closeMenu} />
+              <Item label={sel.length > 1 ? t`Copy paths` : t`Copy path`} onClick={() => onCopyPath(sel, menu.doc)} close={closeMenu} />
               {oneFile && <Item label="CRC32" disabled={busy} onClick={() => void onCrc(oneFile, menu.doc)} close={closeMenu} />}
               <hr />
               <ConfirmButton
@@ -588,11 +661,13 @@ export function VehicleFiles() {
                 confirmId="ftpDelete"
                 armed={armed}
                 keepSize={false}
-                label={sel.length > 1 ? `Delete ${sel.length} items` : "Delete"}
-                confirmLabel={sel.length > 1 ? `Delete ${sel.length} items? Click again` : "Delete it? Click again"}
+                label={sel.length > 1 ? plural(selCount, { one: "Delete # item", other: "Delete # items" }) : t({ message: "Delete", context: "verb" })}
+                confirmLabel={
+                  sel.length > 1 ? plural(selCount, { one: "Delete # item? Click again", other: "Delete # items? Click again" }) : t`Delete it? Click again`
+                }
                 className="danger-text"
                 disabled={busy}
-                title="Delete from the vehicle (folders only when empty)"
+                title={t`Delete from the vehicle (folders only when empty)`}
                 onConfirm={() => {
                   const items = sel;
                   closeMenu();
@@ -603,12 +678,12 @@ export function VehicleFiles() {
           ) : (
             <>
               <div className="menu-coords">{s.path}</div>
-              <Item label="Upload files here…" disabled={busy || !folderOk} onClick={() => void onUpload(menu.doc)} close={closeMenu} />
-              <Item label="New folder" disabled={busy || !folderOk} onClick={startMkdir} close={closeMenu} />
+              <Item label={t`Upload files here…`} disabled={busy || !folderOk} onClick={() => void onUpload(menu.doc)} close={closeMenu} />
+              <Item label={t`New folder`} disabled={busy || !folderOk} onClick={startMkdir} close={closeMenu} />
               <hr />
-              <Item label="Select all" disabled={!rows.length} onClick={() => setSelected(rows.map((r) => r.name))} close={closeMenu} />
-              <Item label="Copy folder path" onClick={() => onCopyPath([], menu.doc)} close={closeMenu} />
-              <Item label="Refresh" disabled={busy} onClick={() => void refresh()} close={closeMenu} />
+              <Item label={t`Select all`} disabled={!rows.length} onClick={() => setSelected(rows.map((r) => r.name))} close={closeMenu} />
+              <Item label={t`Copy folder path`} onClick={() => onCopyPath([], menu.doc)} close={closeMenu} />
+              <Item label={t`Refresh`} disabled={busy} onClick={() => void refresh()} close={closeMenu} />
             </>
           )}
         </ContextMenu>

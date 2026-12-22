@@ -4,6 +4,7 @@
 //    add panels here; not in pop-outs). A pop-out with one group has ⇲ in its title bar.
 //  - PanelTab, every tab: right-click for its menu (close, close others, pop out this tab, add
 //    another copy); middle-click closes it.
+import { t } from "@lingui/core/macro";
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   DockviewDefaultTab,
@@ -80,7 +81,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
 
   const menuButton = (
     <button
-      title="Window: pop out / return, add panels here"
+      title={t`Window: pop out / return, add panels here`}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         openMenu(r.right, r.bottom + 2, props.group, e.currentTarget.ownerDocument);
@@ -96,7 +97,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
     if (!shared) return <div className="group-actions" />;
     return (
       <div className="group-actions">
-        <button title="Return to the MCS window (closing this window does the same)" onClick={() => returnToMcs(props.group)}>
+        <button title={t`Return to the MCS window (closing this window does the same)`} onClick={() => returnToMcs(props.group)}>
           ⇲
         </button>
       </div>
@@ -104,7 +105,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
   }
   return (
     <div className="group-actions">
-      <button title="Pop out into its own window (drag it anywhere, even to another monitor)" onClick={() => popOutGroup(props.containerApi, props.group)}>
+      <button title={t`Pop out into its own window (drag it anywhere, even to another monitor)`} onClick={() => popOutGroup(props.containerApi, props.group)}>
         ⇱
       </button>
       {menuButton}

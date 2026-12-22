@@ -494,6 +494,9 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
+- **Translations:** the UI's text is Lingui messages (`lingui.config.ts`); `src/core/i18n.ts` loads
+  a language's catalog (`src/locales/<locale>/messages.po`) and sets each window's `dir` (Hebrew
+  is right to left); the root is redrawn on a change. Rust's text is English.
 - **Settings:** persistent UI settings go through `src/core/settings.ts` (`mcs.` localStorage
   keys). Rust keeps its own files in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs,
   crash log, system log).

@@ -2,6 +2,7 @@
 // survey not in the mission yet (dashed: a preview; once added, its waypoints are the mission's).
 // In Survey mode the selected survey's corners are markers: drag to move, ⊕ on an edge inserts a
 // corner, right-click for the menu. Other modes: drawn faded, clicks pass through.
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, type PointLike, Marker, MercatorCoordinate } from "maplibre-gl";
 import { unwrapLon } from "../../mission/greatCircle";
 import type { LatLonPair, Survey } from "../../mission/survey";
@@ -156,7 +157,8 @@ export class SurveyOverlay {
     for (let i = 0; i < n; i++) {
       const el = document.createElement("div");
       el.className = "survey-corner";
-      el.title = `Survey corner ${i + 1}: drag to move, right-click for the menu`;
+      const corner = i + 1;
+      el.title = t`Survey corner ${corner}: drag to move, right-click for the menu`;
       const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
       this.placers.push((a) => a[i] && marker.setLngLat([a[i][1], a[i][0]]));
@@ -180,7 +182,7 @@ export class SurveyOverlay {
       const el = document.createElement("div");
       el.className = "wp-insert survey-insert";
       el.textContent = "+";
-      el.title = "Insert a corner here (click, or drag to place)";
+      el.title = t`Insert a corner here (click, or drag to place)`;
       const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
       const edge = { el, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };

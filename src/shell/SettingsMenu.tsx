@@ -2,6 +2,8 @@
 // Report an issue and About MCS (their dialogs stay open after the menu closes), and in a dev build
 // Inspect (developer tools: WebView2's own right-click menu is off, lib.rs no_default_context_menu).
 import { Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { lazyRetry } from "../core/lazyRetry";
 import { createPortal } from "react-dom";
 import { api } from "../core/api";
@@ -28,6 +30,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
+  const wsLabel = ws?.def.label;
   const locked = useUiLocked();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -42,7 +45,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
 
   return (
     <div className="settings" ref={ref}>
-      <button className="settings-button" onClick={() => setOpen(!open)} title="Settings">
+      <button className="settings-button" onClick={() => setOpen(!open)} title={t`Settings`}>
         ⚙
       </button>
       {open && (
@@ -53,14 +56,20 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               openSystemPage("settings");
               setOpen(false);
             }}
-            title="SETTINGS › General"
+            title={t`SETTINGS › General`}
           >
-            <span>Units…</span>
+            <span>
+              <Trans>Units…</Trans>
+            </span>
             <span className="muted small">
               {unit("speed", units).label} · {unit("alt", units).label} · {unit("dist", units).label}
             </span>
           </button>
-          {locked && <div className="muted small">Screens are locked (🔒 under ⚙): unlock to reset layouts.</div>}
+          {locked && (
+            <div className="muted small">
+              <Trans>Screens are locked (🔒 under ⚙): unlock to reset layouts.</Trans>
+            </div>
+          )}
           {!locked && ws?.def.resettable && (
             <button
               className="settings-item"
@@ -69,7 +78,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
                 setOpen(false);
               }}
             >
-              Reset {ws.def.label ?? "screen"} layout
+              {wsLabel ? <Trans>Reset {wsLabel} layout</Trans> : <Trans>Reset screen layout</Trans>}
             </button>
           )}
           {!locked && (
@@ -79,9 +88,9 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
                 keepSize={false}
                 className="settings-item danger-text"
                 confirmId="resetAllUi"
-                label="Reset all UI…"
-                confirmLabel="Click again: deletes your screens"
-                title="Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+                label={t`Reset all UI…`}
+                confirmLabel={t`Click again: deletes your screens`}
+                title={t`Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept.`}
                 onConfirm={() => {
                   resetAllUi();
                   setOpen(false);
@@ -96,9 +105,9 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               setReport(true);
               setOpen(false);
             }}
-            title="A bug report with MCS's version and recent log, for GitHub"
+            title={t`A bug report with MCS's version and recent log, for GitHub`}
           >
-            Report an issue…
+            <Trans>Report an issue…</Trans>
           </button>
           <button
             className="settings-item"
@@ -107,7 +116,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               setOpen(false);
             }}
           >
-            About MCS…
+            <Trans>About MCS…</Trans>
           </button>
           {import.meta.env.DEV && !WEB && (
             <>
@@ -117,24 +126,38 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
                 onClick={(e) => {
                   const doc = e.currentTarget.ownerDocument;
                   setOpen(false);
-                  api.openDevtools().catch((err) => toast(`Inspect: ${err}`, { severity: "bad", doc }));
+                  api.openDevtools().catch((err) => {
+                    const error = String(err);
+                    toast(t`Inspect: ${error}`, { severity: "bad", doc });
+                  });
                 }}
-                title="The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
+                title={t`The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)`}
               >
-                Inspect
+                <Trans context="developer tools">Inspect</Trans>
               </button>
             </>
           )}
         </div>
       )}
-      {report && <LazyDialog name="Report an issue" dialog={ReportIssueDialog} onClose={() => setReport(false)} />}
-      {about && <LazyDialog name="About MCS" dialog={AboutDialog} onClose={() => setAbout(false)} />}
+      {report && <LazyDialog name="Report an issue" failTitle={t`Report an issue couldn't open`} dialog={ReportIssueDialog} onClose={() => setReport(false)} />}
+      {about && <LazyDialog name="About MCS" failTitle={t`About MCS couldn't open`} dialog={AboutDialog} onClose={() => setAbout(false)} />}
     </div>
   );
 }
 
 /** A dialog whose code is loaded when needed; DialogError in its place when that fails. */
-function LazyDialog({ name, dialog: Dialog, onClose }: { name: string; dialog: ComponentType<{ onClose: () => void }>; onClose: () => void }) {
+/** `name` is for the log (English); `failTitle` is shown when it can't open. */
+function LazyDialog({
+  name,
+  failTitle,
+  dialog: Dialog,
+  onClose,
+}: {
+  name: string;
+  failTitle: string;
+  dialog: ComponentType<{ onClose: () => void }>;
+  onClose: () => void;
+}) {
   // A failed load is tried again by the next render (lazyRetry).
   const [, setLoads] = useState(0);
   const reload = () => setLoads((n) => n + 1);
@@ -144,7 +167,7 @@ function LazyDialog({ name, dialog: Dialog, onClose }: { name: string; dialog: C
       kind="dialog"
       renderError={(e, retry) => (
         <DialogError
-          title={`${name} couldn't open`}
+          title={failTitle}
           error={e}
           onRetry={() => {
             reload();
@@ -179,9 +202,11 @@ function DialogError(props: { title: string; error: Error; onRetry: () => void; 
         <h3>{props.title}</h3>
         <pre className="dialog-error-text">{props.error.message}</pre>
         <div className="confirm-dialog-buttons">
-          <button onClick={props.onRetry}>Try again</button>
+          <button onClick={props.onRetry}>
+            <Trans>Try again</Trans>
+          </button>
           <button className="primary" onClick={props.onClose} autoFocus>
-            Close
+            <Trans>Close</Trans>
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@
 // terrain drawn), a red one where it goes into the ground (on the terrain). HTML over the map,
 // placed every frame (Scene3d.onGroundMarks); hover says why. A mark at a waypoint is a badge on
 // its marker's corner, as on the 2D maps.
+import { t } from "@lingui/core/macro";
 import type { GroundMark, Level } from "../../mission/groundCheck";
 import { BADGE_OFFSET, atWaypoint } from "../map/groundMarks";
 
@@ -29,12 +30,14 @@ export function groundPoints(
   for (const [index, ms] of marks) {
     for (const m of ms) {
       if (m.lat === undefined || m.lon === undefined) continue;
+      const item = row(index);
+      const why = m.text;
       out.push({
         lon: m.lon,
         lat: m.lat,
         above: Math.max(0, m.above ?? 0),
         level: m.level,
-        title: `Item ${row(index)}: ${m.text}`,
+        title: t`Item ${item}: ${why}`,
         badge: atWaypoint(m.lat, m.lon, items),
       });
     }

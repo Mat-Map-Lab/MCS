@@ -51,6 +51,7 @@
 }
 /* The slider with the bookmarks marked over it (--thumb: the range thumb's width). */
 .tlog-seek-wrap {
+  direction: ltr;
   position: relative;
   --thumb: 16px;
   padding-top: 16px;
@@ -91,7 +92,7 @@
 }
 .tlog-bookmark-go b {
   color: var(--warn);
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .tlog-logic {
   display: inline-flex;

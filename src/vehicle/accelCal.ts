@@ -1,17 +1,61 @@
 // VEHICLE > Accelerometer, the logic: the six positions of ArduPilot's accelerometer calibration,
 // whether the vehicle's attitude looks like the position asked for, and which IMUs look
 // calibrated (from their INS_ACC* parameters).
+import { t } from "@lingui/core/macro";
 import type { AccelPosition } from "../core/types";
 
 export const POSITIONS: AccelPosition[] = ["level", "left", "right", "noseDown", "noseUp", "back"];
 
+// Getters: `t` runs when the text is shown, in the language of the moment.
 export const POSITION_TEXT: Record<AccelPosition, { label: string; how: string }> = {
-  level: { label: "Level", how: "Put the vehicle level on a flat surface, the right way up." },
-  left: { label: "Left side", how: "Put the vehicle on its LEFT side (left wing / arms down)." },
-  right: { label: "Right side", how: "Put the vehicle on its RIGHT side (right wing / arms down)." },
-  noseDown: { label: "Nose down", how: "Stand the vehicle on its nose (nose pointing straight down)." },
-  noseUp: { label: "Nose up", how: "Stand the vehicle on its tail (nose pointing straight up)." },
-  back: { label: "Upside down", how: "Turn the vehicle upside down (on its back)." },
+  level: {
+    get label() {
+      return t({ message: "Level", context: "accelerometer calibration position" });
+    },
+    get how() {
+      return t`Put the vehicle level on a flat surface, the right way up.`;
+    },
+  },
+  left: {
+    get label() {
+      return t`Left side`;
+    },
+    get how() {
+      return t`Put the vehicle on its LEFT side (left wing / arms down).`;
+    },
+  },
+  right: {
+    get label() {
+      return t`Right side`;
+    },
+    get how() {
+      return t`Put the vehicle on its RIGHT side (right wing / arms down).`;
+    },
+  },
+  noseDown: {
+    get label() {
+      return t`Nose down`;
+    },
+    get how() {
+      return t`Stand the vehicle on its nose (nose pointing straight down).`;
+    },
+  },
+  noseUp: {
+    get label() {
+      return t`Nose up`;
+    },
+    get how() {
+      return t`Stand the vehicle on its tail (nose pointing straight up).`;
+    },
+  },
+  back: {
+    get label() {
+      return t`Upside down`;
+    },
+    get how() {
+      return t`Turn the vehicle upside down (on its back).`;
+    },
+  },
 };
 
 /** How far from the ideal attitude (degrees) still counts as "in position". The autopilot only

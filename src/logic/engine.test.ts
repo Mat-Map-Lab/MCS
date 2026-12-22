@@ -63,9 +63,7 @@ describe("edits and controls go to Rust, in order", () => {
     app.engine.pressButton("b");
     app.engine.setSwitch("s", "toggle");
     await vi.advanceTimersByTimeAsync(0);
-    expect(app.commands().map((c) => c.cmd)).toEqual([
-      "logic_set_rules", "logic_set_rules", "logic_set_controls", "logic_press", "logic_set_switch",
-    ]);
+    expect(app.commands().map((c) => c.cmd)).toEqual(["logic_set_rules", "logic_set_rules", "logic_set_controls", "logic_press", "logic_set_switch"]);
     expect((app.commands()[1].args.rules as { name: string }[])[0].name).toBe("renamed");
     expect(app.commands()[4].args).toEqual({ id: "s", state: "toggle" });
     expect(app.engine.switchStore.get()).toEqual({ s: true }); // shown at once
@@ -141,7 +139,7 @@ describe("what Rust says", () => {
 
     await app.sendLogic({ type: "missionWritten", sysid: 1, mission: m, plan: true });
     expect(planStore.docStore("mission").get().dirty).toBe(false);
-    expect(texts().some((t) => t.includes("written to vehicle: 1 items"))).toBe(true);
+    expect(texts().some((t) => t.includes("written to vehicle: 1 item"))).toBe(true);
   });
 
   it("shows a mission a function read in PLAN", async () => {
@@ -184,12 +182,34 @@ describe("files", () => {
       format: "mcs-logic-functions",
       rules: [],
       controls: [
-        { id: "rb", name: "Reboot", type: "button", confirm: "hold", holdMs: 60000, revertOnRefusal: true, actions: [act("command", { command: 246, p1: 1 }), { id: "a", kind: "teleport", when: "start", params: {} }], offActions: [act("rtl", {})] },
-        { id: "l", name: "Lights", type: "switch", confirm: "maybe", revertOnRefusal: true, actions: [act("setRelay", { relay: 0, state: "on" })], offActions: [act("setRelay", { relay: 0, state: "off" })] },
+        {
+          id: "rb",
+          name: "Reboot",
+          type: "button",
+          confirm: "hold",
+          holdMs: 60000,
+          revertOnRefusal: true,
+          actions: [act("command", { command: 246, p1: 1 }), { id: "a", kind: "teleport", when: "start", params: {} }],
+          offActions: [act("rtl", {})],
+        },
+        {
+          id: "l",
+          name: "Lights",
+          type: "switch",
+          confirm: "maybe",
+          revertOnRefusal: true,
+          actions: [act("setRelay", { relay: 0, state: "on" })],
+          offActions: [act("setRelay", { relay: 0, state: "off" })],
+        },
         { id: "old", name: "Old", type: "button" },
       ],
     });
-    expect(app.engine.importText(text)).toEqual({ rules: 0, controls: 3, disabled: [], leftOut: [{ name: 'Button "Reboot"', unknown: ['action "teleport"'] }] });
+    expect(app.engine.importText(text)).toEqual({
+      rules: 0,
+      controls: 3,
+      disabled: [],
+      leftOut: [{ name: 'Button "Reboot"', unknown: ['action "teleport"'] }],
+    });
     const [rb, l, old] = app.engine.controlsStore.get();
     expect([rb.confirm, rb.actions.map((a) => a.kind), rb.offActions]).toEqual(["hold", ["command"], []]); // a button has no "off"
     expect([l.confirm, l.offActions.map((a) => a.params.state)]).toEqual(["double", ["off"]]); // unknown style: the default
@@ -201,14 +221,20 @@ describe("files", () => {
   it("import leaves out actions and operators this version doesn't know, and switches the function off", () => {
     const text = JSON.stringify({
       format: "mcs-logic-functions",
-      rules: [{
-        id: "x", name: "From the future",
-        conditions: [cond("armed", "is", [true]), { id: "c", input: "armed", op: "isMaybe", values: [] }],
-        actions: [act("rtl", {}), { id: "a", kind: "teleport", when: "start", params: {} }],
-      }],
+      rules: [
+        {
+          id: "x",
+          name: "From the future",
+          conditions: [cond("armed", "is", [true]), { id: "c", input: "armed", op: "isMaybe", values: [] }],
+          actions: [act("rtl", {}), { id: "a", kind: "teleport", when: "start", params: {} }],
+        },
+      ],
     });
     expect(app.engine.importText(text)).toEqual({
-      rules: 1, controls: 0, disabled: [{ name: "From the future", unknown: ['operator "isMaybe"', 'action "teleport"'] }], leftOut: [],
+      rules: 1,
+      controls: 0,
+      disabled: [{ name: "From the future", unknown: ['operator "isMaybe"', 'action "teleport"'] }],
+      leftOut: [],
     });
     const r = app.engine.rulesStore.get()[0];
     expect(r.enabled).toBe(false); // never runs with half its conditions or actions

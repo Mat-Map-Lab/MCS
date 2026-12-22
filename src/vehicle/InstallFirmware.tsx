@@ -10,6 +10,8 @@
 // its firmware). A board with none, or a broken one, gets ArduPilot's <board>_bl.bin through the
 // STM32 chip's own DFU mode (built into the chip, so it can always be done again). The file is
 // read back and compared before the chip leaves DFU mode.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
@@ -23,28 +25,79 @@ import { currentTarget, fromAutopilot, isCurrentTarget, paramStore } from "./par
 import { SetupSection } from "./setupKit";
 import "./installFirmware.css";
 
-const FW_FILTERS = [{ name: "Firmware", extensions: ["apj", "px4"] }];
-const BL_FILTERS = [{ name: "Bootloader", extensions: ["bin"] }];
-const PARAM_FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
+const fwFilters = () => [{ name: t`Firmware`, extensions: ["apj", "px4"] }];
+const blFilters = () => [{ name: t`Bootloader`, extensions: ["bin"] }];
+const paramFilters = () => [{ name: t`Parameter file`, extensions: ["param", "parm"] }];
 const POLL_MS = 250;
 /** How often the page looks for a board in DFU mode. */
 const DFU_POLL_MS = 2000;
 
 type Source = "published" | "file";
 
+// Labels are getters: `t` runs when the list is shown, in the language of the moment.
 export const VEHICLES: { id: FirmwareVehicle; label: string }[] = [
-  { id: "copter", label: "Copter" },
-  { id: "heli", label: "Helicopter" },
-  { id: "plane", label: "Plane (and QuadPlane)" },
-  { id: "rover", label: "Rover / Boat" },
-  { id: "sub", label: "Sub" },
-  { id: "blimp", label: "Blimp" },
-  { id: "antennaTracker", label: "Antenna Tracker" },
+  {
+    id: "copter",
+    get label() {
+      return t({ message: "Copter", context: "vehicle type" });
+    },
+  },
+  {
+    id: "heli",
+    get label() {
+      return t({ message: "Helicopter", context: "vehicle type" });
+    },
+  },
+  {
+    id: "plane",
+    get label() {
+      return t({ message: "Plane (and QuadPlane)", context: "vehicle type" });
+    },
+  },
+  {
+    id: "rover",
+    get label() {
+      return t({ message: "Rover / Boat", context: "vehicle type" });
+    },
+  },
+  {
+    id: "sub",
+    get label() {
+      return t({ message: "Sub", context: "vehicle type" });
+    },
+  },
+  {
+    id: "blimp",
+    get label() {
+      return t({ message: "Blimp", context: "vehicle type" });
+    },
+  },
+  {
+    id: "antennaTracker",
+    get label() {
+      return t({ message: "Antenna Tracker", context: "vehicle type" });
+    },
+  },
 ];
 export const RELEASES: { id: Exclude<FirmwareRelease, { version: string }>; label: string }[] = [
-  { id: "stable", label: "Stable" },
-  { id: "beta", label: "Beta" },
-  { id: "dev", label: "Development (latest)" },
+  {
+    id: "stable",
+    get label() {
+      return t({ message: "Stable", context: "firmware release" });
+    },
+  },
+  {
+    id: "beta",
+    get label() {
+      return t({ message: "Beta", context: "firmware release" });
+    },
+  },
+  {
+    id: "dev",
+    get label() {
+      return t({ message: "Development (latest)", context: "firmware release" });
+    },
+  },
 ];
 /** A release as the Release list's option value: "stable", "beta", "dev", or "v4.5.7" for one
  *  stable version (manifest STABLE-4.5.7). */
@@ -73,68 +126,92 @@ export const flashRunning = (p: FlashPhase | undefined) => !!p && !["idle", "don
 /** What the update is doing, in words. */
 export function flashText(s: FlashState): string {
   if (s.job === "bootloader") return bootloaderText(s);
+  const file = s.file;
+  const port = s.port;
+  const message = s.message;
+  const pct = s.total ? Math.floor((100 * s.done) / s.total) : 0;
   switch (s.phase) {
     case "idle":
       return "";
     case "downloading":
-      return `Downloading ${s.file ?? "the firmware"}…`;
+      return file ? t`Downloading ${file}…` : t`Downloading the firmware…`;
     case "restarting":
-      return "Restarting the autopilot into its bootloader…";
+      return t`Restarting the autopilot into its bootloader…`;
     case "waiting":
-      return `Looking for the board: plug in its USB cable…${s.message ? ` ${s.message}` : ""}`;
+      return t`Looking for the board: plug in its USB cable…` + (message ? ` ${message}` : "");
     case "identify":
-      return `Checking the board${s.port ? ` on ${s.port}` : ""}…`;
+      return port ? t`Checking the board on ${port}…` : t`Checking the board…`;
     case "erase":
-      return "Erasing the old firmware (up to 30 s)…";
+      return t`Erasing the old firmware (up to 30 s)…`;
     case "program":
-      return `Writing… ${s.total ? Math.floor((100 * s.done) / s.total) : 0}%`;
+      return t`Writing… ${pct}%`;
     case "verify":
-      return "Verifying: comparing the board's flash with the file…";
+      return t`Verifying: comparing the board's flash with the file…`;
     case "boot":
-      return "Starting the new firmware…";
-    case "done":
-      return `Done: ${s.file ?? "the firmware"} was written, verified and started${s.port ? ` (${s.port})` : ""}. Connect to the vehicle again.`;
+      return t`Starting the new firmware…`;
+    case "done": {
+      const name = file ?? t`the firmware`;
+      return port
+        ? t`Done: ${name} was written, verified and started (${port}). Connect to the vehicle again.`
+        : t`Done: ${name} was written, verified and started. Connect to the vehicle again.`;
+    }
     case "failed":
     case "cancelled":
-      return s.message ?? (s.phase === "failed" ? "The update failed." : "Cancelled.");
+      return message ?? (s.phase === "failed" ? t`The update failed.` : t`Cancelled.`);
   }
 }
 
 /** What a bootloader install through DFU mode is doing, in words. */
 function bootloaderText(s: FlashState): string {
   const pct = s.total ? Math.floor((100 * s.done) / s.total) : 0;
+  const file = s.file;
   switch (s.phase) {
     case "idle":
       return "";
     case "downloading":
-      return `Downloading ${s.file ?? "the bootloader"}…`;
+      return file ? t`Downloading ${file}…` : t`Downloading the bootloader…`;
     case "restarting":
     case "waiting":
-      return "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…";
+      return t`Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…`;
     case "identify":
-      return "Checking the chip…";
+      return t`Checking the chip…`;
     case "erase":
-      return "Erasing the start of the chip's flash…";
+      return t`Erasing the start of the chip's flash…`;
     case "program":
-      return `Writing… ${pct}%`;
+      return t`Writing… ${pct}%`;
     case "verify":
-      return `Reading it back: comparing the chip's flash with the file… ${pct}%`;
+      return t`Reading it back: comparing the chip's flash with the file… ${pct}%`;
     case "boot":
-      return "Starting the bootloader…";
-    case "done":
-      return `Done: ${s.file ?? "the bootloader"} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above.`;
+      return t`Starting the bootloader…`;
+    case "done": {
+      const name = file ?? t`the bootloader`;
+      return t`Done: ${name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above.`;
+    }
     case "failed":
     case "cancelled":
-      return s.message ?? (s.phase === "failed" ? "The install failed." : "Cancelled.");
+      return s.message ?? (s.phase === "failed" ? t`The install failed.` : t`Cancelled.`);
   }
 }
 
+/** "CubeOrange, version 4.5.7, board id 140: <url>" */
+function BuildLine({ build }: { build: FirmwareBuild }) {
+  const platform = build.platform;
+  const version = build.version || t({ message: "unknown", context: "firmware version" });
+  const boardId = build.boardId;
+  const url = build.url;
+  return (
+    <p className="setup-help">
+      <Trans>
+        {platform}, version {version}, board id {boardId}: <span className="muted">{url}</span>
+      </Trans>
+    </p>
+  );
+}
+
 function describeFile(f: FirmwareFileInfo): string {
-  return [
-    f.summary ? `${f.summary} (board id ${f.boardId})` : `board id ${f.boardId}`,
-    f.gitIdentity && `git ${f.gitIdentity}`,
-    `${(f.size / 1024).toFixed(0)} KiB`,
-  ]
+  const summary = f.summary;
+  const boardId = f.boardId;
+  return [summary ? t`${summary} (board id ${boardId})` : t`board id ${boardId}`, f.gitIdentity && `git ${f.gitIdentity}`, `${(f.size / 1024).toFixed(0)} KiB`]
     .filter(Boolean)
     .join(", ");
 }
@@ -256,7 +333,8 @@ export function InstallFirmware() {
         if (flashRunning(flashStore.get()?.phase)) timer = setTimeout(() => void poll(), POLL_MS);
       } catch (e) {
         if (stop) return;
-        if (!told) toast(`Firmware update state: ${errText(e)}`);
+        const error = errText(e);
+        if (!told) toast(t`Firmware update state: ${error}`);
         told = true;
         timer = setTimeout(() => void poll(), POLL_MS); // the update goes on without the page
       }
@@ -291,12 +369,13 @@ export function InstallFirmware() {
 
   const pickFile = async () => {
     try {
-      const path = await open({ filters: FW_FILTERS, multiple: false, directory: false });
+      const path = await open({ filters: fwFilters(), multiple: false, directory: false });
       if (typeof path !== "string") return;
       setFile({ path, info: await api.firmwareFileInfo(path) });
     } catch (e) {
       setFile(null);
-      toast(`Firmware file: ${errText(e)}`);
+      const error = errText(e);
+      toast(t`Firmware file: ${error}`);
     }
   };
 
@@ -314,10 +393,10 @@ export function InstallFirmware() {
         // configuration), taken before the dialog: the list may be replaced while it is open.
         const target = currentTarget();
         const values: [string, number][] = paramStore.get().params.map((p) => [p.name, p.value]);
-        const path = await save({ filters: PARAM_FILTERS, defaultPath: "before-firmware.param", title: "Save the parameters before loading firmware" });
+        const path = await save({ filters: paramFilters(), defaultPath: "before-firmware.param", title: t`Save the parameters before loading firmware` });
         if (!path) return; // the user closed the dialog: no update without the copy they asked for
         if (!target || target.sysid !== sysid || target.link !== link || !isCurrentTarget(target) || vehicleStore.get()?.sysid !== sysid) {
-          toast("Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again.");
+          toast(t`Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again.`);
           return;
         }
         await api.paramsSaveFile(path, values);
@@ -325,7 +404,8 @@ export function InstallFirmware() {
       await api.firmwareFlash(from, sysid === null ? null : { link, sysid });
       await readTakenJob();
     } catch (e) {
-      toast(`Load firmware: ${errText(e)}`);
+      const error = errText(e);
+      toast(t`Load firmware: ${error}`);
     } finally {
       startingStore.set(false);
     }
@@ -333,10 +413,11 @@ export function InstallFirmware() {
 
   const pickBootloader = async () => {
     try {
-      const path = await open({ filters: BL_FILTERS, multiple: false, directory: false });
+      const path = await open({ filters: blFilters(), multiple: false, directory: false });
       if (typeof path === "string") setBlFile(path);
     } catch (e) {
-      toast(`Bootloader file: ${errText(e)}`);
+      const error = errText(e);
+      toast(t`Bootloader file: ${error}`);
     }
   };
 
@@ -348,7 +429,8 @@ export function InstallFirmware() {
       await api.firmwareInstallBootloader(from);
       await readTakenJob();
     } catch (e) {
-      toast(`Install bootloader: ${errText(e)}`);
+      const error = errText(e);
+      toast(t`Install bootloader: ${error}`);
     } finally {
       startingStore.set(false);
     }
@@ -359,9 +441,10 @@ export function InstallFirmware() {
     setBlUpdate({ busy: true });
     try {
       await api.setupCommand(vehicle.sysid, { kind: "flashBootloader" });
-      setBlUpdate({ busy: false, ok: true, text: "The autopilot's bootloader is up to date (written now, or it already was)." });
+      setBlUpdate({ busy: false, ok: true, text: t`The autopilot's bootloader is up to date (written now, or it already was).` });
     } catch (e) {
-      setBlUpdate({ busy: false, ok: false, text: `The autopilot did not update its bootloader: ${errText(e)}. Its messages say why.` });
+      const error = errText(e);
+      setBlUpdate({ busy: false, ok: false, text: t`The autopilot did not update its bootloader: ${error}. Its messages say why.` });
     }
   };
 
@@ -369,24 +452,44 @@ export function InstallFirmware() {
   const blocked =
     source === "file"
       ? !file
-        ? "Choose a firmware file first"
+        ? t`Choose a firmware file first`
         : file.info.externalFlash
-          ? "This file has an external flash image: not supported yet"
+          ? t`This file has an external flash image: not supported yet`
           : null
       : !build
-        ? "Choose the board"
+        ? t`Choose the board`
         : null;
   // Another link opened and its vehicles aren't here yet: the one shown may not be on it.
-  const stale = connected && shown.link !== link ? "The connection changed: waiting for the vehicle" : null;
-  const blockedNow = blocked ?? stale ?? (armed ? "Disarm the vehicle first" : null);
+  const stale = connected && shown.link !== link ? t`The connection changed: waiting for the vehicle` : null;
+  const blockedNow = blocked ?? stale ?? (armed ? t`Disarm the vehicle first` : null);
   const ardupilot = connected && vehicle?.firmware !== "Px4" && vehicle?.firmware !== "Unknown";
   const updateBlocked = !connected
-    ? "Connect to the vehicle first"
+    ? t`Connect to the vehicle first`
     : !ardupilot
-      ? "Only ArduPilot updates its own bootloader"
-      : (stale ?? (armed ? "Disarm the vehicle first" : null));
+      ? t`Only ArduPilot updates its own bootloader`
+      : (stale ?? (armed ? t`Disarm the vehicle first` : null));
   const dfuProblem = dfu?.find((d) => d.problem)?.problem ?? null;
-  const installBlocked = blSource === "file" ? (!blFile ? "Choose a bootloader file first" : null) : !platform ? "Choose the board" : null;
+  const installBlocked = blSource === "file" ? (!blFile ? t`Choose a bootloader file first` : null) : !platform ? t`Choose the board` : null;
+  const vehicleLabel = VEHICLES.find((v) => v.id === vehicleKind)?.label ?? vehicleKind;
+  const noBuildsText = chosenVersion
+    ? t`ArduPilot publishes no ${vehicleLabel} firmware for version ${chosenVersion}: choose another release.`
+    : release === "beta"
+      ? t`ArduPilot publishes no ${vehicleLabel} firmware for the beta release: choose another release.`
+      : release === "dev"
+        ? t`ArduPilot publishes no ${vehicleLabel} firmware for the development release: choose another release.`
+        : t`ArduPilot publishes no ${vehicleLabel} firmware for the stable release: choose another release.`;
+  const fileName = file?.path.split(/[\\/]/).pop();
+  const fileInfo = file ? describeFile(file.info) : "";
+  const dfuProduct = dfu?.[0]?.product?.trim() || "STM32";
+  const dfuMore = dfu ? dfu.length - 1 : 0;
+  const dfuText =
+    dfu === null
+      ? t`Could not look for boards in DFU mode.`
+      : dfu.length === 0
+        ? t`No board in DFU mode now: MCS waits for one after you press Install bootloader.`
+        : dfuMore > 0
+          ? t`Board in DFU mode: ${dfuProduct} (and ${dfuMore} more: unplug all but one).`
+          : t`Board in DFU mode: ${dfuProduct}.`;
   const status = (job: FlashState["job"]) =>
     state &&
     state.job === job &&
@@ -404,21 +507,22 @@ export function InstallFirmware() {
   return (
     <div className="param-page setup-page install-firmware">
       <div className="setup-scroll">
-        <SetupSection title="Firmware">
-          <div className="fw-row" role="radiogroup" aria-label="Firmware source">
+        <SetupSection title={t`Firmware`}>
+          <div className="fw-row" role="radiogroup" aria-label={t`Firmware source`}>
             <label>
-              <input type="radio" checked={source === "published"} onChange={() => setSource("published")} disabled={locked} /> Published by ArduPilot
+              <input type="radio" checked={source === "published"} onChange={() => setSource("published")} disabled={locked} />{" "}
+              <Trans>Published by ArduPilot</Trans>
             </label>
             <label>
-              <input type="radio" checked={source === "file"} onChange={() => setSource("file")} disabled={locked} /> From a file
+              <input type="radio" checked={source === "file"} onChange={() => setSource("file")} disabled={locked} /> <Trans>From a file</Trans>
             </label>
           </div>
           {source === "published" ? (
             <>
               <div className="fw-row">
                 <label>
-                  Vehicle{" "}
-                  <select aria-label="Vehicle" value={vehicleKind} onChange={(e) => setFwVehicle(e.target.value as FirmwareVehicle)} disabled={locked}>
+                  <Trans>Vehicle</Trans>{" "}
+                  <select aria-label={t`Vehicle`} value={vehicleKind} onChange={(e) => setFwVehicle(e.target.value as FirmwareVehicle)} disabled={locked}>
                     {VEHICLES.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.label}
@@ -427,14 +531,19 @@ export function InstallFirmware() {
                   </select>
                 </label>
                 <label>
-                  Release{" "}
-                  <select aria-label="Release" value={releaseValue(release)} onChange={(e) => setRelease(releaseFromValue(e.target.value))} disabled={locked}>
+                  <Trans context="firmware release">Release</Trans>{" "}
+                  <select
+                    aria-label={t({ message: "Release", context: "firmware release" })}
+                    value={releaseValue(release)}
+                    onChange={(e) => setRelease(releaseFromValue(e.target.value))}
+                    disabled={locked}
+                  >
                     {RELEASES.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.label}
                       </option>
                     ))}
-                    <optgroup label={versionList === null ? "Stable versions (reading…)" : "Stable versions"}>
+                    <optgroup label={versionList === null ? t`Stable versions (reading…)` : t`Stable versions`}>
                       {/* The one chosen stays listed when this vehicle has no such version (no builds then). */}
                       {chosenVersion && !versionList?.includes(chosenVersion) && <option value={`v${chosenVersion}`}>{chosenVersion}</option>}
                       {versionList?.map((v) => (
@@ -446,10 +555,15 @@ export function InstallFirmware() {
                   </select>
                 </label>
                 <label>
-                  Board{" "}
-                  <select aria-label="Board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={locked || !list}>
+                  <Trans context="flight controller board">Board</Trans>{" "}
+                  <select
+                    aria-label={t({ message: "Board", context: "flight controller board" })}
+                    value={platform ?? ""}
+                    onChange={(e) => setPlatform(e.target.value || null)}
+                    disabled={locked || !list}
+                  >
                     <option value="">
-                      {list ? "Choose the board…" : builds && "error" in builds ? "Firmware list not available" : "Reading ArduPilot's firmware list…"}
+                      {list ? t`Choose the board…` : builds && "error" in builds ? t`Firmware list not available` : t`Reading ArduPilot's firmware list…`}
                     </option>
                     {list?.map((b) => (
                       <option key={b.platform} value={b.platform}>
@@ -461,153 +575,186 @@ export function InstallFirmware() {
                 </label>
               </div>
               {builds && "error" in builds && <p className="setup-help bad-text">{builds.error}</p>}
-              {list?.length === 0 && (
-                <p className="setup-help warn-text">
-                  ArduPilot publishes no {VEHICLES.find((v) => v.id === vehicleKind)?.label} firmware for{" "}
-                  {chosenVersion ? `version ${chosenVersion}` : `the ${RELEASES.find((r) => r.id === release)?.label.toLowerCase()} release`}: choose another
-                  release.
-                </p>
-              )}
-              {build && (
-                <p className="setup-help">
-                  {build.platform}, version {build.version || "unknown"}, board id {build.boardId}: <span className="muted">{build.url}</span>
-                </p>
-              )}
+              {list?.length === 0 && <p className="setup-help warn-text">{noBuildsText}</p>}
+              {build && <BuildLine build={build} />}
               <p className="setup-help muted">
-                The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is
-                written unless the board reports the same board id.
+                <Trans>
+                  The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is
+                  written unless the board reports the same board id.
+                </Trans>
               </p>
             </>
           ) : (
             <>
               <p className="setup-help muted">
-                An ArduPilot <code>.apj</code> or PX4 <code>.px4</code> file built for this board. MCS checks the file is for the connected board and fits its
-                flash before anything is erased.
+                <Trans>
+                  An ArduPilot <code>.apj</code> or PX4 <code>.px4</code> file built for this board. MCS checks the file is for the connected board and fits its
+                  flash before anything is erased.
+                </Trans>
               </p>
               <div className="fw-row">
                 <button onClick={() => void pickFile()} disabled={locked}>
-                  Choose file…
+                  <Trans>Choose file…</Trans>
                 </button>
                 {file ? (
                   <span>
-                    <b>{file.path.split(/[\\/]/).pop()}</b>: {describeFile(file.info)}
-                    {file.info.externalFlash && <span className="bad-text"> (has an external flash image: MCS cannot load those yet)</span>}
+                    <b>{fileName}</b>: {fileInfo}
+                    {file.info.externalFlash && (
+                      <span className="bad-text">
+                        {" "}
+                        <Trans>(has an external flash image: MCS cannot load those yet)</Trans>
+                      </span>
+                    )}
                   </span>
                 ) : (
-                  <span className="muted">No file chosen</span>
+                  <span className="muted">
+                    <Trans>No file chosen</Trans>
+                  </span>
                 )}
               </div>
             </>
           )}
         </SetupSection>
 
-        <SetupSection title="Board">
+        <SetupSection title={t({ message: "Board", context: "flight controller board" })}>
           {connected ? (
             <p className="setup-help">
-              MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable.
-              {armed && <span className="bad-text"> The vehicle is armed: disarm it first.</span>}
+              <Trans>MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable.</Trans>
+              {armed && (
+                <span className="bad-text">
+                  {" "}
+                  <Trans>The vehicle is armed: disarm it first.</Trans>
+                </span>
+              )}
             </p>
           ) : (
             <>
               <p className="setup-help">
-                MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4
-                is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is.
+                <Trans>
+                  MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or
+                  PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is.
+                </Trans>
               </p>
               <p className="setup-help muted">
-                Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry
-                radio's) is never restarted: the vehicle at its other end may be far away.
+                <Trans>
+                  Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a
+                  telemetry radio's) is never restarted: the vehicle at its other end may be far away.
+                </Trans>
               </p>
             </>
           )}
         </SetupSection>
 
         {connected && (
-          <SetupSection title="Parameters">
+          <SetupSection title={t`Parameters`}>
             {paramsLoaded ? (
               <label className="fw-row">
-                <input type="checkbox" checked={backup} onChange={(e) => setBackup(e.target.checked)} disabled={locked} /> Save the parameters to a file first
+                <input type="checkbox" checked={backup} onChange={(e) => setBackup(e.target.checked)} disabled={locked} />{" "}
+                <Trans>Save the parameters to a file first</Trans>
               </label>
             ) : (
               <p className="setup-help muted">
-                The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware.
+                <Trans>The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware.</Trans>
               </p>
             )}
-            <p className="setup-help muted">ArduPilot keeps its parameters through a firmware update, but a new major version may change some.</p>
+            <p className="setup-help muted">
+              <Trans>ArduPilot keeps its parameters through a firmware update, but a new major version may change some.</Trans>
+            </p>
           </SetupSection>
         )}
 
-        <SetupSection title="Load">
+        <SetupSection title={t({ message: "Load", context: "load firmware section" })}>
           <div className="fw-row">
             <ConfirmButton
               key={`${link}/${connected ? vehicle?.sysid : ""}`} // another link or vehicle: a confirmation half given ends
               confirmId="firmwareFlash"
               armed={armed}
-              label="Load firmware"
-              confirmLabel="Load it?"
+              label={t`Load firmware`}
+              confirmLabel={t`Load it?`}
               className="danger"
               disabled={busy || !!blockedNow}
-              title={blockedNow ?? "Erase the board's firmware and write this file's: the board is out of action until it ends"}
+              title={blockedNow ?? t`Erase the board's firmware and write this file's: the board is out of action until it ends`}
               onConfirm={() => void start()}
             />
             {running && state?.job === "firmware" && (
               <button
                 onClick={() => void api.firmwareCancel()}
-                title="Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+                title={t`Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed.`}
               >
-                Cancel
+                <Trans>Cancel</Trans>
               </button>
             )}
           </div>
           {status("firmware")}
         </SetupSection>
 
-        <SetupSection title="Bootloader">
+        <SetupSection title={t`Bootloader`}>
           <p className="setup-help muted">
-            The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or
-            a fix ArduPilot's release notes ask for).
+            <Trans>
+              The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features,
+              or a fix ArduPilot's release notes ask for).
+            </Trans>
           </p>
-          <h4 className="fw-sub">Update the autopilot's bootloader</h4>
+          <h4 className="fw-sub">
+            <Trans>Update the autopilot's bootloader</Trans>
+          </h4>
           <div className="fw-row">
             <ConfirmButton
               key={`${link}/${vehicle?.sysid}`}
               confirmId="firmwareUpdateBootloader"
               armed={armed}
-              label="Update bootloader"
-              confirmLabel="Update it?"
+              label={t`Update bootloader`}
+              confirmLabel={t`Update it?`}
               className="danger"
               disabled={busy || !!updateBlocked}
-              title={updateBlocked ?? "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"}
+              title={updateBlocked ?? t`The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers`}
               onConfirm={() => void updateBootloader()}
             />
-            {blUpdate.busy && <span>Writing… keep the board powered.</span>}
+            {blUpdate.busy && (
+              <span>
+                <Trans>Writing… keep the board powered.</Trans>
+              </span>
+            )}
           </div>
           {blUpdate.text && <p className={`setup-help ${blUpdate.ok ? "ok-text" : "bad-text"}`}>{blUpdate.text}</p>}
           <p className="setup-help muted">
-            The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode,
-            below.
+            <Trans>
+              The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU
+              mode, below.
+            </Trans>
           </p>
 
-          <h4 className="fw-sub">Install a bootloader through DFU mode</h4>
+          <h4 className="fw-sub">
+            <Trans>Install a bootloader through DFU mode</Trans>
+          </h4>
           <p className="setup-help muted">
-            For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip
-            starts its own DFU mode ("STM32 BOOTLOADER", built into the chip, so this can always be done again). MCS writes the bootloader at the start of
-            flash, reads it back and compares it before the board starts.
+            <Trans>
+              For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip
+              starts its own DFU mode ("STM32 BOOTLOADER", built into the chip, so this can always be done again). MCS writes the bootloader at the start of
+              flash, reads it back and compares it before the board starts.
+            </Trans>
           </p>
-          <div className="fw-row" role="radiogroup" aria-label="Bootloader source">
+          <div className="fw-row" role="radiogroup" aria-label={t`Bootloader source`}>
             <label>
-              <input type="radio" checked={blSource === "published"} onChange={() => setBlSource("published")} disabled={locked} /> ArduPilot's for the board
+              <input type="radio" checked={blSource === "published"} onChange={() => setBlSource("published")} disabled={locked} />{" "}
+              <Trans>ArduPilot's for the board</Trans>
             </label>
             <label>
-              <input type="radio" checked={blSource === "file"} onChange={() => setBlSource("file")} disabled={locked} /> From a .bin file
+              <input type="radio" checked={blSource === "file"} onChange={() => setBlSource("file")} disabled={locked} /> <Trans>From a .bin file</Trans>
             </label>
           </div>
           {blSource === "published" ? (
             <div className="fw-row">
               <label>
-                Bootloader for{" "}
-                <select aria-label="Bootloader board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={locked || !list}>
+                <Trans>Bootloader for</Trans>{" "}
+                <select
+                  aria-label={t`Bootloader board`}
+                  value={platform ?? ""}
+                  onChange={(e) => setPlatform(e.target.value || null)}
+                  disabled={locked || !list}
+                >
                   <option value="">
-                    {list ? "Choose the board…" : builds && "error" in builds ? "Board list not available" : "Reading ArduPilot's firmware list…"}
+                    {list ? t`Choose the board…` : builds && "error" in builds ? t`Board list not available` : t`Reading ArduPilot's firmware list…`}
                   </option>
                   {list?.map((b) => (
                     <option key={b.platform} value={b.platform}>
@@ -621,33 +768,32 @@ export function InstallFirmware() {
           ) : (
             <div className="fw-row">
               <button onClick={() => void pickBootloader()} disabled={locked}>
-                Choose bootloader file…
+                <Trans>Choose bootloader file…</Trans>
               </button>
-              {blFile ? <b>{blFile.split(/[\\/]/).pop()}</b> : <span className="muted">No file chosen (the board's _bl.bin)</span>}
+              {blFile ? (
+                <b>{blFile.split(/[\\/]/).pop()}</b>
+              ) : (
+                <span className="muted">
+                  <Trans>No file chosen (the board's _bl.bin)</Trans>
+                </span>
+              )}
             </div>
           )}
-          <p className={`setup-help ${dfuProblem ? "bad-text" : "muted"}`}>
-            {dfuProblem ??
-              (dfu === null
-                ? "Could not look for boards in DFU mode."
-                : dfu.length === 0
-                  ? "No board in DFU mode now: MCS waits for one after you press Install bootloader."
-                  : `Board in DFU mode: ${dfu[0].product?.trim() || "STM32"}${dfu.length > 1 ? ` (and ${dfu.length - 1} more: unplug all but one)` : ""}.`)}
-          </p>
+          <p className={`setup-help ${dfuProblem ? "bad-text" : "muted"}`}>{dfuProblem ?? dfuText}</p>
           <div className="fw-row">
             <ConfirmButton
               confirmId="firmwareInstallBootloader"
               armed={armed}
-              label="Install bootloader"
-              confirmLabel="Install it?"
+              label={t`Install bootloader`}
+              confirmLabel={t`Install it?`}
               className="danger"
               disabled={busy || !!installBlocked}
-              title={installBlocked ?? "Erase the start of the chip's flash and write this bootloader, read back and compared"}
+              title={installBlocked ?? t`Erase the start of the chip's flash and write this bootloader, read back and compared`}
               onConfirm={() => void installBootloader()}
             />
             {running && state?.job === "bootloader" && (
-              <button onClick={() => void api.firmwareCancel()} title="Stop. The chip's DFU mode is built in: the install can be done again.">
-                Cancel
+              <button onClick={() => void api.firmwareCancel()} title={t`Stop. The chip's DFU mode is built in: the install can be done again.`}>
+                <Trans>Cancel</Trans>
               </button>
             )}
           </div>

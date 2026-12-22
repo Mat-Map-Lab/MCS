@@ -1,6 +1,7 @@
 // The plan's ground stations (mission/gcs.ts) on the PLAN map: a tag per placed point, in its
 // color, dragged to move it while PLAN is in GCS mode. Home's station is home's marker.
 // Framework-free.
+import { t } from "@lingui/core/macro";
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import type { GcsPoint } from "../../mission/gcs";
 
@@ -49,7 +50,14 @@ export class GcsOverlay {
       m.el.classList.toggle("off", !p.enabled);
       m.el.textContent = p.name;
       m.el.style.borderColor = p.color;
-      m.el.title = `${p.name}: a ground station (Antenna LOS)${p.enabled ? "" : ", not checked"}${this.editable ? "; drag to move it" : "; MISSION > GCS edits it"}`;
+      const name = p.name;
+      m.el.title = p.enabled
+        ? this.editable
+          ? t`${name}: a ground station (Antenna LOS); drag to move it`
+          : t`${name}: a ground station (Antenna LOS); MISSION > GCS edits it`
+        : this.editable
+          ? t`${name}: a ground station (Antenna LOS), not checked; drag to move it`
+          : t`${name}: a ground station (Antenna LOS), not checked; MISSION > GCS edits it`;
       m.marker.setLngLat([p.lon, p.lat]);
     }
   }

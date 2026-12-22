@@ -2,6 +2,7 @@
 // edits that haven't been written yet ("pending", like Mission Planner's yellow cells), the
 // documentation for the vehicle type, and the actions (refresh, write, files, compare, commit).
 // Framework-free; the page subscribes with useStore / useThrottledStore.
+import { t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { getSetting } from "../core/settings";
@@ -62,6 +63,17 @@ export const paramStore = createStore<ParamState>(empty);
 
 /** `ParamState.source` of a list read from a telemetry log being played back. */
 export const LOG_SOURCE = "telemetry log";
+
+/** `ParamState.source` as shown (the stored value stays English: it is compared). */
+export function sourceLabel(source: string): string {
+  if (source === LOG_SOURCE) return t`telemetry log`;
+  if (source === "parameter list") return t`parameter list`;
+  if (source.startsWith("file ")) {
+    const file = source.slice(5);
+    return t`file ${file}`;
+  }
+  return source;
+}
 
 /** Documentation for the vehicle shown (null while loading / unavailable): for its firmware and,
  *  when the vehicle reported it, the release it runs (mcs_vehicle::param_meta picks the file). */
@@ -141,9 +153,9 @@ export function currentTarget(): ParamTarget | null {
 }
 
 /** The list shown is still the one `t` was taken from, on the link open now. */
-export function isCurrentTarget(t: ParamTarget): boolean {
+export function isCurrentTarget(target: ParamTarget): boolean {
   const s = paramStore.get();
-  return s.sysid === t.sysid && s.component === null && s.link === t.link && s.generation === t.generation && onThisLink(s);
+  return s.sysid === target.sysid && s.component === null && s.link === target.link && s.generation === target.generation && onThisLink(s);
 }
 
 /** Write one parameter straight away (outside the pending edits): for buttons and logic
@@ -151,9 +163,12 @@ export function isCurrentTarget(t: ParamTarget): boolean {
  *  reports the new value back; the list is updated with what it reports, if it is still the list
  *  the write was meant for (`target`, default the one shown now). Returns that value. */
 export async function writeParamNow(sysid: number, name: string, value: number, target: ParamTarget | null = currentTarget()): Promise<number> {
-  if (!target || target.sysid !== sysid || !isCurrentTarget(target)) throw new Error("The vehicle or its parameters changed: not written");
+  if (!target || target.sysid !== sysid || !isCurrentTarget(target)) throw new Error(t`The vehicle or its parameters changed: not written`);
   const p = findParam(sysid, [name]);
-  if (!p) throw new Error(`${name || "(no name)"} isn't in this vehicle's parameter list (read the parameters first)`);
+  if (!p) {
+    const param = name || t`(no name)`;
+    throw new Error(t`${param} isn't in this vehicle's parameter list (read the parameters first)`);
+  }
   const got = await api.paramSet(target.link, sysid, null, name, value, p.ptype);
   if (isCurrentTarget(target)) {
     const cur = paramStore.get();
@@ -162,7 +177,7 @@ export async function writeParamNow(sysid: number, name: string, value: number, 
       {},
     );
   }
-  if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
+  if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(t`the vehicle kept ${name} = ${got}`);
   return got;
 }
 
@@ -228,7 +243,7 @@ const fetched = new Set<number>();
 /** Read every parameter of `target`: by default the component picked in the connection bar
  *  (normally the shown vehicle's autopilot). */
 export async function refreshParams(target: ComponentId | null = selectedComponentStore.get() ?? autopilotOf(vehicleStore.get()?.sysid)): Promise<void> {
-  if (!target) throw new Error("No vehicle connected");
+  if (!target) throw new Error(t`No vehicle connected`);
   const { sysid, compid } = target;
   const snap = snapshotStore.get();
   const vehicle = snap.vehicles.find((v) => v.sysid === sysid);
@@ -288,7 +303,8 @@ export async function loadMeta(firmware: Firmware, sysid?: number | null) {
     const m = await api.paramMeta(firmware, vehicle ? vehicle.sysid : undefined);
     if (metaWanted === key) metaStore.set({ ...m, firmware, key });
   } catch (e) {
-    if (metaWanted === key) logMessage(`Parameter dictionary: ${e}`, 4);
+    const error = String(e);
+    if (metaWanted === key) logMessage(t`Parameter dictionary: ${error}`, 4);
   } finally {
     if (metaWanted === key) metaWanted = null;
   }
@@ -297,43 +313,53 @@ export async function loadMeta(firmware: Firmware, sysid?: number | null) {
 /** The parameter dictionary shown, for "Not in the … dictionary": "ArduPilot 4.5.7". */
 export function docsName(m: MetaSet | null): string | undefined {
   if (!m || Object.keys(m.params).length === 0) return undefined;
-  if (m.docsVersion) return `ArduPilot ${m.docsVersion}`;
-  return m.docsMatch === "missionPlanner" ? "Mission Planner" : "latest ArduPilot";
+  const version = m.docsVersion;
+  if (version) return `ArduPilot ${version}`;
+  return m.docsMatch === "missionPlanner" ? "Mission Planner" : t`latest ArduPilot`;
 }
 
 /** One line on which parameter dictionary is shown and how well it fits the vehicle, plus a longer
  *  explanation (tooltip) and whether it deserves attention. */
 export function describeMeta(m: MetaSet | null): { text: string; title: string; warn: boolean } {
-  if (!m) return { text: "loading / not available", title: "", warn: false };
-  const vehicle = m.vehicleVersion ? `the vehicle's ${m.vehicleVersion}` : "";
-  const date = m.fileDate ? ` Downloaded ${m.fileDate}.` : "";
+  if (!m) return { text: t`loading / not available`, title: "", warn: false };
+  const source = m.source;
+  const version = m.vehicleVersion ?? "";
+  const release = m.docsVersion ?? "";
+  const fileDate = m.fileDate;
+  const date = fileDate ? " " + t`Downloaded ${fileDate}.` : "";
   switch (m.docsMatch) {
     case "exact":
       return {
-        text: `${m.source} (matches the vehicle)`,
-        title: `ArduPilot's parameter dictionary for release ${m.docsVersion}, the firmware the vehicle runs.${date}`,
+        text: t`${source} (matches the vehicle)`,
+        title: t`ArduPilot's parameter dictionary for release ${release}, the firmware the vehicle runs.` + date,
         warn: false,
       };
     case "closest":
       return {
-        text: `${m.source} (closest to ${vehicle})`,
-        title: `ArduPilot has published no parameter dictionary for ${m.vehicleVersion}; this is the nearest published release of the same series. A parameter added in between has no description.${date}`,
+        text: version ? t`${source} (closest to the vehicle's ${version})` : t`${source} (closest to the vehicle's version)`,
+        title:
+          t`ArduPilot has published no parameter dictionary for ${version}; this is the nearest published release of the same series. A parameter added in between has no description.` +
+          date,
         warn: false,
       };
     case "latest":
       return {
-        text: vehicle ? `${m.source}, not ${vehicle}` : `${m.source} (vehicle version unknown)`,
+        text: version ? t`${source}, not the vehicle's ${version}` : t`${source} (vehicle version unknown)`,
         title:
-          (vehicle
-            ? `No parameter dictionary for ${m.vehicleVersion} on this PC or the server (development builds have none), so the latest is shown.`
-            : "The vehicle hasn't reported its firmware version, so the latest dictionary is shown.") +
-          ` Options and ranges may differ from the vehicle's.${date}`,
-        warn: !!vehicle,
+          (version
+            ? t`No parameter dictionary for ${version} on this PC or the server (development builds have none), so the latest is shown.`
+            : t`The vehicle hasn't reported its firmware version, so the latest dictionary is shown.`) +
+          " " +
+          t`Options and ranges may differ from the vehicle's.` +
+          date,
+        warn: !!version,
       };
     case "missionPlanner":
       return {
-        text: `${m.source}'s copy${vehicle ? `, not ${vehicle}` : ""}`,
-        title: `ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use.${date}`,
+        text: version ? t`${source}'s copy, not the vehicle's ${version}` : t`${source}'s copy`,
+        title:
+          t`ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use.` +
+          date,
         warn: true,
       };
   }
@@ -368,8 +394,11 @@ export function pendingWarnings(): string[] {
   const out: string[] = [];
   for (const [name, v] of s.pending) {
     const m = metaFor(name);
-    if (m?.readOnly) out.push(`${name} is read-only`);
-    else if (m?.range && (v < m.range[0] || v > m.range[1])) out.push(`${name} = ${v} is outside ${m.range[0]} … ${m.range[1]}`);
+    if (m?.readOnly) out.push(t`${name} is read-only`);
+    else if (m?.range && (v < m.range[0] || v > m.range[1])) {
+      const [min, max] = m.range;
+      out.push(t`${name} = ${v} is outside ${min} … ${max}`);
+    }
   }
   return out;
 }
@@ -382,37 +411,38 @@ export interface WriteResult {
 }
 
 /** Why a list read before the link changed isn't written. */
-const READ_AGAIN = "These parameters were read on an earlier connection: press Refresh Params first";
+const readAgain = () => t`These parameters were read on an earlier connection: press Refresh Params first`;
 
 /** Write every pending edit (…_ENABLE last, as Mission Planner does, so a feature is set up
  *  before it's switched on). Each is confirmed by the value the vehicle reports back. */
 export async function writePending(): Promise<WriteResult> {
   const s = paramStore.get();
-  if (s.writing) throw new Error("A write is already running");
-  if (s.sysid === null) throw new Error("These parameters aren't from a connected vehicle");
-  if (!onThisLink(s)) throw new Error(READ_AGAIN);
-  if (!fromLink(s)) throw new Error(s.component ? `${s.component} is no longer on the link` : "Vehicle not connected");
+  if (s.writing) throw new Error(t`A write is already running`);
+  if (s.sysid === null) throw new Error(t`These parameters aren't from a connected vehicle`);
+  if (!onThisLink(s)) throw new Error(readAgain());
+  const component = s.component;
+  if (!fromLink(s)) throw new Error(component ? t`${component} is no longer on the link` : t`Vehicle not connected`);
   const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));
   const result: WriteResult = { written: [], failed: [], rebootNeeded: [], enabledFeature: false };
   update({ writing: { done: 0, total: names.length } });
   const generation = s.generation;
   for (const [i, name] of names.entries()) {
     if (paramStore.get().generation !== generation) {
-      result.failed.push(`${name}: another parameter list was loaded meanwhile`);
+      result.failed.push(t`${name}: another parameter list was loaded meanwhile`);
       continue;
     }
     const p = paramStore.get().byName.get(name);
     const value = paramStore.get().pending.get(name);
     if (!p || value === undefined) continue;
     if (!onThisLink(s)) {
-      result.failed.push(`${name}: the link dropped`);
+      result.failed.push(t`${name}: the link dropped`);
       continue;
     }
     try {
       const got = await api.paramSet(s.link, s.sysid, s.compid, name, value, p.ptype);
       const cur = paramStore.get();
       if (cur.generation !== generation) {
-        result.failed.push(`${name}: written, but another parameter list was loaded meanwhile`);
+        result.failed.push(t`${name}: written, but another parameter list was loaded meanwhile`);
         continue;
       }
       const params = cur.params.map((x) => (x.name === name ? { ...x, value: got } : x));
@@ -423,11 +453,12 @@ export async function writePending(): Promise<WriteResult> {
         if (metaFor(name)?.rebootRequired) result.rebootNeeded.push(name);
         if (name.endsWith("_ENABLE")) result.enabledFeature = true;
       } else {
-        result.failed.push(`${name}: the vehicle kept ${got}`);
+        result.failed.push(t`${name}: the vehicle kept ${got}`);
       }
       setParams(params, { pending, writing: { done: i + 1, total: names.length } });
     } catch (e) {
-      result.failed.push(`${name}: ${e}`);
+      const error = String(e);
+      result.failed.push(t`${name}: ${error}`);
       update({ writing: { done: i + 1, total: names.length } });
     }
   }
@@ -437,8 +468,8 @@ export async function writePending(): Promise<WriteResult> {
 
 export async function commitToFlash() {
   const s = paramStore.get();
-  if (s.sysid === null) throw new Error("No vehicle");
-  if (!onThisLink(s)) throw new Error(READ_AGAIN);
+  if (s.sysid === null) throw new Error(t`No vehicle`);
+  if (!onThisLink(s)) throw new Error(readAgain());
   await api.paramsCommit(s.sysid, s.compid);
 }
 
@@ -562,7 +593,8 @@ export async function startParams() {
         if (paramStore.get().waitingForDisarm !== v.sysid && vehicleStore.get()?.sysid === v.sysid) {
           update({ waitingForDisarm: v.sysid });
           loadMeta(v.firmware, v.sysid);
-          logMessage(`Vehicle ${v.sysid} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE).`, 5);
+          const sysid = v.sysid;
+          logMessage(t`Vehicle ${sysid} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE).`, 5);
         }
         continue;
       }
@@ -578,7 +610,9 @@ export async function startParams() {
         }
         refreshParams({ sysid: v.sysid, compid: v.compid }).catch((err) => {
           fetched.delete(v.sysid);
-          logMessage(`Could not read parameters from vehicle ${v.sysid}: ${err}`, 4);
+          const sysid = v.sysid;
+          const error = String(err);
+          logMessage(t`Could not read parameters from vehicle ${sysid}: ${error}`, 4);
         });
       }, 3000);
     }
@@ -603,6 +637,9 @@ export async function startParams() {
     generation = g;
     const s = paramStore.get();
     if (g === null || !linkStore.get().playback || s.loading || s.sysid === null || s.compid === null || s.source !== LOG_SOURCE) return;
-    refreshParams({ sysid: s.sysid, compid: s.compid }).catch((err) => logMessage(`Could not read parameters from the log: ${err}`, 4));
+    refreshParams({ sysid: s.sysid, compid: s.compid }).catch((err) => {
+      const error = String(err);
+      logMessage(t`Could not read parameters from the log: ${error}`, 4);
+    });
   });
 }

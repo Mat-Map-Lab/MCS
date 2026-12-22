@@ -7,6 +7,7 @@
 import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPanelData, type PositionResolver } from "dockview-react";
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
+import { localizeWindow } from "../core/i18n";
 import { MODULES, type PanelDef, panelDefIn } from "../panels/registry";
 import { WEB } from "../core/platform";
 import { installLinkGuard } from "../core/externalLinks";
@@ -140,6 +141,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
     popoutUrl: "/popout.html",
     onDidOpen: ({ window: win }) => {
       themeWindow(win); // the color theme, kept up to date while the window is open
+      win.addEventListener("unload", localizeWindow(win)); // lang, and dir (Hebrew: right to left)
       trackToastWindow(win); // toasts show in the window the user is working in
       refuseFileDrops(win);
       installLinkGuard(win); // outside links: not opened while offline

@@ -5,6 +5,7 @@
 //           can't trigger it)
 //   dialog: a window with Confirm / Cancel
 //   none:   runs on the first click
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, useSetting } from "../core/settings";
 import { REBOOT_COLOR } from "./buttonColor";
 
@@ -38,243 +39,657 @@ export interface ConfirmableDef {
 
 const DOUBLE: ConfirmStyle = { mode: "double", holdMs: 3000 };
 
+// Labels, hints and samples are getters: `t` runs where they are shown, in the language of the moment.
 export const CONFIRMABLE: ConfirmableDef[] = [
-  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, alwaysAllowArmed: true, sample: { label: "Arm", className: "danger" } },
-  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, alwaysAllowArmed: true, sample: { label: "Disarm", className: "primary" } },
+  {
+    id: "arm",
+    get label() {
+      return t({ message: "Arm", context: "button: arm the vehicle" });
+    },
+    where: "Actions tab",
+    def: DOUBLE,
+    alwaysAllowArmed: true,
+    sample: {
+      get label() {
+        return t({ message: "Arm", context: "button: arm the vehicle" });
+      },
+      className: "danger",
+    },
+  },
+  {
+    id: "disarm",
+    get label() {
+      return t({ message: "Disarm", context: "button: disarm the vehicle" });
+    },
+    where: "Actions tab",
+    def: DOUBLE,
+    alwaysAllowArmed: true,
+    sample: {
+      get label() {
+        return t({ message: "Disarm", context: "button: disarm the vehicle" });
+      },
+      className: "primary",
+    },
+  },
   {
     id: "servosSafe",
-    label: "Safe the servos (Servos Active)",
+    get label() {
+      return t`Safe the servos (Servos Active)`;
+    },
     where: "Actions tab",
-    hint: "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default.",
+    get hint() {
+      return t`Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default.`;
+    },
     def: { mode: "hold", holdMs: 3000 },
-    sample: { label: "Servos Active", confirmLabel: "Safe the servos?", className: "safety-btn safety-active" },
+    sample: {
+      get label() {
+        return t`Servos Active`;
+      },
+      get confirmLabel() {
+        return t`Safe the servos?`;
+      },
+      className: "safety-btn safety-active",
+    },
   },
   {
     id: "servosLive",
-    label: "Make servos live (Servos Safed)",
+    get label() {
+      return t`Make servos live (Servos Safed)`;
+    },
     where: "Actions tab",
-    hint: "Turns the safety switch off",
+    get hint() {
+      return t`Turns the safety switch off`;
+    },
     def: DOUBLE,
-    sample: { label: "Servos Safed", confirmLabel: "Make servos live?", className: "safety-btn safety-safed" },
+    sample: {
+      get label() {
+        return t`Servos Safed`;
+      },
+      get confirmLabel() {
+        return t`Make servos live?`;
+      },
+      className: "safety-btn safety-safed",
+    },
   },
-  { id: "rtl", label: "RTL mode button", where: "Actions tab", def: DOUBLE, sample: { label: "RTL" } },
+  {
+    id: "rtl",
+    get label() {
+      return t`RTL mode button`;
+    },
+    where: "Actions tab",
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`RTL`;
+      },
+    },
+  },
   {
     id: "restartMission",
-    label: "Restart Mission",
+    get label() {
+      return t`Restart Mission`;
+    },
     where: "Actions tab",
-    hint: "Makes mission item 1 the current one",
+    get hint() {
+      return t`Makes mission item 1 the current one`;
+    },
     def: DOUBLE,
-    sample: { label: "Restart Mission", confirmLabel: "Restart from 1?" },
+    sample: {
+      get label() {
+        return t`Restart Mission`;
+      },
+      get confirmLabel() {
+        return t`Restart from 1?`;
+      },
+    },
   },
   {
     id: "rebootVehicle",
-    label: "Reboot Vehicle",
+    get label() {
+      return t`Reboot Vehicle`;
+    },
     where: "Actions tab",
-    hint: "Restarts the autopilot, which refuses while armed",
+    get hint() {
+      return t`Restarts the autopilot, which refuses while armed`;
+    },
     def: { mode: "dialog", holdMs: 3000 },
-    sample: { label: "Reboot Vehicle", confirmLabel: "Reboot now?", color: REBOOT_COLOR },
+    sample: {
+      get label() {
+        return t`Reboot Vehicle`;
+      },
+      get confirmLabel() {
+        return t`Reboot now?`;
+      },
+      color: REBOOT_COLOR,
+    },
   },
   {
     id: "doAction",
-    label: "Do Action",
+    get label() {
+      return t`Do Action`;
+    },
     where: "Actions tab",
-    hint: "Sends the action picked in the list; some stop the motors",
+    get hint() {
+      return t`Sends the action picked in the list; some stop the motors`;
+    },
     def: DOUBLE,
-    sample: { label: "Do Action", confirmLabel: "Confirm?" },
+    sample: {
+      get label() {
+        return t`Do Action`;
+      },
+      get confirmLabel() {
+        return t`Confirm?`;
+      },
+    },
   },
   {
     id: "joystickOn",
-    label: "Turn the joystick on (Actions tab, Joystick panel)",
+    get label() {
+      return t`Turn the joystick on (Actions tab, Joystick panel)`;
+    },
     where: "Actions tab",
-    hint: "The joystick or gamepad starts driving the vehicle. Turning it off never asks.",
+    get hint() {
+      return t`The joystick or gamepad starts driving the vehicle. Turning it off never asks.`;
+    },
     def: DOUBLE,
-    sample: { label: "Turn joystick on", confirmLabel: "Drive with the joystick?", className: "primary" },
+    sample: {
+      get label() {
+        return t`Turn joystick on`;
+      },
+      get confirmLabel() {
+        return t`Drive with the joystick?`;
+      },
+      className: "primary",
+    },
   },
   {
     id: "flyToHere",
-    label: "Fly To Here (map right-click)",
+    get label() {
+      return t`Fly To Here (map right-click)`;
+    },
     where: "Flight map",
-    hint: "Switches to Guided and flies to the clicked point at the current altitude",
+    get hint() {
+      return t`Switches to Guided and flies to the clicked point at the current altitude`;
+    },
     def: DOUBLE,
-    sample: { label: "Fly To Here", confirmLabel: "Fly here? Click again" },
+    sample: {
+      get label() {
+        return t`Fly To Here`;
+      },
+      get confirmLabel() {
+        return t`Fly here? Click again`;
+      },
+    },
   },
   {
     id: "flyToHereAlt",
-    label: "Fly To Here Alt: Fly button in the altitude popup",
+    get label() {
+      return t`Fly To Here Alt: Fly button in the altitude popup`;
+    },
     where: "Flight map",
-    hint: "Typing an altitude is already a deliberate step, so it runs on the first click by default",
+    get hint() {
+      return t`Typing an altitude is already a deliberate step, so it runs on the first click by default`;
+    },
     def: { mode: "none", holdMs: 3000 },
-    sample: { label: "Fly", className: "primary" },
+    sample: {
+      get label() {
+        return t({ message: "Fly", context: "button: fly to the point" });
+      },
+      className: "primary",
+    },
   },
   {
     id: "missionWriteArmed",
-    label: "Write mission / fence / rally while armed",
+    get label() {
+      return t`Write mission / fence / rally while armed`;
+    },
     where: "Planning",
     def: DOUBLE,
-    sample: { label: "⇧ Write", confirmLabel: "ARMED: write?", className: "primary" },
+    sample: {
+      get label() {
+        return t`⇧ Write`;
+      },
+      get confirmLabel() {
+        return t`ARMED: write?`;
+      },
+      className: "primary",
+    },
   },
-  { id: "missionClear", label: "Clear the plan", where: "Planning", def: DOUBLE, sample: { label: "Clear", className: "danger" } },
+  {
+    id: "missionClear",
+    get label() {
+      return t`Clear the plan`;
+    },
+    where: "Planning",
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t({ message: "Clear", context: "button: clear the plan" });
+      },
+      className: "danger",
+    },
+  },
   {
     id: "reboot",
-    label: "Reboot autopilot (VEHICLE pages)",
+    get label() {
+      return t`Reboot autopilot (VEHICLE pages)`;
+    },
     where: "Vehicle setup",
-    hint: "After changes that need a restart; the autopilot refuses while armed",
+    get hint() {
+      return t`After changes that need a restart; the autopilot refuses while armed`;
+    },
     def: DOUBLE,
-    sample: { label: "⟳ Reboot autopilot", confirmLabel: "Reboot now?", className: "danger" },
+    sample: {
+      get label() {
+        return t`⟳ Reboot autopilot`;
+      },
+      get confirmLabel() {
+        return t`Reboot now?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "disconnect",
-    label: "DISCONNECT (top bar)",
+    get label() {
+      return t`DISCONNECT (top bar)`;
+    },
     where: "Connection",
-    hint: "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask",
+    get hint() {
+      return t`Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask`;
+    },
     def: { ...DOUBLE, onlyArmed: true },
     alwaysAllowArmed: true,
-    sample: { label: "DISCONNECT", confirmLabel: "DISCONNECT?", className: "danger" },
+    sample: {
+      get label() {
+        return t`DISCONNECT`;
+      },
+      get confirmLabel() {
+        return t`DISCONNECT?`;
+      },
+      className: "danger",
+    },
   },
-  { id: "resetScreens", label: "RESET SCREENS", where: "Screens and settings", def: DOUBLE, sample: { label: "⟲ RESET SCREENS", confirmLabel: "⟲ CONFIRM" } },
   {
-    id: "resetAllUi",
-    label: "Reset all UI (⚙ menu)",
+    id: "resetScreens",
+    get label() {
+      return t`RESET SCREENS`;
+    },
     where: "Screens and settings",
     def: DOUBLE,
-    sample: { label: "Reset all UI…", confirmLabel: "Click again: deletes your screens" },
+    sample: {
+      get label() {
+        return t`⟲ RESET SCREENS`;
+      },
+      get confirmLabel() {
+        return t`⟲ CONFIRM`;
+      },
+    },
+  },
+  {
+    id: "resetAllUi",
+    get label() {
+      return t`Reset all UI (⚙ menu)`;
+    },
+    where: "Screens and settings",
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Reset all UI…`;
+      },
+      get confirmLabel() {
+        return t`Click again: deletes your screens`;
+      },
+    },
   },
   {
     id: "deleteScreen",
-    label: "Delete a screen",
+    get label() {
+      return t`Delete a screen`;
+    },
     where: "Screens and settings",
     def: DOUBLE,
-    sample: { label: "Delete screen", confirmLabel: "Click again to delete" },
+    sample: {
+      get label() {
+        return t`Delete screen`;
+      },
+      get confirmLabel() {
+        return t`Click again to delete`;
+      },
+    },
   },
   {
     id: "delete",
-    label: "Delete (logic functions, buttons, groups, presets, overlays, surveys)",
+    get label() {
+      return t`Delete (logic functions, buttons, groups, presets, overlays, surveys)`;
+    },
     where: "Editing",
-    hint: "The small delete / remove buttons in editors",
+    get hint() {
+      return t`The small delete / remove buttons in editors`;
+    },
     def: DOUBLE,
-    sample: { label: "Delete", confirmLabel: "Delete it?" },
+    sample: {
+      get label() {
+        return t({ message: "Delete", context: "button" });
+      },
+      get confirmLabel() {
+        return t`Delete it?`;
+      },
+    },
   },
   {
     id: "overwritePreset",
-    label: "Overwrite a HUD preset",
+    get label() {
+      return t`Overwrite a HUD preset`;
+    },
     where: "Editing",
     def: DOUBLE,
-    sample: { label: "Preset 1", confirmLabel: "Overwrite?" },
+    sample: {
+      get label() {
+        return t`Preset 1`;
+      },
+      get confirmLabel() {
+        return t`Overwrite?`;
+      },
+    },
   },
   {
     id: "ftpDelete",
-    label: "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)",
+    get label() {
+      return t`Delete a file or folder on the vehicle (VEHICLE > MAVFTP)`;
+    },
     where: "Vehicle files",
-    hint: "Removes it from the vehicle's storage: there is no undo",
+    get hint() {
+      return t`Removes it from the vehicle's storage: there is no undo`;
+    },
     def: DOUBLE,
-    sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
+    sample: {
+      get label() {
+        return t({ message: "Delete", context: "button" });
+      },
+      get confirmLabel() {
+        return t`Delete it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "motorTest",
-    label: "Spin one motor (VEHICLE > Motor Test)",
+    get label() {
+      return t`Spin one motor (VEHICLE > Motor Test)`;
+    },
     where: "Vehicle setup",
-    hint: "Spins the motor for real: propellers off first",
+    get hint() {
+      return t`Spins the motor for real: propellers off first`;
+    },
     def: DOUBLE,
-    sample: { label: "Spin A (Motor 1)", confirmLabel: "Spin A? Props off?" },
+    sample: {
+      get label() {
+        return t`Spin A (Motor 1)`;
+      },
+      get confirmLabel() {
+        return t`Spin A? Props off?`;
+      },
+    },
   },
   {
     id: "motorTestAll",
-    label: "Spin all motors in sequence (VEHICLE > Motor Test)",
+    get label() {
+      return t`Spin all motors in sequence (VEHICLE > Motor Test)`;
+    },
     where: "Vehicle setup",
-    hint: "Spins every motor in turn: propellers off first",
+    get hint() {
+      return t`Spins every motor in turn: propellers off first`;
+    },
     def: DOUBLE,
-    sample: { label: "Spin all in sequence", confirmLabel: "Spin all? Props off?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Spin all in sequence`;
+      },
+      get confirmLabel() {
+        return t`Spin all? Props off?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "spektrumBind",
-    label: "Bind a Spektrum satellite (VEHICLE > Radio Calibration)",
+    get label() {
+      return t`Bind a Spektrum satellite (VEHICLE > Radio Calibration)`;
+    },
     where: "Vehicle setup",
-    hint: "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed",
+    get hint() {
+      return t`Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed`;
+    },
     def: DOUBLE,
-    sample: { label: "Bind DSMX", confirmLabel: "Bind now?" },
+    sample: {
+      get label() {
+        return t`Bind DSMX`;
+      },
+      get confirmLabel() {
+        return t`Bind now?`;
+      },
+    },
   },
   {
     id: "canRestart",
-    label: "Restart a CAN node (VEHICLE > DroneCAN)",
+    get label() {
+      return t`Restart a CAN node (VEHICLE > DroneCAN)`;
+    },
     where: "Vehicle setup",
-    hint: "The device (GPS, compass, ESC…) stops working while it restarts",
+    get hint() {
+      return t`The device (GPS, compass, ESC…) stops working while it restarts`;
+    },
     def: DOUBLE,
-    sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },
+    sample: {
+      get label() {
+        return t({ message: "Restart", context: "button: restart a CAN node" });
+      },
+      get confirmLabel() {
+        return t`Restart it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "firmwareFlash",
-    label: "Load firmware onto the flight controller (VEHICLE > Install Firmware)",
+    get label() {
+      return t`Load firmware onto the flight controller (VEHICLE > Install Firmware)`;
+    },
     where: "Vehicle setup",
-    hint: "Erases the board's firmware and writes the file's; the board is out of action until it ends",
+    get hint() {
+      return t`Erases the board's firmware and writes the file's; the board is out of action until it ends`;
+    },
     def: DOUBLE,
-    sample: { label: "Load firmware", confirmLabel: "Load it?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Load firmware`;
+      },
+      get confirmLabel() {
+        return t`Load it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "firmwareUpdateBootloader",
-    label: "Update the autopilot's bootloader (VEHICLE > Install Firmware)",
+    get label() {
+      return t`Update the autopilot's bootloader (VEHICLE > Install Firmware)`;
+    },
     where: "Vehicle setup",
-    hint: "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode",
+    get hint() {
+      return t`ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode`;
+    },
     def: DOUBLE,
-    sample: { label: "Update bootloader", confirmLabel: "Update it?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Update bootloader`;
+      },
+      get confirmLabel() {
+        return t`Update it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "firmwareInstallBootloader",
-    label: "Install a bootloader through DFU mode (VEHICLE > Install Firmware)",
+    get label() {
+      return t`Install a bootloader through DFU mode (VEHICLE > Install Firmware)`;
+    },
     where: "Vehicle setup",
-    hint: "Erases the start of the chip's flash and writes the bootloader file",
+    get hint() {
+      return t`Erases the start of the chip's flash and writes the bootloader file`;
+    },
     def: DOUBLE,
-    sample: { label: "Install bootloader", confirmLabel: "Install it?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Install bootloader`;
+      },
+      get confirmLabel() {
+        return t`Install it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "canUpdate",
-    label: "Update a CAN node's firmware (VEHICLE > DroneCAN)",
+    get label() {
+      return t`Update a CAN node's firmware (VEHICLE > DroneCAN)`;
+    },
     where: "Vehicle setup",
-    hint: "The device is out of action until the update ends",
+    get hint() {
+      return t`The device is out of action until the update ends`;
+    },
     def: DOUBLE,
-    sample: { label: "Update", confirmLabel: "Update it?", className: "danger" },
+    sample: {
+      get label() {
+        return t({ message: "Update", context: "button: update firmware" });
+      },
+      get confirmLabel() {
+        return t`Update it?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "canParamsReset",
-    label: "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)",
+    get label() {
+      return t`Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)`;
+    },
     where: "Vehicle setup",
-    hint: "Erases its saved parameters: defaults after it restarts",
+    get hint() {
+      return t`Erases its saved parameters: defaults after it restarts`;
+    },
     def: DOUBLE,
-    sample: { label: "Reset to defaults", confirmLabel: "Erase them?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Reset to defaults`;
+      },
+      get confirmLabel() {
+        return t`Erase them?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "gcsSysid",
-    label: "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)",
+    get label() {
+      return t`Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)`;
+    },
     where: "Connection",
-    hint: "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides",
+    get hint() {
+      return t`The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides`;
+    },
     def: DOUBLE,
-    sample: { label: "Apply", confirmLabel: "Change id?" },
+    sample: {
+      get label() {
+        return t({ message: "Apply", context: "button" });
+      },
+      get confirmLabel() {
+        return t`Change id?`;
+      },
+    },
   },
   {
     id: "relayControl",
-    label: "Give a relayed ground station control (SETTINGS > GCS Relay)",
+    get label() {
+      return t`Give a relayed ground station control (SETTINGS > GCS Relay)`;
+    },
     where: "Connection",
-    hint: "Lets the ground stations on that endpoint arm, change modes, write missions and parameters",
+    get hint() {
+      return t`Lets the ground stations on that endpoint arm, change modes, write missions and parameters`;
+    },
     def: DOUBLE,
-    sample: { label: "Full control", confirmLabel: "Allow control?", className: "danger" },
+    sample: {
+      get label() {
+        return t`Full control`;
+      },
+      get confirmLabel() {
+        return t`Allow control?`;
+      },
+      className: "danger",
+    },
   },
   {
     id: "canSlcan",
-    label: "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)",
+    get label() {
+      return t`Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)`;
+    },
     where: "Vehicle setup",
-    hint: "Closes MAVLink on that port until DroneCAN disconnects",
+    get hint() {
+      return t`Closes MAVLink on that port until DroneCAN disconnects`;
+    },
     def: DOUBLE,
-    sample: { label: "Connect", confirmLabel: "Switch to SLCAN?", className: "primary" },
+    sample: {
+      get label() {
+        return t({ message: "Connect", context: "button: connect DroneCAN" });
+      },
+      get confirmLabel() {
+        return t`Switch to SLCAN?`;
+      },
+      className: "primary",
+    },
   },
 ];
 
 export const CONFIRMABLE_BY_ID = new Map(CONFIRMABLE.map((c) => [c.id, c]));
 
 export const MODE_LABEL: Record<ConfirmMode, string> = {
-  double: "Click twice",
-  hold: "Click, then hold",
-  dialog: "Confirm window",
-  none: "No confirmation",
+  get double() {
+    return t`Click twice`;
+  },
+  get hold() {
+    return t`Click, then hold`;
+  },
+  get dialog() {
+    return t`Confirm window`;
+  },
+  get none() {
+    return t`No confirmation`;
+  },
 };
+
+/** A ConfirmableDef's `where` (a key) as shown, in the UI's language. */
+export function whereLabel(where: ConfirmableDef["where"]): string {
+  switch (where) {
+    case "Actions tab":
+      return t`Actions tab`;
+    case "Flight map":
+      return t`Flight map`;
+    case "Planning":
+      return t`Planning`;
+    case "Vehicle setup":
+      return t`Vehicle setup`;
+    case "Connection":
+      return t`Connection`;
+    case "Screens and settings":
+      return t`Screens and settings`;
+    case "Editing":
+      return t`Editing`;
+    case "Vehicle files":
+      return t`Vehicle files`;
+  }
+}
 
 const KEY = "confirm.styles.v1";
 export const MIN_HOLD_MS = 500;

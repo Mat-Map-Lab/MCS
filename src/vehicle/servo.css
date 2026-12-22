@@ -18,7 +18,7 @@
   background: var(--bg-panel);
   color: var(--text-muted);
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
 }
@@ -37,7 +37,7 @@
   opacity: 0.65;
 }
 .servo-n {
-  text-align: right;
+  text-align: end;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -51,7 +51,7 @@
 }
 .servo-num {
   width: 70px;
-  text-align: right;
+  text-align: end;
 }
 .servo-num.bad {
   border-color: var(--danger);
@@ -68,8 +68,8 @@
 }
 .servo-spin .servo-num {
   height: 22px;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 .servo-spin-btns {
   display: flex;
@@ -87,15 +87,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-left: none;
+  border-inline-start: none;
   border-radius: 0;
 }
 .servo-spin-btn:first-child {
-  border-top-right-radius: 3px;
+  border-start-end-radius: 3px;
   border-bottom: none;
 }
 .servo-spin-btn:last-child {
-  border-bottom-right-radius: 3px;
+  border-end-end-radius: 3px;
 }
 .servo-spin-btn:active:not(:disabled) {
   background: var(--accent-dim);
@@ -122,7 +122,7 @@
   font-variant-numeric: tabular-nums;
 }
 .servo-step input + input {
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .servo-step input:focus {
   outline: 1px solid var(--accent);

@@ -3,6 +3,8 @@
 // mcs_vehicle::relay). Each endpoint decides whether its ground stations may command the vehicle,
 // and whether MCS answers their parameter and mission reads itself.
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
 import {
   BAUD_RATES,
@@ -75,21 +77,33 @@ export function GcsRelay() {
 
   return (
     <div className="system-settings">
-      <h2>GCS Relay</h2>
+      <h2>
+        <Trans>GCS Relay</Trans>
+      </h2>
       <p className="muted">
-        Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle
-        sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way.
+        <Trans>
+          Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the
+          vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way.
+        </Trans>
       </p>
       <div className="system-choices">
         <label className="system-choice">
           <input type="checkbox" checked={config.enabled} onChange={(e) => apply({ ...config, enabled: e.target.checked })} />
           <span className="system-choice-text">
-            <b>Share the vehicle link with other ground stations</b>
-            <span className="muted small">Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.</span>
+            <b>
+              <Trans>Share the vehicle link with other ground stations</Trans>
+            </b>
+            <span className="muted small">
+              <Trans>Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.</Trans>
+            </span>
           </span>
         </label>
       </div>
-      {error && <div className="system-status bad">Could not change it: {error}</div>}
+      {error && (
+        <div className="system-status bad">
+          <Trans>Could not change it: {error}</Trans>
+        </div>
+      )}
 
       <div className="relay-endpoints">
         {config.endpoints.map((e) => (
@@ -104,7 +118,11 @@ export function GcsRelay() {
             onKick={(client) => kick(e.id, client)}
           />
         ))}
-        {config.endpoints.length === 0 && <div className="muted">No endpoints yet: add one below.</div>}
+        {config.endpoints.length === 0 && (
+          <div className="muted">
+            <Trans>No endpoints yet: add one below.</Trans>
+          </div>
+        )}
       </div>
       <div className="relay-add">
         {(Object.keys(KIND_LABEL) as RelayKind[]).map((kind) => (
@@ -127,74 +145,87 @@ function EndpointCard(props: {
   onKick: (client: number) => void;
 }) {
   const { endpoint: e, status: s } = props;
-  const t = e.transport;
-  const setTransport = (patch: Partial<RelayTransport>) => props.onChange({ transport: { ...t, ...patch } as RelayTransport });
-  const server = t.kind === "udpServer" || t.kind === "tcpServer";
-  const missing = (t.kind === "udpClient" && !t.host.trim()) || (t.kind === "serial" && !t.port);
+  const tr = e.transport;
+  const setTransport = (patch: Partial<RelayTransport>) => props.onChange({ transport: { ...tr, ...patch } as RelayTransport });
+  const server = tr.kind === "udpServer" || tr.kind === "tcpServer";
+  const missing = (tr.kind === "udpClient" && !tr.host.trim()) || (tr.kind === "serial" && !tr.port);
   const [ipError, setIpError] = useState<string | null>(null);
+  const current = tr.kind === "serial" ? tr.port : "";
 
   let state: { text: string; cls: string };
-  if (!props.relayOn || !e.enabled) state = { text: "Off", cls: "muted" };
-  else if (s?.running) state = { text: "Open", cls: "good" };
-  else if (s?.error) state = { text: `Could not open: ${s.error}`, cls: "bad" };
-  else state = { text: "…", cls: "muted" };
+  if (!props.relayOn || !e.enabled) state = { text: t({ message: "Off", context: "relay endpoint state" }), cls: "muted" };
+  else if (s?.running) state = { text: t({ message: "Open", context: "relay endpoint state" }), cls: "good" };
+  else if (s?.error) {
+    const error = s.error;
+    state = { text: t`Could not open: ${error}`, cls: "bad" };
+  } else state = { text: "…", cls: "muted" };
 
   return (
-    <section className={`relay-endpoint ${e.enabled ? "" : "off"}`} aria-label={describeTransport(t)}>
+    <section className={`relay-endpoint ${e.enabled ? "" : "off"}`} aria-label={describeTransport(tr)}>
       <div className="relay-row">
         <label className="relay-title">
           <input
             type="checkbox"
             checked={e.enabled}
             disabled={missing && !e.enabled}
-            title={missing ? "Fill in where it connects first" : "Open this endpoint"}
+            title={missing ? t`Fill in where it connects first` : t`Open this endpoint`}
             onChange={(ev) => props.onChange({ enabled: ev.target.checked })}
           />{" "}
-          {describeTransport(t)}
+          {describeTransport(tr)}
         </label>
         <span className={`relay-state ${state.cls}`}>{state.text}</span>
-        <ConfirmButton label="Remove" confirmLabel="Remove it?" confirmId="delete" onConfirm={props.onRemove} />
+        <ConfirmButton label={t`Remove`} confirmLabel={t`Remove it?`} confirmId="delete" onConfirm={props.onRemove} />
       </div>
 
       <div className="relay-row">
         {server && (
           <>
-            <span className="relay-label">Port</span>
-            <NumberField value={t.port} onCommit={(port) => setTransport({ port })} label="Port" />
+            <span className="relay-label">
+              <Trans context="network port">Port</Trans>
+            </span>
+            <NumberField value={tr.port} onCommit={(port) => setTransport({ port })} label={t({ message: "Port", context: "network port" })} />
             <label className="relay-check">
-              <input type="checkbox" checked={t.localOnly} onChange={(ev) => setTransport({ localOnly: ev.target.checked })} />
-              This PC only (127.0.0.1)
+              <input type="checkbox" checked={tr.localOnly} onChange={(ev) => setTransport({ localOnly: ev.target.checked })} />
+              <Trans>This PC only (127.0.0.1)</Trans>
             </label>
           </>
         )}
-        {t.kind === "udpClient" && (
+        {tr.kind === "udpClient" && (
           <>
-            <span className="relay-label">Address</span>
+            <span className="relay-label">
+              <Trans>Address</Trans>
+            </span>
             <TextField
-              value={t.host}
+              value={tr.host}
               placeholder="192.168.1.20"
               className="relay-host"
-              label="Address"
+              label={t`Address`}
               onCommit={(host) => setTransport({ host: host.trim() })}
             />
-            <span className="relay-label">Port</span>
-            <NumberField value={t.port} onCommit={(port) => setTransport({ port })} label="Port" />
+            <span className="relay-label">
+              <Trans context="network port">Port</Trans>
+            </span>
+            <NumberField value={tr.port} onCommit={(port) => setTransport({ port })} label={t({ message: "Port", context: "network port" })} />
           </>
         )}
-        {t.kind === "serial" && (
+        {tr.kind === "serial" && (
           <>
-            <span className="relay-label">Port</span>
-            <select aria-label="Serial port" value={t.port} onChange={(ev) => setTransport({ port: ev.target.value })}>
-              <option value="">Pick a port…</option>
-              {t.port && !props.ports.some((p) => p.name === t.port) && <option value={t.port}>{t.port} (not present)</option>}
+            <span className="relay-label">
+              <Trans context="serial port">Port</Trans>
+            </span>
+            <select aria-label={t`Serial port`} value={tr.port} onChange={(ev) => setTransport({ port: ev.target.value })}>
+              <option value="">{t`Pick a port…`}</option>
+              {tr.port && !props.ports.some((p) => p.name === tr.port) && <option value={tr.port}>{t`${current} (not present)`}</option>}
               {props.ports.map((p) => (
                 <option key={p.name} value={p.name}>
                   {p.name} {p.description && `(${p.description})`}
                 </option>
               ))}
             </select>
-            <span className="relay-label">Baud</span>
-            <select aria-label="Baud rate" value={t.baud} onChange={(ev) => setTransport({ baud: Number(ev.target.value) })}>
+            <span className="relay-label">
+              <Trans>Baud</Trans>
+            </span>
+            <select aria-label={t`Baud rate`} value={tr.baud} onChange={(ev) => setTransport({ baud: Number(ev.target.value) })}>
               {BAUD_RATES.map((b) => (
                 <option key={b} value={b}>
                   {b}
@@ -204,21 +235,23 @@ function EndpointCard(props: {
           </>
         )}
       </div>
-      <div className="muted small relay-help">{howToConnect(t)}</div>
+      <div className="muted small relay-help">{howToConnect(tr)}</div>
 
       <div className="relay-row">
-        <span className="relay-label">Access</span>
-        <span className="relay-access" role="group" aria-label="Access">
+        <span className="relay-label">
+          <Trans>Access</Trans>
+        </span>
+        <span className="relay-access" role="group" aria-label={t`Access`}>
           <button
             className={e.access === "monitor" ? "active" : ""}
             aria-pressed={e.access === "monitor"}
             onClick={() => props.onChange({ access: "monitor" })}
           >
-            Monitor only
+            <Trans>Monitor only</Trans>
           </button>
           <ConfirmButton
-            label="Full control"
-            confirmLabel="Allow control?"
+            label={t`Full control`}
+            confirmLabel={t`Allow control?`}
             confirmId="relayControl"
             className={e.access === "control" ? "active control" : ""}
             needsConfirm={e.access !== "control"}
@@ -227,34 +260,48 @@ function EndpointCard(props: {
         </span>
         <span className="muted small">
           {e.access === "monitor"
-            ? "Nothing they send reaches the vehicle: their commands are refused at once."
-            : "Everything they send goes to the vehicle: arming, modes, missions, parameters."}
+            ? t`Nothing they send reaches the vehicle: their commands are refused at once.`
+            : t`Everything they send goes to the vehicle: arming, modes, missions, parameters.`}
         </span>
       </div>
 
       <label className="system-choice">
         <input type="checkbox" checked={e.answerReads} onChange={(ev) => props.onChange({ answerReads: ev.target.checked })} />
         <span className="system-choice-text">
-          <span>Answer their parameter and mission reads from MCS</span>
+          <span>
+            <Trans>Answer their parameter and mission reads from MCS</Trans>
+          </span>
           <span className="muted small">
-            They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't
-            read yet (read the parameters on VEHICLE first) {e.access === "control" ? "is asked of the vehicle." : "can't be answered."}
+            {e.access === "control" ? (
+              <Trans>
+                They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS
+                hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle.
+              </Trans>
+            ) : (
+              <Trans>
+                They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS
+                hasn't read yet (read the parameters on VEHICLE first) can't be answered.
+              </Trans>
+            )}
           </span>
         </span>
       </label>
 
       {server && (
         <div className="relay-row">
-          <span className="relay-label">Allowed</span>
+          <span className="relay-label">
+            <Trans context="allowed addresses">Allowed</Trans>
+          </span>
           <TextField
             value={e.allowedIps.join(", ")}
-            placeholder="Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+            placeholder={t`Any address (or e.g. 192.168.1.20, 192.168.1.21)`}
             className="relay-ips"
-            label="Allowed addresses"
+            label={t`Allowed addresses`}
             onCommit={(text) => {
               const parsed = parseAllowedIps(text);
               if ("bad" in parsed) {
-                setIpError(`${parsed.bad} is not an IP address`);
+                const bad = parsed.bad;
+                setIpError(t`${bad} is not an IP address`);
                 return false;
               }
               setIpError(null);
@@ -275,12 +322,24 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
     <table className="relay-clients">
       <thead>
         <tr>
-          <th>Ground station</th>
-          <th>System id</th>
-          <th>Last heard</th>
-          <th>To vehicle</th>
-          <th>Kept back</th>
-          <th>Answered by MCS</th>
+          <th>
+            <Trans>Ground station</Trans>
+          </th>
+          <th>
+            <Trans>System id</Trans>
+          </th>
+          <th>
+            <Trans>Last heard</Trans>
+          </th>
+          <th>
+            <Trans>To vehicle</Trans>
+          </th>
+          <th>
+            <Trans>Kept back</Trans>
+          </th>
+          <th>
+            <Trans>Answered by MCS</Trans>
+          </th>
           {props.canKick && <th />}
         </tr>
       </thead>
@@ -293,21 +352,21 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
               {c.sameSysidAsMcs && (
                 <span
                   className="relay-warn"
-                  title="It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+                  title={t`It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings.`}
                 >
                   {" "}
-                  ⚠ same as MCS
+                  ⚠ <Trans>same as MCS</Trans>
                 </span>
               )}
             </td>
-            <td>{c.heardMsAgo == null ? "–" : c.heardMsAgo < 2000 ? "now" : `${Math.round(c.heardMsAgo / 1000)} s ago`}</td>
+            <td>{c.heardMsAgo == null ? "–" : c.heardMsAgo < 2000 ? t({ message: "now", context: "last heard" }) : secondsAgo(c.heardMsAgo)}</td>
             <td>{c.toVehicle}</td>
             <td>{c.blocked}</td>
             <td>{c.answered}</td>
             {props.canKick && (
               <td>
-                <button title="Disconnect it; its address can't connect again until the endpoint is turned off and on" onClick={() => props.onKick(c.id)}>
-                  Disconnect
+                <button title={t`Disconnect it; its address can't connect again until the endpoint is turned off and on`} onClick={() => props.onKick(c.id)}>
+                  <Trans context="disconnect a ground station">Disconnect</Trans>
                 </button>
               </td>
             )}
@@ -318,7 +377,14 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
   );
 }
 
-/** A text box applied on Enter or leaving it (Escape puts the saved value back, and so does
+/** "12 s ago". */
+function secondsAgo(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  return t`${seconds} s ago`;
+}
+
+/** A text box applied on Enter or leaving it
+ (Escape puts the saved value back, and so does
  *  `onCommit` returning false: a value it refused). */
 function TextField(props: { value: string; placeholder?: string; className?: string; label: string; onCommit: (v: string) => boolean | void }) {
   const [draft, setDraft] = useState(props.value);

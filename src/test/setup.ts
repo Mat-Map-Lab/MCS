@@ -6,6 +6,8 @@ import "@testing-library/jest-dom/vitest";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+// English active (Lingui's `t` and <Trans>) for every test, as at startup.
+import "../core/i18n";
 
 // jsdom has no layout: panels that watch their size get an observer that never fires.
 globalThis.ResizeObserver ??= class {
@@ -13,6 +15,9 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
+// jsdom's Range has no layout either: text measured with a range (the waypoint table fitting its
+// columns, on a timer that may fire as a test ends) is 0 wide.
+Range.prototype.getBoundingClientRect ??= () => new DOMRect(0, 0, 0, 0);
 
 beforeEach(() => {
   localStorage.clear();

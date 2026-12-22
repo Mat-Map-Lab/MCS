@@ -15,6 +15,8 @@
 // (Rover/GCS_MAVLink_Rover.cpp). Not given one: Sub (its desired is scaled by 0.01, its achieved
 // is the gyro in deg/s), AccZ, wheels, heel, Plane steering and landing, and a QuadPlane's rate
 // loops (deg/s in fixed-wing modes; the quadplane's own PIDs in VTOL modes).
+import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
 import type { Firmware, ParamMeta } from "../core/types";
 
 export const PID_MASK = "GCS_PID_MASK";
@@ -45,76 +47,99 @@ export interface PidLoop {
   needs?: (get: Get) => boolean;
 }
 
-const SUB: PidLoop[] = [
-  { id: "roll", label: "Roll rate", bit: 0, axis: 1, section: "ATC_rate" },
-  { id: "pitch", label: "Pitch rate", bit: 1, axis: 2, section: "ATC_rate" },
-  { id: "yaw", label: "Yaw rate", bit: 2, axis: 3, section: "ATC_rate" },
-  { id: "accz", label: "Vertical acceleration", bit: 3, axis: 4, section: "PSC_pos" },
-];
-const COPTER: PidLoop[] = SUB.map((l) => (l.id === "accz" ? l : { ...l, unit: RAD_S }));
+/** Made when first listed in each language (`t` runs then), and kept: the same loop objects
+ *  every call while the language stays. */
+function perLocale<T>(make: () => T): () => T {
+  let locale: string | null = null;
+  let made: T;
+  return () => {
+    if (locale !== i18n.locale) {
+      made = make();
+      locale = i18n.locale;
+    }
+    return made;
+  };
+}
 
-const PLANE_NOT_MANUAL = "Sent in every mode but MANUAL.";
-const PLANE: PidLoop[] = [
-  { id: "roll", label: "Roll rate", bit: 0, axis: 1, section: "fw-rate", vtolSection: "Q_A_rate", when: PLANE_NOT_MANUAL, unit: DEG_S },
-  { id: "pitch", label: "Pitch rate", bit: 1, axis: 2, section: "fw-rate", vtolSection: "Q_A_rate", when: PLANE_NOT_MANUAL, unit: DEG_S },
-  // new-roll-and-pitch-tuning.html: the yaw rate controller (YAW_RATE_ENABLE) is ACRO's.
-  {
-    id: "yaw",
-    label: "Yaw rate",
-    bit: 2,
-    axis: 3,
-    section: "fw-rate",
-    vtolSection: "Q_A_rate",
-    when: "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO.",
-    unit: DEG_S,
-  },
-  { id: "steer", label: "Ground steering", bit: 3, axis: 5, section: "fw-steer", when: PLANE_NOT_MANUAL },
-  { id: "landing", label: "Landing", bit: 4, axis: 6, section: "tecs-land", when: "Sent only during the landing stage of an automatic landing." },
-  {
-    id: "accz",
-    label: "VTOL vertical acceleration",
-    bit: 5,
-    axis: 4,
-    section: "Q_P_pos",
-    when: "Sent only in VTOL modes.",
-    needs: (get) => get("Q_A_RAT_RLL_P") !== undefined,
-  },
-];
+const sub = perLocale((): PidLoop[] => [
+  { id: "roll", label: t`Roll rate`, bit: 0, axis: 1, section: "ATC_rate" },
+  { id: "pitch", label: t`Pitch rate`, bit: 1, axis: 2, section: "ATC_rate" },
+  { id: "yaw", label: t`Yaw rate`, bit: 2, axis: 3, section: "ATC_rate" },
+  { id: "accz", label: t`Vertical acceleration`, bit: 3, axis: 4, section: "PSC_pos" },
+]);
+const copter = perLocale((): PidLoop[] => sub().map((l) => (l.id === "accz" ? l : { ...l, unit: RAD_S })));
 
-const ROVER: PidLoop[] = [
-  { id: "steer", label: "Steering rate", bit: 0, axis: 5, section: "rover-rate", unit: DEG_S },
-  { id: "speed", label: "Throttle (speed)", bit: 1, axis: 4, section: "rover-rate", unit: M_S },
+const plane = perLocale((): PidLoop[] => {
+  const notManual = t`Sent in every mode but MANUAL.`;
+  return [
+    { id: "roll", label: t`Roll rate`, bit: 0, axis: 1, section: "fw-rate", vtolSection: "Q_A_rate", when: notManual, unit: DEG_S },
+    { id: "pitch", label: t`Pitch rate`, bit: 1, axis: 2, section: "fw-rate", vtolSection: "Q_A_rate", when: notManual, unit: DEG_S },
+    // new-roll-and-pitch-tuning.html: the yaw rate controller (YAW_RATE_ENABLE) is ACRO's.
+    {
+      id: "yaw",
+      label: t`Yaw rate`,
+      bit: 2,
+      axis: 3,
+      section: "fw-rate",
+      vtolSection: "Q_A_rate",
+      when: t`The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO.`,
+      unit: DEG_S,
+    },
+    { id: "steer", label: t`Ground steering`, bit: 3, axis: 5, section: "fw-steer", when: notManual },
+    {
+      id: "landing",
+      label: t({ message: "Landing", context: "PID loop: Plane landing" }),
+      bit: 4,
+      axis: 6,
+      section: "tecs-land",
+      when: t`Sent only during the landing stage of an automatic landing.`,
+    },
+    {
+      id: "accz",
+      label: t`VTOL vertical acceleration`,
+      bit: 5,
+      axis: 4,
+      section: "Q_P_pos",
+      when: t`Sent only in VTOL modes.`,
+      needs: (get) => get("Q_A_RAT_RLL_P") !== undefined,
+    },
+  ];
+});
+
+const rover = perLocale((): PidLoop[] => [
+  { id: "steer", label: t`Steering rate`, bit: 0, axis: 5, section: "rover-rate", unit: DEG_S },
+  { id: "speed", label: t`Throttle (speed)`, bit: 1, axis: 4, section: "rover-rate", unit: M_S },
   {
     id: "pitch",
-    label: "Pitch (balance bot)",
+    label: t`Pitch (balance bot)`,
     bit: 2,
     axis: 2,
     section: "rover-rate",
     unit: { label: "°", scale: 1 },
     needs: (get) => get("FRAME_CLASS") === 3,
   },
-  { id: "wheelL", label: "Left wheel rate", bit: 3, axis: 7, needs: on("WRC_ENABLE") },
-  { id: "wheelR", label: "Right wheel rate", bit: 4, axis: 8, needs: on("WRC_ENABLE") },
-  { id: "heel", label: "Sail heel", bit: 5, axis: 9, section: "sail", needs: on("SAIL_ENABLE") },
+  { id: "wheelL", label: t`Left wheel rate`, bit: 3, axis: 7, needs: on("WRC_ENABLE") },
+  { id: "wheelR", label: t`Right wheel rate`, bit: 4, axis: 8, needs: on("WRC_ENABLE") },
+  { id: "heel", label: t`Sail heel`, bit: 5, axis: 9, section: "sail", needs: on("SAIL_ENABLE") },
   {
     id: "velN",
-    label: "Velocity north",
+    label: t`Velocity north`,
     bit: 6,
     axis: 10,
     section: "rover-nav",
-    when: "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).",
+    when: t`Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).`,
     unit: M_S,
   },
   {
     id: "velE",
-    label: "Velocity east",
+    label: t`Velocity east`,
     bit: 7,
     axis: 11,
     section: "rover-nav",
-    when: "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).",
+    when: t`Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).`,
     unit: M_S,
   },
-];
+]);
 
 /**
  * The loops this vehicle can stream: its firmware's, limited to the bits its GCS_PID_MASK docs
@@ -127,17 +152,17 @@ export function pidLoops(firmware: Firmware | null, get: Get, meta?: ParamMeta):
   const all =
     firmware === "ArduPlane"
       ? // A QuadPlane's rate loops are its fixed-wing or its quadplane PIDs, by mode: no one unit.
-        PLANE.map((l) =>
-          quadplane && l.vtolSection
-            ? { ...l, unit: undefined, when: `${l.when} In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.` }
-            : l,
-        )
+        plane().map((l) => {
+          if (!(quadplane && l.vtolSection)) return l;
+          const when = l.when ?? "";
+          return { ...l, unit: undefined, when: t`${when} In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.` };
+        })
       : firmware === "ArduRover"
-        ? ROVER
+        ? rover()
         : firmware === "ArduCopter"
-          ? COPTER
+          ? copter()
           : firmware === "ArduSub"
-            ? SUB
+            ? sub()
             : [];
   const documented = meta?.bitmask.length ? new Set(meta.bitmask.map(([bit]) => bit)) : null;
   return all.filter((l) => (!documented || documented.has(l.bit)) && (!l.needs || l.needs(get)));

@@ -25,7 +25,7 @@
   top: 0;
   z-index: 1;
   padding: 4px 8px;
-  text-align: left;
+  text-align: start;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
 }
@@ -45,16 +45,16 @@
   color: var(--text-muted);
 }
 .vehicle-logs-list .num {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .vehicle-logs-saved {
   width: 160px;
-  text-align: right;
+  text-align: end;
 }
 .vehicle-logs-saved button {
   height: 20px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   padding: 0 8px;
 }
 .vehicle-logs-progress {

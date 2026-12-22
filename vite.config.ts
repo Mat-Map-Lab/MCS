@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { type Plugin, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { lingui } from "@lingui/vite-plugin";
 import postcss from "postcss";
 import process from "node:process";
 import { execSync } from "node:child_process";
@@ -64,6 +65,9 @@ const browserAliases = (mode: string) =>
     ].map(([m, f]) => [m, fileURLToPath(new URL(`./src/web/tauri/${f}`, import.meta.url))]),
   );
 
+/** What the Lingui React macros compile to (lingui.config.ts runtimeConfigModule). */
+const I18N_ALIAS = { "mcs-i18n-react": fileURLToPath(new URL("./src/core/i18nReact.tsx", import.meta.url)) };
+
 /** Output of a git command, or "" when git or the repository isn't there (e.g. a source zip). */
 function git(args: string): string {
   try {
@@ -88,9 +92,12 @@ function sitlCommits(): string[] {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), dockviewOneTheme()],
-  ...(mode in BROWSER_MODES ? { base: WEB_BASE, resolve: { alias: browserAliases(mode) } } : {}),
+export default defineConfig(({ command, mode }) => ({
+  // Lingui (lingui.config.ts): its macros compiled natively (no Babel), catalogs (.po) compiled when
+  // imported; a message without a translation in a catalog fails a build (in dev it shows English).
+  plugins: [react(), lingui({ macroTransform: true, failOnMissing: command === "build" ? "catalog" : false }), dockviewOneTheme()],
+  resolve: { alias: { ...I18N_ALIAS, ...(mode in BROWSER_MODES ? browserAliases(mode) : {}) } },
+  ...(mode in BROWSER_MODES ? { base: WEB_BASE } : {}),
   // Build stamp shown on the HELP page: the commit this build was made from (when Vite started,
   // in dev), its date, and whether there were uncommitted changes.
   define: {

@@ -1,4 +1,6 @@
 // Pick a color: ready-made swatches, any color (the system's picker) or back to the default.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { BUTTON_COLORS } from "./buttonColor";
 
 export function ColorPicker(props: {
@@ -26,10 +28,12 @@ export function ColorPicker(props: {
         ))}
       </div>
       <div className="color-actions">
-        <label title="Any color">
-          Custom <input type="color" value={value || "#30343a"} disabled={disabled} onChange={(e) => onPick(e.target.value)} />
+        <label title={t`Any color`}>
+          <Trans context="color">Custom</Trans> <input type="color" value={value || "#30343a"} disabled={disabled} onChange={(e) => onPick(e.target.value)} />
         </label>
-        <button disabled={disabled} onClick={onDefault}>Default</button>
+        <button disabled={disabled} onClick={onDefault}>
+          <Trans context="color">Default</Trans>
+        </button>
       </div>
     </div>
   );
@@ -39,8 +43,18 @@ export function ColorPicker(props: {
  *  (`defaultColor`, else the usual button color). */
 export function ButtonColorField(props: { value: string | null | undefined; defaultColor?: string; disabled?: boolean; onChange: (c: string | null) => void }) {
   return (
-    <div className="color-field" role="group" aria-label="Button color">
-      <span>Button color{props.value ? "" : <span className="muted"> (default)</span>}</span>
+    <div className="color-field" role="group" aria-label={t`Button color`}>
+      <span>
+        <Trans>Button color</Trans>
+        {props.value ? (
+          ""
+        ) : (
+          <span className="muted">
+            {" "}
+            <Trans context="color">(default)</Trans>
+          </span>
+        )}
+      </span>
       <ColorPicker
         swatches={BUTTON_COLORS}
         value={props.value ?? props.defaultColor ?? ""}

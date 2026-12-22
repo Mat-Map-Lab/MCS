@@ -16,3 +16,8 @@ declare const __MCS_WEB__: boolean;
 declare const __MCS_DEMO__: boolean;
 /** MCS's version (package.json, where Tauri takes it from too): the window title, the web planner's About. */
 declare const __MCS_VERSION__: string;
+
+/** A Lingui catalog, compiled by @lingui/vite-plugin when imported (src/core/i18n.ts). */
+declare module "*.po" {
+  export const messages: Record<string, unknown>;
+}

@@ -2,6 +2,7 @@
 // placed, Pick on map, the stations Antenna LOS checks, and the 3D Flight Map's setting of an older
 // MCS read into them. Loaded with the pages that use it (PLAN > GCS, the PLAN and 3D maps), not at
 // startup.
+import { t } from "@lingui/core/macro";
 import { wrapLon } from "./greatCircle";
 import { createStore } from "../core/store";
 import { DEFAULT_GCS, type GcsPoint, type GroundStations, type LosCriterion, HOME_GCS_COLOR, gcsReplacedStore, gcsStore, setGcs } from "./gcs";
@@ -76,7 +77,15 @@ export interface Station {
  *  each point that is on. */
 export function stationsOf(g: GroundStations, home: { lat: number; lon: number } | null): Station[] {
   const out: Station[] = [];
-  if (g.home && home) out.push({ key: "home", name: "Home", color: HOME_GCS_COLOR, lat: home.lat, lon: home.lon, height: Math.max(0, g.homeHeight) });
+  if (g.home && home)
+    out.push({
+      key: "home",
+      name: t({ message: "Home", context: "ground station at the home position" }),
+      color: HOME_GCS_COLOR,
+      lat: home.lat,
+      lon: home.lon,
+      height: Math.max(0, g.homeHeight),
+    });
   for (const p of g.points) if (p.enabled) out.push({ key: p.id, name: p.name, color: p.color, lat: p.lat, lon: p.lon, height: Math.max(0, p.height) });
   return out;
 }

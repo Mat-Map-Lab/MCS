@@ -1,6 +1,8 @@
 // What the live graphs' toolbars share: how much time is shown, how often the vehicle sends the
 // values, pause.
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { createStore, useStore } from "../../core/store";
 import { linkStore } from "../../core/telemetry";
 import pickerCss from "../hud/sourcePicker.css?inline";
@@ -61,30 +63,46 @@ export function GraphControls({ seconds, setSeconds, rate, setRate, paused, setP
   const playback = useStore(linkStore).playback;
   return (
     <>
-      <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} aria-label="Time shown" title="How much time the graph shows. The last 10 minutes are kept">
-        {WINDOWS.map((s) => <option key={s} value={s}>{s < 120 ? `${s} s` : `${s / 60} min`}</option>)}
+      <select
+        value={seconds}
+        onChange={(e) => setSeconds(Number(e.target.value))}
+        aria-label={t`Time shown`}
+        title={t`How much time the graph shows. The last 10 minutes are kept`}
+      >
+        {WINDOWS.map((s) => (
+          <option key={s} value={s}>
+            {s < 120 ? `${s} s` : `${s / 60} min`}
+          </option>
+        ))}
       </select>
       <select
         value={rate}
         disabled={playback}
         onChange={(e) => setRate(Number(e.target.value))}
-        aria-label="Message rate"
-        title={
-          "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): " +
-          "for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless " +
-          "SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. " +
-          "The vehicle's own rate comes back when the graph is hidden or closed."
-        }
+        aria-label={t`Message rate`}
+        title={t`How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed.`}
       >
-        {RATES.map((hz) => <option key={hz} value={hz}>{hz ? `${hz} Hz` : "Vehicle's rate"}</option>)}
+        {RATES.map((hz) => (
+          <option key={hz} value={hz}>
+            {hz ? `${hz} Hz` : t`Vehicle's rate`}
+          </option>
+        ))}
       </select>
       <button
         className={`graph-pause ${paused ? "active" : ""}`}
         aria-pressed={paused}
         onClick={() => setPaused(!paused)}
-        title={paused ? "Go on with the live values" : "Hold the graph still to look at it (recording goes on)"}
+        title={paused ? t`Go on with the live values` : t`Hold the graph still to look at it (recording goes on)`}
       >
-        {paused ? "▶ Resume" : "⏸ Pause"}
+        {paused ? (
+          <>
+            ▶ <Trans>Resume</Trans>
+          </>
+        ) : (
+          <>
+            ⏸ <Trans>Pause</Trans>
+          </>
+        )}
       </button>
     </>
   );

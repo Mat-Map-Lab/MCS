@@ -2,6 +2,7 @@
 // protocol: mcs_vehicle::log_download; several times faster than MAVFTP). Behind the "Download via
 // MAVLink" window of DATA > Log Playback and REVIEW (VehicleLogsButton.tsx). Kept outside React:
 // a download goes on with the window closed, and both pages show the same one.
+import { t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { onEvent } from "../core/events";
 import { LAST_LOG_DIR_KEY, dirOf } from "../core/logPicker";
@@ -90,7 +91,9 @@ export async function downloadLogs(logs: VehicleLog[]): Promise<LogsResult> {
         setSetting(LAST_LOG_DIR_KEY, dirOf(path));
       } catch (e) {
         if (String(e) === "cancelled") break;
-        r.failed.push(`Log ${log.id}: ${e}`);
+        const id = log.id;
+        const error = String(e);
+        r.failed.push(t`Log ${id}: ${error}`);
         // Armed, or the link gone: the others would fail alike.
         if (/armed|the link changed|not connected/.test(String(e))) break;
       }

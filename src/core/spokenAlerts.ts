@@ -7,6 +7,7 @@
 // battery), nor while a telemetry log is played back. With more than one vehicle, each line starts "Vehicle <id>".
 // Logic functions' own "Say" action is separate (always on); both use the voice chosen here
 // (core/speech.ts). `vehicleAlerts` is pure: tested in spokenAlerts.test.ts.
+import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "./events";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 import { speak, stopSpeaking } from "./speech";
@@ -64,12 +65,42 @@ export const setSpokenAlerts = (s: SpokenAlerts) => setSetting(SPOKEN_ALERTS_KEY
 
 /** The severity choices, as MAV_SEVERITY numbers. */
 export const SEVERITY_CHOICES: { value: number; label: string }[] = [
-  { value: -1, label: "None" },
-  { value: 2, label: "Critical and worse" },
-  { value: 3, label: "Error and worse" },
-  { value: 4, label: "Warning and worse" },
-  { value: 5, label: "Notice and worse" },
-  { value: 6, label: "Info and worse" },
+  {
+    value: -1,
+    get label() {
+      return t({ message: "None", context: "vehicle messages spoken" });
+    },
+  },
+  {
+    value: 2,
+    get label() {
+      return t`Critical and worse`;
+    },
+  },
+  {
+    value: 3,
+    get label() {
+      return t`Error and worse`;
+    },
+  },
+  {
+    value: 4,
+    get label() {
+      return t`Warning and worse`;
+    },
+  },
+  {
+    value: 5,
+    get label() {
+      return t`Notice and worse`;
+    },
+  },
+  {
+    value: 6,
+    get label() {
+      return t`Info and worse`;
+    },
+  },
 ];
 
 /** A low battery is said again this often while armed and still low. */
@@ -96,15 +127,29 @@ export interface Track {
   distMark: number | null;
 }
 
-const UNIT_WORDS: Record<string, string> = { m: "meters", ft: "feet", mi: "miles", nm: "nautical miles" };
+/** "400 feet": `n` (already rounded, shown as `shown`) of unit `unit`, spoken. */
+function lengthWords(n: number, unit: string): string {
+  const shown = String(n);
+  switch (unit) {
+    case "m":
+      return plural(n, { one: `${shown} meter`, other: `${shown} meters` });
+    case "ft":
+      return plural(n, { one: `${shown} foot`, other: `${shown} feet` });
+    case "mi":
+      return plural(n, { one: `${shown} mile`, other: `${shown} miles` });
+    case "nm":
+      return plural(n, { one: `${shown} nautical mile`, other: `${shown} nautical miles` });
+    default:
+      return `${shown} ${unit}`;
+  }
+}
 
 /** "400 feet": a mark `si` meters in the chosen unit, rounded as the step is. */
 function spokenLength(q: "alt" | "dist", si: number, step: number, units: Units): string {
   const shownStep = convert(q, step, units);
   const decimals = shownStep >= 1 ? 0 : shownStep >= 0.1 ? 1 : 2;
   const n = Number(convert(q, si, units).toFixed(decimals));
-  const word = UNIT_WORDS[units[q]] ?? units[q];
-  return `${n} ${n === 1 ? word.replace(/s$/, "").replace("feet", "foot") : word}`;
+  return lengthWords(n, units[q]);
 }
 
 /** The mark (a whole number of steps) `value` is near, else null. */
@@ -124,8 +169,12 @@ function isBatteryLow(v: VehicleState, s: SpokenAlerts, wasLow: boolean): boolea
 }
 
 function batteryLine(v: VehicleState, s: SpokenAlerts): string {
-  if (s.batteryPercent > 0 && v.batteryRemaining >= 0 && v.batteryRemaining <= s.batteryPercent + 5) return `Battery low, ${Math.round(v.batteryRemaining)} percent`;
-  return `Battery low, ${v.batteryVoltage.toFixed(1)} volts`;
+  if (s.batteryPercent > 0 && v.batteryRemaining >= 0 && v.batteryRemaining <= s.batteryPercent + 5) {
+    const percent = Math.round(v.batteryRemaining);
+    return t`Battery low, ${percent} percent`;
+  }
+  const volts = v.batteryVoltage.toFixed(1);
+  return t`Battery low, ${volts} volts`;
 }
 
 const distHome = (v: VehicleState): number | null => {
@@ -135,7 +184,13 @@ const distHome = (v: VehicleState): number | null => {
 
 /** What to say about vehicle `v` since `prev` (undefined: first heard), and what to
  *  remember for next time. */
-export function vehicleAlerts(prev: Track | undefined, v: VehicleState, s: SpokenAlerts, now: number, units: Units = getUnits()): { say: string[]; track: Track } {
+export function vehicleAlerts(
+  prev: Track | undefined,
+  v: VehicleState,
+  s: SpokenAlerts,
+  now: number,
+  units: Units = getUnits(),
+): { say: string[]; track: Track } {
   const batteryLow = s.battery && isBatteryLow(v, s, prev?.batteryLow ?? false);
   const track: Track = {
     armed: v.armed,
@@ -152,26 +207,35 @@ export function vehicleAlerts(prev: Track | undefined, v: VehicleState, s: Spoke
   // First heard: only a battery that is already low is said.
   if (!prev) return { say: batteryLow ? [batteryLine(v, s)] : [], track };
   const say: string[] = [];
-  if (s.link && prev.connected !== v.connected) say.push(v.connected ? "Link regained" : "Link lost");
+  if (s.link && prev.connected !== v.connected) say.push(v.connected ? t`Link regained` : t`Link lost`);
   if (!v.connected) return { say, track: { ...track, armed: prev.armed, mode: prev.mode, status: prev.status } };
-  if (s.armed && prev.armed !== v.armed) say.push(v.armed ? "Armed" : "Disarmed");
-  if (s.mode && prev.mode !== v.modeName && v.modeName) say.push(`Mode ${v.modeName}`);
+  if (s.armed && prev.armed !== v.armed)
+    say.push(v.armed ? t({ message: "Armed", context: "spoken alert" }) : t({ message: "Disarmed", context: "spoken alert" }));
+  const mode = v.modeName;
+  if (s.mode && prev.mode !== mode && mode) say.push(t({ message: `Mode ${mode}`, context: "spoken alert: the new flight mode" }));
   if (s.failsafe) {
     const bad = (st: number) => st === STATE_CRITICAL || st === STATE_EMERGENCY;
-    if (v.systemStatus === STATE_EMERGENCY && prev.status !== STATE_EMERGENCY) say.push("Emergency");
-    else if (bad(v.systemStatus) && !bad(prev.status)) say.push("Failsafe");
-    if (track.fence && !prev.fence) say.push("Fence breached");
+    if (v.systemStatus === STATE_EMERGENCY && prev.status !== STATE_EMERGENCY) say.push(t({ message: "Emergency", context: "spoken alert" }));
+    else if (bad(v.systemStatus) && !bad(prev.status)) say.push(t({ message: "Failsafe", context: "spoken alert" }));
+    if (track.fence && !prev.fence) say.push(t`Fence breached`);
   }
   if (batteryLow && (!prev.batteryLow || (v.armed && now - prev.batterySaidAt >= BATTERY_REPEAT_MS))) {
     say.push(batteryLine(v, s));
     track.batterySaidAt = now;
   }
-  if (s.waypoint && v.lastWpReached !== null && v.lastWpReached !== prev.wp) say.push(`Waypoint ${v.lastWpReached}`);
+  const wp = v.lastWpReached;
+  if (s.waypoint && wp !== null && wp !== prev.wp) say.push(t({ message: `Waypoint ${wp}`, context: "spoken alert: waypoint reached" }));
   if (v.armed) {
     const alt = nearMark(v.altRel, s.altStep);
-    if (alt !== null && alt !== prev.altMark) say.push(`Altitude ${spokenLength("alt", alt * s.altStep, s.altStep, units)}`);
+    if (alt !== null && alt !== prev.altMark) {
+      const length = spokenLength("alt", alt * s.altStep, s.altStep, units);
+      say.push(t({ message: `Altitude ${length}`, context: "spoken alert: altitude above home callout" }));
+    }
     const dist = nearMark(distHome(v) ?? NaN, s.distStep);
-    if (dist !== null && dist !== prev.distMark) say.push(`Distance ${spokenLength("dist", dist * s.distStep, s.distStep, units)}`);
+    if (dist !== null && dist !== prev.distMark) {
+      const length = spokenLength("dist", dist * s.distStep, s.distStep, units);
+      say.push(t({ message: `Distance ${length}`, context: "spoken alert: distance from home callout" }));
+    }
   }
   return { say, track };
 }
@@ -188,7 +252,8 @@ const tracks = new Map<number, Track>();
 const messageSaidAt = new Map<string, number>();
 let started = false;
 
-const prefix = (sysid: number) => (snapshotStore.get().vehicles.length > 1 ? `Vehicle ${sysid}, ` : "");
+/** A line about vehicle `sysid`: "Vehicle 2, Armed" when there is more than one vehicle. */
+const forVehicle = (sysid: number, line: string) => (snapshotStore.get().vehicles.length > 1 ? t`Vehicle ${sysid}, ${line}` : line);
 
 /** Alerts are turned off, or a telemetry log is played back. */
 const isQuiet = (s: SpokenAlerts = getSpokenAlerts()) => !s.enabled || linkStore.get().playback;
@@ -210,7 +275,7 @@ function onSnapshot() {
     seen.add(v.sysid);
     const { say, track } = vehicleAlerts(tracks.get(v.sysid), v, s, now);
     tracks.set(v.sysid, track);
-    if (!quiet) for (const line of say) speak(prefix(v.sysid) + line, "alert");
+    if (!quiet) for (const line of say) speak(forVehicle(v.sysid, line), "alert");
   }
   // A vehicle gone from the list (link closed): heard again later counts as first heard.
   for (const id of [...tracks.keys()]) if (!seen.has(id)) tracks.delete(id);
@@ -225,7 +290,7 @@ function onStatusText(m: StatusText) {
   if (last !== undefined && now - last < MESSAGE_REPEAT_MS) return;
   messageSaidAt.set(key, now);
   if (messageSaidAt.size > 200) for (const [k, at] of messageSaidAt) if (now - at >= MESSAGE_REPEAT_MS) messageSaidAt.delete(k);
-  speak(prefix(m.sysid) + m.text, "alert");
+  speak(forVehicle(m.sysid, m.text), "alert");
 }
 
 /** Start reading out alerts (main.tsx, once, after startTelemetry has read the link status, so a

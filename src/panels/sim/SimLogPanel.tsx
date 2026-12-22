@@ -1,5 +1,6 @@
 // SIMULATE "Simulator Log" panel: what the simulator start / download / stop reported.
 import { useEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
 import { useStore } from "../../core/store";
 import { sitlStore } from "../../sim/sitlStore";
 import { WEB } from "../../core/platform";
@@ -17,8 +18,8 @@ export function SimLogPanel() {
       {log.length === 0 && (
         <div className="muted">
           {WEB
-            ? "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."
-            : "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."}
+            ? t`The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed.`
+            : t`The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.`}
         </div>
       )}
       {log.map((l, i) => (

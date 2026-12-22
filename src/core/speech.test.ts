@@ -16,15 +16,18 @@ beforeEach(() => {
   localStorage.clear();
   started = [];
   canceled = 0;
-  vi.stubGlobal("SpeechSynthesisUtterance", class {
-    text: string;
-    onend: (() => void) | null = null;
-    onerror: (() => void) | null = null;
-    rate = 1;
-    constructor(t: string) {
-      this.text = t;
-    }
-  });
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      text: string;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      rate = 1;
+      constructor(t: string) {
+        this.text = t;
+      }
+    },
+  );
   // Like the browser: a line goes on until it ends; cancel ends it with an error.
   vi.stubGlobal("speechSynthesis", {
     getVoices: () => [],
@@ -77,5 +80,17 @@ describe("speech", () => {
     expect(getVoiceSetting()).toEqual({ voice: "", rate: 1 });
     setSetting(VOICE_KEY, { voice: "Zira", rate: 9 });
     expect(getVoiceSetting()).toEqual({ voice: "Zira", rate: 2 });
+  });
+
+  it("picks a voice that speaks the UI's language when none is chosen", async () => {
+    const { voiceForLocale, voiceSpeaks } = await import("./speech");
+    const v = (name: string, lang: string, isDefault = false) => ({ name, lang, default: isDefault }) as SpeechSynthesisVoice;
+    const list = [v("David", "en-US", true), v("Huihui", "zh-CN"), v("Asaf", "iw-IL"), v("Helena", "es-ES")];
+    expect(voiceForLocale("en", list)).toBeUndefined(); // the default voice speaks it: left to the browser
+    expect(voiceForLocale("zh-Hans", list)?.name).toBe("Huihui");
+    expect(voiceForLocale("he", list)?.name).toBe("Asaf");
+    expect(voiceForLocale("es", list)?.name).toBe("Helena");
+    expect(voiceSpeaks(v("x", "en_GB"), "en")).toBe(true);
+    expect(voiceSpeaks(v("x", "es-ES"), "en")).toBe(false);
   });
 });

@@ -4,6 +4,7 @@
 // fill the chosen one's gaps (all off by default). Rust does the lookups
 // (crates/mcs-map/src/terrain_source.rs); the setting is sent before the UI starts and on every
 // change. Plugins always get the SRTM folder.
+import { t } from "@lingui/core/macro";
 import { api } from "./api";
 import { getSetting, setSetting } from "./settings";
 import { createStore } from "./store";
@@ -68,5 +69,8 @@ const CREDIT: Record<TerrainDataset, string> = { srtm: "NASA SRTM", terrainTiles
 
 /** The maps' terrain credit (the Terrain overlay): every dataset they may draw. */
 export function mapsTerrainAttribution(s: TerrainSettings): string {
-  return `Terrain: ${datasetsFor(s, "maps").map((d) => CREDIT[d]).join(", ")}`;
+  const credits = datasetsFor(s, "maps")
+    .map((d) => CREDIT[d])
+    .join(", ");
+  return t`Terrain: ${credits}`;
 }

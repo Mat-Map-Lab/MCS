@@ -2,6 +2,7 @@
 // documents, one per vehicle list (mission, geofence, rally points), each with its own items,
 // selection, unsaved flag and undo history. The "plan mode" picks which one the table and map
 // edit; every action works on the active document unless given a kind.
+import { plural, t } from "@lingui/core/macro";
 import { api } from "../core/api";
 import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore, useStoreValue } from "../core/store";
@@ -53,9 +54,33 @@ export interface PlanState {
 }
 
 export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
-  { id: "mission", label: "Mission", noun: "mission" },
-  { id: "fence", label: "Fence", noun: "fence" },
-  { id: "rally", label: "Rally", noun: "rally points" },
+  {
+    id: "mission",
+    get label() {
+      return t({ message: "Mission", context: "plan list: the mission" });
+    },
+    get noun() {
+      return t({ message: "mission", context: "plan list, in a sentence" });
+    },
+  },
+  {
+    id: "fence",
+    get label() {
+      return t({ message: "Fence", context: "plan list: the geofence" });
+    },
+    get noun() {
+      return t({ message: "fence", context: "plan list, in a sentence" });
+    },
+  },
+  {
+    id: "rally",
+    get label() {
+      return t({ message: "Rally", context: "plan list: the rally points" });
+    },
+    get noun() {
+      return t({ message: "rally points", context: "plan list, in a sentence" });
+    },
+  },
 ];
 export const kindNoun = (k: MissionKind) => KINDS.find((x) => x.id === k)!.noun;
 
@@ -212,7 +237,6 @@ function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[]
   return dropTerrainAngleLocks(home, dropSurveyLegLocks(out));
 }
 
-const SURVEY_LEG = "A survey's waypoints are made from its settings, so the legs into and out of it can't be locked";
 const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
 
 /** The leg to item `i` starts or ends at a survey's waypoint (mission/surveyRows.ts). */
@@ -235,7 +259,14 @@ function dropSurveyLegLocks(items: PlanItem[]): PlanItem[] {
     return { ...it, locks: keep.length ? keep : undefined };
   });
   if (!dropped.length) return items;
-  note(`${SURVEY_LEG}: unlocked ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  const rows = dropped.join(", ");
+  note(
+    plural(dropped.length, {
+      one: `A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked row ${rows}.`,
+      other: `A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked rows ${rows}.`,
+    }),
+    "info",
+  );
   return out;
 }
 
@@ -248,7 +279,7 @@ export function adoptVehicleHome(lat: number, lon: number, alt: number) {
   docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
 
-const TERRAIN_ANGLE = "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked";
+const terrainAngleNote = () => t`A leg with a Terrain end follows the ground, so its climb angle can't be set or locked.`;
 
 /** A climb-angle lock on a leg with a Terrain end can't be held (constraints.ts `altOffsets`): when
  *  an edit makes one (a frame changed, rows reordered), it is removed, with a note. */
@@ -265,7 +296,14 @@ function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): Pla
     return { ...it, locks: locks.length ? locks : undefined };
   });
   if (!dropped.length) return items;
-  note(`${TERRAIN_ANGLE}: unlocked the climb angle on ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  const rows = dropped.join(", ");
+  note(
+    plural(dropped.length, {
+      one: `A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on row ${rows}.`,
+      other: `A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on rows ${rows}.`,
+    }),
+    "info",
+  );
   return out;
 }
 
@@ -787,12 +825,13 @@ export function shortestRoute(kind: MissionKind = active()) {
     length: missionLength(s.home, missionRows(s.home, o.items, o.surveys)),
   }));
   const best = options.reduce((a, o) => (o.length < a.length - 0.01 ? o : a));
-  if (best.length >= was - 0.01) return note("Already the shortest order for these rows", "info");
+  if (best.length >= was - 0.01) return note(t`Already the shortest order for these rows`, "info");
   // Shorter by a share of the run's own path (start → run → end).
   const xy = (p: LatLon | null) => (p ? [{ x: p.lat, y: p.lon }] : []);
   const runWas = pathM([...xy(run.start), ...s.items.slice(run.from, run.from + run.count).filter(isPositional), ...xy(run.end)]);
   applyStructural(kind, () => ({ items: best.items, ...(best.surveys !== s.surveys ? { surveys: best.surveys } : {}) }));
-  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - best.length)) / Math.max(runWas, was - best.length)))}% shorter`, "info");
+  const percent = Math.max(1, Math.round((100 * (was - best.length)) / Math.max(runWas, was - best.length)));
+  note(t`Shortest order: the path is ${percent}% shorter`, "info");
 }
 
 /** Move a row one place up (delta -1) or down (+1). A survey's block is one row: it moves
@@ -1069,7 +1108,7 @@ function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: b
   return true;
 }
 
-const REFUSED = "That conflicts with the locked values: unlock one of them first.";
+const refusedNote = () => t`That conflicts with the locked values: unlock one of them first.`;
 
 /** (`record` false: part of the same undo step as the edit before, e.g. mouse-wheel ticks.)
  *  A latitude, longitude or altitude typed into a mission row: set exactly (even over its own
@@ -1086,7 +1125,7 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
     if (homeMoved) groundHome();
     return true;
   }
-  if (!r) note(REFUSED);
+  if (!r) note(refusedNote());
   else if (homeMoved) groundHome();
   return r;
 }
@@ -1103,14 +1142,14 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
     const p = keys.indexOf(key);
     if (p > 0 && !altOffsets(points[p - 1], points[p], homeAlt)) {
       const terrain = points[p - 1].frame === FRAME_TERRAIN || points[p].frame === FRAME_TERRAIN;
-      note(terrain ? `${TERRAIN_ANGLE}.` : "Can't compare these altitude frames without home: set home first.");
+      note(terrain ? terrainAngleNote() : t`Can't compare these altitude frames without home: set home first.`);
       return false;
     }
   }
   const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
   const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
   if (r === true) return true;
-  note(r === false ? REFUSED : "This row has no leg there.");
+  note(r === false ? refusedNote() : t`This row has no leg there.`);
   return false;
 }
 

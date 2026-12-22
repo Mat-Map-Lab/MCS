@@ -10,6 +10,7 @@
 // (lazyRetry's preloadAll), so opening one later doesn't wait. The maps are lazy too: MapLibre is half of
 // the UI's code.
 import type { FunctionComponent } from "react";
+import { t } from "@lingui/core/macro";
 import { lazyRetry } from "../core/lazyRetry";
 import { DEMO, PLANNER } from "../core/platform";
 import { notInDemoPanel } from "../shell/NotInDemo";
@@ -79,16 +80,56 @@ export interface PanelVariants {
   refresh?(): void;
 }
 
+// Labels and titles are getters: `t` runs where they are shown, in the language of the moment.
+
 /** Columns of the module menu, in order. `under`: drawn below that one's column (when it shows),
  *  to keep the columns about as long as each other. */
 export const MODULE_HOMES: { id: ModuleHome; label: string; under?: ModuleHome }[] = [
-  { id: "data", label: "Flight" },
-  { id: "plan", label: "Mission" },
-  { id: "vehicle", label: "Vehicle" },
-  { id: "system", label: "Settings", under: "vehicle" },
-  { id: "sim", label: "Simulate" },
-  { id: "debug", label: "Debug", under: "sim" },
-  { id: "log", label: "Review", under: "plan" },
+  {
+    id: "data",
+    get label() {
+      return t({ message: "Flight", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "plan",
+    get label() {
+      return t({ message: "Mission", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "vehicle",
+    get label() {
+      return t({ message: "Vehicle", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "system",
+    under: "vehicle",
+    get label() {
+      return t({ message: "Settings", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "sim",
+    get label() {
+      return t({ message: "Simulate", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "debug",
+    under: "sim",
+    get label() {
+      return t({ message: "Debug", context: "screen name: column of the add-panel menu" });
+    },
+  },
+  {
+    id: "log",
+    under: "plan",
+    get label() {
+      return t({ message: "Review", context: "screen name: column of the add-panel menu" });
+    },
+  },
 ];
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
@@ -125,12 +166,23 @@ const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((
 export const MODULES: PanelDef[] = (
   [
     // ---- native to DATA
-    { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
+    {
+      id: "hud",
+      get title() {
+        return t({ message: "HUD", context: "panel name: head-up display" });
+      },
+      component: HudPanel,
+      home: "data",
+      renderer: "always",
+      resizePriority: "low",
+    },
     // The map, one tab per mode it opens in: Flight Map, Mission Map (edit the plan), Start
     // Position, Log Map (map/mapModes.ts); the tab's settings change it.
     {
       id: "omniMap",
-      title: "Map",
+      get title() {
+        return t({ message: "Map", context: "panel name" });
+      },
       component: MapPanel,
       home: "data",
       renderer: "always",
@@ -141,16 +193,73 @@ export const MODULES: PanelDef[] = (
       tabSettings: MapTabSettings,
     },
     // The 3D terrain from the cockpit with the HUD over it (issue #204).
-    { id: "synthVision", title: "Synthetic Vision", component: SyntheticVisionPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
-    { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },
-    { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
-    { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
-    { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
+    {
+      id: "synthVision",
+      get title() {
+        return t`Synthetic Vision`;
+      },
+      component: SyntheticVisionPanel,
+      home: "data",
+      renderer: "always",
+      multi: true,
+      resizePriority: "high",
+    },
+    {
+      id: "quick",
+      get title() {
+        return t({ message: "Quick", context: "panel name: big readouts" });
+      },
+      component: QuickPanel,
+      home: "data",
+      multi: true,
+    },
+    {
+      id: "actions",
+      get title() {
+        return t({ message: "Actions", context: "panel name" });
+      },
+      component: ActionsPanel,
+      home: "data",
+    },
+    {
+      id: "messages",
+      get title() {
+        return t({ message: "Messages", context: "panel name" });
+      },
+      component: MessagesPanel,
+      home: "data",
+      multi: true,
+    },
+    {
+      id: "status",
+      get title() {
+        return t({ message: "Status", context: "panel name: every telemetry value" });
+      },
+      component: StatusPanel,
+      home: "data",
+      multi: true,
+    },
     // Play back a telemetry log; what is being recorded.
-    { id: "tlog", title: "Log Playback", component: TlogPanel, home: "log", notInDemo: true },
+    {
+      id: "tlog",
+      get title() {
+        return t`Log Playback`;
+      },
+      component: TlogPanel,
+      home: "log",
+      notInDemo: true,
+    },
     // Live graphs of any of the vehicle's values; each copy picks its own. ("Data Graph": the id is
     // kept, it is saved in layouts; VEHICLE > Tuning's PID loop graph is the PID Graph panel.)
-    { id: "tuning", title: "Data Graph", component: TuningPanel, home: "data", multi: true },
+    {
+      id: "tuning",
+      get title() {
+        return t`Data Graph`;
+      },
+      component: TuningPanel,
+      home: "data",
+      multi: true,
+    },
     // How well the telemetry link is doing: bytes, packets, losses, gaps, radio signal, with trends
     // (mcs-vehicle link_stats.rs); each copy picks its own graph. Desktop only: the browser planner
     // has no link (nor link_stats); the web demo lists it, marked.
@@ -159,7 +268,9 @@ export const MODULES: PanelDef[] = (
       : [
           {
             id: "linkStats",
-            title: "Link Stats",
+            get title() {
+              return t`Link Stats`;
+            },
             component: LinkStatsPanel,
             home: "data",
             multi: true,
@@ -168,52 +279,215 @@ export const MODULES: PanelDef[] = (
           } satisfies PanelDef,
         ]),
     // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.
-    { id: "imu", title: "Gyro / Accel", component: ImuPanel, home: "data" },
+    {
+      id: "imu",
+      get title() {
+        return t`Gyro / Accel`;
+      },
+      component: ImuPanel,
+      home: "data",
+    },
     // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
-    { id: "prearm", title: "Pre-arm checks", component: PrearmPanel, home: "data" },
-    { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },
-    { id: "vibe", title: "Vibration (m/s²)", component: VibePanel, home: "data" },
+    {
+      id: "prearm",
+      get title() {
+        return t`Pre-arm checks`;
+      },
+      component: PrearmPanel,
+      home: "data",
+    },
+    {
+      id: "ekf",
+      get title() {
+        return t`EKF status`;
+      },
+      component: EkfPanel,
+      home: "data",
+    },
+    {
+      id: "vibe",
+      get title() {
+        return t`Vibration (m/s²)`;
+      },
+      component: VibePanel,
+      home: "data",
+    },
     // ---- native to PLAN
     // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
     // "waypoints": the Mission panel (the id is kept: it is saved in layouts).
-    { id: "waypoints", title: "Mission", component: WaypointTablePanel, home: "plan", multi: true },
+    {
+      id: "waypoints",
+      get title() {
+        return t({ message: "Mission", context: "panel name: the waypoint table" });
+      },
+      component: WaypointTablePanel,
+      home: "plan",
+      multi: true,
+    },
     // The mission along its route as a graph (height above terrain, altitude, climb angle, distance
     // and elevation angle from home, turns); each copy picks its own graph.
-    { id: "missionGraph", title: "Mission Graph", component: MissionGraphPanel, home: "plan", multi: true },
+    {
+      id: "missionGraph",
+      get title() {
+        return t`Mission Graph`;
+      },
+      component: MissionGraphPanel,
+      home: "plan",
+      multi: true,
+    },
     // A plugin's page (SETTINGS > Plugins), listed under each plugin's name. Kept alive while hidden:
     // a page can be large to reload and holds the user's work in it.
-    { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },
+    {
+      id: "plugin",
+      get title() {
+        return t({ message: "Plugin", context: "panel name" });
+      },
+      component: PluginPanel,
+      home: "plan",
+      renderer: "always",
+      multi: true,
+      variants: pluginVariants,
+    },
     // ---- native to VEHICLE
     // The Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters and
     // pending edits as VEHICLE > Full Parameter Tree).
-    { id: "params", title: "Parameters", component: FullParamTree, home: "vehicle" },
+    {
+      id: "params",
+      get title() {
+        return t`Parameters`;
+      },
+      component: FullParamTree,
+      home: "vehicle",
+    },
     // Your parameter groups (right-click a parameter → Add to …), tabs per group, editable.
-    { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "vehicle" },
+    {
+      id: "paramGroups",
+      get title() {
+        return t`Param Groups`;
+      },
+      component: ParamGroupsPanel,
+      home: "vehicle",
+    },
     // VEHICLE > Tuning's sections, one at a time per copy (each is many fields), and its live PID
     // loop graph, mirrored (same loop and settings), with the GCS_PID_MASK editor (TuningPanels.tsx).
-    { id: "pidTuning", title: "PID Tuning", component: PidTuningPanel, home: "vehicle", multi: true },
-    { id: "pidGraph", title: "PID Graph", component: PidGraphPanel, home: "vehicle" },
+    {
+      id: "pidTuning",
+      get title() {
+        return t`PID Tuning`;
+      },
+      component: PidTuningPanel,
+      home: "vehicle",
+      multi: true,
+    },
+    {
+      id: "pidGraph",
+      get title() {
+        return t`PID Graph`;
+      },
+      component: PidGraphPanel,
+      home: "vehicle",
+    },
     // ---- native to SYSTEM
     // Buttons / switches for logic functions (SETTINGS > Logic Functions) and their active lights.
-    { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system", notInDemo: true },
+    {
+      id: "logicControls",
+      get title() {
+        return t`Logic Controls`;
+      },
+      component: LogicControlsPanel,
+      home: "system",
+      notInDemo: true,
+    },
     // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
     // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.
-    ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
+    ...(PLANNER
+      ? []
+      : [
+          {
+            id: "joystick",
+            get title() {
+              return t`Joystick`;
+            },
+            component: JoystickPanel,
+            home: "system",
+            notInDemo: true,
+          } satisfies PanelDef,
+        ]),
     // ---- native to SIMULATE (ArduPilot SITL; options shared through the `sim.options` setting)
-    { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim", popoutSize: "content" },
-    { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
+    {
+      id: "simSetup",
+      get title() {
+        return t({ message: "Simulator", context: "panel name" });
+      },
+      component: SimSetupPanel,
+      home: "sim",
+      popoutSize: "content",
+    },
+    {
+      id: "simLog",
+      get title() {
+        return t`Simulator Log`;
+      },
+      component: SimLogPanel,
+      home: "sim",
+    },
     // ---- native to REVIEW: the log open (logReview/), each under the log bar (open, close…).
     // The graph, and the playback's timeline while its log plays (controls, bookmarks).
-    { id: "logGraph", title: "Log Graph", component: PlaybackGraph, home: "log", resizePriority: "high", notInDemo: true },
-    { id: "logParams", title: "Log Parameters", component: LogParamsPanel, home: "log", notInDemo: true },
-    { id: "logMessages", title: "Log Messages", component: LogMessagesPanel, home: "log", notInDemo: true },
+    {
+      id: "logGraph",
+      get title() {
+        return t`Log Graph`;
+      },
+      component: PlaybackGraph,
+      home: "log",
+      resizePriority: "high",
+      notInDemo: true,
+    },
+    {
+      id: "logParams",
+      get title() {
+        return t`Log Parameters`;
+      },
+      component: LogParamsPanel,
+      home: "log",
+      notInDemo: true,
+    },
+    {
+      id: "logMessages",
+      get title() {
+        return t`Log Messages`;
+      },
+      component: LogMessagesPanel,
+      home: "log",
+      notInDemo: true,
+    },
     // ---- for finding problems (no screen of their own)
     // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.
-    { id: "systemLog", title: "System Log", component: SystemLogPanel, home: "debug" },
+    {
+      id: "systemLog",
+      get title() {
+        return t`System Log`;
+      },
+      component: SystemLogPanel,
+      home: "debug",
+    },
     // Every MAVLink message type on the link with its rate and latest values (mcs-vehicle inspector.rs).
-    { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug", notInDemo: true },
+    {
+      id: "mavlinkInspector",
+      get title() {
+        return t`MAVLink Inspector`;
+      },
+      component: MavlinkInspectorPanel,
+      home: "debug",
+      notInDemo: true,
+    },
   ] satisfies PanelDef[]
-).map((m): PanelDef => (DEMO && m.notInDemo ? { ...m, component: notInDemoPanel(m.title) } : m));
+).map((m): PanelDef =>
+  // Copied with its getters (a spread would fix the title in the language of the moment).
+  DEMO && m.notInDemo
+    ? Object.defineProperties({} as PanelDef, { ...Object.getOwnPropertyDescriptors(m), component: { value: notInDemoPanel(() => m.title), enumerable: true } })
+    : m,
+);
 
 /** A module of `panels` (a workspace's own list: WorkspaceDef.panels) by its id, or by the id of
  *  one of its panel instances ("quick~…"). */

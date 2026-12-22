@@ -11,6 +11,7 @@
 //    the Mission table), the vehicle's are dots (styles.css, .lists-both-*).
 //
 // Drawing them: listGroups.ts. This file decides, free of MapLibre.
+import { t } from "@lingui/core/macro";
 import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { type VehicleModel, rtlTarget } from "../../mission/terrainLegs";
@@ -37,12 +38,42 @@ export const MISSION_COLORS: Record<LayerGroup, string> = { vehicle: "var(--miss
  *  `off`: hidden until switched on. */
 export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fence: string[] }, off: boolean): DataLayer[] {
   const ids = LIST_LAYER_IDS[group];
-  const whose = group === "vehicle" ? "The selected vehicle's" : "The plan's";
-  const how = group === "vehicle" ? ", as read from it" : " (MISSION, the Mission panel)";
+  const vehicle = group === "vehicle";
+  // Getters: the lists are made at module level (FlightMode), the text is read where shown.
   return [
-    { id: ids.mission, label: "Mission", swatch: MISSION_COLORS[group], layers: prefixes.mission, title: `${whose} mission${how}`, off },
-    { id: ids.fence, label: "Geofence", layers: prefixes.fence, title: `${whose} geofence${how}`, off },
-    { id: ids.rally, label: "Rally points", title: `${whose} rally points${how}`, off },
+    {
+      id: ids.mission,
+      get label() {
+        return t`Mission`;
+      },
+      swatch: MISSION_COLORS[group],
+      layers: prefixes.mission,
+      get title() {
+        return vehicle ? t`The selected vehicle's mission, as read from it` : t`The plan's mission (MISSION, the Mission panel)`;
+      },
+      off,
+    },
+    {
+      id: ids.fence,
+      get label() {
+        return t`Geofence`;
+      },
+      layers: prefixes.fence,
+      get title() {
+        return vehicle ? t`The selected vehicle's geofence, as read from it` : t`The plan's geofence (MISSION, the Mission panel)`;
+      },
+      off,
+    },
+    {
+      id: ids.rally,
+      get label() {
+        return t`Rally points`;
+      },
+      get title() {
+        return vehicle ? t`The selected vehicle's rally points, as read from it` : t`The plan's rally points (MISSION, the Mission panel)`;
+      },
+      off,
+    },
   ];
 }
 
@@ -99,8 +130,8 @@ export function sameReturns(
       const start = from ?? home.plan ?? home.vehicle;
       if (!start) continue;
       const target = (rally: readonly MissionItem[], h: MissionItem | null) => {
-        const t = rtlTarget(where(start), where(h ?? start), { ...model, rally });
-        return t.rally === undefined ? "home" : JSON.stringify(where(rally[t.rally]));
+        const rt = rtlTarget(where(start), where(h ?? start), { ...model, rally });
+        return rt.rally === undefined ? "home" : JSON.stringify(where(rally[rt.rally]));
       };
       if (target(vehicleRally ?? [], home.vehicle) !== target(planRally, home.plan)) return false;
     } else if (isPositional(it)) from = it;
@@ -146,5 +177,5 @@ export const emphasisOf = (d: ListDraw, group: LayerGroup): Emphasis => (!d.both
 export function listsNote(draws: Readonly<Record<MissionKind, ListDraw>>, nonEmpty: Readonly<Record<MissionKind, boolean>>): string | null {
   const compared = LIST_KINDS.filter((k) => (draws[k].same || draws[k].both) && nonEmpty[k]);
   if (!compared.length) return null;
-  return compared.every((k) => draws[k].same) ? "Plan matches vehicle" : "Plan differs from vehicle";
+  return compared.every((k) => draws[k].same) ? t`Plan matches vehicle` : t`Plan differs from vehicle`;
 }

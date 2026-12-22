@@ -13,6 +13,8 @@
 // (of any list), and the Box / Lasso tools (or Shift+drag for a box) select every point inside what
 // is drawn, of every list; chips under the tools say what is selected of each and drop a list from
 // it. Delete removes all of it.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { PHONE } from "../../core/platform";
@@ -176,46 +178,108 @@ function legacyTool(): AddTool | null {
   if (m === "fence") return getSetting<FenceTool>(OLD_FENCE_TOOL, "polyIn");
   return m === "rally" ? "rally" : m === "survey" ? "survey" : m === "gcs" ? "gcs" : "waypoint";
 }
-const KIND_NAMES: Record<MissionKind, string> = { mission: "Waypoints", fence: "Fence", rally: "Rally" };
+/** A list's name on the selection chips and the Delete menu item. */
+const kindName = (k: MissionKind): string =>
+  k === "mission"
+    ? t({ message: "Waypoints", context: "selection chip: the mission's items" })
+    : k === "fence"
+      ? t({ message: "Fence", context: "selection chip: the fence's items" })
+      : t({ message: "Rally", context: "selection chip: the rally points" });
 const MISSION_KINDS: MissionKind[] = ["mission", "fence", "rally"];
 const FENCE_TOOLS: { id: FenceTool; label: string; icon: ReactNode; title: string }[] = [
   {
     id: "polyIn",
-    label: "Inclusion",
+    get label() {
+      return t({ message: "Inclusion", context: "fence tool: inclusion polygon" });
+    },
     icon: <IconPolygon />,
-    title: "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)",
+    get title() {
+      return t`Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)`;
+    },
   },
   {
     id: "polyOut",
-    label: "Exclusion",
+    get label() {
+      return t({ message: "Exclusion", context: "fence tool: exclusion polygon" });
+    },
     icon: <IconPolygon crossed />,
-    title: "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)",
+    get title() {
+      return t`Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)`;
+    },
   },
   {
     id: "circleIn",
-    label: "Incl. circle",
+    get label() {
+      return t({ message: "Incl. circle", context: "fence tool: inclusion circle, abbreviated" });
+    },
     icon: <IconCircle />,
-    title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)",
+    get title() {
+      return t`Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)`;
+    },
   },
-  { id: "circleOut", label: "Excl. circle", icon: <IconCircle crossed />, title: "Circle the vehicle must stay out of: click the center" },
-  { id: "return", label: "Return", icon: <IconReturn />, title: "Fence return point (ArduPlane flies here after a breach): click to place / move it" },
+  {
+    id: "circleOut",
+    get label() {
+      return t({ message: "Excl. circle", context: "fence tool: exclusion circle, abbreviated" });
+    },
+    icon: <IconCircle crossed />,
+    get title() {
+      return t`Circle the vehicle must stay out of: click the center`;
+    },
+  },
+  {
+    id: "return",
+    get label() {
+      return t({ message: "Return", context: "fence tool: the fence return point" });
+    },
+    icon: <IconReturn />,
+    get title() {
+      return t`Fence return point (ArduPlane flies here after a breach): click to place / move it`;
+    },
+  },
 ];
 
 /** The tools that add to the mission, the rally points and the survey areas. */
 const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string }[] = [
-  { id: "waypoint", label: "Waypoint", icon: <IconWaypoint />, title: "Waypoint tool: a click on the map adds a waypoint at the end of the mission" },
-  { id: "rally", label: "Rally point", icon: <IconRally />, title: "Rally point tool: a click on the map adds a rally point" },
+  {
+    id: "waypoint",
+    get label() {
+      return t({ message: "Waypoint", context: "map tool" });
+    },
+    icon: <IconWaypoint />,
+    get title() {
+      return t`Waypoint tool: a click on the map adds a waypoint at the end of the mission`;
+    },
+  },
+  {
+    id: "rally",
+    get label() {
+      return t({ message: "Rally point", context: "map tool" });
+    },
+    icon: <IconRally />,
+    get title() {
+      return t`Rally point tool: a click on the map adds a rally point`;
+    },
+  },
   {
     id: "survey",
-    label: "Survey area",
+    get label() {
+      return t({ message: "Survey area", context: "map tool" });
+    },
     icon: <IconSurvey />,
-    title: "Survey area tool: click the map for each corner, then Finish; a click on an area selects it",
+    get title() {
+      return t`Survey area tool: click the map for each corner, then Finish; a click on an area selects it`;
+    },
   },
   {
     id: "gcs",
-    label: "GCS",
+    get label() {
+      return t({ message: "GCS", context: "map tool: ground station" });
+    },
     icon: <IconAntenna />,
-    title: "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it",
+    get title() {
+      return t`Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it`;
+    },
   },
 ];
 
@@ -231,16 +295,32 @@ function SelectionChips() {
   const kinds = (Object.keys(counts) as MissionKind[]).filter((k) => counts[k] > 0);
   if (kinds.length < 2) return null;
   return (
-    <div className="selection-chips" role="group" aria-label="Selected">
+    <div className="selection-chips" role="group" aria-label={t({ message: "Selected", context: "the items selected on the map" })}>
       {kinds.map((k) => (
         <span key={k} className="selection-chip">
-          <button type="button" title={`Show the selected ${KIND_NAMES[k].toLowerCase()} in the Mission panel`} onClick={() => setPlanMode(k)}>
-            {KIND_NAMES[k]} {counts[k]}
+          <button
+            type="button"
+            title={
+              k === "mission"
+                ? t`Show the selected waypoints in the Mission panel`
+                : k === "fence"
+                  ? t`Show the selected fence items in the Mission panel`
+                  : t`Show the selected rally points in the Mission panel`
+            }
+            onClick={() => setPlanMode(k)}
+          >
+            {kindName(k)} {counts[k]}
           </button>
           <button
             type="button"
-            aria-label={`Take the ${KIND_NAMES[k].toLowerCase()} out of the selection`}
-            title="Take these out of the selection"
+            aria-label={
+              k === "mission"
+                ? t`Take the waypoints out of the selection`
+                : k === "fence"
+                  ? t`Take the fence items out of the selection`
+                  : t`Take the rally points out of the selection`
+            }
+            title={t`Take these out of the selection`}
             onClick={() => select(null, k)}
           >
             ✕
@@ -255,14 +335,46 @@ function SelectionChips() {
  *  is always drawn. */
 const PLAN_LAYERS: DataLayer[] = [
   ...listLayers("plan", { mission: ["plan-radii", "plan-lit", "plan-locked", "plan-path", "plan-jumps"], fence: ["planfence-"] }, false),
-  { id: "survey", label: "Survey areas", layers: ["plan-survey-"] },
-  { id: "gcs", label: "Ground stations", title: "The plan's ground stations for Antenna LOS (GCS); home's is home" },
+  {
+    id: "survey",
+    get label() {
+      return t`Survey areas`;
+    },
+    layers: ["plan-survey-"],
+  },
+  {
+    id: "gcs",
+    get label() {
+      return t`Ground stations`;
+    },
+    get title() {
+      return t`The plan's ground stations for Antenna LOS (GCS); home's is home`;
+    },
+  },
 ];
 /** The vehicle's lists (listLayers.ts), off until switched on: to compare with the plan. */
 const VEHICLE_LAYERS = listLayers("vehicle", { mission: [`${VIEW_IDS.vehicle.mission}-`], fence: [`${VIEW_IDS.vehicle.fence}-`] }, true);
 const OTHER_LAYERS: DataLayer[] = [
-  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files (Overlay)" },
-  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
+  {
+    id: "kml",
+    get label() {
+      return t({ message: "Overlays", context: "map layer: KML overlays" });
+    },
+    layers: ["kml-overlays-"],
+    get title() {
+      return t`The overlay files (Overlay)`;
+    },
+  },
+  {
+    id: "plugins",
+    get label() {
+      return t`Plugin drawings`;
+    },
+    layers: ["plugin-overlay-"],
+    get title() {
+      return t`What plugins with the map permission draw (SETTINGS > Plugins)`;
+    },
+  },
   SIM_START_LAYER,
 ];
 /** Every layer of this mode, under one setting. */
@@ -277,7 +389,7 @@ const EDITED_LAYERS: Record<PlanMode, string[]> = {
   overlay: ["kml"],
   gcs: ["gcs"],
 };
-const EDITED_NOTE = "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one";
+const editedNote = () => t`Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one`;
 
 /** Plan mode on `map`. `hiddenKey`: its hidden layers setting (per panel copy); `typeKey`: the
  *  map's type setting; `chrome`: what the map adds to its controls. */
@@ -910,6 +1022,11 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   /** A selection across lists (Box / Lasso, Ctrl+click): how many in all, else 0. */
   const selCounts = selectedCounts();
   const mixedSel = MISSION_KINDS.filter((k) => selCounts[k] > 0).length > 1 ? MISSION_KINDS.reduce((n, k) => n + selCounts[k], 0) : 0;
+  const mixedLists = MISSION_KINDS.filter((k) => selCounts[k] > 0)
+    .map((k) => kindName(k))
+    .join(t({ message: ", ", comment: "Separator between the items of a list" }));
+  const selectedCount = menuSel.length;
+  const itemNumber = (menu?.index ?? 0) + 1;
   const otherCircle = (c: number) => (c === CMD.CIRCLE_IN ? CMD.CIRCLE_OUT : CMD.CIRCLE_IN);
 
   /** A lock toggle for the menu, as the table's padlock: on a selected row it locks / unlocks
@@ -921,6 +1038,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     const on = locksOf(it).includes(attr);
     const sel = selectedUids(s);
     const rows: RowKey[] = sel.length > 1 && sel.includes(it.uid) ? sel : [it.uid];
+    const count = rows.length;
     return (
       <MenuItem
         key={attr}
@@ -931,8 +1049,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         onClick={() => menuAction(() => setLock(rows, attr, !on))}
       >
         <span className="menu-check">{on ? "✓" : ""}</span>
-        Lock {label}
-        {rows.length > 1 ? ` (${rows.length} selected)` : ""}
+        {rows.length > 1 ? t`${label} (${count} selected)` : label}
       </MenuItem>
     );
   };
@@ -953,14 +1070,15 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`,
       end: menu.leg,
       noAoc: leg?.terrain
-        ? "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+        ? t`This leg follows the ground (a Terrain end): its climb angle can't be locked`
         : leg?.aoc == null
-          ? "Can't compare these altitude frames"
+          ? t`Can't compare these altitude frames`
           : undefined,
     };
   })();
+  const legName = menuLeg?.name ?? "";
   /** The lists being edited: always drawn (their switches show why). */
-  const editedLocked = Object.fromEntries(EDITED_LAYERS[mode].map((id) => [id, EDITED_NOTE]));
+  const editedLocked = Object.fromEntries(EDITED_LAYERS[mode].map((id) => [id, editedNote()]));
   return (
     <>
       <MapControls
@@ -973,7 +1091,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             {chrome.tools}
             {/* Every tool at once, in groups; the add tool picked (setting plan.tool) adds on a
                 left-click. Box or Lasso picked up takes the click instead, so then none shows on. */}
-            <div className="tool-group add-tools" role="group" aria-label="Add">
+            <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
               {ADD_TOOLS.map((a) => {
                 const on = tool === a.id && !areaTool;
                 return (
@@ -982,7 +1100,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                     icon={a.icon}
                     label={a.label}
                     active={on}
-                    title={`${a.title}. Click again to put it down.`}
+                    title={`${a.title}. ${t`Click again to put it down.`}`}
                     onClick={() => pickAddTool(on ? null : a.id)}
                   />
                 );
@@ -990,58 +1108,60 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             </div>
             {surveyDrawing !== null && (
               <span className="drawing-status">
-                {surveyDrawingCorners} corner{surveyDrawingCorners === 1 ? "" : "s"}
-                {surveyDrawingCorners < 3 && " (needs 3+)"}
-                <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">
-                  Finish
+                {surveyDrawingCorners < 3
+                  ? plural(surveyDrawingCorners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+                  : plural(surveyDrawingCorners, { one: "# corner", other: "# corners" })}
+                <button onClick={() => surveyDrawingStore.set(null)} title={t`Finish this survey area (Esc); drag its corners to change it`}>
+                  <Trans context="button: finish drawing an area">Finish</Trans>
                 </button>
               </span>
             )}
-            <div className="tool-group fence-tools" role="radiogroup" aria-label="Fence">
-              {FENCE_TOOLS.map((t) => {
-                const on = tool === t.id && !areaTool;
+            <div className="tool-group fence-tools" role="radiogroup" aria-label={t({ message: "Fence", context: "group of fence tools" })}>
+              {FENCE_TOOLS.map((ft) => {
+                const on = tool === ft.id && !areaTool;
                 return (
                   <ToolButton
-                    key={t.id}
-                    icon={t.icon}
-                    label={t.label}
+                    key={ft.id}
+                    icon={ft.icon}
+                    label={ft.label}
                     active={on}
-                    className={t.id.endsWith("Out") ? "excl" : t.id === "return" ? "" : "incl"}
-                    title={`${t.title}. Click again to put the tool down.`}
-                    onClick={() => pickAddTool(on ? null : t.id)}
+                    className={ft.id.endsWith("Out") ? "excl" : ft.id === "return" ? "" : "incl"}
+                    title={`${ft.title}. ${t`Click again to put the tool down.`}`}
+                    onClick={() => pickAddTool(on ? null : ft.id)}
                   />
                 );
               })}
             </div>
             {drawing !== null && (
               <span className="drawing-status">
-                {drawingCorners} corner{drawingCorners === 1 ? "" : "s"}
-                {drawingCorners < 3 && " (needs 3+)"}
-                <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">
-                  Finish
+                {drawingCorners < 3
+                  ? plural(drawingCorners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+                  : plural(drawingCorners, { one: "# corner", other: "# corners" })}
+                <button onClick={() => setDrawing(null)} title={t`Finish this polygon (Esc); the next click starts a new one`}>
+                  <Trans context="button: finish drawing an area">Finish</Trans>
                 </button>
               </span>
             )}
-            <div className="tool-group area-tools" role="group" aria-label="Select on the map">
+            <div className="tool-group area-tools" role="group" aria-label={t`Select on the map`}>
               <ToolButton
                 icon={<IconBox />}
-                label="Box"
+                label={t({ message: "Box", context: "map tool: box select" })}
                 active={areaTool === "box"}
                 onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
-                title="Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
+                title={t`Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.`}
               />
               <ToolButton
                 icon={<IconLasso />}
-                label="Lasso"
+                label={t({ message: "Lasso", context: "map tool: lasso select" })}
                 active={areaTool === "lasso"}
                 onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
-                title="Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
+                title={t`Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down.`}
               />
             </div>
             {PHONE && (
               <ToolButton
                 icon={<IconMore />}
-                label={toolsOpen ? "Less" : "More"}
+                label={toolsOpen ? t({ message: "Less", context: "button: show fewer tools" }) : t({ message: "More", context: "button: show more tools" })}
                 active={toolsOpen}
                 className="tools-toggle"
                 onClick={() => {
@@ -1053,7 +1173,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                   }
                   setToolsOpen(!toolsOpen);
                 }}
-                title={toolsOpen ? "Hide the fence and select tools" : "Fence shapes, Box and Lasso select"}
+                title={toolsOpen ? t`Hide the fence and select tools` : t`Fence shapes, Box and Lasso select`}
               />
             )}
           </>
@@ -1062,22 +1182,22 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           <>
             {chrome.view}
             <ViewButton
-              label="Fit"
+              label={t({ message: "Fit", context: "map button: zoom to fit" })}
               icon={<IconFit />}
               onClick={fitPlan}
-              title="Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+              title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)`}
             />
           </>
         }
         layers={
           <>
-            <LayersSection title="Plan">
+            <LayersSection title={t({ message: "Plan", context: "map layers section: the plan's lists" })}>
               <DataLayerToggles defs={PLAN_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} locked={editedLocked} />
             </LayersSection>
-            <LayersSection title="On vehicle">
+            <LayersSection title={t`On vehicle`}>
               <DataLayerToggles defs={VEHICLE_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} />
             </LayersSection>
-            <LayersSection title="On this map">
+            <LayersSection title={t`On this map`}>
               <DataLayerToggles defs={OTHER_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} locked={editedLocked} />
             </LayersSection>
           </>
@@ -1094,18 +1214,18 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             (() => {
               const v = getSurvey(menu.corner.survey);
               const c = menu.corner;
+              const corner = c.i + 1;
+              const surveyName = v?.name ?? "";
               return (
                 v && (
                   <>
-                    <div className="menu-coords">
-                      {v.name}, corner {c.i + 1}
-                    </div>
+                    <div className="menu-coords">{t`${surveyName}, corner ${corner}`}</div>
                     <MenuItem
                       disabled={v.area.length <= 3}
-                      title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
+                      title={v.area.length <= 3 ? t`An area needs at least 3 corners` : undefined}
                       onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
                     >
-                      Delete this corner
+                      <Trans>Delete this corner</Trans>
                     </MenuItem>
                     <MenuItem
                       onClick={() =>
@@ -1115,7 +1235,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                         })
                       }
                     >
-                      Add corners to this area
+                      <Trans>Add corners to this area</Trans>
                     </MenuItem>
                     <hr />
                   </>
@@ -1127,25 +1247,41 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             <>
               {drawing !== null && (
                 <>
-                  <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon))}>Add corner here</MenuItem>
-                  <MenuItem onClick={() => menuAction(() => setDrawing(null))}>Finish polygon</MenuItem>
+                  <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon))}>
+                    <Trans>Add corner here</Trans>
+                  </MenuItem>
+                  <MenuItem onClick={() => menuAction(() => setDrawing(null))}>
+                    <Trans>Finish polygon</Trans>
+                  </MenuItem>
                   <hr />
                 </>
               )}
               {surveyDrawing !== null && (
                 <>
-                  <MenuItem onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</MenuItem>
-                  <MenuItem onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</MenuItem>
+                  <MenuItem onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>
+                    <Trans>Add corner here</Trans>
+                  </MenuItem>
+                  <MenuItem onClick={() => menuAction(() => surveyDrawingStore.set(null))}>
+                    <Trans>Finish area</Trans>
+                  </MenuItem>
                   <hr />
                 </>
               )}
-              <div className="menu-coords">Mission</div>
-              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>Add waypoint here</MenuItem>
-              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>
-                Insert waypoint after selected
+              <div className="menu-coords">
+                <Trans context="menu heading: the mission">Mission</Trans>
+              </div>
+              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>
+                <Trans>Add waypoint here</Trans>
               </MenuItem>
-              <MenuItem onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</MenuItem>
-              <div className="menu-coords">Geofence</div>
+              <MenuItem onClick={() => menuAdd("mission", () => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>
+                <Trans>Insert waypoint after selected</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>
+                <Trans>Set home here</Trans>
+              </MenuItem>
+              <div className="menu-coords">
+                <Trans>Geofence</Trans>
+              </div>
               <MenuItem
                 onClick={() =>
                   menuAdd("fence", () => {
@@ -1155,7 +1291,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                   })
                 }
               >
-                Start inclusion polygon here
+                <Trans>Start inclusion polygon here</Trans>
               </MenuItem>
               <MenuItem
                 onClick={() =>
@@ -1166,14 +1302,26 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                   })
                 }
               >
-                Start exclusion polygon here
+                <Trans>Start exclusion polygon here</Trans>
               </MenuItem>
-              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleIn"))}>Inclusion circle here</MenuItem>
-              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleOut"))}>Exclusion circle here</MenuItem>
-              <MenuItem onClick={() => menuAdd("fence", () => setReturnPoint(menu.lat, menu.lon))}>Set return point here</MenuItem>
-              <div className="menu-coords">Rally points and surveys</div>
-              <MenuItem onClick={() => menuAdd("rally", () => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</MenuItem>
-              <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleIn"))}>
+                <Trans>Inclusion circle here</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => fenceClick(menu.lat, menu.lon, "circleOut"))}>
+                <Trans>Exclusion circle here</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("fence", () => setReturnPoint(menu.lat, menu.lon))}>
+                <Trans>Set return point here</Trans>
+              </MenuItem>
+              <div className="menu-coords">
+                <Trans>Rally points and surveys</Trans>
+              </div>
+              <MenuItem onClick={() => menuAdd("rally", () => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>
+                <Trans>Add rally point here</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>
+                <Trans>Start a survey area here</Trans>
+              </MenuItem>
               <hr />
             </>
           )}
@@ -1185,10 +1333,10 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           {menuLeg && (
             <>
               <hr />
-              <div className="menu-coords">Leg {menuLeg.name}</div>
-              {lockToggle(menuLeg.end, "dist", "distance")}
-              {lockToggle(menuLeg.end, "bearing", "bearing")}
-              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
+              <div className="menu-coords">{t`Leg ${legName}`}</div>
+              {lockToggle(menuLeg.end, "dist", t`Lock distance`)}
+              {lockToggle(menuLeg.end, "bearing", t`Lock bearing`)}
+              {lockToggle(menuLeg.end, "aoc", t`Lock climb angle`, menuLeg.noAoc)}
             </>
           )}
 
@@ -1196,21 +1344,25 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           {menu.kind === "mission" && menuItem && (
             <>
               <hr />
-              <div className="menu-coords">Waypoint {menu.index! + 1}</div>
-              {lockToggle(menu.index!, "pos", "position")}
-              {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
+              <div className="menu-coords">{t`Waypoint ${itemNumber}`}</div>
+              {lockToggle(menu.index!, "pos", t`Lock position`)}
+              {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", t`Lock altitude`)}
               <hr />
             </>
           )}
           {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
-            <MenuItem onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</MenuItem>
+            <MenuItem onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>{t`Delete item ${itemNumber}`}</MenuItem>
           )}
           {menu.kind === "fence" && menuItem && isVertex(menuItem) && (
             <>
-              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete this corner</MenuItem>
-              <MenuItem onClick={() => menuAction(() => removePolygon(menuItem.uid))}>Delete polygon</MenuItem>
+              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>
+                <Trans>Delete this corner</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAction(() => removePolygon(menuItem.uid))}>
+                <Trans>Delete polygon</Trans>
+              </MenuItem>
               <MenuItem onClick={() => menuAction(() => setPolygonInclusion(menuItem.uid, !isInclusion(menuItem)))}>
-                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} polygon
+                {isInclusion(menuItem) ? t`Make it an exclusion polygon` : t`Make it an inclusion polygon`}
               </MenuItem>
               <MenuItem
                 onClick={() =>
@@ -1220,42 +1372,42 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                   })
                 }
               >
-                Add corners to this polygon
+                <Trans>Add corners to this polygon</Trans>
               </MenuItem>
             </>
           )}
           {menu.kind === "fence" && menuItem && isCircle(menuItem) && (
             <>
-              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete circle</MenuItem>
+              <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>
+                <Trans>Delete circle</Trans>
+              </MenuItem>
               <MenuItem
                 onClick={() =>
                   // Both circle types keep their radius in P1 (see mission_commands.rs).
                   menuAction(() => setFenceType(menuItem.uid, otherCircle(menuItem.command), (it, command) => ({ ...it, command, param2: 0 })))
                 }
               >
-                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} circle
+                {isInclusion(menuItem) ? t`Make it an exclusion circle` : t`Make it an inclusion circle`}
               </MenuItem>
             </>
           )}
           {menu.kind === "fence" && menuItem && menuItem.command === CMD.RETURN && (
-            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete return point</MenuItem>
+            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>
+              <Trans>Delete return point</Trans>
+            </MenuItem>
           )}
           {menu.kind === "rally" && menuItem && (
-            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</MenuItem>
+            <MenuItem onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>{t`Delete rally point R${itemNumber}`}</MenuItem>
           )}
 
           {mixedSel ? (
-            <MenuItem onClick={() => menuAction(removeAllSelected)} title="Every selected item, of every list (as Delete)">
-              Delete the {mixedSel} selected (
-              {MISSION_KINDS.filter((k) => selCounts[k] > 0)
-                .map((k) => KIND_NAMES[k].toLowerCase())
-                .join(", ")}
-              )
+            <MenuItem onClick={() => menuAction(removeAllSelected)} title={t`Every selected item, of every list (as Delete)`}>
+              {t`Delete the ${mixedSel} selected (${mixedLists})`}
             </MenuItem>
           ) : (
             menu.kind &&
             menuSel.length > 1 && (
-              <MenuItem onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</MenuItem>
+              <MenuItem onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>{t`Delete the ${selectedCount} selected`}</MenuItem>
             )
           )}
         </ContextMenu>

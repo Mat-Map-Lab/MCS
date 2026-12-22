@@ -8,6 +8,8 @@
 // opened there is loaded here, paused (logReview/reviewStore.ts). A log is a link
 // (core/tlog.ts): Stop, or DISCONNECT in the connection bar, ends it.
 import { useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, useThrottledStore } from "../../core/store";
 import { linkStore, logMessage } from "../../core/telemetry";
@@ -39,8 +41,11 @@ export function TlogPanel() {
       // On REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
       openLog(path);
     } catch (err) {
-      logMessage(`Could not play ${logName(path)}: ${err}`, 3);
-      toast(`Could not play ${logName(path)}: ${err}`, { doc });
+      const name = logName(path);
+      const error = String(err);
+      const text = t`Could not play ${name}: ${error}`;
+      logMessage(text, 3);
+      toast(text, { doc });
     } finally {
       setLoading(false);
     }
@@ -49,7 +54,7 @@ export function TlogPanel() {
   const openFolder = (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
     const target = tlog.recording ?? folder?.dir;
-    if (target) revealItemInDir(target).catch(() => toast("Could not open the logs folder (no log recorded there yet?)", { doc }));
+    if (target) revealItemInDir(target).catch(() => toast(t`Could not open the logs folder (no log recorded there yet?)`, { doc }));
   };
 
   return (
@@ -61,30 +66,34 @@ export function TlogPanel() {
           disabled={loading || live}
           title={
             live
-              ? "Disconnect from the vehicle first: a log is played instead of the vehicle link"
-              : "Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight"
+              ? t`Disconnect from the vehicle first: a log is played instead of the vehicle link`
+              : t`Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight`
           }
         >
           <span className="size-stack">
-            <span className={loading ? "size-hidden" : ""}>Load Log…</span>
-            <span className={loading ? "" : "size-hidden"}>Reading…</span>
+            <span className={loading ? "size-hidden" : ""}>
+              <Trans>Load Log…</Trans>
+            </span>
+            <span className={loading ? "" : "size-hidden"}>
+              <Trans>Reading…</Trans>
+            </span>
           </span>
         </button>
         <VehicleLogsButton />
-        <button onClick={openFolder} disabled={!folder} title={folder ? `Show the logs folder: ${folder.dir}` : ""}>
-          Logs folder
+        <button onClick={openFolder} disabled={!folder} title={folder ? logsFolderTitle(folder.dir) : ""}>
+          <Trans>Logs folder</Trans>
         </button>
         <span className="tlog-recording muted small" title={tlog.recording ?? ""}>
           {tlog.recording ? (
             <>
-              <span className="tlog-rec-dot">●</span> Recording {logName(tlog.recording)}
+              <span className="tlog-rec-dot">●</span> {recordingText(logName(tlog.recording))}
             </>
           ) : folder && !folder.recording ? (
-            "Not recording logs (SETTINGS > General)"
+            t`Not recording logs (SETTINGS > General)`
           ) : link.connected && !link.playback ? (
-            "Not recording this connection"
+            t`Not recording this connection`
           ) : (
-            "A log is recorded while a vehicle is connected"
+            t`A log is recorded while a vehicle is connected`
           )}
         </span>
       </div>
@@ -93,12 +102,26 @@ export function TlogPanel() {
       ) : (
         <div className="panel-empty">
           {live
-            ? "Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log."
-            : "Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle."}
+            ? t`Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log.`
+            : t`Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle.`}
         </div>
       )}
     </div>
   );
+}
+
+function logsFolderTitle(dir: string): string {
+  return t`Show the logs folder: ${dir}`;
+}
+
+function recordingText(name: string): string {
+  return t`Recording ${name}`;
+}
+
+/** When the log was recorded and how many messages it holds. */
+function recordedText(when: string, count: number): string {
+  const messages = count.toLocaleString();
+  return plural(count, { one: `recorded ${when} · ${messages} message`, other: `recorded ${when} · ${messages} messages` });
 }
 
 function Player({ p }: { p: PlaybackStatus }) {
@@ -107,7 +130,10 @@ function Player({ p }: { p: PlaybackStatus }) {
   const position = dragging ?? p.position;
   const commit = () => {
     if (dragging === null) return;
-    seekPlayback(dragging).catch((err) => toast(`Could not move in the log: ${err}`));
+    seekPlayback(dragging).catch((err) => {
+      const error = String(err);
+      toast(t`Could not move in the log: ${error}`);
+    });
     setDragging(null);
   };
 
@@ -115,10 +141,7 @@ function Player({ p }: { p: PlaybackStatus }) {
     <div className="tlog-player">
       <div className="tlog-file" title={p.path}>
         <b>{logName(p.path)}</b>
-        <span className="muted small">
-          {" "}
-          recorded {new Date(p.startTime).toLocaleString()} · {p.messages.toLocaleString()} messages
-        </span>
+        <span className="muted small"> {recordedText(new Date(p.startTime).toLocaleString(), p.messages)}</span>
       </div>
       <PlaybackBar p={p} dragging={dragging} />
       <div className="tlog-seek-wrap">
@@ -134,12 +157,16 @@ function Player({ p }: { p: PlaybackStatus }) {
           onPointerUp={commit}
           onKeyUp={commit}
           onBlur={commit}
-          aria-label="Position in the log"
-          title="Drag to move in the log"
+          aria-label={t`Position in the log`}
+          title={t`Drag to move in the log`}
         />
       </div>
       <BookmarkList path={p.path} />
-      {p.ended && <div className="muted small">End of the log. Play starts it over; drag the slider to see another moment.</div>}
+      {p.ended && (
+        <div className="muted small">
+          <Trans>End of the log. Play starts it over; drag the slider to see another moment.</Trans>
+        </div>
+      )}
     </div>
   );
 }

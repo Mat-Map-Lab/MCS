@@ -7,6 +7,7 @@
 // Parameter values come from the vehicle's full parameter list when it was read, else from
 // reading just these parameters by name when a vehicle connects (never the full list:
 // .agents/skills/mcs-params/SKILL.md).
+import { t } from "@lingui/core/macro";
 import { useMemo } from "react";
 import { autopilotParamValue, onThisLink, paramStore, readParamsByName, singleParamStore } from "../vehicle/paramStore";
 import { useStore } from "../core/store";
@@ -51,7 +52,7 @@ const FALLBACKS: Fallback[] = [
   // verify_nav_wp: acceptance 0 = WP_RADIUS (less for gentle turns: the turn distance).
   { commands: [WAYPOINT], field: "acceptRadius", family: PLANE, param: "WP_RADIUS" },
   // do_takeoff: pitch <= 0 flies 4°.
-  { commands: [TAKEOFF], field: "takeoffPitch", family: PLANE, compute: () => ({ value: 4, source: "ArduPlane's default takeoff pitch" }) },
+  { commands: [TAKEOFF], field: "takeoffPitch", family: PLANE, compute: () => ({ value: 4, source: t`ArduPlane's default takeoff pitch` }) },
   // do_land: abort altitude 0 = the last takeoff's altitude, else 30 m.
   {
     commands: [LAND],
@@ -59,10 +60,11 @@ const FALLBACKS: Fallback[] = [
     family: PLANE,
     compute: (items, index, home) => {
       for (let i = index - 1; i >= 0; i--) {
+        const row = i + 1;
         if (items[i].command === TAKEOFF)
-          return { value: aboveHome(items[i], home), source: `the altitude of the TAKEOFF before it (row ${i + 1}), above home` };
+          return { value: aboveHome(items[i], home), source: t`the altitude of the TAKEOFF before it (row ${row}), above home` };
       }
-      return { value: 30, source: "ArduPlane's default abort altitude (no takeoff in this mission; a takeoff earlier in the flight is used instead)" };
+      return { value: 30, source: t`ArduPlane's default abort altitude (no takeoff in this mission; a takeoff earlier in the flight is used instead)` };
     },
   },
 ];
@@ -134,10 +136,15 @@ export function fieldFallback(
   if (!f) return undefined;
   if (f.compute) return f.compute(items, index, home);
   const value = f.param ? paramRadius(items[index].command, field, family, 0, param) : undefined;
-  if (value !== undefined) return { value, source: `the vehicle's ${f.param} (${param(f.param!)})` };
+  const name = f.param ?? "";
+  if (value !== undefined) {
+    const current = String(param(name));
+    return { value, source: t`the vehicle's ${name} (${current})` };
+  }
   // Not read yet: the firmware's default, if there is one to assume.
   const guess = f.param ? paramRadius(items[index].command, field, family, 0, assumed) : undefined;
-  return guess === undefined ? undefined : { value: guess, source: `${f.param}'s default (${ASSUMED_PARAMS[f.param!]}), assumed until the vehicle's is read` };
+  const fallback = ASSUMED_PARAMS[name];
+  return guess === undefined ? undefined : { value: guess, source: t`${name}'s default (${fallback}), assumed until the vehicle's is read` };
 }
 
 /** Other parameters the mission table reads the same way: TERRAIN_ENABLE (and Copter's rangefinder

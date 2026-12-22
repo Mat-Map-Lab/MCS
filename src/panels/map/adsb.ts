@@ -2,6 +2,7 @@
 // `adsb.display.v1`), which aircraft they let through, and the icons. Framework-free: the map
 // overlay (adsbOverlay.ts) and the LAYOUT page (layout/AdsbEditor.tsx) both use it. All
 // distances and altitudes are SI (meters); the page converts what it shows.
+import { t } from "@lingui/core/macro";
 import { distanceM } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "../../core/settings";
 import { formatQ } from "../../core/units";
@@ -13,14 +14,86 @@ export const ADSB_KEY = "adsb.display.v1";
 export type AdsbGroup = "airliner" | "light" | "rotorcraft" | "glider" | "balloon" | "uav" | "ground" | "unknown";
 
 export const ADSB_GROUPS: { id: AdsbGroup; label: string; hint: string; categories: AdsbCategory[] }[] = [
-  { id: "airliner", label: "Airliners and heavy", hint: "Large, high vortex large and heavy aircraft", categories: ["large", "highVortexLarge", "heavy"] },
-  { id: "light", label: "Light and small aircraft", hint: "Light, small and highly maneuverable aircraft", categories: ["light", "small", "highlyManeuverable"] },
-  { id: "rotorcraft", label: "Helicopters", hint: "Rotorcraft", categories: ["rotorcraft"] },
-  { id: "glider", label: "Gliders, ultralights, parachutes", hint: "Gliders, ultralights / hang gliders / paragliders, parachutists", categories: ["glider", "ultraLight", "parachute"] },
-  { id: "balloon", label: "Balloons and airships", hint: "Lighter than air", categories: ["lighterThanAir"] },
-  { id: "uav", label: "Drones (UAV)", hint: "Unmanned aircraft", categories: ["uav"] },
-  { id: "ground", label: "Ground vehicles, obstacles, space", hint: "Emergency and service surface vehicles, fixed obstacles, space vehicles", categories: ["emergencySurface", "serviceSurface", "pointObstacle", "space"] },
-  { id: "unknown", label: "Unknown type", hint: "The transponder doesn't say what it is", categories: ["unknown"] },
+  {
+    id: "airliner",
+    get label() {
+      return t`Airliners and heavy`;
+    },
+    get hint() {
+      return t`Large, high vortex large and heavy aircraft`;
+    },
+    categories: ["large", "highVortexLarge", "heavy"],
+  },
+  {
+    id: "light",
+    get label() {
+      return t`Light and small aircraft`;
+    },
+    get hint() {
+      return t`Light, small and highly maneuverable aircraft`;
+    },
+    categories: ["light", "small", "highlyManeuverable"],
+  },
+  {
+    id: "rotorcraft",
+    get label() {
+      return t`Helicopters`;
+    },
+    get hint() {
+      return t`Rotorcraft`;
+    },
+    categories: ["rotorcraft"],
+  },
+  {
+    id: "glider",
+    get label() {
+      return t`Gliders, ultralights, parachutes`;
+    },
+    get hint() {
+      return t`Gliders, ultralights / hang gliders / paragliders, parachutists`;
+    },
+    categories: ["glider", "ultraLight", "parachute"],
+  },
+  {
+    id: "balloon",
+    get label() {
+      return t`Balloons and airships`;
+    },
+    get hint() {
+      return t`Lighter than air`;
+    },
+    categories: ["lighterThanAir"],
+  },
+  {
+    id: "uav",
+    get label() {
+      return t`Drones (UAV)`;
+    },
+    get hint() {
+      return t`Unmanned aircraft`;
+    },
+    categories: ["uav"],
+  },
+  {
+    id: "ground",
+    get label() {
+      return t`Ground vehicles, obstacles, space`;
+    },
+    get hint() {
+      return t`Emergency and service surface vehicles, fixed obstacles, space vehicles`;
+    },
+    categories: ["emergencySurface", "serviceSurface", "pointObstacle", "space"],
+  },
+  {
+    id: "unknown",
+    get label() {
+      return t`Unknown type`;
+    },
+    get hint() {
+      return t`The transponder doesn't say what it is`;
+    },
+    categories: ["unknown"],
+  },
 ];
 
 const GROUP_OF = new Map<AdsbCategory, AdsbGroup>(ADSB_GROUPS.flatMap((g) => g.categories.map((c) => [c, g.id] as const)));
@@ -32,17 +105,52 @@ export function groupOf(c: AdsbCategory): AdsbGroup {
 /** "type": an icon per kind of aircraft (plane, helicopter, glider, balloon, drone). */
 export type AdsbIconStyle = "type" | "plane" | "arrow" | "dot";
 export const ICON_STYLES: { id: AdsbIconStyle; label: string }[] = [
-  { id: "type", label: "By aircraft type" },
-  { id: "plane", label: "Airplane" },
-  { id: "arrow", label: "Arrow" },
-  { id: "dot", label: "Dot" },
+  {
+    id: "type",
+    get label() {
+      return t`By aircraft type`;
+    },
+  },
+  {
+    id: "plane",
+    get label() {
+      return t({ message: "Airplane", context: "ADS-B icon style" });
+    },
+  },
+  {
+    id: "arrow",
+    get label() {
+      return t({ message: "Arrow", context: "ADS-B icon style" });
+    },
+  },
+  {
+    id: "dot",
+    get label() {
+      return t({ message: "Dot", context: "ADS-B icon style" });
+    },
+  },
 ];
 
 export type AdsbLabel = "none" | "callsign" | "callsignAlt";
 export const LABELS: { id: AdsbLabel; label: string }[] = [
-  { id: "none", label: "None" },
-  { id: "callsign", label: "Callsign" },
-  { id: "callsignAlt", label: "Callsign and altitude" },
+  {
+    id: "none",
+    get label() {
+      return t({ message: "None", context: "ADS-B label: no label" });
+    },
+  },
+  {
+    id: "callsign",
+    get label() {
+      return t`Callsign`;
+    },
+  },
+  {
+    id: "callsignAlt",
+    get label() {
+      return t`Callsign and altitude`;
+    },
+  },
 ];
 
 /** "band": between two altitudes above sea level. "relative": within ± of the selected vehicle's. */
@@ -104,8 +212,7 @@ export function cleanAdsb(saved: unknown): AdsbSettings {
     const v = s[k];
     return typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : (DEFAULT_ADSB[k] as number);
   };
-  const pick = <T extends string>(k: keyof AdsbSettings, ids: readonly T[]) =>
-    (ids.includes(s[k] as T) ? s[k] : DEFAULT_ADSB[k]) as T;
+  const pick = <T extends string>(k: keyof AdsbSettings, ids: readonly T[]) => (ids.includes(s[k] as T) ? s[k] : DEFAULT_ADSB[k]) as T;
   const color = (k: "color" | "alertColor") => (typeof s[k] === "string" && HEX.test(s[k] as string) ? (s[k] as string) : DEFAULT_ADSB[k]);
   const groups: Partial<Record<AdsbGroup, boolean>> = {};
   if (s.groups && typeof s.groups === "object") {
@@ -117,13 +224,19 @@ export function cleanAdsb(saved: unknown): AdsbSettings {
   const range = s.maxRange;
   return {
     show: typeof s.show === "boolean" ? s.show : DEFAULT_ADSB.show,
-    icon: pick("icon", ICON_STYLES.map((i) => i.id)),
+    icon: pick(
+      "icon",
+      ICON_STYLES.map((i) => i.id),
+    ),
     size: num("size", SIZE_RANGE.min, SIZE_RANGE.max),
     color: color("color"),
     alertColor: color("alertColor"),
     alertDist: num("alertDist", 0, 1e6),
     alertHeight: num("alertHeight", 0, 1e5),
-    label: pick("label", LABELS.map((l) => l.id)),
+    label: pick(
+      "label",
+      LABELS.map((l) => l.id),
+    ),
     maxRange: typeof range === "number" && Number.isFinite(range) && range > 0 ? range : null,
     altFilter: pick("altFilter", ["any", "band", "relative"] as const),
     altMin: num("altMin", -1000, 1e5),
@@ -159,7 +272,17 @@ export function useAdsb(): AdsbSettings {
   return getAdsb();
 }
 
-export const EMERGENCY_SQUAWKS: Record<number, string> = { 7500: "hijack", 7600: "radio failure", 7700: "emergency" };
+export const EMERGENCY_SQUAWKS: Record<number, string> = {
+  get 7500() {
+    return t({ message: "hijack", context: "ADS-B emergency squawk 7500" });
+  },
+  get 7600() {
+    return t({ message: "radio failure", context: "ADS-B emergency squawk 7600" });
+  },
+  get 7700() {
+    return t({ message: "emergency", context: "ADS-B emergency squawk 7700" });
+  },
+};
 
 /** One aircraft as the map draws it. */
 export interface ShownAircraft {
@@ -193,33 +316,79 @@ export function filterTraffic(list: AdsbAircraft[], vehicle: VehicleState | null
 
 // ------------------------------------------------------------------ text
 
-const CATEGORY_LABEL: Record<AdsbCategory, string> = {
-  unknown: "Unknown", light: "Light", small: "Small", large: "Large", highVortexLarge: "High vortex large", heavy: "Heavy",
-  highlyManeuverable: "Highly maneuverable", rotorcraft: "Helicopter", glider: "Glider", lighterThanAir: "Balloon / airship",
-  parachute: "Parachute", ultraLight: "Ultralight", uav: "Drone (UAV)", space: "Space vehicle",
-  emergencySurface: "Emergency vehicle (ground)", serviceSurface: "Service vehicle (ground)", pointObstacle: "Obstacle",
+const categoryLabel = (c: AdsbCategory): string => {
+  switch (c) {
+    case "unknown":
+      return t({ message: "Unknown", context: "ADS-B aircraft type" });
+    case "light":
+      return t({ message: "Light", context: "ADS-B aircraft type" });
+    case "small":
+      return t({ message: "Small", context: "ADS-B aircraft type" });
+    case "large":
+      return t({ message: "Large", context: "ADS-B aircraft type" });
+    case "highVortexLarge":
+      return t({ message: "High vortex large", context: "ADS-B aircraft type" });
+    case "heavy":
+      return t({ message: "Heavy", context: "ADS-B aircraft type" });
+    case "highlyManeuverable":
+      return t({ message: "Highly maneuverable", context: "ADS-B aircraft type" });
+    case "rotorcraft":
+      return t({ message: "Helicopter", context: "ADS-B aircraft type" });
+    case "glider":
+      return t({ message: "Glider", context: "ADS-B aircraft type" });
+    case "lighterThanAir":
+      return t({ message: "Balloon / airship", context: "ADS-B aircraft type" });
+    case "parachute":
+      return t({ message: "Parachute", context: "ADS-B aircraft type" });
+    case "ultraLight":
+      return t({ message: "Ultralight", context: "ADS-B aircraft type" });
+    case "uav":
+      return t({ message: "Drone (UAV)", context: "ADS-B aircraft type" });
+    case "space":
+      return t({ message: "Space vehicle", context: "ADS-B aircraft type" });
+    case "emergencySurface":
+      return t({ message: "Emergency vehicle (ground)", context: "ADS-B aircraft type" });
+    case "serviceSurface":
+      return t({ message: "Service vehicle (ground)", context: "ADS-B aircraft type" });
+    case "pointObstacle":
+      return t({ message: "Obstacle", context: "ADS-B aircraft type" });
+  }
 };
 
 export const icaoHex = (icao: number) => icao.toString(16).toUpperCase().padStart(6, "0");
 const squawkText = (sq: number) => String(sq).padStart(4, "0") + (EMERGENCY_SQUAWKS[sq] ? ` (${EMERGENCY_SQUAWKS[sq]})` : "");
+
+/** The aircraft's altitude and its kind ("GNSS" / "baro"). */
+function altText(a: AdsbAircraft): string {
+  if (a.altitude === null) return "—";
+  const alt = formatQ("alt", a.altitude, 0);
+  return a.altitudeKind === "geometric" ? t`${alt} GNSS` : t({ message: `${alt} baro`, comment: "barometric altitude" });
+}
 
 /** The hover box's rows: label → value. */
 export function tipRows(s: ShownAircraft): [string, string][] {
   const { a } = s;
   const rows: [string, string][] = [
     ["ICAO", icaoHex(a.icao)],
-    ["Callsign", a.callsign ?? "—"],
-    ["Type", CATEGORY_LABEL[a.category]],
-    ["Squawk", a.squawk !== null ? squawkText(a.squawk) : "—"],
-    ["Alt", a.altitude !== null ? `${formatQ("alt", a.altitude, 0)} ${a.altitudeKind === "geometric" ? "GNSS" : "baro"}` : "—"],
-    ["Speed", a.speed !== null ? formatQ("speed", a.speed, 0) : "—"],
-    ["VSpeed", a.vspeed !== null ? formatQ("vspeed", a.vspeed, 1) : "—"],
-    ["Heading", a.heading !== null ? `${Math.round(a.heading)}°` : "—"],
+    [t({ message: "Callsign", context: "ADS-B aircraft" }), a.callsign ?? "—"],
+    [t({ message: "Type", context: "ADS-B aircraft type" }), categoryLabel(a.category)],
+    [t({ message: "Squawk", context: "ADS-B transponder code" }), a.squawk !== null ? squawkText(a.squawk) : "—"],
+    [t({ message: "Alt", context: "ADS-B: altitude, short" }), altText(a)],
+    [t({ message: "Speed", context: "ADS-B aircraft" }), a.speed !== null ? formatQ("speed", a.speed, 0) : "—"],
+    [t({ message: "VSpeed", context: "ADS-B: vertical speed, short" }), a.vspeed !== null ? formatQ("vspeed", a.vspeed, 1) : "—"],
+    [t({ message: "Heading", context: "ADS-B aircraft" }), a.heading !== null ? `${Math.round(a.heading)}°` : "—"],
   ];
-  if (s.dist !== null) rows.push(["Distance", formatQ("dist", s.dist, 0)]);
-  if (s.relAlt !== null) rows.push(["Rel. alt", `${s.relAlt >= 0 ? "+" : "−"}${formatQ("alt", Math.abs(s.relAlt), 0)}`]);
-  if (a.age >= 2) rows.push(["Last heard", `${Math.round(a.age)} s ago`]);
-  if (a.simulated) rows.push(["", "Simulated"]);
+  if (s.dist !== null) rows.push([t({ message: "Distance", context: "ADS-B: from the vehicle" }), formatQ("dist", s.dist, 0)]);
+  if (s.relAlt !== null)
+    rows.push([
+      t({ message: "Rel. alt", context: "ADS-B: altitude relative to the vehicle, short" }),
+      `${s.relAlt >= 0 ? "+" : "−"}${formatQ("alt", Math.abs(s.relAlt), 0)}`,
+    ]);
+  if (a.age >= 2) {
+    const age = Math.round(a.age);
+    rows.push([t`Last heard`, t`${age} s ago`]);
+  }
+  if (a.simulated) rows.push(["", t({ message: "Simulated", context: "ADS-B: a simulated aircraft" })]);
   return rows;
 }
 
@@ -261,12 +430,18 @@ const POINTED = new Set<Shape>(["plane", "heli", "glider", "drone", "arrow"]);
 function shapeFor(style: AdsbIconStyle, c: AdsbCategory): Shape {
   if (style !== "type") return style;
   switch (groupOf(c)) {
-    case "rotorcraft": return "heli";
-    case "glider": return "glider";
-    case "balloon": return "balloon";
-    case "uav": return "drone";
-    case "ground": return "dot";
-    default: return "plane";
+    case "rotorcraft":
+      return "heli";
+    case "glider":
+      return "glider";
+    case "balloon":
+      return "balloon";
+    case "uav":
+      return "drone";
+    case "ground":
+      return "dot";
+    default:
+      return "plane";
   }
 }
 

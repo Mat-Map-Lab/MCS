@@ -345,7 +345,7 @@ input[type="radio"] {
   margin-top: 4px;
 }
 .brand {
-  margin-left: auto;
+  margin-inline-start: auto;
   align-self: center;
   font-weight: 800;
   letter-spacing: 0.25em;
@@ -391,7 +391,7 @@ input[type="radio"] {
 .log-chip-name {
   flex: 1;
   line-height: 1.3;
-  text-align: left;
+  text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -406,7 +406,7 @@ input[type="radio"] {
 }
 .settings-menu {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 36px;
   z-index: 100;
   width: 240px;
@@ -535,7 +535,7 @@ input[type="radio"] {
 }
 .net-label {
   flex: 1;
-  text-align: left;
+  text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -575,13 +575,13 @@ input[type="radio"] {
 }
 .settings-menu.file-export-menu {
   position: fixed;
-  right: auto;
+  inset-inline-end: auto;
   width: 300px;
 }
 .settings-item {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   margin: 2px 0;
   background: transparent;
 }
@@ -691,7 +691,7 @@ input[type="radio"] {
 /* The web planner's top-bar corner (src/web/WebPlannerBar.tsx), where the connection controls are. */
 .web-planner-bar {
   gap: 12px;
-  padding-right: 8px;
+  padding-inline-end: 8px;
 }
 .web-planner-text {
   display: flex;
@@ -738,10 +738,11 @@ input[type="radio"] {
   border-collapse: collapse;
 }
 .about-table th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--text-muted);
-  padding: 4px 18px 4px 0;
+  padding-block: 4px;
+  padding-inline: 0 18px;
   vertical-align: top;
   white-space: nowrap;
 }
@@ -808,6 +809,7 @@ input[type="radio"] {
   margin-bottom: 6px;
 }
 .panel-error pre {
+  direction: ltr;
   white-space: pre-wrap;
   color: var(--text-muted);
 }
@@ -827,8 +829,15 @@ input[type="radio"] {
   color: var(--text-muted);
   font-weight: 400;
 }
+/* Left to right in every language (Hebrew is right to left): maps, HUD, graphs, numbers, positions, code. */
+.ltr,
+input[type="range"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 
 .hud-panel {
+  direction: ltr;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -855,6 +864,7 @@ input[type="radio"] {
 
 .map-panel {
   position: relative;
+  direction: ltr;
   width: 100%;
   height: 100%;
 }
@@ -1458,7 +1468,7 @@ input[type="radio"] {
 .act-field input {
   flex: 1 1 0;
   min-width: 3em;
-  text-align: right;
+  text-align: end;
 }
 .act-field > button {
   flex: none;
@@ -1512,7 +1522,7 @@ input[type="radio"] {
 .act-heading .muted {
   text-transform: uppercase;
   font-weight: 400;
-  margin-left: 0.3em;
+  margin-inline-start: 0.3em;
 }
 /* DATA > Logic Controls tab */
 .logic-panel {
@@ -1547,7 +1557,7 @@ input[type="radio"] {
 }
 .logic-panel-switch {
   align-items: flex-start;
-  text-align: left;
+  text-align: start;
 }
 .logic-panel-name {
   display: block;
@@ -1619,7 +1629,7 @@ input[type="radio"] {
 /* Vehicle-command questions from logic functions (engine.ts askToSend) */
 .logic-asks {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   z-index: 1100;
   display: flex;
@@ -2035,7 +2045,7 @@ input[type="radio"] {
 .status-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  text-align: right;
+  text-align: end;
 }
 .status-unit {
   color: var(--text-muted);
@@ -2495,7 +2505,7 @@ input[type="radio"] {
   background: transparent;
 }
 .mode-switch button + button {
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .mode-switch button.active {
   font-weight: 700;
@@ -2513,7 +2523,7 @@ input[type="radio"] {
 .mode-switch .dirty-dot {
   position: absolute;
   top: 2px;
-  right: 2px;
+  inset-inline-end: 2px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -2524,8 +2534,8 @@ input[type="radio"] {
 }
 .wp-table td.auto {
   color: var(--text-muted);
-  text-align: right;
-  padding-right: 8px;
+  text-align: end;
+  padding-inline-end: 8px;
 }
 .warn-text {
   color: #ff8a80;
@@ -2547,7 +2557,7 @@ input[type="radio"] {
 .context-menu button {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   border: none;
   background: transparent;
   padding: 5px 8px;
@@ -2563,7 +2573,7 @@ input[type="radio"] {
 }
 /* An entry with a submenu (▸); its flyout is placed beside it by SubMenu. */
 .menu-sub-arrow {
-  float: right;
+  float: inline-end;
   color: var(--text-muted);
 }
 .context-menu.menu-flyout {
@@ -2616,7 +2626,7 @@ input[type="radio"] {
   background: var(--bg-bar);
   color: var(--text-muted);
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   padding: 4px 6px;
   border-bottom: 1px solid var(--border);
 }
@@ -2642,14 +2652,14 @@ input[type="radio"] {
   text-align: center;
 }
 .wp-table td.dist {
-  text-align: right;
+  text-align: end;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .wp-table input.num {
   width: 92px;
   padding: 2px 4px;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   background: transparent;
   border-color: transparent;
@@ -2702,7 +2712,7 @@ input[type="radio"] {
   padding: 0 6px;
 }
 .hidden-badge {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   padding: 0 4px;
   border-radius: 6px;
   background: #5a4a1a;
@@ -2741,7 +2751,7 @@ input[type="radio"] {
 }
 .progress span {
   position: relative;
-  padding-left: 6px;
+  padding-inline-start: 6px;
   font-size: 11px;
   line-height: 18px;
 }
@@ -2897,7 +2907,7 @@ button.big {
 .win-menu-item {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   border: none;
   border-radius: 4px;
   background: transparent;
@@ -2979,6 +2989,7 @@ button.big {
 /* ---------- HUD host + detail panels (pre-arm / EKF / VIBE) ---------- */
 .hud-host {
   position: relative;
+  direction: ltr;
   width: 100%;
   height: 100%;
 }
@@ -2997,7 +3008,7 @@ button.big {
 }
 .prearm-list {
   margin: 2px 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   color: #ff8a80;
 }
 .prearm-list li {
@@ -3050,7 +3061,7 @@ button.big {
   background: rgba(255, 255, 255, 0.35);
 }
 .level-value {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .ekf-flags {
@@ -3098,7 +3109,7 @@ button.big {
 }
 .not-in-demo-settings ul {
   margin: 8px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   line-height: 1.7;
 }
 
@@ -3113,9 +3124,10 @@ button.big {
   width: 160px;
 }
 .system-log-count {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .system-log-lines {
+  direction: ltr;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -3169,7 +3181,7 @@ button.big {
   width: 170px;
 }
 .inspector-summary {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 .inspector-body {
@@ -3216,7 +3228,7 @@ button.big {
   border-bottom: 1px solid var(--row-line);
 }
 .inspector-colhead span:nth-child(n + 3) {
-  text-align: right;
+  text-align: end;
 }
 .inspector-msg {
   cursor: pointer;
@@ -3238,7 +3250,7 @@ button.big {
 }
 .inspector-num {
   font-family: monospace;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -3246,7 +3258,8 @@ button.big {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 0 16px;
-  padding: 3px 8px 6px 28px;
+  padding-block: 3px 6px;
+  padding-inline: 28px 8px;
   border-bottom: 1px solid var(--row-line);
   font-family: monospace;
   font-size: 12px;
@@ -3269,12 +3282,12 @@ button.big {
   flex: none;
 }
 .inspector-field-value {
-  text-align: right;
+  text-align: end;
   overflow-wrap: anywhere;
   min-width: 0;
 }
 .inspector-field.wide .inspector-field-value {
-  text-align: left;
+  text-align: start;
 }
 
 /* A pop-out's title bar, drawn by MCS (the desktop app's pop-outs have no Windows one:
@@ -3297,7 +3310,8 @@ button.big {
 .popout-titlebar-icon {
   width: 16px;
   height: 16px;
-  margin: 0 8px 0 10px;
+  margin-block: 0;
+  margin-inline: 10px 8px;
   flex: none;
 }
 .popout-titlebar-title {
@@ -3496,7 +3510,7 @@ body.has-titlebar .dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-
   width: 5px;
   cursor: col-resize;
   background: var(--bg-panel);
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .param-tree-resizer:hover,
 .param-tree-resizer:active {
@@ -3506,7 +3520,8 @@ body.has-titlebar .dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px 2px 6px;
+  padding-block: 2px;
+  padding-inline: 6px 8px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3733,7 +3748,7 @@ button.fav.on {
 }
 .fly-to-row input {
   width: 90px;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .fly-to-note {
@@ -3808,36 +3823,36 @@ button.fav.on {
    cell padding 3 + input border 1 + input padding 4), and a divider between columns. */
 .wp-table th,
 .wp-table td {
-  border-right: 1px solid var(--row-line);
+  border-inline-end: 1px solid var(--row-line);
 }
 .wp-table th:last-child,
 .wp-table td:last-child {
-  border-right: none;
+  border-inline-end: none;
 }
 .wp-table th {
-  border-right-color: var(--chip);
+  border-inline-end-color: var(--chip);
 }
 .wp-table th.num {
-  text-align: right;
-  padding-right: 8px;
+  text-align: end;
+  padding-inline-end: 8px;
 }
 .wp-table td.na {
-  text-align: right;
-  padding-right: 8px;
+  text-align: end;
+  padding-inline-end: 8px;
 }
 .wp-table td.dist {
-  padding-right: 8px;
+  padding-inline-end: 8px;
 }
 .wp-table td.na.frame {
-  text-align: left;
-  padding-left: 8px;
+  text-align: start;
+  padding-inline-start: 8px;
 }
 /* Row number column: right-aligned, clear of the table's left edge. */
 .wp-table th.idx,
 .wp-table td.idx {
-  text-align: right;
-  padding-left: 10px;
-  padding-right: 8px;
+  text-align: end;
+  padding-inline-start: 10px;
+  padding-inline-end: 8px;
   min-width: 22px;
 }
 /* Rows: drag a row's number to move it; a line shows where the rows would go. */
@@ -3859,14 +3874,14 @@ button.fav.on {
   display: inline-block;
   min-width: 72px;
 }
-/* Resizable parameter columns: drag handle on the header's right edge; sized cells' inputs fill them. */
+/* Resizable parameter columns: drag handle on the header's end edge (right; left right to left); sized cells' inputs fill them. */
 .wp-table th.resizable {
   position: sticky;
 }
 .wp-table th .col-resizer {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: 6px;
   height: 100%;
   cursor: col-resize;
@@ -3933,7 +3948,7 @@ button.fav.on {
 /* The whole-column padlock in a header: always shown; faint accent when only some rows are locked. */
 .wp-table th .head-lock {
   opacity: 0.6;
-  margin-right: 2px;
+  margin-inline-end: 2px;
   vertical-align: -2px;
 }
 .wp-table th .head-lock.some {
@@ -3962,7 +3977,7 @@ button.fav.on {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 4px;
+  padding-inline-end: 4px;
   border: 1px solid var(--row-line);
   border-radius: 3px;
 }
@@ -4000,7 +4015,7 @@ button.fav.on {
 }
 .wp-table tr td.has-note::after {
   top: 1px;
-  right: 1px;
+  inset-inline-end: 1px;
 }
 .wp-table tr td.ignored-value {
   background: var(--warn-tint);
@@ -4083,7 +4098,7 @@ button.fav.on {
 }
 .wp-table td.leg-name .leg-val {
   justify-content: center;
-  padding-right: 0;
+  padding-inline-end: 0;
   color: var(--text-muted);
 }
 .wp-table td.leg .leg-val:hover .lock-btn {
@@ -4100,13 +4115,13 @@ button.fav.on {
 }
 /* Frame header: "Frame [Rel ▾]" sets every item's frame. */
 .wp-table th.frame-head {
-  text-align: left;
+  text-align: start;
 }
 .wp-table th .frame-all {
   padding: 0 2px;
   font-size: 11px;
   height: 18px;
-  margin-left: 2px;
+  margin-inline-start: 2px;
 }
 /* Waypoint table column menu (right-click the header). */
 .wp-col-menu {
@@ -4153,7 +4168,7 @@ button.fav.on {
 }
 .default-num {
   width: 56px;
-  text-align: right;
+  text-align: end;
 }
 
 /* ---------- Load KML dialog ---------- */
@@ -4179,8 +4194,8 @@ button.fav.on {
   width: 100%;
   margin-bottom: 8px;
   padding: 8px 10px;
-  text-align: left;
-  border-left-width: 4px;
+  text-align: start;
+  border-inline-start-width: 4px;
 }
 .kml-option span {
   font-size: 11px;
@@ -4190,20 +4205,20 @@ button.fav.on {
   opacity: 0.45;
 }
 .kml-option.kml-inclusion {
-  border-left-color: #3ddc84;
+  border-inline-start-color: #3ddc84;
 }
 .kml-option.kml-exclusion {
-  border-left-color: #ff453a;
+  border-inline-start-color: #ff453a;
 }
 .kml-option.kml-overlay {
-  border-left-color: #00e5ff;
+  border-inline-start-color: #00e5ff;
 }
 .kml-option:not(:disabled):hover,
 .kml-option:focus-visible {
   background: var(--bg-raised);
 }
 .kml-cancel {
-  float: right;
+  float: inline-end;
 }
 
 /* ---------- Overlay mode ---------- */
@@ -4235,13 +4250,13 @@ button.fav.on {
   flex-direction: column;
   flex: none;
   width: 150px;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   overflow-y: auto;
 }
 .survey-list button {
   border: none;
   border-radius: 0;
-  text-align: left;
+  text-align: start;
   padding: 4px 8px;
   background: transparent;
   display: flex;
@@ -4326,7 +4341,7 @@ button.fav.on {
 /* A survey in the Mission table: one row for its whole block of items. */
 .wp-table tr.survey-row td.survey-cell {
   white-space: nowrap;
-  border-left: 3px solid var(--survey);
+  border-inline-start: 3px solid var(--survey);
 }
 .survey-tag {
   font-size: 10px;
@@ -4335,15 +4350,15 @@ button.fav.on {
   border: 1px solid var(--survey);
   border-radius: 3px;
   padding: 0 4px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .survey-row-actions {
-  margin-left: 10px;
+  margin-inline-start: 10px;
   display: inline-flex;
   gap: 4px;
 }
 .mode-switch .count {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   padding: 0 4px;
   border-radius: 6px;
   font-size: 10px;
@@ -4604,7 +4619,7 @@ button.fav.on {
 .menu-lock {
   position: absolute;
   top: 3px;
-  right: 5px;
+  inset-inline-end: 5px;
   font-size: 8px;
   opacity: 0.45;
   filter: grayscale(1);
@@ -4613,7 +4628,7 @@ button.fav.on {
   align-self: center;
   width: 28px;
   height: 28px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   padding: 0;
   font-size: 18px;
   line-height: 1;
@@ -4808,10 +4823,10 @@ button.fav.on {
 }
 .tab-setting > button {
   position: relative;
-  padding-left: 24px;
+  padding-inline-start: 24px;
 }
 .tab-setting > button.checked::before {
   content: "✓";
   position: absolute;
-  left: 9px;
+  inset-inline-start: 9px;
 }

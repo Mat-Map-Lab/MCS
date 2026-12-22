@@ -53,7 +53,7 @@
 }
 .live-key b {
   min-width: 5ch;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .live-remove {
@@ -67,6 +67,7 @@
   font-weight: 600;
 }
 .live-plot {
+  direction: ltr;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -124,7 +125,7 @@
   overflow-y: auto;
 }
 .imu-spread {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

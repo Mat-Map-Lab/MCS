@@ -3,6 +3,8 @@
 // Tiles have a fixed width (they move to the next row rather than stretch, so names don't re-wrap
 // while the panel is resized); each name gets the largest font that fits its tile.
 import { useLayoutEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useStore } from "../../core/store";
 import { ControlButton } from "../../logic/ControlButton";
 import { activeStore, controlsStore, pressedStore, rulesStore, switchStore } from "../../logic/engine";
@@ -61,37 +63,39 @@ export function LogicControlsPanel() {
           {controls.map((c) =>
             c.type === "button" ? (
               <ControlButton key={c.id} control={c} className={`logic-panel-button ${pressed[c.id] ? "pressed" : ""}`}>
-                <FitName text={c.name || "(unnamed)"} />
+                <FitName text={c.name || t`(unnamed)`} />
               </ControlButton>
             ) : (
               <ControlButton key={c.id} control={c} className={`logic-panel-switch ${switches[c.id] ? "on" : ""}`}>
-                <FitName text={c.name || "(unnamed)"} />
+                <FitName text={c.name || t`(unnamed)`} />
                 <span className="logic-panel-state">
                   <span className="logic-panel-led" />
-                  {switches[c.id] ? "ON" : "OFF"}
+                  {switches[c.id] ? t({ message: "ON", context: "a logic switch's state" }) : t({ message: "OFF", context: "a logic switch's state" })}
                 </span>
               </ControlButton>
             ),
           )}
         </div>
       ) : (
-        <p className="muted small logic-panel-empty">No buttons or switches yet.</p>
+        <p className="muted small logic-panel-empty">
+          <Trans>No buttons or switches yet.</Trans>
+        </p>
       )}
       {enabled.length > 0 && (
         <div className="logic-panel-lights">
           {enabled.map((r) => (
-            <span key={r.id} className={`logic-panel-light ${active[r.id] ? "on" : ""}`} title={active[r.id] ? "Active now" : "Not active"}>
-              <span className="logic-dot" /> {r.name || "(unnamed)"}
+            <span key={r.id} className={`logic-panel-light ${active[r.id] ? "on" : ""}`} title={active[r.id] ? t`Active now` : t`Not active`}>
+              <span className="logic-dot" /> {r.name || t`(unnamed)`}
             </span>
           ))}
         </div>
       )}
       <div className="logic-panel-edits">
         <button className="logic-panel-edit" onClick={() => openSystemPage("controls")}>
-          Edit buttons and switches…
+          <Trans>Edit buttons and switches…</Trans>
         </button>
         <button className="logic-panel-edit" onClick={() => openSystemPage("logic")}>
-          Edit logic functions…
+          <Trans>Edit logic functions…</Trans>
         </button>
       </div>
     </div>

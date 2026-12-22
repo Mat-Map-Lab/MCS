@@ -1,6 +1,7 @@
 // Climb and descent limits of a plane, for the mission table's leg Angle column: a leg steeper
 // than the vehicle can fly is marked until it is fixed. From the autopilot's parameters only
 // (they must have been read); none for other vehicles (a copter climbs vertically).
+import { t } from "@lingui/core/macro";
 import type { MissionItem } from "../core/types";
 import { type Family, PLANE } from "./catalog";
 
@@ -45,7 +46,10 @@ function rateAngle(param: (name: string) => number | undefined, rateName: string
     speedName = "TRIM_ARSPD_CM";
   }
   if (!finite(rate) || rate <= 0 || !finite(speed) || speed <= 0) return null;
-  return { deg: (Math.asin(Math.min(1, rate / speed)) * 180) / Math.PI, source: `${rateName} at ${speedName}` };
+  return {
+    deg: (Math.asin(Math.min(1, rate / speed)) * 180) / Math.PI,
+    source: t({ message: `${rateName} at ${speedName}`, comment: "A vertical-rate parameter at an airspeed parameter, e.g. TECS_CLMB_MAX at AIRSPEED_CRUISE" }),
+  };
 }
 
 const tightest = (...limits: (AngleLimit | null)[]): AngleLimit | null =>
@@ -73,8 +77,12 @@ export function steepLeg(aoc: number | null, limits: ClimbLimits | null): string
   if (aoc === null || !limits) return null;
   const lim = aoc >= 0 ? limits.climb : limits.descend;
   if (!lim || Math.abs(aoc) <= lim.deg + 1e-6) return null;
-  const what = aoc >= 0 ? "climb" : "descent";
-  return `Steeper than this vehicle can fly: a ${Math.abs(aoc).toFixed(1)}° ${what}, limit ${lim.deg.toFixed(1)}° (${lim.source}). Move the waypoints apart or change the altitudes.`;
+  const angle = Math.abs(aoc).toFixed(1);
+  const limit = lim.deg.toFixed(1);
+  const source = lim.source;
+  return aoc >= 0
+    ? t`Steeper than this vehicle can fly: a ${angle}° climb, limit ${limit}° (${source}). Move the waypoints apart or change the altitudes.`
+    : t`Steeper than this vehicle can fly: a ${angle}° descent, limit ${limit}° (${source}). Move the waypoints apart or change the altitudes.`;
 }
 
 /** As steepLeg, for a leg that follows the ground (mission/terrainLegs.ts): why its steepest climb
@@ -87,5 +95,10 @@ export function steepTerrainLeg(climb: number, descent: number, window: string, 
   if (!what) return null;
   const deg = what === "climb" ? climb : descent;
   const lim = (what === "climb" ? limits.climb : limits.descend)!;
-  return `Steeper than this vehicle can fly where it follows the ground: a ${deg.toFixed(1)}° ${what} over ${window}, limit ${lim.deg.toFixed(1)}° (${lim.source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it.`;
+  const angle = deg.toFixed(1);
+  const limit = lim.deg.toFixed(1);
+  const source = lim.source;
+  return what === "climb"
+    ? t`Steeper than this vehicle can fly where it follows the ground: a ${angle}° climb over ${window}, limit ${limit}° (${source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it.`
+    : t`Steeper than this vehicle can fly where it follows the ground: a ${angle}° descent over ${window}, limit ${limit}° (${source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it.`;
 }
