@@ -34,6 +34,7 @@
   margin-top: 8px;
   overflow-x: auto;
 }
+.setup-section > .setup-messages,
 .esc-checks {
   margin-top: 8px;
 }
