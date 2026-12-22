@@ -9,7 +9,9 @@ fails.
 
 1. **Startup time (optional):** `npm run check:startup` on a release build, on your own PC:
    CI runners are too noisy to time startup.
-2. **Run it:** Actions, "release", Run workflow, branch main (or
+2. **Translations:** `npm run i18n:missing` lists the messages a language still lacks. Pull requests
+   may leave them (they are shown in English); a release may not, so have them translated first.
+3. **Run it:** Actions, "release", Run workflow, branch main (or
    `gh workflow run release.yml -f bump=minor`):
    - **bump**: `minor` (0.5.0 → 0.6.0), `patch` (→ 0.5.1) or `major` (→ 1.0.0), from
      `package.json`'s version;
@@ -19,7 +21,9 @@ fails.
      form; edit the published release to add more);
    - **dry run**: build everything and write the notes, publish nothing (the packages are the
      run's artifacts). It may run on any branch.
-3. **What the workflow does:**
+4. **What the workflow does:**
+   - stops at once if a message is untranslated (`npm run check:i18n:release`; a dry run only lists
+     them);
    - checks the version (never older than main's, not already tagged);
    - runs every check of `check.yml`, unless main's head already passed it (every push to main
      runs it; one still running is waited for);

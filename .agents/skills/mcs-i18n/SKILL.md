@@ -37,12 +37,12 @@ name the user can rename (a theme, a preset) is stored as English: translate whe
 
 ## Catalogs
 - `npm run i18n:extract` after changing messages; commit the catalogs with the code.
-- `npm run check:i18n` (in `npm run check`) fails when a catalog is out of date or a message in
-  any translated language has no translation, and a build fails on a missing one: add the translation
-  in each catalog (a translator reviews it in the PR). `npm run i18n:missing` lists what's
-  missing; CI's Translations job (check.yml) shows that list in its summary.
+- `npm run check:i18n` (in `npm run check`) fails when a catalog is out of date.
+- Translate new messages in each catalog when you can. One left empty (`msgstr ""`) is shown in
+  English and fails no PR or nightly. `npm run i18n:missing` lists them, as does CI's Translations job
+  (check.yml). A release needs them all: `npm run check:i18n:release`, in release.yml's preflight.
 - A new language: `locales` in `lingui.config.ts`, `LANGUAGES`, `resolveLocale` and
-  `loadCatalog` in `src/core/i18n.ts`, the locale lists in `npm run check:i18n`,
+  `loadCatalog` in `src/core/i18n.ts`, the locale lists in
   `scripts/i18n-missing.mjs` and `e2e/tests/smoke.spec.ts`.
 - Tests run in English; assert English text as before.
 
