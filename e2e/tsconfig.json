@@ -1,0 +1,16 @@
+{
+  // Type-checks the end-to-end tests and their driver (Node, Playwright): tsc --noEmit -p e2e
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"]
+}

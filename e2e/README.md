@@ -1,0 +1,64 @@
+# End-to-end tests
+
+Playwright tests that drive a production build of MCS the way a user does (RFC #245). Vitest
+(`npm test`) checks the pieces; these check that a build as shipped works: it starts, shows real
+text, opens every screen, and nothing throws.
+
+```sh
+npm run build:demo && npm run build:web   # the builds under test (needs the wasm32 target)
+npm run e2e                               # every web project
+npm run e2e -- --project=web-demo --grep @smoke
+npx playwright show-trace test-results/<test>/trace.zip   # a failed test, step by step
+```
+
+The first run needs Playwright's Chromium: `npx playwright install chromium`.
+
+## Targets
+
+A project in `playwright.config.ts` names the build. A test doesn't know which one it runs on.
+
+| Project       | Build                                                       | When                   |
+| ------------- | ----------------------------------------------------------- | ---------------------- |
+| `web-demo`    | `dist-demo` (`npm run build:demo`), served on 127.0.0.1     | every PR (`check.yml`) |
+| `web-planner` | `dist-web` (`npm run build:web`), served on 127.0.0.1       | every PR (`check.yml`) |
+| `app-dev`     | an MCS started with the drive-mcs launcher, attached on CDP | by hand, by name only  |
+
+`MCS_E2E_DEMO_DIR` / `MCS_E2E_PLANNER_DIR` point the web projects at another build (a release's
+unpacked zip). `app-dev` attaches to port 9334 (`MCS_E2E_CDP_PORT`):
+
+```sh
+node .agents/skills/drive-mcs/launch.mjs "<scratch folder>"
+npm run e2e -- --project=app-dev
+```
+
+It clears the window's localStorage before each test: use it only with the launcher's throwaway
+profile, never the user's own MCS (port 9333).
+
+## Tags
+
+`@smoke`: every PR and every release (fast, no vehicle). Later: `@full` nightly on the release app
+with a fake vehicle, `@sitl` nightly with the bundled simulators.
+
+## Writing a test
+
+- Use the `mcs` fixture (`driver/fixtures.ts`) and the page object (`driver/mcs.ts`): what a user
+  sees (screen buttons, roles, names), never MCS's source modules. When the UI changes, the page
+  object changes and every test follows.
+- Wait on conditions, never a sleep: Playwright's locators and `expect` retry until the condition
+  holds. A feature a test has to wait for gets a readiness marker (below).
+- The test fails if the page had an uncaught error, a console error (the CSP refusing something
+  is one) or a panel showing its error boundary (`problems` fixture).
+- Nothing leaves 127.0.0.1: in the web builds map tiles get a fake tile, other outside requests
+  are refused and noted on the test.
+- Few tests per feature: one path through, plus what has broken before.
+
+## Readiness markers
+
+MCS marks in its DOM when what a script waits for is ready (every build; plain attributes):
+
+| Where                                   | Marker                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| a screen: `main .screen[data-screen=…]` | its `.workspace` has `data-ready` once laid out                              |
+| code still loading (a panel, a page)    | `aria-busy="true"` on its placeholder                                        |
+| a map: `.map-canvas`                    | `data-ready="true"` when drawn (MapLibre idle), `"error"` if a source failed |
+| the top menu's screen buttons           | `data-screen`; the one shown has `aria-current="page"`                       |
