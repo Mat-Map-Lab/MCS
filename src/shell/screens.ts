@@ -1,6 +1,6 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (VEHICLE, REVIEW, SETTINGS) is a fixed page, shown locked for now.
+// a page screen (VEHICLE, SETTINGS) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { PLANNER } from "../core/platform";
@@ -8,12 +8,13 @@ import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
 /** Default layouts a workspace screen starts from (and returns to on "Reset layout"). */
-export type TemplateId = "data" | "plan" | "sim" | "empty";
+export type TemplateId = "data" | "plan" | "sim" | "review" | "empty";
 
 export const TEMPLATES: { id: TemplateId; label: string }[] = [
-  { id: "data", label: "DATA layout" },
-  { id: "plan", label: "PLAN layout" },
-  { id: "sim", label: "SIMULATION layout" },
+  { id: "data", label: "FLIGHT layout" },
+  { id: "plan", label: "MISSION layout" },
+  { id: "sim", label: "SIMULATE layout" },
+  { id: "review", label: "REVIEW layout" },
   { id: "empty", label: "Empty" },
 ];
 
@@ -34,12 +35,12 @@ export interface ScreenEntry {
  *  called SETUP: in Mission Planner that is the vehicle's setup
  *  (https://ardupilot.org/planner/docs/mission-planner-initial-setup.html). */
 const ALL_BUILT_IN: ScreenEntry[] = [
-  { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
-  { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
-  { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
-  // ArduPilot DataFlash logs (.bin) from disk: graphs, flight paths, parameters (needs the app's
-  // Rust side, so not in a browser).
-  { id: "logReview", label: "REVIEW", icon: "∿", kind: "page", builtIn: true },
+  { id: "data", label: "FLIGHT", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
+  { id: "plan", label: "MISSION", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
+  // Flight logs (.bin, .tlog) from disk: the log panels (graphs, flight paths, parameters,
+  // messages; they need the app's Rust side, so not in a browser).
+  { id: "logReview", label: "REVIEW", icon: "∿", kind: "workspace", builtIn: true, template: "review" },
+  { id: "sim", label: "SIMULATE", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
   // The aircraft: its setup, parameters and files.
   { id: "vehicle", label: "VEHICLE", icon: "⚒", kind: "page", builtIn: true },
   // This program on this PC: buttons, logic functions, the HUD and Actions tab, plugins, settings.
@@ -47,14 +48,14 @@ const ALL_BUILT_IN: ScreenEntry[] = [
 ];
 
 /** The web planner has PLAN and SETTINGS (its Settings page) only: the others need a vehicle or the
- *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; REVIEW is listed,
- *  marked "Not available in the web demo", shell/App.tsx.) */
+ *  PC. (The web demo has them all: its SIMULATE runs the pretend plane; REVIEW's log panels say
+ *  "Not available in the web demo", shell/NotInDemo.tsx.) */
 const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
 
 /** The built-in screens as they come (names, icons, order, all shown): the "MCS defaults" profile. */
 export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));
 
-/** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
+/** Templates a new screen can start from (the web planner has no DATA, SIMULATE or REVIEW). */
 export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
 
 /** Icons offered for workspace screens. */
@@ -82,17 +83,33 @@ export function withoutMergedScreens(list: ScreenEntry[]): ScreenEntry[] {
  */
 export const workspaceIdOf = (screenId: string) => (screenId === "data" ? "flightData" : screenId);
 
+/** Built-in screens' former names: a screen still called that takes its current name (one the
+ *  user chose stays). */
+const OLD_LABELS: Record<string, string> = { data: "DATA", plan: "PLAN", sim: "SIMULATION" };
+const savedLabel = (b: ScreenEntry, label: string | undefined) => (!label || label === OLD_LABELS[b.id] ? b.label : label);
+
+/** SIMULATE used to come before REVIEW: a saved list that still has it just before REVIEW (where
+ *  it was by default) gets it just after; one the user moved elsewhere keeps its order. */
+function simAfterReview(list: ScreenEntry[]): ScreenEntry[] {
+  const i = list.findIndex((s) => s?.id === "sim");
+  if (i < 0 || list[i + 1]?.id !== "logReview") return list;
+  const next = [...list];
+  next.splice(i, 2, list[i + 1], list[i]);
+  return next;
+}
+
 /** Saved list merged with the built-ins: built-ins missing from it (new in this version) are
  *  inserted after the built-in before them; unknown built-ins are dropped. */
 function load(): ScreenEntry[] {
   const saved = getSetting<ScreenEntry[] | null>(KEY, null);
   if (!Array.isArray(saved)) return BUILT_IN.map((s) => ({ ...s }));
   const out: ScreenEntry[] = [];
-  for (const s of withoutMergedScreens(saved)) {
+  for (const s of simAfterReview(withoutMergedScreens(saved))) {
     if (!s || typeof s.id !== "string") continue;
     const b = BUILT_IN.find((x) => x.id === s.id);
     // Pages can't be renamed: always their current name.
-    if (b) out.push({ ...b, label: b.kind === "page" ? b.label : s.label || b.label, icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
+    if (b)
+      out.push({ ...b, label: b.kind === "page" ? b.label : savedLabel(b, s.label), icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
     else if (s.kind === "workspace" && !s.builtIn)
       out.push({ id: s.id, label: s.label || "SCREEN", icon: s.icon || "◫", kind: "workspace", template: s.template ?? "empty" });
   }

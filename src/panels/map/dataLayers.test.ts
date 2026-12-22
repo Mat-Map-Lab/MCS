@@ -2,7 +2,7 @@
 // markers hidden by the class on the map's container; other layers are never touched.
 import { describe, expect, it } from "vitest";
 import type { Map as MlMap } from "maplibre-gl";
-import { type DataLayer, applyHiddenLayers, isHiddenLayer } from "./dataLayers";
+import { type DataLayer, applyHiddenLayers, hiddenIn, isHiddenLayer, renamedList, toggledIn } from "./dataLayers";
 
 const DEFS: DataLayer[] = [
   { id: "track", label: "Track", layers: ["track"] },
@@ -55,5 +55,31 @@ describe("data layers", () => {
     applyHiddenLayers(f.map, DEFS, new Set());
     expect(f.vis.get("plan-path")).toBe("visible");
     expect(f.container.classList.contains("hide-rally")).toBe(false);
+  });
+});
+
+describe("the hidden layers setting", () => {
+  const defs: DataLayer[] = [
+    { id: "track", label: "Track" },
+    { id: "pmission", label: "Mission", off: true },
+  ];
+
+  it("a layer is shown until hidden; one that is off, hidden until switched on", () => {
+    expect([...hiddenIn(defs, [])]).toEqual(["pmission"]);
+    let list = toggledIn(defs, [], "pmission", true);
+    expect(list).toEqual(["+pmission"]);
+    list = toggledIn(defs, list, "track", false);
+    expect([...hiddenIn(defs, list)]).toEqual(["track"]);
+    list = toggledIn(defs, list, "pmission", false);
+    list = toggledIn(defs, list, "track", true);
+    expect(list).toEqual([]);
+    expect([...hiddenIn(defs, list)]).toEqual(["pmission"]);
+  });
+
+  it("old layer ids saved before a rename are renamed, once, and nothing else changes", () => {
+    const rename = { mission: "vmission", rally: "vrally" };
+    expect(renamedList(["track", "mission", "rally"], rename)).toEqual(["track", "vmission", "vrally"]);
+    expect(renamedList(["mission", "vmission"], rename)).toEqual(["vmission"]);
+    expect(renamedList(["track", "vmission"], rename)).toBeNull();
   });
 });

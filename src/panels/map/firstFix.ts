@@ -36,3 +36,13 @@ export function firstFixTracker(): FirstFix {
     },
   };
 }
+
+const perMap = new WeakMap<object, FirstFix>();
+
+/** The tracker of one map, kept while the map lives: a map switching modes (Plan, then Flight
+ *  again) has already centered once and must not jump back to the vehicle. */
+export function firstFixFor(map: object): FirstFix {
+  let t = perMap.get(map);
+  if (!t) perMap.set(map, (t = firstFixTracker()));
+  return t;
+}

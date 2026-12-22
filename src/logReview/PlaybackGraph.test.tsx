@@ -1,15 +1,14 @@
-// DATA > Log Graph and REVIEW's graph: the playback's timeline. The moment playing and the
-// bookmarks are on the log's own time axis (the player counts as the graph does), a click on
-// the graph plays from there, the graph pages along while it plays; the playback controls are
-// the same set as Log Playback's; bookmarks belong to the log (made without playing it, kept
-// while it is open on REVIEW); Play from here plays the log open; with no log the add-panel
-// menu greys it out.
+// Log Graph: REVIEW's graph (any screen), the playback's timeline. The moment playing and the
+// bookmarks are on the log's own time axis (the player counts as the graph does), a click on the
+// graph plays from there, the graph pages along while it plays; the playback controls are Log
+// Playback's panel, not on the graph; bookmarks belong to the log (made without playing it, kept
+// while it is open); right-click plays from a moment or bookmarks it; with no log, how to open one.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaybackStatus, ReviewSummary, TlogState } from "../core/types";
 import { startApp, type App } from "../test/harness";
 
-vi.mock("./LogMap", () => ({ LogMap: () => <div className="log-map" /> }));
+vi.mock("../panels/map/MapView", () => ({ MapPanel: () => <div className="map-panel" /> }));
 
 let app: App;
 const PATH = "C:\\logs\\00000006.BIN";
@@ -30,6 +29,7 @@ const SUMMARY: ReviewSummary = {
   paths: [],
   mission: [],
   missionEvents: [],
+  missionPlan: null,
 };
 
 function playing(over: Partial<PlaybackStatus> = {}): TlogState {
@@ -85,21 +85,22 @@ const sent = (cmd: string) =>
     .map((c) => c.args);
 
 describe("Log Graph", () => {
-  it("is greyed out in the add-panel menu until a log is loaded", async () => {
-    const { store } = await start(null);
-    const { moduleDef } = await import("../panels/registry");
-    const def = moduleDef("playbackGraph")!;
+  it("is REVIEW's graph on any screen (FLIGHT's old Log Graph opens as it), always offered", async () => {
+    await start(null);
+    const { moduleDef, MODULE_ID_ALIASES } = await import("../panels/registry");
+    const def = moduleDef("logGraph")!;
     expect(def.title).toBe("Log Graph");
-    expect(def.unavailable?.()).toMatch(/Load a log/);
-    await store.openLog(PATH);
-    expect(def.unavailable?.()).toBeNull();
+    expect(def.home).toBe("log");
+    expect(def.unavailable).toBeUndefined();
+    expect(MODULE_ID_ALIASES.playbackGraph).toBe("logGraph");
   });
 
-  it("says so where a layout has it and no log is loaded", async () => {
+  it("with no log open: how to open one", async () => {
     await start(null);
     const { PlaybackGraph } = await import("./PlaybackGraph");
     render(<PlaybackGraph />);
-    expect(screen.getByText(/No log loaded/)).toBeInTheDocument();
+    expect(screen.getByText(/Open a flight log/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open log…" })).toBeInTheDocument();
   });
 
   it("puts the moment playing and the bookmarks on the log's own time axis", async () => {
@@ -169,70 +170,81 @@ describe("Log Graph", () => {
     expect(store.selectionStore.get()).toEqual({ from: 10, to: 20 });
   });
 
-  it("offers the same playback controls as Log Playback, and the bookmarks", async () => {
-    const { store } = await start();
-    await store.openLog(PATH);
-    const { PlaybackGraph } = await import("./PlaybackGraph");
-    const { TlogPanel } = await import("../panels/tlog/TlogPanel");
-    const graph = render(<PlaybackGraph />);
-    const panel = render(<TlogPanel />);
-    const controls = (root: HTMLElement) =>
-      [...(root.querySelector(".tlog-row:has(.tlog-play)") as HTMLElement).querySelectorAll("button, select, input")].map(
-        (el) => el.getAttribute("aria-label") ?? el.getAttribute("title") ?? el.textContent,
-      );
-    await waitFor(() => expect(panel.container.querySelector(".tlog-play")).not.toBeNull());
-    expect(controls(graph.container)).toEqual(controls(panel.container));
-    // A bookmark added on one shows on both; a click on it plays from there.
-    fireEvent.click(within(graph.container).getByRole("button", { name: /\+ Bookmark/ }));
-    await waitFor(() => expect(within(panel.container).getByRole("button", { name: /Play from bookmark 1/ })).toBeInTheDocument());
-    expect(within(graph.container).getByRole("button", { name: /Play from bookmark 1/ })).toBeInTheDocument();
-    expect(within(panel.container).getByRole("button", { name: "Bookmark 1" })).toBeInTheDocument(); // on the slider
-    fireEvent.click(within(panel.container).getByRole("button", { name: /Play from bookmark 1/ }));
-    await waitFor(() => expect(sent("tlog_seek")).toEqual([{ position: 100 }]));
-    fireEvent.click(within(graph.container).getByRole("button", { name: "Remove bookmark 1" }));
-    await waitFor(() => expect(within(panel.container).queryByRole("button", { name: /Play from bookmark 1/ })).toBeNull());
-  });
-
-  it("plays the log from its start when it isn't playing and no moment was clicked", async () => {
-    const { store } = await start(null);
-    await store.openLog(PATH);
-    const { PlaybackGraph } = await import("./PlaybackGraph");
-    render(<PlaybackGraph />);
-    fireEvent.click(screen.getByRole("button", { name: "▶ Play from here" }));
-    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: 0, playing: true }]));
-  });
-
-  it("on REVIEW, bookmarks a moment clicked without playing, and plays from it", async () => {
-    const { store, tlog } = await start(null);
+  it("right-click: Add bookmark here, at the moment clicked, playing or not", async () => {
+    const { tlog, store } = await start();
     await store.openLog(PATH);
     const { LogGraph } = await import("./LogGraph");
-    const { TimelineControls } = await import("../panels/tlog/PlaybackControls");
-    render(<TimelineControls path={PATH} moment={store.keptMoment} onShow={store.showMoment} />);
     render(<LogGraph />);
-    // A click on the graph keeps the moment (not playing: nothing to seek).
-    const canvas = screen.getByRole("img", { name: "Log graph" });
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 300, pointerId: 1 });
-    fireEvent.pointerUp(canvas, { button: 0, clientX: 300, pointerId: 1 });
-    const t = store.keptMoment();
-    expect(t).not.toBeNull();
-    expect(sent("tlog_seek")).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "+ Bookmark" }));
-    expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: t }]);
-    expect(store.bookmarksHere()).toEqual([{ n: 1, time: t }]);
-    // Its button plays the log from there.
-    fireEvent.click(await screen.findByRole("button", { name: /Play from bookmark 1/ }));
-    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: t, playing: true }]));
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
+    // The view starts at the log's start.
+    expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 0 }]);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Another log playing: still this log's bookmark.
+    await act(() => app.emit("tlog", { recording: null, playback: { ...playing().playback!, path: "C:\\logs\\other.tlog" } }));
+    store.showSpan({ from: 100, to: 200 });
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
+    expect(tlog.bookmarksOf(PATH)).toEqual([
+      { n: 1, time: 0 },
+      { n: 2, time: 100 },
+    ]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toEqual([]);
+  });
+
+  it("right-click: Play from here plays the log open from the moment clicked", async () => {
+    const { store } = await start(null);
+    await store.openLog(PATH);
+    store.showSpan({ from: 42, to: 142 });
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Play from here" }));
+    await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: PATH, position: 42, playing: true }]));
+    expect(store.keptMoment()).toBe(42);
   });
 
   it("never replaces a vehicle link: Play from here says why, bookmarks still work", async () => {
     const { store, tlog } = await start(null, true);
     await store.openLog(PATH);
-    const { TimelineControls } = await import("../panels/tlog/PlaybackControls");
-    render(<TimelineControls path={PATH} moment={() => 42} />);
-    fireEvent.click(screen.getByRole("button", { name: "▶ Play from here" }));
+    store.showSpan({ from: 42, to: 142 });
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Play from here" }));
     await waitFor(() => expect(screen.getByText(/A vehicle is connected/)).toBeInTheDocument());
     expect(sent("tlog_play")).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "+ Bookmark" }));
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add bookmark here" }));
     expect(tlog.bookmarksOf(PATH)).toEqual([{ n: 1, time: 42 }]);
+  });
+
+  it("right-click on a bookmark's line: Play from here and Remove bookmark", async () => {
+    const { tlog, store } = await start(null);
+    await store.openLog(PATH);
+    store.showSpan({ from: 0, to: 100 });
+    tlog.addBookmark(PATH, 0.2);
+    const { LogGraph } = await import("./LogGraph");
+    render(<LogGraph />);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    expect(screen.getByText(/Bookmark 1,/)).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Add bookmark here" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove bookmark 1" }));
+    expect(tlog.bookmarksOf(PATH)).toEqual([]);
+    // Away from it: the moment's menu.
+    tlog.addBookmark(PATH, 50);
+    fireEvent.contextMenu(screen.getByRole("img", { name: "Log graph" }), { clientX: 0 });
+    expect(screen.getByRole("menuitem", { name: "Add bookmark here" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Remove bookmark/ })).toBeNull();
+  });
+
+  it("has no playback controls of its own: Log Playback's panel has them", async () => {
+    const { store } = await start();
+    await store.openLog(PATH);
+    const { PlaybackGraph } = await import("./PlaybackGraph");
+    const graph = render(<PlaybackGraph />);
+    expect(graph.container.querySelector(".tlog-play")).toBeNull();
+    expect(within(graph.container).queryByRole("button", { name: /Bookmark|Play from here/ })).toBeNull();
+    expect(within(graph.container).getByRole("button", { name: "Fields" })).toBeInTheDocument();
   });
 });

@@ -447,6 +447,14 @@ impl TlogReview {
         self.mission_at(u64::MAX).unwrap_or_default()
     }
 
+    /// The mission as last sent in the log, as sent (frames and parameters: what the Log Map in 3D
+    /// draws at altitude); None: none sent.
+    pub fn mission_plan(&self) -> Option<crate::mission::Mission> {
+        let (sysid, _) = self.vehicle?;
+        let list = self.log.lists.iter().rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission)?;
+        Some(list.mission.clone())
+    }
+
     /// The mission as last sent in the log by `time_us` (the PC's clock); None: none yet.
     fn mission_at(&self, time_us: u64) -> Option<Vec<TlogMissionItem>> {
         let (sysid, _) = self.vehicle?;
@@ -712,5 +720,6 @@ mod tests {
         assert!((reached[0].lat.unwrap() - 38.50006).abs() < 1e-9, "the position before it");
         assert_eq!(reached[0].command, None, "no mission in the log by then: its command unknown");
         assert!(r.mission().is_empty());
+        assert!(r.mission_plan().is_none(), "no mission sent in the log");
     }
 }

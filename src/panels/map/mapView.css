@@ -1,0 +1,208 @@
+/* The Map panel and its modes (MapView.tsx, FlightMode, plan/PlanMode, sim/SimMode): loaded with
+   the map (import()), not at startup (scripts/startup-budget.json). The hidden-layer rules stay
+   in styles.css with the others. */
+/* A Flight map switched to Plan mode (Edit plan, panels/map/MapView.tsx): framed, so a planning
+   map is never taken for a flying one; drawn over the map, so the map itself keeps its size. */
+.map-panel.map-planning::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--warn);
+  pointer-events: none;
+  z-index: 3;
+}
+/* Plan mode's banner, top middle: "Editing the plan" (Done), or the armed warning. */
+.map-plan-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 300px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--bg-panel);
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-weight: 600;
+}
+.map-plan-banner.armed {
+  background: var(--danger-dim);
+  border: 2px solid var(--danger);
+  color: var(--danger-text);
+  animation: map-armed-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes map-armed-pulse {
+  to {
+    border-color: var(--danger-text);
+  }
+}
+
+/* Plan mode: every tool at once (plan/PlanMode.tsx), two columns of groups (Add, Fence, Select),
+   each group under a line, so the column stays short. */
+.map-tools.plan-tools {
+  width: 124px;
+}
+.map-tools.plan-tools > .tool-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.map-tools.plan-tools > .tool-group + .tool-group,
+.map-tools.plan-tools > .drawing-status + .tool-group {
+  border-top: 1px solid var(--border);
+  padding-top: 3px;
+}
+/* A selection across lists: one chip per list (its count; ✕ drops it from the selection). */
+.selection-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.selection-chip {
+  display: inline-flex;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-panel);
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+}
+.selection-chip > button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 1px 8px;
+  font-size: 12px;
+}
+.selection-chip > button + button {
+  border-left: 1px solid var(--accent);
+  padding: 1px 6px;
+}
+
+/* Each group's mission in its own color (missionColors.ts: the vehicle's yellow, the plan's cyan):
+   its waypoints, their ⊕ and the selection. Home, ground stations and the current item keep
+   theirs. */
+.wp-marker.lg-vehicle:not(.current, .home, .gcs-marker, .los-time) {
+  color: var(--mission-vehicle);
+  border-color: var(--mission-vehicle);
+}
+.wp-marker.lg-plan:not(.current, .home, .gcs-marker, .los-time),
+.wp-insert.lg-plan {
+  color: var(--mission-plan);
+  border-color: var(--mission-plan);
+}
+.wp-marker.lg-plan.selected:not(.home),
+.wp-insert.lg-plan:hover {
+  background: var(--mission-plan);
+  color: #000;
+}
+/* A list drawn in both groups (panels/map/listLayers.ts): only the plan's waypoints keep their
+   numbers (as in the Mission table), drawn above; the vehicle's are dots on its louder path, under
+   them. The plan's markers are outlined dashed, as its lines. */
+.lists-both-mission .lg-vehicle.wp-marker {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  font-size: 0;
+  border-width: 2px;
+  z-index: 0;
+}
+.lists-both-mission .lg-plan.wp-marker {
+  z-index: 2;
+}
+.lists-both-mission .lg-plan.wp-marker,
+.lists-both-fence .lg-plan:is(.fence-vertex, .fence-center, .fence-return),
+.lists-both-rally .lg-plan.rally-marker {
+  border-style: dashed;
+}
+/* Under the tools: which line is which (ListsLegend.tsx), and whether they match. */
+.map-lists-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--bg-panel);
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  color: var(--text);
+  font-size: 12px;
+}
+/* The plan differs from what is on the vehicle (ListsLegend.tsx): a loud outline. */
+.map-lists-legend.differs {
+  outline: 2px solid var(--warn);
+}
+.map-lists-legend .legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-lists-legend .legend-line {
+  width: 22px;
+  border-top: 3px solid;
+  /* The lines' dark outline (missionColors.ts CASING). */
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 85%);
+}
+/* The plan's line drawn dashed: the line between its dark sides (a gradient, set inline), cut
+   into dashes with clear gaps. */
+.map-lists-legend .legend-line.dashed {
+  height: 6px;
+  border-top: none;
+  box-shadow: none;
+  mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
+}
+.map-lists-legend .legend-note {
+  color: var(--text-muted);
+}
+
+/* The simulator's start position (sim/SimMode.tsx): a flag, not a home "H". */
+.sim-start-marker {
+  color: var(--mcs-accent);
+  cursor: grab;
+  line-height: 0;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);
+}
+.sim-start-marker:active {
+  cursor: grabbing;
+}
+/* On the Flight and Plan maps (the "Simulator start" layer): moved only from the menu. */
+.sim-start-marker.fixed,
+.sim-start-marker.fixed:active {
+  cursor: default;
+}
+
+/* The 3D view (the 3D button) over the 2D map, which waits hidden under it. */
+.map-3d-host {
+  position: absolute;
+  inset: 0;
+}
+/* A map in 3D editing the plan: its markers and handles take the pointer (map3d/waypoints3d.ts). */
+:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable {
+  pointer-events: auto;
+  cursor: grab;
+}
+:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable:active {
+  cursor: grabbing;
+}
+/* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
+   Their style layers are hidden by MapLibre. */
+/* The mission lists: by group (panels/map/layerGroups.ts: lg-vehicle / lg-plan on each marker). */
+.hide-vmission .lg-vehicle:is(.wp-marker, .jump-label, .jump-arrow, .ground-mark),
+.hide-pmission .lg-plan:is(.wp-marker:not(.home), .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-pmission:not(.editing-gcs) .lg-plan.wp-marker.home,
+.hide-vfence .lg-vehicle:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
+.hide-pfence .lg-plan:is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
+.hide-vrally .lg-vehicle.rally-marker,
+.hide-prally .lg-plan.rally-marker,
+.hide-gcs .gcs-plan-marker,
+.hide-survey :is(.survey-corner, .survey-insert),
+.hide-plugins .map-plugin-pin,
+.hide-heading .map-nav-line.heading,
+.hide-bearing .map-nav-line.target {
+  display: none !important;
+}

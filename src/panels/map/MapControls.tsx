@@ -1,4 +1,4 @@
-// The controls every map has, in the same places on every map (Flight Map, PLAN, Start Position,
+// The controls every map has, in the same places on every map (Flight Map, PLAN, Simulator Start,
 // Log Review, 3D):
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart
@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import { usePanelSetting } from "../instances";
 import { CachedOnlyNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
-import { type DataLayer, applyHiddenLayers } from "./dataLayers";
+import { type DataLayer, applyHiddenLayers, hiddenIn, renamedList, toggledIn } from "./dataLayers";
 
 export interface MapControlsProps {
   map: MlMap | null;
@@ -319,21 +319,35 @@ export function DataLayerToggles({
 }
 
 const NONE: string[] = [];
+const NO_RENAME: Record<string, string> = {};
 
 /** A map's hidden data layers (setting `key`, per panel copy), applied to the map. `locked`
- *  layers are drawn whatever the setting says. `defs` must not change between renders. */
-export function useDataLayers(map: MlMap | null, defs: readonly DataLayer[], key: string, locked: readonly string[] = NONE) {
+ *  layers are drawn whatever the setting says. `rename`: old layer ids → new, for settings saved
+ *  before a rename (rewritten once). `defs` and `rename` must not change between renders. */
+export function useDataLayers(
+  map: MlMap | null,
+  defs: readonly DataLayer[],
+  key: string,
+  locked: readonly string[] = NONE,
+  rename: Readonly<Record<string, string>> = NO_RENAME,
+) {
   const [list, setList] = usePanelSetting<string[]>(key, NONE);
+  const renamed = renamedList(list, rename);
+  useEffect(() => {
+    if (renamed) setList(renamed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renamed?.join(",")]);
+  const current = renamed ?? list;
   const lockedKey = locked.join(",");
-  const hiddenKey = list.join(",");
+  const hidden = hiddenIn(defs, current);
+  const hiddenKey = [...hidden].join(",");
   useEffect(() => {
     if (!map) return;
     const shown = new Set(lockedKey ? lockedKey.split(",") : []);
-    return applyHiddenLayers(map, defs, new Set(list.filter((id) => !shown.has(id))));
+    return applyHiddenLayers(map, defs, new Set([...hidden].filter((id) => !shown.has(id))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, defs, hiddenKey, lockedKey]);
-  const hidden = new Set(list);
-  const toggle = (id: string, show: boolean) => setList(show ? list.filter((x) => x !== id) : [...list.filter((x) => x !== id), id]);
+  const toggle = (id: string, show: boolean) => setList(toggledIn(defs, current, id, show));
   return { hidden, toggle };
 }
 
@@ -403,6 +417,15 @@ export const IconCockpit = () => (
     <circle cx="9" cy="9" r="2.2" />
   </Svg>
 );
+/** 3D (the Map's 3D view): a box seen from the front, "3D" filling its front face. */
+export const Icon3d = () => (
+  <Svg>
+    <path d="M.8 4h13.4v13.2H.8ZM.8 4 3.6 1.2h13.6v13.2l-3 2.8M14.2 4l3-2.8" strokeWidth="1.1" />
+    <text x="7.5" y="14.2" textAnchor="middle" fontSize="9.8" fontWeight="900" letterSpacing="-0.6" fill="currentColor" stroke="none" fontFamily="sans-serif">
+      3D
+    </text>
+  </Svg>
+);
 /** The HUD: a horizon and the aircraft symbol. */
 export const IconHud = () => (
   <Svg>
@@ -418,6 +441,13 @@ export const IconWaypoint = () => (
   <Svg>
     <path d="M9 16.5s5-4.6 5-8.5a5 5 0 0 0-10 0c0 3.9 5 8.5 5 8.5Z" />
     <path d="M9 5.5v5M6.5 8h5" />
+  </Svg>
+);
+/** Bookmark a moment of the flight log: a bookmark ribbon with a plus. */
+export const IconBookmark = () => (
+  <Svg>
+    <path d="M4.5 2.5h9v13.5L9 12.5l-4.5 3.5Z" />
+    <path d="M9 5v5M6.5 7.5h5" />
   </Svg>
 );
 /** Add a rally point: a flag. */

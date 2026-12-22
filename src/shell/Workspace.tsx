@@ -17,7 +17,7 @@ import {
   themeAbyss,
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
-import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
+import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type ModuleHome, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { DEMO, NOT_IN_DEMO, WEB } from "../core/platform";
@@ -26,7 +26,7 @@ import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "..
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { GroupActions, PanelTab, WindowMenuContext, WorkspaceContext } from "./GroupActions";
-import { handlePlanKey, isPlanPanel } from "./planShortcuts";
+import { handlePlanKey, isPlanPanel, planningMapShown } from "./planShortcuts";
 import { isUiLocked, lockClassFor, uiLockStore, useUiLocked } from "./uiLock";
 import { reportFirstFrame, startupAwait, startupMark } from "../core/startup";
 import {
@@ -242,12 +242,13 @@ export function resetLayout(id: string) {
   });
 }
 
-/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout. */
+/** Reset these workspaces' layouts: mounted ones now, others by forgetting their saved layout
+ *  (every version of it: an unmounted screen's layoutVersion isn't known here). */
 export function resetLayouts(ids: string[]) {
   for (const id of ids) {
     const ws = workspaces.get()[id];
     if (ws) resetLayout(id);
-    else setSetting(`layout.${id}.v2`, null);
+    else removeSettings((k) => k.startsWith(`layout.${id}.v`));
   }
 }
 
@@ -355,8 +356,18 @@ let nextPopoutKey = 0;
  *  browser (web planner, demo) a pop-out keeps its browser title bar: only its title is set. */
 const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (WEB ? m.PopoutTitle : m.PopoutTitleBar))).component;
 
-/** How many add-panel menu columns these panels fill (one per home). */
-const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
+/** A module's rows in the add-panel menu column `home`: one, or one per variant under it. */
+const menuRowsIn = (p: PanelDef, home: ModuleHome) =>
+  p.variants ? p.variants.list().filter((v) => (v.home ?? p.home) === home).length : p.home === home ? 1 : 0;
+
+/** The add-panel menu's columns for these panels: the homes they come from, each home `under`
+ *  another below it when that one shows too. */
+const menuColumnsOf = (panels: PanelDef[]): ModuleHome[][] => {
+  const shown = MODULE_HOMES.filter((h) => panels.some((p) => menuRowsIn(p, h.id) > 0));
+  const top = shown.filter((h) => !h.under || !shown.some((o) => o.id === h.under));
+  return top.map((t) => [t.id, ...shown.filter((h) => h.under === t.id).map((h) => h.id)]);
+};
+const menuColumnsFor = (panels: PanelDef[]) => menuColumnsOf(panels).length;
 
 /** The add-panel menu's width for these panels: MENU_W for every column, narrower for fewer (a
  *  page's own panels: one column). */
@@ -427,16 +438,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   const menuW = useMemo(() => menuWidthFor(def.panels), [def.panels]);
   // Fewer columns than the grid's five (styles.css): the ones there share the menu's width.
-  const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
+  const menuColumns = useMemo(() => menuColumnsOf(def.panels), [def.panels]);
+  const menuCols = menuColumns.length;
   const menuWRef = useRef(menuW);
   menuWRef.current = menuW;
   /** This workspace's open pop-out windows, each given MCS's title bar (PopoutTitleBar). */
   const [popouts, setPopouts] = useState<{ win: Window; key: string }[]>([]);
   /** This workspace's module by panel id. */
   const defOf = (id: string) => panelDefIn(def.panels, id);
-
-  /** A module's rows in the add-panel menu: one, or one per variant. */
-  const menuRows = (p: PanelDef) => (p.variants ? p.variants.list().length : 1);
 
   const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel, tab?: IDockviewPanel) => {
     // Locked: no window or tab menu (everything in them changes the layout).
@@ -550,7 +559,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       });
       win.addEventListener("keydown", (ev) => {
         const here = api.groups.some((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win && g.panels.some((p) => isPlanPanel(p.id)));
-        handlePlanKey(ev, here);
+        handlePlanKey(ev, here || planningMapShown(win.document));
       });
     });
 
@@ -665,17 +674,20 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   };
 
   /** A variants module's rows (one per plugin…): each adds a panel showing that variant. */
-  const variantRows = (p: PanelDef) =>
-    p.variants!.list().map((v) => {
-      const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
-      const hint = open.length ? `Add another ${v.title} here` : `Add ${v.title} here`;
-      return (
-        <MenuItem key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
-          <span className="module-name">{v.title}</span>
-          {open.length > 0 && <span className="module-badge">{open.length} open</span>}
-        </MenuItem>
-      );
-    });
+  const variantRows = (p: PanelDef, home: ModuleHome) =>
+    p
+      .variants!.list()
+      .filter((v) => (v.home ?? p.home) === home)
+      .map((v) => {
+        const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
+        const hint = open.length ? `Add another ${v.title} here` : `Add ${v.title} here`;
+        return (
+          <MenuItem key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
+            <span className="module-name">{v.title}</span>
+            {open.length > 0 && <span className="module-badge">{open.length} open</span>}
+          </MenuItem>
+        );
+      });
 
   return (
     <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu}>
@@ -730,6 +742,17 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
               <MenuItem onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>Add another {defOf(menuTab.id)!.title}</MenuItem>
             )
           )}
+          {(() => {
+            // The tab's own settings (PanelDef.tabSettings: the Map's mode).
+            const TabSettings = defOf(menuTab.id)?.tabSettings;
+            return TabSettings ? (
+              <>
+                <hr />
+                <div className="settings-title">Tab settings</div>
+                <TabSettings panelId={menuTab.id} done={() => act(() => {})} />
+              </>
+            ) : null;
+          })()}
         </ContextMenu>
       )}
       {menu && !menuTab && (
@@ -754,16 +777,16 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
           {/* Modules in one column per screen they come from; any can be added to any screen. */}
           <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
-            {MODULE_HOMES.map((h) => {
-              const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
-              if (!mods.length) return null;
-              return (
-                <div key={h.id} className={`module-column home-${h.id}`}>
-                  <div className="settings-title">{h.label}</div>
-                  {mods.map((p) => (p.variants ? variantRows(p) : moduleRow(p)))}
-                </div>
-              );
-            })}
+            {menuColumns.map((homes) => (
+              <div key={homes[0]} className="module-column">
+                {homes.map((id) => (
+                  <div key={id} className={`module-home home-${id}`}>
+                    <div className="settings-title">{MODULE_HOMES.find((h) => h.id === id)!.label}</div>
+                    {def.panels.filter((p) => menuRowsIn(p, id) > 0).map((p) => (p.variants ? variantRows(p, id) : moduleRow(p)))}
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
           {def.resettable && (
             <>

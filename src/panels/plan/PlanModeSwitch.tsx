@@ -13,7 +13,7 @@ const HINTS: Record<PlanMode, string> = {
   rally: "Plan rally points: alternative places to return to instead of home",
   overlay: "Map overlays loaded from KML files (lines for reference only): show / hide, color, remove",
   survey: "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with lines, a crosshatch or rings of waypoints",
-  gcs: "Ground stations: home and other crews' antennas the 3D Flight Map's Antenna LOS checks the path from, and their radio (never sent to the vehicle)",
+  gcs: "Ground stations: home and other crews' antennas Antenna LOS (a map in 3D) checks the path from, and their radio (never sent to the vehicle)",
 };
 
 export function PlanModeSwitch() {

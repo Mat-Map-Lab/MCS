@@ -135,7 +135,7 @@ describe("PLAN > GCS", () => {
 
   it("says where to check while no 3D map does, then what it found", () => {
     render(<GcsPanel />);
-    expect(screen.getByText(/turn Antenna LOS on in a 3D Flight Map/)).toBeTruthy();
+    expect(screen.getByText(/turn Antenna LOS on in the Layers of a map in 3D/)).toBeTruthy();
     const obstructed = [
       { status: "blocked" as const, length: 900, mid },
       { status: "fresnel" as const, length: 300, mid },

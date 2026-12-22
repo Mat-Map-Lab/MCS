@@ -23,6 +23,9 @@ export interface SurveyOverlayOptions {
 }
 
 export class SurveyOverlay {
+  /** Stops a pending first draw: an overlay removed before the style loaded must never draw
+   *  afterwards (the map outlives its modes: MapView.tsx). */
+  private cancelReady: () => void = () => {};
   private markers: Marker[] = [];
   private edges: { el: HTMLElement; a: [number, number]; b: [number, number] }[] = [];
   private placers: ((area: LatLonPair[]) => void)[] = [];
@@ -34,23 +37,35 @@ export class SurveyOverlay {
   private onZoom = () => this.updateEdgeVisibility();
   private src: string;
 
-  constructor(private map: MlMap, private opts: SurveyOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: SurveyOverlayOptions,
+  ) {
     this.src = `${opts.id}-survey`;
     map.on("zoom", this.onZoom);
-    onStyleReady(map, () => {
+    this.cancelReady = onStyleReady(map, () => {
       if (!map.getSource(this.src)) {
         const COLOR = surveyColor();
         map.addSource(this.src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({
-          id: `${this.src}-fill`, type: "fill", source: this.src, filter: ["==", ["get", "kind"], "area"],
+          id: `${this.src}-fill`,
+          type: "fill",
+          source: this.src,
+          filter: ["==", ["get", "kind"], "area"],
           paint: { "fill-color": COLOR, "fill-opacity": ["case", ["get", "selected"], 0.16, 0.07] },
         });
         map.addLayer({
-          id: `${this.src}-outline`, type: "line", source: this.src, filter: ["==", ["get", "kind"], "area"],
+          id: `${this.src}-outline`,
+          type: "line",
+          source: this.src,
+          filter: ["==", ["get", "kind"], "area"],
           paint: { "line-color": COLOR, "line-width": ["case", ["get", "selected"], 2.4, 1.4], "line-opacity": 0.9 },
         });
         map.addLayer({
-          id: `${this.src}-path`, type: "line", source: this.src, filter: ["==", ["get", "kind"], "path"],
+          id: `${this.src}-path`,
+          type: "line",
+          source: this.src,
+          filter: ["==", ["get", "kind"], "path"],
           paint: { "line-color": COLOR, "line-width": 1.6, "line-dasharray": [2, 2], "line-opacity": 0.9 },
         });
       }
@@ -87,18 +102,21 @@ export class SurveyOverlay {
     (this.map.getSource(this.src) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: [
-        ...surveys.filter((v) => v.area.length >= 2).map((v) => ({
-          type: "Feature" as const,
-          properties: { kind: "area", id: v.id, selected: v.id === selected },
-          geometry: v.area.length >= 3
-            ? { type: "Polygon" as const, coordinates: [ring(v.area)] }
-            : { type: "LineString" as const, coordinates: ring(v.area) },
-        })),
-        ...[...paths].filter(([, p]) => p.length >= 2).map(([id, p]) => ({
-          type: "Feature" as const,
-          properties: { kind: "path", id },
-          geometry: { type: "LineString" as const, coordinates: line(p) },
-        })),
+        ...surveys
+          .filter((v) => v.area.length >= 2)
+          .map((v) => ({
+            type: "Feature" as const,
+            properties: { kind: "area", id: v.id, selected: v.id === selected },
+            geometry:
+              v.area.length >= 3 ? { type: "Polygon" as const, coordinates: [ring(v.area)] } : { type: "LineString" as const, coordinates: ring(v.area) },
+          })),
+        ...[...paths]
+          .filter(([, p]) => p.length >= 2)
+          .map(([id, p]) => ({
+            type: "Feature" as const,
+            properties: { kind: "path", id },
+            geometry: { type: "LineString" as const, coordinates: line(p) },
+          })),
       ],
     });
     // Markers for the selected survey's corners, rebuilt when it or its corner count changes
@@ -209,6 +227,9 @@ export class SurveyOverlay {
   }
 
   remove() {
+    this.cancelReady();
+    this.ready = false; // a late update() only queues, never draws
+    this.pending = null;
     this.clear();
     this.map.off("zoom", this.onZoom);
     for (const l of [`${this.src}-fill`, `${this.src}-outline`, `${this.src}-path`]) if (this.map.getLayer(l)) this.map.removeLayer(l);

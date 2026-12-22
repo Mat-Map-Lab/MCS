@@ -1,24 +1,13 @@
-// The controls of the log playing, one set shared by DATA > Log Playback, the Log Graph tab
-// (logReview/PlaybackGraph.tsx) and REVIEW's graph, so all offer the same: back to the start,
+// The controls of the log playing (Log Playback, panels/tlog/TlogPanel.tsx): back to the start,
 // back 10 s, play / pause, speed, the time, a bookmark of the moment shown, Stop, whether logic
 // functions pause, whether the HUD smooths the playback; the log's bookmarks (click: play from
-// there). Log Playback adds the position slider, with the bookmarks marked on it; on the Log
-// Graph and REVIEW the graph is the timeline, and a log not playing offers Play from here and
-// a bookmark of the moment clicked (TimelineControls).
+// there). Log Playback adds the position slider, with the bookmarks marked on it. The Log Graph
+// and the Log Map have no controls of their own: they are the timeline, and their right-click
+// menu plays from a moment or bookmarks it (logReview/BookmarkMenu.tsx).
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
-import { useStore, useThrottledStore } from "../../core/store";
-import {
-  addBookmark,
-  addPlaybackBookmark,
-  bookmarkStore,
-  bookmarksOf,
-  playFrom,
-  playbackOf,
-  removeBookmark,
-  seekPlayback,
-  shownPosition,
-} from "../../core/openLog";
+import { useStore } from "../../core/store";
+import { addPlaybackBookmark, bookmarkStore, bookmarksOf, playFrom, playbackOf, removeBookmark, seekPlayback, shownPosition } from "../../core/openLog";
 import {
   PLAYBACK_SPEEDS,
   SKIP_BACK_S,
@@ -29,7 +18,6 @@ import {
   formatDuration,
   logName,
   setLogicPause,
-  tlogStore,
 } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
 import { toast } from "../../shell/toast";
@@ -158,38 +146,5 @@ export function SliderBookmarks({ path, duration }: { path: string; duration: nu
         </button>
       ))}
     </div>
-  );
-}
-
-/** A graph used as log `path`'s timeline (the Log Graph tab, REVIEW): the playback controls while
- *  the log plays; else Play from here and a bookmark, at `moment()` (the moment clicked on the
- *  graph; null: none, Play starts at the beginning). Then the log's bookmarks. */
-export function TimelineControls({ path, moment, onShow }: { path: string; moment: () => number | null; onShow?: (t: number) => void }) {
-  const p = playbackOf(path, useThrottledStore(tlogStore, 100).playback);
-  const bookmark = () => {
-    const t = moment();
-    if (t === null) toast("Click the graph at the moment to bookmark");
-    else addBookmark(path, t);
-  };
-  return (
-    <>
-      {p ? (
-        <PlaybackBar p={p} />
-      ) : (
-        <div className="tlog-row">
-          <span className="muted">{logName(path)} isn&apos;t playing.</span>
-          <button
-            onClick={() => playFrom(path, moment() ?? 0).catch(failed(`Could not play ${logName(path)}`))}
-            title="Play this log from the moment clicked on the graph (from its start if none): every panel shows the recorded flight. Not while a vehicle is connected."
-          >
-            ▶ Play from here
-          </button>
-          <button onClick={bookmark} title="Bookmark the moment clicked on the graph, to play from it later (kept while this log is open on REVIEW or playing)">
-            + Bookmark
-          </button>
-        </div>
-      )}
-      <BookmarkList path={path} onShow={onShow} />
-    </>
   );
 }

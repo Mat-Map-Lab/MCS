@@ -13,7 +13,7 @@ import { MODE, modeName, paramValue } from "./data";
 export const SYSID = 1;
 const COMPID = 1;
 
-/** Where the plane starts: home on Meigs Field's old runway (as in samples/). SIMULATION's Start
+/** Where the plane starts: home on Meigs Field's old runway (as in samples/). SIMULATE's Start
  *  moves it ({@link DemoPlane.restart}). */
 export const HOME = { lat: 41.8594298, lon: -87.6086869, alt: 181.1 };
 const WIND = { direction: 250, speed: 4, speedZ: 0 };
@@ -184,7 +184,7 @@ export class DemoPlane {
     }
   }
 
-  /** SIMULATION's Start: on the ground at `home` facing `heading`, disarmed in Manual, a full
+  /** SIMULATE's Start: on the ground at `home` facing `heading`, disarmed in Manual, a full
    *  battery. `wipe` also clears what it holds (SITL's -w wipes the whole EEPROM). */
   restart(home: { lat: number; lon: number; alt: number }, heading: number, wipe: boolean) {
     this.home = { ...home };

@@ -2,7 +2,7 @@
 // the moment playing, the bookmarks, a click plays from there, and the view pages along while it
 // plays. The player and the graph count time alike (core/openLog.ts). Loaded with the graphs,
 // not at startup.
-import { bookmarksOf, playbackOf, seekPlayback, shownPosition } from "../core/openLog";
+import { addBookmark, bookmarksOf, playFrom, playbackOf, seekPlayback, shownPosition } from "../core/openLog";
 import { logMessage, snapshotStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import type { ReviewSummary } from "../core/types";
@@ -22,6 +22,21 @@ export function playheadAt(): number | null {
 /** This log's bookmarks (made here or while it played). */
 export function bookmarksHere(): { n: number; time: number }[] {
   return bookmarksOf(docStore.get().summary?.path);
+}
+
+/** Bookmark moment `t` of the log open here (playing or not). False: no log open. */
+export function bookmarkHere(t: number): boolean {
+  const path = docStore.get().summary?.path;
+  if (!path) return false;
+  addBookmark(path, t);
+  return true;
+}
+
+/** Play the log open here from moment `t` (loaded in the player if another log or none plays;
+ *  refused while a vehicle is connected). Null: no log open. */
+export function playHere(t: number): Promise<void> | null {
+  const path = docStore.get().summary?.path;
+  return path ? playFrom(path, t) : null;
 }
 
 /** Move the player to moment `t` when it has this log. False: it doesn't. */

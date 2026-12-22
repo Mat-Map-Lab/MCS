@@ -8,15 +8,14 @@ description: "Use when changing the screen buttons, adding or renaming a panel m
 The top menu, the dockable panels (modules) and their copies. Windows and pop-outs: `mcs-windows`.
 
 - **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
-  workspace screens (DATA, PLAN, SIMULATION and screens the user adds with "+": a copy of a screen, or the
-  DATA / PLAN / SIMULATION / empty template) and built-in pages (VEHICLE, REVIEW, SETTINGS: drawn with 🔒,
-  special-cased in App). The screen buttons scroll sideways in their own
-  strip when they don't fit (wheel, ‹ › arrows at an edge with more past it, ▾ lists all); +, ▾, RESET SCREENS stay
-  outside it, always visible. Drag screen buttons to reorder. Right-click a screen:
+  workspace screens (FLIGHT, MISSION, SIMULATE, REVIEW and screens the user adds with "+": a copy of a screen, or a
+  template) and built-in pages (VEHICLE, SETTINGS: drawn with 🔒,
+  special-cased in App). Screen buttons scroll sideways when they don't fit (wheel, ‹ › arrows, ▾ lists all); +, ▾,
+  RESET SCREENS stay outside, always visible. Drag screen buttons to reorder. Right-click a screen:
   rename, icon, duplicate, delete (user screens), hide (built-ins; + menu shows them again), reset
-  layout (DATA / PLAN / SIMULATION only: user screens have no default, they only start from a template:
+  layout (built-in screens only: user screens have no default, they only start from a template:
   `WorkspaceDef.resettable`). A screen's layout is saved under
-  its workspace id (`workspaceIdOf`: DATA is "flightData", as before). User screens mount on
+  its workspace id (`workspaceIdOf`: FLIGHT is "flightData", MISSION "plan"). User screens mount on
   first visit. The Logic "Switch screen" action lists the screens live (`SCREEN_CHOICES()`).
   Resets name what they reset: "⟲ RESET SCREENS" at the end of the screen buttons (built-in
   screens and their layouts to default; user screens are never touched); "Reset <SCREEN> layout" in the window menu,
@@ -26,8 +25,8 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   (`SystemView.tsx`) this program: never mixed (user requirement). A page is an entry in a group named for
   the user's task, with `keywords` for Find.
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
-  `panels/registry.ts` with its `home` (data / plan / vehicle / system / sim / debug: its add-panel menu column).
-  Every workspace screen offers every module (REVIEW: `LOG_PANELS` only). Ids are
+  `panels/registry.ts` with its `home` (data / plan / vehicle / system / sim / debug / log: its add-panel menu column).
+  Every workspace screen offers every module, REVIEW too (its log panels: home `log`). Ids are
   global and saved in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()`: titles come from the
   registry. `resizePriority`: high (maps) / low (HUD) on window resizes.
 - **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
@@ -44,5 +43,6 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   tab ✕, tab / window menus, middle-click close or "Add panel…"; screen buttons can't be dragged,
   right-clicked, added (+) or reset; ⚙ hides the resets. Screens, tabs and panel contents still
   work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI must check `useUiLocked()` / `isUiLocked()`.
-- **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy;
+- **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy, its
+  `tabSettings` (registry: the Map's map type, its variant);
   middle-click closes. `hideTabClose` (DATA template) only hides the ✕.

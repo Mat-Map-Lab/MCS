@@ -1,8 +1,8 @@
 // REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
 // and a right-click on the right (again: off); the graph asks for the fields it shows over the
-// stretch shown; a selection is fitted; the page's own dock panels (not in the registry) show the
-// parameters, what changed, and the messages by level, their severities linked from a .tlog. The
-// view math too.
+// stretch shown; a selection is fitted; the log panels (modules like any other, each with the log
+// bar) show the parameters, what changed, and the messages by level, their severities linked from
+// a .tlog. The view math too.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewSummary } from "../core/types";
@@ -10,8 +10,8 @@ import { startApp, type App } from "../test/harness";
 
 let app: App;
 
-// The Map panel is open by default: jsdom has no WebGL for MapLibre.
-vi.mock("./LogMap", () => ({ LogMap: () => <div className="log-map" /> }));
+// The Log Map (a Map panel) is open by default: jsdom has no WebGL for MapLibre.
+vi.mock("../panels/map/MapView", () => ({ MapPanel: () => <div className="map-panel" /> }));
 
 const SUMMARY: ReviewSummary = {
   path: "C:\\logs\\00000004.BIN",
@@ -55,6 +55,7 @@ const SUMMARY: ReviewSummary = {
     { time: 2, seq: 1, command: 22, name: "TAKEOFF", lat: 38.55, lon: -77.2, reached: false },
     { time: 60, seq: 2, command: 16, name: "WAYPOINT", lat: 38.551, lon: -77.201, reached: false },
   ],
+  missionPlan: null,
 };
 
 /** Layout in jsdom is all zeros: give the graph a width so it asks for values. */
@@ -85,8 +86,15 @@ async function start(picks: (string | null)[] = [SUMMARY.path], summary: ReviewS
       return undefined;
     },
   });
-  const { LogReview } = await import("./LogReview");
-  render(<LogReview />);
+  const { REVIEW_WORKSPACE } = await import("../shell/ReviewView");
+  const { Workspace } = await import("../shell/Workspace");
+  const { LogChip } = await import("../shell/LogChip");
+  render(
+    <>
+      <LogChip />
+      <Workspace def={REVIEW_WORKSPACE} />
+    </>,
+  );
   return import("./reviewStore");
 }
 
@@ -95,47 +103,69 @@ const sent = (cmd: string) =>
     .commands()
     .filter((c) => c.cmd === cmd)
     .map((c) => c.args);
-/** The log open: its name in the toolbar (the recent menu names it too). */
-const opened = (name: string) => screen.findByText(name, { selector: ".log-info b" });
+/** The log open: its name on the top bar's LOG. */
+const opened = (name: string) => screen.findByText(name, { selector: ".log-chip-name" });
+/** The LOG menu, opened. */
+const logMenu = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Flight log" }));
+  return within((await screen.findByText("Close log")).closest(".log-menu") as HTMLElement);
+};
 
 describe("REVIEW", () => {
-  it("opens the .bin picked and lists its messages, in the page's own panels", async () => {
+  it("opens the .bin picked and lists its messages, in the log panels", async () => {
     await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     expect(sent("review_open")).toEqual([{ path: SUMMARY.path, seq: expect.any(Number) }]);
     // Loaded on DATA > Log Playback as well, paused at its start.
     await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: SUMMARY.path, position: 0, playing: false }]));
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { filters: { extensions: string[] }[] } };
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
-    expect(screen.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
-    expect(screen.getByText("DataFlash log")).toBeInTheDocument();
+    const menu = await logMenu();
+    expect(menu.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
+    expect(menu.getByText("DataFlash log")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body); // the menu closed again
     expect(screen.getByRole("button", { name: /GPS\[0\]/ })).toBeInTheDocument();
-    // Its own panels, each in its own group; parameters not open.
+    // The log panels, each in its own group; parameters not open.
     expect(
       screen
         .getAllByRole("tab")
         .map((t) => t.textContent)
         .sort(),
-    ).toEqual(["Fields", "Graph", "Map", "Messages"]);
+    ).toEqual(["Log Graph", "Log Map", "Log Messages", "Log Playback"]);
     expect(screen.queryByText("RLL_RATE_P")).not.toBeInTheDocument();
   });
 
-  it("keeps its panels to itself: not in the registry, and it offers no other module", async () => {
+  it("is a workspace screen like the others: its log panels are modules any screen offers", async () => {
     await start();
-    const { LOG_PANELS, LOG_WORKSPACE } = await import("./LogReview");
-    const { MODULES, moduleDef } = await import("../panels/registry");
-    for (const p of LOG_PANELS) {
-      expect(moduleDef(p.id)).toBeUndefined();
-      expect(p.home).toBe("log");
-    }
-    expect(MODULES.some((m) => m.home === "log")).toBe(false);
-    expect(LOG_WORKSPACE.panels).toBe(LOG_PANELS);
+    const { REVIEW_WORKSPACE } = await import("../shell/ReviewView");
+    const { screenById } = await import("../shell/screens");
+    expect(screenById("logReview")).toMatchObject({ kind: "workspace", builtIn: true, template: "review" });
+    const { MODULES, MODULE_ID_ALIASES } = await import("../panels/registry");
+    const { mapVariants } = await import("../panels/map/mapModes");
+    expect(MODULES.filter((m) => m.home === "log").map((m) => m.title)).toEqual(["Log Playback", "Log Graph", "Log Parameters", "Log Messages"]);
+    expect(mapVariants.list().filter((v) => v.home === "log")).toEqual([{ value: "review", title: "Log Map", home: "log" }]);
+    expect(REVIEW_WORKSPACE.panels).toBe(MODULES);
+    // FLIGHT's own Log Graph was the same graph: it is this one now.
+    expect(MODULE_ID_ALIASES.playbackGraph).toBe("logGraph");
+  });
+
+  it("one log for every log panel, on the top bar: a panel with none says so; LOG names it and closes it", async () => {
+    await start();
+    const { LogParamsPanel } = await import("./LogReview");
+    const panel = render(<LogParamsPanel />);
+    expect(within(panel.container).getByText("No log open.")).toBeInTheDocument();
+    fireEvent.click(within(panel.container).getByRole("button", { name: "Open log…" }));
+    await opened("00000004.BIN");
+    expect(within(panel.container).queryByText("No log open.")).not.toBeInTheDocument();
+    fireEvent.click((await logMenu()).getByText("Close log"));
+    await waitFor(() => expect(within(panel.container).getByText("No log open.")).toBeInTheDocument());
+    expect(screen.queryByText("00000004.BIN", { selector: ".log-chip-name" })).not.toBeInTheDocument();
   });
 
   it("plots on the left axis by click, the right by right-click, and asks for what it shows", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     fireEvent.click(screen.getByRole("button", { name: /^▸ATT/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Roll/ }));
@@ -156,7 +186,7 @@ describe("REVIEW", () => {
 
   it("reads out every plotted field at the moment pointed at on the graph, as the Mission Graph does", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => {
       store.togglePlot("ATT.Roll", "left");
@@ -191,7 +221,7 @@ describe("REVIEW", () => {
 
   it("lights the latest message at the moment pointed at anywhere", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     const row = (text: string) => screen.getByText(text).closest(".log-message")!;
     act(() => store.cursorStore.set(10));
@@ -206,7 +236,7 @@ describe("REVIEW", () => {
 
   it("changes the selection by dragging either edge; a press on an edge doesn't clear it", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     const graph = screen.getByRole("img", { name: "Log graph" });
     // A plot 900 px wide (the graph pads 58 px each side) showing 0–900 s: 1 px a second.
@@ -243,7 +273,7 @@ describe("REVIEW", () => {
 
   it("fits a line to each plotted field over the selection", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => {
       store.togglePlot("ATT.Roll", "left");
@@ -260,7 +290,7 @@ describe("REVIEW", () => {
 
   it("names the waypoint started under the pointer, and the mission can be hidden", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => store.cursorStore.set(60.5));
     expect(screen.getByText(/WP 2 WAYPOINT started/)).toBeInTheDocument();
@@ -275,11 +305,11 @@ describe("REVIEW", () => {
 
   it("shows the parameters, what changed during the log and what isn't default", async () => {
     await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     const { addPanelHere } = await import("../shell/Workspace");
     act(() => addPanelHere("logReview", "logParams"));
-    const row = screen.getByText("RLL_RATE_P").closest("tr")!;
+    const row = (await screen.findByText("RLL_RATE_P")).closest("tr")!;
     expect(row).toHaveClass("not-default");
     expect(within(row).getByText(/was 0.1/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/Not default or changed/));
@@ -288,15 +318,15 @@ describe("REVIEW", () => {
 
   it("filters messages by level once a .tlog gives their severities", async () => {
     const store = await start([SUMMARY.path, "C:\\logs\\flight.tlog"]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     // A .bin's: unknown, so info; no .tlog of this flight found.
     expect(screen.getByText(/not its text messages/)).toBeInTheDocument();
     expect(screen.getByLabelText("Info (2)")).toBeInTheDocument();
-    expect(await screen.findAllByText("No .tlog of this flight found")).toHaveLength(2);
-    // The same control in the toolbar and the Messages panel.
-    fireEvent.click(screen.getAllByRole("button", { name: "Link a .tlog…" })[1]);
-    expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(2);
+    // In the Log Messages panel (what the severities are for).
+    expect(await screen.findAllByText("No .tlog of this flight found")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Link a .tlog…" }));
+    expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(1);
     expect(sent("review_link_tlog")).toEqual([{ path: "C:\\logs\\flight.tlog" }]);
     const asked = app.calls.filter((c) => c.cmd === "plugin:dialog|open").at(-1)?.args as { options: { title: string; filters: { extensions: string[] }[] } };
     expect(asked.options.title).toMatch(/same flight/);
@@ -333,14 +363,14 @@ describe("REVIEW", () => {
 
   it("offers the .tlog recorded during the .bin's flight, one click to link", async () => {
     await start([SUMMARY.path], SUMMARY, [FOUND]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
-    // In the toolbar and the Messages panel.
+    // In the Log Messages panel.
     const offers = await screen.findAllByRole("button", { name: "Link 2026-12-09 22-51-44.tlog" });
-    expect(offers).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Other .tlog…" })).toHaveLength(2);
+    expect(offers).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Other .tlog…" })).toHaveLength(1);
     fireEvent.click(offers[0]);
-    expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(2);
+    expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(1);
     expect(sent("review_link_tlog")).toEqual([{ path: FOUND.path }]);
     expect(app.calls.filter((c) => c.cmd === "plugin:dialog|open")).toHaveLength(1);
   });
@@ -387,11 +417,13 @@ describe("REVIEW", () => {
 
   it("lists the logs opened last to open again", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => store.closeLog());
     const again = await screen.findByRole("button", { name: /^\.bin\s*00000004\.BIN/ });
-    expect(screen.getByRole("combobox", { name: "Open a recent log" })).toBeInTheDocument();
+    // On the top bar's LOG menu too.
+    expect((await logMenu()).getByTitle(SUMMARY.path)).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
     fireEvent.click(again);
     await opened("00000004.BIN");
     const opens = sent("review_open") as { path: string; seq: number }[];
@@ -411,9 +443,10 @@ describe("REVIEW", () => {
       missionEvents: SUMMARY.missionEvents.map((e) => ({ ...e, reached: true })),
     };
     const store = await start([tlog.path], tlog);
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("flight.tlog");
-    expect(screen.getByText("Telemetry log")).toBeInTheDocument();
+    expect((await logMenu()).getByText("Telemetry log")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body); // the menu closed again
     act(() => store.cursorStore.set(60.5));
     expect(screen.getByText(/WP 2 WAYPOINT reached/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Link a .tlog…" })).not.toBeInTheDocument();
@@ -423,7 +456,7 @@ describe("REVIEW", () => {
 
   it("keeps the view inside the log and zooms about the pointer", async () => {
     const store = await start();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => store.showSpan({ from: -50, to: 50 }));
     expect(store.viewStore.get()).toEqual({ from: 0, to: 100 });

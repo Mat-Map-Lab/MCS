@@ -174,9 +174,17 @@ describe("every setting has a place", () => {
       "plan.lastHome",
       "plan.mode",
       "plan.rawParams",
+      "plan.tool",
       "plan.surveys.v1",
       "plan.view",
       "plugin.panel.id",
+      "omniMap.3d",
+      "omniMap.flightHidden",
+      "omniMap.follow",
+      "omniMap.mode",
+      "omniMap.planHidden",
+      "omniMap.type",
+      "omniMap.view",
       "profiles.presets.v1",
       "quick.colors",
       "relay.config.v1",
@@ -233,6 +241,7 @@ describe("every setting has a place", () => {
     // it: mission/planAutosave.ts). The page LAYOUT showed: LAYOUT is part of SETTINGS now. The 3D
     // Flight Map's Antenna LOS antenna: the plan's ground stations now (read once into it, as the
     // surveys).
+    // PLAN's add tool and its fence shape: one tool setting now.
     const RETIRED: string[] = [
       "plan.columns",
       "plan.columns.fence",
@@ -244,7 +253,23 @@ describe("every setting has a place", () => {
       "map.overlays",
       "plan.surveys.v1",
       "layout.item",
+      // PLAN's one add tool for the list shown: every tool is on the map now (plan.tool, read
+      // from these once: plan/PlanMode.tsx legacyTool).
+      "plan.clickAdds",
+      "plan.fenceTool",
       "antennaLos.v1",
+      // The classic maps' settings (Flight Map, Planner Map, Start Position): every map is a Map tab
+      // now, with its own (user decision: not carried over).
+      "map.follow",
+      "map.hidden",
+      "map.view",
+      "plan.hidden",
+      // The 3D Flight Map's own map type: the 3D view takes its Map tab's.
+      "map3d.type",
+      "plan.view",
+      "sim.view",
+      // REVIEW's own map: a Map tab in Review mode (Log Map) now, with its own view.
+      "logReview.view",
     ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
@@ -259,7 +284,7 @@ describe("export and import", () => {
   it("carries screens, panel settings, categories and logic functions to another computer", async () => {
     put("hud.layout.v1", { roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
     put("units.v2", { speed: "kts", alt: "ft" });
-    put("layout.flightData.v2", layout("hud", "quick", "quick~a1"));
+    put("layout.flightData.v3", layout("hud", "quick", "quick~a1"));
     put("layout.flightData.hudAspect", 0.4);
     put("quick.fields", ["alt", "speed"]);
     put("quick.fields@quick~a1", ["batt"]);
@@ -273,7 +298,13 @@ describe("export and import", () => {
     await boot({ rules: [r] });
 
     const choices = P.partChoices();
-    expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual(["FLY screen", "PLAN screen", "SIMULATION screen", "MINE screen"]);
+    expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual([
+      "FLY screen",
+      "MISSION screen",
+      "REVIEW screen",
+      "SIMULATE screen",
+      "MINE screen",
+    ]);
     expect(choices.find((c) => c.id === "connection")?.defaultOn).toBe(false); // machine-specific
 
     const chosen = choices.filter((c) => c.defaultOn).map((c) => c.id);
@@ -281,7 +312,7 @@ describe("export and import", () => {
     expect(profile.format).toBe("mcs-ui-profile");
     const data = profile.parts.find((p: { id: string }) => p.id === "screen:data");
     expect(data.settings).toEqual({
-      "layout.flightData.v2": layout("hud", "quick", "quick~a1"),
+      "layout.flightData.v3": layout("hud", "quick", "quick~a1"),
       "layout.flightData.hudAspect": 0.4,
       "quick.fields": ["alt", "speed"],
       "quick.fields@quick~a1": ["batt"],
@@ -301,9 +332,9 @@ describe("export and import", () => {
     // the built-in before them, so MINE ends up last there too).
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
       "data:FLY",
-      "plan:PLAN",
-      "sim:SIMULATION",
+      "plan:MISSION",
       "logReview:REVIEW",
+      "sim:SIMULATE",
       "vehicle:VEHICLE",
       "system:SETTINGS",
       "s1:MINE",
@@ -397,7 +428,7 @@ describe("export and import", () => {
   });
 
   it("replaces a screen's layout and forgets the copies it had", async () => {
-    put("layout.flightData.v2", layout("hud", "quick~old"));
+    put("layout.flightData.v3", layout("hud", "quick~old"));
     put("quick.fields@quick~old", ["x"]);
     await boot();
     await importAll({
@@ -409,11 +440,11 @@ describe("export and import", () => {
           id: "screen:data",
           label: "DATA screen",
           screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
-          settings: { "layout.flightData.v2": layout("map") },
+          settings: { "layout.flightData.v3": layout("map") },
         },
       ],
     });
-    expect(get("layout.flightData.v2")).toEqual(layout("map"));
+    expect(get("layout.flightData.v3")).toEqual(layout("map"));
     expect(get("quick.fields@quick~old")).toBeUndefined();
   });
 });
@@ -423,7 +454,7 @@ describe("MCS defaults (built in)", () => {
     // A theme saved by an older MCS (its "MCS Default" colors as they were then).
     put("theme.current.v1", { name: "MCS Default", scheme: "dark", fontSize: 13, colors: { "connect-bg": "#2b3a1c" } });
     put("theme.presets.v1", [{ name: "Mine", scheme: "dark", fontSize: 13, colors: {} }]);
-    put("layout.flightData.v2", layout("hud", "quick~old"));
+    put("layout.flightData.v3", layout("hud", "quick~old"));
     put("quick.fields@quick~old", ["x"]);
     put("quick.fields", ["alt"]);
     put("units.v2", { speed: "kts" });
@@ -438,7 +469,7 @@ describe("MCS defaults (built in)", () => {
     const plan = await importAll(P.defaultsProfile());
     expect(plan.warnings).toEqual([]);
     expect(get("theme.current.v1")).toBeUndefined();
-    expect(get("layout.flightData.v2")).toBeUndefined();
+    expect(get("layout.flightData.v3")).toBeUndefined();
     expect(get("quick.fields@quick~old")).toBeUndefined();
     expect(get("quick.fields")).toBeUndefined();
     expect(get("units.v2")).toBeUndefined();
@@ -447,8 +478,8 @@ describe("MCS defaults (built in)", () => {
     expect(get("params.groups")).toHaveLength(1);
     expect(get("conn.port")).toBe("COM7");
     const screens = get("screens.v1") as { id: string; label: string; hidden?: boolean }[];
-    expect(screens[0]).toMatchObject({ id: "data", label: "DATA", hidden: false });
-    expect(screens.find((s) => s.id === "plan")?.label).toBe("PLAN");
+    expect(screens[0]).toMatchObject({ id: "data", label: "FLIGHT", hidden: false });
+    expect(screens.find((s) => s.id === "plan")?.label).toBe("MISSION");
     expect(screens.some((s) => s.id === "s1")).toBe(true);
     expect(app.engine.rulesStore.get().map((r) => r.name)).toEqual(["Mine"]);
   });
@@ -670,7 +701,7 @@ describe("profiles from another version", () => {
           id: "screen:data",
           label: "DATA screen",
           screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
-          settings: { "layout.flightData.v2": layout("hud", "radarPanel"), "radar.zoom@radarPanel~1": 3 },
+          settings: { "layout.flightData.v3": layout("hud", "radarPanel"), "radar.zoom@radarPanel~1": 3 },
         },
         {
           id: "screen:cockpit",
@@ -699,7 +730,7 @@ describe("profiles from another version", () => {
 
   it("a setting in another format version is not read and the current one is kept", async () => {
     put("actions.grid.v2", { cols: 3, rows: 3, locked: true, tiles: [] });
-    put("layout.plan.v4", layout("planMap"));
+    put("layout.plan.v6", layout("omniMap"));
     await boot();
     const plan = await importAll({
       format: "mcs-ui-profile",
@@ -711,7 +742,7 @@ describe("profiles from another version", () => {
           id: "screen:plan",
           label: "PLAN screen",
           screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true },
-          settings: { "layout.plan.v3": layout("waypoints") },
+          settings: { "layout.plan.v5": layout("waypoints") },
         },
       ],
     });
@@ -720,17 +751,17 @@ describe("profiles from another version", () => {
       `PLAN screen: its layout was saved in an older format this version can't read; the screen keeps its current layout.`,
     ]);
     expect(get("actions.grid.v2").cols).toBe(3);
-    expect(get("layout.plan.v4")).toEqual(layout("planMap"));
-    expect(get("layout.plan.v3")).toBeUndefined();
+    expect(get("layout.plan.v6")).toEqual(layout("omniMap"));
+    expect(get("layout.plan.v5")).toBeUndefined();
   });
 
   it("a profile lists what its MCS knew, so absent = at its default there", async () => {
-    put("layout.flightData.v2", layout("hud", "quick", "quick~a1"));
+    put("layout.flightData.v3", layout("hud", "quick", "quick~a1"));
     await boot();
     const profile = P.buildProfile("Mine", new Set(["screen:data", "hud", "units"]));
     const part = (id: string) => profile.parts.find((p) => p.id === id)!;
     expect(part("screen:data").knows).toEqual([
-      "layout.flightData.v2",
+      "layout.flightData.v3",
       "layout.flightData.hudAspect",
       "layout.flightData.introduced",
       "quick.fields",
@@ -751,7 +782,7 @@ describe("profiles from another version", () => {
 
   it("an older MCS's profile merges: settings and items newer than it keep their values here", async () => {
     // This computer: a customized DATA screen, HUD, units and confirmations.
-    put("layout.flightData.v2", layout("hud", "quick"));
+    put("layout.flightData.v3", layout("hud", "quick"));
     put("quick.fields", ["alt"]);
     put("quick.colors", { alt: "red" }); // pretend Quick colors are newer than the profile
     put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 1 }, battery: { x: 0.9, y: 0.9, scale: 2 }, aoa: { x: 0.2, y: 0.2, scale: 1 } });
@@ -769,8 +800,8 @@ describe("profiles from another version", () => {
           id: "screen:data",
           label: "DATA screen",
           screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
-          settings: { "layout.flightData.v2": layout("hud", "quick", "messages"), "quick.fields": ["speed"] },
-          knows: ["layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced", "quick.fields", "quick.columns", "quick.rows"],
+          settings: { "layout.flightData.v3": layout("hud", "quick", "messages"), "quick.fields": ["speed"] },
+          knows: ["layout.flightData.v3", "layout.flightData.hudAspect", "layout.flightData.introduced", "quick.fields", "quick.columns", "quick.rows"],
         },
         // That MCS knew the roll and aoa elements, not battery; it had aoa at its default place.
         {
@@ -794,7 +825,7 @@ describe("profiles from another version", () => {
     });
     expect(plan.warnings).toEqual([`Units: alt in "furlongs" isn't in this version; yours is kept.`]);
     // DATA: the profile's layout and Quick fields; the Quick colors it didn't know stay.
-    expect(get("layout.flightData.v2")).toEqual(layout("hud", "quick", "messages"));
+    expect(get("layout.flightData.v3")).toEqual(layout("hud", "quick", "messages"));
     expect(get("quick.fields")).toEqual(["speed"]);
     expect(get("quick.colors")).toEqual({ alt: "red" });
     // HUD: roll from the profile, aoa back to default (it knew it, didn't carry it), battery kept.
@@ -806,21 +837,21 @@ describe("profiles from another version", () => {
   });
 
   it("a leftover old-format layout on this computer is not exported, and is ignored beside the current one", async () => {
-    // PLAN moved from v3 to v4; computers that used the old one still have layout.plan.v3 saved.
-    put("layout.plan.v3", layout("waypoints"));
-    put("layout.plan.v4", layout("planMap", "waypoints"));
+    // PLAN moved from v5 to v6; computers that used the old one still have layout.plan.v5 saved.
+    put("layout.plan.v5", layout("waypoints"));
+    put("layout.plan.v6", layout("omniMap", "waypoints"));
     await boot();
     const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["screen:plan"]))));
-    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v4"]);
+    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v6"]);
 
     // A profile written before this fix carries both: no warning, the current layout comes in.
-    put("layout.plan.v4", layout("planMap"));
+    put("layout.plan.v6", layout("omniMap"));
     await boot();
-    profile.parts[0].settings["layout.plan.v3"] = layout("waypoints");
+    profile.parts[0].settings["layout.plan.v5"] = layout("waypoints");
     const plan = await importAll(profile);
     expect(plan.warnings).toEqual([]);
-    expect(get("layout.plan.v4")).toEqual(layout("planMap", "waypoints"));
-    expect(get("layout.plan.v3")).toBeUndefined(); // the leftover is cleaned up
+    expect(get("layout.plan.v6")).toEqual(layout("omniMap", "waypoints"));
+    expect(get("layout.plan.v5")).toBeUndefined(); // the leftover is cleaned up
   });
 
   it("a logic function using an action this version lacks comes in switched off, and is named", async () => {

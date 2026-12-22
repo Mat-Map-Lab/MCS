@@ -35,6 +35,7 @@ import { type ScreenEntry, defaultScreens, screensStore, withoutMergedScreens, w
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
+import { REVIEW_WORKSPACE } from "../shell/ReviewView";
 import { workspaces } from "../shell/Workspace";
 import { locationOf } from "../shell/windowing";
 import { APPLIED_NOTE_KEY, type AppliedNote } from "./appliedNote";
@@ -164,7 +165,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "maps",
     label: "Map settings",
-    hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles)",
+    hint: "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles)",
     group: "Settings",
     defaultOn: true,
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.customServers.v1", "map.trackLength", "terrain.source"],
@@ -209,15 +210,15 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "missionPlanning",
     label: "Mission planning",
-    hint: "The terrain caution distance the mission table and Mission Graph mark legs by",
+    hint: "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool",
     group: "Settings",
-    keys: ["plan.clearance"],
+    keys: ["plan.clearance", "plan.tool"],
     defaultOn: true,
   },
   {
     id: "sim",
     label: "Simulator options",
-    hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments",
+    hint: "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments",
     group: "Settings",
     keys: ["sim.options"],
     defaultOn: true,
@@ -285,23 +286,24 @@ export const PARAM_DOCS_PART = {
 };
 
 /** Settings of one panel. The first copy of a module uses the plain key (shared by every screen
- *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
- *  is also every map's default (Map settings); copies keep their own. */
+ *  showing it), other copies `<key>@<copy id>`. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors", "quick.textScale"],
-  map: ["map.view", "map.follow", "map.hidden"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
   pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
-  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool", "plan.hidden"],
-  simMap: ["sim.view"],
-  systemLog: ["debug.log.level"],
-  mavlinkInspector: ["debug.inspector.gcs"],
-  linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
-  plugin: ["plugin.panel.id"],
-  map3d: [
+  // The Map panel (panels/map/mapModes.ts MAP_KEYS): every Map tab is a copy, with its own.
+  omniMap: [
+    "omniMap.view",
+    "omniMap.type",
+    "omniMap.mode",
+    "omniMap.follow",
+    "omniMap.flightHidden",
+    "omniMap.planHidden",
+    "omniMap.3d",
+    // Its 3D view's (map3d/Map3dPanel.tsx Map3dView; the map type is the tab's).
     "map3d.antennaLos",
     "map3d.camera",
     "map3d.exaggeration",
@@ -311,9 +313,12 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
     "map3d.hidden",
     "map3d.hud",
     "map3d.overlay",
-    "map3d.type",
     "map3d.waypoints",
   ],
+  systemLog: ["debug.log.level"],
+  mavlinkInspector: ["debug.inspector.gcs"],
+  linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
+  plugin: ["plugin.panel.id"],
   synthVision: [
     "synthVision.exaggeration",
     "synthVision.fog",
@@ -324,7 +329,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
     "synthVision.waypoints",
   ],
 };
-const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
+const COPY_ONLY_KEYS: Record<string, string[]> = {};
 
 /** The presets saved on this computer (presets.ts). */
 export const PRESETS_KEY = "profiles.presets.v1";
@@ -343,7 +348,6 @@ export const NOT_IN_PROFILES = [
   "logReview.levels",
   "logReview.lastDir",
   "logReview.recent",
-  "logReview.view",
   "logic.selected",
   "controls.selected",
   "plan.lastHome",
@@ -371,7 +375,7 @@ export const NOT_IN_PROFILES = [
   "firmware.bootloaderSource",
 ];
 
-const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
+const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE, REVIEW_WORKSPACE];
 
 /** The key a workspace's layout is saved under (as Workspace does; user screens are v2). */
 export function layoutKeyOf(workspaceId: string): string {
@@ -589,7 +593,7 @@ export function isKnownPart(p: ProfilePart): boolean {
   if (p.id === LOGIC_PART.id || p.id === PARAM_DOCS_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
   if (!p.id.startsWith("screen:") || p.screen?.kind !== "workspace") return false;
   // A built-in screen this version doesn't have can't be made: built-ins come from the code.
-  return !p.screen.builtIn || ["data", "plan", "sim"].includes(p.id.slice(7));
+  return !p.screen.builtIn || BUILT_IN_WORKSPACES.some((d) => d.id === workspaceIdOf(p.id.slice(7)));
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

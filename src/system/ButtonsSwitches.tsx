@@ -193,7 +193,7 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
 
       <h4 className="ctl-sub">Where it is</h4>
       <ul className="ctl-where muted small">
-        <li>The Logic Controls tab (on DATA: right-click a tab bar, Config column).</li>
+        <li>The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column).</li>
         <li>{presets.length ? `The Actions tab: ${presets.join(", ")}.` : "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."}</li>
         <li>
           {watchers.length ? (

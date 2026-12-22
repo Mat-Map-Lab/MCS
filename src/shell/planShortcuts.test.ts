@@ -30,6 +30,23 @@ describe("plan shortcuts", () => {
     expect(count()).toBe(before - 1);
   });
 
+  it("Delete removes a selection left in a list other than the one shown", async () => {
+    vi.resetModules();
+    const plan = await import("../mission/planStore");
+    const { handlePlanKey } = await import("./planShortcuts");
+    plan.addItem(plan.newWaypoint(1, 2), true, "mission");
+    plan.addItem(plan.newRallyPoint(1, 3), true, "rally");
+    const uid = plan.planStore.get().items.at(-1)!.uid;
+    const r = plan.rallyStore.get().items.at(-1)!.uid;
+    plan.select(uid, "mission");
+    plan.setPlanMode("rally");
+    plan.toggleSelect(r, "rally");
+    plan.toggleSelect(r, "rally"); // Ctrl+clicked off again: Rally shown, nothing selected in it
+    const before = plan.planStore.get().items.length;
+    handlePlanKey(new KeyboardEvent("keydown", { key: "Delete" }), true);
+    expect(plan.planStore.get().items.length).toBe(before - 1);
+  });
+
   it("do nothing while a window is open over the app", async () => {
     const { count, press } = await planWithSelectedWaypoint();
     const before = count();

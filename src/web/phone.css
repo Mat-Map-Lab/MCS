@@ -50,8 +50,8 @@ html.phone .wp-table tr.home-row {
 html.phone .wp-table td:is([data-col="idx"], [data-col="command"]):not(.leg):not(.leg-gap) {
   background: var(--pin-bg);
 }
-/* The PLAN map's tools: Box and Lasso fold away behind "More". */
-.map-tools.collapsed > .area-tools {
+/* The PLAN map's tools: the fence shapes, Box and Lasso fold away behind "More". */
+.map-tools.collapsed > :is(.fence-tools, .area-tools) {
   display: none;
 }
 html.phone .map-tools {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Point3, Scene3d, behindCamera } from "./scene3d";
+import { type Point3, Scene3d, behindCamera, dashPattern, dashed, invert4, rayAtHeight } from "./scene3d";
+import { project } from "./waypoints3d";
 
 // Points: x east, y south, z up (height from sea level); the camera at x = y = 0, height 100.
 describe("behindCamera", () => {
@@ -90,7 +91,7 @@ describe("the lines", () => {
     s.place = [-87.6, 41.86, 180];
     s.missionPath = s.expectedPath = line(3);
     const { depthAtDraw } = draw();
-    expect(depthAtDraw.length).toBe(4); // each in front of the terrain, then behind it
+    expect(depthAtDraw.length).toBe(6); // the mission's outline, the mission, the expected path: each in front of the terrain, then behind it
     expect(depthAtDraw).not.toContain(true);
   });
 
@@ -105,5 +106,67 @@ describe("the lines", () => {
     expect(colors[1][3]).toBeLessThan(colors[0][3]);
     expect(rgb[2]).toBe(rgb[3]);
     expect(rgb[2]).not.toBe(rgb[0]);
+  });
+});
+
+// Dragging a waypoint in 3D: the line of sight through the pointer, where it is at the waypoint's height.
+describe("rayAtHeight", () => {
+  // A camera at height 10 looking straight down (perspective: 90° field of view, near 1, far 100).
+  const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -101 / 99, -1, 0, 0, 810 / 99, 10];
+
+  it("finds the point under the pointer at a height, and projects back to the pointer", () => {
+    const inv = invert4(m)!;
+    expect(rayAtHeight(inv, 0, 0, 0)).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+    const [x0, y0] = rayAtHeight(inv, 0.5, 0, 0)!;
+    expect(x0).toBeCloseTo(5, 6);
+    expect(y0).toBeCloseTo(0, 6);
+    // Higher up, nearer the camera: the same pointer is over a point nearer the middle.
+    expect(rayAtHeight(inv, 0.5, 0, 2)![0]).toBeCloseTo(4, 6);
+    const back = project(m, [4, 0, 2], 200, 100)!;
+    expect(back[0]).toBeCloseTo(150, 6);
+    expect(back[1]).toBeCloseTo(50, 6);
+  });
+
+  it("none behind the camera, and no inverse for a flat matrix", () => {
+    expect(rayAtHeight(invert4(m)!, 0, 0, 20)).toBeNull();
+    expect(invert4(new Array(16).fill(0))).toBeNull();
+  });
+});
+
+describe("dashed", () => {
+  // Along the equator: 1e-3° of longitude is 111.32 m.
+  const east = (m: number): Point3 => [m / 111_320, 0, 100];
+
+  it("cuts a line into dashes and gaps of the same length", () => {
+    const d = dashed([[east(0), east(100)]], 20);
+    expect(d.length).toBe(3); // 0–20, 40–60, 80–100
+    expect(d.map((l) => l.map((p) => Math.round(p[0] * 111_320)))).toEqual([
+      [0, 20],
+      [40, 60],
+      [80, 100],
+    ]);
+  });
+
+  it("carries a dash on across the line's points", () => {
+    const d = dashed([[east(0), east(15), east(30), east(100)]], 20);
+    expect(d[0].map((p) => Math.round(p[0] * 111_320))).toEqual([0, 15, 20]);
+    expect(d[1].map((p) => Math.round(p[0] * 111_320))).toEqual([40, 60]);
+  });
+
+  it("keeps the altitude along the dash", () => {
+    const d = dashed([[east(0), [100 / 111_320, 0, 200]]], 20);
+    expect(d[0][1][2]).toBeGreaterThan(100);
+  });
+});
+
+describe("dashPattern", () => {
+  const east = (m: number): Point3 => [m / 111_320, 0, 100];
+  const meters = (l: Point3[]) => l.map((p) => Math.round(p[0] * 111_320));
+
+  it("cuts a line into each part of the pattern in turn", () => {
+    const [a, b, gap] = dashPattern([[east(0), east(80)]], [30, 30, 20]);
+    expect(a.map(meters)).toEqual([[0, 30]]);
+    expect(b.map(meters)).toEqual([[30, 60]]);
+    expect(gap.map(meters)).toEqual([[60, 80]]);
   });
 });

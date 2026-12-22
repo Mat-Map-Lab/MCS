@@ -5,6 +5,7 @@
 // another row). Rebuilt when the marks change (a handful at most).
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import type { GroundMark } from "../../mission/groundCheck";
+import { type LayerGroup, groupClass } from "./layerGroups";
 
 /** A mark this close (m) to a waypoint is at it (the leg's lowest point is its end): shown as a
  *  badge on the waypoint's corner, above it, so the waypoint neither hides it nor stops being
@@ -24,9 +25,11 @@ export class GroundMarkers {
   private key = "";
   private active = true;
 
+  /** `group`: the mission's group (layerGroups.ts), for hiding the marks with it. */
   constructor(
     private map: MlMap,
     private onSelect: (uid: number) => void,
+    private group?: LayerGroup,
   ) {}
 
   /** Off while the PLAN map edits another list (fence, rally): shown faded, clicks pass through to
@@ -51,7 +54,7 @@ export class GroundMarkers {
     this.clear();
     for (const m of shown) {
       const el = document.createElement("div");
-      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}`;
+      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}${groupClass(this.group)}`;
       el.textContent = "!";
       el.title = `Item ${row(m.index)}: ${m.text}`;
       el.addEventListener("click", (e) => {

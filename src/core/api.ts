@@ -347,7 +347,7 @@ export const api = {
   /** A .bin or .tlog MCS was started with (Open with), once. */
   reviewStartupFile: () => call("review_startup_file"),
 
-  // SIMULATION
+  // SIMULATE
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),
   sitlStop: () => call("sitl_stop"),
   sitlStatus: () => call("sitl_status"),

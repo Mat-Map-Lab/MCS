@@ -1,12 +1,14 @@
 // The web planner on a phone (core/platform PHONE), in place of App: no screens and no dock
-// workspace. The Planner Map fills the screen; a drawer along the bottom edge holds the Mission
+// workspace. A Map in Plan mode fills the screen; a drawer along the bottom edge holds the Mission
 // panel and the Mission Graph, the same panels as on every other page (one editor each); ⚙ opens
 // Settings. The drawer is part of the layout, not a floating window: the map shrinks above it.
 // Tablets and desktop browsers get App (dock workspaces) as usual.
 import { type PointerEvent as ReactPointerEvent, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { reportFirstFrame, startupAwait } from "../core/startup";
 import { DOWNLOAD_URL } from "../core/platform";
-import { PanelInstanceContext } from "../panels/instances";
+import { PanelInstanceContext, instanceKey } from "../panels/instances";
+import { setSetting } from "../core/settings";
+import { MAP_KEYS, MAP_MODULE } from "../panels/map/mapModes";
 import { MODULES } from "../panels/registry";
 import { PanelErrorBoundary } from "../shell/PanelErrorBoundary";
 // The phone's styles: loaded with this shell, never with the startup CSS.
@@ -24,12 +26,16 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-/** A module rendered as its first copy would be in a dock workspace (same settings keys). */
-function Panel({ id }: { id: string }) {
+/** The phone's map: a Map tab of its own, always in Plan mode (no tab menu to change it). */
+const PHONE_MAP = `${MAP_MODULE}~phone`;
+setSetting(instanceKey(MAP_KEYS.mode, PHONE_MAP), "plan");
+
+/** A module rendered as a dock workspace would (`instance`: its instance id, default the first copy's). */
+function Panel({ id, instance = id }: { id: string; instance?: string }) {
   const def = MODULES.find((m) => m.id === id)!;
   return (
     <div className="panel-host">
-      <PanelInstanceContext.Provider value={id}>
+      <PanelInstanceContext.Provider value={instance}>
         <PanelErrorBoundary name={def.title}>
           <def.component />
         </PanelErrorBoundary>
@@ -130,19 +136,25 @@ export function PhoneApp() {
     <div className="app phone-app">
       <header className="phone-bar">
         {settings ? (
-          <button className="phone-icon-button" title="Back to the map" onClick={() => setPage("map")}>‹</button>
+          <button className="phone-icon-button" title="Back to the map" onClick={() => setPage("map")}>
+            ‹
+          </button>
         ) : null}
         <strong className="phone-title">{settings ? "Settings" : "MCS planner"}</strong>
         <span className="phone-spacer" />
-        <a href={DOWNLOAD_URL} target="_blank" rel="noopener" title="Download MCS for Windows to fly the plan">Get MCS to fly it</a>
+        <a href={DOWNLOAD_URL} target="_blank" rel="noopener" title="Download MCS for Windows to fly the plan">
+          Get MCS to fly it
+        </a>
         {!settings && (
-          <button className="phone-icon-button" title="Settings" onClick={() => setPage("settings")}>⚙</button>
+          <button className="phone-icon-button" title="Settings" onClick={() => setPage("settings")}>
+            ⚙
+          </button>
         )}
       </header>
       {/* The map and drawer stay mounted under Settings (the map keeps its view, the table its edits). */}
       <main className="phone-body" style={{ display: settings ? "none" : "flex" }}>
         <div className="phone-map">
-          <Panel id="planMap" />
+          <Panel id={MAP_MODULE} instance={PHONE_MAP} />
         </div>
         <Drawer />
       </main>

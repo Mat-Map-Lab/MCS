@@ -16,6 +16,7 @@ use mcs_dataflash::Log;
 use mcs_dataflash::log::{ReviewField, ReviewMessage, ReviewMissionEvent, ReviewMissionItem, ReviewMode, ReviewParam, ReviewPath, ReviewText};
 use mcs_dataflash::series::{self, ReviewFit, ReviewSeries};
 use mcs_vehicle::firmware_version::FirmwareVersion;
+use mcs_vehicle::mission::Mission;
 use mcs_vehicle::mission_commands;
 use mcs_vehicle::modes::{Firmware, mode_name};
 use mcs_vehicle::open_log::{self, LogSource, OpenLog};
@@ -125,6 +126,10 @@ pub struct ReviewSummary {
     pub mission: Vec<ReviewMissionItem>,
     /// Mission items started (.bin) or reached (.tlog), in order.
     pub mission_events: Vec<ReviewMissionEvent>,
+    /// The same mission as items with their frames and parameters (what the Log Map in 3D draws
+    /// at altitude); None: no mission. A .bin whose CMD has no Frame (older firmware): relative
+    /// to home.
+    pub mission_plan: Option<Mission>,
 }
 
 /// A command's short name, as PLAN shows it ("WAYPOINT"; "CMD 31000" for one MCS doesn't know).
@@ -196,6 +201,7 @@ fn summarize_bin(path: &Path, log: &Log) -> (Firmware, Option<FirmwareVersion>, 
                 None => e,
             })
             .collect(),
+        mission_plan: Some(log.mission_items().0).filter(|m| m.home.is_some() || !m.items.is_empty()),
     };
     (firmware, version, summary)
 }
@@ -297,6 +303,7 @@ fn summarize_tlog(path: &Path, log: &TlogReview) -> (Firmware, Option<FirmwareVe
             .collect(),
         mission,
         mission_events,
+        mission_plan: log.mission_plan(),
     };
     (firmware, version, summary)
 }

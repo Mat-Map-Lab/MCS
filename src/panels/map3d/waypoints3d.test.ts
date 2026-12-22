@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WaypointMarks, project } from "./waypoints3d";
 
 describe("project", () => {
@@ -45,5 +45,56 @@ describe("WaypointMarks", () => {
     expect(box.children.length).toBe(1);
     marks.dispose();
     expect(box.children.length).toBe(0);
+  });
+});
+
+describe("WaypointMarks editable (a map in 3D editing the plan)", () => {
+  it("a press on a marker goes to onDown, read-only lets it through; the selected are highlighted", () => {
+    const box = document.createElement("div");
+    const marks = new WaypointMarks(box);
+    marks.set([
+      { p: [0, 0, 0], label: "H", index: -1 },
+      { p: [1, 1, 10], label: "1", index: 0 },
+    ]);
+    const els = [...box.children] as HTMLElement[];
+    const down = (el: HTMLElement) => el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    const onDown = vi.fn();
+    down(els[1]);
+    marks.setEditable(onDown);
+    expect(els[1].classList.contains("editable")).toBe(true);
+    down(els[1]);
+    expect(onDown).toHaveBeenCalledTimes(1);
+    expect(onDown.mock.calls[0][0]).toMatchObject({ label: "1", index: 0 });
+    marks.setSelected(new Set([0]));
+    expect(els.map((e) => e.classList.contains("selected"))).toEqual([false, true]);
+    marks.setEditable(null);
+    down(els[1]);
+    expect(onDown).toHaveBeenCalledTimes(1);
+    expect(els[1].classList.contains("editable")).toBe(false);
+    marks.dispose();
+  });
+});
+
+describe("WaypointMarks for rally points and ground stations", () => {
+  it("takes their classes and color, and a ground station's tag stands on its point", () => {
+    const box = document.createElement("div");
+    const marks = new WaypointMarks(box);
+    marks.set([
+      { p: [0, 0, 0], label: "R1", index: 0, cls: "rally-marker" },
+      { p: [0, 0, 0], label: "GCS 2", index: 7, cls: "gcs-plan-marker", color: "#ff0000", bottom: true },
+    ]);
+    const els = [...box.children] as HTMLElement[];
+    expect(els[0].className).toBe("rally-marker");
+    expect(els[1].style.borderColor).toBe("rgb(255, 0, 0)");
+    marks.place(
+      [
+        [10, 20],
+        [30, 40],
+      ],
+      null,
+    );
+    expect(els[0].style.transform).toContain("translate(-50%, -50%)");
+    expect(els[1].style.transform).toContain("translate(-50%, -100%)");
+    marks.dispose();
   });
 });

@@ -13,7 +13,7 @@ import { cancelPlugin, NO_RUN, pluginsStore, refreshPlugins, runPlugin, runsStor
 import "./system.css";
 
 const INPUT_LABEL: Record<string, string> = {
-  mission: "the PLAN mission (unsaved edits included)",
+  mission: "the mission (MISSION screen, unsaved edits included)",
   terrain: "SRTM terrain around the mission (downloaded first while the maps are online)",
 };
 
@@ -62,7 +62,9 @@ export function PluginsSettings() {
                 p.error ? "Problem" : p.enabled ? "On" : "Off",
                 services[p.manifest?.id ?? ""]?.state === "running" ? "running" : "",
                 p.installed ? "installed" : "",
-              ].filter(Boolean).join(" · ")}
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           </button>
         ))}
@@ -73,11 +75,7 @@ export function PluginsSettings() {
       </nav>
       <div className="system-settings plugins-body">
         {(problem || error) && <div className="system-status bad">{problem ?? error}</div>}
-        {current ? (
-          <PluginDetail key={current.dir} p={current} act={act} />
-        ) : (
-          <About folder={folder} />
-        )}
+        {current ? <PluginDetail key={current.dir} p={current} act={act} /> : <About folder={folder} />}
       </div>
     </div>
   );
@@ -86,10 +84,9 @@ export function PluginsSettings() {
 function About({ folder }: { folder: string }) {
   return (
     <p className="muted small">
-      A plugin is a program outside MCS, in any language, described by an <code>mcs-plugin.json</code> in its folder. MCS
-      runs it in its own process (no window, low priority, stopped if it takes too long or when MCS closes) and shows its
-      page in a panel under the plugin's name, where it can't reach MCS, your files or the network. A plugin you add is
-      turned on: only add programs you trust. Plugins in <span className="system-path-text">{folder || "…"}</span> are
+      A plugin is a program outside MCS, in any language, described by an <code>mcs-plugin.json</code> in its folder. MCS runs it in its own process (no window,
+      low priority, stopped if it takes too long or when MCS closes) and shows its page in a panel under the plugin's name, where it can't reach MCS, your files
+      or the network. A plugin you add is turned on: only add programs you trust. Plugins in <span className="system-path-text">{folder || "…"}</span> are
       listed too, turned off until you turn them on.
     </p>
   );
@@ -107,7 +104,11 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
           <input type="checkbox" checked={p.enabled} onChange={(e) => void act(() => api.pluginSetEnabled(p.dir, e.target.checked))} />
           Turned on
         </label>
-        {!p.installed && <button onClick={() => void act(() => api.pluginRemove(p.dir))} title="Take it off the list (its folder stays as it is)">Remove from list</button>}
+        {!p.installed && (
+          <button onClick={() => void act(() => api.pluginRemove(p.dir))} title="Take it off the list (its folder stays as it is)">
+            Remove from list
+          </button>
+        )}
       </div>
       {p.error && <div className="system-status bad plugins-error">{p.error}</div>}
       {m && (
@@ -115,23 +116,32 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
           {m.description && <p>{m.description}</p>}
           <dl className="plugins-facts">
             <dt>Folder</dt>
-            <dd className="system-path-text">{p.dir}{p.installed ? " (installed)" : ""}</dd>
+            <dd className="system-path-text">
+              {p.dir}
+              {p.installed ? " (installed)" : ""}
+            </dd>
             <dt>Program</dt>
             <dd className="system-path-text">{p.exe ?? m.exe}</dd>
             <dt>Gets</dt>
             <dd>{m.inputs.length ? m.inputs.map((i) => INPUT_LABEL[i] ?? i).join("; ") : "nothing from MCS"}</dd>
             <dt>Page</dt>
-            <dd>{m.page ? `${m.page}: right-click a tab bar, Plan > ${m.name}` : "none"}</dd>
+            <dd>{m.page ? `${m.page}: right-click a tab bar, Mission > ${m.name}` : "none"}</dd>
             <dt>Time limit</dt>
-            <dd>{m.timeoutS} s{m.service ? " a run (its service has none)" : ""}</dd>
+            <dd>
+              {m.timeoutS} s{m.service ? " a run (its service has none)" : ""}
+            </dd>
           </dl>
           {m.params.length > 0 && <ParamEditor p={p} params={m.params} act={act} />}
           {m.permissions.length > 0 && <Permissions p={p} asked={m.permissions} act={act} />}
           {m.service && <ServiceSection p={p} act={act} />}
           <div className="system-head plugins-run">
             <h3>Run</h3>
-            <button disabled={!p.enabled || !!p.error || run.running} onClick={() => void runPlugin(m.id)}>Run now</button>
-            <button disabled={!run.running} onClick={() => cancelPlugin(m.id)}>Cancel</button>
+            <button disabled={!p.enabled || !!p.error || run.running} onClick={() => void runPlugin(m.id)}>
+              Run now
+            </button>
+            <button disabled={!run.running} onClick={() => cancelPlugin(m.id)}>
+              Cancel
+            </button>
             <span className={run.failed ? "plugin-status plugin-failed" : "plugin-status"}>{run.status}</span>
           </div>
           <div className="plugins-log">
@@ -150,9 +160,12 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
 
 const PERMISSION: Record<PluginPermission, { label: string; hint: string }> = {
   telemetry: { label: "Vehicle telemetry", hint: "every vehicle's position, attitude, speeds and state, up to 10 times a second" },
-  mission: { label: "PLAN mission", hint: "the mission on the PLAN screen as you edit it (unsaved edits included)" },
-  map: { label: "Draw on the maps", hint: "shapes and markers on the PLAN and DATA maps, markers you can drag" },
-  command: { label: "Send vehicle commands", hint: "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below" },
+  mission: { label: "Mission (MISSION screen)", hint: "the mission on the MISSION screen as you edit it (unsaved edits included)" },
+  map: { label: "Draw on the maps", hint: "shapes and markers on the MISSION and FLIGHT maps, markers you can drag" },
+  command: {
+    label: "Send vehicle commands",
+    hint: "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below",
+  },
 };
 
 /** What the plugin asks for, each granted by the user (its service and its pages are refused the rest). */
@@ -180,8 +193,15 @@ function Permissions({ p, asked, act }: { p: PluginInfo; asked: PluginPermission
         </label>
       )}
       {p.granted.includes("command") && p.sendWithoutAsking && (
-        <label className="plugins-permission plugins-sub2" title="Only for a plugin you trust in flight: its commands reach the armed vehicle without a question">
-          <input type="checkbox" checked={p.sendWithoutAskingArmed} onChange={(e) => void act(() => api.pluginSetSendWithoutAskingArmed(p.dir, e.target.checked))} />
+        <label
+          className="plugins-permission plugins-sub2"
+          title="Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+        >
+          <input
+            type="checkbox"
+            checked={p.sendWithoutAskingArmed}
+            onChange={(e) => void act(() => api.pluginSetSendWithoutAskingArmed(p.dir, e.target.checked))}
+          />
           <span>…also while armed</span>
           <span className="muted small">in flight too; unticked, each command asks you while the vehicle is armed</span>
         </label>
@@ -200,8 +220,12 @@ function ServiceSection({ p, act }: { p: PluginInfo; act: (f: () => Promise<unkn
     <>
       <div className="system-head plugins-run">
         <h3>Service</h3>
-        <button disabled={!usable || running} onClick={() => void act(() => api.pluginServiceStart(id))}>Start</button>
-        <button disabled={!running} onClick={() => void act(() => api.pluginServiceStop(id))}>Stop</button>
+        <button disabled={!usable || running} onClick={() => void act(() => api.pluginServiceStart(id))}>
+          Start
+        </button>
+        <button disabled={!running} onClick={() => void act(() => api.pluginServiceStop(id))}>
+          Stop
+        </button>
         <span className={s?.state === "failed" ? "plugin-status plugin-failed" : "plugin-status"}>
           {s ? s.status || (running ? "Running" : "Stopped") : "Not started"}
         </span>
@@ -260,12 +284,19 @@ function ParamEditor({ p, params, act }: { p: PluginInfo; params: PluginParam[];
           ) : q.type === "choice" ? (
             <select value={String(draft[q.id])} onChange={(e) => setDraft({ ...draft, [q.id]: e.target.value })}>
               {q.choices.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
               ))}
             </select>
           ) : (
             <span className="plugins-param-value">
-              <input type={q.type === "number" ? "number" : "text"} step="any" value={String(draft[q.id])} onChange={(e) => setDraft({ ...draft, [q.id]: e.target.value })} />
+              <input
+                type={q.type === "number" ? "number" : "text"}
+                step="any"
+                value={String(draft[q.id])}
+                onChange={(e) => setDraft({ ...draft, [q.id]: e.target.value })}
+              />
               {q.quantity && <span className="muted">{unit(q.quantity, units).label}</span>}
             </span>
           )}
@@ -273,9 +304,15 @@ function ParamEditor({ p, params, act }: { p: PluginInfo; params: PluginParam[];
         </label>
       ))}
       <div className="plugins-param-buttons">
-        <button disabled={!dirty} onClick={() => void act(() => api.pluginSetValues(p.dir, values()))}>Save settings</button>
-        <button disabled={!dirty} onClick={() => setDraft(initial)}>Undo changes</button>
-        <button onClick={() => void act(() => api.pluginSetValues(p.dir, {}))} title="Every setting back to the plugin's default">Defaults</button>
+        <button disabled={!dirty} onClick={() => void act(() => api.pluginSetValues(p.dir, values()))}>
+          Save settings
+        </button>
+        <button disabled={!dirty} onClick={() => setDraft(initial)}>
+          Undo changes
+        </button>
+        <button onClick={() => void act(() => api.pluginSetValues(p.dir, {}))} title="Every setting back to the plugin's default">
+          Defaults
+        </button>
       </div>
     </div>
   );

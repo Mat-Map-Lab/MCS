@@ -29,9 +29,13 @@ const read = (): PlanShown => {
   return { mission: { home, items }, rally: rallyStore.get().items };
 };
 
-/** The plan to draw while `on`, else null. The same object until its home, items or rally points
- *  change (not for a selection). */
-export function usePlanShown(on: boolean): PlanShown | null {
+/** While a 3D map edits the plan: the plan is taken over at most this often (a drag there
+ *  follows the pointer). */
+export const PLAN_EDIT_MS = 16;
+
+/** The plan to draw while `on`, else null, taken over at most every `ms`. The same object until
+ *  its home, items or rally points change (not for a selection). */
+export function usePlanShown(on: boolean, ms = PLAN_MS): PlanShown | null {
   const [plan, setPlan] = useState(read);
   useEffect(() => {
     if (!on) return;
@@ -42,7 +46,7 @@ export function usePlanShown(on: boolean): PlanShown | null {
       setPlan((was) => (was.mission.home === now.mission.home && was.mission.items === now.mission.items && was.rally === now.rally ? was : now));
     };
     const later = () => {
-      timer ||= window.setTimeout(take, PLAN_MS);
+      timer ||= window.setTimeout(take, ms);
     };
     take();
     const unsubs = [planStore.subscribe(later), rallyStore.subscribe(later)];
@@ -50,6 +54,6 @@ export function usePlanShown(on: boolean): PlanShown | null {
       window.clearTimeout(timer);
       for (const u of unsubs) u();
     };
-  }, [on]);
+  }, [on, ms]);
   return on ? plan : null;
 }

@@ -46,7 +46,7 @@ function setConnected(connected: boolean) {
   }
 }
 
-// The simulator, as SIMULATION shows it: "running" from the start (the plane is already flying),
+// The simulator, as SIMULATE shows it: "running" from the start (the plane is already flying),
 // stopped and started again there (Start puts the plane on the ground at the start position).
 let running = true;
 let speedup = 1;
@@ -260,7 +260,7 @@ const handlers: Handlers = {
   },
   param_docs_catalog: () => [],
 
-  // SIMULATION: the plane is the simulator, on the same screen as SITL. Start puts it at the
+  // SIMULATE: the plane is the simulator, on the same screen as SITL. Start puts it at the
   // start position (on the ground, disarmed, a full battery) and connects; Stop ends it, as
   // stopping SITL does. What only SITL has (release, re-download, own program, arguments) is
   // ignored.

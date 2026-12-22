@@ -1,43 +1,27 @@
-// DATA "Log Graph" tab: REVIEW's graph of the log loaded (the same fields plotted, the same
-// view, bar and legend: one plot for both), with the playback controls of DATA > Log Playback
-// and the log's bookmarks (panels/tlog/PlaybackControls.tsx TimelineControls, the same set as
-// REVIEW's graph): the graph is the log's timeline (the moment playing drawn, a click plays
-// from there; not playing: Play from here, a bookmark of the moment clicked). Fields are picked from LOG
-// REVIEW's field list, shown beside the graph on demand. No log loaded: the add-panel menu
-// greys it out (registry.ts), and a copy already in a layout says so.
+// The Log Graph panel (REVIEW's, and on any screen: one plot of the log open, the same fields,
+// view, bar and legend everywhere; the log open is the top bar's, shell/LogChip.tsx). While its log
+// is the one in Log Playback the graph is its timeline (timeline.ts: the moment playing drawn, a
+// click plays from there); the controls are Log Playback's own panel. The log's bookmarks are drawn
+// playing or not; right-click plays from a moment or bookmarks it (BookmarkMenu.tsx). Fields are
+// picked from the log's field list beside the graph (Fields in the graph's bar shows or hides it).
 import { useState } from "react";
 import { useStore } from "../core/store";
-import { logName } from "../core/tlog";
-import { TimelineControls } from "../panels/tlog/PlaybackControls";
 import { LogFields } from "./LogFields";
 import { LogGraph } from "./LogGraph";
-import { GraphBar, LogLegend } from "./LogReview";
-import { docStore, keptMoment, showMoment } from "./reviewStore";
+import { GraphBar, LogIntro, LogLegend } from "./LogReview";
+import { docStore } from "./reviewStore";
 
 export function PlaybackGraph() {
-  const { summary, opening } = useStore(docStore);
-  const [fields, setFields] = useState(false);
+  const { summary } = useStore(docStore);
+  const [fields, setFields] = useState(true);
   if (!summary)
     return (
-      <div className="panel-empty muted">
-        {opening ? `Reading ${logName(opening)}…` : "No log loaded. Load a .tlog or .bin in Log Playback (or open one on REVIEW) to graph it here."}
+      <div className="playback-graph">
+        <LogIntro />
       </div>
     );
   return (
     <div className="playback-graph">
-      <div className="playback-graph-controls">
-        <TimelineControls path={summary.path} moment={keptMoment} onShow={showMoment} />
-        <div className="tlog-row">
-          <button
-            className={fields ? "active" : ""}
-            onClick={() => setFields(!fields)}
-            title="Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
-            aria-pressed={fields}
-          >
-            Fields
-          </button>
-        </div>
-      </div>
       <div className="playback-graph-body">
         {fields && (
           <div className="playback-graph-fields">
@@ -45,7 +29,18 @@ export function PlaybackGraph() {
           </div>
         )}
         <div className="log-panel">
-          <GraphBar />
+          <GraphBar
+            before={
+              <button
+                className={fields ? "active" : ""}
+                onClick={() => setFields(!fields)}
+                title="Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+                aria-pressed={fields}
+              >
+                Fields
+              </button>
+            }
+          />
           <LogLegend />
           <LogGraph />
         </div>

@@ -27,7 +27,7 @@ import "./layout.css";
 
 /** "match" previews at the DATA screen HUD's exact size (zoomed to fit), so it is 1:1. */
 const ASPECTS: { id: string; label: string; ratio: number }[] = [
-  { id: "match", label: "Match DATA HUD", ratio: 0 },
+  { id: "match", label: "Match FLIGHT HUD", ratio: 0 },
   { id: "4:3", label: "4:3", ratio: 4 / 3 },
   { id: "16:9", label: "16:9", ratio: 16 / 9 },
   { id: "1:1", label: "Square", ratio: 1 },
@@ -202,9 +202,7 @@ export function HudLayoutEditor() {
     const c = drawnCenter(id);
     // The other elements don't move during the drag, so their snap targets are fixed now.
     const cur = getHudLayout();
-    const others = widgets.filter((w) => w.id !== id && cur[w.id].visible).map((w) =>
-      widgetBox(w, cur[w.id], frame.w, frame.h),
-    );
+    const others = widgets.filter((w) => w.id !== id && cur[w.id].visible).map((w) => widgetBox(w, cur[w.id], frame.w, frame.h));
     drag.current = {
       id,
       px: e.clientX,
@@ -275,9 +273,21 @@ export function HudLayoutEditor() {
   /** A side's element list: show / hide, click to select. */
   const elementRows = (list: typeof widgets) =>
     list.map((def) => (
-      <label key={def.id} ref={selected === def.id ? selectedRow : undefined} className={`hud-element ${selected === def.id ? "selected" : ""}`} title={def.hint}>
+      <label
+        key={def.id}
+        ref={selected === def.id ? selectedRow : undefined}
+        className={`hud-element ${selected === def.id ? "selected" : ""}`}
+        title={def.hint}
+      >
         <input type="checkbox" checked={layout[def.id].visible} onChange={(e) => update(def.id, { visible: e.target.checked })} />
-        <span onClick={(e) => { e.preventDefault(); setSelected(def.id); }}>{def.label}</span>
+        <span
+          onClick={(e) => {
+            e.preventDefault();
+            setSelected(def.id);
+          }}
+        >
+          {def.label}
+        </span>
       </label>
     ));
   const sideList = (side: "left" | "right") => (
@@ -362,7 +372,13 @@ export function HudLayoutEditor() {
         <HudPresets
           onLoaded={() => setSelected(null)}
           action={
-            <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size; your own items are hidden, not deleted">
+            <button
+              onClick={() => {
+                resetHudLayout();
+                setSelected(null);
+              }}
+              title="Put every element back to its default place and size; your own items are hidden, not deleted"
+            >
               Reset HUD
             </button>
           }
@@ -373,18 +389,22 @@ export function HudLayoutEditor() {
       <div className="hud-editor-main">
         <div className="hud-editor-toolbar">
           <span className="muted">Preview</span>
-          <label><input type="radio" checked={source === "demo"} onChange={() => setSource("demo")} /> Sample data</label>
-          <label><input type="radio" checked={source === "live"} onChange={() => setSource("live")} /> Live vehicle</label>
+          <label>
+            <input type="radio" checked={source === "demo"} onChange={() => setSource("demo")} /> Sample data
+          </label>
+          <label>
+            <input type="radio" checked={source === "live"} onChange={() => setSource("live")} /> Live vehicle
+          </label>
           <span className="sep" />
           <span className="muted">Shape</span>
           <select
             value={aspect}
             onChange={(e) => setAspect(e.target.value)}
-            title="Match DATA HUD previews at the exact size of the HUD on the DATA screen (what you see is what you get); the other shapes check how the layout adapts"
+            title="Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
           >
             {ASPECTS.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.id === "match" ? (dataHud ? `Match DATA HUD (${dataHud.w}×${dataHud.h})` : "Match DATA HUD (open DATA once)") : a.label}
+                {a.id === "match" ? (dataHud ? `Match FLIGHT HUD (${dataHud.w}×${dataHud.h})` : "Match FLIGHT HUD (open FLIGHT once)") : a.label}
               </option>
             ))}
           </select>
@@ -399,7 +419,9 @@ export function HudLayoutEditor() {
             title="Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
           >
             {GRID_OPTIONS.map((n) => (
-              <option key={n} value={n}>{n === 0 ? "Off" : `${n} × ${n}`}</option>
+              <option key={n} value={n}>
+                {n === 0 ? "Off" : `${n} × ${n}`}
+              </option>
             ))}
           </select>
           <span className="sep" />
@@ -407,40 +429,39 @@ export function HudLayoutEditor() {
         </div>
         <div className="hud-editor-stage" ref={stageRef} tabIndex={0} onKeyDown={onKeyDown} onPointerDown={() => setSelected(null)}>
           <div className="hud-editor-frame" style={{ width: frame.w * frame.zoom, height: frame.h * frame.zoom }}>
-           <div
-            className="hud-editor-zoom"
-            style={{ width: frame.w, height: frame.h, transform: matching ? `scale(${frame.zoom})` : undefined }}
-           >
-            <HudCanvas source={source} editing redrawKey={source} resolution={matching ? frame.zoom : 1} />
-            <div className="hud-editor-overlay" onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
-              {frame.w > 0 && (
-                <GuideLayer w={frame.w} h={frame.h} zoom={matching ? frame.zoom : 1} grid={grid} guides={guides} />
-              )}
-              {frame.w > 0 &&
-                widgets.filter((w) => layout[w.id].visible).map((def) => {
-                  const b = widgetBox(def, layout[def.id], frame.w, frame.h);
-                  return (
-                    <div
-                      key={def.id}
-                      className={`hud-edit-box ${selected === def.id ? "selected" : ""}`}
-                      style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
-                      title={def.label}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        onPointerDown(e, def.id);
-                      }}
-                      onWheel={(e) => onWheel(e, def.id)}
-                    >
-                      {selected === def.id && <span className="hud-edit-label">{def.label}</span>}
-                    </div>
-                  );
-                })}
+            <div className="hud-editor-zoom" style={{ width: frame.w, height: frame.h, transform: matching ? `scale(${frame.zoom})` : undefined }}>
+              <HudCanvas source={source} editing redrawKey={source} resolution={matching ? frame.zoom : 1} />
+              <div className="hud-editor-overlay" onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+                {frame.w > 0 && <GuideLayer w={frame.w} h={frame.h} zoom={matching ? frame.zoom : 1} grid={grid} guides={guides} />}
+                {frame.w > 0 &&
+                  widgets
+                    .filter((w) => layout[w.id].visible)
+                    .map((def) => {
+                      const b = widgetBox(def, layout[def.id], frame.w, frame.h);
+                      return (
+                        <div
+                          key={def.id}
+                          className={`hud-edit-box ${selected === def.id ? "selected" : ""}`}
+                          style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+                          title={def.label}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            onPointerDown(e, def.id);
+                          }}
+                          onWheel={(e) => onWheel(e, def.id)}
+                        >
+                          {selected === def.id && <span className="hud-edit-label">{def.label}</span>}
+                        </div>
+                      );
+                    })}
+              </div>
             </div>
-           </div>
           </div>
         </div>
         <div className="hud-center-bar">
-          <span className="hud-center-title" title="Elements in the middle third of the HUD; their settings show in the right column">Center</span>
+          <span className="hud-center-title" title="Elements in the middle third of the HUD; their settings show in the right column">
+            Center
+          </span>
           <div className="hud-center-list">{elementRows(bySide("center"))}</div>
           <button
             className="hud-center-add"

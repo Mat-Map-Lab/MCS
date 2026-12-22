@@ -1,22 +1,4 @@
-/* LOG REVIEW screen (LogReview.tsx): its toolbar, workspace and panels. Colors are theme variables. */
-.log-review {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-.log-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-bar);
-  min-height: 34px;
-  flex-wrap: wrap;
-}
+/* The log panels (LogReview.tsx) and the top bar's LOG menu. Colors are theme variables. */
 .log-status {
   color: var(--text-muted);
 }
@@ -49,12 +31,7 @@
   color: var(--text-muted);
 }
 /* The page's dock workspace under the toolbar (hidden with no log open). */
-.log-workspace {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-}
-/* One of the page's panels (LOG_PANELS), filling its dock cell. */
+/* A log panel's content (LogReview.tsx withLog), filling its dock cell. */
 .log-panel {
   display: flex;
   flex-direction: column;
@@ -386,6 +363,24 @@
 }
 
 /* What the message dots under the pointer said (LogMap): follows the pointer, never takes it. */
+/* A message on the Log Map in 3D (Map3dPanel.tsx): a dot placed every frame where the vehicle was,
+   in its level's color (set as `color`); the latest one at the moment pointed at is ringed. */
+.log-dot-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 1px solid var(--bg);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.log-dot-3d.now {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .log-map-tip {
   position: absolute;
   z-index: 3;
@@ -502,9 +497,6 @@
   color: var(--text-muted);
   font-size: 11px;
 }
-.log-recent-menu {
-  width: 100px;
-}
 
 /* A field's name and unit, and (found by it) what its documentation says it is. */
 .log-field-text {
@@ -535,14 +527,6 @@
   background: var(--bg-panel);
   color: var(--text);
 }
-.playback-graph-controls,
-.log-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--row-line);
-}
 .playback-graph-body {
   flex: 1;
   display: flex;
@@ -558,4 +542,54 @@
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--row-line);
+}
+
+/* The top bar LOG chip's menu (LogMenu, loaded with import()). */
+.log-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.log-menu .log-info {
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.log-menu-recent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.log-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+/* A bookmark on the Log Map (bookmarkMarks.ts): its number, in the graph's bookmark color. */
+.log-bookmark-mark {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--warn);
+  color: var(--bg-panel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.log-bookmark-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* The Log Map's Bookmark tool is down (ReviewMode.tsx, Map3dPanel.tsx). */
+.maplibregl-canvas.bookmarking {
+  cursor: crosshair;
 }

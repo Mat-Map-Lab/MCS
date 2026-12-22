@@ -1,4 +1,4 @@
-// SITL state for the SIMULATION screen, fed by `sitl-event`s from the backend.
+// SITL state for the SIMULATE screen, fed by `sitl-event`s from the backend.
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";

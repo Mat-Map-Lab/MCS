@@ -69,6 +69,15 @@ export interface LiveLos {
  *  unchecked stretch mustn't read as Fresnel). */
 export const LOS_CSS: Record<Exclude<LosStatus, "unknown">, string> = { clear: "#1a9e4b", fresnel: "#f2c200", blocked: "#d42a2a" };
 export const UNKNOWN_CSS = "#8a8f98";
+/** Where two or more ground stations see the vehicle clearly (an Overlap: a handover window): the
+ *  theme's --los-overlap, purple. */
+export const OVERLAP_CSS = "var(--los-overlap)";
+const OVERLAP_FALLBACK = "#9b5cff";
+/** --los-overlap as RGBA for the 3D scene (WebGL takes no CSS variables). */
+export function overlapRgba(): number[] {
+  const v = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--los-overlap").trim();
+  return rgba(/^#[0-9a-f]{6}$/i.test(v) ? v : OVERLAP_FALLBACK, 0.95);
+}
 export const LOS_LABEL: Record<LosStatus, string> = {
   clear: "Clear",
   fresnel: "Fresnel zone obstructed",
@@ -144,22 +153,36 @@ export function statusesAt(rs: readonly LosResult[], k: number, i: number): (Los
 }
 
 /** The checked paths as polylines (lon, lat, m AMSL), one group per status of the best line any
- *  station has. They replace the mission line (drawn over it, the two fought for the same pixels). */
-export function losLines(rs: readonly LosResult[]): { lines: Point3[][]; color: number[] }[] {
-  const by: Record<LosStatus, Point3[][]> = { clear: [], fresnel: [], blocked: [], unknown: [] };
+ *  station has, and the Overlaps (two or more see it clearly, as `overlaps` finds them: `minOverlap`
+ *  m or longer) in --los-overlap. They replace the mission line (drawn over it, the two fought for
+ *  the same pixels). */
+export function losLines(rs: readonly LosResult[], minOverlap = 0): { lines: Point3[][]; color: number[] }[] {
+  type Kind = LosStatus | "overlap";
+  const several = severalChecked(rs);
+  const by: Record<Kind, Point3[][]> = { clear: [], overlap: [], fresnel: [], blocked: [], unknown: [] };
   for (const path of pieces(rs)) {
-    let run: { status: LosStatus; pts: Point3[] } | null = null;
-    for (const { a, b, status } of path) {
-      const pa: Point3 = [a.lon, a.lat, a.alt];
+    let run: { kind: Kind; pts: Point3[]; length: number } | null = null;
+    const close = () => {
+      // An Overlap too short to hand over in is plain clear.
+      if (run) by[run.kind === "overlap" && run.length < minOverlap ? "clear" : run.kind].push(run.pts);
+      run = null;
+    };
+    for (const { a, b, status, clear } of path) {
+      const kind: Kind = several && clear >= 2 ? "overlap" : status;
       const pb: Point3 = [b.lon, b.lat, b.alt];
-      if (run && run.status === status) run.pts.push(pb);
-      else {
-        run = { status, pts: [pa, pb] };
-        by[status].push(run.pts);
+      const d = Math.hypot(distanceM(a.lat, a.lon, b.lat, b.lon), b.alt - a.alt);
+      if (run && run.kind === kind) {
+        run.pts.push(pb);
+        run.length += d;
+      } else {
+        close();
+        run = { kind, pts: [[a.lon, a.lat, a.alt], pb], length: d };
       }
     }
+    close();
   }
-  return (["unknown", "clear", "fresnel", "blocked"] as const).filter((s) => by[s].length).map((s) => ({ lines: by[s], color: LOS_RGBA[s] }));
+  const color = (k: Kind) => (k === "overlap" ? overlapRgba() : LOS_RGBA[k]);
+  return (["unknown", "clear", "overlap", "fresnel", "blocked"] as const).filter((k) => by[k].length).map((k) => ({ lines: by[k], color: color(k) }));
 }
 
 /** How long an obstruction lasts, roughly: "<1s", "42s", "3m56s", "1h02m05s". */

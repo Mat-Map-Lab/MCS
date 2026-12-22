@@ -1,4 +1,4 @@
-// 3D Flight Map (issue #154): the terrain within 30 km of the vehicle, easing into a flat plane
+// The Map panel's 3D view (issue #154; its 3D button, MapView.tsx): the terrain within 30 km of the vehicle, easing into a flat plane
 // at its edge (Rust's Terrain3d tiles, terrain3d.ts), colored on a hypsometric scale from the lowest to the highest ground in that
 // circle or covered with the map type chosen as on the 2D maps, with the vehicle, its trail, the
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
@@ -8,27 +8,83 @@
 // and so can the ground check's (CFIT) marks, the same as the 2D maps' (groundMarks3d.ts).
 // With no vehicle the view is around the plan's home (or the last one used) and shows the plan
 // being edited (planView.ts), with the Orbit camera.
+// In Plan mode (`editing`) the view shows the plan and edits its waypoints: a click on the
+// terrain adds one (the Waypoint tool), a marker drags over the ground at its altitude, Shift+drag
+// changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts);
+// rally points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
+// In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
+// logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
+// the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
+// right-click offers Play from here and Add bookmark here (logReview/BookmarkMenu.tsx); the log's
+// bookmarks are numbered marks (right-click: Remove), and the Bookmark tool bookmarks a click.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
-import { type ComponentType, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
+import { rightDragGuard } from "../map/rightDrag";
+import { missionRgba } from "../map/missionColors";
+import type { LayerGroup } from "../map/layerGroups";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
+import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
-import type { Home, LosResult, LosStatus, MissionItem, TerrainRange, VehicleState } from "../../core/types";
-import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
+import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
+import { type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
+import { sameList } from "../map/listLayers";
+import { ListsLegend } from "../map/ListsLegend";
+import { extraLines } from "../../mission/extraLines";
+import { JumpMarks3d, jumpLines3d } from "./jumpMarks3d";
+import "../map/mapView.css";
+import type { ListsLegendState } from "../map/listGroups";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
-import { firstSeq, usePlanFamily } from "../../mission/planStore";
+import {
+  type PlanMode,
+  type RowKey,
+  addCircle,
+  addItem,
+  addVertex,
+  beginPointDrag,
+  checkpoint,
+  currentFamily,
+  fenceStore,
+  isCircle,
+  isInclusion,
+  newPolygonId,
+  setReturnPoint,
+  docStore,
+  newRallyPoint,
+  rallyStore,
+  updateItem,
+  dragPoint,
+  editPoint,
+  endPointDrag,
+  firstSeq,
+  graphCursorStore,
+  newWaypoint,
+  planModeStore,
+  pointDragStepTaken,
+  planStore,
+  pointDragStore,
+  select,
+  selectedUids,
+  setPlanMode,
+  toggleSelect,
+  usePlanFamily,
+  type PlanItem,
+} from "../../mission/planStore";
+import { wrapLon } from "../../mission/greatCircle";
+import { addCorner, getSurvey, moveCorner, newSurvey, selectSurvey, surveyDrawingStore, surveySelStore } from "../../mission/surveyStore";
+import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, flownVisits, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
 import { flownPath } from "./flownPath";
 import { HudCanvas } from "../hud/HudCanvas";
 import { openHudDetail } from "../hud/HudPanel";
@@ -36,7 +92,25 @@ import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
-import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
+import {
+  IconAntenna,
+  IconCenter,
+  IconChase,
+  IconCockpit,
+  IconHud,
+  IconCircle,
+  IconOrbit,
+  IconPolygon,
+  IconRally,
+  IconReturn,
+  IconSurvey,
+  IconWaypoint,
+  LayerToggle,
+  LayersSection,
+  MapControls,
+  ToolButton,
+  ViewButton,
+} from "../map/MapControls";
 import { syncLoopLayers } from "../map/loopOverlay";
 import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
@@ -45,22 +119,44 @@ import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
-import { KmlLayers } from "./kml3d";
+import { KmlLayers, rgba } from "./kml3d";
+import {
+  ALL_LEVELS,
+  LEVELS_KEY,
+  MESSAGES_KEY,
+  MISSION_KEY,
+  cursorStore,
+  docStore as logDocStore,
+  hoverMoment,
+  keptMoment,
+  latestAt,
+  showMoment,
+} from "../../logReview/reviewStore";
+import { MessageTip, messageDots, tipLines } from "../../logReview/messageDots";
+import { useSetting } from "../../core/settings";
+import { bookmarkHere, playheadAt } from "../../logReview/timeline";
+import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
+import { BookmarkTool } from "../../logReview/BookmarkTool";
+import { bookmarkMarkEl, useBookmarkMarks } from "../../logReview/bookmarkMarks";
+import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
+import { useLineColors } from "../tuning/LivePlot";
 import { Fence3d, noVehicle } from "./fence3d";
+import { Surveys3d } from "./surveys3d";
 import { Motion, type Pose } from "../map/motion";
-import { Orbit, type Pivot } from "./orbit";
+import { HOME_GLIDE_MS, Orbit, type Pivot } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
-import { planPlace, usePlanShown } from "./planView";
-import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
+import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
+import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
-import { decimalsFor, formatQ, unit, useUnits } from "../../core/units";
+import { decimalsFor, formatQ, getUnits, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 import { GroundMarks3d, groundPoints } from "./groundMarks3d";
 import {
   LOS_CSS,
+  OVERLAP_CSS,
   LOS_RGBA,
   JOIN_GAP_S,
   type LiveLos,
@@ -84,7 +180,7 @@ import {
 } from "./antennaLos";
 import { AntennaLosSection } from "./AntennaLosSection";
 import { gcsStore } from "../../mission/gcs";
-import { gcsPickStore, placePicked, stationsOf } from "../../mission/gcsEdit";
+import { addGcsPoint, gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
@@ -106,6 +202,196 @@ const COCKPIT_LOOK_M = 50;
 const ORBIT_CLEAR_M = 25;
 /** A double-click is on the terrain when the point found under it projects back this close. */
 const PICK_PX = 3;
+/** A press that moves less than this (CSS px) before it is let go is a click, not a drag. */
+const CLICK_PX = 5;
+/** Shift+drag: meters of altitude per pixel when the view gives no scale (looking straight down). */
+const ALT_M_PER_PX = 1;
+
+/** Editing: what a click on the terrain adds. */
+type Tool3d = "waypoint" | "rally" | "survey" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
+const IconExclusion = () => <IconPolygon crossed />;
+const IconExclCircle = () => <IconCircle crossed />;
+const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
+  {
+    id: "waypoint",
+    label: "Waypoint",
+    icon: IconWaypoint,
+    title: "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)",
+  },
+  {
+    id: "rally",
+    label: "Rally point",
+    icon: IconRally,
+    title: "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)",
+  },
+  {
+    id: "survey",
+    label: "Survey area",
+    icon: IconSurvey,
+    title: "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it",
+  },
+  {
+    id: "polyIn",
+    label: "Inclusion",
+    icon: IconPolygon,
+    cls: "incl",
+    title: "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)",
+  },
+  {
+    id: "polyOut",
+    label: "Exclusion",
+    icon: IconExclusion,
+    cls: "excl",
+    title: "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)",
+  },
+  {
+    id: "circleIn",
+    label: "Incl. circle",
+    icon: IconCircle,
+    cls: "incl",
+    title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)",
+  },
+  {
+    id: "circleOut",
+    label: "Excl. circle",
+    icon: IconExclCircle,
+    cls: "excl",
+    title: "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)",
+  },
+  { id: "return", label: "Return", icon: IconReturn, title: "Fence return point (ArduPlane flies here after a breach): click to place or move it" },
+  {
+    id: "gcs",
+    label: "GCS",
+    icon: IconAntenna,
+    title: "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)",
+  },
+];
+
+/** The list a tool adds to (the Mission panel shows it). */
+const toolMode = (t: Tool3d): PlanMode => (t === "waypoint" ? "mission" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence");
+
+/** Editing: what a click on the terrain adds there, as on the 2D map: a waypoint after the
+ *  selected one; a corner of the fence polygon being drawn (`poly`: its id, kept by the view; the
+ *  first click starts one) or of the survey area being drawn; a circle; the return point. */
+function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | null; set(p: number | null): void }) {
+  const mode = toolMode(tool);
+  if (planModeStore.get() !== mode) setPlanMode(mode);
+  if (tool === "waypoint") addItem(newWaypoint(lat, lon), false, "mission");
+  else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
+  else if (tool === "gcs") addGcsPoint(lat, lon);
+  else if (tool === "survey") {
+    const d = surveyDrawingStore.get();
+    if (d !== null && getSurvey(d)) addCorner(d, lat, lon);
+    else surveyDrawingStore.set(newSurvey([[lat, lon]]));
+  } else if (tool === "polyIn" || tool === "polyOut") {
+    // A polygon being drawn keeps its kind; the tool only decides a new one's.
+    let p = poly.get();
+    const current = p === null ? undefined : fenceStore.get().items.find((it) => it.poly === p);
+    const inclusion = current ? isInclusion(current) : tool === "polyIn";
+    if (p === null || !current) {
+      p = newPolygonId();
+      poly.set(p);
+    }
+    addVertex(lat, lon, p, inclusion);
+  } else if (tool === "circleIn" || tool === "circleOut") addCircle(lat, lon, getSetting("plan.defaultFenceRadius", 100), tool === "circleIn");
+  else setReturnPoint(lat, lon);
+}
+
+/** A fence circle's radius, m. */
+const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
+
+/** What a handle on the ground edits (areaShown): a fence item (by its index in the fence list) or
+ *  a survey area's corner. */
+type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number };
+
+/** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
+ *  Shift its altitude (`lift`: false for none). `first`: the drag's first change (its undo step). */
+interface MarkerDrag {
+  /** Where it is now: lon, lat. */
+  now(): [number, number] | null;
+  /** Its altitude, m AMSL as drawn: the height it moves at. */
+  alt: number;
+  /** True: the point moved (false: refused, a locked position). */
+  move(lat: number, lon: number, first: boolean): boolean;
+  /** Its own altitude value now (a waypoint's z, an antenna's height). */
+  liftBase(): number;
+  /** That value set (false: refused, nothing changed). */
+  lift: ((value: number, first: boolean) => boolean) | false;
+  /** The tip shown beside it while Shift+dragged. */
+  liftText(value: number, altAmsl: number): string;
+  end(): void;
+}
+
+/** A marker dragged (from its pointerdown `e`) over the map (`box`: its container's rect), as `d`
+ *  says; the function returned ends it early (as letting go). Shift is read on every move: pressing or letting it go mid-drag switches between moving
+ *  over the ground and changing the altitude, each from where the point is then. */
+function dragMarker(e: PointerEvent, box: DOMRect, scene: Scene3d, d: MarkerDrag, tip: (t: { x: number; y: number; text: string } | null) => void): () => void {
+  let alt = d.alt;
+  let mode: "move" | "lift" | null = null;
+  let off: [number, number] = [0, 0];
+  let from = { y: 0, value: 0, alt: 0, pxPerM: 1 / ALT_M_PER_PX };
+  let changed = false;
+  const showLift = (x: number, y: number, value: number) => tip({ x: x - box.left, y: y - box.top, text: d.liftText(value, alt) });
+  const begin = (lift: boolean, x: number, y: number) => {
+    mode = lift ? "lift" : "move";
+    const ll = d.now();
+    const at = ll ? (scene.toScreen?.([ll[0], ll[1], alt]) ?? null) : null;
+    if (lift) {
+      // Pixels per meter of altitude where the marker is.
+      const up = ll ? (scene.toScreen?.([ll[0], ll[1], alt + 10]) ?? null) : null;
+      from = { y, value: d.liftBase(), alt, pxPerM: at && up && at[1] - up[1] > 0.5 ? (at[1] - up[1]) / 10 : 1 / ALT_M_PER_PX };
+      showLift(x, y, from.value);
+    } else {
+      // The pointer's offset from the marker's center, kept while it moves over the ground.
+      off = at ? [x - box.left - at[0], y - box.top - at[1]] : [0, 0];
+      tip(null);
+    }
+  };
+  const canLift = d.lift !== false;
+  begin(e.shiftKey && canLift, e.clientX, e.clientY);
+  const win = (e.target as HTMLElement).ownerDocument.defaultView ?? window;
+  const move = (ev: PointerEvent) => {
+    const lift = ev.shiftKey && canLift;
+    if (mode !== (lift ? "lift" : "move")) begin(lift, ev.clientX, ev.clientY);
+    if (lift && d.lift) {
+      const dz = Math.round((from.y - ev.clientY) / from.pxPerM);
+      if (d.lift(from.value + dz, !changed)) {
+        changed = true;
+        alt = from.alt + dz;
+      }
+      return showLift(ev.clientX, ev.clientY, from.value + dz);
+    }
+    const to = scene.toAltitude?.(ev.clientX - box.left - off[0], ev.clientY - box.top - off[1], alt);
+    if (!to) return;
+    if (d.move(to[1], wrapLon(to[0]), !changed)) changed = true;
+  };
+  let done = false;
+  const up = () => {
+    if (done) return;
+    done = true;
+    win.removeEventListener("pointermove", move);
+    win.removeEventListener("pointerup", up);
+    win.removeEventListener("pointercancel", up);
+    d.end();
+    tip(null);
+  };
+  win.addEventListener("pointermove", move);
+  win.addEventListener("pointerup", up);
+  win.addEventListener("pointercancel", up);
+  return up;
+}
+
+/** A marker pressed while editing: selects it as a table row click does (Ctrl: adds to the
+ *  selection or takes it out; true: that was all) and shows its list. */
+function pressRow(kind: "mission" | "rally" | "fence", uid: number, e: PointerEvent): boolean {
+  if (planModeStore.get() !== kind) setPlanMode(kind);
+  if (e.ctrlKey || e.metaKey) {
+    toggleSelect(uid, kind);
+    return true;
+  }
+  if (!selectedUids(docStore(kind).get()).includes(uid)) select(uid, kind);
+  return false;
+}
 /** Antenna LOS: how near the pointer a point of the checked path is hovered, CSS px. */
 const HOVER_PX = 12;
 /** Antenna LOS: how often the line to the vehicle is checked again, ms. */
@@ -175,7 +461,7 @@ export async function missionPoints(
     if (alt === null) {
       partial = true;
       gap();
-    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
+    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index, uid: (it as Partial<PlanItem>).uid });
   });
   return { marks, path: path.filter((l) => l.length), unknown, partial };
 }
@@ -193,6 +479,39 @@ export function followMission(
     if (!live() || !draw(points)) return false;
     return points.unknown;
   });
+}
+
+/** The order of a view's followLatest calls: the last started, the last drawn. */
+export interface DrawOrder {
+  started: number;
+  drawn: number;
+}
+
+/** As followMission, for points that change faster than their ground is looked up (a drag: the
+ *  plan changes every frame, and with many waypoints the lookup takes longer): the stop returned
+ *  doesn't drop an answer on its way, it still draws unless a newer one (by `order`) has; else
+ *  each change would drop the one before and the markers stay where they were until the drag
+ *  stops. Only the latest looks again for ground that wasn't known. */
+export function followLatest(
+  order: DrawOrder,
+  home: MissionItem | null,
+  items: MissionItem[],
+  vehicleHomeAlt: number | null,
+  draw: (points: { marks: Mark[]; path: Point3[][]; partial: boolean }) => boolean,
+): () => void {
+  const seq = ++order.started;
+  let latest = true;
+  // The task ignores `live`: stopping only cancels the looks not yet started.
+  const stop = retryWhile(async () => {
+    const points = await missionPoints(home, items, vehicleHomeAlt);
+    if (seq < order.drawn || !draw(points)) return false;
+    order.drawn = seq;
+    return latest && points.unknown;
+  });
+  return () => {
+    latest = false;
+    stop();
+  };
 }
 
 /** Elevation colors: the relief on, every map layer and overlay (Terrain, a radar loop) off. A map:
@@ -264,7 +583,95 @@ function foldAttribution(map: MlMap) {
   map.on("terrain", fold);
 }
 
-export function Map3dPanel() {
+/** A Map tab in 3D (MapView.tsx's 3D button): its settings are the tab's (map3d.*, per copy) and
+ *  its map type the tab's 2D one (`typeKey`). `tools` and `view` come first in its Tools and View
+ *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
+/** Review: the log's vehicle (on its main track) at the moment playing, else the one kept (clicked),
+ *  else its start; `pointed`: at the moment pointed at, if any. Null: no log, or no positions. */
+/** The point of `path` nearest lon, lat: there, at its altitude (null: no path). */
+function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
+  let best: Point3 | null = null;
+  let bestD = Infinity;
+  for (const line of path)
+    for (const p of line) {
+      const d = (p[0] - lon) ** 2 + (p[1] - lat) ** 2;
+      if (d < bestD) [best, bestD] = [p, d];
+    }
+  return best && [lon, lat, best[2]];
+}
+
+/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). */
+function groupMarks(marks: Mark[], group: LayerGroup): Mark[] {
+  return marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
+}
+
+/** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
+function missionRoute(
+  mission: { home: MissionItem | null; items: MissionItem[] } | null,
+  vehicleHome: Home | null,
+  family: Family,
+  fallbacks: ReturnType<typeof useFallbackValues>,
+  rally: MissionItem[] | null,
+) {
+  if (!mission) return null;
+  const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
+  const home: MissionItem | null =
+    mh ??
+    (vehicleHome
+      ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
+      : null);
+  const param = (n: string) => fallbacks.get(n);
+  const circles = missionRadii(mission.items, family, param);
+  const loiters = loiterPaths(mission.items, family, circles);
+  const jumps = missionJumps(home, mission.items, family, firstSeq());
+  const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
+  return legs.length ? { legs, loiters, circles, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+}
+
+/** A route's dashed orange lines (DO_JUMPs, loiter exits, the return after a RETURN_TO_LAUNCH),
+ *  as the 2D maps draw them (mission/extraLines.ts). `rallyRead`: its rally points are known. */
+function routeExtras(route: ReturnType<typeof missionRoute>, family: Family, fallbacks: ReturnType<typeof useFallbackValues>, rallyRead: boolean) {
+  if (!route) return null;
+  const param = (n: string) => fallbacks.get(n);
+  const visits = flownVisits(route.home, route.items, route.jumps, route.loiters, { family, param, rally: route.rally });
+  return extraLines(route.home, route.items, family, route.circles, route.jumps, visits, firstSeq(), rallyRead);
+}
+
+/** A route's line as flown (flownPath.ts); `partial`: parts left out, their ground not known. */
+function routeFlown(route: ReturnType<typeof missionRoute>, slopeMin: number | null, fallbacks: ReturnType<typeof useFallbackValues>) {
+  if (!route) return null;
+  const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
+  return {
+    path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
+    partial: profile.points.some((p) => p.alt === null),
+  };
+}
+
+function reviewPose(summary: ReviewSummary | null, pointed: boolean): Pose | null {
+  const p = mainPath(summary);
+  if (!p?.time.length) return null;
+  const at = playheadAt() ?? keptMoment() ?? p.time[0];
+  return poseAt(p, pointed ? (cursorStore.get() ?? at) : at);
+}
+
+export function Map3dView({
+  typeKey,
+  tools,
+  view,
+  hostPanel,
+  editing = false,
+  review = false,
+}: {
+  typeKey: string;
+  tools?: ReactNode;
+  view?: ReactNode;
+  hostPanel: string;
+  /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
+  editing?: boolean;
+  /** The tab is in Review mode: the open log's tracks, and its vehicle at the moment pointed at
+   *  or playing, in place of the vehicle's and the plan's. */
+  review?: boolean;
+}) {
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
@@ -274,19 +681,37 @@ export function Map3dPanel() {
     ground: usePanelSetting<Ground>("map3d.ground", "elevation"),
     showMarks: usePanelSetting<boolean>("map3d.waypoints", true),
     hidden: usePanelSetting<string[]>("map3d.hidden", []),
-    typeKey: usePanelKey("map3d.type"),
+    typeKey,
     overlayKey: usePanelKey("map3d.overlay"),
     expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
   };
-  return <View3d settings={settings} camera={camera} setCamera={setCamera} showHud={showHud} setShowHud={setShowHud} />;
+  // Review: no mission of its own to check.
+  if (review) {
+    settings.expectedPath = undefined;
+    settings.antennaLos = undefined;
+  }
+  return (
+    <View3d
+      settings={settings}
+      camera={camera}
+      setCamera={setCamera}
+      showHud={showHud}
+      setShowHud={setShowHud}
+      extraTools={tools}
+      extraView={view}
+      hostPanel={hostPanel}
+      editing={editing}
+      review={review}
+    />
+  );
 }
 
 const NO_TRACK = ["trail"];
 const NO_ITEMS: MissionItem[] = [];
 
 /** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
- *  its own, apart from the 3D Flight Map: no cameras, one Layers button where the Tools are (no
+ *  its own, apart from the Map's 3D view: no cameras, one Layers button where the Tools are (no
  *  Clear track), its own settings, the flight track off at first, the attribution folded into its
  *  ⓘ button (still there: a flight display without the clutter). */
 export function SyntheticVisionPanel() {
@@ -309,6 +734,11 @@ function View3d({
   showHud,
   setShowHud,
   synthetic = false,
+  extraTools,
+  extraView,
+  hostPanel = "synthVision",
+  editing = false,
+  review = false,
 }: {
   settings: View3dSettings;
   camera: CameraMode;
@@ -317,6 +747,11 @@ function View3d({
   setShowHud?: (on: boolean) => void;
   /** Synthetic Vision: the camera is fixed (no View buttons), Layers sits where the Tools are. */
   synthetic?: boolean;
+  extraTools?: ReactNode;
+  extraView?: ReactNode;
+  hostPanel?: string;
+  editing?: boolean;
+  review?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const {
@@ -348,7 +783,26 @@ function View3d({
   const kmlRef = useRef<KmlLayers | null>(null);
   const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
+  /** The other mission's markers (otherPath, scene3d.ts): over the mission's. */
+  const otherMarksBox = useRef<HTMLDivElement>(null);
+  const otherMarksRef = useRef<WaypointMarks | null>(null);
+  /** The labels and arrowheads of the missions' orange lines (jumpMarks3d.ts). */
+  const jumpBox = useRef<HTMLDivElement>(null);
+  /** The Mission Graph's crosshair on the plan's line, as on the 2D map (graphCursorStore). */
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const jumpMarksRef = useRef<JumpMarks3d | null>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
+  /** The rally points' markers (the plan's or the vehicle's), and while editing the ground
+   *  stations' (scene pins). */
+  const rallyBox = useRef<HTMLDivElement>(null);
+  const rallyMarksRef = useRef<WaypointMarks | null>(null);
+  const gcsBox = useRef<HTMLDivElement>(null);
+  const gcsMarksRef = useRef<WaypointMarks | null>(null);
+  /** While editing: handles on the ground for the fence's corners, circles and return point and
+   *  the survey areas' corners (areaShown), and the survey areas draped on the terrain. */
+  const areaBox = useRef<HTMLDivElement>(null);
+  const areaMarksRef = useRef<WaypointMarks | null>(null);
+  const surveysRef = useRef<Surveys3d | null>(null);
   /** The ground check's marks (CFIT: groundMarks3d.ts). */
   const groundBox = useRef<HTMLDivElement>(null);
   const groundMarksRef = useRef<GroundMarks3d | null>(null);
@@ -378,10 +832,86 @@ function View3d({
   /** The vehicle state VehicleFeed last accepted (null: none from this vehicle and link yet). */
   const fedVehicle = useRef<VehicleState | null>(null);
   const playback = useStore(linkStore).playback;
-  /** No vehicle: the plan being edited (null: the vehicle's lists are shown). */
-  const plan = usePlanShown(!synthetic && selected === null && !playback);
+  /** No vehicle, or editing: the plan (null: the vehicle's lists are shown). Editing, it follows
+   *  a drag closely. */
+  const plan = usePlanShown(!review && (editing || (!synthetic && selected === null && !playback)), editing ? PLAN_EDIT_MS : PLAN_MS);
+  /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
+  const [tool, setToolState] = useState<Tool3d | null>("waypoint");
+  /** The fence polygon being drawn (its id; null: none), and the survey area (surveyStore). */
+  const [drawing, setDrawingState] = useState<number | null>(null);
+  const drawingRef = useRef(drawing);
+  const setDrawing = (p: number | null) => {
+    drawingRef.current = p;
+    setDrawingState(p);
+  };
+  const surveyDrawing = useStore(surveyDrawingStore);
+  /** Another tool ends the polygon being drawn, and the survey area unless it is the survey's. */
+  const setTool = (t: Tool3d | null) => {
+    setToolState(t);
+    setDrawing(null);
+    if (t !== "survey") surveyDrawingStore.set(null);
+  };
+  const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
+  addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon, { get: () => drawingRef.current, set: setDrawing }) : null;
+  // Esc / Enter finish the polygon or the survey area being drawn.
+  useEffect(() => {
+    if (!editing || (drawing === null && surveyDrawing === null)) return;
+    const win = box.current?.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      setDrawing(null);
+      surveyDrawingStore.set(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, drawing, surveyDrawing]);
+  const fenceState = useStore(fenceStore);
+  const planSurveys = useStore(planStore).surveys;
+  const surveySel = useStore(surveySelStore);
+  const drawingCorners = drawing === null ? 0 : fenceState.items.filter((it) => it.poly === drawing).length;
+  const surveyCorners = surveyDrawing === null ? 0 : (getSurvey(surveyDrawing)?.area.length ?? 0);
+  /** A marker being dragged: its altitude, shown beside it. */
+  const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
-  const mission = plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  // Review: the open log's tracks shown (each can be hidden, in the Layers panel), at their altitudes.
+  const { summary: logSummary } = useStore(logDocStore);
+  const lineColors = useLineColors();
+  const logTracks = useMemo(() => {
+    if (!review) return [];
+    const paths = logSummary?.paths ?? [];
+    return paths
+      .map((p, i) => ({ p, css: pathColor(paths, i, lineColors) }))
+      .map(({ p, css }) => ({ p, css, lines: [p.lon.map((lon, i): Point3 => [lon, p.lat[i], p.alt[i]])], color: rgba(css) }));
+  }, [review, logSummary, lineColors]);
+  const logShown = logTracks.filter(({ p }) => !hidden.has(`log:${p.name}`));
+  const reviewRef = useRef<{ summary: ReviewSummary | null; shown: typeof logShown } | null>(null);
+  reviewRef.current = review ? { summary: logSummary, shown: logShown } : null;
+  /** Review: the right-click menu (Add bookmark here). */
+  const [logMenu, setLogMenu] = useState<BookmarkMenuAt | null>(null);
+  /** Review: the Bookmark tool is down (a click on a track or a message dot bookmarks its moment). */
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(marking);
+  markingRef.current = marking;
+  const logMarks = useBookmarkMarks(review);
+  const logMarksKey = logMarks.map((b) => `${b.n}@${b.time}`).join();
+  // Review: the log's mission (as the vehicle stored or was sent it) and messages, shown as on the
+  // Log Graph and the 2D Log Map (the same settings).
+  const [logMissionOn, setLogMissionOn] = useSetting(MISSION_KEY, true);
+  const [logMessagesOn, setLogMessagesOn] = useSetting(MESSAGES_KEY, true);
+  const [logLevels] = useSetting(LEVELS_KEY, ALL_LEVELS);
+  const themeColors = useStore(themeStore).colors;
+  const logDots = useMemo(
+    () => (review && logMessagesOn ? messageDots(logSummary, logLevels, themeColors) : []),
+    [review, logMessagesOn, logSummary, logLevels, themeColors],
+  );
+  const logDotsBox = useRef<HTMLDivElement>(null);
+  const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
+  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  /** Whose mission is drawn: the plan's (cyan) or the vehicle's, or the log's as the vehicle had it
+   *  (yellow), as on the 2D maps (panels/map/missionColors.ts). */
+  const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
+  const missionCss = `var(--mission-${missionGroup})`;
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -426,6 +956,25 @@ function View3d({
     sceneRef.current = scene;
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
+    const cursorEl = cursorRef.current!;
+    scene.onCursor = (xy) => {
+      cursorEl.style.display = xy ? "" : "none";
+      if (xy) cursorEl.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px) translate(-50%, -50%)`;
+    };
+    const jumpMarks = new JumpMarks3d(jumpBox.current!);
+    jumpMarksRef.current = jumpMarks;
+    scene.onJumpPoints = (xy) => jumpMarks.place(xy);
+    const otherMarks = new WaypointMarks(otherMarksBox.current!);
+    otherMarksRef.current = otherMarks;
+    scene.onOtherMarks = (xy) => otherMarks.place(xy, null);
+    const rallyMarks = new WaypointMarks(rallyBox.current!);
+    rallyMarksRef.current = rallyMarks;
+    const gcsMarks = new WaypointMarks(gcsBox.current!);
+    gcsMarksRef.current = gcsMarks;
+    const areaMarks = new WaypointMarks(areaBox.current!);
+    areaMarksRef.current = areaMarks;
+    const surveys = new Surveys3d(map);
+    surveysRef.current = surveys;
     scene.showMarks = showMarksRef.current;
     const groundMarks = new GroundMarks3d(groundBox.current!);
     groundMarksRef.current = groundMarks;
@@ -476,7 +1025,7 @@ function View3d({
     kmlRef.current = kml;
     const fence = new Fence3d(map, !synthetic);
     fenceRef.current = fence;
-    fence.setShown(!hiddenRef.current.has("fence"));
+    fence.setShown(!hiddenRef.current.has("fence") && !reviewRef.current);
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
@@ -491,6 +1040,7 @@ function View3d({
         applyGround(map, groundRef.current);
         terrain.setGrid(!hiddenRef.current.has("grid"));
         fence.add();
+        surveys.add();
         kml.add();
         map.addLayer(scene);
       },
@@ -622,6 +1172,21 @@ function View3d({
       orbit.stop();
     };
     const noMenu = (e: Event) => orbiting() && e.preventDefault();
+    // Editing: a click (not a drag) on the terrain adds a waypoint there.
+    let press: { x: number; y: number } | null = null;
+    const onPress = (e: PointerEvent) => {
+      press = e.button === 0 && !pickRef.current && addRef.current ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onRelease = (e: PointerEvent) => {
+      const add = addRef.current;
+      if (!press || !add || Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_PX) return void (press = null);
+      press = null;
+      const r = el.getBoundingClientRect();
+      const at = pickGround(map, e.clientX - r.left, e.clientY - r.top);
+      if (at) add(at[1], wrapLon(at[0]));
+    };
+    el.addEventListener("pointerdown", onPress);
+    el.addEventListener("pointerup", onRelease);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
@@ -664,7 +1229,9 @@ function View3d({
       // The vehicle shown a moment ago is between two positions (another one was selected, a log
       // seeks): stay there.
       if (!home && lastPose && !noVehicle()) return;
-      const to = planPlace();
+      // Home being dragged (here or on another map): the view stays where it is, else it would move
+      // under the pointer and push home further on; it goes to the new home once let go.
+      const to = home && pointDragStore.get() ? home : planPlace();
       if (!home) {
         setAtHome(true);
         lastPose = null;
@@ -673,7 +1240,8 @@ function View3d({
         orbit.recenter();
         syncFollowing();
       } else if (to.lat !== home.lat || to.lon !== home.lon) {
-        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M && !orbit.following) orbit.moveTo(null, now);
+        // Not far: a slow glide to the new home (also while following it: a jump there jars).
+        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M) orbit.moveTo(null, now, HOME_GLIDE_MS);
         else orbit.recenter();
         syncFollowing();
       }
@@ -705,8 +1273,12 @@ function View3d({
       // Behind another tab or on another screen: nothing to load or draw (one hidden copy cost as much
       // as the one shown). It goes on from where the vehicle is once shown.
       if (!styleLoaded || !map.getContainer().clientWidth) return;
-      const pose: Pose | null = motion.at(now);
-      scene.pose = pose;
+      // Review: the log's vehicle at the moment pointed at, else playing, else its start.
+      // Review: the camera at the log's moment playing, else kept, else its start; the vehicle at
+      // the moment pointed at (the camera stays put while the pointer runs along the track).
+      const review = reviewRef.current;
+      const pose: Pose | null = review ? reviewPose(review.summary, false) : motion.at(now);
+      scene.pose = review ? (reviewPose(review.summary, true) ?? pose) : pose;
       poseRef.current = pose;
       if (!pose) {
         if (!synthetic) homeFrame(dt, now);
@@ -770,6 +1342,13 @@ function View3d({
       fenceRef.current = null;
       marks.dispose();
       marksRef.current = null;
+      rallyMarks.dispose();
+      rallyMarksRef.current = null;
+      gcsMarks.dispose();
+      gcsMarksRef.current = null;
+      areaMarks.dispose();
+      areaMarksRef.current = null;
+      surveysRef.current = null;
       groundMarks.dispose();
       groundMarksRef.current = null;
       stopTiles();
@@ -781,6 +1360,8 @@ function View3d({
       unsubLength();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointerdown", onPress);
+      el.removeEventListener("pointerup", onRelease);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
@@ -822,11 +1403,231 @@ function View3d({
     const scene = sceneRef.current;
     if (!scene) return;
     scene.showMission = !hidden.has("mission");
-    scene.showTrail = !hidden.has("trail");
+    // Review: the log's tracks, not the vehicle's (a log playing is the vehicle) nor its fence.
+    scene.showTrail = !hidden.has("trail") && !review;
     kmlRef.current?.setShown(!hidden.has("kml"));
-    fenceRef.current?.setShown(!hidden.has("fence"));
+    fenceRef.current?.setShown(!hidden.has("fence") && !review);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hiddenKey, mapInstance, ready]);
+  }, [hiddenKey, mapInstance, ready, review]);
+  // Review: the log's tracks drawn (the same arrays while unchanged: kept on the graphics card).
+  const logLinesKey = logShown.map(({ p }) => p.name).join() + logTracks.length;
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    scene.logPaths = logShown.map(({ lines, color }) => ({ lines, color }));
+    mapRef.current?.triggerRepaint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logLinesKey, logTracks, mapInstance]);
+  // Review: the message dots, placed every frame where the vehicle was at each. Pointing at one
+  // lists the messages there and points at its moment; a click keeps it; a right-click offers Add
+  // bookmark here. The latest one at the moment pointed at is ringed (as on the 2D map).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const box = logDotsBox.current;
+    if (!scene || !box) return;
+    const doc = box.ownerDocument;
+    let placed: ([number, number] | null)[] = [];
+    const els = logDots.map((d, i) => {
+      const el = doc.createElement("div");
+      el.className = "log-dot-3d";
+      el.style.color = d.color;
+      el.style.display = "none";
+      el.addEventListener("mouseenter", () => {
+        const at = placed[i];
+        if (!at) return;
+        // Every dot drawn under this one (overlapping on screen).
+        const under = logDots.filter((_, j) => {
+          const p = placed[j];
+          return p && Math.hypot(p[0] - at[0], p[1] - at[1]) <= 6;
+        });
+        const lines = tipLines(under);
+        if (lines.length) hoverMoment(lines[0].time);
+        setDotTip({ x: at[0], y: at[1], w: box.clientWidth, h: box.clientHeight, lines });
+      });
+      el.addEventListener("mouseleave", () => {
+        setDotTip(null);
+        hoverMoment(null);
+      });
+      el.addEventListener("click", () => {
+        showMoment(d.time);
+        if (markingRef.current) bookmarkHere(d.time);
+      });
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setLogMenu({ x: e.clientX, y: e.clientY, passes: [d.time] });
+      });
+      box.appendChild(el);
+      return el;
+    });
+    scene.logDots = logDots.map((d): Point3 => [d.lon, d.lat, d.alt]);
+    scene.onLogDots = (xy) => {
+      placed = xy;
+      els.forEach((el, i) => {
+        const at = xy[i];
+        el.style.display = at ? "" : "none";
+        if (at) el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, -50%)`;
+      });
+    };
+    const times = logDots.map((d) => d.time);
+    let ringed = -1;
+    const follow = () => {
+      const i = latestAt(times, cursorStore.get());
+      if (i === ringed) return;
+      els[ringed]?.classList.remove("now");
+      els[i]?.classList.add("now");
+      ringed = i;
+    };
+    follow();
+    const unsub = cursorStore.subscribe(follow);
+    mapRef.current?.triggerRepaint();
+    return () => {
+      unsub();
+      scene.logDots = [];
+      scene.onLogDots = null;
+      els.forEach((el) => el.remove());
+      setDotTip(null);
+    };
+  }, [logDots, mapInstance]);
+  // Review: the log's bookmarks, a numbered mark each where the vehicle was, placed every frame.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const box = logDotsBox.current;
+    if (!scene || !box) return;
+    const els = logMarks.map((b) => {
+      const el = bookmarkMarkEl(box.ownerDocument, b, setLogMenu);
+      el.classList.add("log-bookmark-3d");
+      el.style.display = "none";
+      box.appendChild(el);
+      return el;
+    });
+    scene.logMarks = logMarks.map((b): Point3 => [b.lon, b.lat, b.alt]);
+    scene.onLogMarks = (xy) =>
+      els.forEach((el, i) => {
+        const at = xy[i];
+        el.style.display = at ? "" : "none";
+        if (at) el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, calc(-100% - 6px))`;
+      });
+    mapRef.current?.triggerRepaint();
+    return () => {
+      scene.logMarks = [];
+      scene.onLogMarks = null;
+      els.forEach((el) => el.remove());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logMarksKey, mapInstance]);
+  // The Bookmark tool's crosshair over the view.
+  useEffect(() => {
+    const c = mapRef.current?.getCanvas();
+    if (!marking || !c) return;
+    c.classList.add("bookmarking");
+    return () => c.classList.remove("bookmarking");
+  }, [marking, mapInstance]);
+  // Bookmark tool put down when the map leaves Review mode.
+  useEffect(() => {
+    if (!review) setMarking(false);
+  }, [review]);
+  // Review: as on the 2D Log Map, the pointer along a track points at its moment everywhere, a
+  // click keeps it there, a right-click offers Add bookmark here (each pass, where it loops).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!review || !map) return;
+    const el = map.getCanvasContainer();
+    /** The shown tracks' points on screen (CSS pixels from the canvas corner; NaN: off it). */
+    const onScreen = () => {
+      const toScreen = sceneRef.current?.toScreen;
+      if (!toScreen) return [];
+      return (reviewRef.current?.shown ?? []).map(({ p }) => {
+        const x: number[] = [];
+        const y: number[] = [];
+        for (let i = 0; i < p.time.length; i++) {
+          const q = toScreen([p.lon[i], p.lat[i], p.alt[i]]);
+          x.push(q ? q[0] : NaN);
+          y.push(q ? q[1] : NaN);
+        }
+        return { x, y, time: p.time };
+      });
+    };
+    /** The moment of the nearest track point within HOVER_PX of (x, y), or null. */
+    const nearest = (x: number, y: number) => {
+      let best: { d: number; t: number } | null = null;
+      for (const tr of onScreen())
+        for (let i = 0; i < tr.time.length; i++) {
+          const d = Math.hypot(tr.x[i] - x, tr.y[i] - y);
+          if (d <= HOVER_PX && (!best || d < best.d)) best = { d, t: tr.time[i] };
+        }
+      return best?.t ?? null;
+    };
+    const local = (e: MouseEvent) => {
+      const r = el.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    let onTrack = false;
+    let raf = 0;
+    let at: { x: number; y: number } | null = null;
+    const find = () => {
+      raf = 0;
+      if (!at) return;
+      const t = nearest(at.x, at.y);
+      if (t !== null) hoverMoment(t);
+      else if (onTrack) hoverMoment(null);
+      onTrack = t !== null;
+      el.style.cursor = onTrack ? "pointer" : "";
+    };
+    let press: { x: number; y: number; button: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      press = { x: e.clientX, y: e.clientY, button: e.button };
+    };
+    const onMove = (e: PointerEvent) => {
+      // Not while the view is dragged round.
+      if (e.buttons) return;
+      at = local(e);
+      if (!raf) raf = requestAnimationFrame(find);
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = press;
+      press = null;
+      if (!p || p.button !== 0 || e.button !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_PX) return;
+      const { x, y } = local(e);
+      const t = nearest(x, y);
+      if (t === null) return;
+      showMoment(t);
+      if (!markingRef.current) return;
+      // The Bookmark tool: that moment; where the track passes more than once, which pass.
+      const passes = passesNear(onScreen(), { x, y }, HOVER_PX);
+      if (passes.length > 1) setLogMenu({ x: e.clientX, y: e.clientY, passes, pick: true });
+      else bookmarkHere(passes[0] ?? t);
+    };
+    const onLeave = () => {
+      at = null;
+      if (onTrack) hoverMoment(null);
+      onTrack = false;
+      el.style.cursor = "";
+    };
+    // A right-drag turned the view: no menu when it is let go.
+    const rightDrag = rightDragGuard(el);
+    const onMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      if (rightDrag.dragged(e)) return;
+      setLogMenu({ x: e.clientX, y: e.clientY, passes: passesNear(onScreen(), local(e), HOVER_PX) });
+    };
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("contextmenu", onMenu);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("contextmenu", onMenu);
+      rightDrag.dispose();
+      if (onTrack) hoverMoment(null);
+      el.style.cursor = "";
+    };
+  }, [review, mapInstance]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
   useMapTypeSync(ground === "map" ? mapInstance : null, typeKey, overlayKey);
   useEffect(() => {
@@ -858,18 +1659,217 @@ function View3d({
   /** The line straight between the mission's points: while the route as flown can't be drawn
    *  (no home). */
   const [straight, setStraight] = useState<{ path: Point3[][]; partial: boolean }>({ path: [], partial: false });
+  const missionOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
+  /** The mission's points at their altitudes (the markers'): where its orange lines run. */
+  const [missionPts, setMissionPts] = useState<Point3[]>([]);
   useEffect(
     () =>
-      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
+      followLatest(missionOrder.current, mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
-        marksRef.current?.set(marks);
+        setMissionPts(sceneRef.current.mission);
+        sceneRef.current.missionColor = missionRgba(missionGroup);
+        // Each group's markers in its color (mapView.css .lg-plan, .lg-vehicle).
+        marksRef.current?.set(groupMarks(marks, missionGroup));
         setStraight({ path, partial });
         return true;
       }),
-    [mission, tileKey, vehicleHomeAlt, generation],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mission, tileKey, vehicleHomeAlt, generation, missionGroup],
   );
 
+  // Editing: the markers take the pointer. A press selects (Ctrl: adds to the selection or takes
+  // out), a drag moves the point over the ground at its altitude (a waypoint's locked legs pull
+  // their neighbors, as on the 2D map), Shift+drag changes its altitude; one undo step each.
+  useEffect(() => {
+    const [marks, rallyMarks, gcsMarks, map] = [marksRef.current, rallyMarksRef.current, gcsMarksRef.current, mapRef.current];
+    if (!marks || !rallyMarks || !gcsMarks || !map || !editing) return;
+    const ex = () => map.getTerrain()?.exaggeration ?? 1;
+    // The drag under way: ended with editing (Done pressed mid-drag, the tab closed).
+    let dragging: (() => void) | null = null;
+    const go = (e: PointerEvent, d: MarkerDrag) => {
+      const scene = sceneRef.current;
+      dragging?.();
+      if (scene) dragging = dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
+    };
+    const altText = (_v: number, a: number) => `${formatQ("alt", a, 0, getUnits())} AMSL`;
+    marks.setEditable((mark, e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      // By its row id: the list may have changed since the markers were drawn (a row deleted).
+      const key: RowKey | undefined = mark.index < 0 ? "home" : planStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
+      if (key === undefined) return;
+      if (key === "home") {
+        if (planModeStore.get() !== "mission") setPlanMode("mission");
+      } else if (pressRow("mission", key, e)) return;
+      beginPointDrag();
+      const at = (): MissionItem | undefined => (key === "home" ? (planStore.get().home ?? undefined) : planStore.get().items.find((x) => x.uid === key));
+      go(e, {
+        now: () => {
+          const it = at();
+          return it ? [it.y, it.x] : null;
+        },
+        alt: mark.p[2],
+        // Later moves: the step is taken (by the first, or an altitude change before them).
+        move: (lat, lon, first) => {
+          if (!first) pointDragStepTaken();
+          const before = planStore.get();
+          dragPoint(key, lat, lon);
+          return planStore.get() !== before;
+        },
+        liftBase: () => at()?.z ?? 0,
+        // Home's altitude follows the ground.
+        lift: key === "home" ? false : (v, first) => editPoint(key, { alt: v }, first),
+        liftText: altText,
+        end: endPointDrag,
+      });
+    });
+    rallyMarks.setEditable((mark, e) => {
+      const uid = rallyStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
+      if (e.button !== 0 || uid === undefined) return;
+      e.preventDefault();
+      if (pressRow("rally", uid, e)) return;
+      const at = () => rallyStore.get().items.find((x) => x.uid === uid);
+      const step = (first: boolean) => first && checkpoint("rally");
+      go(e, {
+        now: () => {
+          const it = at();
+          return it ? [it.y, it.x] : null;
+        },
+        alt: mark.p[2],
+        move: (lat, lon, first) => {
+          step(first);
+          updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "rally");
+          return true;
+        },
+        liftBase: () => at()?.z ?? 0,
+        lift: (v, first) => {
+          step(first);
+          updateItem(uid, (it) => ({ ...it, z: v }), false, "rally");
+          return true;
+        },
+        liftText: altText,
+        end: () => {},
+      });
+    });
+    gcsMarks.setEditable((mark, e) => {
+      const at = () => gcsStore.get().points.find((p) => p.id === mark.index);
+      const p = at();
+      if (e.button !== 0 || !p) return;
+      e.preventDefault();
+      if (planModeStore.get() !== "gcs") setPlanMode("gcs");
+      const ground = map.queryTerrainElevation([p.lon, p.lat]);
+      go(e, {
+        now: () => {
+          const q = at();
+          return q ? [q.lon, q.lat] : null;
+        },
+        // The antenna's top: where it is drawn.
+        alt: (ground ?? 0) / ex() + p.height,
+        move: (lat, lon) => {
+          updateGcsPoint(p.id, { lat, lon });
+          return true;
+        },
+        liftBase: () => at()?.height ?? 0,
+        lift: (v) => {
+          updateGcsPoint(p.id, { height: Math.max(0, v) });
+          return v >= 0;
+        },
+        liftText: (v) => `Antenna ${formatQ("alt", Math.max(0, v), 0, getUnits())} above the ground`,
+        end: () => {},
+      });
+    });
+    const areaMarks = areaMarksRef.current;
+    /** The ground's height there as drawn, m AMSL: a handle moves at it. */
+    const groundAt = (lon: number, lat: number) => (map.queryTerrainElevation([lon, lat]) ?? 0) / ex();
+    areaMarks?.setEditable((mark, e) => {
+      const src = areaRef.current[mark.index]?.src;
+      if (e.button !== 0 || !src) return;
+      e.preventDefault();
+      if (src.kind === "survey") {
+        selectSurvey(src.id);
+        if (planModeStore.get() !== "survey") setPlanMode("survey");
+        const corner = getSurvey(src.id)?.area[src.i];
+        if (!corner) return;
+        return go(e, {
+          now: () => {
+            const c = getSurvey(src.id)?.area[src.i];
+            return c ? [c[1], c[0]] : null;
+          },
+          alt: groundAt(corner[1], corner[0]),
+          // One undo step (the survey's rows in the mission are made again as it moves).
+          move: (lat, lon, first) => {
+            if (first) checkpoint("mission");
+            moveCorner(src.id, src.i, lat, lon, { record: false });
+            return true;
+          },
+          liftBase: () => 0,
+          lift: false,
+          liftText: () => "",
+          end: () => {},
+        });
+      }
+      const uid = fenceStore.get().items[src.index]?.uid;
+      if (uid === undefined || pressRow("fence", uid, e)) return;
+      const at = () => fenceStore.get().items.find((x) => x.uid === uid);
+      const it = at();
+      if (!it) return;
+      const step = (first: boolean) => first && checkpoint("fence");
+      go(e, {
+        now: () => {
+          const q = at();
+          return q ? [q.y, q.x] : null;
+        },
+        alt: groundAt(it.y, it.x),
+        move: (lat, lon, first) => {
+          step(first);
+          updateItem(uid, (q) => ({ ...q, x: lat, y: lon }), false, "fence");
+          return true;
+        },
+        // A circle: Shift+drag sets its radius (through the column mapping, as every parameter edit).
+        liftBase: () => radiusOf(at()),
+        lift: isCircle(it)
+          ? (v, first) => {
+              if (!(v > 0)) return false;
+              step(first);
+              updateItem(uid, (q) => setField(q, "radius", v, currentFamily()), false, "fence");
+              return true;
+            }
+          : false,
+        liftText: (v) => `Radius ${formatQ("dist", Math.max(0, v), 0, getUnits())}`,
+        end: () => {},
+      });
+    });
+    return () => {
+      dragging?.();
+      marks.setEditable(null);
+      rallyMarks.setEditable(null);
+      gcsMarks.setEditable(null);
+      areaMarks?.setEditable(null);
+    };
+  }, [editing, mapInstance]);
+  // Editing: the selected waypoints and rally points highlighted, as in the table.
+  useEffect(() => {
+    const lists: [WaypointMarks | null, typeof planStore][] = [
+      [marksRef.current, planStore],
+      [rallyMarksRef.current, rallyStore],
+    ];
+    const unsubs = lists.map(([marks, store]) => {
+      if (!marks) return () => {};
+      if (!editing) {
+        marks.setSelected(new Set());
+        return () => {};
+      }
+      const sync = () => {
+        const s = store.get();
+        const sel = new Set(selectedUids(s));
+        marks.setSelected(new Set(s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []))));
+      };
+      sync();
+      return store.subscribe(sync);
+    });
+    return () => unsubs.forEach((u) => u());
+  }, [editing, mapInstance]);
   // The route as flown (as the Mission Graph draws it: flownPath.ts): loiter circles at their
   // altitude, each leg and circle once, a LOITER_TO_ALT's turns. Home: the mission's, else the
   // vehicle's. Ground under terrain-frame legs as the mission checks look it up (one cache).
@@ -877,7 +1877,82 @@ function View3d({
   const fallbacks = useFallbackValues(family);
   const catalog = useStore(catalogStore);
   const rallyList = useStore(vehicleListStore("rally"));
-  const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  const rally = review ? null : plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  // The rally points (the plan's, or the vehicle's) at their altitudes, and while editing the
+  // ground stations on their antennas: the scene's pins, with their markers.
+  const [rallyShown, setRallyShown] = useState<Mark[]>([]);
+  const rallyOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
+  useEffect(
+    () =>
+      followLatest(rallyOrder.current, mission?.home ?? null, rally ?? [], vehicleHomeAlt, ({ marks }) => {
+        if (!sceneRef.current) return false;
+        setRallyShown(marks.filter((m) => m.index >= 0).map((m) => ({ ...m, label: `R${m.index + 1}`, cls: "rally-marker" })));
+        return true;
+      }),
+    [mission?.home, rally, tileKey, vehicleHomeAlt, generation, mapInstance],
+  );
+  const gcsShown = useMemo(
+    (): Mark[] =>
+      editing
+        ? gcs.points.map((p) => ({
+            p: [p.lon, p.lat, p.height],
+            label: p.name,
+            index: p.id,
+            cls: `gcs-plan-marker${p.enabled ? "" : " off"}`,
+            color: p.color,
+            bottom: true,
+          }))
+        : [],
+    [editing, gcs.points],
+  );
+  // Editing: the fence and the survey areas, with a handle on the ground for each corner, circle
+  // and the return point; the selected highlighted (the fence's as in the table, the selected
+  // survey's corners).
+  const areaShown = useMemo(() => {
+    const out: { mark: Mark; src: AreaHandle }[] = [];
+    if (!editing) return out;
+    const push = (lon: number, lat: number, label: string, cls: string, src: AreaHandle) =>
+      out.push({ mark: { p: [lon, lat, 0], label, index: out.length, cls }, src });
+    const shapes = fenceShapes(fenceState.items);
+    for (const poly of shapes.polygons)
+      for (const v of poly.vertices) push(v.lon, v.lat, "", `fence-vertex${poly.inclusion ? "" : " excl"}`, { kind: "fence", index: v.index });
+    for (const c of shapes.circles) push(c.lon, c.lat, "", `fence-center${c.inclusion ? "" : " excl"}`, { kind: "fence", index: c.index });
+    if (shapes.returnPoint) push(shapes.returnPoint.lon, shapes.returnPoint.lat, "R", "fence-return", { kind: "fence", index: shapes.returnPoint.index });
+    for (const v of planSurveys ?? []) v.area.forEach(([lat, lon], i) => push(lon, lat, "", "survey-corner", { kind: "survey", id: v.id, i }));
+    return out;
+  }, [editing, fenceState.items, planSurveys]);
+  const areaRef = useRef(areaShown);
+  areaRef.current = areaShown;
+  useEffect(() => {
+    const sel = new Set(selectedUids(fenceState));
+    const items = fenceState.items;
+    areaMarksRef.current?.setSelected(
+      new Set(areaShown.flatMap(({ mark, src }) => ((src.kind === "fence" ? sel.has(items[src.index]?.uid) : src.id === surveySel) ? [mark.index] : []))),
+    );
+  }, [areaShown, fenceState, surveySel, mapInstance]);
+  useEffect(() => {
+    fenceRef.current?.setEditing(editing);
+    surveysRef.current?.set(editing ? (planSurveys ?? []) : [], surveySel);
+  }, [editing, planSurveys, surveySel, mapInstance, ready]);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const [n, m] = [rallyShown.length, rallyShown.length + gcsShown.length];
+    rallyMarksRef.current?.set(rallyShown);
+    gcsMarksRef.current?.set(gcsShown);
+    areaMarksRef.current?.set(areaShown.map((a) => a.mark));
+    scene.pins = [
+      ...rallyShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: p[2], above: 0 })),
+      ...gcsShown.map(({ p }) => ({ lon: p[0], lat: p[1], alt: null, above: p[2] })),
+      ...areaShown.map(({ mark: { p } }) => ({ lon: p[0], lat: p[1], alt: null, above: 0 })),
+    ];
+    scene.onPins = (xy) => {
+      rallyMarksRef.current?.place(xy.slice(0, n), null);
+      gcsMarksRef.current?.place(xy.slice(n, m), null);
+      areaMarksRef.current?.place(xy.slice(m), null);
+    };
+    mapRef.current?.triggerRepaint();
+  }, [rallyShown, gcsShown, areaShown, mapInstance]);
 
   // The mission against the ground (CFIT), as the 2D maps and the mission table mark it: the same
   // hook, so they always say the same. The mission shown (the plan with no vehicle), its rally
@@ -892,41 +1967,113 @@ function View3d({
     sceneRef.current.groundMarks = points.map((p) => [p.lon, p.lat, p.above]);
     mapRef.current?.triggerRepaint();
   }, [groundMarks, missionItems, showGround, mapInstance]);
-  const route = useMemo(() => {
-    if (!mission) return null;
-    const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
-    const home: MissionItem | null =
-      mh ??
-      (vehicleHome
-        ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
-        : null);
-    const param = (n: string) => fallbacks.get(n);
-    const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
-    const jumps = missionJumps(home, mission.items, family, firstSeq());
-    const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
-    return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+  const route = useMemo(
+    () => missionRoute(mission, vehicleHome, family, fallbacks, rally),
     // `catalog`: the columns missionRadii reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission, family, fallbacks, rally, catalog, vehicleHome]);
-  const routePts = useMemo(() => (route ? routePoints(route.legs) : []), [route]);
+    [mission, family, fallbacks, rally, catalog, vehicleHome],
+  );
+  /** The other mission, when it differs from the one drawn (as on the 2D maps,
+   *  panels/map/listGroups.ts): with the plan shown, the vehicle's (yellow); with the vehicle's
+   *  shown (flying), the plan, dashed (cyan). */
+  const flightPlan = usePlanShown(!review && !plan && !synthetic && vm !== null && vm.sysid === selected, PLAN_MS);
+  const vehicleRally = rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  const other = review
+    ? null
+    : plan
+      ? vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items)
+        ? { mission: vm.mission, rally: vehicleRally, group: "vehicle" as const }
+        : null
+      : flightPlan && flightPlan.mission.items.length && mission && !sameList(flightPlan.mission.items, mission.items)
+        ? { mission: flightPlan.mission, rally: flightPlan.rally, group: "plan" as const }
+        : null;
+  const otherRoute = useMemo(
+    () => (other ? missionRoute(other.mission, vehicleHome, family, fallbacks, other.rally) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [other?.mission, other?.rally, family, fallbacks, catalog, vehicleHome],
+  );
+  const routePts = useMemo(() => [...(route ? routePoints(route.legs) : []), ...(otherRoute ? routePoints(otherRoute.legs) : [])], [route, otherRoute]);
   const groundVersion = useGroundLookup(routePts);
   const slopeMin = family === PLANE ? (fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT) : null;
   const flown = useMemo(
-    () => {
-      if (!route) return null;
-      const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
-      return {
-        path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
-        partial: profile.points.some((p) => p.alt === null),
-      };
-    },
+    () => routeFlown(route, slopeMin, fallbacks),
     // `groundVersion`: more of the ground is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, slopeMin, groundVersion],
   );
+  const otherFlown = useMemo(
+    () => routeFlown(otherRoute, slopeMin, fallbacks),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [otherRoute, slopeMin, groundVersion],
+  );
+  const otherGroup = other?.group ?? null;
+  const otherOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
+  const [otherPts, setOtherPts] = useState<Point3[]>([]);
+  // The missions' dashed orange lines, their labels and arrowheads, as on the 2D maps.
+  const extras = useMemo(() => routeExtras(route, family, fallbacks, rally !== null), [route, family, fallbacks, rally]);
+  const otherExtras = useMemo(() => routeExtras(otherRoute, family, fallbacks, other?.rally != null), [otherRoute, family, fallbacks, other?.rally]);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const parts = [
+      ...(extras ? [{ ...jumpLines3d(extras, missionPts, missionGroup), color: missionRgba(missionGroup) }] : []),
+      ...(otherExtras && otherGroup ? [{ ...jumpLines3d(otherExtras, otherPts, otherGroup), color: missionRgba(otherGroup) }] : []),
+    ];
+    scene.jumpLines = parts.map((p) => ({ lines: p.lines, color: p.color }));
+    scene.jumpPoints = parts.flatMap((p) => p.points);
+    jumpMarksRef.current?.set(parts.flatMap((p) => p.marks));
+    mapRef.current?.triggerRepaint();
+  }, [extras, otherExtras, missionPts, otherPts, missionGroup, otherGroup, mapInstance]);
+  useEffect(
+    () =>
+      followLatest(otherOrder.current, other?.mission.home ?? null, other?.mission.items ?? [], vehicleHomeAlt, ({ marks }) => {
+        if (!sceneRef.current) return false;
+        sceneRef.current.otherMission = other ? marks.map((m) => m.p) : [];
+        setOtherPts(sceneRef.current.otherMission);
+        otherMarksRef.current?.set(other ? groupMarks(marks, other.group) : []);
+        mapRef.current?.triggerRepaint();
+        return true;
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [other?.mission, otherGroup, tileKey, vehicleHomeAlt, generation, mapInstance],
+  );
+  /** The legend, as on the 2D maps (ListsLegend.tsx): which line is on the vehicle, which the plan. */
+  const compared = !review && plan ? (vm && vm.sysid === selected ? vm.mission : null) : flightPlan?.mission;
+  const listsLegend: ListsLegendState = {
+    vehicle: !review && (missionGroup === "vehicle" ? mission !== null : otherGroup === "vehicle"),
+    plan: missionGroup === "plan" || otherGroup === "plan",
+    both: other !== null,
+    note:
+      other !== null
+        ? "Plan differs from vehicle"
+        : !review && mission && compared && mission.items.length && compared.items.length
+          ? "Plan matches vehicle"
+          : null,
+  };
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    sceneRef.current.otherPath = otherFlown?.path ?? [];
+    sceneRef.current.otherColor = missionRgba(otherGroup ?? "vehicle");
+    sceneRef.current.otherDashed = otherGroup === "plan";
+    mapRef.current?.triggerRepaint();
+  }, [otherFlown, otherGroup, mapInstance]);
   /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
    *  their altitude not known (a Terrain-frame leg over unknown ground). */
   const { path: missionPath, partial: pathPartial } = flown ?? straight;
+  // The Mission Graph's crosshair (it graphs the plan): on the plan's line drawn here, at the
+  // altitude of its nearest point.
+  const planPath = missionGroup === "plan" ? missionPath : otherGroup === "plan" ? (otherFlown?.path ?? null) : null;
+  useEffect(() => {
+    const show = () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const c = graphCursorStore.get();
+      scene.cursor = c && planPath ? onPath(planPath, c.lon, c.lat) : null;
+      mapRef.current?.triggerRepaint();
+    };
+    show();
+    return graphCursorStore.subscribe(show);
+  }, [planPath, mapInstance]);
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.missionPath = missionPath;
@@ -977,11 +2124,13 @@ function View3d({
   /** The share of the path whose terrain isn't known yet (null: not checked yet). */
   const losUnknown = useMemo(() => (losResult ? unknownShare(losResult) : null), [losResult]);
   const overlapUnknown = useMemo(() => (losResult ? overlapUnknownShare(losResult) : null), [losResult]);
+  // The overlap's color is the theme's, read when the lines are made: made again when it changes.
+  const theme = useStore(themeStore);
   useEffect(() => {
     if (!sceneRef.current) return;
-    sceneRef.current.los = losResult ? losLines(losResult) : [];
+    sceneRef.current.los = losResult ? losLines(losResult, cruise ? MIN_OVERLAP_S * cruise : 0) : [];
     mapRef.current?.triggerRepaint();
-  }, [losResult, mapInstance]);
+  }, [losResult, mapInstance, cruise, theme]);
   // Hovering the checked path: each station's line of sight there. The line between two samples
   // nearest the pointer as the last frame drew it, within HOVER_PX (samples can be farther apart
   // on screen than that, close up), and its sample nearer the pointer; looked for once per frame
@@ -1237,21 +2386,33 @@ function View3d({
   }, [picking, mapInstance]);
 
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
-  const note = picking
-    ? "Click the terrain to place the ground station (PLAN > GCS) · Esc cancels"
-    : !hasPose && !planning
-      ? synthetic
-        ? null
-        : "Waiting for the vehicle's position"
-      : range?.downloading
-        ? "Terrain downloading…"
-        : range && range.known < 1
-          ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
-          : planning
-            ? homePosition(null, mission?.home)
-              ? "No vehicle: showing the plan"
-              : "No vehicle and no home in the plan: set home on the Planner Map"
-            : null;
+  const note = review
+    ? !logSummary
+      ? "No log open: LOG in the top bar opens one"
+      : !logTracks.length
+        ? "No positions in this log"
+        : range?.downloading
+          ? "Terrain downloading…"
+          : null
+    : picking
+      ? "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+      : !hasPose && !planning
+        ? synthetic
+          ? null
+          : "Waiting for the vehicle's position"
+        : range?.downloading
+          ? "Terrain downloading…"
+          : range && range.known < 1
+            ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
+            : planning && !hasPose
+              ? homePosition(null, mission?.home)
+                ? editing
+                  ? null
+                  : "No vehicle: showing the plan"
+                : editing
+                  ? "No home in the plan yet: set it in the Mission panel"
+                  : "No vehicle and no home in the plan: set home on the Mission Map"
+              : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
    *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
    *  without switching tabs. Read every frame. */
@@ -1263,15 +2424,33 @@ function View3d({
   return (
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
-      <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={jumpBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        <div ref={cursorRef} className="graph-cursor-marker lg-plan" style={{ position: "absolute", left: 0, top: 0, display: "none" }} />
+      </div>
+      {/* Both missions drawn: only the plan's markers keep their numbers, over the vehicle's dots
+          (mapView.css .lists-both-mission, as on the 2D maps). */}
+      <div className={otherGroup ? "lists-both-mission" : undefined} style={{ display: "contents" }}>
+        <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+        <div
+          ref={otherMarksBox}
+          style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }}
+        />
+      </div>
+      <div ref={rallyBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={areaBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      <div ref={gcsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
           pointer for its hover text. */}
       <div ref={groundBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      <div ref={logDotsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      {dotTip && <MessageTip {...dotTip} />}
       {stations.length > 0 && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           {stations.map((st, i) => {
-            // Home's ground station is home's own marker: no tag of its own over it.
-            if (st.key === "home") {
+            // Home's ground station is home's own marker: no tag of its own over it. Editing, the
+            // ground stations have their own markers (gcsShown).
+            if (st.key === "home" || editing) {
               antennaEls.current[i] = null;
               return null;
             }
@@ -1283,7 +2462,7 @@ function View3d({
                 }}
                 className="wp-marker gcs-marker"
                 style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: st.color }}
-                title={`${st.name}: a ground station's antenna (Antenna LOS; PLAN > GCS)`}
+                title={`${st.name}: a ground station's antenna (Antenna LOS; MISSION > GCS)`}
               >
                 {st.name}
               </div>
@@ -1309,7 +2488,7 @@ function View3d({
                 losLabelEls.current[obstructed.length + i] = el;
               }}
               className="wp-marker los-time"
-              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.clear }}
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: OVERLAP_CSS }}
               title={`Two or more ground stations see the vehicle clearly for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)} to hand the link over` : " (no cruise speed known for a time)"}`}
             >
               Overlap {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
@@ -1332,6 +2511,11 @@ function View3d({
               Too tight: min ~{formatQ("short", t.least, 0, units)}
             </div>
           ))}
+        </div>
+      )}
+      {dragTip && (
+        <div className="los-hover" style={{ left: dragTip.x + 14, top: dragTip.y + 14 }} role="status">
+          {dragTip.text}
         </div>
       )}
       {losHover && (
@@ -1360,7 +2544,7 @@ function View3d({
           attitude={() => poseRef.current}
           positionNeeded={synthetic}
           noScene={synthetic ? noScene : undefined}
-          onWidgetClick={(id) => openHudDetail(id, box.current, synthetic ? "synthVision" : "map3d")}
+          onWidgetClick={(id) => openHudDetail(id, box.current, hostPanel)}
         />
       )}
       <MapControls
@@ -1368,7 +2552,46 @@ function View3d({
         typeKey={typeKey}
         overlayKey={overlayKey}
         baseMap={ground === "map"}
-        tools={synthetic ? undefined : <ClearTrackTool />}
+        tools={
+          synthetic ? undefined : (
+            <>
+              {extraTools}
+              {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
+              {editing &&
+                TOOLS_3D.map((t) => (
+                  <ToolButton
+                    key={t.id}
+                    icon={<t.icon />}
+                    label={t.label}
+                    title={`${t.title}. Click again to put the tool down.`}
+                    className={t.cls}
+                    active={tool === t.id}
+                    onClick={() => setTool(tool === t.id ? null : t.id)}
+                  />
+                ))}
+              {editing && (drawing !== null || surveyDrawing !== null) && (
+                <span className="drawing-status">
+                  {drawing !== null ? drawingCorners : surveyCorners} corner{(drawing !== null ? drawingCorners : surveyCorners) === 1 ? "" : "s"}
+                  {(drawing !== null ? drawingCorners : surveyCorners) < 3 && " (needs 3+)"}
+                  <button
+                    onClick={() => {
+                      setDrawing(null);
+                      surveyDrawingStore.set(null);
+                    }}
+                    title={
+                      drawing !== null
+                        ? "Finish this polygon (Esc); the next click starts a new one"
+                        : "Finish this survey area (Esc); drag its corners to change it"
+                    }
+                  >
+                    Finish
+                  </button>
+                </span>
+              )}
+              {!review && <ClearTrackTool />}
+            </>
+          )
+        }
         layersInTools={synthetic}
         besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
         toolsClass={synthetic ? "map-tools-mini" : undefined}
@@ -1377,6 +2600,7 @@ function View3d({
           setCamera &&
           setShowHud && (
             <>
+              {extraView}
               {CAMERAS.map((c) => (
                 <ViewButton
                   key={c.id}
@@ -1427,7 +2651,7 @@ function View3d({
                 value={ground}
                 onChange={(e) => setGround(e.target.value as Ground)}
                 aria-label="Ground"
-                title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)"
+                title="What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
               >
                 <option value="elevation">Elevation colors</option>
                 <option value="map">Map</option>
@@ -1466,66 +2690,108 @@ function View3d({
           </LayersSection>
         }
         layers={
-          <LayersSection title="On this map">
-            <LayerToggle
-              label="Mission"
-              swatch="#ffe14d"
-              checked={!hidden.has("mission")}
-              onChange={(on) => showLayer("mission", on)}
-              title={
-                synthetic
-                  ? "The selected vehicle's mission path, at its altitudes"
-                  : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
-              }
-            />
-            <LayerToggle
-              label="Waypoints"
-              checked={showMarks}
-              onChange={setShowMarks}
-              title="Numbered markers at the waypoints, each on a line down to the ground"
-            />
-            <LayerToggle
-              label="Terrain warnings"
-              checked={showGround}
-              onChange={(on) => showLayer("groundCheck", on)}
-              title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
-            />
-            <LayerToggle
-              label="Fence"
-              swatch="#3ddc84"
-              checked={!hidden.has("fence")}
-              onChange={(on) => showLayer("fence", on)}
-              title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
-            />
-            <LayerToggle
-              label="Track"
-              swatch="#d933bf"
-              checked={!hidden.has("trail")}
-              onChange={(on) => showLayer("trail", on)}
-              title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
-              option={<TrackLengthOption />}
-            />
-            <LayerToggle
-              label="Overlays"
-              checked={!hidden.has("kml")}
-              onChange={(on) => showLayer("kml", on)}
-              title="The overlay files (PLAN > Overlay), on the ground and at altitude"
-            />
-            {expectedSetting && (
+          review ? (
+            <LayersSection title="On this map">
               <LayerToggle
-                label="Expected path"
-                swatch={EXPECTED_CSS}
-                checked={expectedSetting[0] && expected.off === null}
-                disabled={expected.off !== null}
-                onChange={expectedSetting[1]}
-                title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+                label="Mission"
+                swatch={missionCss}
+                checked={logMissionOn}
+                onChange={setLogMissionOn}
+                title="The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
               />
-            )}
-            {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}
-          </LayersSection>
+              <LayerToggle
+                label="Waypoints"
+                checked={showMarks}
+                onChange={setShowMarks}
+                title="Numbered markers at the mission's waypoints, each on a line down to the ground"
+              />
+              <LayerToggle
+                label="Messages"
+                checked={logMessagesOn}
+                onChange={setLogMessagesOn}
+                title="A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+              />
+              {logTracks.map(({ p, css }) => (
+                <LayerToggle
+                  key={p.name}
+                  label={p.label}
+                  swatch={css}
+                  checked={!hidden.has(`log:${p.name}`)}
+                  onChange={(on) => showLayer(`log:${p.name}`, on)}
+                  title={`The log's ${p.label} track, at its altitudes (as logged)`}
+                />
+              ))}
+              <LayerToggle
+                label="Overlays"
+                checked={!hidden.has("kml")}
+                onChange={(on) => showLayer("kml", on)}
+                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
+              />
+            </LayersSection>
+          ) : (
+            <LayersSection title="On this map">
+              <LayerToggle
+                label="Mission"
+                swatch={missionCss}
+                checked={!hidden.has("mission")}
+                onChange={(on) => showLayer("mission", on)}
+                title={
+                  synthetic
+                    ? "The selected vehicle's mission path, at its altitudes"
+                    : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+                }
+              />
+              <LayerToggle
+                label="Waypoints"
+                checked={showMarks}
+                onChange={setShowMarks}
+                title="Numbered markers at the waypoints, each on a line down to the ground"
+              />
+              <LayerToggle
+                label="Terrain warnings"
+                checked={showGround}
+                onChange={(on) => showLayer("groundCheck", on)}
+                title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+              />
+              <LayerToggle
+                label="Fence"
+                swatch="#3ddc84"
+                checked={!hidden.has("fence")}
+                onChange={(on) => showLayer("fence", on)}
+                title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
+              />
+              <LayerToggle
+                label="Track"
+                swatch={TRAIL_CSS}
+                checked={!hidden.has("trail")}
+                onChange={(on) => showLayer("trail", on)}
+                title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
+                option={<TrackLengthOption />}
+              />
+              <LayerToggle
+                label="Overlays"
+                checked={!hidden.has("kml")}
+                onChange={(on) => showLayer("kml", on)}
+                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
+              />
+              {expectedSetting && (
+                <LayerToggle
+                  label="Expected path"
+                  swatch={EXPECTED_CSS}
+                  checked={expectedSetting[0] && expected.off === null}
+                  disabled={expected.off !== null}
+                  onChange={expectedSetting[1]}
+                  title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+                />
+              )}
+              {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}
+            </LayersSection>
+          )
         }
       >
+        {!synthetic && !hidden.has("mission") && <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} />}
         {note && <div className="map-status">{note}</div>}
+        {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>
     </div>
   );

@@ -59,7 +59,7 @@ export function PluginPanel() {
   return (
     <div className="plugin-panel">
       <div className="plugin-bar">
-        <button disabled={run.running} onClick={() => void runPlugin(id)} title={`Run ${name} (on the PLAN mission when it reads one)`}>
+        <button disabled={run.running} onClick={() => void runPlugin(id)} title={`Run ${name} (on the mission when it reads one)`}>
           Run
         </button>
         <button disabled={!run.running} onClick={() => cancelPlugin(id)}>

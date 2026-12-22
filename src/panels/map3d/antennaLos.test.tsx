@@ -15,6 +15,7 @@ import {
   unknownShare,
   homePosition,
   losLines,
+  overlapRgba,
   obstructedTime,
   obstructions,
   radioOf,
@@ -124,12 +125,16 @@ describe("obstructed stretches", () => {
     const two = result(["clear", "clear", "blocked", "blocked", "clear", "clear", "fresnel"]);
     // Pieces (each GCS: the worse of its ends; the best of the two): clear ×2, blocked ×2 (both),
     // clear (GCS 2), Fresnel (GCS 2's).
+    // Where both see it (the first piece) is purple, the overlap color.
     const groups = losLines([one, two]);
-    expect(groups.map((g) => g.color)).toEqual([LOS_RGBA.clear, LOS_RGBA.fresnel, LOS_RGBA.blocked]);
+    expect(groups.map((g) => g.color)).toEqual([LOS_RGBA.clear, overlapRgba(), LOS_RGBA.fresnel, LOS_RGBA.blocked]);
     expect(groups[0].lines.map((l) => l.map((p) => Math.round(p[1] * 1000)))).toEqual([
-      [0, 1, 2],
+      [1, 2],
       [4, 5],
     ]);
+    expect(groups[1].lines.map((l) => l.map((p) => Math.round(p[1] * 1000)))).toEqual([[0, 1]]);
+    // Too short to hand over in: plain clear.
+    expect(losLines([one, two], 200).map((g) => g.color)).toEqual([LOS_RGBA.clear, LOS_RGBA.fresnel, LOS_RGBA.blocked]);
     // Where neither sees it: two stretches, GCS 2 alone covering between them.
     expect(obstructions([one, two]).map((o) => o.status)).toEqual(["blocked", "fresnel"]);
     expect(obstructions([one]).map((o) => o.status)).toEqual(["blocked"]);
@@ -151,14 +156,15 @@ describe("obstructed stretches", () => {
     expect(statusesAt([one, result(["clear", "clear"])], 0, 2)).toEqual(["clear", null]);
   });
 
-  it("three ground stations: green where any sees it, else the best line; handovers where two or more do", () => {
+  it("three ground stations: purple where two or more see it, green where one does, else the best line; handovers where two or more do", () => {
     const a = result(["clear", "clear", "blocked", "blocked", "blocked", "blocked"]);
     const b = result(["clear", "clear", "clear", "blocked", "fresnel", "fresnel"]);
     const c = result(["blocked", "blocked", "clear", "clear", "blocked", "blocked"]);
     // Pieces: A+B, B, C (clear), then blocked for all, then Fresnel (B's).
     const groups = losLines([a, b, c]);
-    expect(groups.map((g) => g.color)).toEqual([LOS_RGBA.clear, LOS_RGBA.fresnel, LOS_RGBA.blocked]);
-    expect(groups[0].lines[0].map((p) => Math.round(p[1] * 1000))).toEqual([0, 1, 2, 3]);
+    expect(groups.map((g) => g.color)).toEqual([LOS_RGBA.clear, overlapRgba(), LOS_RGBA.fresnel, LOS_RGBA.blocked]);
+    expect(groups[0].lines[0].map((p) => Math.round(p[1] * 1000))).toEqual([1, 2, 3]);
+    expect(groups[1].lines[0].map((p) => Math.round(p[1] * 1000))).toEqual([0, 1]);
     expect(overlaps([a, b, c])).toHaveLength(1);
     expect(obstructions([a, b, c]).map((o) => o.status)).toEqual(["blocked"]);
     // One clear is enough, whatever the others' terrain; none clear and one unknown: unknown.

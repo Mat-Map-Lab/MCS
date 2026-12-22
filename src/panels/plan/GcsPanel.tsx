@@ -58,15 +58,15 @@ export function GcsPanel() {
           aria-pressed={picking === "new"}
           title={
             picking === "new"
-              ? "Click the PLAN map or a 3D map's terrain to place it (Esc cancels)"
-              : "Add a ground station where you next click the PLAN map or a 3D map's terrain"
+              ? "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
+              : "Add a ground station where you next click the MISSION map or a 3D map's terrain"
           }
           onClick={() => gcsPickStore.set(picking === "new" ? null : "new")}
         >
           Add on map
         </button>
         <span className="muted">
-          {checked} ground station{checked === 1 ? "" : "s"} checked · for Antenna LOS on the 3D Flight Map, never sent to the vehicle
+          {checked} ground station{checked === 1 ? "" : "s"} checked · for Antenna LOS on a map in 3D, never sent to the vehicle
         </span>
       </div>
       <div className="wp-table-scroll">
@@ -195,7 +195,9 @@ function PointRow({ p, picking, live, units }: { p: GcsPoint; picking: boolean; 
             aria-pressed={picking}
             aria-label={`Pick ${p.name} on the map`}
             title={
-              picking ? "Click the PLAN map or a 3D map's terrain to place it (Esc cancels)" : "Place it with a click on the PLAN map or a 3D map's terrain"
+              picking
+                ? "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
+                : "Place it with a click on the MISSION map or a 3D map's terrain"
             }
             onClick={() => gcsPickStore.set(picking ? null : p.id)}
           >
@@ -257,7 +259,7 @@ function Findings({
     return (
       <>
         <span className="layers-field-label">Path</span>
-        <span className="muted">{WEB ? "Checked on MCS's 3D Flight Map (Antenna LOS)" : "Not checked: turn Antenna LOS on in a 3D Flight Map's Layers"}</span>
+        <span className="muted">{WEB ? "Checked on MCS's map in 3D (Antenna LOS)" : "Not checked: turn Antenna LOS on in the Layers of a map in 3D"}</span>
       </>
     );
   if (report.error)

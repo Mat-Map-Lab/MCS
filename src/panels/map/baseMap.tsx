@@ -1,4 +1,4 @@
-// Shared map setup for every map in MCS (DATA, PLAN, SIMULATION): same tile layers, controls,
+// Shared map setup for every map in MCS (DATA, PLAN, SIMULATE): same tile layers, controls,
 // the view slot MapControls.tsx fills, map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
 // (terrain, the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts,
 // terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
@@ -163,7 +163,7 @@ const isValidView = (v: View | null | undefined): v is View =>
 /** Where a map starts when it has no (valid) saved view: the last SITL start location, else
  *  Meigs Field. */
 export function defaultView(): View {
-  // Only a location the user really set (SIMULATION reads the options with Meigs as its default).
+  // Only a location the user really set (SIMULATE reads the options with Meigs as its default).
   const sim = isSettingSaved("sim.options") ? getSetting<{ homeLat?: number; homeLon?: number } | null>("sim.options", null) : null;
   if (sim && typeof sim.homeLat === "number" && typeof sim.homeLon === "number" && isRealPlace(sim.homeLat, sim.homeLon)) {
     return { center: [sim.homeLon, sim.homeLat], zoom: 15 };
@@ -431,8 +431,8 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
       <select
         value={active.kind}
         onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)}
-        title="Map type"
-        aria-label="Map type"
+        title="Base map"
+        aria-label="Base map"
       >
         {kindsOf([...types, ...demoTypes]).map((k) =>
           offered.has(k.id) ? (
@@ -455,7 +455,7 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
         disabled={sources.length + demoSources.length < 2}
         title={
           sources.length < 2
-            ? `Map source: ${active.source} (the only one for this map type${demoSources.length ? " in the web demo" : ""})`
+            ? `Map source: ${active.source} (the only one for this base map${demoSources.length ? " in the web demo" : ""})`
             : `Map source: ${active.source}`
         }
         aria-label="Map source"

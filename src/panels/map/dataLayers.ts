@@ -3,7 +3,7 @@
 // style layers whose ids start with one of its `layers` prefixes, plus its DOM markers, which are
 // hidden by the class `hide-<id>` on the map's container (rules in styles.css, "Hidden data
 // layers"). Framework-free; the setting is the list of hidden ids, so a layer added later starts
-// shown.
+// shown, unless it is `off` (shown only once switched on: "+<id>" in the list).
 import type { Map as MlMap } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 
@@ -15,6 +15,27 @@ export interface DataLayer {
   title?: string;
   /** Prefixes of the ids of its style layers (none: markers only). */
   layers?: string[];
+  /** Hidden until switched on (the setting then holds "+<id>"). */
+  off?: boolean;
+}
+
+/** The layers of `defs` hidden by the setting `list`. */
+export function hiddenIn(defs: readonly DataLayer[], list: readonly string[]): Set<string> {
+  return new Set(defs.filter((d) => (d.off ? !list.includes(`+${d.id}`) : list.includes(d.id))).map((d) => d.id));
+}
+
+/** The setting `list` with layer `id` shown or hidden. */
+export function toggledIn(defs: readonly DataLayer[], list: readonly string[], id: string, show: boolean): string[] {
+  const rest = list.filter((x) => x !== id && x !== `+${id}`);
+  const off = defs.find((d) => d.id === id)?.off;
+  return off ? (show ? [...rest, `+${id}`] : rest) : show ? rest : [...rest, id];
+}
+
+/** A saved list with old layer ids renamed (`rename`: old → new), or null if it has none. Saved
+ *  settings keep working when a map's layers are renamed (pre-1.0: never lose a user's choice). */
+export function renamedList(list: readonly string[], rename: Readonly<Record<string, string>>): string[] | null {
+  if (!list.some((id) => id in rename)) return null;
+  return [...new Set(list.map((id) => rename[id] ?? id))];
 }
 
 /** Whether a style layer belongs to a hidden data layer. */

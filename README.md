@@ -14,7 +14,7 @@ untested and without the simulator. Working screens:
   monitor, motor test, full parameter tree, parameter groups, MAVFTP file browser.
 - **SETTINGS:** this program: buttons and switches, logic functions, HUD (with your own text and
   value items), Actions tab and confirmation editors, plugins, settings.
-- **SIMULATION:** runs ArduPilot's simulator (SITL) and connects to it.
+- **SIMULATE:** runs ArduPilot's simulator (SITL) and connects to it.
 - Your own screens, built from any of the panels.
 
 ## Safety
@@ -87,7 +87,7 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
 - The vehicle's fence and rally points are read on connect and drawn on the DATA map. The vehicle
   only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
 
-## Simulator (SIMULATION)
+## Simulator (SIMULATE)
 
 Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
 choose the start position, press **Start**. The installer includes the current stable ArduPlane,
