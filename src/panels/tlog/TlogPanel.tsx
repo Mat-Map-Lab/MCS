@@ -2,101 +2,49 @@
 // ArduPilot DataFlash log (.bin, turned into the telemetry the vehicle would have sent), as if the
 // vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed, bookmarks and a position slider, whether logic
-// functions pause meanwhile (PlaybackControls.tsx); and what is
-// being recorded now. "Download via MAVLink…" (shared with REVIEW: vehicle/VehicleLogsButton.tsx)
-// fetches the connected vehicle's onboard logs. A log loaded here opens on REVIEW too, and one
-// opened there is loaded here, paused (logReview/reviewStore.ts). A log is a link
-// (core/tlog.ts): Stop, or DISCONNECT in the connection bar, ends it.
+// functions pause meanwhile (PlaybackControls.tsx); and what is being recorded now. With no log
+// playing it shows the same start screen as Log Graph (logReview/LogStart.tsx: Open log…,
+// Download via MAVLink…, Logs folder, the logs opened last); while one plays, the same tools sit
+// above the player. A log opened here plays and opens on REVIEW too, and one opened there is
+// loaded here, paused (logReview/reviewStore.ts). A log is a link (core/tlog.ts): Stop, or
+// DISCONNECT in the connection bar, ends it; a live vehicle link is never replaced by a log.
 import { useState } from "react";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { useStore, useThrottledStore } from "../../core/store";
+import { useThrottledStore } from "../../core/store";
 import { linkStore, logMessage } from "../../core/telemetry";
 import { seekPlayback } from "../../core/openLog";
-import { pickLog } from "../../core/logPicker";
-import { logName, playLog, tlogFolderStore, tlogStore } from "../../core/tlog";
+import { logName, playLog, tlogStore } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
-import { openLog } from "../../logReview/reviewStore";
+import { openLog, openLogForBoth } from "../../logReview/reviewStore";
+import { LogStart, LogTools, RecordingStatus, type OpenLogFn } from "../../logReview/LogStart";
 import { BookmarkList, PlaybackBar, SliderBookmarks } from "./PlaybackControls";
-import { VehicleLogsButton } from "../../vehicle/VehicleLogsButton";
 import "./tlog.css";
 import { toast } from "../../shell/toast";
 
+/** Open a log here: play it (and open it on REVIEW); connected to a vehicle, only open it there
+ *  (a log never replaces the vehicle link). */
+const playAndOpen: OpenLogFn = async (path, doc) => {
+  const link = linkStore.get();
+  if (link.connected && !link.playback) return openLogForBoth(path);
+  try {
+    await playLog(path);
+    // On REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
+    void openLog(path);
+  } catch (err) {
+    logMessage(`Could not play ${logName(path)}: ${err}`, 3);
+    toast(`Could not play ${logName(path)}: ${err}`, { doc });
+  }
+};
+
 export function TlogPanel() {
-  const link = useStore(linkStore);
   const tlog = useThrottledStore(tlogStore, 100);
-  const folder = useStore(tlogFolderStore);
-  const [loading, setLoading] = useState(false);
-  const live = link.connected && !link.playback;
-
-  const load = async (e: React.MouseEvent) => {
-    const doc = e.currentTarget.ownerDocument;
-    // Opens where the last log was picked, here or on REVIEW.
-    const path = await pickLog();
-    if (!path) return;
-    setLoading(true);
-    try {
-      await playLog(path);
-      // On REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
-      openLog(path);
-    } catch (err) {
-      logMessage(`Could not play ${logName(path)}: ${err}`, 3);
-      toast(`Could not play ${logName(path)}: ${err}`, { doc });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const openFolder = (e: React.MouseEvent) => {
-    const doc = e.currentTarget.ownerDocument;
-    const target = tlog.recording ?? folder?.dir;
-    if (target) revealItemInDir(target).catch(() => toast("Could not open the logs folder (no log recorded there yet?)", { doc }));
-  };
-
+  if (!tlog.playback) return <LogStart open={playAndOpen} />;
   return (
     <div className="tlog-panel">
       <div className="tlog-row">
-        <button
-          className="primary"
-          onClick={load}
-          disabled={loading || live}
-          title={
-            live
-              ? "Disconnect from the vehicle first: a log is played instead of the vehicle link"
-              : "Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight"
-          }
-        >
-          <span className="size-stack">
-            <span className={loading ? "size-hidden" : ""}>Load Log…</span>
-            <span className={loading ? "" : "size-hidden"}>Reading…</span>
-          </span>
-        </button>
-        <VehicleLogsButton />
-        <button onClick={openFolder} disabled={!folder} title={folder ? `Show the logs folder: ${folder.dir}` : ""}>
-          Logs folder
-        </button>
-        <span className="tlog-recording muted small" title={tlog.recording ?? ""}>
-          {tlog.recording ? (
-            <>
-              <span className="tlog-rec-dot">●</span> Recording {logName(tlog.recording)}
-            </>
-          ) : folder && !folder.recording ? (
-            "Not recording logs (SETTINGS > General)"
-          ) : link.connected && !link.playback ? (
-            "Not recording this connection"
-          ) : (
-            "A log is recorded while a vehicle is connected"
-          )}
-        </span>
+        <LogTools open={playAndOpen} />
+        <RecordingStatus className="tlog-recording" />
       </div>
-      {tlog.playback ? (
-        <Player p={tlog.playback} />
-      ) : (
-        <div className="panel-empty">
-          {live
-            ? "Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log."
-            : "Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle."}
-        </div>
-      )}
+      <Player p={tlog.playback} />
     </div>
   );
 }

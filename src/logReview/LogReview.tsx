@@ -13,10 +13,12 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { tlogFolderStore, tlogStore } from "../core/tlog";
-import { LAST_LOG_DIR_KEY, dirOf, pickLog } from "../core/logPicker";
+import { LAST_LOG_DIR_KEY, dirOf } from "../core/logPicker";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import { VehicleLogsButton } from "../vehicle/VehicleLogsButton";
 import { LogParams } from "./LogParams";
+import { pickAndOpenLog } from "./LogStart";
+export { pickAndOpenLog };
 import {
   ALL_LEVELS,
   LEVELS,
@@ -29,7 +31,6 @@ import {
   docStore,
   fmtTime,
   fmtValue,
-  forgetRecent,
   hoverMoment,
   latestAt,
   levelOf,
@@ -64,12 +65,6 @@ const SKIPPED_WARN = 4096;
 async function pickFile(title: string, filters: { name: string; extensions: string[] }[], defaultPath: string | undefined): Promise<string | null> {
   const path = await open({ title, filters, multiple: false, directory: false, defaultPath });
   return typeof path === "string" ? path : null;
-}
-
-/** Open a log picked (starting where the last one was, here or on Log Playback). */
-export async function pickAndOpenLog() {
-  const path = await pickLog();
-  if (path) await openLogForBoth(path);
 }
 
 /** Link a .tlog picked (starting in the telemetry log folder) to the open .bin. */
@@ -147,32 +142,6 @@ export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (d
       >
         Close log
       </button>
-    </div>
-  );
-}
-
-/** What a log panel shows with no log open: the kinds of log, and the ones opened last. */
-export function LogIntro() {
-  const doc = useStore(docStore);
-  const folder = useStore(tlogFolderStore);
-  return (
-    <div className="log-empty">
-      <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
-      <ul className="log-kinds">
-        <li>
-          <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink, in the top bar's LOG menu), or from a simulator.
-          Every field, at full rate.
-        </li>
-        <li>
-          <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received, with
-          each message&apos;s severity.
-        </li>
-      </ul>
-      <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
-      <button className="primary" onClick={() => pickAndOpenLog()} disabled={!!doc.opening}>
-        Open log…
-      </button>
-      <RecentList />
     </div>
   );
 }
@@ -448,29 +417,5 @@ function LinkControl() {
           (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
       </span>
     </span>
-  );
-}
-
-/** The logs opened last, to open again. */
-function RecentList() {
-  const [recent] = useSetting<string[]>(RECENT_KEY, []);
-  const doc = useStore(docStore);
-  if (!recent.length) return null;
-  return (
-    <div className="log-recent">
-      <h4>Recent</h4>
-      {recent.map((p) => (
-        <div key={p} className="log-recent-row">
-          <button className="log-recent-open" onClick={() => openLogForBoth(p)} disabled={!!doc.opening} title={p}>
-            <span className="log-recent-kind">{p.toLowerCase().endsWith(".tlog") ? ".tlog" : ".bin"}</span>
-            <b>{fileName(p)}</b>
-            <span className="log-recent-dir">{dirOf(p)}</span>
-          </button>
-          <button className="log-remove" onClick={() => forgetRecent(p)} title="Take it off this list (the file stays)" aria-label={`Forget ${fileName(p)}`}>
-            ✕
-          </button>
-        </div>
-      ))}
-    </div>
   );
 }

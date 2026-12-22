@@ -20,16 +20,6 @@
 .log-info .warn {
   color: var(--warn);
 }
-.log-empty {
-  margin: auto;
-  max-width: 640px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  color: var(--text-muted);
-}
 /* The page's dock workspace under the toolbar (hidden with no log open). */
 /* A log panel's content (LogReview.tsx withLog), filling its dock cell. */
 .log-panel {
@@ -442,60 +432,6 @@
   padding: 1px 4px 1px 8px;
   border: 1px solid var(--accent-dim);
   border-radius: 4px;
-}
-
-/* The page with no log open: what to open, and the logs opened last. */
-.log-kinds {
-  margin: 0;
-  padding-left: 20px;
-  text-align: left;
-  line-height: 1.5;
-}
-.log-hint {
-  margin: 0;
-  font-size: 12px;
-}
-.log-recent {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  margin-top: 12px;
-}
-.log-recent h4 {
-  margin: 0 0 4px;
-  font-size: 12px;
-  text-align: left;
-}
-.log-recent-row {
-  display: flex;
-  align-items: center;
-}
-.log-recent-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  text-align: left;
-  color: var(--text);
-  background: none;
-  border: none;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.log-recent-open:hover {
-  background: var(--hover);
-}
-.log-recent-kind {
-  width: 38px;
-  flex: none;
-  color: var(--text-muted);
-}
-.log-recent-dir {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-muted);
-  font-size: 11px;
 }
 
 /* A field's name and unit, and (found by it) what its documentation says it is. */

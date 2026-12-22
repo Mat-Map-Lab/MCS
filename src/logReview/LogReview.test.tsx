@@ -420,7 +420,8 @@ describe("REVIEW", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "Open log…" }))[0]);
     await opened("00000004.BIN");
     act(() => store.closeLog());
-    const again = await screen.findByRole("button", { name: /^\.bin\s*00000004\.BIN/ });
+    // On every log page's start screen (Log Graph, Log Playback: LogStart.tsx).
+    const again = (await screen.findAllByRole("button", { name: /^\.bin\s*00000004\.BIN/ }))[0];
     // On the top bar's LOG menu too.
     expect((await logMenu()).getByTitle(SUMMARY.path)).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
@@ -430,8 +431,8 @@ describe("REVIEW", () => {
     expect(opens.map((o) => o.path)).toEqual([SUMMARY.path, SUMMARY.path]);
     expect(opens[1].seq).toBeGreaterThan(opens[0].seq); // Rust goes by the number: asks may arrive out of order
     act(() => store.closeLog());
-    fireEvent.click(await screen.findByRole("button", { name: "Forget 00000004.BIN" }));
-    expect(screen.queryByRole("button", { name: /^\.bin\s*00000004\.BIN/ })).not.toBeInTheDocument();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Forget 00000004.BIN" }))[0]);
+    expect(screen.queryAllByRole("button", { name: /^\.bin\s*00000004\.BIN/ })).toEqual([]);
   });
 
   it("opens a .tlog: its waypoints reached, no linking", async () => {
