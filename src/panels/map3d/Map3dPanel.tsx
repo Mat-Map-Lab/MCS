@@ -18,6 +18,8 @@
 // right-click offers Play from here and Add bookmark here (logReview/BookmarkMenu.tsx); the log's
 // bookmarks are numbered marks (right-click: Remove), and the Bookmark tool bookmarks a click.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
@@ -185,9 +187,34 @@ import { addGcsPoint, gcsPickStore, placePicked, stationsOf, updateGcsPoint } fr
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
-  { id: "orbit", label: "Orbit", title: "", icon: IconOrbit },
-  { id: "chase", label: "Chase", title: "Chase: behind and above the vehicle", icon: IconChase },
-  { id: "cockpit", label: "Cockpit", title: "Cockpit: from the vehicle, looking ahead", icon: IconCockpit },
+  {
+    id: "orbit",
+    get label() {
+      return t({ message: "Orbit", context: "3D map camera" });
+    },
+    title: "",
+    icon: IconOrbit,
+  },
+  {
+    id: "chase",
+    get label() {
+      return t({ message: "Chase", context: "3D map camera" });
+    },
+    get title() {
+      return t`Chase: behind and above the vehicle`;
+    },
+    icon: IconChase,
+  },
+  {
+    id: "cockpit",
+    get label() {
+      return t({ message: "Cockpit", context: "3D map camera" });
+    },
+    get title() {
+      return t`Cockpit: from the vehicle, looking ahead`;
+    },
+    icon: IconCockpit,
+  },
 ];
 export const EXAGGERATIONS = [1, 1.5, 2, 3, 5];
 
@@ -213,56 +240,97 @@ const IconExclCircle = () => <IconCircle crossed />;
 const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
   {
     id: "waypoint",
-    label: "Waypoint",
+    get label() {
+      return t`Waypoint`;
+    },
     icon: IconWaypoint,
-    title: "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)",
+    get title() {
+      return t`Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)`;
+    },
   },
   {
     id: "rally",
-    label: "Rally point",
+    get label() {
+      return t`Rally point`;
+    },
     icon: IconRally,
-    title: "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)",
+    get title() {
+      return t`Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)`;
+    },
   },
   {
     id: "survey",
-    label: "Survey area",
+    get label() {
+      return t`Survey area`;
+    },
     icon: IconSurvey,
-    title: "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it",
+    get title() {
+      return t`Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
+    },
   },
   {
     id: "polyIn",
-    label: "Inclusion",
+    get label() {
+      return t({ message: "Inclusion", context: "3D map tool: fence polygon" });
+    },
     icon: IconPolygon,
     cls: "incl",
-    title: "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)",
+    get title() {
+      return t`Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)`;
+    },
   },
   {
     id: "polyOut",
-    label: "Exclusion",
+    get label() {
+      return t({ message: "Exclusion", context: "3D map tool: fence polygon" });
+    },
     icon: IconExclusion,
     cls: "excl",
-    title: "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)",
+    get title() {
+      return t`Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)`;
+    },
   },
   {
     id: "circleIn",
-    label: "Incl. circle",
+    get label() {
+      return t`Incl. circle`;
+    },
     icon: IconCircle,
     cls: "incl",
-    title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)",
+    get title() {
+      return t`Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)`;
+    },
   },
   {
     id: "circleOut",
-    label: "Excl. circle",
+    get label() {
+      return t`Excl. circle`;
+    },
     icon: IconExclCircle,
     cls: "excl",
-    title: "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)",
+    get title() {
+      return t`Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)`;
+    },
   },
-  { id: "return", label: "Return", icon: IconReturn, title: "Fence return point (ArduPlane flies here after a breach): click to place or move it" },
+  {
+    id: "return",
+    get label() {
+      return t({ message: "Return", context: "3D map tool: fence return point" });
+    },
+    icon: IconReturn,
+    get title() {
+      return t`Fence return point (ArduPlane flies here after a breach): click to place or move it`;
+    },
+  },
   {
     id: "gcs",
-    label: "GCS",
+    get label() {
+      return t`GCS`;
+    },
     icon: IconAntenna,
-    title: "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)",
+    get title() {
+      return t`GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)`;
+    },
   },
 ];
 
@@ -402,10 +470,30 @@ const PLAN_LOS_MS = 400;
 const IDLE_DRAW_MS = 250;
 /** A home moved farther than this is another place: the camera jumps there instead of gliding. */
 const GLIDE_MAX_M = 30_000;
-const ORBIT_HELP =
-  "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)";
-const EXPECTED_HELP =
-  "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
+/** The hover text of an obstructed stretch's badge: `time` to fly it at `speed`, null with no cruise
+ *  speed known; `several`: more than one ground station checked. */
+function obstructedTitle(several: boolean, blocked: boolean, length: string, time: string | null, speed: string): string {
+  if (time !== null) {
+    if (blocked)
+      return several
+        ? t`No ground station sees the vehicle clearly: Terrain blocks the line of sight for ${length} of the path: about ${time} at ${speed}`
+        : t`Terrain blocks the line of sight for ${length} of the path: about ${time} at ${speed}`;
+    return several
+      ? t`No ground station sees the vehicle clearly: The Fresnel zone is obstructed for ${length} of the path: about ${time} at ${speed}`
+      : t`The Fresnel zone is obstructed for ${length} of the path: about ${time} at ${speed}`;
+  }
+  if (blocked)
+    return several
+      ? t`No ground station sees the vehicle clearly: Terrain blocks the line of sight for ${length} of the path (no cruise speed known for a time)`
+      : t`Terrain blocks the line of sight for ${length} of the path (no cruise speed known for a time)`;
+  return several
+    ? t`No ground station sees the vehicle clearly: The Fresnel zone is obstructed for ${length} of the path (no cruise speed known for a time)`
+    : t`The Fresnel zone is obstructed for ${length} of the path (no cruise speed known for a time)`;
+}
+const orbitHelp = () =>
+  t`Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)`;
+const expectedHelp = () =>
+  t`An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.`;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -1704,7 +1792,10 @@ function View3d({
       dragging?.();
       if (scene) dragging = dragMarker(e, map.getContainer().getBoundingClientRect(), scene, d, setDragTip);
     };
-    const altText = (_v: number, a: number) => `${formatQ("alt", a, 0, getUnits())} AMSL`;
+    const altText = (_v: number, a: number) => {
+      const alt = formatQ("alt", a, 0, getUnits());
+      return t`${alt} AMSL`;
+    };
     marks.setEditable((mark, e) => {
       if (e.button !== 0) return;
       e.preventDefault();
@@ -1787,7 +1878,10 @@ function View3d({
           updateGcsPoint(p.id, { height: Math.max(0, v) });
           return v >= 0;
         },
-        liftText: (v) => `Antenna ${formatQ("alt", Math.max(0, v), 0, getUnits())} above the ground`,
+        liftText: (v) => {
+          const height = formatQ("alt", Math.max(0, v), 0, getUnits());
+          return t`Antenna ${height} above the ground`;
+        },
         end: () => {},
       });
     });
@@ -1848,7 +1942,10 @@ function View3d({
               return true;
             }
           : false,
-        liftText: (v) => `Radius ${formatQ("dist", Math.max(0, v), 0, getUnits())}`,
+        liftText: (v) => {
+          const radius = formatQ("dist", Math.max(0, v), 0, getUnits());
+          return t`Radius ${radius}`;
+        },
         end: () => {},
       });
     });
@@ -2057,9 +2154,9 @@ function View3d({
     both: other !== null,
     note:
       other !== null
-        ? "Plan differs from vehicle"
+        ? t`Plan differs from vehicle`
         : !review && mission && compared && mission.items.length && compared.items.length
-          ? "Plan matches vehicle"
+          ? t`Plan matches vehicle`
           : null,
   };
   useEffect(() => {
@@ -2363,7 +2460,7 @@ function View3d({
       owner: reportOwner,
       report: {
         stations: stations.map(({ key, name, color }) => ({ key, name, color })),
-        error: stations.length ? losError : "No ground station to check from: home isn't known yet and none is placed",
+        error: stations.length ? losError : t`No ground station to check from: home isn't known yet and none is placed`,
         obstructed,
         overlapped,
         unknown: losUnknown,
@@ -2398,32 +2495,36 @@ function View3d({
   }, [picking, mapInstance]);
 
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
+  const unknownPct = range ? Math.round((1 - range.known) * 100) : 0;
+  const radius = formatRadius(terrainRadius);
   const note = review
     ? !logSummary
-      ? "No log open: LOG in the top bar opens one"
+      ? t`No log open: LOG in the top bar opens one`
       : !logTracks.length
-        ? "No positions in this log"
+        ? t`No positions in this log`
         : range?.downloading
-          ? "Terrain downloading…"
+          ? t`Terrain downloading…`
           : null
     : picking
-      ? "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+      ? t`Click the terrain to place the ground station (MISSION > GCS) · Esc cancels`
       : !hasPose && !planning
         ? synthetic
           ? null
-          : "Waiting for the vehicle's position"
+          : t`Waiting for the vehicle's position`
         : range?.downloading
-          ? "Terrain downloading…"
+          ? t`Terrain downloading…`
           : range && range.known < 1
-            ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the ${formatRadius(terrainRadius)} around ${atHome ? "home" : "the vehicle"}`
+            ? atHome
+              ? t`No terrain for ${unknownPct}% of the ${radius} around home`
+              : t`No terrain for ${unknownPct}% of the ${radius} around the vehicle`
             : planning && !hasPose
               ? homePosition(null, mission?.home)
                 ? editing
                   ? null
-                  : "No vehicle: showing the plan"
+                  : t`No vehicle: showing the plan`
                 : editing
-                  ? "No home in the plan yet: set it in the Mission panel"
-                  : "No vehicle and no home in the plan: set home on the Mission Map"
+                  ? t`No home in the plan yet: set it in the Mission panel`
+                  : t`No vehicle and no home in the plan: set home on the Mission Map`
               : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
    *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
@@ -2432,6 +2533,11 @@ function View3d({
     const v = vehicleStore.get();
     return !poseRef.current || !v || noPosition(v);
   };
+
+  const corners = drawing !== null ? drawingCorners : surveyCorners;
+  const contourStep = interval !== null ? `${(interval * altUnit.factor).toFixed(decimalsFor("alt", 0, units))} ${altUnit.label}` : null;
+  /** A stretch's length as its badge shows it: the time to fly it, else its length. */
+  const stretch = (length: number) => (cruise ? `~${obstructedTime(length / cruise)}` : formatQ("dist", length, 0, units));
 
   return (
     <div className="map-panel">
@@ -2466,6 +2572,7 @@ function View3d({
               antennaEls.current[i] = null;
               return null;
             }
+            const name = st.name;
             return (
               <div
                 key={String(st.key)}
@@ -2474,55 +2581,78 @@ function View3d({
                 }}
                 className="wp-marker gcs-marker"
                 style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: st.color }}
-                title={`${st.name}: a ground station's antenna (Antenna LOS; MISSION > GCS)`}
+                title={t`${name}: a ground station's antenna (Antenna LOS; MISSION > GCS)`}
               >
                 {st.name}
               </div>
             );
           })}
-          {obstructed.map((o, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                losLabelEls.current[i] = el;
-              }}
-              className="wp-marker los-time"
-              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS[o.status] }}
-              title={`${several ? "No ground station sees the vehicle clearly: " : ""}${o.status === "blocked" ? "Terrain blocks the line of sight" : "The Fresnel zone is obstructed"} for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)}` : " (no cruise speed known for a time)"}`}
-            >
-              {o.status === "blocked" ? "Blocked" : "Fresnel"} {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
-            </div>
-          ))}
-          {overlapped.map((o, i) => (
-            <div
-              key={`overlap${i}`}
-              ref={(el) => {
-                losLabelEls.current[obstructed.length + i] = el;
-              }}
-              className="wp-marker los-time"
-              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: OVERLAP_CSS }}
-              title={`Two or more ground stations see the vehicle clearly for ${formatQ("dist", o.length, 0, units)} of the path${cruise ? `: about ${obstructedTime(o.length / cruise)} at ${formatQ("speed", cruise, 0, units)} to hand the link over` : " (no cruise speed known for a time)"}`}
-            >
-              Overlap {cruise ? `~${obstructedTime(o.length / cruise)}` : formatQ("dist", o.length, 0, units)}
-            </div>
-          ))}
+          {obstructed.map((o, i) => {
+            const length = formatQ("dist", o.length, 0, units);
+            const time = cruise ? obstructedTime(o.length / cruise) : null;
+            const speed = cruise ? formatQ("speed", cruise, 0, units) : "";
+            const amount = stretch(o.length);
+            return (
+              <div
+                key={i}
+                ref={(el) => {
+                  losLabelEls.current[i] = el;
+                }}
+                className="wp-marker los-time"
+                style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS[o.status] }}
+                title={obstructedTitle(several, o.status === "blocked", length, time, speed)}
+              >
+                {o.status === "blocked" ? <Trans>Blocked {amount}</Trans> : <Trans>Fresnel {amount}</Trans>}
+              </div>
+            );
+          })}
+          {overlapped.map((o, i) => {
+            const length = formatQ("dist", o.length, 0, units);
+            const time = cruise ? obstructedTime(o.length / cruise) : null;
+            const speed = cruise ? formatQ("speed", cruise, 0, units) : "";
+            const amount = stretch(o.length);
+            return (
+              <div
+                key={`overlap${i}`}
+                ref={(el) => {
+                  losLabelEls.current[obstructed.length + i] = el;
+                }}
+                className="wp-marker los-time"
+                style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: OVERLAP_CSS }}
+                title={
+                  time !== null
+                    ? t`Two or more ground stations see the vehicle clearly for ${length} of the path: about ${time} at ${speed} to hand the link over`
+                    : t`Two or more ground stations see the vehicle clearly for ${length} of the path (no cruise speed known for a time)`
+                }
+              >
+                <Trans>Overlap {amount}</Trans>
+              </div>
+            );
+          })}
         </div>
       )}
       {expected.tight.length > 0 && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-          {expected.tight.map((t, i) => (
-            <div
-              key={t.index}
-              ref={(el) => {
-                losLabelEls.current[obstructed.length + overlapped.length + i] = el;
-              }}
-              className="wp-marker los-time"
-              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.blocked }}
-              title={`Item ${t.index + 1}: a ${formatQ("short", t.radius, 0, units)} circle is tighter than this aircraft turns: about ${formatQ("short", t.least, 0, units)} at ${formatQ("speed", t.speed, 0, units)} and its ${t.bank.toFixed(0)}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.`}
-            >
-              Too tight: min ~{formatQ("short", t.least, 0, units)}
-            </div>
-          ))}
+          {expected.tight.map((tight, i) => {
+            const item = tight.index + 1;
+            const radius = formatQ("short", tight.radius, 0, units);
+            const least = formatQ("short", tight.least, 0, units);
+            const speed = formatQ("speed", tight.speed, 0, units);
+            const bank = tight.bank.toFixed(0);
+            return (
+              <div
+                key={tight.index}
+                ref={(el) => {
+                  losLabelEls.current[obstructed.length + overlapped.length + i] = el;
+                }}
+                className="wp-marker los-time"
+                style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.blocked }}
+                title={t`Item ${item}: a ${radius} circle is tighter than this aircraft turns: about ${least} at ${speed} and its ${bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.`}
+              >
+                <Trans>Too tight: min ~{least}</Trans>
+              </div>
+            );
+          })}
         </div>
       )}
       {dragTip && (
@@ -2535,7 +2665,8 @@ function View3d({
           <div className="los-hover-title">
             {(() => {
               const seen = losHover.rows.filter((r) => r.status === "clear").map((r) => r.name);
-              return seen.length ? `In line of sight: ${seen.join(", ")}` : "No ground station in clear line of sight";
+              const names = seen.join(", ");
+              return seen.length ? t`In line of sight: ${names}` : t`No ground station in clear line of sight`;
             })()}
           </div>
           {losHover.rows.map((r, i) => (
@@ -2544,7 +2675,7 @@ function View3d({
                 {r.name}
               </span>
               <span className="layer-swatch" style={{ background: !r.status || r.status === "unknown" ? UNKNOWN_CSS : LOS_CSS[r.status] }} />
-              {r.status ? LOS_LABEL[r.status] : "Not checked"}
+              {r.status ? LOS_LABEL[r.status] : t`Not checked`}
             </div>
           ))}
         </div>
@@ -2570,21 +2701,25 @@ function View3d({
               {extraTools}
               {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
               {editing &&
-                TOOLS_3D.map((t) => (
-                  <ToolButton
-                    key={t.id}
-                    icon={<t.icon />}
-                    label={t.label}
-                    title={`${t.title}. Click again to put the tool down.`}
-                    className={t.cls}
-                    active={tool === t.id}
-                    onClick={() => setTool(tool === t.id ? null : t.id)}
-                  />
-                ))}
+                TOOLS_3D.map((item) => {
+                  const title = item.title;
+                  return (
+                    <ToolButton
+                      key={item.id}
+                      icon={<item.icon />}
+                      label={item.label}
+                      title={t`${title}. Click again to put the tool down.`}
+                      className={item.cls}
+                      active={tool === item.id}
+                      onClick={() => setTool(tool === item.id ? null : item.id)}
+                    />
+                  );
+                })}
               {editing && (drawing !== null || surveyDrawing !== null) && (
                 <span className="drawing-status">
-                  {drawing !== null ? drawingCorners : surveyCorners} corner{(drawing !== null ? drawingCorners : surveyCorners) === 1 ? "" : "s"}
-                  {(drawing !== null ? drawingCorners : surveyCorners) < 3 && " (needs 3+)"}
+                  {corners < 3
+                    ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+                    : plural(corners, { one: "# corner", other: "# corners" })}
                   <button
                     onClick={() => {
                       setDrawing(null);
@@ -2592,11 +2727,11 @@ function View3d({
                     }}
                     title={
                       drawing !== null
-                        ? "Finish this polygon (Esc); the next click starts a new one"
-                        : "Finish this survey area (Esc); drag its corners to change it"
+                        ? t`Finish this polygon (Esc); the next click starts a new one`
+                        : t`Finish this survey area (Esc); drag its corners to change it`
                     }
                   >
-                    Finish
+                    <Trans>Finish</Trans>
                   </button>
                 </span>
               )}
@@ -2613,29 +2748,32 @@ function View3d({
           setShowHud && (
             <>
               {extraView}
-              {CAMERAS.map((c) => (
-                <ViewButton
-                  key={c.id}
-                  label={c.label}
-                  title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : atHome ? `${c.title} (needs a vehicle's position)` : c.title}
-                  icon={<c.icon />}
-                  active={shownCamera === c.id}
-                  disabled={atHome && c.id !== "orbit"}
-                  onClick={() => setCamera(c.id)}
-                />
-              ))}
+              {CAMERAS.map((c) => {
+                const title = c.title;
+                return (
+                  <ViewButton
+                    key={c.id}
+                    label={c.label}
+                    title={c.id === "orbit" ? orbitHelp() : atHome ? t`${title} (needs a vehicle's position)` : title}
+                    icon={<c.icon />}
+                    active={shownCamera === c.id}
+                    disabled={atHome && c.id !== "orbit"}
+                    onClick={() => setCamera(c.id)}
+                  />
+                );
+              })}
               <ViewButton
-                label={atHome ? "Orbit home" : "Orbit the vehicle"}
+                label={atHome ? t`Orbit home` : t`Orbit the vehicle`}
                 title={
                   atHome
                     ? following
-                      ? "Orbiting home"
-                      : "Orbit home again (Home)"
+                      ? t`Orbiting home`
+                      : t`Orbit home again (Home)`
                     : shownCamera !== "orbit"
-                      ? "Orbit the vehicle again (Orbit camera)"
+                      ? t`Orbit the vehicle again (Orbit camera)`
                       : following
-                        ? "Orbiting the vehicle"
-                        : "Orbit the vehicle again (Home)"
+                        ? t`Orbiting the vehicle`
+                        : t`Orbit the vehicle again (Home)`
                 }
                 icon={<IconCenter />}
                 disabled={shownCamera !== "orbit" || following}
@@ -2645,8 +2783,8 @@ function View3d({
                 }}
               />
               <ViewButton
-                label="HUD"
-                title={shownCamera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
+                label={t`HUD`}
+                title={shownCamera === "cockpit" ? t`Draw the HUD over the cockpit view` : t`The HUD over the view (Cockpit camera)`}
                 icon={<IconHud />}
                 active={shownCamera === "cockpit" && showHud}
                 disabled={shownCamera !== "cockpit"}
@@ -2656,24 +2794,28 @@ function View3d({
           )
         }
         layersTop={
-          <LayersSection title="Terrain">
+          <LayersSection title={t({ message: "Terrain", context: "map layers section" })}>
             <div className="layers-fields">
-              <span className="layers-field-label">Ground</span>
+              <span className="layers-field-label">
+                <Trans context="3D map: what covers the terrain">Ground</Trans>
+              </span>
               <select
                 value={ground}
                 onChange={(e) => setGround(e.target.value as Ground)}
-                aria-label="Ground"
-                title="What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+                aria-label={t({ message: "Ground", context: "3D map: what covers the terrain" })}
+                title={t`What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)`}
               >
-                <option value="elevation">Elevation colors</option>
-                <option value="map">Map</option>
+                <option value="elevation">{t`Elevation colors`}</option>
+                <option value="map">{t({ message: "Map", context: "3D map: terrain covered by the base map" })}</option>
               </select>
-              <span className="layers-field-label">Exaggeration</span>
+              <span className="layers-field-label">
+                <Trans>Exaggeration</Trans>
+              </span>
               <select
                 value={exag}
                 onChange={(e) => setExag(Number(e.target.value))}
-                aria-label="Exaggeration"
-                title="How much taller the terrain is drawn than it is"
+                aria-label={t`Exaggeration`}
+                title={t`How much taller the terrain is drawn than it is`}
               >
                 {EXAGGERATIONS.map((x) => (
                   <option key={x} value={x}>
@@ -2682,118 +2824,125 @@ function View3d({
                 ))}
               </select>
             </div>
-            <LayerToggle label="Fog" checked={fog} onChange={setFog} title="Haze toward the horizon" />
+            <LayerToggle label={t`Fog`} checked={fog} onChange={setFog} title={t`Haze toward the horizon`} />
             <LayerToggle
-              label="Grid"
+              label={t({ message: "Grid", context: "map layer: lines on the ground" })}
               swatch="#ffffff"
               checked={showGrid}
               onChange={(on) => showLayer("grid", on)}
-              title="Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+              title={t`Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless`}
             />
             {!WEB && (
               <LayerToggle
-                label={interval !== null ? `Contours (${(interval * altUnit.factor).toFixed(decimalsFor("alt", 0, units))} ${altUnit.label})` : "Contours"}
+                label={contourStep !== null ? t`Contours (${contourStep})` : t`Contours`}
                 swatch="rgb(48,32,18)"
                 checked={showContours}
                 onChange={(on) => showLayer("contours", on)}
-                title="Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+                title={t`Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle`}
               />
             )}
           </LayersSection>
         }
         layers={
           review ? (
-            <LayersSection title="On this map">
+            <LayersSection title={t`On this map`}>
               <LayerToggle
-                label="Mission"
+                label={t({ message: "Mission", context: "map layer: mission path" })}
                 swatch={missionCss}
                 checked={logMissionOn}
                 onChange={setLogMissionOn}
-                title="The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
+                title={t`The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map`}
               />
               <LayerToggle
-                label="Waypoints"
+                label={t`Waypoints`}
                 checked={showMarks}
                 onChange={setShowMarks}
-                title="Numbered markers at the mission's waypoints, each on a line down to the ground"
+                title={t`Numbered markers at the mission's waypoints, each on a line down to the ground`}
               />
               <LayerToggle
-                label="Messages"
+                label={t({ message: "Messages", context: "map layer: log messages" })}
                 checked={logMessagesOn}
                 onChange={setLogMessagesOn}
-                title="A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+                title={t`A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it`}
               />
-              {logTracks.map(({ p, css }) => (
-                <LayerToggle
-                  key={p.name}
-                  label={p.label}
-                  swatch={css}
-                  checked={!hidden.has(`log:${p.name}`)}
-                  onChange={(on) => showLayer(`log:${p.name}`, on)}
-                  title={`The log's ${p.label} track, at its altitudes (as logged)`}
-                />
-              ))}
+              {logTracks.map(({ p, css }) => {
+                const track = p.label;
+                return (
+                  <LayerToggle
+                    key={p.name}
+                    label={p.label}
+                    swatch={css}
+                    checked={!hidden.has(`log:${p.name}`)}
+                    onChange={(on) => showLayer(`log:${p.name}`, on)}
+                    title={t`The log's ${track} track, at its altitudes (as logged)`}
+                  />
+                );
+              })}
               <LayerToggle
-                label="Overlays"
+                label={t`Overlays`}
                 checked={!hidden.has("kml")}
                 onChange={(on) => showLayer("kml", on)}
-                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
+                title={t`The overlay files (MISSION > Overlay), on the ground and at altitude`}
               />
             </LayersSection>
           ) : (
-            <LayersSection title="On this map">
+            <LayersSection title={t`On this map`}>
               <LayerToggle
-                label="Mission"
+                label={t({ message: "Mission", context: "map layer: mission path" })}
                 swatch={missionCss}
                 checked={!hidden.has("mission")}
                 onChange={(on) => showLayer("mission", on)}
                 title={
                   synthetic
-                    ? "The selected vehicle's mission path, at its altitudes"
-                    : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+                    ? t`The selected vehicle's mission path, at its altitudes`
+                    : t`The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)`
                 }
               />
               <LayerToggle
-                label="Waypoints"
+                label={t`Waypoints`}
                 checked={showMarks}
                 onChange={setShowMarks}
-                title="Numbered markers at the waypoints, each on a line down to the ground"
+                title={t`Numbered markers at the waypoints, each on a line down to the ground`}
               />
               <LayerToggle
-                label="Terrain warnings"
+                label={t`Terrain warnings`}
                 checked={showGround}
                 onChange={(on) => showLayer("groundCheck", on)}
-                title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+                title={t`The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why.`}
               />
               <LayerToggle
-                label="Fence"
+                label={t({ message: "Fence", context: "map layer: geofence" })}
                 swatch="#3ddc84"
                 checked={!hidden.has("fence")}
                 onChange={(on) => showLayer("fence", on)}
-                title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
+                title={
+                  synthetic
+                    ? t`The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red`
+                    : t`The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red`
+                }
               />
               <LayerToggle
-                label="Track"
+                label={t({ message: "Track", context: "map layer: the vehicle's flown track" })}
                 swatch={TRAIL_CSS}
                 checked={!hidden.has("trail")}
                 onChange={(on) => showLayer("trail", on)}
-                title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
+                title={synthetic ? t`Where the vehicle has flown` : t`Where the vehicle has flown (Clear track empties it)`}
                 option={<TrackLengthOption />}
               />
               <LayerToggle
-                label="Overlays"
+                label={t`Overlays`}
                 checked={!hidden.has("kml")}
                 onChange={(on) => showLayer("kml", on)}
-                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
+                title={t`The overlay files (MISSION > Overlay), on the ground and at altitude`}
               />
               {expectedSetting && (
                 <LayerToggle
-                  label="Expected path"
+                  label={t`Expected path`}
                   swatch={EXPECTED_CSS}
                   checked={expectedSetting[0] && expected.off === null}
                   disabled={expected.off !== null}
                   onChange={expectedSetting[1]}
-                  title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+                  title={expected.off === null ? expectedHelp() : `${expected.off} ${expectedHelp()}`}
                 />
               )}
               {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}

@@ -3,6 +3,8 @@
 // flight log open (LogChip) and connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
@@ -22,7 +24,7 @@ import { REVIEW_WORKSPACE } from "./ReviewView";
 import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel, planningMapShown } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
-import { type ScreenEntry, currentScreenId, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
+import { type ScreenEntry, currentScreenId, screenLabel, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
 import { openLogForBoth } from "../logReview/reviewStore";
 import { NetworkAsk, NetworkIndicator } from "./NetworkIndicator";
 import { SettingsMenu } from "./SettingsMenu";
@@ -38,8 +40,18 @@ refuseFileDrops(window);
 
 // VEHICLE and SETTINGS aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
-const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
-const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
+const VehicleView = lazyRetry(
+  () => import("./VehicleView").then((m) => m.VehicleView),
+  <div className="panel-empty">
+    <Trans>Loading…</Trans>
+  </div>,
+).component;
+const SystemView = lazyRetry(
+  () => import("./SystemView").then((m) => m.SystemView),
+  <div className="panel-empty">
+    <Trans>Loading…</Trans>
+  </div>,
+).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
@@ -59,9 +71,16 @@ function useAppliedProfileNote() {
     if (!note) return;
     appliedNoteStore.set(note);
     openSystemPage("profiles");
+    const name = note.name;
+    const count = note.warnings.length;
     logMessage(
-      `Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (SETTINGS > Profiles)` : ""}`,
-      note.warnings.length ? 4 : 6,
+      count
+        ? plural(count, {
+            one: `Profile "${name}" applied; # thing could not be imported (SETTINGS > Profiles)`,
+            other: `Profile "${name}" applied; # things could not be imported (SETTINGS > Profiles)`,
+          })
+        : t`Profile "${name}" applied`,
+      count ? 4 : 6,
     );
   }, []);
 }
@@ -86,11 +105,11 @@ lockClassFor(document);
 
 /** A workspace screen's definition: DATA / PLAN as built in, others from their template. */
 function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
-  if (s.id === "data") return { ...DATA_WORKSPACE, label: s.label, resettable: true };
-  if (s.id === "plan") return { ...PLAN_WORKSPACE, label: s.label, resettable: true };
-  if (s.id === "sim") return { ...SIM_WORKSPACE, label: s.label, resettable: true };
-  if (s.id === "logReview") return { ...REVIEW_WORKSPACE, label: s.label, resettable: true };
-  const t =
+  if (s.id === "data") return { ...DATA_WORKSPACE, label: screenLabel(s), resettable: true };
+  if (s.id === "plan") return { ...PLAN_WORKSPACE, label: screenLabel(s), resettable: true };
+  if (s.id === "sim") return { ...SIM_WORKSPACE, label: screenLabel(s), resettable: true };
+  if (s.id === "logReview") return { ...REVIEW_WORKSPACE, label: screenLabel(s), resettable: true };
+  const tpl =
     s.template === "data"
       ? DATA_WORKSPACE
       : s.template === "plan"
@@ -104,8 +123,8 @@ function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
     id: workspaceIdOf(s.id),
     label: s.label,
     panels: MODULES,
-    defaultLayout: t?.defaultLayout ?? ((a) => a.clear()),
-    hideTabClose: t?.hideTabClose,
+    defaultLayout: tpl?.defaultLayout ?? ((a) => a.clear()),
+    hideTabClose: tpl?.hideTabClose,
   };
 }
 

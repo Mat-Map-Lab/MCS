@@ -8,6 +8,8 @@
 // recent, close, the log's details).
 // REVIEW (shell/ReviewView.tsx) is a workspace screen of them by default. A .bin's messages
 // carry no severity: link the .tlog of the same flight to take them from it (Log Messages).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type FunctionComponent, type ReactNode, useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getSetting, useSetting } from "../core/settings";
@@ -37,8 +39,7 @@ import {
   linkStore,
   linkTlog,
   missionEventNear,
-  missionItemLabel,
-  missionVerb,
+  missionEventText,
   modeAt,
   openLogForBoth,
   plotStore,
@@ -71,8 +72,8 @@ async function pickFile(title: string, filters: { name: string; extensions: stri
 async function pickAndLinkTlog() {
   const found = linkStore.get().found?.[0]?.path;
   const path = await pickFile(
-    "Link the telemetry log (.tlog) of the same flight",
-    [{ name: "Telemetry logs (.tlog)", extensions: ["tlog"] }],
+    t`Link the telemetry log (.tlog) of the same flight`,
+    [{ name: t`Telemetry logs (.tlog)`, extensions: ["tlog"] }],
     found ? dirOf(found) : (tlogFolderStore.get()?.dir ?? getSetting<string | undefined>(LAST_LOG_DIR_KEY, undefined)),
   );
   if (path) await linkTlog(path);
@@ -88,10 +89,15 @@ const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (doc: Document) => void }) {
   const doc = useStore(docStore);
   const [recent] = useSetting<string[]>(RECENT_KEY, []);
+  const opening = doc.opening ? fileName(doc.opening) : "";
   return (
     <div className="log-menu">
       {doc.summary && !doc.opening && <LogInfo />}
-      {doc.opening && <div className="log-status">Opening {fileName(doc.opening)}…</div>}
+      {doc.opening && (
+        <div className="log-status">
+          <Trans>Opening {opening}…</Trans>
+        </div>
+      )}
       {doc.error && <div className="log-status bad">{doc.error}</div>}
       <button
         className="settings-item"
@@ -100,9 +106,9 @@ export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (d
           void pickAndOpenLog();
         }}
         disabled={!!doc.opening}
-        title="Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+        title={t`Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)`}
       >
-        Open log…
+        <Trans>Open log…</Trans>
       </button>
       <VehicleLogsButton
         className="settings-item"
@@ -113,7 +119,9 @@ export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (d
       />
       {recent.length > 0 && (
         <>
-          <div className="settings-title">Recent</div>
+          <div className="settings-title">
+            <Trans context="recently opened logs">Recent</Trans>
+          </div>
           {recent.map((p) => (
             <button
               key={p}
@@ -138,9 +146,9 @@ export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (d
           closeLog();
         }}
         disabled={!doc.summary}
-        title="Close the log (every log panel shows the one open)"
+        title={t`Close the log (every log panel shows the one open)`}
       >
-        Close log
+        <Trans>Close log</Trans>
       </button>
     </div>
   );
@@ -162,11 +170,12 @@ const withLog = (Content: FunctionComponent): FunctionComponent =>
 /** A log panel with no log open. */
 export function NoLog() {
   const doc = useStore(docStore);
+  const opening = doc.opening ? fileName(doc.opening) : "";
   return (
     <div className="panel-empty muted log-none">
-      <span>{doc.opening ? `Opening ${fileName(doc.opening)}…` : "No log open."}</span>
+      <span>{doc.opening ? t`Opening ${opening}…` : t`No log open.`}</span>
       <button onClick={() => pickAndOpenLog()} disabled={!!doc.opening}>
-        Open log…
+        <Trans>Open log…</Trans>
       </button>
     </div>
   );
@@ -181,18 +190,19 @@ function LogInfo() {
   const { summary } = useStore(docStore);
   if (!summary) return null;
   const start = summary.startUtcMs === null ? null : new Date(summary.startUtcMs);
+  const skipped = summary.skippedBytes.toLocaleString();
   return (
     <span className="log-info" title={summary.path}>
       <b>{fileName(summary.path)}</b>
       <span>{(summary.bytes / 1e6).toFixed(1)} MB</span>
       <span>{fmtTime(summary.duration, 0)}</span>
-      {start && <span title="When the log started (from GPS time), this PC's time zone">{start.toLocaleString()}</span>}
-      <span className="log-format">{summary.format === "tlog" ? "Telemetry log" : "DataFlash log"}</span>
+      {start && <span title={t`When the log started (from GPS time), this PC's time zone`}>{start.toLocaleString()}</span>}
+      <span className="log-format">{summary.format === "tlog" ? t`Telemetry log` : t`DataFlash log`}</span>
       {summary.banner && <span>{summary.banner}</span>}
       {/* A log cut off at the end (the board lost power) skips a message or two: only more is damage. */}
       {summary.skippedBytes > SKIPPED_WARN && (
-        <span className="warn" title="Damaged or cut-off data in the file was skipped">
-          ⚠ {summary.skippedBytes.toLocaleString()} bytes skipped
+        <span className="warn" title={t`Damaged or cut-off data in the file was skipped`}>
+          ⚠ <Trans>{skipped} bytes skipped</Trans>
         </span>
       )}
     </span>
@@ -216,6 +226,10 @@ export function GraphBar({ before }: { before?: ReactNode } = {}) {
   const near = (view.to - view.from) / 150;
   const item = at === null || !mission ? null : missionEventNear(summary, at, near);
   const text = at === null || !messages ? null : textNear(summary, at, near, levels);
+  const eventCount = summary?.missionEvents.length ?? 0;
+  const help = timeline
+    ? t`Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all`
+    : t`Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all`;
   return (
     <div className="log-graph-bar">
       {before}
@@ -223,26 +237,25 @@ export function GraphBar({ before }: { before?: ReactNode } = {}) {
         {fmtTime(view.from)} – {fmtTime(view.to)} ({fmtTime(view.to - view.from)})
       </span>
       <span className="log-cursor-time">
-        {at === null
-          ? ""
-          : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionItemLabel(item)} ${missionVerb(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
+        {at === null ? "" : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionEventText(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
       </span>
       {!!summary?.missionEvents.length && (
-        <label title="The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map">
-          <input type="checkbox" checked={mission} onChange={(e) => setMission(e.target.checked)} /> Waypoints ({summary.missionEvents.length})
+        <label title={t`The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map`}>
+          <input type="checkbox" checked={mission} onChange={(e) => setMission(e.target.checked)} /> <Trans>Waypoints ({eventCount})</Trans>
         </label>
       )}
       {!!summary?.texts.length && (
-        <label title="The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)">
-          <input type="checkbox" checked={messages} onChange={(e) => setMessages(e.target.checked)} /> Messages
+        <label title={t`The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)`}>
+          <input type="checkbox" checked={messages} onChange={(e) => setMessages(e.target.checked)} />{" "}
+          <Trans context="log graph: show the vehicle's messages">Messages</Trans>
         </label>
       )}
-      <span className="log-graph-help">{timeline ? "Click: play from there · " : ""}Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all</span>
-      <button onClick={() => zoomAt((view.from + view.to) / 2, 2)} title="Show twice as much">
-        Zoom out
+      <span className="log-graph-help">{help}</span>
+      <button onClick={() => zoomAt((view.from + view.to) / 2, 2)} title={t`Show twice as much`}>
+        <Trans>Zoom out</Trans>
       </button>
-      <button onClick={showAll} title="Show the whole log">
-        All
+      <button onClick={showAll} title={t`Show the whole log`}>
+        <Trans context="button: show the whole log">All</Trans>
       </button>
     </div>
   );
@@ -256,26 +269,29 @@ export function LogLegend() {
   const { summary } = useStore(docStore);
   const colors = useLineColors();
   if (!plotted.length) return null;
+  const leftTag = t({ message: "L", context: "graph axis tag: left axis" });
+  const rightTag = t({ message: "R", context: "graph axis tag: right axis" });
   return (
     <div className="log-legend">
       {plotted.map((p) => {
         const unit = unitOf(summary, p.id);
+        const id = p.id;
         return (
           <span key={p.id} className="log-legend-item">
             <span className="log-swatch" style={{ background: colors[p.color] }} />
             <button
               className="log-axis-btn"
               onClick={() => togglePlot(p.id, p.axis === "left" ? "right" : "left")}
-              title={`On the ${p.axis} axis: click for the ${p.axis === "left" ? "right" : "left"}`}
+              title={p.axis === "left" ? t`On the left axis: click for the right` : t`On the right axis: click for the left`}
             >
-              {p.axis === "left" ? "L" : "R"}
+              {p.axis === "left" ? leftTag : rightTag}
             </button>
             <span className="log-legend-id">{p.id}</span>
             <span className="log-legend-value">
               {at === null ? "" : fmtValue(valueAt(series.get(p.id), at))}
               {at !== null && unit ? ` ${unit}` : ""}
             </span>
-            <button className="log-remove" onClick={() => removePlot(p.id)} title="Take it off the graph" aria-label={`Remove ${p.id}`}>
+            <button className="log-remove" onClick={() => removePlot(p.id)} title={t`Take it off the graph`} aria-label={t`Remove ${id}`}>
               ✕
             </button>
           </span>
@@ -319,25 +335,38 @@ function LogMessages() {
   if (!summary) return null;
   const q = filter.trim().toLowerCase();
   const counts = { error: 0, warn: 0, info: 0 };
-  for (const t of summary.texts) counts[levelOf(t.severity)]++;
-  const texts = summary.texts.filter((t) => levels[levelOf(t.severity)] && (!q || t.text.toLowerCase().includes(q)));
-  times.current = texts.map((t) => t.time);
-  const unknown = summary.format === "bin" && !link.path && summary.texts.some((t) => t.severity === null);
+  for (const m of summary.texts) counts[levelOf(m.severity)]++;
+  const texts = summary.texts.filter((m) => levels[levelOf(m.severity)] && (!q || m.text.toLowerCase().includes(q)));
+  times.current = texts.map((m) => m.time);
+  const unknown = summary.format === "bin" && !link.path && summary.texts.some((m) => m.severity === null);
   return (
     <div className="log-messages">
       <div className="log-messages-bar">
-        <input type="search" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter messages" />
-        {LEVELS.map((l) => (
-          <label key={l.id} className={`log-level ${l.id}`}>
-            <input type="checkbox" checked={levels[l.id]} onChange={(e) => setLevels({ ...levels, [l.id]: e.target.checked })} /> {l.label} ({counts[l.id]})
-          </label>
-        ))}
+        <input
+          type="search"
+          placeholder={t({ message: "Filter", context: "placeholder: filter messages by text" })}
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          aria-label={t`Filter messages`}
+        />
+        {LEVELS.map((l) => {
+          const level = l.label;
+          const count = counts[l.id];
+          return (
+            <label key={l.id} className={`log-level ${l.id}`}>
+              <input type="checkbox" checked={levels[l.id]} onChange={(e) => setLevels({ ...levels, [l.id]: e.target.checked })} />{" "}
+              {t({ message: `${level} (${count})`, comment: "a message level and how many messages have it" })}
+            </label>
+          );
+        })}
         <LinkControl />
       </div>
       {unknown && (
         <div className="log-messages-note">
-          A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is
-          linked.
+          <Trans>
+            A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is
+            linked.
+          </Trans>
         </div>
       )}
       <div
@@ -349,20 +378,24 @@ function LogMessages() {
           hoverMoment(null);
         }}
       >
-        {texts.map((t, i) => (
+        {texts.map((m, i) => (
           <button
             key={i}
             className="log-message"
-            onPointerEnter={() => hoverMoment(t.time)}
+            onPointerEnter={() => hoverMoment(m.time)}
             onPointerLeave={() => hoverMoment(null)}
-            onClick={() => showMoment(t.time)}
+            onClick={() => showMoment(m.time)}
           >
-            <span className="log-message-time">{fmtTime(t.time)}</span>
-            <span className={`log-severity ${levelOf(t.severity)}`}>{t.severity === null ? "" : (SEVERITY_NAMES[t.severity] ?? t.severity)}</span>
-            {t.text}
+            <span className="log-message-time">{fmtTime(m.time)}</span>
+            <span className={`log-severity ${levelOf(m.severity)}`}>{m.severity === null ? "" : (SEVERITY_NAMES[m.severity] ?? m.severity)}</span>
+            {m.text}
           </button>
         ))}
-        {!texts.length && <div className="panel-empty">No messages.</div>}
+        {!texts.length && (
+          <div className="panel-empty">
+            <Trans>No messages.</Trans>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -377,44 +410,56 @@ function LinkControl() {
   if (link.busy)
     return (
       <span className="log-link">
-        <span className="log-status">Linking…</span>
+        <span className="log-status">
+          <Trans>Linking…</Trans>
+        </span>
       </span>
     );
-  if (link.path)
+  if (link.path) {
+    const path = link.path;
+    const name = fileName(path);
+    const matched = link.matched;
+    const total = link.total;
     return (
-      <span className="log-link linked" title={`Message severities from ${link.path}`}>
+      <span className="log-link linked" title={t`Message severities from ${path}`}>
         <span>
-          Severities from <b>{fileName(link.path)}</b> ({link.matched} of {link.total} messages)
+          <Trans>
+            Severities from <b>{name}</b> ({matched} of {total} messages)
+          </Trans>
         </span>
         {/* Matched by their texts only: few in common, likely another flight. */}
         {link.matched * 2 < link.total && (
-          <span className="log-status bad" title="Most of this log's messages aren't in that .tlog: it may be another flight">
-            ⚠ few matched
+          <span className="log-status bad" title={t`Most of this log's messages aren't in that .tlog: it may be another flight`}>
+            ⚠ <Trans>few matched</Trans>
           </span>
         )}
-        <button onClick={unlinkTlog} title="Back to this log's own severities (its errors and events only)">
-          Unlink
+        <button onClick={unlinkTlog} title={t`Back to this log's own severities (its errors and events only)`}>
+          <Trans>Unlink</Trans>
         </button>
       </span>
     );
+  }
   const best = link.found?.[0];
+  const bestPath = best?.path ?? "";
+  const bestName = best ? fileName(best.path) : "";
+  const overlap = best ? fmtTime(best.overlap, 0) : "";
   return (
     <span className="log-link">
       {best && (
         <button
           className="primary"
           onClick={() => linkTlog(best.path)}
-          title={`${best.path}\nRecording for ${fmtTime(best.overlap, 0)} of this flight. Its messages' severities (error, warning, info) go on this log's messages.`}
+          title={`${bestPath}\n${t`Recording for ${overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages.`}`}
         >
-          Link {fileName(best.path)}
+          <Trans>Link {bestName}</Trans>
         </button>
       )}
-      <button onClick={pickAndLinkTlog} title="Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages">
-        {best ? "Other .tlog…" : "Link a .tlog…"}
+      <button onClick={pickAndLinkTlog} title={t`Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages`}>
+        {best ? t`Other .tlog…` : t`Link a .tlog…`}
       </button>
       <span className={`log-status ${link.error ? "bad" : ""}`}>
         {link.error ??
-          (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
+          (link.found === null ? t`Looking for this flight's .tlog…` : best ? t`A .tlog recorded during this flight` : t`No .tlog of this flight found`)}
       </span>
     </span>
   );

@@ -3,6 +3,7 @@
 // the commands that need neither) or the web demo (`npm run build:demo`: the web planner's
 // browser side plus a pretend vehicle, src/demo/). Build-time constants, so each build drops the
 // others' code.
+import { t } from "@lingui/core/macro";
 
 /** In a browser (the web planner or the web demo): no Rust process, no files on disk (the browser
  *  opens and saves them), open map sources only. */
@@ -26,8 +27,11 @@ export const PHONE: boolean =
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
 
 /** The web demo's mark on a page, tab or setting it shows but can't run (so the full app's
- *  features are still seen there). */
-export const NOT_IN_DEMO = "Not available in the web demo";
+ *  features are still seen there), in the UI's language. */
+export const notInDemo = () => t`Not available in the web demo`;
 
 /** The text of an error for something only the desktop app does. */
-export const desktopOnly = (what: string) => `${what} needs the MCS desktop app (${DOWNLOAD_URL})`;
+export const desktopOnly = (what: string) => {
+  const url = DOWNLOAD_URL;
+  return t`${what} needs the MCS desktop app (${url})`;
+};

@@ -4,6 +4,7 @@
 // for a few seconds ("✓ accepted", "✗ denied", "… sending"), over its label, so it never changes
 // size. Every outcome is also in the Messages tab.
 import type { ReactNode } from "react";
+import { t } from "@lingui/core/macro";
 import { useStore } from "../core/store";
 import { buttonColor } from "../shell/buttonColor";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -12,11 +13,15 @@ import { ACTION_BY_KIND, type LogicControl } from "./model";
 
 /** The result in a few words, and every outcome for the tooltip. */
 export function resultText(r: ControlResult): { short: string; ok: boolean; all: string } {
-  if (r.busy) return { short: "… sending", ok: true, all: "Waiting for the vehicle's answer" };
+  if (r.busy) return { short: t`… sending`, ok: true, all: t`Waiting for the vehicle's answer` };
   const bad = r.outcomes.find((o) => !o.ok);
   const all = r.outcomes.map((o) => `${o.what}: ${o.detail}`).join("\n");
   if (bad) return { short: `✗ ${bad.detail}`, ok: false, all };
-  return { short: `✓ ${r.outcomes.length === 1 ? r.outcomes[0].detail : "done"}`, ok: true, all };
+  return {
+    short: `✓ ${r.outcomes.length === 1 ? r.outcomes[0].detail : t({ message: "done", context: "a logic button's actions all succeeded" })}`,
+    ok: true,
+    all,
+  };
 }
 
 export function ControlButton(props: {
@@ -35,18 +40,23 @@ export function ControlButton(props: {
   const shown = result ? resultText(result) : null;
   const label = (
     <span className="ctl-face">
-      {props.children ?? c.name ?? "(unnamed)"}
-      {shown && <span className={`ctl-result ${shown.ok ? "ok" : "bad"}`}><span>{shown.short}</span></span>}
+      {props.children ?? c.name ?? t`(unnamed)`}
+      {shown && (
+        <span className={`ctl-result ${shown.ok ? "ok" : "bad"}`}>
+          <span>{shown.short}</span>
+        </span>
+      )}
     </span>
   );
-  const title = shown?.all || (c.type === "button" ? c.name : `${c.name}: ${on ? "ON, click to turn off" : "OFF, click to turn on"}`);
+  const name = c.name;
+  const title = shown?.all || (c.type === "button" ? c.name : on ? t`${name}: ON, click to turn off` : t`${name}: OFF, click to turn on`);
   const color = buttonColor(c.color);
   return (
     <ConfirmButton
       className={`ctl-button ${c.type} ${on ? "on" : ""} ${props.className ?? ""} ${color.className}`}
       style={color.style}
       label={label}
-      confirmLabel={c.type === "button" ? `${c.name}?` : `Turn ${on ? "off" : "on"}?`}
+      confirmLabel={c.type === "button" ? t`${name}?` : on ? t`Turn off?` : t`Turn on?`}
       title={title}
       needsConfirm={asks}
       disabled={!!result?.busy}

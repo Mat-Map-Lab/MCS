@@ -3,6 +3,8 @@
 // Report an Issue (⚙ menu) attaches the end of the same log.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
@@ -10,7 +12,14 @@ import type { LogLevel } from "../../core/types";
 import { toast } from "../../shell/toast";
 import { LEVELS, atLeast, lineText, logLinesStore, timeText, useSystemLogPolling } from "./logStore";
 
-const LEVEL_LABEL: Record<LogLevel, string> = { error: "Error", warn: "Warning", info: "Info", debug: "Debug", trace: "Trace" };
+const levelLabel = (l: LogLevel): string =>
+  ({
+    error: t({ message: "Error", context: "log level" }),
+    warn: t({ message: "Warning", context: "log level" }),
+    info: t({ message: "Info", context: "log level" }),
+    debug: t({ message: "Debug", context: "log level" }),
+    trace: t({ message: "Trace", context: "log level" }),
+  })[l];
 
 export function SystemLogPanel() {
   useSystemLogPolling();
@@ -24,7 +33,10 @@ export function SystemLogPanel() {
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.debugInfo().then((d) => setLogFile(d.logFile), () => {});
+    api.debugInfo().then(
+      (d) => setLogFile(d.logFile),
+      () => {},
+    );
   }, []);
 
   const shown = useMemo(() => {
@@ -44,46 +56,46 @@ export function SystemLogPanel() {
   /** `doc`: the panel's window (it may be popped out), for the toast. */
   const copy = (doc: Document) => {
     navigator.clipboard?.writeText(shown.map(lineText).join("\n")).then(
-      () => toast(`Copied ${shown.length} line${shown.length === 1 ? "" : "s"}`, { severity: "info", doc }),
-      () => toast("Could not copy", { doc }),
+      () => toast(plural(shown.length, { one: "Copied # line", other: "Copied # lines" }), { severity: "info", doc }),
+      () => toast(t`Could not copy`, { doc }),
     );
   };
 
   return (
     <div className="system-log">
       <div className="panel-toolbar">
-        <select value={min} onChange={(e) => setMin(e.target.value as LogLevel)} title="Lowest level shown: it and everything more serious">
+        <select value={min} onChange={(e) => setMin(e.target.value as LogLevel)} title={t`Lowest level shown: it and everything more serious`}>
           {LEVELS.map((l) => (
             <option key={l} value={l}>
-              {LEVEL_LABEL[l]}
+              {levelLabel(l)}
             </option>
           ))}
         </select>
-        <input className="system-log-filter" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input className="system-log-filter" placeholder={t`Filter…`} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <button onClick={(e) => copy(e.currentTarget.ownerDocument)} disabled={!shown.length}>
-          Copy
+          <Trans>Copy</Trans>
         </button>
-        <button onClick={() => setClearedAt(lines.length ? lines[lines.length - 1].seq : 0)} title="Hide the lines shown now (they stay in the log file)">
-          Clear
+        <button onClick={() => setClearedAt(lines.length ? lines[lines.length - 1].seq : 0)} title={t`Hide the lines shown now (they stay in the log file)`}>
+          <Trans context="hide the log lines shown">Clear</Trans>
         </button>
         {logFile && (
           <button
             onClick={(e) => {
               const doc = e.currentTarget.ownerDocument;
-              revealItemInDir(logFile).catch(() => toast("Could not open the folder", { doc }));
+              revealItemInDir(logFile).catch(() => toast(t`Could not open the folder`, { doc }));
             }}
             title={logFile}
           >
-            Show file
+            <Trans>Show file</Trans>
           </button>
         )}
-        <span className="system-log-count muted small" title="Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)">
+        <span className="system-log-count muted small" title={t`Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)`}>
           {shown.length} / {lines.length}
         </span>
       </div>
       <div className="system-log-lines" ref={body} onScroll={onScroll}>
         {shown.length === 0 ? (
-          <div className="panel-empty">{lines.length ? "No lines match." : "Nothing logged yet."}</div>
+          <div className="panel-empty">{lines.length ? t`No lines match.` : t`Nothing logged yet.`}</div>
         ) : (
           shown.map((l) => (
             <div key={l.seq} className={`system-log-line level-${l.level}`}>

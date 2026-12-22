@@ -8,6 +8,7 @@
 // moment playing; kept, this session only, while the log is open on REVIEW or playing, gone when
 // it is neither. Not on the first screen's path: loaded with the panels that show them
 // (.agents/skills/mcs-startup/SKILL.md).
+import { t } from "@lingui/core/macro";
 import { api } from "./api";
 import { createStore } from "./store";
 import { snapshotStore } from "./telemetry";
@@ -78,7 +79,7 @@ export function seekPlayback(time: number): Promise<void> {
  *  it can. */
 export async function whyNotPlayable(): Promise<string | null> {
   const link = await api.linkStatus();
-  return link.connected && !link.playback ? "A vehicle is connected: disconnect it to play a log." : null;
+  return link.connected && !link.playback ? t`A vehicle is connected: disconnect it to play a log.` : null;
 }
 
 /** Play log `path` from `time`: the player moves there if it has this log, else it is loaded

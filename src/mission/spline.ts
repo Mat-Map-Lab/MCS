@@ -13,6 +13,7 @@
 //   swing out before a short leg).
 // With neither vector it is the straight line.
 
+import { t } from "@lingui/core/macro";
 import type { MissionItem } from "../core/types";
 
 export const SPLINE_WAYPOINT = 82;
@@ -52,11 +53,15 @@ export function splineCurve(ends: readonly SplineEnd[], k: number): Pt[] | null 
   // East / north meters from `a` (the short way round the antimeridian).
   const cos = Math.cos((a.lat * Math.PI) / 180);
   const M = 111_320;
-  const en = (p: Pt): V => [((((p.lon - a.lon + 540) % 360) - 180) * M * cos), (p.lat - a.lat) * M];
+  const en = (p: Pt): V => [(((p.lon - a.lon + 540) % 360) - 180) * M * cos, (p.lat - a.lat) * M];
   const sub = (p: V, q: V): V => [p[0] - q[0], p[1] - q[1]];
   const B = en(b);
   const len = Math.hypot(B[0], B[1]);
-  if (len < 1) return [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }];
+  if (len < 1)
+    return [
+      { lat: a.lat, lon: a.lon },
+      { lat: b.lat, lon: b.lon },
+    ];
   const none: V = [0, 0];
   const sameFrame = (p: SplineEnd, q: SplineEnd) => !!p.terrain === !!q.terrain;
   // The end vector of the spline from ends[j - 1] to ends[j] (in meters from `a`).
@@ -103,17 +108,13 @@ export function splineCurve(ends: readonly SplineEnd[], k: number): Pt[] | null 
 
 /** Why a copter stops at a waypoint its spline path would otherwise fly through (a hover note
  *  on its marker and its Frame cell). */
-export const SPLINE_STOP_NOTE =
-  "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both.";
+export const splineStopNote = () =>
+  t`The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both.`;
 
 /** The waypoints (item indexes) where a copter stops on its spline path for a change of altitude
  *  frame between Terrain and not: flown through otherwise, with a spline leg in or out. Along the
  *  mission in list order (geo.ts's missionPath), as pathCurves. */
-export function splineStops(
-  path: readonly { index: number; lat: number; lon: number }[],
-  items: readonly MissionItem[],
-  copter: boolean,
-): Set<number> {
+export function splineStops(path: readonly { index: number; lat: number; lon: number }[], items: readonly MissionItem[], copter: boolean): Set<number> {
   const out = new Set<number>();
   if (!copter) return out;
   const end = (k: number) => (path[k].index >= 0 ? items[path[k].index] : null);
@@ -150,11 +151,7 @@ export function curvesKey(path: readonly { index: number; lat: number; lon: numb
 
 /** The spline legs of a mission drawn in list order (geo.ts's missionPath: home, then each
  *  positional item), by the index of the item each goes to; none unless a copter flies it. */
-export function pathCurves(
-  path: readonly { index: number; lat: number; lon: number }[],
-  items: readonly MissionItem[],
-  copter: boolean,
-): Map<number, Pt[]> {
+export function pathCurves(path: readonly { index: number; lat: number; lon: number }[], items: readonly MissionItem[], copter: boolean): Map<number, Pt[]> {
   const out = new Map<number, Pt[]>();
   if (!copter || !items.some((it) => it.command === SPLINE_WAYPOINT)) return out;
   const rtlNext = (k: number) => rtlBefore(path, items, k);

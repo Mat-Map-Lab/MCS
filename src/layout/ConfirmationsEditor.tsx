@@ -4,6 +4,8 @@
 // Buttons & Switches) have rows too: their style is saved with them (in Rust, with the logic
 // functions), so it travels with them in exports and the "Logic functions" profile part.
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { controlsStore, saveControls } from "../logic/engine";
@@ -23,27 +25,36 @@ import {
   resetConfirmStyles,
   sameStyle,
   setConfirmStyle,
+  whereLabel,
 } from "../shell/confirmStyles";
 import "./confirmations.css";
 import "./layoutPage.css";
 
 const HOLD_CHOICES = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
+// Getters: read when shown, in the language of the moment.
 const MODE_HINT: Record<ConfirmMode, string> = {
-  double: "Click, then click again within 3 s",
-  hold: "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it",
-  dialog: "A window asks: Confirm or Cancel",
-  none: "Runs on the first click",
+  get double() {
+    return t`Click, then click again within 3 s`;
+  },
+  get hold() {
+    return t`Click, then press and hold for the set time (letting go cancels); a double click can't trigger it`;
+  },
+  get dialog() {
+    return t`A window asks: Confirm or Cancel`;
+  },
+  get none() {
+    return t`Runs on the first click`;
+  },
 };
 /** A user's button / switch when new, and its "Default". */
 const CONTROL_DEFAULT: ConfirmStyle = { mode: "double", holdMs: 3000 };
-const CONTROLS_GROUP = "Your buttons & switches";
 
 /** The style and, for "Click, then hold", the hold time: two cells of a confirmation row (also on
  *  SYSTEM > Buttons & Switches). */
 export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void }) {
   return (
     <>
-      <select value={s.mode} title={MODE_HINT[s.mode]} aria-label="Confirmation" onChange={(e) => onChange({ ...s, mode: e.target.value as ConfirmMode })}>
+      <select value={s.mode} title={MODE_HINT[s.mode]} aria-label={t`Confirmation`} onChange={(e) => onChange({ ...s, mode: e.target.value as ConfirmMode })}>
         {(Object.keys(MODE_LABEL) as ConfirmMode[]).map((m) => (
           <option key={m} value={m} title={MODE_HINT[m]}>
             {MODE_LABEL[m]}
@@ -53,8 +64,8 @@ export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle
       {s.mode === "hold" ? (
         <select
           value={s.holdMs / 1000}
-          title="How long to hold"
-          aria-label="Hold time"
+          title={t`How long to hold`}
+          aria-label={t`Hold time`}
           onChange={(e) => onChange({ ...s, holdMs: Number(e.target.value) * 1000 })}
         >
           {/* A time saved outside the list (a hand-edited file) still shows. */}
@@ -67,32 +78,36 @@ export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle
             ))}
         </select>
       ) : (
-        <span className={`confirm-row-note small ${s.mode === "none" ? "warn" : "muted"}`}>{s.mode === "none" ? "No safety check" : ""}</span>
+        <span className={`confirm-row-note small ${s.mode === "none" ? "warn" : "muted"}`}>{s.mode === "none" ? t`No safety check` : ""}</span>
       )}
     </>
   );
 }
 
-const ALLOW_ARMED_HINT = "Allow while armed: unchecked, the button works only while the vehicle is disarmed";
+const allowArmedHint = () => t`Allow while armed: unchecked, the button works only while the vehicle is disarmed`;
 
 /** The "Allow while armed" cell of a confirmation row (also on SYSTEM > Buttons & Switches). */
 export function AllowArmedField(props: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void; withText?: boolean }) {
   const { style: s, onChange } = props;
   return (
-    <label className="confirm-allow-armed" title={ALLOW_ARMED_HINT}>
-      <input type="checkbox" aria-label="Allow while armed" checked={allowsArmed(s)} onChange={(e) => onChange({ ...s, allowArmed: e.target.checked })} />
-      {props.withText && <span className="small">Allow while armed</span>}
+    <label className="confirm-allow-armed" title={allowArmedHint()}>
+      <input type="checkbox" aria-label={t`Allow while armed`} checked={allowsArmed(s)} onChange={(e) => onChange({ ...s, allowArmed: e.target.checked })} />
+      {props.withText && (
+        <span className="small">
+          <Trans>Allow while armed</Trans>
+        </span>
+      )}
     </label>
   );
 }
 
-const ONLY_ARMED_HINT = "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed";
+const onlyArmedHint = () => t`Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed`;
 
 /** The "Ask only while armed" cell of a confirmation row (buttons that offer it). */
 function OnlyArmedField({ style: s, onChange }: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void }) {
   return (
-    <label className="confirm-allow-armed" title={ONLY_ARMED_HINT}>
-      <input type="checkbox" aria-label="Ask only while armed" checked={!!s.onlyArmed} onChange={(e) => onChange({ ...s, onlyArmed: e.target.checked })} />
+    <label className="confirm-allow-armed" title={onlyArmedHint()}>
+      <input type="checkbox" aria-label={t`Ask only while armed`} checked={!!s.onlyArmed} onChange={(e) => onChange({ ...s, onlyArmed: e.target.checked })} />
     </label>
   );
 }
@@ -111,6 +126,7 @@ function ConfirmRow(props: {
   const [tried, setTried] = useState(false);
   const isDefault = sameStyle(s, def);
   const color = buttonColor(props.sample.color);
+  const defaultMode = MODE_LABEL[def.mode];
   return (
     <div className="confirm-row">
       <span className="confirm-row-label" title={props.hint}>
@@ -128,7 +144,7 @@ function ConfirmRow(props: {
           styleOverride={{ ...s, allowArmed: true, onlyArmed: false }}
           className={`${props.sample.className ?? ""} ${color.className}`}
           style={color.style}
-          title="Try this confirmation (does nothing)"
+          title={t`Try this confirmation (does nothing)`}
           onConfirm={() => {
             setTried(true);
             setTimeout(() => setTried(false), 1500);
@@ -138,8 +154,8 @@ function ConfirmRow(props: {
           ✓
         </span>
       </span>
-      <button className="confirm-reset" disabled={isDefault} title={`Back to the default: ${MODE_LABEL[def.mode]}`} onClick={() => props.onChange(def)}>
-        Default
+      <button className="confirm-reset" disabled={isDefault} title={t`Back to the default: ${defaultMode}`} onClick={() => props.onChange(def)}>
+        <Trans context="button: back to the default">Default</Trans>
       </button>
     </div>
   );
@@ -154,18 +170,34 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
   return (
     <div className="confirm-table">
       <div className="confirm-row confirm-head">
-        <span>Button</span>
-        <span>Confirmation</span>
-        <span>Hold</span>
-        <span title={ALLOW_ARMED_HINT}>Allow while armed</span>
+        <span>
+          <Trans>Button</Trans>
+        </span>
+        <span>
+          <Trans>Confirmation</Trans>
+        </span>
+        <span>
+          <Trans context="hold time">Hold</Trans>
+        </span>
+        <span title={allowArmedHint()}>
+          <Trans>Allow while armed</Trans>
+        </span>
         {/* The Actions tab page has no button that offers it. */}
-        {defs.some((d) => offersOnlyArmed(d.def)) ? <span title={ONLY_ARMED_HINT}>Ask only while armed</span> : <span />}
-        <span title="The button as it looks in MCS: try its confirmation here (it does nothing)">Try it</span>
+        {defs.some((d) => offersOnlyArmed(d.def)) ? (
+          <span title={onlyArmedHint()}>
+            <Trans>Ask only while armed</Trans>
+          </span>
+        ) : (
+          <span />
+        )}
+        <span title={t`The button as it looks in MCS: try its confirmation here (it does nothing)`}>
+          <Trans>Try it</Trans>
+        </span>
         <span />
       </div>
       {groups.map((g) => (
         <div key={g} className="confirm-group">
-          {!where && <div className="confirm-group-title">{g}</div>}
+          {!where && <div className="confirm-group-title">{whereLabel(g)}</div>}
           {defs
             .filter((d) => d.where === g)
             .map((d) => (
@@ -191,25 +223,28 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
 function ControlRows({ onActionsTab }: { onActionsTab: boolean }) {
   const controls = useStore(controlsStore);
   const presets = usePresets();
-  const onTab = (c: LogicControl) => [MAIN, ...presets.presets.map((p) => p.id)].some((id) => getPresetGrid(id, presets).tiles.some((t) => t.control === c.id));
+  const onTab = (c: LogicControl) =>
+    [MAIN, ...presets.presets.map((p) => p.id)].some((id) => getPresetGrid(id, presets).tiles.some((tile) => tile.control === c.id));
   const shown = onActionsTab ? controls.filter(onTab) : controls;
   if (!shown.length) return null;
   const update = (c: LogicControl, s: ConfirmStyle) =>
     saveControls(controlsStore.get().map((x) => (x.id === c.id ? { ...x, confirm: s.mode, holdMs: s.holdMs, allowArmed: allowsArmed(s) } : x)));
   return (
     <div className="confirm-group">
-      <div className="confirm-group-title">{CONTROLS_GROUP}</div>
+      <div className="confirm-group-title">
+        <Trans>Your buttons & switches</Trans>
+      </div>
       {shown.map((c) => {
         const sendsSomething = [...c.actions, ...c.offActions].some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle);
-        const name = c.name || "(unnamed)";
+        const name = c.name || t`(unnamed)`;
         return (
           <ConfirmRow
             key={c.id}
-            label={`${name}${c.type === "switch" ? " (switch)" : ""}`}
-            hint={sendsSomething ? "Asks only when it sends something to the vehicle" : "Sends nothing to the vehicle yet, so it doesn't ask"}
+            label={c.type === "switch" ? t`${name} (switch)` : name}
+            hint={sendsSomething ? t`Asks only when it sends something to the vehicle` : t`Sends nothing to the vehicle yet, so it doesn't ask`}
             style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }}
             def={CONTROL_DEFAULT}
-            sample={{ label: name, confirmLabel: c.type === "button" ? `${name}?` : "Turn on?" }}
+            sample={{ label: name, confirmLabel: c.type === "button" ? t`${name}?` : t`Turn on?` }}
             onChange={(s) => update(c, s)}
           />
         );
@@ -223,17 +258,21 @@ export function ConfirmationsEditor() {
   return (
     <div className="layout-page">
       <div className="layout-page-head">
-        <h2>Confirmations</h2>
-        <button onClick={resetConfirmStyles} title="Every MCS button back to its default (your own buttons and switches keep theirs)">
-          All to defaults
+        <h2>
+          <Trans>Confirmations</Trans>
+        </h2>
+        <button onClick={resetConfirmStyles} title={t`Every MCS button back to its default (your own buttons and switches keep theirs)`}>
+          <Trans>All to defaults</Trans>
         </button>
       </div>
       <p className="muted small layout-page-intro">
-        How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s. <b>Click, then hold</b>: click, then press and hold
-        for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or
-        Cancel. <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while the vehicle is disarmed.{" "}
-        <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons &amp;
-        Switches) are at the end; theirs is saved with them.
+        <Trans>
+          How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s. <b>Click, then hold</b>: click, then press and hold
+          for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm
+          or Cancel. <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while the vehicle is disarmed.{" "}
+          <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons &amp;
+          Switches) are at the end; theirs is saved with them.
+        </Trans>
       </p>
       <ConfirmTable />
     </div>

@@ -7,6 +7,8 @@
 // (VEHICLE, SYSTEM, LAYOUT) are locked for now. "+" at the end adds a screen:
 // a copy of the one shown, or one started from the DATA / PLAN / SIMULATE layout or empty.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { removeSettings } from "../core/settings";
 import { useStore } from "../core/store";
 import { ConfirmButton } from "./ConfirmButton";
@@ -26,6 +28,7 @@ import {
   removeScreen,
   resetBuiltInScreens,
   screenById,
+  screenLabel,
   screensStore,
   uniqueLabel,
   updateScreen,
@@ -41,9 +44,15 @@ function addScreen(source: { template: TemplateId } | { copyOf: ScreenEntry }): 
   if ("copyOf" in source) {
     const from = source.copyOf;
     cloneLayout(workspaceIdOf(from.id), id);
-    insertScreen({ id, label: uniqueLabel(from.label), icon: from.icon, kind: "workspace", template: from.template ?? "empty" }, from.id);
+    insertScreen({ id, label: uniqueLabel(screenLabel(from)), icon: from.icon, kind: "workspace", template: from.template ?? "empty" }, from.id);
   } else {
-    insertScreen({ id, label: uniqueLabel("SCREEN"), icon: "◫", kind: "workspace", template: source.template });
+    insertScreen({
+      id,
+      label: uniqueLabel(t({ message: "SCREEN", context: "name of a new screen" })),
+      icon: "◫",
+      kind: "workspace",
+      template: source.template,
+    });
   }
   screenStore.set(id);
   return id;
@@ -151,18 +160,20 @@ export function ScreenMenu() {
 
   const shown = menu?.kind === "screen" ? screens.find((s) => s.id === menu.id) : undefined;
   const currentScreen = screens.find((s) => s.id === current);
+  const shownName = shown ? screenLabel(shown) : "";
+  const currentName = currentScreen ? screenLabel(currentScreen) : "";
 
   return (
     <>
       <nav className="menu" ref={navRef}>
         <div className="menu-strip-wrap">
           {more.left && (
-            <button className="strip-arrow left" title="More screens" onClick={() => scrollStrip(-1)}>
+            <button className="strip-arrow left" title={t`More screens`} onClick={() => scrollStrip(-1)}>
               ‹
             </button>
           )}
           {more.right && (
-            <button className="strip-arrow right" title="More screens" onClick={() => scrollStrip(1)}>
+            <button className="strip-arrow right" title={t`More screens`} onClick={() => scrollStrip(1)}>
               ›
             </button>
           )}
@@ -221,9 +232,9 @@ export function ScreenMenu() {
                     }}
                   >
                     <span className="menu-icon">{s.icon}</span>
-                    <span className="menu-label">{s.label}</span>
+                    <span className="menu-label">{screenLabel(s)}</span>
                     {s.kind === "page" && (
-                      <span className="menu-lock" aria-label="locked">
+                      <span className="menu-lock" aria-label={t`locked`}>
                         🔒
                       </span>
                     )}
@@ -235,7 +246,7 @@ export function ScreenMenu() {
         {(more.left || more.right) && (
           <button
             className="menu-add menu-all"
-            title="All screens"
+            title={t`All screens`}
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               setMenu({ kind: "all", x: Math.min(r.left, window.innerWidth - 260), y: r.bottom });
@@ -248,7 +259,7 @@ export function ScreenMenu() {
           <>
             <button
               className="menu-add"
-              title="Add a screen"
+              title={t`Add a screen`}
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 setMenu({ kind: "add", x: Math.min(r.left, window.innerWidth - 230), y: r.bottom });
@@ -267,16 +278,20 @@ export function ScreenMenu() {
               label={
                 <>
                   <span className="menu-icon">⟲</span>
-                  <span className="menu-label">RESET SCREENS</span>
+                  <span className="menu-label">
+                    <Trans>RESET SCREENS</Trans>
+                  </span>
                 </>
               }
               confirmLabel={
                 <>
                   <span className="menu-icon">⟲</span>
-                  <span className="menu-label">CONFIRM</span>
+                  <span className="menu-label">
+                    <Trans>CONFIRM</Trans>
+                  </span>
                 </>
               }
-              title="Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, REVIEW and SIMULATE in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+              title={t`Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, REVIEW and SIMULATE in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)`}
               onConfirm={() => {
                 scrollHome.current = true;
                 resetBuiltInScreens();
@@ -294,7 +309,9 @@ export function ScreenMenu() {
 
       {menu?.kind === "all" && (
         <ContextMenu x={menu.x} y={menu.y} className="screen-menu screen-list" onClose={() => setMenu(null)}>
-          <div className="settings-title">Screens</div>
+          <div className="settings-title">
+            <Trans>Screens</Trans>
+          </div>
           {screens
             .filter((s) => !s.hidden)
             .map((s) => (
@@ -306,7 +323,7 @@ export function ScreenMenu() {
                   setMenu(null);
                 }}
               >
-                <span className="screen-list-icon">{s.icon}</span> {s.label}
+                <span className="screen-list-icon">{s.icon}</span> {screenLabel(s)}
                 {s.kind === "page" && <span className="muted"> 🔒</span>}
               </MenuItem>
             ))}
@@ -315,31 +332,45 @@ export function ScreenMenu() {
 
       {menu?.kind === "add" && (
         <ContextMenu x={menu.x} y={menu.y} className="screen-menu" onClose={() => setMenu(null)}>
-          <div className="settings-title">New screen</div>
-          {currentScreen?.kind === "workspace" && <MenuItem onClick={() => add({ copyOf: currentScreen })}>Copy of {currentScreen.label}</MenuItem>}
-          {NEW_SCREEN_TEMPLATES.map((t) => (
-            <MenuItem key={t.id} onClick={() => add({ template: t.id })}>
-              {t.id === "empty" ? "Empty" : `From the ${t.label}`}
+          <div className="settings-title">
+            <Trans>New screen</Trans>
+          </div>
+          {currentScreen?.kind === "workspace" && (
+            <MenuItem onClick={() => add({ copyOf: currentScreen })}>
+              <Trans>Copy of {currentName}</Trans>
             </MenuItem>
-          ))}
+          )}
+          {NEW_SCREEN_TEMPLATES.map((tp) => {
+            const layout = tp.label;
+            return (
+              <MenuItem key={tp.id} onClick={() => add({ template: tp.id })}>
+                {tp.id === "empty" ? layout : t`From the ${layout}`}
+              </MenuItem>
+            );
+          })}
           {screens.some((s) => s.hidden) && (
             <>
               <hr />
-              <div className="settings-title">Hidden screens</div>
+              <div className="settings-title">
+                <Trans>Hidden screens</Trans>
+              </div>
               {screens
                 .filter((s) => s.hidden)
-                .map((s) => (
-                  <MenuItem
-                    key={s.id}
-                    onClick={() => {
-                      setScreenHidden(s.id, false);
-                      screenStore.set(s.id);
-                      setMenu(null);
-                    }}
-                  >
-                    {s.icon} Show {s.label}
-                  </MenuItem>
-                ))}
+                .map((s) => {
+                  const name = screenLabel(s);
+                  return (
+                    <MenuItem
+                      key={s.id}
+                      onClick={() => {
+                        setScreenHidden(s.id, false);
+                        screenStore.set(s.id);
+                        setMenu(null);
+                      }}
+                    >
+                      {s.icon} <Trans>Show {name}</Trans>
+                    </MenuItem>
+                  );
+                })}
             </>
           )}
         </ContextMenu>
@@ -349,15 +380,19 @@ export function ScreenMenu() {
         <ContextMenu x={menu.x} y={menu.y} className="screen-menu" onClose={() => setMenu(null)}>
           {shown.kind === "page" ? (
             <div className="screen-menu-note">
-              <b>{shown.label}</b> 🔒
-              <div className="muted small">A built-in page: it can't be renamed, changed or deleted yet.</div>
+              <b>{shownName}</b> 🔒
+              <div className="muted small">
+                <Trans>A built-in page: it can't be renamed, changed or deleted yet.</Trans>
+              </div>
             </div>
           ) : (
             <>
-              <div className="settings-title">Name</div>
+              <div className="settings-title">
+                <Trans context="screen name">Name</Trans>
+              </div>
               <input
                 className="screen-name"
-                defaultValue={shown.label}
+                defaultValue={shownName}
                 autoFocus={menu.rename}
                 onFocus={(e) => e.currentTarget.select()}
                 maxLength={24}
@@ -367,7 +402,9 @@ export function ScreenMenu() {
                   if (e.key === "Enter" || e.key === "Escape") setMenu(null);
                 }}
               />
-              <div className="settings-title">Icon</div>
+              <div className="settings-title">
+                <Trans>Icon</Trans>
+              </div>
               <div className="screen-icons">
                 {SCREEN_ICONS.map((icon) => (
                   <button
@@ -382,7 +419,9 @@ export function ScreenMenu() {
                 ))}
               </div>
               <hr />
-              <MenuItem onClick={() => add({ copyOf: shown })}>Duplicate</MenuItem>
+              <MenuItem onClick={() => add({ copyOf: shown })}>
+                <Trans>Duplicate</Trans>
+              </MenuItem>
             </>
           )}
           {shown.kind === "workspace" &&
@@ -393,9 +432,9 @@ export function ScreenMenu() {
                     resetLayout(workspaceIdOf(shown.id));
                     setMenu(null);
                   }}
-                  title="Put this screen's panels back in their default places"
+                  title={t`Put this screen's panels back in their default places`}
                 >
-                  Reset {shown.label} layout
+                  <Trans>Reset {shownName} layout</Trans>
                 </MenuItem>
               </>
             ) : (
@@ -404,9 +443,9 @@ export function ScreenMenu() {
                 keepSize={false}
                 className="danger-text"
                 confirmId="deleteScreen"
-                label="Delete screen"
-                confirmLabel="Click again to delete"
-                title="Delete this screen and its layout"
+                label={t`Delete screen`}
+                confirmLabel={t`Click again to delete`}
+                title={t`Delete this screen and its layout`}
                 onConfirm={() => {
                   deleteScreen(shown.id);
                   setMenu(null);
@@ -422,11 +461,13 @@ export function ScreenMenu() {
                   hideScreen(shown.id);
                   setMenu(null);
                 }}
-                title="Take it off the top menu; + shows it again"
+                title={t`Take it off the top menu; + shows it again`}
               >
-                Hide {shown.label}
+                <Trans>Hide {shownName}</Trans>
               </MenuItem>
-              <div className="muted small screen-menu-note">Built-in: can be hidden, not deleted.</div>
+              <div className="muted small screen-menu-note">
+                <Trans>Built-in: can be hidden, not deleted.</Trans>
+              </div>
             </>
           )}
         </ContextMenu>

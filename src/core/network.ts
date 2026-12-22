@@ -2,6 +2,7 @@
 // %LOCALAPPDATA%\MCS\network.json, overlaid by the administrator's policy). The status indicator
 // in the top bar and SYSTEM > Online services read and change it here (the maps follow it).
 // Vehicle links never depend on it. The web planner has no Rust side: there it stays null.
+import { t } from "@lingui/core/macro";
 import { api } from "./api";
 import { onEvent } from "./events";
 import { WEB } from "./platform";
@@ -48,9 +49,15 @@ export const netAskStore = createStore<NetAsk[]>([]);
 export const backOnlineStore = createStore(0);
 
 export const STATE_LABELS: Record<NetworkState, string> = {
-  off: "Offline",
-  mirrorsOnly: "Mirrors only",
-  online: "Online",
+  get off() {
+    return t({ message: "Offline", context: "network state" });
+  },
+  get mirrorsOnly() {
+    return t({ message: "Mirrors only", context: "network state" });
+  },
+  get online() {
+    return t({ message: "Online", context: "network state" });
+  },
 };
 
 function adopt(s: NetStatus) {

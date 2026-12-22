@@ -12,6 +12,8 @@
 //    page draws of its own, each with a switch and its legend color (dataLayers.ts).
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { Map as MlMap } from "maplibre-gl";
 import { usePanelSetting } from "../instances";
 import { CachedOnlyNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
@@ -64,7 +66,7 @@ export function MapControls({
     <>
       {layersTop}
       {baseMap && (
-        <LayersSection title="Base map">
+        <LayersSection title={t`Base map`}>
           <MapTypeControls typeKey={typeKey} overlayKey={overlayKey} />
         </LayersSection>
       )}
@@ -75,7 +77,7 @@ export function MapControls({
     <>
       <div className="map-top-left">
         {(tools || layersInTools) && (
-          <div className={`map-tools ${toolsClass ?? ""}`} role="toolbar" aria-label="Map tools">
+          <div className={`map-tools ${toolsClass ?? ""}`} role="toolbar" aria-label={t`Map tools`}>
             {tools}
             {layersInTools && <LayersButton inTools>{layersPanel}</LayersButton>}
           </div>
@@ -86,7 +88,7 @@ export function MapControls({
       {slot &&
         !layersInTools &&
         createPortal(
-          <div className="maplibregl-ctrl-group map-view-group" role="toolbar" aria-label="Map view">
+          <div className="maplibregl-ctrl-group map-view-group" role="toolbar" aria-label={t`Map view`}>
             {view}
             <LayersButton>{layersPanel}</LayersButton>
           </div>,
@@ -183,8 +185,8 @@ function LayersButton({ children, inTools = false }: { children: ReactNode; inTo
     const win = doc.defaultView ?? window;
     const close = () => setOpen(false);
     const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !btn.current?.contains(t)) close();
+      const target = e.target as Node;
+      if (!panel.current?.contains(target) && !btn.current?.contains(target)) close();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -204,10 +206,10 @@ function LayersButton({ children, inTools = false }: { children: ReactNode; inTo
         ref={btn}
         type="button"
         className={`${inTools ? "map-tool" : "map-view-btn"} ${open ? "active" : ""}`}
-        aria-label="Layers"
+        aria-label={t`Layers`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Layers: the base map, an overlay, and what this map draws"
+        title={t`Layers: the base map, an overlay, and what this map draws`}
         onClick={() => setOpen(!open)}
       >
         {inTools ? (
@@ -215,7 +217,9 @@ function LayersButton({ children, inTools = false }: { children: ReactNode; inTo
             <span className="map-tool-icon">
               <IconLayers />
             </span>
-            <span className="map-tool-label">Layers</span>
+            <span className="map-tool-label">
+              <Trans>Layers</Trans>
+            </span>
           </>
         ) : (
           <IconLayers />
@@ -228,7 +232,7 @@ function LayersButton({ children, inTools = false }: { children: ReactNode; inTo
             ref={panel}
             className="map-layers-panel"
             role="dialog"
-            aria-label="Layers"
+            aria-label={t`Layers`}
             style={{ top: pos.top, left: pos.left, right: pos.right, maxHeight: pos.maxHeight }}
           >
             {children}

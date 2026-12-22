@@ -2,6 +2,8 @@
 // vehicle's onboard logs, the latest first; tick the ones wanted, download them into the logs
 // folder, open one on REVIEW. The same button and window on both pages (vehicleLogs.ts has the state,
 // so a download started on one shows on the other, and goes on with the window closed).
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -18,8 +20,8 @@ import "./vehicleLogs.css";
 function useBlocked(): string | null {
   const link = useStore(linkStore);
   const armed = useStoreValue(vehicleStore, (v) => v?.armed ?? null);
-  if (!link.connected || link.playback || armed === null) return "Connect to the vehicle first";
-  return armed ? "Disarm first: the vehicle sends its logs only while disarmed" : null;
+  if (!link.connected || link.playback || armed === null) return t`Connect to the vehicle first`;
+  return armed ? t`Disarm first: the vehicle sends its logs only while disarmed` : null;
 }
 
 const percent = (done: number, total: number) => (total ? Math.min(100, Math.floor((100 * done) / total)) : 0);
@@ -32,6 +34,7 @@ export function VehicleLogsButton({ onOpen, className }: { onOpen?: (doc: Docume
   const blocked = useBlocked();
   useEffect(startVehicleLogs, []);
   const pct = transfer ? percent(transfer.done, transfer.total) : 0;
+  const id = transfer?.id ?? 0;
   return (
     <>
       <button
@@ -40,12 +43,12 @@ export function VehicleLogsButton({ onOpen, className }: { onOpen?: (doc: Docume
         disabled={!!blocked && !transfer}
         title={
           transfer
-            ? `Downloading log ${transfer.id}: ${pct}%`
-            : (blocked ?? "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)")
+            ? t`Downloading log ${id}: ${pct}%`
+            : (blocked ?? t`Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)`)
         }
         style={transfer ? { backgroundImage: `linear-gradient(to right, var(--logs-fill) ${pct}%, transparent ${pct}%)` } : undefined}
       >
-        Download via MAVLink…
+        <Trans>Download via MAVLink…</Trans>
       </button>
       {doc && <VehicleLogsDialog doc={doc} blocked={blocked} onClose={() => setDoc(null)} />}
     </>
@@ -61,8 +64,8 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
   const s = useStore(vehicleLogsStore);
   const [ticked, setTicked] = useState<number[]>([]);
   const box = useRef<HTMLDivElement>(null);
-  const t = s.transfer;
-  const busy = s.listing || !!t;
+  const tr = s.transfer;
+  const busy = s.listing || !!tr;
   const logs = s.logs ?? [];
   const chosen = logs.filter((l) => ticked.includes(l.id));
   const sysid = useStore(selectedSysidStore);
@@ -89,9 +92,18 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
     const r = await downloadLogs([...chosen].reverse());
     const saved = vehicleLogsStore.get().saved;
     setTicked((x) => x.filter((id) => !saved[id]));
-    if (r.failed.length) toast(`Not downloaded:\n${r.failed.join("\n")}`, { doc });
-    else if (r.saved.length) toast(`Downloaded ${r.saved.length === 1 ? logName(r.saved[0]) : `${r.saved.length} logs`}`, { severity: "info", doc });
+    const failed = r.failed.join("\n");
+    const name = r.saved.length === 1 ? logName(r.saved[0]) : "";
+    if (r.failed.length) toast(t`Not downloaded:\n${failed}`, { doc });
+    else if (r.saved.length)
+      toast(r.saved.length === 1 ? t`Downloaded ${name}` : plural(r.saved.length, { one: "Downloaded # log", other: "Downloaded # logs" }), {
+        severity: "info",
+        doc,
+      });
   };
+  const chosenCount = chosen.length;
+  const chosenSize = formatSize(chosen.reduce((n, l) => n + l.size, 0));
+  const error = s.error;
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -99,7 +111,7 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
         className="modal vehicle-logs"
         role="dialog"
         aria-modal="true"
-        aria-label="Download logs from the vehicle"
+        aria-label={t`Download logs from the vehicle`}
         ref={box}
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
@@ -117,23 +129,41 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
         }}
       >
         <div className="modal-head vehicle-logs-head">
-          Download logs from the vehicle
-          <button onClick={() => void listLogs()} disabled={busy || !!blocked} title="Ask the vehicle for its logs again">
-            Refresh
+          <Trans>Download logs from the vehicle</Trans>
+          <button onClick={() => void listLogs()} disabled={busy || !!blocked} title={t`Ask the vehicle for its logs again`}>
+            <Trans>Refresh</Trans>
           </button>
         </div>
         <div className="vehicle-logs-list">
-          {s.listing && <div className="panel-empty">Asking the vehicle for its logs… (a full card takes a few seconds)</div>}
-          {!s.listing && s.error && <div className="panel-empty">Could not list the logs: {s.error}</div>}
-          {!s.listing && !s.error && s.logs?.length === 0 && <div className="panel-empty">No logs on the vehicle.</div>}
+          {s.listing && (
+            <div className="panel-empty">
+              <Trans>Asking the vehicle for its logs… (a full card takes a few seconds)</Trans>
+            </div>
+          )}
+          {!s.listing && s.error && (
+            <div className="panel-empty">
+              <Trans>Could not list the logs: {error}</Trans>
+            </div>
+          )}
+          {!s.listing && !s.error && s.logs?.length === 0 && (
+            <div className="panel-empty">
+              <Trans>No logs on the vehicle.</Trans>
+            </div>
+          )}
           {!s.listing && logs.length > 0 && (
             <table>
               <thead>
                 <tr>
                   <th />
-                  <th>Log</th>
-                  <th>Date</th>
-                  <th className="num">Size</th>
+                  <th>
+                    <Trans context="onboard log">Log</Trans>
+                  </th>
+                  <th>
+                    <Trans>Date</Trans>
+                  </th>
+                  <th className="num">
+                    <Trans>Size</Trans>
+                  </th>
                   <th />
                 </tr>
               </thead>
@@ -155,30 +185,29 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
           )}
         </div>
         <div className="vehicle-logs-progress" aria-live="polite">
-          {t ? (
+          {tr ? (
             <>
-              <progress max={Math.max(t.total, 1)} value={t.done} aria-label="Progress" />
+              <progress max={Math.max(tr.total, 1)} value={tr.done} aria-label={t`Progress`} />
               <span>
-                Log {t.id}
-                {t.count > 1 ? ` (${t.index} of ${t.count})` : ""}: {percent(t.done, t.total)}% of {formatSize(t.total)}
-                {withDot(transferRate({ ...t, path: "", direction: "download", batch: null }, performance.now()))}
+                {progressText(tr.id, tr.index, tr.count, percent(tr.done, tr.total), formatSize(tr.total))}
+                {withDot(transferRate({ ...tr, path: "", direction: "download", batch: null }, performance.now()))}
               </span>
             </>
           ) : (
-            <span className="muted">{blocked ?? "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."}</span>
+            <span className="muted">{blocked ?? t`Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads.`}</span>
           )}
         </div>
         <div className="modal-actions">
-          <span className="vehicle-logs-count muted small">
-            {chosen.length > 0 && `${chosen.length} selected, ${formatSize(chosen.reduce((n, l) => n + l.size, 0))}`}
-          </span>
+          <span className="vehicle-logs-count muted small">{chosenCount > 0 && t`${chosenCount} selected, ${chosenSize}`}</span>
           <button className="primary" disabled={busy || !!blocked || !chosen.length} onClick={() => void download()}>
-            Download
+            <Trans>Download</Trans>
           </button>
           <button disabled={!busy} onClick={() => void cancelLogs()}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
-          <button onClick={onClose}>Close</button>
+          <button onClick={onClose}>
+            <Trans>Close</Trans>
+          </button>
         </div>
       </div>
     </div>,
@@ -188,24 +217,36 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
 
 const withDot = (rate: string | null) => (rate ? ` · ${rate}` : "");
 
+/** "Log 12 (2 of 3): 45% of 1.2 MB" */
+function progressText(log: number, index: number, count: number, pct: number, size: string): string {
+  return count > 1 ? t`Log ${log} (${index} of ${count}): ${pct}% of ${size}` : t`Log ${log}: ${pct}% of ${size}`;
+}
+
 function LogRow(p: { log: VehicleLog; ticked: boolean; busy: boolean; saved: string | undefined; doc: Document; onToggle: () => void; onOpened: () => void }) {
   const { log, saved, doc } = p;
   const empty = log.size === 0;
-  const reveal = (path: string) => revealItemInDir(path).catch(() => toast(`Could not show ${path}`, { doc }));
+  const reveal = (path: string) => revealItemInDir(path).catch(() => toast(t`Could not show ${path}`, { doc }));
+  const id = log.id;
   return (
     <tr className={empty ? "empty" : undefined}>
       <td>
-        <input type="checkbox" id={`vehicle-log-${log.id}`} aria-label={`Log ${log.id}`} checked={p.ticked} disabled={p.busy || empty} onChange={p.onToggle} />
+        <input type="checkbox" id={`vehicle-log-${log.id}`} aria-label={t`Log ${id}`} checked={p.ticked} disabled={p.busy || empty} onChange={p.onToggle} />
       </td>
       <td>
         <label htmlFor={`vehicle-log-${log.id}`}>{log.id}</label>
       </td>
       <td>
-        <label htmlFor={`vehicle-log-${log.id}`} title={log.timeUtc === null ? "The vehicle had no GPS time when it wrote this log" : undefined}>
-          {log.timeUtc === null ? <span className="muted">unknown</span> : new Date(log.timeUtc * 1000).toLocaleString()}
+        <label htmlFor={`vehicle-log-${log.id}`} title={log.timeUtc === null ? t`The vehicle had no GPS time when it wrote this log` : undefined}>
+          {log.timeUtc === null ? (
+            <span className="muted">
+              <Trans context="log date">unknown</Trans>
+            </span>
+          ) : (
+            new Date(log.timeUtc * 1000).toLocaleString()
+          )}
         </label>
       </td>
-      <td className="num">{empty ? "empty" : formatSize(log.size)}</td>
+      <td className="num">{empty ? t({ message: "empty", context: "log with no data" }) : formatSize(log.size)}</td>
       <td className="vehicle-logs-saved">
         {saved && (
           <>
@@ -215,13 +256,13 @@ function LogRow(p: { log: VehicleLog; ticked: boolean; busy: boolean; saved: str
                   reviewLog(saved);
                   p.onOpened();
                 }}
-                title={`Open on REVIEW: ${saved}`}
+                title={t`Open on REVIEW: ${saved}`}
               >
-                Review
+                <Trans>Review</Trans>
               </button>
             )}
-            <button onClick={() => void reveal(saved)} title={`Show in its folder: ${saved}`}>
-              Show file
+            <button onClick={() => void reveal(saved)} title={t`Show in its folder: ${saved}`}>
+              <Trans>Show file</Trans>
             </button>
           </>
         )}

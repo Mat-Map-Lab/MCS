@@ -1,4 +1,5 @@
 // SITL state for the SIMULATE screen, fed by `sitl-event`s from the backend.
+import { t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
@@ -29,11 +30,13 @@ export async function startSitlEvents() {
       if (ev.progress !== null && ev.message === s.message) sitlStore.set({ ...s, progress: ev.progress });
       else push(ev.message, { message: ev.message, progress: ev.progress });
     } else if (ev.kind === "started") {
-      push(`Simulator started (pid ${ev.pid})`, { running: true });
+      const pid = ev.pid;
+      push(t`Simulator started (pid ${pid})`, { running: true });
       push(ev.command);
     } else {
-      push(`Simulator ended: ${ev.message}`, { running: false, starting: false, progress: null });
-      logMessage(`SITL: ${ev.message}`, 4);
+      const message = ev.message;
+      push(t`Simulator ended: ${message}`, { running: false, starting: false, progress: null });
+      logMessage(t`SITL: ${message}`, 4);
     }
   });
   try {

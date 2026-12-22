@@ -5,6 +5,8 @@
 // shown, thinned to the graph's width, so a long log draws as fast as a short one. When the log
 // is the one in DATA > Log Playback the graph is its timeline too: the moment playing and the
 // bookmarks drawn, a click plays from there (timeline.ts).
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
@@ -35,8 +37,7 @@ import {
   fmtValue,
   hoverMoment,
   missionEventNear,
-  missionItemLabel,
-  missionVerb,
+  missionEventText,
   modeAt,
   panBy,
   plotStore,
@@ -599,7 +600,7 @@ export function LogGraph() {
       <canvas
         ref={canvas}
         role="img"
-        aria-label="Log graph"
+        aria-label={t`Log graph`}
         onContextMenu={(e) => {
           e.preventDefault();
           if (summary) setMenu(menuAt(e.clientX, e.clientY));
@@ -615,7 +616,9 @@ export function LogGraph() {
         onDoubleClick={showAll}
       />
       {summary && !plotted.length && (
-        <div className="log-graph-hint">Click a field on the left to plot it on the left axis, right-click for the right axis.</div>
+        <div className="log-graph-hint">
+          <Trans>Click a field on the left to plot it on the left axis, right-click for the right axis.</Trans>
+        </div>
       )}
       <SelectionOverlay width={width} colors={colors} />
       {hovering && !press.current?.pan && <LogGraphTip width={width} drawn={drawn} colors={colors} stats={stats} />}
@@ -643,6 +646,7 @@ function LogGraphTip({ width, drawn, colors, stats }: { width: number; drawn: Dr
   const near = (view.to - view.from) / 150;
   const item = mission ? missionEventNear(summary, at, near) : null;
   const text = messages ? textNear(summary, at, near, levels) : null;
+  const selLength = sel ? fmtTime(sel.to - sel.from, 2) : "";
   return (
     <GraphTip x={x} w={width}>
       <div className="muted">
@@ -660,27 +664,30 @@ function LogGraphTip({ width, drawn, colors, stats }: { width: number; drawn: Dr
           </div>
         );
       })}
-      {item && (
-        <div className="muted">
-          {missionItemLabel(item)} {missionVerb(item)}
-        </div>
-      )}
+      {item && <div className="muted">{missionEventText(item)}</div>}
       {text && <div className="muted">{text.text}</div>}
       {sel && at >= sel.from && at <= sel.to && (
         <>
-          <div className="muted log-tip-section">Selection ({fmtTime(sel.to - sel.from, 2)})</div>
+          <div className="muted log-tip-section">
+            <Trans>Selection ({selLength})</Trans>
+          </div>
           {stats ? (
             drawn.map(({ plotted: p }) => {
               const f = stats.get(p.id);
+              const min = f ? fmtValue(f.min) : "";
+              const max = f ? fmtValue(f.max) : "";
+              const mean = f ? fmtValue(f.mean) : "";
               return (
                 <div key={p.id}>
                   <i style={{ background: colors[p.color] }} />
                   {f && f.count ? (
-                    <>
-                      min <b>{fmtValue(f.min)}</b> · max <b>{fmtValue(f.max)}</b> · mean <b>{fmtValue(f.mean)}</b>
-                    </>
+                    <Trans>
+                      min <b>{min}</b> · max <b>{max}</b> · mean <b>{mean}</b>
+                    </Trans>
                   ) : (
-                    <span className="muted">no samples</span>
+                    <span className="muted">
+                      <Trans>no samples</Trans>
+                    </span>
                   )}
                 </div>
               );
@@ -739,14 +746,28 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
           <table className="log-fit-table">
             <thead>
               <tr>
-                <th>Field</th>
-                <th>Samples</th>
-                <th>Min</th>
-                <th>Max</th>
-                <th>Mean</th>
-                <th>Slope (/s)</th>
-                <th>At start</th>
-                <th title="How well the line fits: 1 is every sample on it">R²</th>
+                <th>
+                  <Trans context="table column: a log field">Field</Trans>
+                </th>
+                <th>
+                  <Trans context="table column">Samples</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: minimum">Min</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: maximum">Max</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: average">Mean</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: fitted line's slope per second">Slope (/s)</Trans>
+                </th>
+                <th>
+                  <Trans context="table column: fitted line's value at the selection's start">At start</Trans>
+                </th>
+                <th title={t`How well the line fits: 1 is every sample on it`}>R²</th>
               </tr>
             </thead>
             <tbody>
@@ -780,17 +801,22 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
             ({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})
           </span>
         </span>
-        <button onClick={() => showSpan(sel)} title="Show only the stretch selected">
-          Zoom to selection
+        <button onClick={() => showSpan(sel)} title={t`Show only the stretch selected`}>
+          <Trans>Zoom to selection</Trans>
         </button>
         <button
           onClick={doFit}
           disabled={!plotted.length || busy}
-          title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+          title={t`Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope`}
         >
-          Fit line
+          <Trans>Fit line</Trans>
         </button>
-        <button className="log-remove" onClick={() => setSelection(null)} title="Clear the selection (or click the graph)" aria-label="Clear the selection">
+        <button
+          className="log-remove"
+          onClick={() => setSelection(null)}
+          title={t`Clear the selection (or click the graph)`}
+          aria-label={t`Clear the selection`}
+        >
           ✕
         </button>
       </div>

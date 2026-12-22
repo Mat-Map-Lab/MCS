@@ -10,7 +10,7 @@
   font-weight: 600;
 }
 .preflight-row button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .preflight-columns {
   display: grid;

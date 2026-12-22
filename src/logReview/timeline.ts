@@ -2,6 +2,7 @@
 // the moment playing, the bookmarks, a click plays from there, and the view pages along while it
 // plays. The player and the graph count time alike (core/openLog.ts). Loaded with the graphs,
 // not at startup.
+import { t } from "@lingui/core/macro";
 import { addBookmark, bookmarksOf, playFrom, playbackOf, seekPlayback, shownPosition } from "../core/openLog";
 import { logMessage, snapshotStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
@@ -39,10 +40,13 @@ export function playHere(t: number): Promise<void> | null {
   return path ? playFrom(path, t) : null;
 }
 
-/** Move the player to moment `t` when it has this log. False: it doesn't. */
-export function seekHere(t: number): boolean {
+/** Move the player to moment `time` when it has this log. False: it doesn't. */
+export function seekHere(time: number): boolean {
   if (!playbackHere()) return false;
-  seekPlayback(t).catch((e) => logMessage(`Could not move in the log: ${e}`, 3));
+  seekPlayback(time).catch((e) => {
+    const error = String(e);
+    logMessage(t`Could not move in the log: ${error}`, 3);
+  });
   return true;
 }
 

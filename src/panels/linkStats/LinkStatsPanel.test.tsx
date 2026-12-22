@@ -9,12 +9,34 @@ import { bytesText, health, trendSeries } from "./LinkStatsPanel";
 let app: App;
 let Panel: typeof import("./LinkStatsPanel").LinkStatsPanel;
 
-const second = (over: Partial<LinkSecond> = {}): LinkSecond => ({ rxBytes: 1500, rxPackets: 50, lost: 0, txBytes: 30, txPackets: 1, maxGapMs: 60, radio: null, ...over });
+const second = (over: Partial<LinkSecond> = {}): LinkSecond => ({
+  rxBytes: 1500,
+  rxPackets: 50,
+  lost: 0,
+  txBytes: 30,
+  txPackets: 1,
+  maxGapMs: 60,
+  radio: null,
+  ...over,
+});
 
 const snap = (over: Partial<LinkStatsSnapshot> = {}): LinkStatsSnapshot => ({
-  epoch: 7, closed: false, countedMs: 125_000, rxBytes: 32_250, rxPackets: 1068, lost: 13, txBytes: 815, txPackets: 40,
-  rxBytesPerSec: 1560, rxPacketsPerSec: 51, txBytesPerSec: 23, txPacketsPerSec: 1,
-  quality: 98, qualityTotal: 98.8, maxGapMs: 248, silenceMs: 20,
+  epoch: 7,
+  closed: false,
+  countedMs: 125_000,
+  rxBytes: 32_250,
+  rxPackets: 1068,
+  lost: 13,
+  txBytes: 815,
+  txPackets: 40,
+  rxBytesPerSec: 1560,
+  rxPacketsPerSec: 51,
+  txBytesPerSec: 23,
+  txPacketsPerSec: 1,
+  quality: 98,
+  qualityTotal: 98.8,
+  maxGapMs: 248,
+  silenceMs: 20,
   radio: null,
   senders: [{ sysid: 1, compid: 1, mavType: "QUADROTOR", packets: 1060, lost: 13, quality: 98, packetsPerSec: 50 }],
   history: [second(), second({ lost: 5, rxPackets: 45 }), second()],
@@ -56,7 +78,9 @@ describe("Link Stats panel", () => {
     render(<Panel />);
     await settle();
     expect(screen.queryByText("Radio")).toBeNull();
-    answer = snap({ radio: { levels: { rssi: 200, remrssi: 180, noise: 10, remnoise: 20 }, localSnrDb: 100, remoteSnrDb: 84.2, rxerrors: 3, fixed: 1, txbuf: 40, ageMs: 500 } });
+    answer = snap({
+      radio: { levels: { rssi: 200, remrssi: 180, noise: 10, remnoise: 20 }, localSnrDb: 100, remoteSnrDb: 84.2, rxerrors: 3, fixed: 1, txbuf: 40, ageMs: 500 },
+    });
     await settle(1000);
     expect(screen.getByText("Radio")).toBeInTheDocument();
     expect(screen.getByText("100 / 84 dB")).toBeInTheDocument();
@@ -67,7 +91,7 @@ describe("Link Stats panel", () => {
     render(<Panel />);
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Throughput" }));
-    expect(screen.getByLabelText("throughput trend")).toBeInTheDocument();
+    expect(screen.getByLabelText("Throughput trend")).toBeInTheDocument();
     expect(localStorage.getItem("mcs.linkStats.trend")).toContain("throughput");
     fireEvent.click(screen.getByRole("button", { name: "Signal" }));
     expect(screen.getByText(/No telemetry radio report/)).toBeInTheDocument();
@@ -83,7 +107,7 @@ describe("Link Stats panel", () => {
     localStorage.setItem("mcs.linkStats.view", JSON.stringify("tiny"));
     render(<Panel />);
     await settle();
-    expect(screen.getByLabelText("quality trend")).toBeInTheDocument();
+    expect(screen.getByLabelText("Quality trend")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "5 min" })).toHaveClass("active");
     expect(screen.getByRole("tab", { name: "Full" })).toHaveAttribute("aria-selected", "true");
   });
@@ -96,7 +120,9 @@ describe("Link Stats panel", () => {
   });
 
   it("Compact shows just the main numbers, and is kept", async () => {
-    answer = snap({ radio: { levels: { rssi: 200, remrssi: 180, noise: 10, remnoise: 20 }, localSnrDb: 100, remoteSnrDb: 84.2, rxerrors: 3, fixed: 1, txbuf: 40, ageMs: 500 } });
+    answer = snap({
+      radio: { levels: { rssi: 200, remrssi: 180, noise: 10, remnoise: 20 }, localSnrDb: 100, remoteSnrDb: 84.2, rxerrors: 3, fixed: 1, txbuf: 40, ageMs: 500 },
+    });
     render(<Panel />);
     await settle();
     expect(screen.getByRole("tab", { name: "Full" })).toHaveAttribute("aria-selected", "true");

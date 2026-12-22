@@ -3,6 +3,7 @@
 // extra sources (Rust's sources.rs: hundreds, so the list is loaded when first needed and only the
 // ones in use are sent), or a value the vehicle sends by name. Their place and size are in the
 // HUD layout, like every element's; drawing is in hudWidgets.ts.
+import { t } from "@lingui/core/macro";
 import { api } from "../../core/api";
 import { FIELDS, FIELD_BY_ID, type FieldDef, fieldUnit } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting } from "../../core/settings";
@@ -97,7 +98,11 @@ export interface SourceInfo extends FieldDef {
   params?: string[];
 }
 
-const READOUT_SOURCES: SourceInfo[] = FIELDS.map((f) => ({ ...f, group: "Main readouts" }));
+/** The readouts as sources (made when asked for: their labels and group are in the language shown). */
+const readoutSources = (): SourceInfo[] => {
+  const group = t`Main readouts`;
+  return FIELDS.map((f) => ({ ...f, group }));
+};
 
 /** The extra sources, once loaded (null before). */
 export const extraSourcesStore = createStore<{ list: SourceInfo[]; byId: Map<string, SourceInfo> } | null>(null);
@@ -127,7 +132,7 @@ export function loadExtraSources() {
 }
 
 /** Every source with a fixed id, in the order the picker lists them. */
-export const allSources = (): SourceInfo[] => [...READOUT_SOURCES, ...(extraSourcesStore.get()?.list ?? [])];
+export const allSources = (): SourceInfo[] => [...readoutSources(), ...(extraSourcesStore.get()?.list ?? [])];
 
 /** A source by id; undefined: not in this version, or the list isn't loaded yet. */
 export function sourceInfo(id: string): FieldDef | undefined {
@@ -232,7 +237,7 @@ function startSourceParamReads() {
 function valueText(item: UserItem, v: VehicleState | null, units: Units, sample: boolean): string {
   const f = sourceInfo(item.source);
   if (!f) return "--";
-  const raw = (v && f.get(v)) ?? (sample ? (f.text ? "Text" : 12.3) : null);
+  const raw = (v && f.get(v)) ?? (sample ? (f.text ? t({ message: "Text", context: "sample value of a text source" }) : 12.3) : null);
   if (raw === null) return "--";
   if (typeof raw === "string") return raw;
   const n = f.quantity ? convert(f.quantity, raw, units) : raw;
@@ -264,5 +269,5 @@ export function typicalText(item: UserItem): string {
 /** An item's name in lists: its text, else its source. */
 export function itemLabel(item: UserItem): string {
   const text = item.text.replaceAll(VALUE_MARK, "").replace(/\s+/g, " ").trim();
-  return text || (item.source && (sourceInfo(item.source)?.label ?? item.source)) || "New item";
+  return text || (item.source && (sourceInfo(item.source)?.label ?? item.source)) || t`New item`;
 }

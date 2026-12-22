@@ -1,24 +1,89 @@
 // A color the user gave a button (Actions tab tiles, their own buttons / switches): stored as
 // "#rrggbb", drawn by `.btn-color` in styles.css with black or white text, whichever reads better.
 import type { CSSProperties } from "react";
+import { t } from "@lingui/core/macro";
 
 /** Reboot Vehicle's color unless the user gives it another (user choice). */
 export const REBOOT_COLOR = "#c084fc";
 
+// Labels are getters: `t` runs when the picker is shown.
 /** The colors MCS's own buttons have (in the default theme), to pick from. */
-export const BUTTON_COLORS: { color: string; label: string }[] = [
-  { color: "#5d8a26", label: "Green (Execute, Disarm)" },
-  { color: "#1d6b30", label: "Dark green (Servos Active)" },
-  { color: "#6a2020", label: "Dark red (Arm)" },
-  { color: "#b42318", label: "Red (Servos Safed)" },
-  { color: "#e04040", label: "Bright red (asking to confirm)" },
-  { color: "#6b3a0c", label: "Brown (fence tools)" },
-  { color: "#ffe14d", label: "Yellow (Mission)" },
-  { color: "#3ddc84", label: "Light green (Fence)" },
-  { color: REBOOT_COLOR, label: "Purple (Reboot Vehicle, Rally)" },
-  { color: "#00e5ff", label: "Cyan (Overlay)" },
-  { color: "#30343a", label: "Gray (ordinary buttons)" },
-  { color: "#1a1c1e", label: "Black (input boxes)" },
+export const BUTTON_COLORS: {
+  color: string;
+  label: string;
+}[] = [
+  {
+    color: "#5d8a26",
+    get label() {
+      return t`Green (Execute, Disarm)`;
+    },
+  },
+  {
+    color: "#1d6b30",
+    get label() {
+      return t`Dark green (Servos Active)`;
+    },
+  },
+  {
+    color: "#6a2020",
+    get label() {
+      return t`Dark red (Arm)`;
+    },
+  },
+  {
+    color: "#b42318",
+    get label() {
+      return t`Red (Servos Safed)`;
+    },
+  },
+  {
+    color: "#e04040",
+    get label() {
+      return t`Bright red (asking to confirm)`;
+    },
+  },
+  {
+    color: "#6b3a0c",
+    get label() {
+      return t`Brown (fence tools)`;
+    },
+  },
+  {
+    color: "#ffe14d",
+    get label() {
+      return t`Yellow (Mission)`;
+    },
+  },
+  {
+    color: "#3ddc84",
+    get label() {
+      return t`Light green (Fence)`;
+    },
+  },
+  {
+    color: REBOOT_COLOR,
+    get label() {
+      return t`Purple (Reboot Vehicle, Rally)`;
+    },
+  },
+  {
+    color: "#00e5ff",
+    get label() {
+      return t`Cyan (Overlay)`;
+    },
+  },
+  {
+    color: "#30343a",
+    get label() {
+      return t`Gray (ordinary buttons)`;
+    },
+  },
+  {
+    color: "#1a1c1e",
+    get label() {
+      return t`Black (input boxes)`;
+    },
+  },
 ];
 
 /** A stored or imported color, or null when it isn't one. */

@@ -3,6 +3,7 @@
 // edited below. ArduPilot's tuning guides tune by this comparison (rover-tuning-steering-rate.html:
 // "compare pidachieved with piddesired"). Built on DATA > Data Graph's graphs (samples kept in Rust,
 // graphs.rs; the faster rate asked only while the graph shows), and the shared GCS_PID_MASK editor.
+import { t } from "@lingui/core/macro";
 import { useRef } from "react";
 import { useStore } from "../core/store";
 import { linkStore } from "../core/telemetry";
@@ -45,20 +46,26 @@ export function PidLiveGraph(props: { loops: PidLoop[]; loop: PidLoop | undefine
     get: () => feed.buffers.get(id),
   });
   const u = loop?.unit;
-  const response = ids.response.length ? [line(ids.response[0], "Desired", 0, u), line(ids.response[1], "Achieved", 1, u)] : [];
+  const response = ids.response.length
+    ? [
+        line(ids.response[0], t({ message: "Desired", context: "PID graph line" }), 0, u),
+        line(ids.response[1], t({ message: "Achieved", context: "PID graph line" }), 1, u),
+      ]
+    : [];
+  const loopName = loop?.label ?? "PID";
   const terms = ids.terms.map((id, i) => line(id, ["P", "I", "D", "FF"][i], i + 2));
 
   return (
     <div className="pid-graph live-graphs" ref={root}>
       <div className="panel-toolbar live-toolbar">
         <select
-          aria-label="Loop graphed"
+          aria-label={t`Loop graphed`}
           value={loop?.id ?? ""}
           onChange={(e) => {
             const l = loops.find((x) => x.id === e.target.value);
             if (l) props.onLoop(l);
           }}
-          title="The PID loop graphed"
+          title={t`The PID loop graphed`}
         >
           {loops.map((l) => (
             <option key={l.id} value={l.id}>
@@ -73,11 +80,11 @@ export function PidLiveGraph(props: { loops: PidLoop[]; loop: PidLoop | undefine
       <div className="pid-graph-lanes">
         <section className="live-lane">
           <Legend view={view} lines={response} />
-          <LivePlot view={view} lines={response} least={u ? 1 : 0.02} showTimes={false} label={`${loop?.label ?? "PID"} desired and achieved over time`} />
+          <LivePlot view={view} lines={response} least={u ? 1 : 0.02} showTimes={false} label={t`${loopName} desired and achieved over time`} />
         </section>
         <section className="live-lane">
           <Legend view={view} lines={terms} />
-          <LivePlot view={view} lines={terms} least={0.02} showTimes label={`${loop?.label ?? "PID"} P, I, D and feed-forward over time`} />
+          <LivePlot view={view} lines={terms} least={0.02} showTimes label={t`${loopName} P, I, D and feed-forward over time`} />
         </section>
       </div>
       <Note view={view} ids={ids.response} loop={loop} maskOn={props.maskOn} />
@@ -110,14 +117,19 @@ function Note({ view, ids, loop, maskOn }: { view: View; ids: string[]; loop: Pi
   const connected = useStore(linkStore).connected;
   const at = view.cursor.get();
   const none = !ids.some((id) => view.feed.buffers.get(id)?.t.length);
-  let text = loop?.unit
-    ? `Desired and achieved in ${loop.unit.label}; P, I, D and FF as the vehicle sends them (PID_TUNING).`
-    : "Values as the vehicle sends them (PID_TUNING).";
-  if (at !== null) text = `Values at ${timeLabel(Number(((1 - at) * view.seconds).toFixed(1)))}`;
-  else if (!connected) text = "Not connected.";
-  else if (!loop) text = "This vehicle has no PID loops to stream (no GCS_PID_MASK).";
-  else if (none && !maskOn) text = `Tick ${loop.label} under Stream to have the vehicle send it.`;
-  else if (none) text = `Nothing received yet for ${loop.label}.${loop.when ? ` ${loop.when}` : ""}`;
+  const unit = loop?.unit?.label;
+  const name = loop?.label ?? "";
+  const when = loop?.when ?? "";
+  let text = unit
+    ? t`Desired and achieved in ${unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).`
+    : t`Values as the vehicle sends them (PID_TUNING).`;
+  if (at !== null) {
+    const moment = timeLabel(Number(((1 - at) * view.seconds).toFixed(1)));
+    text = t`Values at ${moment}`;
+  } else if (!connected) text = t`Not connected.`;
+  else if (!loop) text = t`This vehicle has no PID loops to stream (no GCS_PID_MASK).`;
+  else if (none && !maskOn) text = t`Tick ${name} under Stream to have the vehicle send it.`;
+  else if (none) text = when ? t`Nothing received yet for ${name}. ${when}` : t`Nothing received yet for ${name}.`;
   return (
     <div className="live-note muted" title={text}>
       {text}

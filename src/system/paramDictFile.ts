@@ -3,6 +3,7 @@
 // a UI profile's "Parameter dictionary" part (profiles/profile.ts), so Import… takes either file.
 // Each entry is one ArduPilot apm.pdef.xml, gzip + base64 (mcs_vehicle::param_meta::export); Rust
 // checks every one when it is imported.
+import { t } from "@lingui/core/macro";
 import type { DocsFile } from "../core/types";
 
 export const DICT_FORMAT = "mcs-param-dictionary";
@@ -24,7 +25,11 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 export function docsFilesOf(list: unknown): DocsFile[] {
   return (Array.isArray(list) ? list : []).filter(
     (f): f is DocsFile =>
-      isObj(f) && typeof f.firmware === "string" && typeof f.date === "string" && typeof f.data === "string" && (f.version == null || typeof f.version === "string"),
+      isObj(f) &&
+      typeof f.firmware === "string" &&
+      typeof f.date === "string" &&
+      typeof f.data === "string" &&
+      (f.version == null || typeof f.version === "string"),
   );
 }
 
@@ -35,13 +40,13 @@ export function parseDictText(text: string): DocsFile[] {
   try {
     d = JSON.parse(text);
   } catch {
-    throw new Error("this isn't a parameter dictionary file (not JSON)");
+    throw new Error(t`this isn't a parameter dictionary file (not JSON)`);
   }
   if (isObj(d) && d.format === DICT_FORMAT) return docsFilesOf(d.files);
   if (isObj(d) && d.format === "mcs-ui-profile" && Array.isArray(d.parts)) {
     const part = d.parts.find((p) => isObj(p) && p.id === "paramDocs") as Record<string, unknown> | undefined;
-    if (!part) throw new Error("this UI profile has no parameter dictionary (it was exported without one)");
+    if (!part) throw new Error(t`this UI profile has no parameter dictionary (it was exported without one)`);
     return docsFilesOf(part.paramDocs);
   }
-  throw new Error("this isn't a parameter dictionary file or a UI profile");
+  throw new Error(t`this isn't a parameter dictionary file or a UI profile`);
 }

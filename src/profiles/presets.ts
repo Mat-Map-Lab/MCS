@@ -2,6 +2,7 @@
 // WebView's storage like every other setting, but never part of a profile and never touched by
 // the resets. A save that doesn't fit (a HUD background picture is big) fails with a message
 // instead of being kept only until MCS closes.
+import { t } from "@lingui/core/macro";
 import { getSetting, writeSettings } from "../core/settings";
 import { createStore } from "../core/store";
 import { PRESETS_KEY, type Profile, parseProfile } from "./profile";
@@ -36,7 +37,7 @@ function store(list: Preset[]) {
   try {
     writeSettings([[PRESETS_KEY, list]]);
   } catch {
-    throw new Error("there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset");
+    throw new Error(t`there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset`);
   }
   presetsStore.set(list);
 }
@@ -44,9 +45,17 @@ function store(list: Preset[]) {
 /** Save a profile as a new preset, or over preset `id`. */
 export function savePreset(name: string, profile: Profile, id?: string) {
   const list = presetsStore.get();
-  const entry: Preset = { id: id ?? `p${Date.now().toString(36)}`, name: name.trim().slice(0, MAX_NAME) || "Preset", savedAt: Date.now(), profile: { ...profile, name: name.trim() || profile.name } };
+  const entry: Preset = {
+    id: id ?? `p${Date.now().toString(36)}`,
+    name: name.trim().slice(0, MAX_NAME) || t`Preset`,
+    savedAt: Date.now(),
+    profile: { ...profile, name: name.trim() || profile.name },
+  };
   if (id && list.some((p) => p.id === id)) return store(list.map((p) => (p.id === id ? entry : p)));
-  if (list.length >= MAX_PRESETS) throw new Error(`there are already ${MAX_PRESETS} presets: save over one, or delete one first`);
+  if (list.length >= MAX_PRESETS) {
+    const max = MAX_PRESETS;
+    throw new Error(t`there are already ${max} presets: save over one, or delete one first`);
+  }
   store([...list, entry]);
 }
 

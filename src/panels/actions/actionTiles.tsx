@@ -1,6 +1,8 @@
 // The tiles of the Actions tab grid (arranged on LAYOUT > Actions tab, actionsGrid.ts). Each tile
 // fills its grid cell(s); text scales with the cell size (ActionsPanel sets the font size).
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { REBOOT_COLOR } from "../../shell/buttonColor";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { api } from "../../core/api";
@@ -34,12 +36,15 @@ export const QUICK_MODES: Record<Firmware, string[]> = {
 };
 export const QUICK_SLOTS = 7;
 
+/** Sends a command and says on the Messages tab that it was sent, or why it failed (`what`: the
+ *  action, in the UI's language). */
 export async function run(what: string, p: Promise<void>) {
   try {
     await p;
-    logMessage(`Sent: ${what}`);
+    logMessage(t`Sent: ${what}`);
   } catch (e) {
-    logMessage(`${what} failed: ${e}`, 3);
+    const error = String(e);
+    logMessage(t`${what} failed: ${error}`, 3);
   }
 }
 
@@ -82,26 +87,33 @@ function ArmTile({ v }: TileProps) {
   const send = (on: boolean) => {
     const force = forceStore.get();
     forceStore.set(false);
-    void run(`${force ? "Force " : ""}${on ? "Arm" : "Disarm"}`, api.arm(v.sysid, on, force));
+    const what = force ? (on ? t`Force Arm` : t`Force Disarm`) : on ? t({ message: "Arm", context: "action" }) : t({ message: "Disarm", context: "action" });
+    void run(what, api.arm(v.sysid, on, force));
   };
   return v.armed ? (
-    <ConfirmButton label="Disarm" confirmId="disarm" armed={v.armed} className="primary" onConfirm={() => send(false)} />
+    <ConfirmButton
+      label={t({ message: "Disarm", context: "button: disarm the vehicle" })}
+      confirmId="disarm"
+      armed={v.armed}
+      className="primary"
+      onConfirm={() => send(false)}
+    />
   ) : (
-    <ConfirmButton label="Arm" confirmId="arm" className="danger" onConfirm={() => send(true)} />
+    <ConfirmButton label={t({ message: "Arm", context: "button: arm the vehicle" })} confirmId="arm" className="danger" onConfirm={() => send(true)} />
   );
 }
 
 function ForceTile() {
   const force = useStore(forceStore);
   return (
-    <label className="act-check" title="Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.">
-      <input type="checkbox" checked={force} onChange={(e) => forceStore.set(e.target.checked)} /> Force
+    <label className="act-check" title={t`Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.`}>
+      <input type="checkbox" checked={force} onChange={(e) => forceStore.set(e.target.checked)} /> <Trans context="checkbox: force arm / disarm">Force</Trans>
     </label>
   );
 }
 
 function ArmedStateTile({ v }: TileProps) {
-  return <span className={`act-pill pill ${v.armed ? "pill-armed" : ""}`}>{v.armed ? "ARMED" : "DISARMED"}</span>;
+  return <span className={`act-pill pill ${v.armed ? "pill-armed" : ""}`}>{v.armed ? t`ARMED` : t`DISARMED`}</span>;
 }
 
 /** Restart the autopilot: PREFLIGHT_REBOOT_SHUTDOWN (246), P1 = 1, as the VEHICLE pages' button.
@@ -109,28 +121,29 @@ function ArmedStateTile({ v }: TileProps) {
 function RebootTile({ v }: TileProps) {
   return (
     <ConfirmButton
-      label="Reboot Vehicle"
-      confirmLabel="Reboot now?"
+      label={t`Reboot Vehicle`}
+      confirmLabel={t`Reboot now?`}
       confirmId="rebootVehicle"
       armed={v.armed}
-      title="Restart the autopilot (the link drops for a few seconds). It refuses while armed."
-      onConfirm={() => run("Reboot Vehicle", api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot))}
+      title={t`Restart the autopilot (the link drops for a few seconds). It refuses while armed.`}
+      onConfirm={() => run(t`Reboot Vehicle`, api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot))}
     />
   );
 }
 
 /** Pick a ready-made command (the same list as on Buttons & Switches) and send it. */
 function DoActionTile({ v }: TileProps) {
+  // Picked by its place in the list (the label changes with the language).
   const [picked, setPicked] = useState("");
-  const a = DO_ACTIONS.find((x) => x.label === picked);
+  const a = picked === "" ? undefined : DO_ACTIONS[Number(picked)];
   return (
-    <span className="act-field" title={a?.hint ?? "Pick an action to send to the vehicle"}>
-      <select value={picked} aria-label="Action" onChange={(e) => setPicked(e.target.value)}>
+    <span className="act-field" title={a?.hint ?? t`Pick an action to send to the vehicle`}>
+      <select value={picked} aria-label={t`Action`} onChange={(e) => setPicked(e.target.value)}>
         <option value="" disabled>
-          Choose an action…
+          {t`Choose an action…`}
         </option>
-        {DO_ACTIONS.map((x) => (
-          <option key={x.label} value={x.label} title={x.hint}>
+        {DO_ACTIONS.map((x, i) => (
+          <option key={i} value={String(i)} title={x.hint}>
             {x.label}
           </option>
         ))}
@@ -139,8 +152,8 @@ function DoActionTile({ v }: TileProps) {
           an action picked after the first click. */}
       <ConfirmButton
         key={picked}
-        label="Do Action"
-        confirmLabel="Confirm?"
+        label={t`Do Action`}
+        confirmLabel={t`Confirm?`}
         confirmId="doAction"
         armed={v.armed}
         disabled={!a}
@@ -155,30 +168,30 @@ function DoActionTile({ v }: TileProps) {
 function SafetyTile({ v }: TileProps) {
   if (v.outputsActive === null)
     return (
-      <span className="act-empty muted" title="The vehicle doesn't report a safety switch">
-        No safety switch
+      <span className="act-empty muted" title={t`The vehicle doesn't report a safety switch`}>
+        <Trans>No safety switch</Trans>
       </span>
     );
   const set = (live: boolean) =>
-    run(live ? "Servos active (safety off)" : "Servos safed (safety on)", api.sendCommand(v.sysid, 176, [128, live ? 0 : 1, 0, 0, 0, 0, 0]));
+    run(live ? t`Servos active (safety off)` : t`Servos safed (safety on)`, api.sendCommand(v.sysid, 176, [128, live ? 0 : 1, 0, 0, 0, 0, 0]));
   return v.outputsActive ? (
     <ConfirmButton
-      label="Servos Active"
-      confirmLabel="Safe the servos?"
+      label={t`Servos Active`}
+      confirmLabel={t`Safe the servos?`}
       confirmId="servosSafe"
       armed={v.armed}
       className="safety-btn safety-active"
-      title="Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+      title={t`Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on).`}
       onConfirm={() => set(false)}
     />
   ) : (
     <ConfirmButton
-      label="Servos Safed"
-      confirmLabel="Make servos live?"
+      label={t`Servos Safed`}
+      confirmLabel={t`Make servos live?`}
       confirmId="servosLive"
       armed={v.armed}
       className="safety-btn safety-safed"
-      title="Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+      title={t`Servos and motors are safed (safety switch on). Confirm to make them live (safety off).`}
       onConfirm={() => set(true)}
     />
   );
@@ -201,7 +214,13 @@ function ModeTile({ v, modes, tile }: TileProps) {
   return m.name === "RTL" ? (
     <ConfirmButton label="RTL" confirmId="rtl" armed={v.armed} className={active} onConfirm={() => run("RTL", api.rtl(v.sysid))} />
   ) : (
-    <button className={active} onClick={() => run(`Set mode ${m.name}`, api.setMode(v.sysid, m.number))}>
+    <button
+      className={active}
+      onClick={() => {
+        const mode = m.name;
+        void run(t`Set mode ${mode}`, api.setMode(v.sysid, m.number));
+      }}
+    >
       {m.name}
     </button>
   );
@@ -209,8 +228,9 @@ function ModeTile({ v, modes, tile }: TileProps) {
 
 function ModeSelectTile({ v, modes }: TileProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const modeName = v.modeName;
   return (
-    <span className="act-field" title={`Current mode: ${v.modeName}`}>
+    <span className="act-field" title={t`Current mode: ${modeName}`}>
       <select value={selected ?? v.modeNum} onChange={(e) => setSelected(Number(e.target.value))}>
         {modes.map((m) => (
           <option key={m.number} value={m.number}>
@@ -221,10 +241,11 @@ function ModeSelectTile({ v, modes }: TileProps) {
       <button
         onClick={() => {
           const m = selected ?? v.modeNum;
-          run(`Set mode ${modes.find((x) => x.number === m)?.name ?? m}`, api.setMode(v.sysid, m));
+          const mode = modes.find((x) => x.number === m)?.name ?? String(m);
+          void run(t`Set mode ${mode}`, api.setMode(v.sysid, m));
         }}
       >
-        Set Mode
+        <Trans>Set Mode</Trans>
       </button>
     </span>
   );
@@ -232,8 +253,11 @@ function ModeSelectTile({ v, modes }: TileProps) {
 
 function CurrentModeTile({ v }: TileProps) {
   return (
-    <span className="act-readout" title="Current flight mode">
-      <span className="muted">Mode</span> <b>{v.modeName || "–"}</b>
+    <span className="act-readout" title={t`Current flight mode`}>
+      <span className="muted">
+        <Trans context="flight mode">Mode</Trans>
+      </span>{" "}
+      <b>{v.modeName || "–"}</b>
     </span>
   );
 }
@@ -251,7 +275,10 @@ function useMissionNav(v: VehicleState) {
   const currentIdx = v.currentWp - first;
   const hasCurrent = currentIdx >= 0 && currentIdx < items.length;
   const label = (i: number) => `${i + 1} - ${shortCommandName(items[i].command)}`;
-  const go = (i: number) => run(`Set current to ${label(i)}`, api.setMissionCurrent(v.sysid, i + first));
+  const go = (i: number) => {
+    const item = label(i);
+    return run(t`Set current to ${item}`, api.setMissionCurrent(v.sysid, i + first));
+  };
   return { items, currentIdx, hasCurrent, label, go };
 }
 
@@ -260,14 +287,15 @@ function WpPickTile({ v }: TileProps) {
   /** The drop-down follows the current item until the user picks another. */
   const [picked, setPicked] = useState<number | null>(null);
   const shown = picked ?? (nav.hasCurrent ? nav.currentIdx : 0);
+  const current = nav.hasCurrent ? nav.label(nav.currentIdx) : nav.items.length ? "–" : t`no mission read`;
   return (
-    <span className="act-field" title={`Current: ${nav.hasCurrent ? nav.label(nav.currentIdx) : nav.items.length ? "–" : "no mission read"}`}>
+    <span className="act-field" title={t`Current: ${current}`}>
       <select value={nav.items.length ? shown : ""} disabled={!nav.items.length} onChange={(e) => setPicked(Number(e.target.value))}>
-        {!nav.items.length && <option value="">No mission on the vehicle</option>}
+        {!nav.items.length && <option value="">{t`No mission on the vehicle`}</option>}
         {nav.items.map((_, i) => (
           <option key={i} value={i}>
             {nav.label(i)}
-            {i === nav.currentIdx ? "  (current)" : ""}
+            {i === nav.currentIdx ? `  ${t`(current)`}` : ""}
           </option>
         ))}
       </select>
@@ -278,9 +306,9 @@ function WpPickTile({ v }: TileProps) {
           setPicked(null);
           nav.go(shown);
         }}
-        title="Make the selected item the current one (the vehicle goes to it in AUTO)"
+        title={t`Make the selected item the current one (the vehicle goes to it in AUTO)`}
       >
-        Execute
+        <Trans>Execute</Trans>
       </button>
     </span>
   );
@@ -290,13 +318,10 @@ function WpStepTile({ v, step }: TileProps & { step: -1 | 1 }) {
   const nav = useMissionNav(v);
   const to = nav.hasCurrent ? nav.currentIdx + step : step > 0 ? 0 : -1;
   const ok = to >= 0 && to < nav.items.length;
+  const target = ok ? nav.label(to) : "";
   return (
-    <button
-      disabled={!ok}
-      onClick={() => nav.go(to)}
-      title={ok ? `Go to ${nav.label(to)}` : step < 0 ? "Already at the first item" : "Already at the last item"}
-    >
-      {step < 0 ? "◀ Execute Previous WP" : "Execute Next WP ▶"}
+    <button disabled={!ok} onClick={() => nav.go(to)} title={ok ? t`Go to ${target}` : step < 0 ? t`Already at the first item` : t`Already at the last item`}>
+      {step < 0 ? `◀ ${t`Execute Previous WP`}` : `${t`Execute Next WP`} ▶`}
     </button>
   );
 }
@@ -307,14 +332,15 @@ function WpStepTile({ v, step }: TileProps & { step: -1 | 1 }) {
 function RestartMissionTile({ v }: TileProps) {
   const nav = useMissionNav(v);
   const ok = nav.items.length > 0;
+  const firstItem = ok ? nav.label(0) : "";
   return (
     <ConfirmButton
-      label="Restart Mission"
-      confirmLabel="Restart from 1?"
+      label={t`Restart Mission`}
+      confirmLabel={t`Restart from 1?`}
       confirmId="restartMission"
       armed={v.armed}
       disabled={!ok}
-      title={ok ? `Make ${nav.label(0)} the current item (the vehicle goes there in AUTO)` : "No mission read from the vehicle"}
+      title={ok ? t`Make ${firstItem} the current item (the vehicle goes there in AUTO)` : t`No mission read from the vehicle`}
       onConfirm={() => nav.go(0)}
     />
   );
@@ -322,10 +348,35 @@ function RestartMissionTile({ v }: TileProps) {
 
 // ------------------------------------------------------------------ speed / altitude / loiter
 
+// label and hint are getters (shown, and on the Messages tab).
 const ALT_FRAMES = [
-  { frame: 3, label: "Relative", hint: "Above the home position" },
-  { frame: 0, label: "MSL", hint: "Above mean sea level" },
-  { frame: 10, label: "Terrain", hint: "Above the ground below (needs terrain data on the vehicle)" },
+  {
+    frame: 3,
+    get label() {
+      return t({ message: "Relative", context: "altitude frame" });
+    },
+    get hint() {
+      return t`Above the home position`;
+    },
+  },
+  {
+    frame: 0,
+    get label() {
+      return t({ message: "MSL", context: "altitude frame: mean sea level" });
+    },
+    get hint() {
+      return t`Above mean sea level`;
+    },
+  },
+  {
+    frame: 10,
+    get label() {
+      return t({ message: "Terrain", context: "altitude frame: above the ground" });
+    },
+    get hint() {
+      return t`Above the ground below (needs terrain data on the vehicle)`;
+    },
+  },
 ];
 
 function useFmt() {
@@ -343,24 +394,30 @@ function SpeedTile({ v }: TileProps) {
   const { units, u, fmt } = useFmt();
   const [speed, setSpeed] = useState<number | null>(null);
   const isPlane = v.vehicleClass === "plane" || v.vehicleClass === "vtol";
-  const kind = isPlane ? "airspeed" : "ground speed";
   const wrongMode = isPlane && v.firmware === "ArduPlane" && !/^(auto|guided)$/i.test(v.modeName);
   return (
     <span className="act-field">
       <span
         className={`act-label ${wrongMode ? "warn" : ""}`}
-        title={wrongMode ? "ArduPlane only changes speed in Auto or Guided; in other modes it refuses" : `Target ${kind}`}
+        title={wrongMode ? t`ArduPlane only changes speed in Auto or Guided; in other modes it refuses` : isPlane ? t`Target airspeed` : t`Target ground speed`}
       >
-        {isPlane ? "Airspeed" : "Speed"}
+        {isPlane ? t`Airspeed` : t`Speed`}
         {wrongMode ? " ⚠" : ""}
       </span>
       <UnitInput q="speed" value={speed} onChange={setSpeed} placeholder={convert("speed", isPlane ? v.airspeed : v.groundspeed, units).toFixed(1)} />
       <span className="muted act-unit">{u("speed")}</span>
       <button
         disabled={speed === null || !(speed > 0)}
-        onClick={() => speed && run(`Change ${kind} to ${fmt("speed", speed)}`, api.sendCommand(v.sysid, 178, [isPlane ? 0 : 1, speed, -1, 0, 0, 0, 0]))}
+        onClick={() => {
+          if (!speed) return;
+          const value = fmt("speed", speed);
+          void run(
+            isPlane ? t`Change airspeed to ${value}` : t`Change ground speed to ${value}`,
+            api.sendCommand(v.sysid, 178, [isPlane ? 0 : 1, speed, -1, 0, 0, 0, 0]),
+          );
+        }}
       >
-        Change Speed
+        <Trans>Change Speed</Trans>
       </button>
     </span>
   );
@@ -374,8 +431,8 @@ function AltitudeTile({ v }: TileProps) {
   const f = ALT_FRAMES.find((x) => x.frame === frame) ?? ALT_FRAMES[0];
   return (
     <span className="act-field">
-      <span className="act-label" title="New target altitude; where the vehicle is going stays the same">
-        Altitude
+      <span className="act-label" title={t`New target altitude; where the vehicle is going stays the same`}>
+        <Trans>Altitude</Trans>
       </span>
       <UnitInput q="alt" value={alt} onChange={setAlt} placeholder={convert("alt", v.altRel, units).toFixed(0)} />
       <span className="muted act-unit">{u("alt")}</span>
@@ -388,9 +445,14 @@ function AltitudeTile({ v }: TileProps) {
       </select>
       <button
         disabled={alt === null}
-        onClick={() => alt !== null && run(`Change altitude to ${fmt("alt", alt)} (${f.label})`, api.changeAltitude(v.sysid, alt, f.frame))}
+        onClick={() => {
+          if (alt === null) return;
+          const value = fmt("alt", alt);
+          const frame = f.label;
+          void run(t`Change altitude to ${value} (${frame})`, api.changeAltitude(v.sysid, alt, f.frame));
+        }}
       >
-        Change Altitude
+        <Trans>Change Altitude</Trans>
       </button>
     </span>
   );
@@ -403,11 +465,13 @@ function LoiterTile({ v }: TileProps) {
   const [radius, setRadius] = useState<number | null>(null);
   const p = findParam(v.sysid, LOITER_RADIUS_PARAMS);
   const shown = radius ?? (p ? Math.abs(p.value) : null);
+  const name = p?.name ?? "";
   const set = () => {
     if (!p || shown === null || !(shown > 0)) return;
     const value = (p.value < 0 ? -1 : 1) * (isIntegerParam(p) ? Math.round(shown) : shown);
+    const param = p.name;
     run(
-      `Set ${p.name} to ${value} m`,
+      t`Set ${param} to ${value} m`,
       writeParamNow(v.sysid, p.name, value).then(() => setRadius(null)),
     );
   };
@@ -417,22 +481,47 @@ function LoiterTile({ v }: TileProps) {
         className="act-label"
         title={
           p
-            ? `Sets ${p.name}${isIntegerParam(p) ? " (whole meters)" : ""}${p.value < 0 ? "; anticlockwise kept" : ""}`
-            : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+            ? isIntegerParam(p)
+              ? p.value < 0
+                ? t`Sets ${name} (whole meters); anticlockwise kept`
+                : t`Sets ${name} (whole meters)`
+              : p.value < 0
+                ? t`Sets ${name}; anticlockwise kept`
+                : t`Sets ${name}`
+            : t`Needs the vehicle's parameters (WP_LOITER_RAD on planes)`
         }
       >
-        Loiter radius
+        <Trans>Loiter radius</Trans>
       </span>
       <UnitInput q="short" value={shown} onChange={setRadius} disabled={!p} decimals={0} />
       <span className="muted act-unit">{u("short")}</span>
       <button disabled={!p || shown === null || !(shown > 0) || radius === null} onClick={set}>
-        Set Loiter Radius
+        <Trans>Set Loiter Radius</Trans>
       </button>
     </span>
   );
 }
 
 // ------------------------------------------------------------------ headings
+
+/** A heading's text as shown: the built-in ones (the default grid's, a new heading's) are stored
+ *  in English and shown in the language of the moment; text the user typed as it is. */
+export function headingText(text: string | undefined): string {
+  switch (text ?? "Heading") {
+    case "Heading":
+      return t({ message: "Heading", context: "a section heading on the Actions tab" });
+    case "Arming":
+      return t({ message: "Arming", context: "Actions tab button group" });
+    case "Mission":
+      return t({ message: "Mission", context: "Actions tab button group" });
+    case "Flight mode":
+      return t({ message: "Flight mode", context: "Actions tab button group" });
+    case "Speed, altitude & loiter radius":
+      return t`Speed, altitude & loiter radius`;
+    default:
+      return text ?? "";
+  }
+}
 
 /** A section heading, as on the original tab ("FLIGHT MODE — current: Manual"). */
 function HeadingTile({ v, tile }: TileProps) {
@@ -445,12 +534,17 @@ function HeadingTile({ v, tile }: TileProps) {
           ? nav.label(nav.currentIdx)
           : nav.items.length
             ? "–"
-            : "no mission read"
+            : t`no mission read`
         : null;
   return (
     <span className="act-heading">
-      {tile.text ?? "Heading"}
-      {info !== null && <span className="muted"> — current: {info}</span>}
+      {headingText(tile.text)}
+      {info !== null && (
+        <span className="muted">
+          {" "}
+          <Trans>— current: {info}</Trans>
+        </span>
+      )}
     </span>
   );
 }
@@ -460,23 +554,29 @@ function JoystickTile({ v }: TileProps) {
   const js = useStore(joystickStore);
   if (js.active !== null) {
     return (
-      <button className="danger" title="Hand the sticks back to the RC radio" onClick={() => void stopJoystick()}>
-        Joystick Off
+      <button className="danger" title={t`Hand the sticks back to the RC radio`} onClick={() => void stopJoystick()}>
+        <Trans>Joystick Off</Trans>
       </button>
     );
   }
   const ok = v.connected && presetOf(v.firmware) !== null;
+  const firmware = v.firmware;
   return (
     <ConfirmButton
       // A confirmation started for one vehicle never turns it on for another one.
       key={v.sysid}
-      label="Joystick On"
-      confirmLabel="Drive with the joystick?"
+      label={t`Joystick On`}
+      confirmLabel={t`Drive with the joystick?`}
       confirmId="joystickOn"
       armed={v.armed}
       disabled={!ok}
-      title={ok ? "The joystick drives the vehicle (set it up in the Joystick panel)" : `No joystick for ${v.firmware}`}
-      onConfirm={() => startJoystick(v.sysid).catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`))}
+      title={ok ? t`The joystick drives the vehicle (set it up in the Joystick panel)` : t`No joystick for ${firmware}`}
+      onConfirm={() =>
+        startJoystick(v.sysid).catch((e) => {
+          const why = e instanceof Error ? e.message : String(e);
+          toast(t`Joystick not turned on: ${why}`);
+        })
+      }
     />
   );
 }
@@ -486,8 +586,8 @@ function ControlTile({ tile }: TileProps) {
   const c = useStore(controlsStore).find((x) => x.id === tile.control);
   if (!c)
     return (
-      <span className="act-empty muted" title="Its button / switch was deleted (SETTINGS > Buttons & Switches)">
-        Deleted button
+      <span className="act-empty muted" title={t`Its button / switch was deleted (SETTINGS > Buttons & Switches)`}>
+        <Trans>Deleted button</Trans>
       </span>
     );
   return <ControlButton control={c} className="act-ctl" />;
@@ -536,32 +636,81 @@ export interface TileDef {
   render: (p: TileProps) => React.ReactNode;
 }
 
+// Label and hint are getters: read when shown, in the language of the moment.
 export const TILE_DEFS: TileDef[] = [
   {
     type: "heading",
-    label: "Heading",
-    hint: "A section heading (its text, optionally the current mode / mission item)",
+    get label() {
+      return t({ message: "Heading", context: "a section heading on the Actions tab" });
+    },
+    get hint() {
+      return t`A section heading (its text, optionally the current mode / mission item)`;
+    },
     group: "Layout",
     w: 4,
     h: 1,
     render: (p) => <HeadingTile {...p} />,
   },
-  { type: "arm", label: "Arm / Disarm", hint: "Arm, or Disarm when armed", group: "Arming", w: 1, h: 1, render: (p) => <ArmTile {...p} /> },
+  {
+    type: "arm",
+    get label() {
+      return t`Arm / Disarm`;
+    },
+    get hint() {
+      return t`Arm, or Disarm when armed`;
+    },
+    group: "Arming",
+    w: 1,
+    h: 1,
+    render: (p) => <ArmTile {...p} />,
+  },
   {
     type: "force",
-    label: "Force",
-    hint: "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)",
+    get label() {
+      return t({ message: "Force", context: "checkbox: force arm / disarm" });
+    },
+    get hint() {
+      return t`Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)`;
+    },
     group: "Arming",
     w: 1,
     h: 1,
     render: () => <ForceTile />,
   },
-  { type: "armedState", label: "Armed indicator", hint: "ARMED / DISARMED", group: "Arming", w: 1, h: 1, render: (p) => <ArmedStateTile {...p} /> },
-  { type: "safety", label: "Safety switch", hint: "Servos Safed / Servos Active", group: "Arming", w: 1, h: 1, render: (p) => <SafetyTile {...p} /> },
+  {
+    type: "armedState",
+    get label() {
+      return t`Armed indicator`;
+    },
+    get hint() {
+      return t`ARMED / DISARMED`;
+    },
+    group: "Arming",
+    w: 1,
+    h: 1,
+    render: (p) => <ArmedStateTile {...p} />,
+  },
+  {
+    type: "safety",
+    get label() {
+      return t`Safety switch`;
+    },
+    get hint() {
+      return t`Servos Safed / Servos Active`;
+    },
+    group: "Arming",
+    w: 1,
+    h: 1,
+    render: (p) => <SafetyTile {...p} />,
+  },
   {
     type: "reboot",
-    label: "Reboot Vehicle",
-    hint: "Restart the autopilot (it refuses while armed)",
+    get label() {
+      return t`Reboot Vehicle`;
+    },
+    get hint() {
+      return t`Restart the autopilot (it refuses while armed)`;
+    },
     group: "Arming",
     w: 1,
     h: 1,
@@ -571,8 +720,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "doAction",
-    label: "Do Action",
-    hint: "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it",
+    get label() {
+      return t`Do Action`;
+    },
+    get hint() {
+      return t`Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it`;
+    },
     group: "Arming",
     w: 4,
     h: 1,
@@ -581,8 +734,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "mode",
-    label: "Mode button",
-    hint: "One flight mode (a quick mode of the vehicle's type, or a fixed mode)",
+    get label() {
+      return t`Mode button`;
+    },
+    get hint() {
+      return t`One flight mode (a quick mode of the vehicle's type, or a fixed mode)`;
+    },
     group: "Flight mode",
     w: 1,
     h: 1,
@@ -592,19 +749,39 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "modeSelect",
-    label: "Mode list + Set Mode",
-    hint: "Every mode of the vehicle",
+    get label() {
+      return t`Mode list + Set Mode`;
+    },
+    get hint() {
+      return t`Every mode of the vehicle`;
+    },
     group: "Flight mode",
     w: 2,
     h: 1,
     color: true,
     render: (p) => <ModeSelectTile {...p} />,
   },
-  { type: "currentMode", label: "Current mode", hint: "Shows the flight mode", group: "Flight mode", w: 2, h: 1, render: (p) => <CurrentModeTile {...p} /> },
+  {
+    type: "currentMode",
+    get label() {
+      return t`Current mode`;
+    },
+    get hint() {
+      return t`Shows the flight mode`;
+    },
+    group: "Flight mode",
+    w: 2,
+    h: 1,
+    render: (p) => <CurrentModeTile {...p} />,
+  },
   {
     type: "wpPick",
-    label: "Mission item + Execute",
-    hint: "Pick a mission item and make it the current one",
+    get label() {
+      return t`Mission item + Execute`;
+    },
+    get hint() {
+      return t`Pick a mission item and make it the current one`;
+    },
     group: "Mission",
     w: 2,
     h: 1,
@@ -613,8 +790,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "wpPrev",
-    label: "Execute Previous WP",
-    hint: "Back to the previous mission item",
+    get label() {
+      return t`Execute Previous WP`;
+    },
+    get hint() {
+      return t`Back to the previous mission item`;
+    },
     group: "Mission",
     w: 2,
     h: 1,
@@ -623,8 +804,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "wpNext",
-    label: "Execute Next WP",
-    hint: "Skip ahead to the next mission item",
+    get label() {
+      return t`Execute Next WP`;
+    },
+    get hint() {
+      return t`Skip ahead to the next mission item`;
+    },
     group: "Mission",
     w: 2,
     h: 1,
@@ -633,8 +818,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "restartMission",
-    label: "Restart Mission",
-    hint: "Back to mission item 1 (asks first)",
+    get label() {
+      return t`Restart Mission`;
+    },
+    get hint() {
+      return t`Back to mission item 1 (asks first)`;
+    },
     group: "Mission",
     w: 1,
     h: 1,
@@ -643,8 +832,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "speed",
-    label: "Change Speed",
-    hint: "Target airspeed / ground speed",
+    get label() {
+      return t`Change Speed`;
+    },
+    get hint() {
+      return t`Target airspeed / ground speed`;
+    },
     group: "Speed, altitude & loiter",
     w: 4,
     h: 1,
@@ -653,8 +846,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "altitude",
-    label: "Change Altitude",
-    hint: "Target altitude, with its frame",
+    get label() {
+      return t`Change Altitude`;
+    },
+    get hint() {
+      return t`Target altitude, with its frame`;
+    },
     group: "Speed, altitude & loiter",
     w: 4,
     h: 1,
@@ -663,7 +860,9 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "loiter",
-    label: "Loiter Radius",
+    get label() {
+      return t`Loiter Radius`;
+    },
     hint: "WP_LOITER_RAD / LOIT_RADIUS",
     group: "Speed, altitude & loiter",
     w: 4,
@@ -673,8 +872,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "joystick",
-    label: "Joystick On / Off",
-    hint: "Turn joystick / gamepad control on or off (set up in the Joystick panel)",
+    get label() {
+      return t`Joystick On / Off`;
+    },
+    get hint() {
+      return t`Turn joystick / gamepad control on or off (set up in the Joystick panel)`;
+    },
     group: "Joystick",
     w: 1,
     h: 1,
@@ -682,8 +885,12 @@ export const TILE_DEFS: TileDef[] = [
   },
   {
     type: "control",
-    label: "Your button / switch",
-    hint: "A button or switch made on SETTINGS > Buttons & Switches",
+    get label() {
+      return t`Your button / switch`;
+    },
+    get hint() {
+      return t`A button or switch made on SETTINGS > Buttons & Switches`;
+    },
     group: "Your buttons & switches",
     w: 1,
     h: 1,
@@ -694,13 +901,35 @@ export const TILE_DEFS: TileDef[] = [
 
 export const TILE_BY_TYPE = new Map(TILE_DEFS.map((d) => [d.type, d]));
 
+/** A bank group's name as shown (the group itself is a key). */
+export function tileGroupLabel(g: TileDef["group"]): string {
+  switch (g) {
+    case "Layout":
+      return t({ message: "Layout", context: "Actions tab button group" });
+    case "Arming":
+      return t({ message: "Arming", context: "Actions tab button group" });
+    case "Flight mode":
+      return t({ message: "Flight mode", context: "Actions tab button group" });
+    case "Mission":
+      return t({ message: "Mission", context: "Actions tab button group" });
+    case "Speed, altitude & loiter":
+      return t({ message: "Speed, altitude & loiter", context: "Actions tab button group" });
+    case "Joystick":
+      return t({ message: "Joystick", context: "Actions tab button group" });
+    case "Your buttons & switches":
+      return t({ message: "Your buttons & switches", context: "Actions tab button group" });
+  }
+}
+
 /** A tile's name in the editor ("Mode button: Quick 3", "Mode button: Loiter"). */
-export function tileName(t: GridTile): string {
-  const d = TILE_BY_TYPE.get(t.type);
-  if (!d) return t.type;
-  if (t.type === "heading") return `Heading: ${t.text ?? ""}`;
-  if (t.type === "control") return controlsStore.get().find((c) => c.id === t.control)?.name || "Deleted button";
+export function tileName(tile: GridTile): string {
+  const d = TILE_BY_TYPE.get(tile.type);
+  if (!d) return tile.type;
+  const heading = headingText(tile.text);
+  if (tile.type === "heading") return t`Heading: ${heading}`;
+  if (tile.type === "control") return controlsStore.get().find((c) => c.id === tile.control)?.name || t`Deleted button`;
   if (!d.hasMode) return d.label;
-  const m = t.mode ?? "quick:0";
-  return m.startsWith("quick:") ? `Quick mode ${Number(m.slice(6)) + 1}` : m;
+  const m = tile.mode ?? "quick:0";
+  const n = Number(m.slice(6)) + 1;
+  return m.startsWith("quick:") ? t`Quick mode ${n}` : m;
 }

@@ -3,6 +3,7 @@
 // no_default_context_menu), so this is the only menu a field has, unless the field (or a panel
 // around it) opens its own: a `contextmenu` handler that calls preventDefault() wins. Plain DOM, no
 // React: installed on the main window and every pop-out (windowing.ts) before anything is drawn.
+import { t } from "@lingui/core/macro";
 
 /** Input types that hold text the user types (a checkbox or a range has no Cut / Paste). */
 const TEXT_INPUTS = new Set(["text", "search", "url", "tel", "email", "password", "number", ""]);
@@ -44,7 +45,10 @@ function hasSelection(f: Field): boolean {
 }
 
 export interface EditAction {
+  /** Which action it is (a key, not shown). */
   label: "Cut" | "Copy" | "Paste" | "Select all";
+  /** Its name as shown, in the UI's language. */
+  text: string;
   enabled: boolean;
   /** Run it (the field gets the focus, and the selection it had when the menu opened, back first). */
   run: () => void;
@@ -65,6 +69,7 @@ export function editActions(field: Field): EditAction[] {
   const restore = saveSelection(field);
   const act = (label: EditAction["label"], enabled: boolean, f: () => void | Promise<void>): EditAction => ({
     label,
+    text: actionText(label),
     enabled,
     run: () => {
       field.focus();
@@ -97,6 +102,20 @@ export function editActions(field: Field): EditAction[] {
       else doc.getSelection()?.selectAllChildren(field);
     }),
   ];
+}
+
+/** An action's name as shown. */
+function actionText(label: EditAction["label"]): string {
+  switch (label) {
+    case "Cut":
+      return t({ message: "Cut", context: "edit menu" });
+    case "Copy":
+      return t({ message: "Copy", context: "edit menu" });
+    case "Paste":
+      return t({ message: "Paste", context: "edit menu" });
+    case "Select all":
+      return t({ message: "Select all", context: "edit menu" });
+  }
 }
 
 /** The field's text and selection, as one comparable string. */
@@ -194,7 +213,7 @@ export function openEditMenu(field: Field, x: number, y: number): () => void {
     if (a.label === "Select all") menu.append(doc.createElement("hr"));
     const b = doc.createElement("button");
     b.type = "button";
-    b.textContent = a.label;
+    b.textContent = a.text;
     b.disabled = !a.enabled;
     b.setAttribute("role", "menuitem");
     b.addEventListener("click", () => {

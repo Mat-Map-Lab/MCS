@@ -3,6 +3,7 @@
 // actionTiles.tsx). Nothing on the tab can be moved. The grid always fills the panel: tiles and
 // their text scale with it instead of scrolling. Risky buttons confirm in the style chosen on
 // LAYOUT > Confirmations. The grid is the preset for the vehicle's type (LAYOUT > Actions tab).
+import { Trans } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
@@ -22,7 +23,12 @@ export function ActionsPanel() {
   const v = useThrottledStore(vehicleStore, 200);
   const modes = useModes(v);
   const grid = useTabGrid(v?.vehicleClass);
-  if (!v) return <div className="panel-empty">No vehicle connected.</div>;
+  if (!v)
+    return (
+      <div className="panel-empty">
+        <Trans>No vehicle connected.</Trans>
+      </div>
+    );
   return <ActionsGridView grid={grid} v={v} modes={modes} />;
 }
 
@@ -67,7 +73,11 @@ export function ActionsGridView(props: { grid: ActionsGrid; v: VehicleState; mod
         if (!def) return null;
         const color = buttonColor(def.color ? (t.color ?? def.defaultColor) : null);
         return (
-          <div key={t.key} className={`act-tile act-${t.type} ${color.className}`} style={{ ...color.style, gridColumn: `${t.x + 1} / span ${t.w}`, gridRow: `${t.y + 1} / span ${t.h}` }}>
+          <div
+            key={t.key}
+            className={`act-tile act-${t.type} ${color.className}`}
+            style={{ ...color.style, gridColumn: `${t.x + 1} / span ${t.w}`, gridRow: `${t.y + 1} / span ${t.h}` }}
+          >
             {def.render({ v, modes, tile: t })}
           </div>
         );

@@ -5,15 +5,36 @@
 // UTM / MGRS on WGS 84, with Krüger's series to sixth order in n (C. F. F. Karney, "Transverse
 // Mercator with an accuracy of a few nanometers", J. Geodesy 85 (2011)), sub-millimeter inside a
 // zone. UTM covers 80°S to 84°N; nearer the poles (UPS) positions are shown in degrees.
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 
 export type CoordFormat = "dd" | "dms" | "utm" | "mgrs";
 
 export const COORD_FORMATS: { id: CoordFormat; name: string }[] = [
-  { id: "dd", name: "Decimal degrees (latitude, longitude)" },
-  { id: "dms", name: "Degrees, minutes, seconds (latitude, longitude)" },
-  { id: "utm", name: "UTM (zone and band, easting, northing)" },
-  { id: "mgrs", name: "MGRS (grid zone, 100 km square, 1 m)" },
+  {
+    id: "dd",
+    get name() {
+      return t`Decimal degrees (latitude, longitude)`;
+    },
+  },
+  {
+    id: "dms",
+    get name() {
+      return t`Degrees, minutes, seconds (latitude, longitude)`;
+    },
+  },
+  {
+    id: "utm",
+    get name() {
+      return t`UTM (zone and band, easting, northing)`;
+    },
+  },
+  {
+    id: "mgrs",
+    get name() {
+      return t`MGRS (grid zone, 100 km square, 1 m)`;
+    },
+  },
 ];
 
 export const COORD_KEY = "coords.format.v1";
@@ -43,7 +64,11 @@ const F = 1 / 298.257223563;
 const K0 = 0.9996;
 const E = Math.sqrt(F * (2 - F));
 const N = F / (2 - F);
-const N2 = N * N, N3 = N2 * N, N4 = N3 * N, N5 = N4 * N, N6 = N5 * N;
+const N2 = N * N,
+  N3 = N2 * N,
+  N4 = N3 * N,
+  N5 = N4 * N,
+  N6 = N5 * N;
 /** Rectifying radius. */
 const AR = (A_AXIS / (1 + N)) * (1 + N2 / 4 + N4 / 64 + N6 / 256);
 const ALPHA = [
@@ -101,7 +126,8 @@ export function toUtm(lat: number, lon: number): Utm | null {
   const tauP = tau * Math.sqrt(1 + sigma * sigma) - sigma * Math.sqrt(1 + tau * tau);
   const xiP = Math.atan2(tauP, Math.cos(lam));
   const etaP = Math.asinh(Math.sin(lam) / Math.sqrt(tauP * tauP + Math.cos(lam) ** 2));
-  let xi = xiP, eta = etaP;
+  let xi = xiP,
+    eta = etaP;
   for (let j = 1; j <= 6; j++) {
     xi += ALPHA[j - 1] * Math.sin(2 * j * xiP) * Math.cosh(2 * j * etaP);
     eta += ALPHA[j - 1] * Math.cos(2 * j * xiP) * Math.sinh(2 * j * etaP);
@@ -118,8 +144,10 @@ export function toUtm(lat: number, lon: number): Utm | null {
 export function fromUtm(zone: number, north: boolean, easting: number, northing: number): { lat: number; lon: number } {
   const x = easting - 500000;
   const y = north ? northing : northing - 10000000;
-  const xi = y / (K0 * AR), eta = x / (K0 * AR);
-  let xiP = xi, etaP = eta;
+  const xi = y / (K0 * AR),
+    eta = x / (K0 * AR);
+  let xiP = xi,
+    etaP = eta;
   for (let j = 1; j <= 6; j++) {
     xiP -= BETA[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
     etaP -= BETA[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
@@ -166,7 +194,7 @@ export function parseMgrs(text: string): { lat: number; lon: number } | null {
   const half = m[5].length / 2;
   const scale = 10 ** (5 - half);
   const e = (col + 1) * 100000 + (half ? Number(m[5].slice(0, half)) * scale : 0);
-  let n = (((rowIdx - (zone % 2 === 0 ? 5 : 0)) % 20) + 20) % 20 * 100000 + (half ? Number(m[5].slice(half)) * scale : 0);
+  let n = ((((rowIdx - (zone % 2 === 0 ? 5 : 0)) % 20) + 20) % 20) * 100000 + (half ? Number(m[5].slice(half)) * scale : 0);
   // The row letters repeat every 2000 km: take the first northing at or above the band's south edge.
   const bandLat = -80 + BANDS.indexOf(band) * 8;
   const north = band >= "N";
@@ -180,7 +208,9 @@ export function parseMgrs(text: string): { lat: number; lon: number } | null {
 export function parseUtm(text: string): { lat: number; lon: number } | null {
   const m = /^(\d{1,2})\s*([C-HJ-NP-X])[\s,]+(\d+(?:\.\d+)?)\s*(?:m\s*)?E?[\s,]+(\d+(?:\.\d+)?)\s*(?:m\s*)?N?$/i.exec(text.trim());
   if (!m) return null;
-  const zone = Number(m[1]), e = Number(m[3]), n = Number(m[4]);
+  const zone = Number(m[1]),
+    e = Number(m[3]),
+    n = Number(m[4]);
   if (zone < 1 || zone > 60 || e < 100000 || e > 900000 || n > 10000000) return null;
   return fromUtm(zone, m[2].toUpperCase() >= "N", e, n);
 }
@@ -231,7 +261,8 @@ export function parseDms(text: string): { lat: number; lon: number } | null {
     const neg = nums[0].startsWith("-") || hemi === "S" || hemi === "W";
     return neg ? -v : v;
   };
-  const a = value(groups[0]), b = value(groups[1]);
+  const a = value(groups[0]),
+    b = value(groups[1]);
   if (a === null || b === null) return null;
   const latFirst = (h?: string) => h === undefined || h === "N" || h === "S";
   const [h0, h1] = [groups[0].hemi, groups[1].hemi];
@@ -247,9 +278,15 @@ export function parsePosition(text: string, format?: CoordFormat): { lat: number
     return d ? { lat: Number(d[1]), lon: Number(d[2]) } : null;
   };
   const p =
-    format === "dd" ? degrees() : format === "dms" ? parseDms(text)
-    : format === "utm" ? parseUtm(text) : format === "mgrs" ? parseMgrs(text)
-    : (degrees() ?? parseUtm(text) ?? parseMgrs(text) ?? parseDms(text));
+    format === "dd"
+      ? degrees()
+      : format === "dms"
+        ? parseDms(text)
+        : format === "utm"
+          ? parseUtm(text)
+          : format === "mgrs"
+            ? parseMgrs(text)
+            : (degrees() ?? parseUtm(text) ?? parseMgrs(text) ?? parseDms(text));
   return p && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 ? p : null;
 }
 

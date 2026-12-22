@@ -1,6 +1,7 @@
 // Plugins: the list (SYSTEM > Plugins) and their runs (Plugin panels, SYSTEM > Plugins), fed by
 // `plugin-progress` events. Kept outside the panels so a run carries on, and its page stays, when
 // a panel moves, pops out or closes.
+import { t } from "@lingui/core/macro";
 import { api, PLUGIN_BASE } from "../core/api";
 import { onEvent } from "../core/events";
 import { createStore } from "../core/store";
@@ -77,12 +78,13 @@ export async function runPlugin(id: string) {
   if (runsStore.get()[id]?.running) return;
   const info = pluginsStore.get().list.find((p) => p.manifest?.id === id);
   const needsMission = info?.manifest?.inputs.includes("mission") ?? true;
-  patch(id, (r) => ({ ...r, running: true, failed: false, status: "Starting", log: [] }));
+  patch(id, (r) => ({ ...r, running: true, failed: false, status: t({ message: "Starting", context: "plugin run status" }), log: [] }));
   try {
     const r = await api.pluginRun(id, needsMission ? toMission("mission") : null);
     runs += 1;
     const page = r.page ? `${PLUGIN_BASE}/${r.page}?run=${runs}` : null;
-    patch(id, (s) => ({ ...s, running: false, failed: false, status: `Done in ${r.seconds.toFixed(1)} s`, page: page ?? s.page }));
+    const seconds = r.seconds.toFixed(1);
+    patch(id, (s) => ({ ...s, running: false, failed: false, status: t`Done in ${seconds} s`, page: page ?? s.page }));
   } catch (e) {
     addLine(id, "mcs", String(e));
     patch(id, (s) => ({ ...s, running: false, failed: true, status: String(e) }));

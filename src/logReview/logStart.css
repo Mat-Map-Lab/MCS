@@ -42,8 +42,8 @@
 }
 .log-kinds {
   margin: 0;
-  padding-left: 20px;
-  text-align: left;
+  padding-inline-start: 20px;
+  text-align: start;
   line-height: 1.5;
 }
 .log-hint {
@@ -59,7 +59,7 @@
 .log-recent h4 {
   margin: 0 0 4px;
   font-size: 12px;
-  text-align: left;
+  text-align: start;
 }
 .log-recent-row {
   display: flex;
@@ -71,7 +71,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  text-align: left;
+  text-align: start;
   color: var(--text);
   background: none;
   border: none;

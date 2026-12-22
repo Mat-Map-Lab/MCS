@@ -11,7 +11,7 @@
     "tauri": "tauri",
     "test": "vitest run",
     "format": "node scripts/format.mjs",
-    "check": "npm run check:agents && npm run check:format && npm run check:contract && npm run check:notices && npm run check:bundle && npm test && npm run check:rust",
+    "check": "npm run check:agents && npm run check:format && npm run check:contract && npm run check:notices && npm run check:i18n && npm run check:bundle && npm test && npm run check:rust",
     "check:format": "node scripts/format.mjs --check",
     "check:notices": "node scripts/third-party-notices.mjs --check",
     "check:bundle": "node scripts/check-bundle.mjs",
@@ -26,9 +26,14 @@
     "dev:web": "node scripts/build-wasm.mjs && vite --mode web --port 1430",
     "build:demo": "node scripts/build-wasm.mjs && tsc && vite build --mode demo && node -e \"for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('fs').copyFileSync(f, 'dist-demo/' + f)\"",
     "dev:demo": "node scripts/build-wasm.mjs && vite --mode demo --port 1431",
-    "prepare": "node scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs",
+    "i18n:extract": "lingui extract --clean",
+    "i18n:missing": "node scripts/i18n-missing.mjs",
+    "check:i18n": "lingui check sync && lingui check missing --mode catalog --locale es,he,zh-Hans"
   },
   "dependencies": {
+    "@lingui/core": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
@@ -38,6 +43,9 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@lingui/cli": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
     "@tauri-apps/cli": "^2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

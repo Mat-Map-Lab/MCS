@@ -111,7 +111,12 @@ export async function saveCustomServers(list: CustomServer[]): Promise<void> {
 
 /** A new id from a name: "Org Imagery" → "org-imagery", made unique ("-2", "-3", …). */
 export function newServerId(name: string, taken: string[]): string {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "server";
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 32) || "server";
   let id = base;
   for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`;
   return id;

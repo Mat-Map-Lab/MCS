@@ -4,6 +4,8 @@
 // camera (the 3D Flight Map: `turnWith`) the dial turns too, so the arrow points across the ground
 // shown.
 import { useEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { Map as MlMap } from "maplibre-gl";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
@@ -55,10 +57,21 @@ export function WindIndicator({ turnWith = null }: { turnWith?: MlMap | null }) 
   const head = wind.speed * Math.cos(rel);
   const cross = wind.speed * Math.sin(rel);
   const fmt = (ms: number) => `${convert("speed", Math.abs(ms), units).toFixed(1)} ${speedUnit}`;
+  const direction = String(from).padStart(3, "0");
+  const windSpeed = fmt(wind.speed);
+  const along = fmt(head);
+  const across = fmt(cross);
+  const vertical = fmt(wind.speedZ);
   const tip = [
-    `Wind from ${String(from).padStart(3, "0")}° at ${fmt(wind.speed)} (autopilot estimate)`,
-    `${head >= 0 ? "Headwind" : "Tailwind"} ${fmt(head)}, crosswind ${fmt(cross)} from the ${cross >= 0 ? "right" : "left"}`,
-    Math.abs(wind.speedZ) >= 0.1 ? `Vertical ${wind.speedZ > 0 ? "up" : "down"} ${fmt(wind.speedZ)}` : "",
+    t`Wind from ${direction}° at ${windSpeed} (autopilot estimate)`,
+    head >= 0
+      ? cross >= 0
+        ? t`Headwind ${along}, crosswind ${across} from the right`
+        : t`Headwind ${along}, crosswind ${across} from the left`
+      : cross >= 0
+        ? t`Tailwind ${along}, crosswind ${across} from the right`
+        : t`Tailwind ${along}, crosswind ${across} from the left`,
+    Math.abs(wind.speedZ) >= 0.1 ? (wind.speedZ > 0 ? t`Vertical up ${vertical}` : t`Vertical down ${vertical}`) : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -84,7 +97,7 @@ export function WindIndicator({ turnWith = null }: { turnWith?: MlMap | null }) 
             );
           })}
           <text y={-R + 13} className="wind-north">
-            N
+            {t({ message: "N", context: "compass: north" })}
           </text>
           {calm ? (
             <circle r={3} className="wind-calm-dot" />
@@ -100,14 +113,18 @@ export function WindIndicator({ turnWith = null }: { turnWith?: MlMap | null }) 
       </svg>
       <div className="wind-readout">
         {calm ? (
-          <span className="wind-speed">Calm</span>
+          <span className="wind-speed">
+            <Trans context="wind indicator: no wind">Calm</Trans>
+          </span>
         ) : (
           <>
             <span className="wind-speed">
               {speed.toFixed(speed < 10 ? 1 : 0)}
               <small> {speedUnit}</small>
             </span>
-            <span className="wind-from">from {String(from).padStart(3, "0")}°</span>
+            <span className="wind-from">
+              <Trans context="wind direction">from {direction}°</Trans>
+            </span>
           </>
         )}
       </div>

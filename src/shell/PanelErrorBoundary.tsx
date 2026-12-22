@@ -1,6 +1,7 @@
 // Wraps every panel: if a panel throws while rendering, only that panel shows an error (with a
 // retry button). The rest of the ground station keeps running. Also wraps dialogs loaded on demand
 // (`renderError` draws the error in their place), so one that fails to load can't blank the app.
+import { Trans } from "@lingui/react/macro";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { api } from "../core/api";
 
@@ -34,11 +35,16 @@ export class PanelErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       if (this.props.renderError) return this.props.renderError(this.state.error, () => this.setState({ error: null }));
+      const name = this.props.name;
       return (
         <div className="panel-error">
-          <div className="panel-error-title">The {this.props.name} panel hit an error</div>
+          <div className="panel-error-title">
+            <Trans>The {name} panel hit an error</Trans>
+          </div>
           <pre>{this.state.error.message}</pre>
-          <button onClick={() => this.setState({ error: null })}>Reload panel</button>
+          <button onClick={() => this.setState({ error: null })}>
+            <Trans>Reload panel</Trans>
+          </button>
         </div>
       );
     }

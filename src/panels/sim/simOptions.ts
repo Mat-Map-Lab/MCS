@@ -1,22 +1,70 @@
 // SIMULATE options shared by its panels (Simulator, Simulator Start map): saved under
 // `sim.options`, so every panel (and every screen showing one) edits the same values.
 import { useEffect } from "react";
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, useSetting } from "../../core/settings";
 import type { SitlChannel, SitlOptions, SitlVehicle } from "../../core/types";
 
+// Labels are getters: `t` runs where they are shown, in the language of the moment. QuadPlane is
+// ArduPilot's name for it.
 export const VEHICLES: { id: SitlVehicle; label: string; icon: "plane" | "vtol" | "copter" | "heli" | "rover" | "boat" }[] = [
-  { id: "plane", label: "Plane", icon: "plane" },
+  {
+    id: "plane",
+    get label() {
+      return t({ message: "Plane", context: "ArduPilot vehicle type" });
+    },
+    icon: "plane",
+  },
   { id: "quadPlane", label: "QuadPlane", icon: "vtol" },
-  { id: "copter", label: "Copter", icon: "copter" },
-  { id: "heli", label: "Heli", icon: "heli" },
-  { id: "rover", label: "Rover", icon: "rover" },
-  { id: "boat", label: "Boat", icon: "boat" },
+  {
+    id: "copter",
+    get label() {
+      return t({ message: "Copter", context: "ArduPilot vehicle type" });
+    },
+    icon: "copter",
+  },
+  {
+    id: "heli",
+    get label() {
+      return t({ message: "Heli", context: "ArduPilot vehicle type: helicopter" });
+    },
+    icon: "heli",
+  },
+  {
+    id: "rover",
+    get label() {
+      return t({ message: "Rover", context: "ArduPilot vehicle type" });
+    },
+    icon: "rover",
+  },
+  {
+    id: "boat",
+    get label() {
+      return t({ message: "Boat", context: "ArduPilot vehicle type" });
+    },
+    icon: "boat",
+  },
 ];
 
 export const CHANNELS: { id: SitlChannel; label: string }[] = [
-  { id: "stable", label: "Stable (latest release)" },
-  { id: "beta", label: "Beta" },
-  { id: "latest", label: "Latest (development)" },
+  {
+    id: "stable",
+    get label() {
+      return t`Stable (latest release)`;
+    },
+  },
+  {
+    id: "beta",
+    get label() {
+      return t({ message: "Beta", context: "ArduPilot release channel" });
+    },
+  },
+  {
+    id: "latest",
+    get label() {
+      return t`Latest (development)`;
+    },
+  },
 ];
 
 export type SimOptions = Omit<SitlOptions, "update">;

@@ -5,6 +5,8 @@
 // on the PLAN map as when hovered in the table; click: selects the nearest waypoint.
 // Each copy picks its own graph (setting `plan.graph`).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
 import { paramStore } from "../../vehicle/paramStore";
@@ -112,13 +114,13 @@ export function MissionGraphPanel() {
   const assumption = terrainAssumption(kind, hasTerrainWaypoint(plan.items), off);
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => ensureGraphCss(root.current?.ownerDocument));
-  const empty = !homeSet ? "Set home to draw the mission along its route." : !legs.length ? "Add waypoints to the mission to draw it." : null;
+  const empty = !homeSet ? t`Set home to draw the mission along its route.` : !legs.length ? t`Add waypoints to the mission to draw it.` : null;
   const status =
     !graph.needsGround || profile.status === "ok"
       ? null
       : profile.status === "loading"
-        ? "Looking up terrain…"
-        : "No terrain data for part of the route (offline?)";
+        ? t`Looking up terrain…`
+        : t`No terrain data for part of the route (offline?)`;
 
   return (
     <div className="graph-panel" ref={root}>
@@ -175,6 +177,63 @@ interface PlotProps {
   /** The survey each item belongs to (mission/surveyRows.ts): a survey is drawn as one band. */
   itemSurveys?: (number | undefined)[];
   surveyNames?: ReadonlyMap<number, string>;
+}
+
+/** A survey band's tooltip. */
+function surveyTitle(v: { label: string; first: number; last: number }): string {
+  const name = v.label;
+  const first = v.first + 1;
+  const last = v.last + 1;
+  return t`${name}: items ${first}–${last}`;
+}
+
+/** A ground check mark's tooltip. */
+function markTitle(gm: RouteMark): string {
+  const item = gm.index + 1;
+  const text = gm.mark.text;
+  return t`Item ${item}: ${text}`;
+}
+
+/** What kind of leg the hover readout is on, after its from → to. */
+function legNote(leg: { jump?: number; loiter?: number }): string {
+  if (leg.jump !== undefined) {
+    const item = leg.jump + 1;
+    return ` ${t`(jump, item ${item})`}`;
+  }
+  return leg.loiter !== undefined ? ` ${t`(loiter circle)`}` : "";
+}
+
+function altitudeLine(alt: string): string {
+  return t`Altitude ${alt} AMSL`;
+}
+
+function waypointLine(n: number): string {
+  return t`Waypoint ${n}`;
+}
+
+/** A turn's size and direction (the angle as shown). */
+function TurnLine({ angle, value }: { angle: string; value: number }) {
+  if (value > 0)
+    return (
+      <Trans>
+        <b>{angle}</b> right
+      </Trans>
+    );
+  if (value < 0)
+    return (
+      <Trans>
+        <b>{angle}</b> left
+      </Trans>
+    );
+  return (
+    <Trans>
+      <b>{angle}</b> straight on
+    </Trans>
+  );
+}
+
+function inOutLine(legIn: string, legOut: string): string {
+  return t`${legIn} in, ${legOut} out`;
 }
 
 /** Rough width of a waypoint label (11 px tabular figures), for keeping labels apart. */
@@ -291,23 +350,33 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
     // As much of the label as fits over the leg.
     const fit = (full: string, short: string, mark: string) => (x1 - x0 >= full.length * 6.2 + 8 ? full : x1 - x0 >= short.length * 6.2 + 8 ? short : mark);
     if (l.loiter !== undefined) {
+      const item = l.loiter + 1;
+      const exits = l.b.lat !== l.a.lat || l.b.lon !== l.a.lon;
       return [
         {
           kind: "loiter",
           x0,
           x1,
-          text: fit(`Loiter ${l.loiter + 1}, once round`, `Loiter ${l.loiter + 1}`, "⟳"),
-          title: `Loiter (item ${l.loiter + 1}): its circle flown once round, from where the leg in reaches it${l.b.lat !== l.a.lat || l.b.lon !== l.a.lon ? " on to where it leaves on the exit tangent" : ""}.`,
+          text: fit(t`Loiter ${item}, once round`, t`Loiter ${item}`, "⟳"),
+          title: exits
+            ? t`Loiter (item ${item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent.`
+            : t`Loiter (item ${item}): its circle flown once round, from where the leg in reaches it.`,
         },
       ];
     }
+    const jumpItem = l.jump! + 1;
+    const target = l.to + 1;
+    const fromItem = l.from + 1;
     return [
       {
         kind: "jump",
         x0,
         x1,
-        text: fit(`Jump (item ${l.jump! + 1}) to ${l.to + 1}`, `Jump ${l.to + 1}`, "↩"),
-        title: `DO_JUMP (item ${l.jump! + 1}): from ${l.from < 0 ? "home" : `item ${l.from + 1}`} back to item ${l.to + 1}. The loop is drawn once more after it.`,
+        text: fit(t`Jump (item ${jumpItem}) to ${target}`, t`Jump ${target}`, "↩"),
+        title:
+          l.from < 0
+            ? t`DO_JUMP (item ${jumpItem}): from home back to item ${target}. The loop is drawn once more after it.`
+            : t`DO_JUMP (item ${jumpItem}): from item ${fromItem} back to item ${target}. The loop is drawn once more after it.`,
       },
     ];
   });
@@ -329,7 +398,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
     if (cur && cur.id === id && wp.index > cur.last && itemSurveys.slice(cur.last + 1, wp.index).every((g) => g === id)) {
       cur.x1 = px;
       cur.last = wp.index;
-    } else surveys.push({ id, x0: px, x1: px, first: wp.index, last: wp.index, sel: selectedIdx.has(wp.index), label: surveyNames?.get(id) ?? "Survey" });
+    } else surveys.push({ id, x0: px, x1: px, first: wp.index, last: wp.index, sel: selectedIdx.has(wp.index), label: surveyNames?.get(id) ?? t`Survey` });
   }
   /** Labels, placed so none overlap: the selected first, then surveys, then the rest in order. */
   const placed: [number, number][] = [];
@@ -341,7 +410,13 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
   };
   const wps = allWps
     .filter(({ wp }) => wp.index < 0 || itemSurveys[wp.index] === undefined)
-    .map(({ wp, px }) => ({ wp, px, show: false, label: wp.index < 0 ? "H" : String(wp.index + 1), sel: selectedIdx.has(wp.index) }));
+    .map(({ wp, px }) => ({
+      wp,
+      px,
+      show: false,
+      label: wp.index < 0 ? t({ message: "H", context: "graph label: home (one letter)" }) : String(wp.index + 1),
+      sel: selectedIdx.has(wp.index),
+    }));
   const surveyLabels = surveys.map((v) => ({ v, show: false }));
   for (const w of wps) if (w.sel) w.show = place(w.px, w.label);
   for (const l of surveyLabels) l.show = place((l.v.x0 + l.v.x1) / 2, l.v.label);
@@ -382,22 +457,22 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
       onClick={onClick}
     >
       {w > 0 && h > 0 && (
-        <svg width={w} height={h} role="img" aria-label="Mission graph">
+        <svg width={w} height={h} role="img" aria-label={t`Mission graph`}>
           {/* Grid and axes, recessive. */}
-          {yTicks.map((t) => {
-            const py = sy(ySI(graph.y, t, units));
+          {yTicks.map((tick) => {
+            const py = sy(ySI(graph.y, tick, units));
             return (
-              <g key={`y${t}`}>
+              <g key={`y${tick}`}>
                 <line className="graph-grid" x1={PAD.left} x2={PAD.left + pw} y1={py} y2={py} />
                 <text className="graph-tick" x={PAD.left - 4} y={py} textAnchor="end" dominantBaseline="middle">
-                  {graph.y === "deg" ? `${t}°` : t}
+                  {graph.y === "deg" ? `${tick}°` : tick}
                 </text>
               </g>
             );
           })}
-          {xTicks.map((t) => (
-            <text key={`x${t}`} className="graph-tick" x={sx(t / xPerM)} y={bottom + 14} textAnchor="middle">
-              {t}
+          {xTicks.map((tick) => (
+            <text key={`x${tick}`} className="graph-tick" x={sx(tick / xPerM)} y={bottom + 14} textAnchor="middle">
+              {tick}
             </text>
           ))}
           <text className="graph-axis-unit" x={4} y={10}>
@@ -431,7 +506,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
           {/* Surveys: a band from their first waypoint to their last, named (selected: brighter). */}
           {surveyLabels.map(({ v, show }, k) => (
             <g key={`s${k}`}>
-              <title>{`${v.label}: items ${v.first + 1}–${v.last + 1}`}</title>
+              <title>{surveyTitle(v)}</title>
               <rect
                 className={v.sel ? "graph-survey-band graph-survey-sel" : "graph-survey-band"}
                 x={v.x0}
@@ -503,7 +578,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
                     select(itemUids[gm.index], "mission");
                   }}
                 >
-                  <title>{`Item ${gm.index + 1}: ${gm.mark.text}`}</title>
+                  <title>{markTitle(gm)}</title>
                   <circle cx={cx} cy={cy} r={8} />
                   <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central">
                     !
@@ -527,9 +602,8 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
       {hp && leg && (
         <GraphTip x={tipLeft} w={w}>
           <div className="muted">
-            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1}
-            {leg.jump !== undefined ? ` (jump, item ${leg.jump + 1})` : leg.loiter !== undefined ? " (loiter circle)" : ""} ·
-            {xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
+            {leg.from < 0 ? t({ message: "H", context: "graph label: home (one letter)" }) : leg.from + 1} → {leg.to + 1}
+            {legNote(leg)} ·{xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
           </div>
           {graph.series.map((s) => {
             const v = s.values[hover!];
@@ -540,7 +614,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurvey
               </div>
             );
           })}
-          {graph.y !== "alt" && hp.alt !== null && <div className="muted">Altitude {formatQ("alt", hp.alt, 0, units)} AMSL</div>}
+          {graph.y !== "alt" && hp.alt !== null && <div className="muted">{altitudeLine(formatQ("alt", hp.alt, 0, units))}</div>}
         </GraphTip>
       )}
     </div>
@@ -591,14 +665,18 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
         if (k !== null) select(itemUids[bars[k].index], "mission");
       }}
     >
-      {!bars.length && <div className="graph-empty muted">No turns: the route needs a waypoint between two others.</div>}
+      {!bars.length && (
+        <div className="graph-empty muted">
+          <Trans>No turns: the route needs a waypoint between two others.</Trans>
+        </div>
+      )}
       {w > 0 && h > 0 && bars.length > 0 && (
-        <svg width={w} height={h} role="img" aria-label="Turn at each waypoint">
-          {yTicks.map((t) => (
-            <g key={`y${t}`}>
-              <line className="graph-grid" x1={PAD.left} x2={PAD.left + pw} y1={sy(t)} y2={sy(t)} />
-              <text className="graph-tick" x={PAD.left - 4} y={sy(t)} textAnchor="end" dominantBaseline="middle">
-                {t}°
+        <svg width={w} height={h} role="img" aria-label={t`Turn at each waypoint`}>
+          {yTicks.map((tick) => (
+            <g key={`y${tick}`}>
+              <line className="graph-grid" x1={PAD.left} x2={PAD.left + pw} y1={sy(tick)} y2={sy(tick)} />
+              <text className="graph-tick" x={PAD.left - 4} y={sy(tick)} textAnchor="end" dominantBaseline="middle">
+                {tick}°
               </text>
             </g>
           ))}
@@ -606,7 +684,7 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
             deg
           </text>
           <text className="graph-axis-unit" x={PAD.left + pw} y={h - 2} textAnchor="end">
-            waypoint
+            <Trans context="x axis label of the turn graph">waypoint</Trans>
           </text>
           {hb && <rect x={cx(hover!) - slot / 2} y={PAD.top} width={slot} height={ph} fill="var(--hover)" />}
           {bars.map((b, k) => {
@@ -642,13 +720,13 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
       )}
       {hb && (
         <GraphTip x={cx(hover!)} w={w} gap={bw}>
-          <div className="muted">Waypoint {hb.index + 1}</div>
+          <div className="muted">{waypointLine(hb.index + 1)}</div>
           <div>
-            <b>{formatY("deg", Math.abs(hb.value), units)}</b> {hb.value > 0 ? "right" : hb.value < 0 ? "left" : "straight on"}
+            <TurnLine angle={formatY("deg", Math.abs(hb.value), units)} value={hb.value} />
           </div>
           {legIn(hb.index) && legOut(hb.index) && (
             <div className="muted">
-              {formatQ("dist", legIn(hb.index)!.samples.at(-1)!.s, 0, units)} in, {formatQ("dist", legOut(hb.index)!.samples.at(-1)!.s, 0, units)} out
+              {inOutLine(formatQ("dist", legIn(hb.index)!.samples.at(-1)!.s, 0, units), formatQ("dist", legOut(hb.index)!.samples.at(-1)!.s, 0, units))}
             </div>
           )}
         </GraphTip>

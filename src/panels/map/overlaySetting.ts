@@ -4,6 +4,7 @@
 // customTiles.ts). One at a time, each see-through by its own amount. Static overlays are a tile
 // layer of the map style; loop overlays are frames looped by loopOverlay.ts; the terrain is
 // terrainOverlay.ts.
+import { t } from "@lingui/core/macro";
 import { DEMO, WEB } from "../../core/platform";
 import { getSetting, isSettingSaved } from "../../core/settings";
 import type { LoopSource } from "../../core/types";
@@ -49,7 +50,7 @@ export type OverlayDef =
   /** The ground colored by elevation from the SRTM terrain folder (terrainOverlay.ts). */
   | { id: OverlayId; label: string; title: string; kind: "terrain"; defaultOpacity: number };
 
-const RADAR_NOTE = "For situational awareness only, not a weather briefing.";
+const radarNote = () => t`For situational awareness only, not a weather briefing.`;
 export const IEM_ATTRIBUTION =
   'NEXRAD mosaic: <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, Iowa State University (NWS radars)';
 export const NOAA_ATTRIBUTION = 'Radar: <a href="https://www.weather.gov/" target="_blank" rel="noopener">NOAA, National Weather Service</a> (MRMS)';
@@ -57,16 +58,24 @@ export const NOAA_ATTRIBUTION = 'Radar: <a href="https://www.weather.gov/" targe
 export const BUILT_IN_OVERLAYS: OverlayDef[] = [
   {
     id: "sectional",
-    label: "Sectional",
-    title: "The FAA VFR sectional chart (US only; zoom level 8 and closer)",
+    get label() {
+      return t({ message: "Sectional", context: "map overlay: FAA VFR sectional chart" });
+    },
+    get title() {
+      return t`The FAA VFR sectional chart (US only; zoom level 8 and closer)`;
+    },
     kind: "static",
     layer: SECTIONAL_LAYER,
     defaultOpacity: 0.6,
   },
   {
     id: "iem",
-    label: "IEM Radar",
-    title: `NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. ${RADAR_NOTE}`,
+    get label() {
+      return t`IEM Radar`;
+    },
+    get title() {
+      return `${t`NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes.`} ${radarNote()}`;
+    },
     kind: "loop",
     source: { kind: "iem" },
     base: "IemRadar",
@@ -79,8 +88,12 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
   },
   {
     id: "noaa",
-    label: "NOAA Radar",
-    title: `The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. ${RADAR_NOTE}`,
+    get label() {
+      return t`NOAA Radar`;
+    },
+    get title() {
+      return `${t`The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes.`} ${radarNote()}`;
+    },
     kind: "loop",
     source: { kind: "noaa" },
     base: "NoaaRadar",
@@ -95,9 +108,12 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
   },
   {
     id: "terrain",
-    label: "Terrain",
-    title:
-      "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
+    get label() {
+      return t({ message: "Terrain", context: "map overlay: ground colored by elevation" });
+    },
+    get title() {
+      return t`The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance.`;
+    },
     kind: "terrain",
     defaultOpacity: 0.6,
   },
@@ -112,7 +128,8 @@ export const notInDemoOverlays = (): OverlayDef[] => (DEMO ? BUILT_IN_OVERLAYS.f
 export function overlayDefs(custom: CustomServer[]): OverlayDef[] {
   if (WEB) return BUILT_IN_OVERLAYS.filter((d) => d.kind === "static");
   const mine = custom.flatMap((c): OverlayDef[] => {
-    const common = { id: `custom:${c.id}`, label: c.name, title: `Your tile server: ${c.url}`, defaultOpacity: 0.7 };
+    const url = c.url;
+    const common = { id: `custom:${c.id}`, label: c.name, title: t`Your tile server: ${url}`, defaultOpacity: 0.7 };
     if (c.kind === "overlay") return [{ ...common, kind: "static", layer: customLayerName(c) }];
     if (c.kind === "overlayLoop" && c.loop) {
       return [

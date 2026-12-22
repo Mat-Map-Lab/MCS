@@ -2,6 +2,8 @@
 // and, as the "Simulator start" layer, by Flight and Plan modes) and "Set simulator start here" on
 // their right-click menus. One saved value (`sim.options`, simOptions.ts) for every map.
 import { useEffect } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import { wrapLon } from "../../mission/greatCircle";
 import type { DataLayer } from "../map/dataLayers";
@@ -32,8 +34,12 @@ export function setSimStart(lat: number, lon: number) {
  *  by useSimStartFlag, not by a hide class. */
 export const SIM_START_LAYER: DataLayer = {
   id: "simstart",
-  label: "Simulator start",
-  title: "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)",
+  get label() {
+    return t`Simulator start`;
+  },
+  get title() {
+    return t`Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)`;
+  },
   off: true,
 };
 
@@ -43,7 +49,9 @@ export function useSimStartFlag(map: MlMap | null, shown: boolean) {
   const [opts] = useSimOptions();
   useEffect(() => {
     if (!map || !shown) return;
-    const marker = startFlagMarker(map, "Simulator start position (right-click the map to move it)", false).setLngLat([opts.homeLon, opts.homeLat]).addTo(map);
+    const marker = startFlagMarker(map, t`Simulator start position (right-click the map to move it)`, false)
+      .setLngLat([opts.homeLon, opts.homeLat])
+      .addTo(map);
     return () => {
       marker.remove();
     };
@@ -54,13 +62,13 @@ export function useSimStartFlag(map: MlMap | null, shown: boolean) {
 export function SimStartMenuItem(props: { lat: number; lon: number; done: () => void }) {
   return (
     <button
-      title="Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+      title={t`Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)`}
       onClick={() => {
         setSimStart(props.lat, props.lon);
         props.done();
       }}
     >
-      Set simulator start here
+      <Trans>Set simulator start here</Trans>
     </button>
   );
 }

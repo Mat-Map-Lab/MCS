@@ -2,13 +2,15 @@
 // as tabs (double-click or ✎ to rename), each listing its parameters for editing like the full
 // tree (pending edits highlighted, Write / Discard here too). Parameters are added from the
 // right-click menu of any parameter list.
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { message } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
 import { snapshotStore } from "../core/telemetry";
 import { ParamDetail, ParamGrid, RenameInput, writeParamsInteractive } from "./FullParamTree";
-import { MAX_GROUPS, type ParamGroup, deleteGroup, newGroup, renameGroup, useParamGroups } from "./paramGroups";
+import { MAX_GROUPS, type ParamGroup, deleteGroup, groupLabel, newGroup, renameGroup, useParamGroups } from "./paramGroups";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { discardPending, docsName, fromLink, listMeta, metaStore, paramStore } from "./paramStore";
 
@@ -33,6 +35,10 @@ export function ParamGroupsPanel() {
   const rows = useMemo(() => groupParams.map((n) => s.byName.get(n)).filter((p) => p !== undefined), [groupParams, s.byName]);
   const missing = s.params.length ? groupParams.filter((n) => !s.byName.has(n)) : [];
   const groupPending = groupParams.filter((n) => s.pending.has(n)).length;
+  const name = group ? groupLabel(group.name) : "";
+  const pendingCount = s.pending.size;
+  const maxGroups = MAX_GROUPS;
+  const missingList = missing.join(", ");
 
   const onNew = () => {
     const i = newGroup();
@@ -54,7 +60,7 @@ export function ParamGroupsPanel() {
     try {
       await writeParamsInteractive();
     } catch (e) {
-      await message(String(e), { title: "Parameters", kind: "error" });
+      await message(String(e), { title: t`Parameters`, kind: "error" });
     } finally {
       setBusy(false);
     }
@@ -72,7 +78,7 @@ export function ParamGroupsPanel() {
               className={`group-tab ${i === current ? "active" : ""}`}
               onClick={() => setTab(i)}
               onDoubleClick={() => setRenaming(i)}
-              title="Double-click to rename"
+              title={t`Double-click to rename`}
             >
               {renaming === i ? (
                 <RenameInput
@@ -84,37 +90,52 @@ export function ParamGroupsPanel() {
                 />
               ) : (
                 <>
-                  {g.name} <span className="tree-count">{g.params.length}</span>
+                  {groupLabel(g.name)} <span className="tree-count">{g.params.length}</span>
                 </>
               )}
             </div>
           ))}
-          {group && <button className="group-rename" onClick={() => setRenaming(current)} title={`Rename "${group.name}"`}>✎</button>}
+          {group && (
+            <button className="group-rename" onClick={() => setRenaming(current)} title={t`Rename "${name}"`}>
+              ✎
+            </button>
+          )}
         </div>
         <span className="sep" />
-        <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy}
-          title="Write all highlighted changes to the vehicle (also changes made outside this group)">
+        <button
+          className="primary"
+          onClick={onWrite}
+          disabled={!connected || !s.pending.size || busy}
+          title={t`Write all highlighted changes to the vehicle (also changes made outside this group)`}
+        >
           {/* Room for a 4-digit count, so the button doesn't change width as edits come and go. */}
           <span className="size-stack">
-            <span>⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}</span>
-            <span className="size-hidden" aria-hidden>⇪ Write Params (8888)</span>
+            <span>{pendingCount ? t`⇪ Write Params (${pendingCount})` : t`⇪ Write Params`}</span>
+            <span className="size-hidden" aria-hidden>{t`⇪ Write Params (8888)`}</span>
           </span>
         </button>
-        <button onClick={() => groupParams.forEach((n) => discardPending(n))} disabled={!groupPending || busy}
-          title="Forget the unwritten changes to this group's parameters">
-          Discard group changes
+        <button
+          onClick={() => groupParams.forEach((n) => discardPending(n))}
+          disabled={!groupPending || busy}
+          title={t`Forget the unwritten changes to this group's parameters`}
+        >
+          <Trans>Discard group changes</Trans>
         </button>
         <span className="sep" />
-        <button onClick={onNew} disabled={groups.length >= MAX_GROUPS} title={groups.length >= MAX_GROUPS ? `At most ${MAX_GROUPS} groups` : "Add an empty group and name it"}>
-          ＋ New group
+        <button
+          onClick={onNew}
+          disabled={groups.length >= MAX_GROUPS}
+          title={groups.length >= MAX_GROUPS ? t`At most ${maxGroups} groups` : t`Add an empty group and name it`}
+        >
+          <Trans>＋ New group</Trans>
         </button>
         <ConfirmButton
           confirmId="delete"
-          label="Delete group"
-          confirmLabel={group ? `Delete "${group.name}"?` : "Delete?"}
+          label={t`Delete group`}
+          confirmLabel={group ? t`Delete "${name}"?` : t`Delete?`}
           className="danger"
           disabled={!group}
-          title={group ? `Delete the group "${group.name}" (its parameters and their values are not changed)` : undefined}
+          title={group ? t`Delete the group "${name}" (its parameters and their values are not changed)` : undefined}
           onConfirm={onDelete}
         />
       </div>
@@ -131,20 +152,25 @@ export function ParamGroupsPanel() {
           onToggleFav={(n) => setFavs(favSet.has(n) ? favs.filter((f) => f !== n) : [...favs, n])}
           empty={
             !group
-              ? "No groups: press ＋ New group."
+              ? t`No groups: press ＋ New group.`
               : !s.params.length
-              ? "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
-              : group.params.length
-                ? "None of this group's parameters are on this vehicle."
-                : `"${group.name}" is empty: right-click a parameter in any parameter list and choose "Add to ${group.name}".`
+                ? t`No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle).`
+                : group.params.length
+                  ? t`None of this group's parameters are on this vehicle.`
+                  : t`"${name}" is empty: right-click a parameter in any parameter list and choose "Add to ${name}".`
           }
         />
         {missing.length > 0 && (
           <div className="param-missing muted" title={missing.join(", ")}>
-            Not on this vehicle: {missing.join(", ")}
+            <Trans>Not on this vehicle: {missingList}</Trans>
           </div>
         )}
-        <ParamDetail param={selParam} meta={selParam ? meta?.params[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} docs={docsName(meta)} />
+        <ParamDetail
+          param={selParam}
+          meta={selParam ? meta?.params[selParam.name] : undefined}
+          pending={selParam ? s.pending.get(selParam.name) : undefined}
+          docs={docsName(meta)}
+        />
       </div>
     </div>
   );

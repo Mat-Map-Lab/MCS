@@ -4,9 +4,11 @@
 // are never mistaken for each other. The list scrolls by itself and never moves the top bar
 // (issue #200). Find is REVIEW's search (core/fuzzy.ts).
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { searchItems } from "../core/fuzzy";
 import type { PageStatus } from "../vehicle/setupStatus";
-import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "./NotInDemo";
+import { NotInDemoTag, notInDemoTitle } from "./NotInDemo";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import "./setupScreen.css";
 
@@ -76,7 +78,7 @@ export function SetupScreen(props: {
         className={`layout-nav-item ${p.id === page.id ? "active" : ""}`}
         aria-current={p.id === page.id ? "page" : undefined}
         disabled={p.closed}
-        title={p.closed ? NOT_IN_DEMO_TITLE : s ? `${p.description}\n${s.text}` : p.description}
+        title={p.closed ? notInDemoTitle() : s ? `${p.description}\n${s.text}` : p.description}
         onClick={() => select(p.id)}
       >
         <span className="setup-nav-row">
@@ -93,6 +95,7 @@ export function SetupScreen(props: {
   };
 
   const now = status?.(page.id) ?? null;
+  const screenTitle = props.title;
   return (
     <div className={`layout-screen setup-screen ${props.kind}`}>
       <nav className="layout-nav setup-nav" aria-label={props.title}>
@@ -102,8 +105,8 @@ export function SetupScreen(props: {
           {all.length > 1 && (
             <input
               type="search"
-              placeholder="Find a page…"
-              aria-label={`Find a page in ${props.title}`}
+              placeholder={t`Find a page…`}
+              aria-label={t`Find a page in ${screenTitle}`}
               value={find}
               onChange={(e) => setFind(e.target.value)}
               onKeyDown={(e) => {
@@ -123,7 +126,11 @@ export function SetupScreen(props: {
                   {g.pages.map(row)}
                 </div>
               ))}
-          {hits?.length === 0 && <div className="layout-nav-desc setup-nav-none">No page matches.</div>}
+          {hits?.length === 0 && (
+            <div className="layout-nav-desc setup-nav-none">
+              <Trans>No page matches.</Trans>
+            </div>
+          )}
         </div>
       </nav>
       <section className="setup-main">

@@ -3,6 +3,7 @@
 // ground stations, the radio and the findings are the plan's, in PLAN > GCS (mission/gcs.ts,
 // panels/plan/GcsPanel.tsx); hovering the path shows each station's line there. The model:
 // antennaLos.ts.
+import { t } from "@lingui/core/macro";
 import { LayerToggle } from "../map/MapControls";
 import { LOS_CSS, OVERLAP_CSS } from "./antennaLos";
 
@@ -24,19 +25,19 @@ export function AntennaLosSection({
 }) {
   const toggle = (
     <LayerToggle
-      label="Antenna LOS"
+      label={t`Antenna LOS`}
       swatch={SWATCH}
       checked={shown}
       onChange={setShown}
-      title="Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+      title={t`Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there.`}
     />
   );
-  const note = !shown ? null : noStation ? "No ground station yet: home isn't known and none is placed (MISSION > GCS)" : error;
+  const note = !shown ? null : noStation ? t`No ground station yet: home isn't known and none is placed (MISSION > GCS)` : error;
   if (!note) return toggle;
   return (
     <>
       {toggle}
-      <div className="layers-sub" role="group" aria-label="Antenna LOS">
+      <div className="layers-sub" role="group" aria-label={t`Antenna LOS`}>
         <span className={noStation ? "layers-los-now" : "layers-los-error"}>{note}</span>
       </div>
     </>

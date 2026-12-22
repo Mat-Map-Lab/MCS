@@ -1,6 +1,7 @@
 // VEHICLE > Radio Calibration, the logic: ArduPilot's RC input channels from its parameters, the
 // lowest / highest PWM seen while the user moves every stick and switch, what that calibration
 // would write (RCn_MIN / MAX / TRIM) and what looks wrong with it, and the flight mode switch.
+import { t } from "@lingui/core/macro";
 
 /** ArduPilot reads up to 16 RC input channels (RC1_* … RC16_*). */
 export const MAX_RC = 16;
@@ -14,7 +15,21 @@ export function rcChannels(has: (name: string) => boolean): number[] {
 
 export type Axis = "roll" | "pitch" | "throttle" | "yaw";
 export const AXES: Axis[] = ["roll", "pitch", "throttle", "yaw"];
-export const AXIS_LABEL: Record<Axis, string> = { roll: "Roll", pitch: "Pitch", throttle: "Throttle", yaw: "Yaw" };
+// Getters: `t` runs when the text is shown, in the language of the moment.
+export const AXIS_LABEL: Record<Axis, string> = {
+  get roll() {
+    return t({ message: "Roll", context: "stick axis" });
+  },
+  get pitch() {
+    return t({ message: "Pitch", context: "stick axis" });
+  },
+  get throttle() {
+    return t({ message: "Throttle", context: "stick axis" });
+  },
+  get yaw() {
+    return t({ message: "Yaw", context: "stick axis" });
+  },
+};
 
 /** Which channel each stick axis is on (RCMAP_*, ArduPilot's defaults 1-4). */
 export function rcMap(get: (name: string) => number | undefined): Record<Axis, number> {
@@ -41,10 +56,18 @@ export function remapWrites(map: Record<Axis, number>, ch: number, axis: Axis): 
 /** How each stick should move its channel's PWM (ArduPilot's convention, channel not reversed);
  *  shown so the user can tick Reversed where it doesn't. */
 export const DIRECTION_HINT: Record<Axis, string> = {
-  roll: "Roll stick right → PWM goes up",
-  pitch: "Pitch stick forward (away from you) → PWM goes DOWN",
-  throttle: "Throttle up → PWM goes up",
-  yaw: "Yaw stick right → PWM goes up",
+  get roll() {
+    return t`Roll stick right → PWM goes up`;
+  },
+  get pitch() {
+    return t`Pitch stick forward (away from you) → PWM goes DOWN`;
+  },
+  get throttle() {
+    return t`Throttle up → PWM goes up`;
+  },
+  get yaw() {
+    return t`Yaw stick right → PWM goes up`;
+  },
 };
 
 /** A PWM worth taking: receivers report 0 (or nothing) for a channel they don't have. */
@@ -105,21 +128,23 @@ export function planCalibration(c: Capture, now: number[], channels: number[], m
     const lo = c.min[ch - 1];
     const hi = c.max[ch - 1];
     const axis = axisOf(ch);
+    const name = axis ? AXIS_LABEL[axis] : "";
     const warnings: string[] = [];
     if (lo === null || hi === null) {
-      if (axis) warnings.push(`${AXIS_LABEL[axis]}: no signal on channel ${ch}`);
+      if (axis) warnings.push(t`${name}: no signal on channel ${ch}`);
       return { ch, min: 0, max: 0, trim: 0, moved: false, warnings };
     }
     const moved = hi - lo >= MIN_SPAN;
     const cur = validPwm(now[ch - 1]) ? now[ch - 1] : Math.round((lo + hi) / 2);
     const trim = Math.min(hi, Math.max(lo, cur));
-    if (axis && !moved) warnings.push(`${AXIS_LABEL[axis]} (channel ${ch}) didn't move`);
-    else if (axis && hi - lo < NARROW_SPAN) warnings.push(`${AXIS_LABEL[axis]}: only ${hi - lo} µs of travel (transmitter end points or rates below 100 %?)`);
+    const travel = hi - lo;
+    if (axis && !moved) warnings.push(t`${name} (channel ${ch}) didn't move`);
+    else if (axis && hi - lo < NARROW_SPAN) warnings.push(t`${name}: only ${travel} µs of travel (transmitter end points or rates below 100 %?)`);
     if (axis && axis !== "throttle" && moved && (trim - lo < (hi - lo) * 0.25 || hi - trim < (hi - lo) * 0.25))
-      warnings.push(`${AXIS_LABEL[axis]}: trim ${trim} is far from the center (was the stick centered?)`);
-    if (axis === "throttle" && moved && trim - lo > (hi - lo) * 0.1) warnings.push(`Throttle trim ${trim} isn't at the bottom (was the throttle down?)`);
+      warnings.push(t`${name}: trim ${trim} is far from the center (was the stick centered?)`);
+    if (axis === "throttle" && moved && trim - lo > (hi - lo) * 0.1) warnings.push(t`Throttle trim ${trim} isn't at the bottom (was the throttle down?)`);
     if (axis === "throttle" && moved && fsThrottle !== null && lo <= fsThrottle + 10)
-      warnings.push(`Throttle low ${lo} µs is not above the throttle failsafe ${fsThrottle} µs + 10: the failsafe would trigger at idle`);
+      warnings.push(t`Throttle low ${lo} µs is not above the throttle failsafe ${fsThrottle} µs + 10: the failsafe would trigger at idle`);
     return { ch, min: lo, max: hi, trim, moved, warnings };
   });
 }

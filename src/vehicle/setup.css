@@ -53,7 +53,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 2px 12px 2px 0;
+  margin-block: 2px;
+  margin-inline: 0 12px;
   white-space: nowrap;
 }
 .setup-field-label {
@@ -69,7 +70,7 @@
 }
 .setup-num {
   width: 80px;
-  text-align: right;
+  text-align: end;
 }
 .setup-num.pending,
 .setup-select.pending {
@@ -153,7 +154,7 @@
   white-space: nowrap;
 }
 .setup-table th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--text-muted);
   padding: 2px 8px;
@@ -402,7 +403,7 @@
 }
 .radio-warnings {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 .radio-modes ol {
   list-style: none;
@@ -432,7 +433,7 @@
 .radio-mode-n {
   width: 14px;
   font-weight: 700;
-  text-align: right;
+  text-align: end;
 }
 .radio-bar {
   width: 280px;
@@ -503,7 +504,7 @@
   min-height: 28px;
 }
 .batt-used {
-  padding-left: 16px;
+  padding-inline-start: 16px;
 }
 .batt-fs-row {
   display: flex;
@@ -644,7 +645,9 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A flow diagram, drawn left to right in every language (arrows, time line). */
 .fs-flow {
+  direction: ltr;
   display: flex;
   flex-direction: column;
   gap: 6px;

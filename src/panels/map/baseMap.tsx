@@ -4,6 +4,8 @@
 // terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
 import { ensureMaplibreCss } from "./maplibreSetup"; // first: also MapLibre's CSS
 import { useEffect, useMemo, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
@@ -14,7 +16,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { backOnlineStore, followNetOverview, netOverviewStore, networkStore } from "../../core/network";
 import { terrainStore } from "../../core/terrainSource";
 import { cachedOnly, mapData } from "./cachedOnly";
-import { NOT_IN_DEMO, WEB } from "../../core/platform";
+import { WEB, notInDemo } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
 import { startupMark } from "../../core/startup";
@@ -132,7 +134,7 @@ class ZoomLevelControl implements IControl {
     this.map = map;
     const el = (this.el = document.createElement("div"));
     el.className = "maplibregl-ctrl maplibregl-ctrl-group map-zoom-level";
-    el.title = "Zoom level (as Mission Planner and MPDataFetcher count it)";
+    el.title = t`Zoom level (as Mission Planner and MPDataFetcher count it)`;
     map.on("zoom", this.update);
     this.update();
     return el;
@@ -403,9 +405,9 @@ function useMapLayerChoice(typeKey: string, overlayKey: string) {
   const types = shownMapTypes(custom, commercialDownloads, cached ?? []);
   const active = mapTypeOf(mapType, types);
   const setMapType = (id: string) => {
-    const t = mapTypeOf(id, types);
-    setKindSource({ ...kindSource, [t.kind]: t.id });
-    setMapTypeSetting(t.id);
+    const type = mapTypeOf(id, types);
+    setKindSource({ ...kindSource, [type.kind]: type.id });
+    setMapTypeSetting(type.id);
   };
   const isChartType = active.id === SECTIONAL_TYPE;
   return { types, active, setMapType, kindSource, online, isChartType, ...useActiveOverlay(isChartType, overlayKey) };
@@ -415,7 +417,7 @@ function useMapLayerChoice(typeKey: string, overlayKey: string) {
  *  Layers panel (MapControls.tsx). Notes and a loop's player are on the map itself (MapNotes). */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: { typeKey?: string; overlayKey?: string }) {
   const { types, active, setMapType, kindSource, isChartType, setting, defs, def } = useMapLayerChoice(typeKey, overlayKey);
-  const sources = types.filter((t) => t.kind === active.kind);
+  const sources = types.filter((type) => type.kind === active.kind);
   const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(overlayKey, o);
   const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
   const mine = defs.filter((d) => d.id.startsWith("custom:"));
@@ -423,16 +425,21 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
   // greyed out: seen, never chosen.
   const demoTypes = notInDemoMapTypes();
   const offered = new Set(kindsOf(types).map((k) => k.id));
-  const demoSources = demoTypes.filter((t) => t.kind === active.kind);
+  const demoSources = demoTypes.filter((type) => type.kind === active.kind);
   const demoOverlays = notInDemoOverlays();
+  const source = active.source;
+  const overlay = def ? def.label : null;
+  const overlayTitle = def ? def.title : null;
   return (
     <div className="layers-fields">
-      <span className="layers-field-label">Map</span>
+      <span className="layers-field-label">
+        <Trans context="layers panel: base map kind">Map</Trans>
+      </span>
       <select
         value={active.kind}
         onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)}
-        title="Base map"
-        aria-label="Base map"
+        title={t`Base map`}
+        aria-label={t`Base map`}
       >
         {kindsOf([...types, ...demoTypes]).map((k) =>
           offered.has(k.id) ? (
@@ -441,12 +448,14 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
             </option>
           ) : (
             <option key={k.id} value={k.id} disabled>
-              {k.label} ({NOT_IN_DEMO})
+              {k.label} ({notInDemo()})
             </option>
           ),
         )}
       </select>
-      <span className="layers-field-label">Source</span>
+      <span className="layers-field-label">
+        <Trans context="layers panel: map tile source">Source</Trans>
+      </span>
       {/* Always there, so the rows after it never move. */}
       <select
         className="map-source"
@@ -455,30 +464,34 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
         disabled={sources.length + demoSources.length < 2}
         title={
           sources.length < 2
-            ? `Map source: ${active.source} (the only one for this base map${demoSources.length ? " in the web demo" : ""})`
-            : `Map source: ${active.source}`
+            ? demoSources.length
+              ? t`Map source: ${source} (the only one for this base map in the web demo)`
+              : t`Map source: ${source} (the only one for this base map)`
+            : t`Map source: ${source}`
         }
-        aria-label="Map source"
+        aria-label={t`Map source`}
       >
-        {sources.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.source}
+        {sources.map((type) => (
+          <option key={type.id} value={type.id}>
+            {type.source}
           </option>
         ))}
-        {demoSources.map((t) => (
-          <option key={t.id} value={t.id} disabled>
-            {t.source} ({NOT_IN_DEMO})
+        {demoSources.map((type) => (
+          <option key={type.id} value={type.id} disabled>
+            {type.source} ({notInDemo()})
           </option>
         ))}
       </select>
-      <span className="layers-field-label">Overlay</span>
+      <span className="layers-field-label">
+        <Trans context="layers panel: map overlay">Overlay</Trans>
+      </span>
       <select
         value={def?.id ?? "none"}
         onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
-        aria-label="Map overlay"
-        title={def ? `Overlay: ${def.title}` : "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"}
+        aria-label={t`Map overlay`}
+        title={overlayTitle !== null ? t`Overlay: ${overlayTitle}` : t`Lay terrain colors, a chart, weather radar or one of your overlay servers over this map`}
       >
-        <option value="none">No overlay</option>
+        <option value="none">{t`No overlay`}</option>
         {builtIn.map((d) => (
           <option key={d.id} value={d.id} disabled={isChartType && d.id === "sectional"}>
             {d.label}
@@ -486,11 +499,11 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
         ))}
         {demoOverlays.map((d) => (
           <option key={d.id} value={d.id} disabled>
-            {d.label} ({NOT_IN_DEMO})
+            {d.label} ({notInDemo()})
           </option>
         ))}
         {mine.length > 0 && (
-          <optgroup label="Your tile servers">
+          <optgroup label={t`Your tile servers`}>
             {mine.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.label}
@@ -499,7 +512,9 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
           </optgroup>
         )}
       </select>
-      <span className="layers-field-label">Opacity</span>
+      <span className="layers-field-label">
+        <Trans>Opacity</Trans>
+      </span>
       {/* Always there (disabled with no overlay), so the panel never changes height. */}
       <input
         type="range"
@@ -509,8 +524,8 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_K
         value={def ? opacityOf(setting, def) : 1}
         disabled={!def}
         onChange={(e) => def && setOverlay({ ...setting, opacity: { ...setting.opacity, [def.id]: Number(e.target.value) } })}
-        aria-label={def ? `${def.label} opacity` : "Overlay opacity"}
-        title={def ? `How see-through ${def.label} is` : "Pick an overlay first"}
+        aria-label={overlay !== null ? t`${overlay} opacity` : t`Overlay opacity`}
+        title={overlay !== null ? t`How see-through ${overlay} is` : t`Pick an overlay first`}
       />
     </div>
   );
@@ -524,12 +539,13 @@ export function MapNotes({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KEY }: {
   const chart = isChartType || def?.id === "sectional";
   const loop = def?.kind === "loop" ? def : null;
   if (!chart && !loop) return null;
+  const loopName = loop?.label ?? "";
   return (
     <div className="maptype-notes">
       {chart && <ChartAdvisory />}
       {loop && <LoopAdvisory def={loop} online={online} />}
       {loop && (
-        <span className="map-loop" role="group" aria-label={`${loop.label} loop`}>
+        <span className="map-loop" role="group" aria-label={t`${loopName} loop`}>
           <LoopControls def={loop} />
         </span>
       )}
@@ -548,9 +564,11 @@ export function CachedOnlyNote({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KE
   useEffect(followNetOverview, []);
   const cached = cachedOnly(mapData(active, def, terrain), status, overview, policy);
   if (cached.length === 0) return null;
+  const reasons = cached.map((c) => `${c.name}: ${c.why}`).join("\n");
+  const names = cached.map((c) => c.name).join(", ");
   return (
-    <span className="chart-advisory muted" title={`Only what is already in the cache is shown for:\n${cached.map((c) => `${c.name}: ${c.why}`).join("\n")}`}>
-      {cached.map((c) => c.name).join(", ")}: cached only
+    <span className="chart-advisory muted" title={t`Only what is already in the cache is shown for:` + "\n" + reasons}>
+      {t`${names}: cached only`}
     </span>
   );
 }
@@ -562,17 +580,22 @@ function LoopControls({ def }: { def: OverlayDef }) {
   const none = frames.length === 0;
   const i = none ? 0 : shownFrame(play.index, frames.length);
   const minsAgo = none ? 0 : Math.round((frames[frames.length - 1] - frames[i]) / 60_000);
+  const name = def.label;
+  const time = none ? "" : fmtZulu(frames[i]);
+  const count = frames.length;
   const frameTitle = none
-    ? "No frames yet"
-    : `${def.label} as of ${fmtZulu(frames[i])}${minsAgo ? `, ${minsAgo} minutes before the latest frame` : " (the latest frame)"}`;
+    ? t`No frames yet`
+    : minsAgo
+      ? plural(minsAgo, { one: `${name} as of ${time}, # minute before the latest frame`, other: `${name} as of ${time}, # minutes before the latest frame` })
+      : t`${name} as of ${time} (the latest frame)`;
   return (
     <>
       <button
         className="loop-play"
         disabled={frames.length < 2}
         onClick={() => setLoopPlaying(def.id, !play.playing)}
-        aria-label={play.playing ? "Pause the loop" : "Play the loop"}
-        title={play.playing ? "Pause the loop" : `Play the last ${frames.length} frames of ${def.label}`}
+        aria-label={play.playing ? t`Pause the loop` : t`Play the loop`}
+        title={play.playing ? t`Pause the loop` : plural(count, { one: `Play the last # frame of ${name}`, other: `Play the last # frames of ${name}` })}
       >
         {play.playing ? "❚❚" : "▶"}
       </button>
@@ -585,7 +608,7 @@ function LoopControls({ def }: { def: OverlayDef }) {
         value={i}
         disabled={none}
         onChange={(e) => setLoopFrame(def.id, Number(e.target.value))}
-        aria-label="Loop frame"
+        aria-label={t`Loop frame`}
         title={frameTitle}
       />
       <span className="loop-time" title={frameTitle}>
@@ -601,8 +624,8 @@ function LoopAdvisory({ def, online }: { def: OverlayDef & { kind: "loop" }; onl
   const loop = useStore(loopStoreFor(def.id));
   const [, tick] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 15_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => tick((n) => n + 1), 15_000);
+    return () => clearInterval(timer);
   }, []);
   const a = loopAdvice(def, loop.latestMs, Date.now(), online, loop.refusedUntilMs);
   return (
@@ -631,19 +654,19 @@ function ChartAdvisory() {
         .catch(() => {});
     // After a reload, give the maps a moment to fetch the chart again before asking.
     const first = setTimeout(ask, reload ? 3000 : 0);
-    const t = setInterval(ask, 10_000);
+    const timer = setInterval(ask, 10_000);
     return () => {
       live = false;
       clearTimeout(first);
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [reload]);
   if (!s) return null;
   const a = chartAdvice(s);
   if (!a)
     return (
-      <span className="chart-advisory muted" title="No chart tiles shown yet: zoom in to level 8 or closer over the US">
-        VFR chart: zoom in to see it
+      <span className="chart-advisory muted" title={t`No chart tiles shown yet: zoom in to level 8 or closer over the US`}>
+        <Trans>VFR chart: zoom in to see it</Trans>
       </span>
     );
   return (
@@ -661,14 +684,21 @@ export function chartAdvice(s: ChartStatus): { text: string; detail: string; cau
   const shown = fromTiles !== null && s.serviceEditionDay !== null ? Math.min(fromTiles, s.serviceEditionDay) : (fromTiles ?? s.serviceEditionDay);
   if (shown === null) return null;
   const expires = shown + s.cycleDays; // the next edition's first day
-  const detail = `Edition ${fmtDay(shown)}, valid to ${fmtDay(expires - 1)}. Current edition: ${fmtDay(s.currentEditionDay)}.`;
+  const edition = fmtDay(shown);
+  const validTo = fmtDay(expires - 1);
+  const current = fmtDay(s.currentEditionDay);
+  const detail = t`Edition ${edition}, valid to ${validTo}. Current edition: ${current}.`;
   const late = s.today - expires;
   if (late >= 0) {
     return {
       caution: true,
-      text: late === 0 ? "⚠ Caution: VFR chart expired today" : `⚠ Caution: VFR chart is ${late} day${late === 1 ? "" : "s"} out of date`,
-      detail: `${detail} Go online to load the current edition.`,
+      text:
+        late === 0
+          ? t`⚠ Caution: VFR chart expired today`
+          : plural(late, { one: "⚠ Caution: VFR chart is # day out of date", other: "⚠ Caution: VFR chart is # days out of date" }),
+      detail: `${detail} ${t`Go online to load the current edition.`}`,
     };
   }
-  return { caution: false, text: `VFR chart ${fmtDay(shown)}, valid to ${fmtDay(expires - 1, false)}`, detail };
+  const validToShort = fmtDay(expires - 1, false);
+  return { caution: false, text: t`VFR chart ${edition}, valid to ${validToShort}`, detail };
 }

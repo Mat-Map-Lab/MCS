@@ -17,6 +17,7 @@
   flex: 1 1 340px;
 }
 .motor-diagram {
+  direction: ltr;
   display: block;
   width: 100%;
   max-width: 420px;

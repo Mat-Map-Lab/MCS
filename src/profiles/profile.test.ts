@@ -227,6 +227,7 @@ describe("every setting has a place", () => {
       "tuning.rate",
       "tuning.series.v1",
       "tuning.window",
+      "ui.language.v1",
       "ui.locked",
       "units",
       "units.v2",

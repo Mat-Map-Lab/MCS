@@ -3,6 +3,7 @@
 // Also VEHICLE > Compass (describeCompass). The tables follow ArduPilot's DevTypes enums
 // (AP_HAL/Device.h, AP_Compass_Backend.h, AP_InertialSensor_Backend.h, AP_Baro_Backend.h,
 // AP_Airspeed_Backend.h); an id the tables lack shows its type number.
+import { t } from "@lingui/core/macro";
 
 /** ArduPilot device id: bus type (bits 0-2), bus (3-7), address (8-15), device type (16-23). */
 export interface DeviceId {
@@ -18,11 +19,24 @@ export function decodeDeviceId(id: number): DeviceId {
 }
 
 /** AP_HAL::Device::BusType. */
-const BUS: Record<number, string> = { 0: "Unknown", 1: "I2C", 2: "SPI", 3: "DroneCAN", 4: "SITL", 5: "MSP", 6: "Serial", 7: "QSPI" };
+const BUS: Record<number, string> = {
+  get 0() {
+    return t({ message: "Unknown", context: "sensor bus type" });
+  },
+  1: "I2C",
+  2: "SPI",
+  3: "DroneCAN",
+  4: "SITL",
+  5: "MSP",
+  get 6() {
+    return t({ message: "Serial", context: "sensor bus type" });
+  },
+  7: "QSPI",
+};
 const DRONECAN = 3;
 const SITL = 4;
 
-export const busName = (busType: number) => BUS[busType] ?? `bus type ${busType}`;
+export const busName = (busType: number) => BUS[busType] ?? t`bus type ${busType}`;
 
 export const hex = (n: number, digits = 2) => `0x${n.toString(16).toUpperCase().padStart(digits, "0")}`;
 
@@ -151,20 +165,30 @@ const CHIPS: Record<SensorKind, Record<number, string>> = { compass: COMPASS, ac
 export function chipName(kind: SensorKind, id: number): string {
   const d = decodeDeviceId(id);
   // A DroneCAN compass's device type is its sensor number on the node, not a chip.
-  if (d.busType === DRONECAN && kind === "compass") return d.devType ? `sensor ${d.devType}` : "";
-  return CHIPS[kind][d.devType] ?? `type ${hex(d.devType)}`;
+  const sensor = d.devType;
+  if (d.busType === DRONECAN && kind === "compass") return sensor ? t`sensor ${sensor}` : "";
+  const type = hex(d.devType);
+  return CHIPS[kind][d.devType] ?? t`type ${type}`;
 }
 
 /** "IST8310 on I2C bus 1, address 0x0E", "DroneCAN node 125". */
 export function describeDevice(kind: SensorKind, id: number): string {
-  if (!id) return "none";
+  if (!id) return t({ message: "none", context: "no sensor" });
   const d = decodeDeviceId(id);
+  const node = d.address;
   if (d.busType === DRONECAN) {
     const chip = chipName(kind, id);
-    return `DroneCAN node ${d.address}${chip && chip !== "DroneCAN" ? `, ${chip}` : ""}`;
+    return chip && chip !== "DroneCAN" ? t`DroneCAN node ${node}, ${chip}` : t`DroneCAN node ${node}`;
   }
-  if (d.busType === SITL) return "SITL (simulated)";
-  return `${chipName(kind, id)} on ${busName(d.busType)} bus ${d.bus}${d.busType === 1 ? `, address ${hex(d.address)}` : ""}`;
+  if (d.busType === SITL) return t`SITL (simulated)`;
+  const chip = chipName(kind, id);
+  const bus = busName(d.busType);
+  const busNumber = d.bus;
+  if (d.busType === 1) {
+    const address = hex(d.address);
+    return t`${chip} on ${bus} bus ${busNumber}, address ${address}`;
+  }
+  return t`${chip} on ${bus} bus ${busNumber}`;
 }
 
 export const describeCompass = (id: number) => describeDevice("compass", id);
@@ -183,9 +207,24 @@ export interface HardwareRow {
   chip: string;
   /** What else the parameters say: "Priority 1", "Priority 2: not found at the last boot". */
   note: string;
+  /** A priority compass that wasn't found at the last boot. */
+  missing?: boolean;
 }
 
-const KIND_LABEL: Record<SensorKind, string> = { compass: "Compass", accel: "Accelerometer", gyro: "Gyro", baro: "Barometer", airspeed: "Airspeed" };
+function sensorLabel(kind: SensorKind, n: number): string {
+  switch (kind) {
+    case "compass":
+      return t`Compass ${n}`;
+    case "accel":
+      return t`Accelerometer ${n}`;
+    case "gyro":
+      return t`Gyro ${n}`;
+    case "baro":
+      return t`Barometer ${n}`;
+    case "airspeed":
+      return t`Airspeed ${n}`;
+  }
+}
 
 /** Each sensor's id parameter, by kind, in instance order (ArduPilot: IMUs 4 and 5 are INS4_ / INS5_). */
 const ID_PARAMS: [SensorKind, string[]][] = [
@@ -200,7 +239,7 @@ function row(kind: SensorKind, n: number, param: string, id: number, note = ""):
   const d = decodeDeviceId(id);
   return {
     kind,
-    sensor: `${KIND_LABEL[kind]} ${n}`,
+    sensor: sensorLabel(kind, n),
     param,
     id,
     protocol: busName(d.busType),
@@ -223,12 +262,15 @@ export function hardwareRows(get: (name: string) => number | undefined): Hardwar
       if (!id) continue;
       n++;
       const p = kind === "compass" ? prio.indexOf(id) : -1;
-      out.push(row(kind, n, param, id, p >= 0 ? `Priority ${p + 1}` : ""));
+      const priority = p + 1;
+      out.push(row(kind, n, param, id, p >= 0 ? t`Priority ${priority}` : ""));
     }
     if (kind === "compass") {
       const found = new Set(out.filter((r) => r.kind === "compass").map((r) => r.id));
       prio.forEach((id, i) => {
-        if (id && !found.has(id)) out.push(row("compass", ++n, `COMPASS_PRIO${i + 1}_ID`, id, `Priority ${i + 1}: not found at the last boot`));
+        const priority = i + 1;
+        if (id && !found.has(id))
+          out.push({ ...row("compass", ++n, `COMPASS_PRIO${priority}_ID`, id, t`Priority ${priority}: not found at the last boot`), missing: true });
       });
     }
   }
@@ -237,7 +279,17 @@ export function hardwareRows(get: (name: string) => number | undefined): Hardwar
 
 /** The rows as tab-separated text, for pasting into a forum post or a spreadsheet. */
 export function hardwareText(rows: HardwareRow[]): string {
-  const head = ["Sensor", "Parameter", "Device ID", "Hex", "Protocol", "Bus", "Address", "Chip", "Note"];
-  const lines = rows.map((r) => [r.sensor, r.param, String(r.id), hex(r.id, 6), r.protocol, String(r.bus), r.address === null ? "" : hex(r.address), r.chip, r.note]);
+  const head = [t`Sensor`, t`Parameter`, t`Device ID`, t`Hex`, t`Protocol`, t({ message: "Bus", context: "sensor bus" }), t`Address`, t`Chip`, t`Note`];
+  const lines = rows.map((r) => [
+    r.sensor,
+    r.param,
+    String(r.id),
+    hex(r.id, 6),
+    r.protocol,
+    String(r.bus),
+    r.address === null ? "" : hex(r.address),
+    r.chip,
+    r.note,
+  ]);
   return [head, ...lines].map((l) => l.join("\t")).join("\n");
 }

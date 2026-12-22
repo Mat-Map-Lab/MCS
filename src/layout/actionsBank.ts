@@ -2,6 +2,7 @@
 // except mode buttons (one per quick slot: each is a different button) and the user's own
 // buttons / switches (one each, SYSTEM > Buttons & Switches). Headings can be placed any number
 // of times, so they are never "used".
+import { t } from "@lingui/core/macro";
 import type { LogicControl } from "../logic/model";
 import type { ActionsGrid, GridTile } from "../panels/actions/actionsGrid";
 import { QUICK_SLOTS, TILE_DEFS, type TileDef, type TileType } from "../panels/actions/actionTiles";
@@ -33,18 +34,21 @@ export const bankItems = (controls: LogicControl[]): BankItem[] =>
         ...base,
         id: `control:${c.id}`,
         control: c.id,
-        label: c.name || "(unnamed)",
-        hint: `Your ${c.type} (SETTINGS > Buttons & Switches)`,
+        label: c.name || t`(unnamed)`,
+        hint: c.type === "button" ? t`Your button (SETTINGS > Buttons & Switches)` : t`Your switch (SETTINGS > Buttons & Switches)`,
       }));
     }
     if (!d.hasMode) return [{ ...base, id: d.type, label: d.label }];
-    return Array.from({ length: QUICK_SLOTS }, (_, i) => ({
-      ...base,
-      id: `mode:quick:${i}`,
-      mode: `quick:${i}`,
-      label: `Quick mode ${i + 1}`,
-      hint: `The vehicle type's quick mode ${i + 1} (pick a fixed mode instead in the tile's options)`,
-    }));
+    return Array.from({ length: QUICK_SLOTS }, (_, i) => {
+      const n = i + 1;
+      return {
+        ...base,
+        id: `mode:quick:${i}`,
+        mode: `quick:${i}`,
+        label: t`Quick mode ${n}`,
+        hint: t`The vehicle type's quick mode ${n} (pick a fixed mode instead in the tile's options)`,
+      };
+    });
   });
 
 export const BANK_GROUPS = [...new Set(TILE_DEFS.map((d) => d.group))];
@@ -66,6 +70,7 @@ export function tileFor(item: BankItem, key: string, at: { x: number; y: number;
     ...at,
     ...(item.mode ? { mode: item.mode } : {}),
     ...(item.control ? { control: item.control } : {}),
+    // Stored in English; shown translated while it is unchanged (actionTiles headingText).
     ...(item.type === "heading" ? { text: "Heading" } : {}),
   };
 }

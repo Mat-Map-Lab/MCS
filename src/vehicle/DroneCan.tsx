@@ -6,6 +6,8 @@
 // Also the message inspector (decoded fields, graph, recent messages), bus statistics, the
 // nodes' debug log and, for MAVLink CAN, the forwarding filter. Rust does the protocol
 // (mcs-vehicle/src/dronecan, src-tauri/src/dronecan.rs); the page polls its state.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
@@ -66,20 +68,28 @@ interface Options {
 }
 const DEFAULT_OPTIONS: Options = { kind: "mavCan1", baud: 115200, slcanBus: 0, localNode: 127, dna: false, log: false };
 const BAUDS = [115200, 230400, 460800, 921600, 1000000, 1500000, 2000000];
-const PARAM_FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
-const FW_FILTERS = [{ name: "Firmware", extensions: ["bin", "apj"] }];
+const paramFilters = () => [{ name: t`Parameter file`, extensions: ["param", "parm"] }];
+const fwFilters = () => [{ name: t`Firmware`, extensions: ["bin", "apj"] }];
 
 type Tab = "nodes" | "params" | "inspector" | "stats" | "log" | "filter";
-const TABS: { id: Tab; label: string; title: string }[] = [
-  { id: "nodes", label: "Nodes", title: "Every node on the bus" },
-  { id: "params", label: "Parameters", title: "A node's parameters" },
-  { id: "inspector", label: "Inspector", title: "Every message on the bus, decoded; graph a field" },
-  { id: "stats", label: "Stats", title: "Bus counters the nodes report" },
-  { id: "log", label: "Debug log", title: "Messages the nodes log (debug.LogMessage)" },
-  { id: "filter", label: "Filter", title: "MAVLink CAN: which messages the autopilot forwards" },
+/** The tabs, in the language of the moment (`t` runs when they are drawn). */
+const tabs = (): { id: Tab; label: string; title: string }[] => [
+  { id: "nodes", label: t`Nodes`, title: t`Every node on the bus` },
+  { id: "params", label: t`Parameters`, title: t`A node's parameters` },
+  { id: "inspector", label: t`Inspector`, title: t`Every message on the bus, decoded; graph a field` },
+  { id: "stats", label: t`Stats`, title: t`Bus counters the nodes report` },
+  { id: "log", label: t`Debug log`, title: t`Messages the nodes log (debug.LogMessage)` },
+  { id: "filter", label: t({ message: "Filter", context: "message filter tab" }), title: t`MAVLink CAN: which messages the autopilot forwards` },
 ];
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+function checkFailed(e: unknown) {
+  const error = errText(e);
+  toast(t`Checking for DroneCAN firmware updates: ${error}`, { severity: "warn" });
+}
+
+const notPresent = (port: string) => t`${port} (not present)`;
 
 /** A firmware update chosen and waiting for its Update button. */
 type UpdatePick = { node: number; label: string; from: { path: string } | { url: string; label: string } };
@@ -136,7 +146,7 @@ export function DroneCan() {
   const names = nodes.map((n) => `${n.id}:${n.name ?? ""}:${n.hwVersion ?? ""}`).join(",");
   useEffect(() => {
     if (!connected || !checkUpdates || !nodes.some((n) => n.name)) return;
-    api.dronecanCheckUpdates(true).catch((e) => toast(`Checking for DroneCAN firmware updates: ${errText(e)}`, { severity: "warn" }));
+    api.dronecanCheckUpdates(true).catch((e) => checkFailed(e));
   }, [connected, checkUpdates, names]);
 
   const run = async (what: string, f: () => Promise<unknown>, doc?: Document) => {
@@ -144,7 +154,8 @@ export function DroneCan() {
     try {
       await f();
     } catch (e) {
-      toast(`${what}: ${errText(e)}`, { doc });
+      const error = errText(e);
+      toast(t`${what}: ${error}`, { doc });
     } finally {
       setBusy(false);
     }
@@ -152,7 +163,7 @@ export function DroneCan() {
 
   const onConnect = (doc: Document) =>
     run(
-      "Connect DroneCAN",
+      t`Connect DroneCAN`,
       async () => {
         const sysid = vehicles[0]?.sysid;
         const v = await api.dronecanConnect({
@@ -168,13 +179,14 @@ export function DroneCan() {
         });
         setView(v);
         setTab("nodes");
-        toast(`DroneCAN connected: ${v.session?.description ?? KIND_LABEL[o.kind]}`, { severity: "info", doc });
+        const description = v.session?.description ?? KIND_LABEL[o.kind];
+        toast(t`DroneCAN connected: ${description}`, { severity: "info", doc });
       },
       doc,
     );
   const onDisconnect = (doc: Document) =>
     run(
-      "Disconnect DroneCAN",
+      t`Disconnect DroneCAN`,
       async () => {
         setView(await api.dronecanDisconnect());
         setUpdatePick(null);
@@ -193,30 +205,31 @@ export function DroneCan() {
   };
   const pickFile = (node: number, doc: Document) =>
     run(
-      "Firmware file",
+      t`Firmware file`,
       async () => {
-        const path = await open({ filters: FW_FILTERS, multiple: false, directory: false });
+        const path = await open({ filters: fwFilters(), multiple: false, directory: false });
         if (typeof path === "string") setUpdatePick({ node, label: path.split(/[\\/]/).pop() ?? path, from: { path } });
       },
       doc,
     );
   const findOnline = (node: number, beta: boolean, doc: Document) =>
     run(
-      beta ? "Find beta firmware" : "Find firmware",
+      beta ? t`Find beta firmware` : t`Find firmware`,
       async () => {
         const offer: CanFirmwareOffer | null = await api.dronecanFindUpdate(node, beta);
         if (!offer) {
-          toast(`No published ${beta ? "beta " : ""}firmware for node ${node}`, { severity: "warn", doc });
+          toast(beta ? t`No published beta firmware for node ${node}` : t`No published firmware for node ${node}`, { severity: "warn", doc });
           return;
         }
-        const label = `${offer.source} ${offer.version}${beta ? " (beta)" : ""}`;
+        const release = `${offer.source} ${offer.version}`;
+        const label = beta ? t`${release} (beta)` : release;
         setUpdatePick({ node, label, from: { url: offer.url, label } });
       },
       doc,
     );
   const startUpdate = (p: UpdatePick, doc: Document) =>
     run(
-      "Firmware update",
+      t`Firmware update`,
       async () => {
         await api.dronecanUpdate(p.node, p.from);
         setUpdatePick(null);
@@ -225,16 +238,33 @@ export function DroneCan() {
     );
   const restart = (node: number, doc: Document) =>
     run(
-      `Restart node ${node}`,
+      t`Restart node ${node}`,
       async () => {
         await api.dronecanRestart(node);
-        toast(`Node ${node} restarting`, { severity: "info", doc });
+        toast(t`Node ${node} restarting`, { severity: "info", doc });
       },
       doc,
     );
 
   const sel = nodes.find((n) => n.id === selected) ?? null;
   const pt = view?.passthrough ?? null;
+  const localNode = s?.localNode ?? 0;
+  const rxFrames = s?.rxFrames ?? 0;
+  const txFrames = s?.txFrames ?? 0;
+  const rxErrors = s?.rxErrors ?? 0;
+  const logName = s?.logFile?.split(/[\\/]/).pop() ?? "";
+  const ptNode = pt?.node ?? 0;
+  const ptPort = pt?.port ?? 0;
+  const toBus = pt?.toBus ?? 0;
+  const fromBus = pt?.fromBus ?? 0;
+  const pickNode = updatePick?.node ?? 0;
+  const pickName = updatePick
+    ? nodeLabel(
+        nodes.find((n) => n.id === updatePick.node),
+        updatePick.node,
+      )
+    : "";
+  const pickLabel = updatePick?.label ?? "";
 
   return (
     <div className="param-page dronecan" ref={pageRef}>
@@ -256,7 +286,7 @@ export function DroneCan() {
         checkUpdates={checkUpdates}
         setCheckUpdates={(on) => {
           setCheckUpdates(on);
-          api.dronecanCheckUpdates(on).catch((e) => toast(`Checking for DroneCAN firmware updates: ${errText(e)}`, { severity: "warn" }));
+          api.dronecanCheckUpdates(on).catch((e) => checkFailed(e));
         }}
       />
 
@@ -266,21 +296,25 @@ export function DroneCan() {
             <span className={connected ? "ok-text" : "bad-text"}>{connected ? "●" : "○"}</span>
             <span>{s.description}</span>
             <span className="muted">
-              · MCS is node {s.localNode}
-              {s.dna && " · allocating node ids"} · {nodes.length} node{nodes.length === 1 ? "" : "s"} · rx {s.rxFrames} · tx {s.txFrames}
-              {s.rxErrors > 0 && ` · ${s.rxErrors} bad`}
+              · <Trans>MCS is node {localNode}</Trans>
+              {s.dna && " · " + t`allocating node ids`} · {plural(nodes.length, { one: "# node", other: "# nodes" })} · rx {rxFrames} · tx {txFrames}
+              {s.rxErrors > 0 && " · " + t`${rxErrors} bad`}
             </span>
             {s.logFile && (
               <span className="muted" title={s.logFile}>
-                · logging to {s.logFile.split(/[\\/]/).pop()}
+                · <Trans>logging to {logName}</Trans>
               </span>
             )}
             {s.error && <span className="bad-text">· {s.error}</span>}
           </>
         ) : view?.reconnecting ? (
-          <span className="muted">Waiting for the autopilot to return to MAVLink…</span>
+          <span className="muted">
+            <Trans>Waiting for the autopilot to return to MAVLink…</Trans>
+          </span>
         ) : (
-          <span className="muted">Not connected: pick how MCS reaches the CAN bus and Connect.</span>
+          <span className="muted">
+            <Trans>Not connected: pick how MCS reaches the CAN bus and Connect.</Trans>
+          </span>
         )}
         {s?.update && (
           <span className="param-progress">
@@ -294,9 +328,9 @@ export function DroneCan() {
               <button
                 className="ftp-cancel"
                 onClick={() => void api.dronecanUpdateCancel()}
-                title="Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+                title={t`Stop the update (the node keeps its old firmware, or waits in its bootloader)`}
               >
-                Cancel
+                <Trans>Cancel</Trans>
               </button>
             )}
           </span>
@@ -304,12 +338,13 @@ export function DroneCan() {
         {pt && (
           <span className="param-progress">
             <span className={pt.error ? "bad-text" : ""}>
-              {pt.kind === "rtcm" ? "RTCM injection" : `GPS tunnel to node ${pt.node}`} on 127.0.0.1:{pt.port}
-              {pt.client ? " · client connected" : " · waiting for a client"} · {pt.toBus} B in, {pt.fromBus} B out
+              {pt.kind === "rtcm" ? t`RTCM injection on 127.0.0.1:${ptPort}` : t`GPS tunnel to node ${ptNode} on 127.0.0.1:${ptPort}`}
+              {" · "}
+              {pt.client ? t`client connected` : t`waiting for a client`} · {t`${toBus} B in, ${fromBus} B out`}
               {pt.error && ` · ${pt.error}`}
             </span>
-            <button className="ftp-cancel" onClick={() => void api.dronecanPassthroughStop()} title="Stop the passthrough">
-              Stop
+            <button className="ftp-cancel" onClick={() => void api.dronecanPassthroughStop()} title={t`Stop the passthrough`}>
+              <Trans>Stop</Trans>
             </button>
           </span>
         )}
@@ -318,34 +353,42 @@ export function DroneCan() {
       {updatePick && (
         <div className="param-status dronecan-pick">
           <span>
-            Update node {updatePick.node} (
-            {nodeLabel(
-              nodes.find((n) => n.id === updatePick.node),
-              updatePick.node,
-            )}
-            ) with <b>{updatePick.label}</b>?
+            <Trans>
+              Update node {pickNode} ({pickName}) with <b>{pickLabel}</b>?
+            </Trans>
           </span>
           <ConfirmButton
             confirmId="canUpdate"
             armed={armed}
-            label="Update"
-            confirmLabel="Update it?"
+            label={t({ message: "Update", context: "update firmware" })}
+            confirmLabel={t`Update it?`}
             className="danger"
             disabled={!connected || busy || updating}
-            title="Send the firmware to the node: it is out of action until it restarts"
+            title={t`Send the firmware to the node: it is out of action until it restarts`}
             onConfirm={() => void startUpdate(updatePick, pageRef.current?.ownerDocument ?? document)}
           />
-          <button onClick={() => setUpdatePick(null)}>Cancel</button>
+          <button onClick={() => setUpdatePick(null)}>
+            <Trans>Cancel</Trans>
+          </button>
         </div>
       )}
 
       <div className="dronecan-tabs" role="tablist">
-        {TABS.filter((t) => t.id !== "filter" || isMavCan(kind)).map((t) => (
-          <button key={t.id} role="tab" className={tab === t.id ? "active" : ""} aria-selected={tab === t.id} title={t.title} onClick={() => setTab(t.id)}>
-            {t.label}
-            {t.id === "log" && s?.log.length ? <span className="muted"> ({s.log.length})</span> : null}
-          </button>
-        ))}
+        {tabs()
+          .filter((tb) => tb.id !== "filter" || isMavCan(kind))
+          .map((tb) => (
+            <button
+              key={tb.id}
+              role="tab"
+              className={tab === tb.id ? "active" : ""}
+              aria-selected={tab === tb.id}
+              title={tb.title}
+              onClick={() => setTab(tb.id)}
+            >
+              {tb.label}
+              {tb.id === "log" && s?.log.length ? <span className="muted"> ({s.log.length})</span> : null}
+            </button>
+          ))}
       </div>
 
       <div className="dronecan-body">
@@ -383,7 +426,11 @@ export function DroneCan() {
         {tab === "stats" && <StatsTab connected={connected} nodes={nodes} />}
         {tab === "log" && <LogTab log={s?.log ?? []} nodes={nodes} />}
         {tab === "filter" && isMavCan(kind) && <FilterTab connected={connected} filter={view?.filter ?? null} />}
-        {tab === "filter" && !isMavCan(kind) && <div className="param-empty muted">The filter is for MAVLink CAN connections.</div>}
+        {tab === "filter" && !isMavCan(kind) && (
+          <div className="param-empty muted">
+            <Trans>The filter is for MAVLink CAN connections.</Trans>
+          </div>
+        )}
       </div>
 
       {menu && (
@@ -403,10 +450,11 @@ export function DroneCan() {
               const doc = menu.doc;
               const node = menu.node;
               void run(
-                "GPS passthrough",
+                t`GPS passthrough`,
                 async () => {
-                  await api.dronecanPassthroughStart(k, k === "gpsTunnel" ? node : null, k === "rtcm" ? 5791 : 5792, 230400);
-                  toast(`Passthrough on 127.0.0.1:${k === "rtcm" ? 5791 : 5792}: point u-center (TCP client) there`, { severity: "info", doc });
+                  const tcpPort = k === "rtcm" ? 5791 : 5792;
+                  await api.dronecanPassthroughStart(k, k === "gpsTunnel" ? node : null, tcpPort, 230400);
+                  toast(t`Passthrough on 127.0.0.1:${tcpPort}: point u-center (TCP client) there`, { severity: "info", doc });
                 },
                 doc,
               );
@@ -442,10 +490,10 @@ function ConnectBar(props: {
   const needsVehicle = isMavCan(o.kind) || throughAutopilot;
   const lock = connected || busy;
   const canConnect = !busy && !(slcan && !props.port) && !(needsVehicle && !props.hasVehicle);
-  const why = slcan && !props.port ? "Pick the serial port" : needsVehicle && !props.hasVehicle ? "Connect the autopilot first (top bar)" : undefined;
+  const why = slcan && !props.port ? t`Pick the serial port` : needsVehicle && !props.hasVehicle ? t`Connect the autopilot first (top bar)` : undefined;
   return (
     <div className="param-toolbar">
-      <select value={o.kind} disabled={lock} onChange={(e) => set({ kind: e.target.value as CanInterfaceKind })} title="How MCS reaches the CAN bus">
+      <select value={o.kind} disabled={lock} onChange={(e) => set({ kind: e.target.value as CanInterfaceKind })} title={t`How MCS reaches the CAN bus`}>
         {KINDS.map((k) => (
           <option key={k} value={k}>
             {KIND_LABEL[k]}
@@ -459,10 +507,10 @@ function ConnectBar(props: {
             disabled={lock}
             onChange={(e) => props.setPort(e.target.value)}
             onFocus={props.refreshPorts}
-            title="The serial port of the CAN adapter, or of the autopilot"
+            title={t`The serial port of the CAN adapter, or of the autopilot`}
           >
-            <option value="">Port…</option>
-            {props.port && !props.ports.some((p) => p.name === props.port) && <option value={props.port}>{props.port} (not present)</option>}
+            <option value="">{t`Port…`}</option>
+            {props.port && !props.ports.some((p) => p.name === props.port) && <option value={props.port}>{notPresent(props.port)}</option>}
             {props.ports.map((p) => (
               <option key={p.name} value={p.name}>
                 {p.name}
@@ -474,18 +522,18 @@ function ConnectBar(props: {
             value={o.slcanBus}
             disabled={lock}
             onChange={(e) => set({ slcanBus: Number(e.target.value) })}
-            title="A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+            title={t`A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)`}
           >
-            <option value={0}>CAN adapter</option>
-            <option value={1}>Autopilot USB, CAN1</option>
-            <option value={2}>Autopilot USB, CAN2</option>
+            <option value={0}>{t`CAN adapter`}</option>
+            <option value={1}>{t`Autopilot USB, CAN1`}</option>
+            <option value={2}>{t`Autopilot USB, CAN2`}</option>
           </select>
           {!throughAutopilot && (
             <select
               value={o.baud}
               disabled={lock}
               onChange={(e) => set({ baud: Number(e.target.value) })}
-              title="The adapter's serial speed (USB adapters ignore it)"
+              title={t`The adapter's serial speed (USB adapters ignore it)`}
             >
               {BAUDS.map((b) => (
                 <option key={b} value={b}>
@@ -501,13 +549,13 @@ function ConnectBar(props: {
           className="dronecan-iface"
           value={props.iface}
           disabled={lock}
-          placeholder="Interface IP (default)"
+          placeholder={t`Interface IP (default)`}
           onChange={(e) => props.setIface(e.target.value)}
-          title="The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+          title={t`The IPv4 address of the network interface to join the multicast group on (empty: the default one)`}
         />
       )}
-      <label title="MCS's own node id on the bus (1-127): pick one no device uses">
-        Node id
+      <label title={t`MCS's own node id on the bus (1-127): pick one no device uses`}>
+        <Trans>Node id</Trans>
         <input
           className="dronecan-num"
           type="number"
@@ -518,19 +566,24 @@ function ConnectBar(props: {
           onChange={(e) => set({ localNode: Math.max(1, Math.min(127, Math.round(Number(e.target.value)) || 127)) })}
         />
       </label>
-      <label title="Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)">
-        <input type="checkbox" checked={o.dna} disabled={lock} onChange={(e) => set({ dna: e.target.checked })} /> DNA server
+      <label
+        title={t`Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)`}
+      >
+        <input type="checkbox" checked={o.dna} disabled={lock} onChange={(e) => set({ dna: e.target.checked })} /> <Trans>DNA server</Trans>
       </label>
-      <label title="Record every CAN frame to a .can file in the logs folder (SLCAN text lines)">
-        <input type="checkbox" checked={o.log} disabled={lock} onChange={(e) => set({ log: e.target.checked })} /> Log
+      <label title={t`Record every CAN frame to a .can file in the logs folder (SLCAN text lines)`}>
+        <input type="checkbox" checked={o.log} disabled={lock} onChange={(e) => set({ log: e.target.checked })} />{" "}
+        <Trans context="record to a log file">Log</Trans>
       </label>
       <span className="sep" />
       {connected ? (
-        <button className="danger" onClick={(e) => props.onDisconnect(e.currentTarget.ownerDocument)} disabled={busy} title="Leave the CAN bus">
+        <button className="danger" onClick={(e) => props.onDisconnect(e.currentTarget.ownerDocument)} disabled={busy} title={t`Leave the CAN bus`}>
           <span className="size-stack">
-            <span>Disconnect</span>
+            <span>
+              <Trans>Disconnect</Trans>
+            </span>
             <span className="size-hidden" aria-hidden>
-              Disconnect
+              <Trans>Disconnect</Trans>
             </span>
           </span>
         </button>
@@ -538,11 +591,11 @@ function ConnectBar(props: {
         <ConfirmButton
           confirmId="canSlcan"
           armed={props.armed}
-          label="Connect"
-          confirmLabel="Switch to SLCAN?"
+          label={t`Connect`}
+          confirmLabel={t`Switch to SLCAN?`}
           className="primary"
           disabled={!canConnect}
-          title={why ?? "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"}
+          title={why ?? t`Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)`}
           onConfirm={() => props.onConnect(document)}
         />
       ) : (
@@ -550,19 +603,21 @@ function ConnectBar(props: {
           className="primary"
           onClick={(e) => props.onConnect(e.currentTarget.ownerDocument)}
           disabled={!canConnect}
-          title={why ?? "Connect to the CAN bus"}
+          title={why ?? t`Connect to the CAN bus`}
         >
           <span className="size-stack">
-            <span>Connect</span>
+            <span>
+              <Trans>Connect</Trans>
+            </span>
             <span className="size-hidden" aria-hidden>
-              Disconnect
+              <Trans>Disconnect</Trans>
             </span>
           </span>
         </button>
       )}
       <span className="grow" />
-      <label title="Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)">
-        <input type="checkbox" checked={props.checkUpdates} onChange={(e) => props.setCheckUpdates(e.target.checked)} /> Check for updates
+      <label title={t`Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)`}>
+        <input type="checkbox" checked={props.checkUpdates} onChange={(e) => props.setCheckUpdates(e.target.checked)} /> <Trans>Check for updates</Trans>
       </label>
     </div>
   );
@@ -588,60 +643,84 @@ function NodesTab(props: {
   return (
     <div className="dronecan-col">
       <div className="param-toolbar">
-        <button onClick={() => sel && props.onParams(sel.id)} disabled={off} title="Read and edit the selected node's parameters">
-          Parameters
+        <button onClick={() => sel && props.onParams(sel.id)} disabled={off} title={t`Read and edit the selected node's parameters`}>
+          <Trans>Parameters</Trans>
         </button>
         <ConfirmButton
           key={sel?.id ?? 0}
           confirmId="canRestart"
           armed={props.armed}
-          label="Restart"
-          confirmLabel="Restart it?"
+          label={t`Restart`}
+          confirmLabel={t`Restart it?`}
           className="danger"
           disabled={off}
-          title="Restart the selected node"
+          title={t`Restart the selected node`}
           onConfirm={() => sel && props.onRestart(sel.id, document)}
         />
         <span className="sep" />
         <button
           onClick={(e) => sel && props.onFile(sel.id, e.currentTarget.ownerDocument)}
           disabled={off || props.updating}
-          title="Update the selected node from a .bin or .apj file"
+          title={t`Update the selected node from a .bin or .apj file`}
         >
-          Update from file…
+          <Trans>Update from file…</Trans>
         </button>
         <button
           onClick={(e) => sel && props.onOnline(sel.id, false, e.currentTarget.ownerDocument)}
           disabled={off || props.updating || !sel?.name}
-          title="Update the selected node with its latest published firmware"
+          title={t`Update the selected node with its latest published firmware`}
         >
-          Update
+          <Trans context="update firmware">Update</Trans>
         </button>
         <button
           onClick={(e) => sel && props.onOnline(sel.id, true, e.currentTarget.ownerDocument)}
           disabled={off || props.updating || !sel?.name}
-          title="Update the selected node with its latest published beta"
+          title={t`Update the selected node with its latest published beta`}
         >
-          Update beta
+          <Trans>Update beta</Trans>
         </button>
         <span className="grow" />
-        <span className="muted">Right-click a node for more</span>
+        <span className="muted">
+          <Trans>Right-click a node for more</Trans>
+        </span>
       </div>
       <div className="ftp-scroll">
         <table className="ftp-table dronecan-table">
           <thead>
             <tr>
-              <th className="num">ID</th>
-              <th>Name</th>
-              <th>Mode</th>
-              <th>Health</th>
-              <th className="num">Uptime</th>
-              <th>HW</th>
-              <th>SW</th>
-              <th>SW CRC</th>
-              <th className="num">Vendor</th>
-              <th>Unique id</th>
-              <th>Update</th>
+              <th className="num">
+                <Trans context="node id">ID</Trans>
+              </th>
+              <th>
+                <Trans>Name</Trans>
+              </th>
+              <th>
+                <Trans context="DroneCAN node mode">Mode</Trans>
+              </th>
+              <th>
+                <Trans context="DroneCAN node health">Health</Trans>
+              </th>
+              <th className="num">
+                <Trans>Uptime</Trans>
+              </th>
+              <th>
+                <Trans context="hardware version">HW</Trans>
+              </th>
+              <th>
+                <Trans context="software version">SW</Trans>
+              </th>
+              <th>
+                <Trans context="software CRC">SW CRC</Trans>
+              </th>
+              <th className="num">
+                <Trans>Vendor</Trans>
+              </th>
+              <th>
+                <Trans>Unique id</Trans>
+              </th>
+              <th>
+                <Trans context="firmware update available">Update</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -652,12 +731,18 @@ function NodesTab(props: {
                 onMouseDown={(e) => e.button === 0 && props.onSelect(n.id)}
                 onDoubleClick={() => props.onParams(n.id)}
                 onContextMenu={(e) => props.onMenu(e, n.id)}
-                title={n.online ? undefined : "Not heard for more than 3 s"}
+                title={n.online ? undefined : t`Not heard for more than 3 s`}
               >
                 <td className="num">{n.id}</td>
-                <td>{n.name ?? <span className="muted">asking…</span>}</td>
                 <td>
-                  {n.online ? MODE_LABEL[n.mode] : "Offline"}
+                  {n.name ?? (
+                    <span className="muted">
+                      <Trans>asking…</Trans>
+                    </span>
+                  )}
+                </td>
+                <td>
+                  {n.online ? MODE_LABEL[n.mode] : MODE_LABEL.offline}
                   {n.subMode ? <span className="muted"> ({n.subMode})</span> : null}
                 </td>
                 <td className={HEALTH_CLASS[n.health]}>{HEALTH_LABEL[n.health]}</td>
@@ -675,7 +760,7 @@ function NodesTab(props: {
           </tbody>
         </table>
         {props.nodes.length === 0 && (
-          <div className="param-empty muted">{props.connected ? "No nodes heard yet." : "Connect to see the nodes on the bus."}</div>
+          <div className="param-empty muted">{props.connected ? t`No nodes heard yet.` : t`Connect to see the nodes on the bus.`}</div>
         )}
       </div>
     </div>
@@ -711,23 +796,23 @@ function NodeMenu(props: {
   return (
     <>
       <div className="menu-coords">{nodeLabel(props.node, props.id)}</div>
-      {item("Parameters", props.onParams)}
+      {item(t`Parameters`, props.onParams)}
       <hr />
-      {item("Update from file…", props.onFile, props.busy)}
-      {item("Update (latest published)", () => props.onOnline(false), props.busy || !props.node?.name)}
-      {item("Update beta", () => props.onOnline(true), props.busy || !props.node?.name)}
+      {item(t`Update from file…`, props.onFile, props.busy)}
+      {item(t`Update (latest published)`, () => props.onOnline(false), props.busy || !props.node?.name)}
+      {item(t`Update beta`, () => props.onOnline(true), props.busy || !props.node?.name)}
       <hr />
       {item(
-        "GPS: inject RTCM (TCP 5791)",
+        t`GPS: inject RTCM (TCP 5791)`,
         () => props.onPassthrough("rtcm"),
         props.passthrough,
-        "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)",
+        t`RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)`,
       )}
       {item(
-        "GPS: u-center tunnel (TCP 5792)",
+        t`GPS: u-center tunnel (TCP 5792)`,
         () => props.onPassthrough("gpsTunnel"),
         props.passthrough,
-        "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)",
+        t`u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)`,
       )}
       <hr />
       <ConfirmButton
@@ -735,10 +820,10 @@ function NodeMenu(props: {
         confirmId="canRestart"
         armed={props.armed}
         keepSize={false}
-        label="Restart"
-        confirmLabel="Restart it? Click again"
+        label={t`Restart`}
+        confirmLabel={t`Restart it? Click again`}
         className="danger-text"
-        title="Restart this node"
+        title={t`Restart this node`}
         onConfirm={() => {
           props.close();
           props.onRestart();
@@ -792,18 +877,19 @@ function ParamsTab(props: {
   /** Over MAVLink CAN, a flying vehicle's link is shared: ask first. */
   const okWhileArmed = async (what: string) =>
     !(props.mavCan && props.armed) ||
-    (await ask(`The vehicle is armed and MAVLink CAN shares its link. ${what} anyway?`, { title: "DroneCAN", kind: "warning" }));
+    (await ask(t`The vehicle is armed and MAVLink CAN shares its link. ${what} anyway?`, { title: "DroneCAN", kind: "warning" }));
 
   const read = async () => {
-    if (node === null || !(await okWhileArmed(`Read every parameter of ${label}`))) return;
+    if (node === null || !(await okWhileArmed(t`Read every parameter of ${label}`))) return;
     setBusy("reading");
     try {
       const p = await api.dronecanParamsRead(node);
       setParams(p);
       setPending(new Map());
-      if (!p.length) toast(`${label} has no parameters`, { severity: "warn", doc: doc() });
+      if (!p.length) toast(t`${label} has no parameters`, { severity: "warn", doc: doc() });
     } catch (e) {
-      toast(`Reading ${label}'s parameters: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`Reading ${label}'s parameters: ${error}`, { doc: doc() });
     } finally {
       setBusy(null);
     }
@@ -822,7 +908,12 @@ function ParamsTab(props: {
   };
 
   const write = async () => {
-    if (node === null || !pending.size || !(await okWhileArmed(`Write ${pending.size} parameter(s) to ${label}`))) return;
+    if (
+      node === null ||
+      !pending.size ||
+      !(await okWhileArmed(plural(pending.size, { one: `Write # parameter to ${label}`, other: `Write # parameters to ${label}` })))
+    )
+      return;
     setBusy("writing");
     const names = writeOrder([...pending.keys()]);
     const failed: string[] = [];
@@ -839,9 +930,13 @@ function ParamsTab(props: {
           if (sameValue(got.value, want)) {
             left.delete(name);
             wrote++;
-          } else failed.push(`${name} (the node kept ${valueText(got.value)})`);
+          } else {
+            const keptValue = valueText(got.value);
+            failed.push(t`${name} (the node kept ${keptValue})`);
+          }
         } catch (e) {
-          failed.push(`${name} (${errText(e)})`);
+          const error = errText(e);
+          failed.push(`${name} (${error})`);
         }
       }
       setParams(next);
@@ -851,18 +946,26 @@ function ParamsTab(props: {
         try {
           await api.dronecanParamOpcode(node, "save");
         } catch (e) {
-          failed.push(`saving to flash (${errText(e)})`);
+          const error = errText(e);
+          failed.push(t`saving to flash (${error})`);
         }
       }
-      if (failed.length) toast(`${label}: wrote ${wrote} of ${names.length}. Not written: ${failed.join(", ")}`, { doc: doc() });
-      else toast(`${label}: wrote ${wrote} parameter${wrote === 1 ? "" : "s"} and saved them`, { severity: "info", doc: doc() });
+      const total = names.length;
+      const notWritten = failed.join(", ");
+      if (failed.length) toast(t`${label}: wrote ${wrote} of ${total}. Not written: ${notWritten}`, { doc: doc() });
+      else
+        toast(plural(wrote, { one: `${label}: wrote # parameter and saved it`, other: `${label}: wrote # parameters and saved them` }), {
+          severity: "info",
+          doc: doc(),
+        });
       // A changed *ENABLE* can add parameters: read them again.
       if (wrote && names.some((n) => /ENABLE/i.test(n) && !left.has(n))) {
         const p = await api.dronecanParamsRead(node);
         setParams(p);
       }
     } catch (e) {
-      toast(`${label}: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`${label}: ${error}`, { doc: doc() });
     } finally {
       setBusy(null);
       setWriteDone(null);
@@ -873,41 +976,47 @@ function ParamsTab(props: {
     if (node === null) return;
     try {
       await api.dronecanParamOpcode(node, op);
-      toast(op === "save" ? `${label}: parameters saved to flash` : `${label}: parameters erased; restart it to get the defaults`, {
+      toast(op === "save" ? t`${label}: parameters saved to flash` : t`${label}: parameters erased; restart it to get the defaults`, {
         severity: "info",
         doc: doc(),
       });
     } catch (e) {
-      toast(`${label}: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`${label}: ${error}`, { doc: doc() });
     }
   };
 
   const loadFile = async () => {
-    const path = await open({ filters: PARAM_FILTERS, multiple: false, directory: false });
+    const path = await open({ filters: paramFilters(), multiple: false, directory: false });
     if (typeof path !== "string") return;
     try {
       const r = fromFile(params, await api.paramsLoadFile(path));
       setPending(new Map([...pending, ...r.edits]));
-      const notes = [`${r.edits.size} value${r.edits.size === 1 ? "" : "s"} differ and are ready to write (highlighted)`];
-      if (r.unknown.length) notes.push(`not on this node: ${r.unknown.slice(0, 12).join(", ")}${r.unknown.length > 12 ? " …" : ""}`);
+      const notes = [
+        plural(r.edits.size, { one: "# value differs and is ready to write (highlighted)", other: "# values differ and are ready to write (highlighted)" }),
+      ];
+      const unknown = r.unknown.slice(0, 12).join(", ") + (r.unknown.length > 12 ? " …" : "");
+      if (r.unknown.length) notes.push(t`not on this node: ${unknown}`);
       toast(notes.join("; "), { severity: r.unknown.length ? "warn" : "info", doc: doc() });
     } catch (e) {
-      toast(`Load from file: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`Load from file: ${error}`, { doc: doc() });
     }
   };
   const saveFile = async () => {
     const base = (nodeInfo?.name ?? `node${node}`).replace(/[^\w.-]+/g, "_");
-    const path = await save({ filters: PARAM_FILTERS, defaultPath: `${base}.param` });
+    const path = await save({ filters: paramFilters(), defaultPath: `${base}.param` });
     if (!path) return;
     try {
       await api.paramsSaveFile(path, toFile(params, pending));
-      toast(`Saved ${label}'s parameters`, { severity: "info", doc: doc() });
+      toast(t`Saved ${label}'s parameters`, { severity: "info", doc: doc() });
     } catch (e) {
-      toast(`Save to file: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`Save to file: ${error}`, { doc: doc() });
     }
   };
   const compareFile = async () => {
-    const path = await open({ filters: PARAM_FILTERS, multiple: false, directory: false });
+    const path = await open({ filters: paramFilters(), multiple: false, directory: false });
     if (typeof path !== "string") return;
     try {
       const entries = await api.paramsLoadFile(path);
@@ -920,7 +1029,8 @@ function ParamsTab(props: {
       }
       setCompare(rows);
     } catch (e) {
-      toast(`Compare: ${errText(e)}`, { doc: doc() });
+      const error = errText(e);
+      toast(t`Compare: ${error}`, { doc: doc() });
     }
   };
 
@@ -935,95 +1045,100 @@ function ParamsTab(props: {
   }, [params, pending, search, onlyModified, onlyNonDefault]);
 
   const reading = busy === "reading";
+  const pendingCount = pending.size;
+  const [writtenSoFar, writeTotal] = writeDone ?? [0, 0];
+  const readCount = props.progress?.node === node ? (props.progress?.done ?? null) : null;
+  const shownCount = rows.length;
+  const paramCount = params.length;
   return (
     <div className="dronecan-col" ref={pageRef}>
       <div className="param-toolbar">
         <select
           value={node ?? ""}
           onChange={(e) => props.setNode(e.target.value === "" ? null : Number(e.target.value))}
-          title="The node whose parameters are shown"
+          title={t`The node whose parameters are shown`}
         >
-          <option value="">Node…</option>
-          {node !== null && !props.nodes.some((n) => n.id === node) && <option value={node}>Node {node} (gone)</option>}
+          <option value="">{t`Node…`}</option>
+          {node !== null && !props.nodes.some((n) => n.id === node) && <option value={node}>{t`Node ${node} (gone)`}</option>}
           {props.nodes.map((n) => (
             <option key={n.id} value={n.id}>
               {nodeLabel(n, n.id)}
             </option>
           ))}
         </select>
-        <button onClick={() => void read()} disabled={off} title="Read every parameter of the node">
-          ⟳ Refresh
+        <button onClick={() => void read()} disabled={off} title={t`Read every parameter of the node`}>
+          <Trans>⟳ Refresh</Trans>
         </button>
         <button
           className="primary"
           onClick={() => void write()}
           disabled={off || !pending.size}
-          title="Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+          title={t`Write the highlighted changes (ENABLE parameters last), then save them to the node's flash`}
         >
           <span className="size-stack">
-            <span>{writeDone ? `Writing ${writeDone[0]} / ${writeDone[1]}` : `⇪ Write${pending.size ? ` (${pending.size})` : ""}`}</span>
+            <span>{writeDone ? t`Writing ${writtenSoFar} / ${writeTotal}` : pendingCount ? t`⇪ Write (${pendingCount})` : t`⇪ Write`}</span>
             <span className="size-hidden" aria-hidden>
-              Writing 888 / 888
+              {t`Writing 888 / 888`}
             </span>
           </span>
         </button>
-        <button onClick={() => setPending(new Map())} disabled={!pending.size || busy !== null} title="Forget all unwritten changes">
-          Discard
+        <button onClick={() => setPending(new Map())} disabled={!pending.size || busy !== null} title={t`Forget all unwritten changes`}>
+          <Trans context="discard parameter changes">Discard</Trans>
         </button>
         <span className="sep" />
-        <button onClick={() => void loadFile()} disabled={busy !== null || !params.length} title="Load a .param file: its values become changes to write">
-          Load from file
+        <button onClick={() => void loadFile()} disabled={busy !== null || !params.length} title={t`Load a .param file: its values become changes to write`}>
+          <Trans>Load from file</Trans>
         </button>
         <button
           onClick={() => void saveFile()}
           disabled={busy !== null || !params.length}
-          title="Save the shown values to a .param file (text parameters are left out)"
+          title={t`Save the shown values to a .param file (text parameters are left out)`}
         >
-          Save to file
+          <Trans>Save to file</Trans>
         </button>
-        <button onClick={() => void compareFile()} disabled={busy !== null || !params.length} title="Compare with a .param file and pick values to take">
-          Compare
+        <button onClick={() => void compareFile()} disabled={busy !== null || !params.length} title={t`Compare with a .param file and pick values to take`}>
+          <Trans>Compare</Trans>
         </button>
         <span className="sep" />
-        <button onClick={() => void opcode("save")} disabled={off} title="Save the node's parameters to its flash (Write does this too)">
-          Commit to flash
+        <button onClick={() => void opcode("save")} disabled={off} title={t`Save the node's parameters to its flash (Write does this too)`}>
+          <Trans>Commit to flash</Trans>
         </button>
         <ConfirmButton
           key={node ?? 0}
           confirmId="canParamsReset"
           armed={props.armed}
-          label="Reset to defaults"
-          confirmLabel="Erase them?"
+          label={t`Reset to defaults`}
+          confirmLabel={t`Erase them?`}
           className="danger"
           disabled={off}
-          title="Erase the node's saved parameters: it starts with its defaults after a restart"
+          title={t`Erase the node's saved parameters: it starts with its defaults after a restart`}
           onConfirm={() => void opcode("erase")}
         />
         <span className="sep" />
-        <input className="param-search dronecan-search" placeholder="Search names…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <label title="Only parameters with unwritten changes">
-          <input type="checkbox" checked={onlyModified} onChange={(e) => setOnlyModified(e.target.checked)} /> Modified
+        <input className="param-search dronecan-search" placeholder={t`Search names…`} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <label title={t`Only parameters with unwritten changes`}>
+          <input type="checkbox" checked={onlyModified} onChange={(e) => setOnlyModified(e.target.checked)} /> <Trans>Modified</Trans>
         </label>
-        <label title="Only parameters that differ from the node's default">
-          <input type="checkbox" checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} /> Non-default
+        <label title={t`Only parameters that differ from the node's default`}>
+          <input type="checkbox" checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} /> <Trans>Non-default</Trans>
         </label>
       </div>
       <div className="param-status">
         {reading ? (
           <span className="param-progress">
-            Reading {label}… {props.progress?.node === node ? `${props.progress.done} parameters` : ""}
+            {readCount !== null ? plural(readCount, { one: `Reading ${label}… # parameter`, other: `Reading ${label}… # parameters` }) : t`Reading ${label}…`}
             <button className="ftp-cancel" onClick={() => void api.dronecanParamsCancel()}>
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
           </span>
         ) : params.length ? (
           <span>
-            {params.length} parameters of {label}
-            {search || onlyModified || onlyNonDefault ? ` · ${rows.length} shown` : ""}
+            {plural(paramCount, { one: `# parameter of ${label}`, other: `# parameters of ${label}` })}
+            {search || onlyModified || onlyNonDefault ? " · " + t`${shownCount} shown` : ""}
           </span>
         ) : (
           <span className="muted">
-            {node === null ? "Pick a node (or double-click one on the Nodes tab)." : props.connected ? "Refresh to read its parameters." : "Not connected."}
+            {node === null ? t`Pick a node (or double-click one on the Nodes tab).` : props.connected ? t`Refresh to read its parameters.` : t`Not connected.`}
           </span>
         )}
       </div>
@@ -1031,11 +1146,21 @@ function ParamsTab(props: {
         <table className="ftp-table dronecan-params">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Value</th>
-              <th className="num">Default</th>
-              <th className="num">Min</th>
-              <th className="num">Max</th>
+              <th>
+                <Trans>Name</Trans>
+              </th>
+              <th>
+                <Trans>Value</Trans>
+              </th>
+              <th className="num">
+                <Trans context="default value">Default</Trans>
+              </th>
+              <th className="num">
+                <Trans context="minimum value">Min</Trans>
+              </th>
+              <th className="num">
+                <Trans context="maximum value">Max</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1064,13 +1189,13 @@ function ParamsTab(props: {
       {compare && (
         <CompareDialog
           rows={compare}
-          missing="not on node"
+          missing={t`not on node`}
           onClose={() => setCompare(null)}
           onTake={(taken) => {
             const next = new Map(pending);
             for (const r of fromFile(
               params,
-              taken.map((t) => [t.name, t.file]),
+              taken.map((row) => [row.name, row.file]),
             ).edits)
               next.set(r[0], r[1]);
             setPending(next);
@@ -1099,13 +1224,17 @@ function ParamValueEditor({ param, value, onChange }: { param: CanParam; value: 
     case "boolean":
       return <input type="checkbox" checked={value.value} onChange={(e) => onChange({ type: "boolean", value: e.target.checked })} />;
     case "string":
-      return <TextValue value={value.value} onCommit={(t) => onChange({ type: "string", value: t })} />;
+      return <TextValue value={value.value} onCommit={(text) => onChange({ type: "string", value: text })} />;
     case "empty":
-      return <span className="muted">(empty)</span>;
+      return (
+        <span className="muted">
+          <Trans context="parameter with no value">(empty)</Trans>
+        </span>
+      );
   }
 }
 
-function TextValue({ value, onCommit }: { value: string; onCommit: (t: string) => void }) {
+function TextValue({ value, onCommit }: { value: string; onCommit: (text: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   return (
     <input
@@ -1208,12 +1337,7 @@ function InspectorTab({ connected, nodes }: { connected: boolean; nodes: CanNode
             {list.map((e) => {
               const key = `${e.node}/${e.typeName}/${e.kind}`;
               return (
-                <div
-                  key={key}
-                  className={`tree-row ${key === pickKey ? "active" : ""}`}
-                  onClick={() => setPick(e)}
-                  title={`id ${e.typeId}${e.peer !== null ? `, with node ${e.peer}` : ""}`}
-                >
+                <div key={key} className={`tree-row ${key === pickKey ? "active" : ""}`} onClick={() => setPick(e)} title={typeTitle(e)}>
                   <span className="tree-label">
                     {e.typeName}
                     {e.kind !== "message" ? <span className="muted"> {e.kind}</span> : null}
@@ -1224,7 +1348,7 @@ function InspectorTab({ connected, nodes }: { connected: boolean; nodes: CanNode
             })}
           </div>
         ))}
-        {entries.length === 0 && <div className="param-empty muted">{connected ? "Nothing heard yet." : "Connect to see the bus."}</div>}
+        {entries.length === 0 && <div className="param-empty muted">{connected ? t`Nothing heard yet.` : t`Connect to see the bus.`}</div>}
       </div>
       <div className="dronecan-detail">
         {pick ? (
@@ -1232,17 +1356,18 @@ function InspectorTab({ connected, nodes }: { connected: boolean; nodes: CanNode
             <div className="ftp-view-head">
               <b>{pick.typeName}</b>
               <span className="muted">
-                from{" "}
-                {nodeLabel(
-                  nodes.find((n) => n.id === pick.node),
-                  pick.node,
-                )}{" "}
-                · {pick.count} heard
+                {heardText(
+                  nodeLabel(
+                    nodes.find((n) => n.id === pick.node),
+                    pick.node,
+                  ),
+                  pick.count,
+                )}
               </span>
               <span className="grow" />
               {graph && (
-                <button onClick={() => setGraph(null)} title="Stop graphing">
-                  Close graph
+                <button onClick={() => setGraph(null)} title={t`Stop graphing`}>
+                  <Trans>Close graph</Trans>
                 </button>
               )}
             </div>
@@ -1260,20 +1385,42 @@ function InspectorTab({ connected, nodes }: { connected: boolean; nodes: CanNode
                   }}
                 />
               ))}
-              {!data && <div className="muted">Waiting…</div>}
+              {!data && (
+                <div className="muted">
+                  <Trans>Waiting…</Trans>
+                </div>
+              )}
             </div>
             {graph && <MiniGraph samples={samples.current} label={graph.replace(/\//g, ".")} />}
             <div className="dronecan-recent">
-              <div className="muted">Recent ({data?.recent.length ?? 0})</div>
+              <div className="muted">{recentText(data?.recent.length ?? 0)}</div>
               <pre>{[...(data?.recent ?? [])].reverse().join("\n")}</pre>
             </div>
           </>
         ) : (
-          <div className="param-empty muted">Pick a message on the left to see its fields.</div>
+          <div className="param-empty muted">
+            <Trans>Pick a message on the left to see its fields.</Trans>
+          </div>
         )}
       </div>
     </div>
   );
+}
+
+/** "id 1063, with node 10" */
+function typeTitle(e: CanMessageEntry): string {
+  const id = e.typeId;
+  const peer = e.peer;
+  return peer !== null ? t`id ${id}, with node ${peer}` : t`id ${id}`;
+}
+
+/** "from 10 · com.cubepilot.here3 · 123 heard" */
+function heardText(node: string, count: number): string {
+  return t`from ${node} · ${count} heard`;
+}
+
+function recentText(count: number): string {
+  return t`Recent (${count})`;
 }
 
 function fieldAt(fields: InspectField[], path: string[]): InspectField | undefined {
@@ -1284,11 +1431,11 @@ function fieldAt(fields: InspectField[], path: string[]): InspectField | undefin
 function FieldRow({ f, path, depth, graph, onGraph }: { f: InspectField; path: string; depth: number; graph: string | null; onGraph: (p: string) => void }) {
   return (
     <>
-      <div className="dronecan-field" style={{ paddingLeft: 8 + depth * 14 }}>
+      <div className="dronecan-field" style={{ paddingInlineStart: 8 + depth * 14 }}>
         <span className="mono">{f.name}</span>
         <span className="dronecan-field-value">{f.value ?? ""}</span>
         {f.number !== null && (
-          <button className={`dronecan-graph-btn ${graph === path ? "on" : ""}`} onClick={() => onGraph(path)} title="Graph this field">
+          <button className={`dronecan-graph-btn ${graph === path ? "on" : ""}`} onClick={() => onGraph(path)} title={t`Graph this field`}>
             📈
           </button>
         )}
@@ -1348,11 +1495,12 @@ function MiniGraph({ samples, label }: { samples: Sample[]; label: string }) {
     g.stroke();
   });
   const last = samples.length ? samples[samples.length - 1][1] : null;
+  const seconds = GRAPH_SECONDS;
   return (
     <div className="dronecan-graph">
       <div className="muted">
         {label}
-        {last !== null ? ` = ${Number(last.toPrecision(7))}` : ""} · last {GRAPH_SECONDS} s
+        {last !== null ? ` = ${Number(last.toPrecision(7))}` : ""} · {t`last ${seconds} s`}
       </div>
       <canvas ref={ref} />
     </div>
@@ -1390,8 +1538,14 @@ function StatsTab({ connected, nodes }: { connected: boolean; nodes: CanNode[] }
             <table className="ftp-table">
               <thead>
                 <tr>
-                  <th>Node</th>
-                  {k === "CanStats" && <th>Interface</th>}
+                  <th>
+                    <Trans>Node</Trans>
+                  </th>
+                  {k === "CanStats" && (
+                    <th>
+                      <Trans>Interface</Trans>
+                    </th>
+                  )}
                   {cols.map((c) => (
                     <th key={c}>{c}</th>
                   ))}
@@ -1422,8 +1576,8 @@ function StatsTab({ connected, nodes }: { connected: boolean; nodes: CanNode[] }
       {rows.length === 0 && (
         <div className="param-empty muted">
           {connected
-            ? "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
-            : "Connect to see the bus counters."}
+            ? t`No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds).`
+            : t`Connect to see the bus counters.`}
         </div>
       )}
     </div>
@@ -1436,27 +1590,39 @@ function LogTab({ log, nodes }: { log: CanLogEntry[]; nodes: CanNode[] }) {
   return (
     <div className="dronecan-col">
       <div className="param-toolbar">
-        <button onClick={() => setClearedAt(log[0]?.at ?? clearedAt)} disabled={!shown.length} title="Hide the messages shown so far">
-          Clear
+        <button onClick={() => setClearedAt(log[0]?.at ?? clearedAt)} disabled={!shown.length} title={t`Hide the messages shown so far`}>
+          <Trans context="clear the list">Clear</Trans>
         </button>
         <button
           onClick={() => void navigator.clipboard?.writeText(shown.map((e) => `${e.at.toFixed(1)}\t${e.node}\t${e.level}\t${e.source}\t${e.text}`).join("\n"))}
           disabled={!shown.length}
-          title="Copy the messages as text"
+          title={t`Copy the messages as text`}
         >
-          Copy
+          <Trans>Copy</Trans>
         </button>
-        <span className="muted">The last 100 messages, newest first</span>
+        <span className="muted">
+          <Trans>The last 100 messages, newest first</Trans>
+        </span>
       </div>
       <div className="ftp-scroll">
         <table className="ftp-table dronecan-log">
           <thead>
             <tr>
-              <th className="num">Time (s)</th>
-              <th>Node</th>
-              <th>Level</th>
-              <th>Source</th>
-              <th>Text</th>
+              <th className="num">
+                <Trans>Time (s)</Trans>
+              </th>
+              <th>
+                <Trans>Node</Trans>
+              </th>
+              <th>
+                <Trans context="log level">Level</Trans>
+              </th>
+              <th>
+                <Trans context="log source">Source</Trans>
+              </th>
+              <th>
+                <Trans context="log text">Text</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1476,7 +1642,11 @@ function LogTab({ log, nodes }: { log: CanLogEntry[]; nodes: CanNode[] }) {
             ))}
           </tbody>
         </table>
-        {!shown.length && <div className="param-empty muted">No messages.</div>}
+        {!shown.length && (
+          <div className="param-empty muted">
+            <Trans>No messages.</Trans>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1496,17 +1666,23 @@ function FilterTab({ connected, filter }: { connected: boolean; filter: number[]
     [],
   );
   const q = search.trim().toLowerCase();
-  const shown = types.filter((t) => !t.service && (!q || t.name.toLowerCase().includes(q)));
+  const shown = types.filter((ty) => !ty.service && (!q || ty.name.toLowerCase().includes(q)));
   const apply = async (ids: number[] | null, doc: Document) => {
     setBusy(true);
     try {
       await api.dronecanSetFilter(ids);
-      toast(ids ? `The autopilot now forwards ${ids.length} message type${ids.length === 1 ? "" : "s"}` : "The autopilot now forwards everything", {
-        severity: "info",
-        doc,
-      });
+      toast(
+        ids
+          ? plural(ids.length, { one: "The autopilot now forwards # message type", other: "The autopilot now forwards # message types" })
+          : t`The autopilot now forwards everything`,
+        {
+          severity: "info",
+          doc,
+        },
+      );
     } catch (e) {
-      toast(`Filter: ${errText(e)}`, { doc });
+      const error = errText(e);
+      toast(t`Filter: ${error}`, { doc });
     } finally {
       setBusy(false);
     }
@@ -1523,9 +1699,9 @@ function FilterTab({ connected, filter }: { connected: boolean; filter: number[]
               e.currentTarget.ownerDocument,
             )
           }
-          title="Forward only the ticked message types (and service calls), to save link bandwidth"
+          title={t`Forward only the ticked message types (and service calls), to save link bandwidth`}
         >
-          Forward ticked only
+          <Trans>Forward ticked only</Trans>
         </button>
         <button
           disabled={!connected || busy}
@@ -1533,29 +1709,31 @@ function FilterTab({ connected, filter }: { connected: boolean; filter: number[]
             setChosen(new Set());
             void apply(null, e.currentTarget.ownerDocument);
           }}
-          title="Forward every frame"
+          title={t`Forward every frame`}
         >
-          Forward everything
+          <Trans>Forward everything</Trans>
         </button>
         <span className="sep" />
-        <input className="param-search" placeholder="Search message types…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <span className="muted">{filter ? `Filter on: ${filter.length} type${filter.length === 1 ? "" : "s"}` : "No filter: everything is forwarded"}</span>
+        <input className="param-search" placeholder={t`Search message types…`} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <span className="muted">
+          {filter ? plural(filter.length, { one: "Filter on: # type", other: "Filter on: # types" }) : t`No filter: everything is forwarded`}
+        </span>
       </div>
       <div className="ftp-scroll dronecan-filter">
-        {shown.map((t) => (
-          <label key={t.name}>
+        {shown.map((ty) => (
+          <label key={ty.name}>
             <input
               type="checkbox"
-              checked={chosen.has(t.id)}
+              checked={chosen.has(ty.id)}
               onChange={() => {
                 const next = new Set(chosen);
-                if (next.has(t.id)) next.delete(t.id);
-                else next.add(t.id);
+                if (next.has(ty.id)) next.delete(ty.id);
+                else next.add(ty.id);
                 setChosen(next);
               }}
             />
-            <span className="mono">{t.name}</span>
-            <span className="muted">{t.id}</span>
+            <span className="mono">{ty.name}</span>
+            <span className="muted">{ty.id}</span>
           </label>
         ))}
       </div>

@@ -240,7 +240,7 @@
   text-overflow: ellipsis;
 }
 .act-bank-used {
-  margin-left: auto;
+  margin-inline-start: auto;
   width: 1em;
   flex: none;
   text-align: center;
@@ -312,7 +312,7 @@
   width: 40px;
   flex: none;
   white-space: nowrap;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .detail-actions {
@@ -331,7 +331,7 @@
 }
 .position-row input {
   width: 52px;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .color-row {
@@ -350,6 +350,7 @@
 .hud-editor {
   display: flex;
   height: 100%;
+  direction: ltr; /* the HUD's left and right columns stay on its sides */
 }
 .hud-editor-main {
   flex: 1;
@@ -376,7 +377,7 @@
   background: var(--border);
 }
 .hud-editor-toolbar .hint {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 11px;
 }
 .hud-editor-stage {
@@ -426,7 +427,11 @@
   border-radius: 3px;
   pointer-events: none;
 }
-/* A column on each side of the HUD, with what sits on that side of it. */
+/* A column on each side of the HUD, with what sits on that side of it. The editor is left to
+   right (the columns stay on the HUD's sides); their contents follow the language. */
+:root[dir="rtl"] :is(.hud-editor-side, .hud-editor-toolbar, .hud-center-bar) {
+  direction: rtl;
+}
 .hud-editor-side {
   width: 266px;
   flex: none;
@@ -698,7 +703,7 @@
 .user-item-source {
   flex: 1;
   min-width: 0;
-  text-align: left;
+  text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

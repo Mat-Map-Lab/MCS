@@ -2,6 +2,7 @@
 // a MapLibre map. Editable on the PLAN map in Fence / Rally mode (drag corners, centers, the
 // circle radius handle; ⊕ on each polygon edge inserts a corner); read-only elsewhere (DATA map,
 // and PLAN in other modes, where clicks pass through to the map).
+import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import { type Reveal, revealNearMouse } from "./insertReveal";
@@ -194,14 +195,16 @@ export class FenceOverlay {
     shapes.polygons.forEach((poly, pi) => {
       poly.vertices.forEach((v, vi) => {
         const el = this.el(`fence-vertex ${poly.inclusion ? "incl" : "excl"}`, "", v.index);
-        el.title = `${poly.inclusion ? "Inclusion" : "Exclusion"} polygon ${pi + 1}, corner ${vi + 1}`;
+        const polygon = pi + 1;
+        const corner = vi + 1;
+        el.title = poly.inclusion ? t`Inclusion polygon ${polygon}, corner ${corner}` : t`Exclusion polygon ${polygon}, corner ${corner}`;
         this.point(el, (s) => s.polygons[pi]?.vertices[vi], editable);
       });
       if (!editable || !this.opts.onInsert) return;
       // ⊕ on every edge, including the closing one.
       poly.vertices.forEach((_, vi) => {
         const el = this.el(`wp-insert fence-insert ${poly.inclusion ? "incl" : "excl"}`, "+");
-        el.title = "Insert a corner here (click, or drag to place)";
+        el.title = t`Insert a corner here (click, or drag to place)`;
         const at = (s: FenceShapes) => {
           const vs = s.polygons[pi]?.vertices;
           if (!vs || vs.length < 2) return null;
@@ -248,12 +251,12 @@ export class FenceOverlay {
 
     shapes.circles.forEach((c, ci) => {
       const el = this.el(`fence-center ${c.inclusion ? "incl" : "excl"}`, "", c.index);
-      el.title = `${c.inclusion ? "Inclusion" : "Exclusion"} circle (drag to move)`;
+      el.title = c.inclusion ? t`Inclusion circle (drag to move)` : t`Exclusion circle (drag to move)`;
       this.point(el, (s) => s.circles[ci], editable);
       if (!editable || !this.opts.onRadius) return;
       // Radius handle on the circle's east edge.
       const h = this.el(`fence-radius ${c.inclusion ? "incl" : "excl"}`, "", c.index);
-      h.title = "Drag to change the radius";
+      h.title = t`Drag to change the radius`;
       const marker = new Marker({ element: h, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
       let dragging = false;
@@ -281,7 +284,7 @@ export class FenceOverlay {
 
     if (shapes.returnPoint) {
       const el = this.el("fence-return", "R", shapes.returnPoint.index);
-      el.title = "Fence return point";
+      el.title = t`Fence return point`;
       this.point(el, (s) => s.returnPoint ?? undefined, editable);
     }
   }
@@ -386,7 +389,8 @@ export class RallyOverlay {
       const el = m.getElement();
       el.dataset.index = String(index);
       el.textContent = `R${index + 1}`;
-      el.title = `Rally point ${index + 1}`;
+      const n = index + 1;
+      el.title = t`Rally point ${n}`;
       el.classList.toggle("selected", selected?.has(index) ?? false);
       m.setLngLat([it.y, it.x]);
     });

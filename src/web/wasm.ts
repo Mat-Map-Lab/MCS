@@ -1,6 +1,7 @@
 // The web planner's Rust side: crates/mcs-web compiled to WebAssembly (scripts/build-wasm.mjs
 // copies it to src/web/wasm/). Plain WebAssembly, no glue: copy the command and its input in,
 // call, copy the JSON answer out (see crates/mcs-web/src/lib.rs).
+import { t } from "@lingui/core/macro";
 import wasmUrl from "./wasm/mcs_web.wasm?url";
 
 interface Exports {
@@ -17,7 +18,10 @@ let loading: Promise<Exports> | null = null;
 export function load(): Promise<Exports> {
   loading ??= (async () => {
     const res = await fetch(wasmUrl);
-    if (!res.ok) throw `the planner's mission module did not load (${res.status})`;
+    if (!res.ok) {
+      const status = res.status;
+      throw t`the planner's mission module did not load (${status})`;
+    }
     const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
     return instance.exports as unknown as Exports;
   })();

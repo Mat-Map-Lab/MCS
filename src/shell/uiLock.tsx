@@ -3,6 +3,7 @@
 // can still be resized); screens can't be added, reordered, renamed, hidden, deleted or reset. Switching screens
 // and tabs, and everything inside a panel, still work. Pop-out windows that are already open stay
 // open (closing one returns its panel to MCS, as always).
+import { t } from "@lingui/core/macro";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 
@@ -19,7 +20,6 @@ export function lockClassFor(doc: Document): () => void {
   return uiLockStore.subscribe(apply);
 }
 
-
 /** The 🔒 / 🔓 button under the ⚙ (icon only, so it keeps its size). */
 export function LockButton() {
   const locked = useUiLocked();
@@ -29,8 +29,8 @@ export function LockButton() {
       onClick={() => uiLockStore.set(!locked)}
       title={
         locked
-          ? "Screens and panels are locked. Click to unlock."
-          : "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+          ? t`Screens and panels are locked. Click to unlock.`
+          : t`Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)`
       }
     >
       {locked ? "🔒" : "🔓"}

@@ -6,6 +6,7 @@
 // area a vehicle surveys. Lines cut a concave area where it is crossed and are flown end to end
 // across any gap, like Mission Planner's Survey (Grid), which "does not do island detection"
 // (ardupilot.org/planner/docs/common-planning-a-mission-with-waypoints-and-events.html).
+import { t } from "@lingui/core/macro";
 import type { MissionItem, RingOrder, RingTurn, Survey, SurveyPattern, SurveySettings } from "../core/types";
 import { type Family, setField } from "./catalog";
 import { unwrapLon, wrapLon } from "./greatCircle";
@@ -214,8 +215,7 @@ function segmentsCross(a: XY, b: XY, c: XY, d: XY): boolean {
     return Math.abs(v) <= 1e-3 * Math.max(1, dist(p, q)) ? 0 : Math.sign(v);
   };
   const within = (p: XY, q: XY, r: XY) =>
-    Math.min(p[0], q[0]) - 1e-3 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 1e-3 &&
-    Math.min(p[1], q[1]) - 1e-3 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 1e-3;
+    Math.min(p[0], q[0]) - 1e-3 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 1e-3 && Math.min(p[1], q[1]) - 1e-3 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 1e-3;
   const o1 = side(a, b, c);
   const o2 = side(a, b, d);
   const o3 = side(c, d, a);
@@ -269,7 +269,10 @@ function flyRings(poly: XY[], s: SurveySettings, from: XY | null): { pts: XY[]; 
   for (const ring of rings) {
     // Join each ring where it is nearest the point before, and close it.
     let i0 = 0;
-    if (prev) ring.forEach((p, i) => { if (dist(p, prev!) < dist(ring[i0], prev!)) i0 = i; });
+    if (prev)
+      ring.forEach((p, i) => {
+        if (dist(p, prev!) < dist(ring[i0], prev!)) i0 = i;
+      });
     const loop = [...ring.slice(i0), ...ring.slice(0, i0)];
     pts.push(...loop, loop[0]);
     prev = loop[0];
@@ -291,11 +294,11 @@ export interface SurveyPath {
  *  waypoint before it in the mission, or home), for "start nearest". */
 export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPair | null = null): SurveyPath {
   const corners = cleanArea(area);
-  if (corners.length < 3) return { points: [], passes: 0, problem: "Draw at least 3 corners" };
-  if (!(s.spacing >= MIN_SPACING)) return { points: [], passes: 0, problem: `Spacing must be at least ${MIN_SPACING} m` };
+  if (corners.length < 3) return { points: [], passes: 0, problem: t`Draw at least 3 corners` };
+  if (!(s.spacing >= MIN_SPACING)) return { points: [], passes: 0, problem: t`Spacing must be at least ${MIN_SPACING} m` };
   const f = frameAt(corners);
   const poly = corners.map(f.toXY);
-  if (Math.abs(signedArea2(poly)) < 1e-6) return { points: [], passes: 0, problem: "The area has no size" };
+  if (Math.abs(signedArea2(poly)) < 1e-6) return { points: [], passes: 0, problem: t`The area has no size` };
   const fromXY = from ? f.toXY(from) : null;
   const margin = Math.max(0, s.margin);
   const overshoot = Math.max(0, s.overshoot);
@@ -318,11 +321,11 @@ export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPa
     }
   }
   if (pts.length > MAX_POINTS) return tooMany();
-  if (!pts.length) return { points: [], passes: 0, problem: "Nothing fits inside the area: lower the edge margin" };
+  if (!pts.length) return { points: [], passes: 0, problem: t`Nothing fits inside the area: lower the edge margin` };
   return { points: pts.map(f.toLatLon), passes, problem: null };
 }
 
-const tooMany = (): SurveyPath => ({ points: [], passes: 0, problem: `Over ${MAX_POINTS} waypoints: widen the spacing` });
+const tooMany = (): SurveyPath => ({ points: [], passes: 0, problem: t`Over ${MAX_POINTS} waypoints: widen the spacing` });
 
 /** The grid's four start corners as compass points of the area ("NW", "SE"…), in `SurveyStart`
  *  order, for naming them in the editor; empty when there are no lines. */
@@ -332,7 +335,16 @@ export function startCornerNames(area: LatLonPair[], s: SurveySettings): string[
   const f = frameAt(corners);
   const g = lineGrid(corners.map(f.toXY), s.angle, s.spacing, Math.max(0, s.margin), Math.max(0, s.overshoot));
   if (!g) return [];
-  const names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const names = [
+    t({ message: "N", context: "compass point" }),
+    t({ message: "NE", context: "compass point" }),
+    t({ message: "E", context: "compass point" }),
+    t({ message: "SE", context: "compass point" }),
+    t({ message: "S", context: "compass point" }),
+    t({ message: "SW", context: "compass point" }),
+    t({ message: "W", context: "compass point" }),
+    t({ message: "NW", context: "compass point" }),
+  ];
   // The frame's origin is the area's center.
   return lineCorners(g).map(({ start: [x, y] }) => names[Math.round((((Math.atan2(x, y) * 180) / Math.PI + 360) % 360) / 45) % 8]);
 }
@@ -350,7 +362,7 @@ export function longestEdgeAngle(area: LatLonPair[]): number | null {
     const d = dist(p, q);
     if (d > best) {
       best = d;
-      angle = (((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI) + 360) % 180;
+      angle = ((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI + 360) % 180;
     }
   });
   return Math.round(angle * 10) / 10;
@@ -371,16 +383,16 @@ const NAV_WAYPOINT = 16;
  * ardupilot.org/planner/docs/common-camera-control-and-auto-missions-in-mission-planner.html).
  * `waypoint` makes a waypoint with the plan's creation defaults (WP radius).
  */
-export function surveyItems(
-  points: LatLonPair[],
-  s: SurveySettings,
-  family: Family,
-  waypoint: (lat: number, lon: number) => MissionItem,
-): MissionItem[] {
+export function surveyItems(points: LatLonPair[], s: SurveySettings, family: Family, waypoint: (lat: number, lon: number) => MissionItem): MissionItem[] {
   const items: MissionItem[] = points.map(([lat, lon]) => ({ ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt }));
   if (s.camDist > 0 && items.length) {
     const cam = (d: number): MissionItem =>
-      setField({ command: CAM_TRIGG_DIST, frame: s.frame, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, autocontinue: true }, "distance", d, family);
+      setField(
+        { command: CAM_TRIGG_DIST, frame: s.frame, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, autocontinue: true },
+        "distance",
+        d,
+        family,
+      );
     items.splice(1, 0, cam(s.camDist));
     items.push(cam(0));
   }

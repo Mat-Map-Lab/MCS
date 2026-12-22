@@ -4,6 +4,8 @@
 // (panels/instances). Label and number grow to fill their box (each box is a CSS size container,
 // see .quick-cell): the height sets the size, the text's length caps it so it never spills out.
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { FIELDS, FIELD_BY_ID, fieldUnit, formatField } from "../../core/fields";
 import { usePanelSetting } from "../instances";
 import { useThrottledStore } from "../../core/store";
@@ -128,10 +130,14 @@ export function QuickPanel() {
   return (
     <div className="quick-panel" onContextMenu={onContextMenu}>
       <div className="panel-toolbar">
-        <button className={editing ? "active" : ""} onClick={() => setEditing(!editing)} title="Choose readouts">
+        <button className={editing ? "active" : ""} onClick={() => setEditing(!editing)} title={t`Choose readouts`}>
           ✎
         </button>
-        {editing && <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>Reset readouts</button>}
+        {editing && (
+          <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>
+            <Trans>Reset readouts</Trans>
+          </button>
+        )}
       </div>
       <div
         className="quick-grid"
@@ -178,34 +184,34 @@ export function QuickPanel() {
             <>
               {menu.cell !== null && (
                 <button className="win-menu-item" onClick={() => setMenu({ ...menu, view: "color" })}>
-                  Change color…
+                  <Trans>Change color…</Trans>
                 </button>
               )}
               <button className="win-menu-item" onClick={() => setMenu({ ...menu, view: "count" })}>
-                Set view count…
+                <Trans>Set view count…</Trans>
               </button>
               <button className="win-menu-item" onClick={() => setMenu({ ...menu, view: "size" })}>
-                Text size…
+                <Trans>Text size…</Trans>
               </button>
             </>
           )}
 
           {menu.view === "count" && (
             <div className="win-menu-form">
-              <Stepper label="Columns" value={columns} max={MAX_COLUMNS} onChange={(c) => setGrid(c, rows)} />
-              <Stepper label="Rows" value={rows} max={MAX_ROWS} onChange={(r) => setGrid(columns, r)} />
+              <Stepper label={t`Columns`} value={columns} max={MAX_COLUMNS} titles={[t`Fewer columns`, t`More columns`]} onChange={(c) => setGrid(c, rows)} />
+              <Stepper label={t`Rows`} value={rows} max={MAX_ROWS} titles={[t`Fewer rows`, t`More rows`]} onChange={(r) => setGrid(columns, r)} />
             </div>
           )}
 
           {menu.view === "size" && (
             <div className="win-menu-form">
               <Stepper
-                label="Text size %"
+                label={t`Text size %`}
                 value={scale}
                 min={MIN_SCALE}
                 max={MAX_SCALE}
                 step={SCALE_STEP}
-                titles={["Smaller text", "Larger text"]}
+                titles={[t`Smaller text`, t`Larger text`]}
                 onChange={(n) => setScale(clamp(n, MIN_SCALE, MAX_SCALE))}
               />
             </div>
@@ -226,12 +232,12 @@ function Stepper(props: {
   min?: number;
   max: number;
   step?: number;
-  /** Tooltips of − and +; default "Fewer <label>" / "More <label>". */
-  titles?: [string, string];
+  /** Tooltips of − and +. */
+  titles: [string, string];
   onChange: (n: number) => void;
 }) {
   const { label, value, min = 1, max, step = 1, onChange } = props;
-  const [less, more] = props.titles ?? [`Fewer ${label.toLowerCase()}`, `More ${label.toLowerCase()}`];
+  const [less, more] = props.titles;
   return (
     <div className="quick-stepper">
       <span>{label}</span>

@@ -1,11 +1,12 @@
 // The mission's dashed orange lines, on the 2D maps (missionOverlay.ts) and in 3D (Map3dPanel.tsx)
 // alike: each DO_JUMP's line back to its target, each loiter's exit tangent to the next waypoint,
 // and the leg back after a RETURN_TO_LAUNCH; the jumps and the return labeled.
+import { plural, t } from "@lingui/core/macro";
 import type { MissionItem } from "../core/types";
 import { COPTER, type Family } from "./catalog";
 import { missionPath } from "./geo";
 import { type LonLat, greatCirclePath } from "./greatCircle";
-import { RALLY_UNREAD } from "./groundCheck";
+import { rallyUnreadNote } from "./groundCheck";
 import type { JumpLine } from "./jumps";
 import type { RadiusCircle } from "./radii";
 import { type Pt, curveLonLat, jumpCurve } from "./spline";
@@ -77,17 +78,25 @@ export function extraLines(
       // ends are the same point.
       pts: jumpPts.get(j.index)!,
       text: `${row} ↪ ${targetRow} ${times}`,
-      title: `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`,
+      title:
+        j.repeat < 0
+          ? t`DO_JUMP (item ${row}): back to item ${targetRow}, forever`
+          : plural(j.repeat, {
+              one: `DO_JUMP (item ${row}): back to item ${targetRow}, # time`,
+              other: `DO_JUMP (item ${row}): back to item ${targetRow}, # times`,
+            }),
     });
   }
   if (rtl) {
     const row = rtl.index + 1;
-    const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
-    const unsure = rtl.rally === undefined && !rallyRead ? ` ${RALLY_UNREAD}` : "";
+    const rally = (rtl.rally ?? 0) + 1;
+    const unsure = rtl.rally === undefined && !rallyRead ? ` ${rallyUnreadNote()}` : "";
     labels.push({
       pts: rtl.pts,
       text: `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`,
-      title: `RETURN_TO_LAUNCH (item ${row}): back to ${to}.${unsure}`,
+      title:
+        (rtl.rally === undefined ? t`RETURN_TO_LAUNCH (item ${row}): back to home.` : t`RETURN_TO_LAUNCH (item ${row}): back to rally point ${rally}.`) +
+        unsure,
     });
   }
   return { jumpPts, tangents, rtl, lines, labels };

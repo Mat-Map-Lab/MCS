@@ -6,6 +6,7 @@
 // come from Rust (`loop_status`), asked every 30 s while a map shows the overlay. The loop (play /
 // pause, the frame shown) is shared by every map that shows the same overlay.
 import { useEffect } from "react";
+import { plural, t } from "@lingui/core/macro";
 import type { Map as MlMap, RasterSourceSpecification } from "maplibre-gl";
 import { api } from "../../core/api";
 import { type Store, createStore } from "../../core/store";
@@ -274,7 +275,10 @@ export function showLoopFrame(map: MlMap, base: string, frames: number[], index:
   applyFrameVisibility(map, p);
 }
 
-const ageText = (min: number) => (min < 120 ? `${min} minute${min === 1 ? "" : "s"}` : `${Math.floor(min / 60)} hours`);
+const ageText = (min: number) => {
+  const hours = Math.floor(min / 60);
+  return min < 120 ? plural(min, { one: "# minute", other: "# minutes" }) : plural(hours, { one: "# hour", other: "# hours" });
+};
 
 /** The note under the map menus: how old the newest frame is (the time it shows). Radar: a
  *  caution from RADAR_CAUTION_MIN minutes on, or with no frame offline. A service refusing
@@ -286,25 +290,33 @@ export function loopAdvice(
   online: boolean,
   refusedUntilMs: number | null = null,
 ): { text: string; detail: string; caution: boolean } {
+  const name = def.label;
   if (online && refusedUntilMs !== null && refusedUntilMs > now) {
     const min = Math.max(1, Math.ceil((refusedUntilMs - now) / 60_000));
-    const who = def.radar ? "the service" : "the server";
     return {
       caution: def.radar,
-      text: `${def.radar ? "⚠ " : ""}${def.label}: ${who} is refusing requests, trying again in ${min} min`,
-      detail: `It answered "too many requests": MCS leaves it alone for a few minutes. Frames already loaded still show. ${def.title}`,
+      text: def.radar
+        ? t`⚠ ${name}: the service is refusing requests, trying again in ${min} min`
+        : t`${name}: the server is refusing requests, trying again in ${min} min`,
+      detail: `${t`It answered "too many requests": MCS leaves it alone for a few minutes. Frames already loaded still show.`} ${def.title}`,
     };
   }
-  const what = def.radar ? "radar" : def.label;
   if (latestMs === null) {
     return online
-      ? { caution: false, text: `${def.radar ? "Radar" : def.label}: looking for the latest frame…`, detail: def.title }
-      : { caution: def.radar, text: `${def.radar ? "⚠ Radar" : def.label}: offline, no frames loaded`, detail: `Go online to load it. ${def.title}` };
+      ? { caution: false, text: def.radar ? t`Radar: looking for the latest frame…` : t`${name}: looking for the latest frame…`, detail: def.title }
+      : {
+          caution: def.radar,
+          text: def.radar ? t`⚠ Radar: offline, no frames loaded` : t`${name}: offline, no frames loaded`,
+          detail: `${t`Go online to load it.`} ${def.title}`,
+        };
   }
   const min = Math.max(0, Math.floor((now - latestMs) / 60_000));
   const local = new Date(latestMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const detail = `Latest frame: ${what} as of ${fmtZulu(latestMs)} (${local} local). ${online ? "" : "Offline: go online for newer frames. "}${def.title}`;
-  if (!def.radar) return { caution: false, text: `${def.label}: latest frame is ${ageText(min)} old`, detail };
-  if (min >= RADAR_CAUTION_MIN) return { caution: true, text: `⚠ Caution: latest radar frame is ${ageText(min)} old`, detail };
-  return { caution: false, text: `Latest radar frame is ${ageText(min)} old`, detail };
+  const time = fmtZulu(latestMs);
+  const latest = def.radar ? t`Latest frame: radar as of ${time} (${local} local).` : t`Latest frame: ${name} as of ${time} (${local} local).`;
+  const detail = `${latest} ${online ? "" : `${t`Offline: go online for newer frames.`} `}${def.title}`;
+  const age = ageText(min);
+  if (!def.radar) return { caution: false, text: t`${name}: latest frame is ${age} old`, detail };
+  if (min >= RADAR_CAUTION_MIN) return { caution: true, text: t`⚠ Caution: latest radar frame is ${age} old`, detail };
+  return { caution: false, text: t`Latest radar frame is ${age} old`, detail };
 }

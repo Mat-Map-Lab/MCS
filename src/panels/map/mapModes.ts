@@ -6,6 +6,7 @@
 // its mode, and the tab's settings (its right-click menu: MapTabSettings) change it.
 // Which maps are in Plan mode (for the planning shortcuts) is in shell/planShortcuts.ts. This file
 // loads at startup (the registry): keep it small.
+import { t } from "@lingui/core/macro";
 import { WEB } from "../../core/platform";
 import { getSetting, setSetting } from "../../core/settings";
 import { instanceKey, newCopyId } from "../instances";
@@ -19,17 +20,43 @@ export const MAP_MODES: { id: MapMode; tab: string; home: ModuleHome; title: str
   [
     {
       id: "flight",
-      tab: "Flight Map",
+      get tab() {
+        return t`Flight Map`;
+      },
       home: "data",
-      title: "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited",
+      get title() {
+        return t`Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited`;
+      },
     },
-    { id: "plan", tab: "Mission Map", home: "plan", title: "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map" },
-    { id: "sim", tab: "Simulator Start", home: "sim", title: "Simulator Start: where the simulated vehicle starts (SIMULATE)" },
+    {
+      id: "plan",
+      get tab() {
+        return t`Mission Map`;
+      },
+      home: "plan",
+      get title() {
+        return t`Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map`;
+      },
+    },
+    {
+      id: "sim",
+      get tab() {
+        return t`Simulator Start`;
+      },
+      home: "sim",
+      get title() {
+        return t`Simulator Start: where the simulated vehicle starts (SIMULATE)`;
+      },
+    },
     {
       id: "review",
-      tab: "Log Map",
+      get tab() {
+        return t`Log Map`;
+      },
       home: "log",
-      title: "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph",
+      get title() {
+        return t`Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph`;
+      },
     },
   ] satisfies { id: MapMode; tab: string; home: ModuleHome; title: string }[]
 ).filter((m) => !(WEB && m.id === "review"));

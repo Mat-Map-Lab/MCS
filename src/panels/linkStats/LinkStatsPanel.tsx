@@ -6,6 +6,8 @@
 // layout (Full, or Compact: just the main numbers, for a small window), graph and time span, so
 // one can watch quality and another the radio.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "../../core/api";
 import type { LinkSecond, LinkStatsSnapshot } from "../../core/types";
 import { niceTicks } from "../graph/graphs";
@@ -19,11 +21,44 @@ const POLL_MS = 1000;
 const SILENT_MS = 3000;
 
 export type TrendKind = "quality" | "throughput" | "gaps" | "signal";
+// Getters: `t` runs where they are shown, in the language of the moment.
 const TRENDS: { id: TrendKind; label: string; tip: string }[] = [
-  { id: "quality", label: "Quality", tip: "Percent of packets received each second, and packets lost (red)" },
-  { id: "throughput", label: "Throughput", tip: "Bytes per second received and sent" },
-  { id: "gaps", label: "Gaps", tip: "The longest wait for a packet each second: dropouts show as spikes" },
-  { id: "signal", label: "Signal", tip: "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)" },
+  {
+    id: "quality",
+    get label() {
+      return t({ message: "Quality", context: "link quality" });
+    },
+    get tip() {
+      return t`Percent of packets received each second, and packets lost (red)`;
+    },
+  },
+  {
+    id: "throughput",
+    get label() {
+      return t`Throughput`;
+    },
+    get tip() {
+      return t`Bytes per second received and sent`;
+    },
+  },
+  {
+    id: "gaps",
+    get label() {
+      return t`Gaps`;
+    },
+    get tip() {
+      return t`The longest wait for a packet each second: dropouts show as spikes`;
+    },
+  },
+  {
+    id: "signal",
+    get label() {
+      return t({ message: "Signal", context: "radio signal" });
+    },
+    get tip() {
+      return t`Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)`;
+    },
+  },
 ];
 const SPANS = [60, 300, 600];
 /** A stored setting (a profile may bring any value) if it is one of these, else the default. */
@@ -67,13 +102,16 @@ export function durationText(ms: number): string {
 
 /** How the link reads now: a word for it and its color class. */
 export function health(s: LinkStatsSnapshot): { level: "good" | "fair" | "poor" | "none"; text: string } {
-  if (s.rxPackets === 0) return { level: "none", text: s.closed ? "Link closed" : "Waiting for packets" };
-  if (s.closed) return { level: "none", text: "Link closed" };
-  if (s.silenceMs !== null && s.silenceMs >= SILENT_MS) return { level: "poor", text: `No packets for ${(s.silenceMs / 1000).toFixed(1)} s` };
+  if (s.rxPackets === 0) return { level: "none", text: s.closed ? t`Link closed` : t`Waiting for packets` };
+  if (s.closed) return { level: "none", text: t`Link closed` };
+  if (s.silenceMs !== null && s.silenceMs >= SILENT_MS) {
+    const secs = (s.silenceMs / 1000).toFixed(1);
+    return { level: "poor", text: t`No packets for ${secs} s` };
+  }
   const q = s.quality ?? 100;
-  if (q >= 95) return { level: "good", text: "Good link" };
-  if (q >= 80) return { level: "fair", text: "Losing some packets" };
-  return { level: "poor", text: "Losing many packets" };
+  if (q >= 95) return { level: "good", text: t`Good link` };
+  if (q >= 80) return { level: "fair", text: t`Losing some packets` };
+  return { level: "poor", text: t`Losing many packets` };
 }
 
 /** Signal over noise in dB (SiK radios: about 1.9 units per dB). */
@@ -107,8 +145,24 @@ function usePoll(): [LinkStatsSnapshot, () => void] {
 
 export type LinkStatsView = "full" | "compact";
 const VIEWS: { id: LinkStatsView; label: string; tip: string }[] = [
-  { id: "full", label: "Full", tip: "Every total, the radio's report, trends and each sender" },
-  { id: "compact", label: "Compact", tip: "The main numbers only (as Mission Planner's Link Stats), for a small window" },
+  {
+    id: "full",
+    get label() {
+      return t({ message: "Full", context: "Link Stats layout" });
+    },
+    get tip() {
+      return t`Every total, the radio's report, trends and each sender`;
+    },
+  },
+  {
+    id: "compact",
+    get label() {
+      return t({ message: "Compact", context: "Link Stats layout" });
+    },
+    get tip() {
+      return t`The main numbers only (as Mission Planner's Link Stats), for a small window`;
+    },
+  },
 ];
 
 export function LinkStatsPanel() {
@@ -140,7 +194,7 @@ export function LinkStatsPanel() {
   return (
     <div ref={root} className={compact ? "linkstats compact" : "linkstats"}>
       <HealthBar snap={snap} onReset={reset}>
-        <div className="mode-switch linkstats-view" role="tablist" aria-label="Layout">
+        <div className="mode-switch linkstats-view" role="tablist" aria-label={t`Layout`}>
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -169,7 +223,9 @@ export function LinkStatsPanel() {
 /** The link's health in a word, with the quality ring, the layout switch (children) and Reset. */
 function HealthBar({ snap, onReset, children }: { snap: LinkStatsSnapshot; onReset: () => void; children: ReactNode }) {
   const h = health(snap);
-  const counted = snap.rxPackets ? `${percentText(snap.qualityTotal)} received over ${durationText(snap.countedMs)}` : "Counting starts with the first packet";
+  const total = percentText(snap.qualityTotal);
+  const duration = durationText(snap.countedMs);
+  const counted = snap.rxPackets ? t`${total} received over ${duration}` : t`Counting starts with the first packet`;
   return (
     <div className={`linkstats-health ${h.level}`}>
       <QualityRing value={h.level === "none" ? null : snap.quality} level={h.level} />
@@ -181,48 +237,67 @@ function HealthBar({ snap, onReset, children }: { snap: LinkStatsSnapshot; onRes
         </div>
       </div>
       {children}
-      <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={onReset}>
-        Reset
+      <button className="linkstats-reset" title={t`Start counting again (totals, longest gap and the graphs)`} onClick={onReset}>
+        <Trans context="start counting again">Reset</Trans>
       </button>
     </div>
   );
 }
 
-const lastPacketText = (s: LinkStatsSnapshot) => (s.silenceMs === null ? "–" : `${s.silenceMs} ms ago`);
+function lastPacketText(s: LinkStatsSnapshot): string {
+  const ms = s.silenceMs;
+  return ms === null ? "–" : t`${ms} ms ago`;
+}
+
+/** The radio card's tooltip. */
+function radioTitle(ageMs: number): string {
+  const secs = (ageMs / 1000).toFixed(0);
+  return t`RADIO_STATUS from the telemetry radio, ${secs} s ago`;
+}
 
 /** Compact: Mission Planner's rates, losses, quality and longest gap, plus the radio's fade margin and buffer. */
 function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
   const r = snap.radio;
   return (
     <div className="linkstats-compact">
-      <h4>Download</h4>
-      <Stat label="Bytes/s" value={bytesText(snap.rxBytesPerSec)} />
-      <Stat label="Packets/s" value={snap.rxPacketsPerSec.toFixed(0)} />
+      <h4>
+        <Trans>Download</Trans>
+      </h4>
+      <Stat label={t`Bytes/s`} value={bytesText(snap.rxBytesPerSec)} />
+      <Stat label={t`Packets/s`} value={snap.rxPacketsPerSec.toFixed(0)} />
       <Stat
-        label="Lost"
+        label={t({ message: "Lost", context: "packets lost" })}
         value={snap.lost.toLocaleString()}
-        tip="Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+        tip={t`Missed packets since counting started: gaps in each sender's MAVLink sequence numbers`}
         warn={snap.lost > 0}
       />
-      <Stat label="Quality" value={percentText(snap.quality)} tip="Packets received out of those sent, over the last 3 s" />
-      <Stat label="Max gap" value={`${snap.maxGapMs} ms`} tip="The longest wait between two packets since counting started" />
-      <Stat label="Last packet" value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
-      <h4>Upload</h4>
-      <Stat label="Bytes/s" value={bytesText(snap.txBytesPerSec)} />
-      <Stat label="Packets/s" value={snap.txPacketsPerSec.toFixed(1)} />
+      <Stat
+        label={t({ message: "Quality", context: "link quality" })}
+        value={percentText(snap.quality)}
+        tip={t`Packets received out of those sent, over the last 3 s`}
+      />
+      <Stat label={t`Max gap`} value={`${snap.maxGapMs} ms`} tip={t`The longest wait between two packets since counting started`} />
+      <Stat label={t`Last packet`} value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
+      <h4>
+        <Trans>Upload</Trans>
+      </h4>
+      <Stat label={t`Bytes/s`} value={bytesText(snap.txBytesPerSec)} />
+      <Stat label={t`Packets/s`} value={snap.txPacketsPerSec.toFixed(1)} />
       {r && (
         <>
-          <h4 title={`RADIO_STATUS from the telemetry radio, ${(r.ageMs / 1000).toFixed(0)} s ago`}>Radio</h4>
+          <h4 title={radioTitle(r.ageMs)}>
+            <Trans>Radio</Trans>
+          </h4>
           <Stat
-            label="Fade margin"
+            label={t`Fade margin`}
             value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`}
-            tip="Signal over noise at the ground / at the vehicle"
+            tip={t`Signal over noise at the ground / at the vehicle`}
             warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10}
           />
           <Stat
-            label="TX buffer"
+            label={t`TX buffer`}
             value={`${r.txbuf}%`}
-            tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+            tip={t`Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent`}
             warn={r.txbuf < 50}
           />
         </>
@@ -237,7 +312,7 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
   const [storedSpan, setSpan] = usePanelSetting<number>("linkStats.span", 300);
   const trend = oneOf(
     storedTrend,
-    TRENDS.map((t) => t.id),
+    TRENDS.map((tr) => tr.id),
     "quality",
   );
   const span = oneOf(storedSpan, SPANS, 300);
@@ -247,54 +322,69 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
     <>
       <div className="linkstats-cards">
         <section className="linkstats-card">
-          <h4>Download</h4>
-          <Stat label="Bytes" value={bytesText(snap.rxBytes)} tip="Received, as MAVLink 2 frames (signatures not counted)" />
-          <Stat label="Bytes/s" value={bytesText(snap.rxBytesPerSec)} />
-          <Stat label="Packets" value={snap.rxPackets.toLocaleString()} />
-          <Stat label="Packets/s" value={snap.rxPacketsPerSec.toFixed(0)} />
-          <Stat label="Lost" value={snap.lost.toLocaleString()} tip="Missed packets: gaps in each sender's MAVLink sequence numbers" warn={snap.lost > 0} />
-          <Stat label="Quality" value={percentText(snap.quality)} tip="Packets received out of those sent, over the last 3 s" />
-          <Stat label="Max gap" value={`${snap.maxGapMs} ms`} tip="The longest wait between two packets since counting started" />
-          <Stat label="Last packet" value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
+          <h4>
+            <Trans>Download</Trans>
+          </h4>
+          <Stat label={t`Bytes`} value={bytesText(snap.rxBytes)} tip={t`Received, as MAVLink 2 frames (signatures not counted)`} />
+          <Stat label={t`Bytes/s`} value={bytesText(snap.rxBytesPerSec)} />
+          <Stat label={t`Packets`} value={snap.rxPackets.toLocaleString()} />
+          <Stat label={t`Packets/s`} value={snap.rxPacketsPerSec.toFixed(0)} />
+          <Stat
+            label={t({ message: "Lost", context: "packets lost" })}
+            value={snap.lost.toLocaleString()}
+            tip={t`Missed packets: gaps in each sender's MAVLink sequence numbers`}
+            warn={snap.lost > 0}
+          />
+          <Stat
+            label={t({ message: "Quality", context: "link quality" })}
+            value={percentText(snap.quality)}
+            tip={t`Packets received out of those sent, over the last 3 s`}
+          />
+          <Stat label={t`Max gap`} value={`${snap.maxGapMs} ms`} tip={t`The longest wait between two packets since counting started`} />
+          <Stat label={t`Last packet`} value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
         </section>
         <section className="linkstats-card">
-          <h4>Upload</h4>
-          <Stat label="Bytes" value={bytesText(snap.txBytes)} tip="Sent by MCS, as MAVLink 2 frames" />
-          <Stat label="Bytes/s" value={bytesText(snap.txBytesPerSec)} />
-          <Stat label="Packets" value={snap.txPackets.toLocaleString()} />
-          <Stat label="Packets/s" value={snap.txPacketsPerSec.toFixed(1)} />
+          <h4>
+            <Trans>Upload</Trans>
+          </h4>
+          <Stat label={t`Bytes`} value={bytesText(snap.txBytes)} tip={t`Sent by MCS, as MAVLink 2 frames`} />
+          <Stat label={t`Bytes/s`} value={bytesText(snap.txBytesPerSec)} />
+          <Stat label={t`Packets`} value={snap.txPackets.toLocaleString()} />
+          <Stat label={t`Packets/s`} value={snap.txPacketsPerSec.toFixed(1)} />
         </section>
         {r && (
-          <section className="linkstats-card" title={`RADIO_STATUS from the telemetry radio, ${(r.ageMs / 1000).toFixed(0)} s ago`}>
-            <h4>Radio</h4>
-            <Stat label="Signal, ground" value={`${r.levels.rssi} / noise ${r.levels.noise}`} tip="The ground radio's RSSI and noise, raw 0-255 units" />
+          <section className="linkstats-card" title={radioTitle(r.ageMs)}>
+            <h4>
+              <Trans>Radio</Trans>
+            </h4>
+            <Stat label={t`Signal, ground`} value={levelsText(r.levels.rssi, r.levels.noise)} tip={t`The ground radio's RSSI and noise, raw 0-255 units`} />
             <Stat
-              label="Signal, vehicle"
-              value={`${r.levels.remrssi} / noise ${r.levels.remnoise}`}
-              tip="The vehicle radio's RSSI and noise, raw 0-255 units"
+              label={t`Signal, vehicle`}
+              value={levelsText(r.levels.remrssi, r.levels.remnoise)}
+              tip={t`The vehicle radio's RSSI and noise, raw 0-255 units`}
             />
             <Stat
-              label="Fade margin"
+              label={t`Fade margin`}
               value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`}
-              tip="Signal over noise at the ground / at the vehicle"
+              tip={t`Signal over noise at the ground / at the vehicle`}
               warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10}
             />
             <Stat
-              label="TX buffer"
+              label={t`TX buffer`}
               value={`${r.txbuf}%`}
-              tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+              tip={t`Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent`}
               warn={r.txbuf < 50}
             />
-            <Stat label="RX errors" value={r.rxerrors.toLocaleString()} />
-            <Stat label="Corrected" value={r.fixed.toLocaleString()} tip="Packets the radio's error correction repaired" />
+            <Stat label={t`RX errors`} value={r.rxerrors.toLocaleString()} />
+            <Stat label={t`Corrected`} value={r.fixed.toLocaleString()} tip={t`Packets the radio's error correction repaired`} />
           </section>
         )}
       </div>
 
       <div className="linkstats-trend-bar">
-        {TRENDS.map((t) => (
-          <button key={t.id} className={trend === t.id ? "active" : undefined} title={t.tip} onClick={() => setTrend(t.id)}>
-            {t.label}
+        {TRENDS.map((tr) => (
+          <button key={tr.id} className={trend === tr.id ? "active" : undefined} title={tr.tip} onClick={() => setTrend(tr.id)}>
+            {tr.label}
           </button>
         ))}
         <span className="linkstats-spans">
@@ -310,13 +400,25 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
       {snap.senders.length > 0 && (
         <table className="linkstats-senders">
           <thead>
-            <tr title="Each system / component on the link, with its own sequence numbers">
-              <th>Sender</th>
-              <th>Type</th>
-              <th>Packets</th>
-              <th>Lost</th>
-              <th>Quality</th>
-              <th>Pkt/s</th>
+            <tr title={t`Each system / component on the link, with its own sequence numbers`}>
+              <th>
+                <Trans>Sender</Trans>
+              </th>
+              <th>
+                <Trans>Type</Trans>
+              </th>
+              <th>
+                <Trans>Packets</Trans>
+              </th>
+              <th>
+                <Trans context="packets lost">Lost</Trans>
+              </th>
+              <th>
+                <Trans context="link quality">Quality</Trans>
+              </th>
+              <th>
+                <Trans>Pkt/s</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -339,6 +441,11 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
   );
 }
 
+/** A radio's raw signal and noise levels. */
+function levelsText(rssi: number, noise: number): string {
+  return t`${rssi} / noise ${noise}`;
+}
+
 function Stat({ label, value, tip, warn }: { label: string; value: string; tip?: string; warn?: boolean }) {
   return (
     <div className="linkstats-stat" title={tip}>
@@ -353,7 +460,7 @@ function QualityRing({ value, level }: { value: number | null; level: string }) 
   const C = 2 * Math.PI * R;
   const part = value === null ? 0 : Math.max(0, Math.min(100, value)) / 100;
   return (
-    <svg className={`linkstats-ring ${level}`} viewBox="0 0 56 56" aria-label="Link quality">
+    <svg className={`linkstats-ring ${level}`} viewBox="0 0 56 56" aria-label={t`Link quality`}>
       <circle cx="28" cy="28" r={R} className="linkstats-ring-track" />
       <circle cx="28" cy="28" r={R} className="linkstats-ring-fill" strokeDasharray={`${C * part} ${C}`} transform="rotate(-90 28 28)" />
       <text x="28" y="32" textAnchor="middle">
@@ -381,9 +488,16 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
         min: 0,
         max: 100,
         series: [
-          { label: "Lost", color: "var(--danger)", bars: true, unit: "", values: history.map((h) => h.lost), format: (v) => `${v}` },
           {
-            label: "Received",
+            label: t({ message: "Lost", context: "packets lost" }),
+            color: "var(--danger)",
+            bars: true,
+            unit: "",
+            values: history.map((h) => h.lost),
+            format: (v) => `${v}`,
+          },
+          {
+            label: t`Received`,
             color: colors[0],
             unit: "%",
             format: (v) => `${v.toFixed(1)}%`,
@@ -395,8 +509,8 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
       return {
         min: 0,
         series: [
-          { label: "Received", color: colors[0], unit: "/s", values: history.map((h) => h.rxBytes), format: (v) => `${bytesText(v)}/s` },
-          { label: "Sent", color: colors[1], unit: "/s", values: history.map((h) => h.txBytes), format: (v) => `${bytesText(v)}/s` },
+          { label: t`Received`, color: colors[0], unit: "/s", values: history.map((h) => h.rxBytes), format: (v) => `${bytesText(v)}/s` },
+          { label: t`Sent`, color: colors[1], unit: "/s", values: history.map((h) => h.txBytes), format: (v) => `${bytesText(v)}/s` },
         ],
       };
     case "gaps":
@@ -404,7 +518,7 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
         min: 0,
         series: [
           {
-            label: "Longest gap",
+            label: t`Longest gap`,
             color: colors[3],
             bars: true,
             unit: "ms",
@@ -414,19 +528,19 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
         ],
       };
     case "signal": {
-      if (!history.some((h) => h.radio)) return { series: [], empty: "No telemetry radio report (RADIO_STATUS) in this time" };
+      if (!history.some((h) => h.radio)) return { series: [], empty: t`No telemetry radio report (RADIO_STATUS) in this time` };
       // No fixed floor: signal under the noise is below 0 dB.
       return {
         series: [
           {
-            label: "Ground",
+            label: t({ message: "Ground", context: "the ground radio" }),
             color: colors[0],
             unit: "dB",
             values: history.map((h) => (h.radio ? snr(h.radio.rssi, h.radio.noise) : null)),
             format: (v) => `${v.toFixed(0)} dB`,
           },
           {
-            label: "Vehicle",
+            label: t({ message: "Vehicle", context: "the vehicle's radio" }),
             color: colors[1],
             unit: "dB",
             values: history.map((h) => (h.radio ? snr(h.radio.remrssi, h.radio.remnoise) : null)),
@@ -436,6 +550,17 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
       };
     }
   }
+}
+
+/** The legend's time: now, or seconds ago (null: now). */
+function whenText(secs: number | null): string {
+  return secs === null ? t({ message: "now", context: "graph's right edge: the present" }) : t`${secs} s ago`;
+}
+
+/** The trend graph's accessible name. */
+function trendLabel(kind: TrendKind): string {
+  const name = TRENDS.find((tr) => tr.id === kind)?.label ?? kind;
+  return t`${name} trend`;
 }
 
 const H = 140;
@@ -494,7 +619,7 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
             </span>
           );
         })}
-        <span className="muted linkstats-when">{hover === null ? "now" : `${history.length - hover} s ago`}</span>
+        <span className="muted linkstats-when">{whenText(hover === null ? null : history.length - hover)}</span>
       </div>
       {empty ? (
         <div className="linkstats-empty muted">{empty}</div>
@@ -505,13 +630,13 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
           role="img"
-          aria-label={`${kind} trend`}
+          aria-label={trendLabel(kind)}
         >
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="linkstats-grid" />
-              <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="linkstats-tick">
-                {kind === "throughput" ? bytesText(t) : t}
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} className="linkstats-grid" />
+              <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="linkstats-tick">
+                {kind === "throughput" ? bytesText(tick) : tick}
               </text>
             </g>
           ))}
@@ -519,7 +644,7 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
             −{span / 60} min
           </text>
           <text x={W - PAD.right} y={H - 3} textAnchor="end" className="linkstats-tick">
-            now
+            <Trans context="graph's right edge: the present">now</Trans>
           </text>
           {barSeries.map((s) =>
             s.values.map((v, i) => {

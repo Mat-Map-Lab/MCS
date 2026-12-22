@@ -5,6 +5,7 @@
 //
 // Read by name on connect (mission/fallbacks.ts ALSO_READ), never the full list; a parameter the
 // firmware doesn't have (PX4) leaves this off.
+import { t } from "@lingui/core/macro";
 import { autopilotParamValue, paramStore, singleParamStore } from "../vehicle/paramStore";
 import { createStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
@@ -24,19 +25,35 @@ export interface TerrainOff {
 /** ArduPlane: TERRAIN_ENABLE 0 makes set_target_altitude_location use the Terrain altitude above
  *  home (it never gets a terrain height). Pre-arm fails "terrain disabled" with Terrain items
  *  (AP_Arming::terrain_checks) unless the PARAMETERS arming check is off. */
-const PLANE_TEXT =
-  "Terrain following is off on this plane (TERRAIN_ENABLE = 0): it won't arm with Terrain waypoints (\"terrain disabled\") unless its PARAMETERS arming check is off, and then flies their altitudes above home in a straight line. Set TERRAIN_ENABLE to 1, or give these waypoints Absolute or Relative altitudes.";
+const planeText = () =>
+  t`Terrain following is off on this plane (TERRAIN_ENABLE = 0): it won't arm with Terrain waypoints ("terrain disabled") unless its PARAMETERS arming check is off, and then flies their altitudes above home in a straight line. Set TERRAIN_ENABLE to 1, or give these waypoints Absolute or Relative altitudes.`;
 /** ArduCopter: with no terrain source (no terrain database, no rangefinder: AC_WPNav
  *  get_terrain_source) a Terrain waypoint can't be set, and mode_auto calls
  *  failsafe_terrain_on_event: "Failsafe: Terrain data missing", then RTL (or Land). */
-const COPTER_TEXT =
-  "Terrain following is off on this copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): at a Terrain waypoint it triggers its terrain failsafe (\"Failsafe: Terrain data missing\") and returns home (RTL) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these waypoints Absolute or Relative altitudes.";
+const copterText = () =>
+  t`Terrain following is off on this copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): at a Terrain waypoint it triggers its terrain failsafe ("Failsafe: Terrain data missing") and returns home (RTL) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these waypoints Absolute or Relative altitudes.`;
 
 /** Whether a vehicle family with these parameter values (undefined: not known) has no terrain
  *  source for Terrain waypoints. */
 export function terrainOffFor(family: number | null, value: (name: string) => number | undefined): TerrainOff | null {
-  if (family === PLANE) return value("TERRAIN_ENABLE") === 0 ? { plane: true, text: PLANE_TEXT } : null;
-  if (family === COPTER) return value("TERRAIN_ENABLE") === 0 && value("WPNAV_RFND_USE") === 0 ? { plane: false, text: COPTER_TEXT } : null;
+  if (family === PLANE)
+    return value("TERRAIN_ENABLE") === 0
+      ? {
+          plane: true,
+          get text() {
+            return planeText();
+          },
+        }
+      : null;
+  if (family === COPTER)
+    return value("TERRAIN_ENABLE") === 0 && value("WPNAV_RFND_USE") === 0
+      ? {
+          plane: false,
+          get text() {
+            return copterText();
+          },
+        }
+      : null;
   return null;
 }
 
