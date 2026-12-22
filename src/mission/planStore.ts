@@ -53,7 +53,7 @@ export interface PlanState {
 }
 
 export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
-  { id: "mission", label: "Mission", noun: "mission" },
+  { id: "mission", label: "Command", noun: "mission" },
   { id: "fence", label: "Fence", noun: "fence" },
   { id: "rally", label: "Rally", noun: "rally points" },
 ];

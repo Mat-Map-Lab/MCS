@@ -4,8 +4,9 @@
 //    m/s), and parameters are never converted.
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
-//  - The data folder that map tiles and terrain come from (core/dataDir.ts), and which terrain
-//    answers ground heights (TerrainSourceSetting, core/terrainSource.ts).
+//  - The data folder that map tiles and terrain come from (core/dataDir.ts), which terrain
+//    answers ground heights (TerrainSourceSetting, core/terrainSource.ts), and how far the 3D
+//    views show it (TerrainRadiusSetting, panels/map3d/terrainRadius.ts).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
@@ -28,6 +29,7 @@ import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
 import { TerrainSourceSetting } from "./TerrainSourceSetting";
+import { TerrainRadiusSetting } from "./TerrainRadiusSetting";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 import "./system.css";
 
@@ -120,7 +122,10 @@ const DESKTOP_SETTINGS: { title: string; what: string }[] = [
   { title: "Sleep and screen lock", what: "Keep Windows awake while a vehicle is connected" },
   { title: "Spoken alerts", what: "Armed, mode, battery, failsafes and messages, read out" },
   { title: "Telemetry logs", what: "Record every flight, and where" },
-  { title: "Map and terrain data", what: "The folder map tiles and terrain are kept in, for flying offline, and SRTM or Terrain Tiles for ground heights" },
+  {
+    title: "Map and terrain data",
+    what: "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain",
+  },
 ];
 
 function NotInDemoSettings() {
@@ -235,6 +240,7 @@ function DataFolderSection() {
       </div>
       <DataFolderStatus info={info} setting={setting} busy={busy} error={error} />
       <TerrainSourceSetting />
+      <TerrainRadiusSetting />
     </section>
   );
 }

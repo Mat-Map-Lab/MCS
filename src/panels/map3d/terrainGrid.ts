@@ -9,7 +9,8 @@ import type { FeatureCollection, LineString } from "geojson";
 
 export const GRID_STEP_M = 200;
 export const GRID_MAJOR_EVERY = 5;
-/** Rust's RADIUS_3D_M: the terrain ends there (a flat plane beyond). */
+/** Rust's RADIUS_3D_M, the default radius (terrainRadius.ts): the terrain ends there (a flat
+ *  plane beyond). The follower passes the view's own. */
 export const GRID_RADIUS_M = 30_000;
 const M_PER_DEG = 111_320;
 const D2R = Math.PI / 180;

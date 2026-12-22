@@ -46,6 +46,8 @@
      (panels/map/missionColors.ts): a plan being changed never passes for what the vehicle flies. */
   --mission-vehicle: #ffe14d;
   --mission-plan: #36e2e2;
+  /* PLAN's Command tab (the mission's waypoints and commands) when selected. */
+  --plan-command: #ffe14d;
   /* Antenna LOS: the path where two or more ground stations see the vehicle (a handover window). */
   --los-overlap: #9b5cff;
   /* The Flight Map's heading and target-bearing lines (Mission Planner's red and orange). */
@@ -2502,7 +2504,7 @@ input[type="radio"] {
   color: #000;
 }
 .mode-switch button.mode-mission.active {
-  background: var(--mission-plan);
+  background: var(--plan-command);
 }
 .mode-switch button.mode-fence.active {
   background: #3ddc84;

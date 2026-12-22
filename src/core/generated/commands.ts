@@ -264,7 +264,7 @@ export interface Commands {
   terrain_at: { args: { lat: number; lon: number; fetch: boolean; purpose: TerrainUse }; result: TerrainAt };
   terrain_elevations: { args: { points: Array<[number, number]>; purpose: TerrainUse }; result: Array<number | null> };
   terrain_range: { args: { west: number; south: number; east: number; north: number; level: number }; result: TerrainRange };
-  terrain_range_around: { args: { lat: number; lon: number; level: number }; result: TerrainRange };
+  terrain_range_around: { args: { lat: number; lon: number; radius: number; level: number }; result: TerrainRange };
   text_file_read: { args: { path: string }; result: string };
   text_file_write: { args: { path: string; text: string }; result: void };
   tile_policy: { args: { }; result: TilePolicy };

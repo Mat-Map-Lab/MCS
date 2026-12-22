@@ -45,7 +45,7 @@ const handlers: Handlers = {
   // Terrain (terrain.ts): the cursor readout and lookups.
   terrain_at: ({ lat, lon, fetch }) => terrainAt(lat, lon, fetch),
   // The 3D Flight Map's color scale (its terrain comes straight from the tiles: terrain3d.ts).
-  terrain_range_around: ({ lat, lon }) => rangeAround(lat, lon),
+  terrain_range_around: ({ lat, lon, radius }) => rangeAround(lat, lon, radius),
   terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
 
   // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl). Terrain downloads
@@ -112,7 +112,10 @@ async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string |
       keep(`${PLAN_STORAGE}.unreadable`, text);
     } catch (m) {
       keepOff = true;
-      return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}; it couldn't be moved aside (${m}), so it is kept as it is and changes aren't kept until the page is reloaded` };
+      return {
+        plan: null,
+        problem: `The plan from the last visit couldn't be opened: ${e}; it couldn't be moved aside (${m}), so it is kept as it is and changes aren't kept until the page is reloaded`,
+      };
     }
     keep(PLAN_STORAGE, null);
     return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}` };
