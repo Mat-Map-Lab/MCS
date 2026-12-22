@@ -4417,6 +4417,10 @@ msgstr "Un receptor deja de informar de una aeronave que ya no capta; se dibuja 
 msgid "There are {most} presets: save over one or delete one"
 msgstr "Hay {most} preajustes: guarda sobre uno o elimina uno"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr "Con RealFlight, el rumbo viene de la aeronave de RealFlight: este valor no tiene efecto."
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "Botón de modo RTL"
@@ -12610,6 +12614,11 @@ msgstr "Estos parámetros no son de un vehículo conectado"
 msgid "Change image…"
 msgstr "Cambiar imagen…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Personalizada"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "Reenviar todo"
@@ -13367,6 +13376,10 @@ msgstr "Velocidad"
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: saturada # vez desde que arrancó el vehículo, {rise} en los últimos {seconds} s} other {IMU{imu}: saturada # veces desde que arrancó el vehículo, {rise} en los últimos {seconds} s}}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr "Para ver en el mapa el campo de RealFlight, abre en RealFlight el mismo aeropuerto que en Campo de vuelo aquí: la posición de inicio es donde RealFlight coloca la aeronave. Su rumbo viene de RealFlight."
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
@@ -15346,6 +15359,10 @@ msgstr "Velocidad de la rueda izquierda"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "Latitud"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "Campo de vuelo (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -17943,6 +17960,10 @@ msgstr "Los servos y motores están activos (interruptor de seguridad desactivad
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "Recargar panel"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Lugares reales de los aeropuertos de RealFlight: fija abajo la posición de inicio, la altitud del terreno y el rumbo."
 
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."
