@@ -1,6 +1,6 @@
 //! The connection end to end on 127.0.0.1: a fake NTRIP caster (Ntrip 1.0 and 2.0 answers, a
-//! stream that needs the position, a refused account, the source table) and a fake TCP base. The
-//! sink stands in for the vehicle link.
+//! stream that needs the position, a refused account, the source table), a fake TCP base and a
+//! fake u-blox base surveying in. The sink stands in for the vehicle link.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -8,8 +8,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_rtk::ntrip::{self, Caster};
-use mcs_rtk::packets::rtcm_frame;
+use mcs_rtk::packets::{rtcm_frame, ubx_frame};
 use mcs_rtk::{RoverPosition, Rtk, RtkConnect, RtkSource, RtkState, RtkStatus, SurveyInSettings};
+use mcs_rtk::{geo, ubx};
 
 fn payload(number: u16, len: usize) -> Vec<u8> {
     let mut p = vec![0u8; len];
@@ -237,6 +238,82 @@ fn tcp_source_reconnects_after_a_drop() {
     assert_eq!(s.sent, 2);
     let numbers: Vec<u16> = sent.lock().unwrap().iter().map(|f| mcs_rtk::packets::message_number(f).unwrap()).collect();
     assert_eq!(numbers, vec![1005, 1074]);
+    rtk.disconnect();
+}
+
+/// UBX-NAV-SVIN as a u-blox receiver sends it (the F9 HPG Interface Description, UBX-22008968):
+/// the mean ECEF position in cm plus 0.1 mm, its accuracy in 0.1 mm.
+fn nav_svin(duration_s: u32, mean: [f64; 3], accuracy_m: f64, observations: u32, valid: bool, active: bool) -> Vec<u8> {
+    let mut p = [0u8; 40];
+    p[8..12].copy_from_slice(&duration_s.to_le_bytes());
+    for (i, v) in mean.iter().enumerate() {
+        let tenths_mm = (v * 10_000.0).round() as i64;
+        let (cm, hp) = (tenths_mm / 100, tenths_mm % 100);
+        p[12 + 4 * i..16 + 4 * i].copy_from_slice(&(cm as i32).to_le_bytes());
+        p[24 + i] = hp as i8 as u8;
+    }
+    p[28..32].copy_from_slice(&((accuracy_m * 10_000.0) as u32).to_le_bytes());
+    p[32..36].copy_from_slice(&observations.to_le_bytes());
+    p[36] = valid as u8;
+    p[37] = active as u8;
+    ubx_frame(ubx::CLASS_NAV, ubx::NAV_SVIN, &p)
+}
+
+/// The positions the page gets are absent or all numbers: serde writes NaN as null.
+fn positions_are_numbers(s: &RtkStatus) {
+    let json = serde_json::to_value(s).unwrap();
+    for p in [&json["surveyIn"]["position"], &json["base"]] {
+        if !p.is_null() {
+            for k in ["lat", "lon", "heightM", "accuracyM"] {
+                assert!(p[k].is_number(), "{k} is {} in {p}", p[k]);
+            }
+        }
+    }
+}
+
+/// Issue #250: a u-blox base starting a survey-in reports no observations and a mean at Earth's
+/// center first; that became NaN, null on the page, and the page crashed. Then the survey-in
+/// finishes and its position becomes the base's.
+#[test]
+fn ublox_base_survey_in_from_start_to_finish() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (next, go) = std::sync::mpsc::channel::<()>();
+    let here = geo::llh_to_ecef(41.8586, -87.6081, 150.25);
+    std::thread::spawn(move || {
+        let (mut sock, _) = listener.accept().unwrap();
+        sock.write_all(&nav_svin(0, [0.0; 3], 0.0, 0, false, true)).unwrap();
+        sock.write_all(&rtcm_frame(&payload(1005, 19))).unwrap();
+        go.recv().unwrap();
+        sock.write_all(&nav_svin(75, here, 1.8, 75, true, false)).unwrap();
+        sock.write_all(&rtcm_frame(&payload(1074, 30))).unwrap();
+        std::thread::sleep(Duration::from_secs(10));
+    });
+    let (rtk, _) = rtk();
+    rtk.connect(RtkConnect {
+        source: RtkSource::Tcp {
+            host: "127.0.0.1".into(),
+            port,
+        },
+        ublox_setup: false,
+        survey_in: SurveyInSettings::default(),
+    })
+    .unwrap();
+
+    let s = wait(&rtk, "the survey-in's start", |s| s.survey_in.is_some() && s.frames == 1);
+    let sv = s.survey_in.as_ref().unwrap();
+    assert!(sv.active && !sv.valid && sv.observations == 0);
+    assert_eq!(sv.position, None, "no observations: no position yet");
+    assert_eq!(s.base, None);
+    positions_are_numbers(&s);
+
+    next.send(()).unwrap();
+    let s = wait(&rtk, "the survey-in's end", |s| s.frames == 2 && s.survey_in.as_ref().is_some_and(|v| v.valid));
+    let p = s.survey_in.as_ref().unwrap().position.clone().expect("a finished survey-in has a position");
+    assert!((p.lat - 41.8586).abs() < 1e-7 && (p.lon - -87.6081).abs() < 1e-7, "{p:?}");
+    assert!((p.height_m - 150.25).abs() < 1e-3 && (p.accuracy_m - 1.8).abs() < 1e-9, "{p:?}");
+    assert_eq!(s.base, Some(p));
+    positions_are_numbers(&s);
     rtk.disconnect();
 }
 

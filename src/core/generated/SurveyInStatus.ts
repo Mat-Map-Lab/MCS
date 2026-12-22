@@ -6,9 +6,9 @@ import type { BasePosition } from "./BasePosition";
  */
 export type SurveyInStatus = { durationS: number, 
 /**
- * The mean position so far, and its accuracy.
+ * The mean position so far, and its accuracy; none before the first observation.
  */
-position: BasePosition, observations: number, 
+position: BasePosition | null, observations: number, 
 /**
  * Finished: the position is good enough.
  */

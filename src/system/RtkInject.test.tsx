@@ -164,4 +164,29 @@ describe("RTK / GPS Inject page", () => {
     expect(app.commands().find((c) => c.cmd === "rtk_set_inject")?.args.on).toBe(false);
     expect(screen.getByText(/Not sent to the vehicle/)).toBeInTheDocument();
   });
+
+  // Issue #250: a survey-in that has just started has no position yet; the page crashed on it.
+  it("base GPS: a survey-in just started shows without a position", async () => {
+    localStorage.clear();
+    const status: RtkStatus = {
+      ...OFF,
+      state: "connected",
+      source: "base GPS on COM76 at 115200",
+      canConfigure: true,
+      surveyIn: { durationS: 0, position: null, observations: 0, valid: false, active: true },
+    };
+    await startApp({
+      reply: (cmd) => {
+        if (cmd === "rtk_status") return status;
+        if (cmd === "list_ports") return [{ name: "COM76", description: "u-blox GNSS receiver" }];
+        return undefined;
+      },
+    });
+    const { RtkInject } = await import("./RtkInject");
+    render(<RtkInject />);
+    await settle();
+
+    expect(screen.getByText("Surveying in", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save position" })).toBeNull();
+  });
 });
