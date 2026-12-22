@@ -1,17 +1,17 @@
 //! Contour lines over the 3D views' terrain (3D Flight Map, Synthetic Vision): transparent
 //! raster tiles, drawn from the same ground as their elevation tiles
 //! ([`TerrainHeatmap::tile_3d`]), that MapLibre drapes over the terrain like any other layer
-//! (`mcstile://localhost/TerrainContours/<lat>,<lon>/<interval>/z/x/y`).
+//! (`mcstile://localhost/TerrainContours/<lat>,<lon>[,<radius m>]/<interval>/z/x/y`).
 //!
 //! Each pixel is drawn from the ground under it and its four neighbors: its distance to the
 //! nearest contour, in pixels, is the height difference over the slope, so every line is the
 //! same width however steep the ground, and anti-aliased. Every 5th line (a major one) is wider
 //! and darker. Where lines would crowd closer than a few pixels (steep ground, or a far, coarse
 //! tile) they fade out, minor ones first, so cliffs never become black. Toward the edge of the
-//! terrain (its last [`FADE_3D_M`], where it eases into the flat plane) the lines fade out too:
+//! terrain (its last [`Radius3d::fade`], where it eases into the flat plane) the lines fade out too:
 //! that slope isn't the ground's.
 
-use crate::terrain_heatmap::{FADE_3D_M, MIN_LEVEL_3D, RADIUS_3D_M, TILE_PX, TerrainHeatmap, png_rgba};
+use crate::terrain_heatmap::{MIN_LEVEL_3D, Radius3d, TILE_PX, TerrainHeatmap, png_rgba};
 
 /// The layer name its tiles are asked for under.
 pub const LAYER: &str = "TerrainContours";
@@ -34,11 +34,11 @@ const MAJOR: (f64, f64) = (0.9, 0.85);
 /// Lines closer together than this (px) fade out, gone at half of it.
 const CROWD_PX: f64 = 4.0;
 
-/// Tile `z/x/y` of contour lines every `interval` m around the 3D views' `focus` (lat, lon), an
+/// Tile `z/x/y` of contour lines every `interval` m within `radius` of the 3D views' `focus` (lat, lon), an
 /// RGBA PNG (transparent but for the lines). `None` outside [`MIN_LEVEL`]..=[`MAX_LEVEL`], for an
 /// interval below [`MIN_INTERVAL_M`] or not a number, or a focus that is not a point. A tile
 /// wholly beyond the terrain, or where no ground is known yet, is all transparent.
-pub fn tile(heatmap: &TerrainHeatmap, focus: (f64, f64), interval: f64, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+pub fn tile(heatmap: &TerrainHeatmap, focus: (f64, f64), radius: Radius3d, interval: f64, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
     if !(MIN_LEVEL..=MAX_LEVEL).contains(&z) || !interval.is_finite() || interval < MIN_INTERVAL_M {
         return None;
     }
@@ -46,15 +46,15 @@ pub fn tile(heatmap: &TerrainHeatmap, focus: (f64, f64), interval: f64, z: u32, 
     if x >= 1 << z || y >= 1 << z || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
         return None;
     }
-    let rgba = match heatmap.ground_3d(focus, z, x, y) {
-        Some(ground) => draw(&ground, interval),
+    let rgba = match heatmap.ground_3d(focus, radius, z, x, y) {
+        Some(ground) => draw(&ground, radius, interval),
         None => vec![0; TILE_PX * TILE_PX * 4],
     };
     Some(png_rgba(TILE_PX, TILE_PX, &rgba))
 }
 
 /// The tile's pixels from [`TerrainHeatmap::ground_3d`]'s grid (one pixel of border).
-fn draw(ground: &[(Option<f64>, f64)], interval: f64) -> Vec<u8> {
+fn draw(ground: &[(Option<f64>, f64)], radius: Radius3d, interval: f64) -> Vec<u8> {
     let n = TILE_PX + 2;
     let mut rgba = Vec::with_capacity(TILE_PX * TILE_PX * 4);
     for r in 1..=TILE_PX {
@@ -63,7 +63,7 @@ fn draw(ground: &[(Option<f64>, f64)], interval: f64) -> Vec<u8> {
             let a = match (h(r, c), h(r, c - 1), h(r, c + 1), h(r - 1, c), h(r + 1, c)) {
                 (Some(h), Some(w), Some(e), Some(north), Some(s)) => {
                     let slope = ((e - w) / 2.0).hypot((s - north) / 2.0);
-                    alpha(h, slope, interval) * edge_fade(ground[r * n + c].1)
+                    alpha(h, slope, interval) * (1.0 - radius.edge(ground[r * n + c].1))
                 }
                 _ => 0.0,
             };
@@ -91,12 +91,6 @@ fn alpha(h: f64, slope: f64, interval: f64) -> f64 {
     let k = (h / interval).round();
     let minor = if (k / MAJOR_EVERY).fract().abs() < 1e-9 { 0.0 } else { line(interval, MINOR) };
     major.max(minor)
-}
-
-/// 1 within the terrain, easing to 0 over its last [`FADE_3D_M`] (`d`: m from the focus).
-fn edge_fade(d: f64) -> f64 {
-    let t = ((d - (RADIUS_3D_M - FADE_3D_M)) / FADE_3D_M).clamp(0.0, 1.0);
-    1.0 - t * t * (3.0 - 2.0 * t)
 }
 
 #[cfg(test)]
@@ -176,10 +170,17 @@ mod tests {
 
     #[test]
     fn fades_toward_the_terrain_edge() {
-        assert_eq!(edge_fade(0.0), 1.0);
-        assert_eq!(edge_fade(RADIUS_3D_M - FADE_3D_M), 1.0);
-        assert!((edge_fade(RADIUS_3D_M - FADE_3D_M / 2.0) - 0.5).abs() < 1e-9);
-        assert_eq!(edge_fade(RADIUS_3D_M), 0.0);
+        // Ground rising 1 m per pixel eastward, its first pixel on a major line (50 m): drawn
+        // fully inside the radius, fading over its edge, gone at it.
+        let r = Radius3d::new(10_000.0);
+        let n = TILE_PX + 2;
+        let ground = |d: f64| (0..n * n).map(|i| (Some(49.0 + (i % n) as f64), d)).collect::<Vec<_>>();
+        let a = |d: f64| draw(&ground(d), r, 10.0)[3];
+        let inside = a(0.0);
+        assert!(inside > 0);
+        assert_eq!(a(r.m() - r.fade()), inside);
+        assert!(a(r.m() - r.fade() / 2.0) < inside && a(r.m() - r.fade() / 2.0) > 0);
+        assert_eq!(a(r.m()), 0);
     }
 
     #[test]
@@ -188,7 +189,8 @@ mod tests {
         std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
         let focus = (41.5, -87.5);
         let (x, y) = tile_of(focus, 13);
-        let rgba = unpng(&tile(&h, focus, 10.0, 13, x, y).expect("a tile"));
+        let r = Radius3d::DEFAULT;
+        let rgba = unpng(&tile(&h, focus, r, 10.0, 13, x, y).expect("a tile"));
         let alphas: Vec<u8> = rgba.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
         // The ground rises east only: every row the same, lines run north-south.
         let row = |r: usize| &alphas[r * TILE_PX..(r + 1) * TILE_PX];
@@ -197,18 +199,23 @@ mod tests {
         assert!(drawn > 0 && drawn < TILE_PX / 2, "{drawn}");
         assert!(rgba.as_chunks::<4>().0.iter().all(|p| p[..3] == INK));
         // Beyond the terrain (15 tiles, ~50 km east), and where there is no ground: transparent.
-        let far = unpng(&tile(&h, focus, 10.0, 13, x + 15, y).unwrap());
+        let far = unpng(&tile(&h, focus, r, 10.0, 13, x + 15, y).unwrap());
         assert!(far.as_chunks::<4>().0.iter().all(|p| p[3] == 0));
+        // ~36 km east (still in the square): beyond 30 km, within a wider radius.
+        let beyond = unpng(&tile(&h, focus, r, 10.0, 13, x + 10, y).unwrap());
+        assert!(beyond.as_chunks::<4>().0.iter().all(|p| p[3] == 0));
+        let wide = unpng(&tile(&h, focus, Radius3d::new(80_000.0), 10.0, 13, x + 10, y).unwrap());
+        assert!(wide.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
         let empty = (40.5, -87.5);
         let (ex, ey) = tile_of(empty, 13);
-        let none = unpng(&tile(&h, empty, 10.0, 13, ex, ey).unwrap());
+        let none = unpng(&tile(&h, empty, r, 10.0, 13, ex, ey).unwrap());
         assert!(none.as_chunks::<4>().0.iter().all(|p| p[3] == 0));
         // Out of levels, a bad interval or focus: no tile.
-        assert!(tile(&h, focus, 10.0, MIN_LEVEL - 1, 0, 0).is_none());
-        assert!(tile(&h, focus, 10.0, MAX_LEVEL + 1, 0, 0).is_none());
-        assert!(tile(&h, focus, 1.0, 13, x, y).is_none());
-        assert!(tile(&h, focus, f64::NAN, 13, x, y).is_none());
-        assert!(tile(&h, (f64::NAN, 0.0), 10.0, 13, x, y).is_none());
+        assert!(tile(&h, focus, r, 10.0, MIN_LEVEL - 1, 0, 0).is_none());
+        assert!(tile(&h, focus, r, 10.0, MAX_LEVEL + 1, 0, 0).is_none());
+        assert!(tile(&h, focus, r, 1.0, 13, x, y).is_none());
+        assert!(tile(&h, focus, r, f64::NAN, 13, x, y).is_none());
+        assert!(tile(&h, (f64::NAN, 0.0), r, 10.0, 13, x, y).is_none());
         let _ = std::fs::remove_dir_all(dir);
     }
 }

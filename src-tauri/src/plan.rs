@@ -509,13 +509,15 @@ pub async fn terrain_range(state: State<'_, AppState>, west: f64, south: f64, ea
         .map_err(|e| e.to_string())
 }
 
-/// The lowest and highest ground within 30 km of a point (the vehicle): the 3D views' color
-/// scale, and how much of that circle has terrain (`known`). Squares within it start
-/// downloading (while the maps are Online). `level`: the tile level the view shows.
+/// The lowest and highest ground within `radius` m of a point (the vehicle; the view's
+/// radius, SETTINGS > General, kept within 5–100 km): the 3D views' color scale, and how much of
+/// that circle has terrain (`known`). Squares within it start downloading (while the maps are
+/// Online). `level`: the tile level the view shows.
 #[tauri::command]
-pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, level: u32) -> Result<TerrainRange, String> {
+pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, radius: f64, level: u32) -> Result<TerrainRange, String> {
     let heatmap = state.heatmap.clone();
-    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, level))
+    let radius = mcs_map::terrain_heatmap::Radius3d::new(radius);
+    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, radius, level))
         .await
         .map_err(|e| e.to_string())
 }

@@ -568,12 +568,12 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
             "no-store",
         ),
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
-        // The 3D views' terrain around one point: `Terrain3d/<lat>,<lon>/z/x/y`.
+        // The 3D views' terrain around one point, within a radius (m, the default left out):
+        // `Terrain3d/<lat>,<lon>[,<radius>]/z/x/y`.
         None => match parts.as_slice() {
             [terrain_heatmap::LAYER_3D, focus, z, x, y] => {
-                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
-                let tile = match (focus, z.parse(), x.parse(), y.parse()) {
-                    (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
+                let tile = match (terrain_heatmap::Radius3d::parse_focus(focus), z.parse(), x.parse(), y.parse()) {
+                    (Some((f, r)), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, r, z, x, y),
                     _ => None,
                 };
                 (
@@ -584,11 +584,16 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
                     "no-store",
                 )
             }
-            // Contour lines over that terrain, every `interval` m: `TerrainContours/<lat>,<lon>/<interval>/z/x/y`.
+            // Contour lines over that terrain, every `interval` m: `TerrainContours/<lat>,<lon>[,<radius>]/<interval>/z/x/y`.
             [terrain_contours::LAYER, focus, interval, z, x, y] => {
-                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
-                let tile = match (focus, interval.parse::<f64>(), z.parse(), x.parse(), y.parse()) {
-                    (Some(f), Ok(i), Ok(z), Ok(x), Ok(y)) => terrain_contours::tile(heatmap, f, i, z, x, y),
+                let tile = match (
+                    terrain_heatmap::Radius3d::parse_focus(focus),
+                    interval.parse::<f64>(),
+                    z.parse(),
+                    x.parse(),
+                    y.parse(),
+                ) {
+                    (Some((f, r)), Ok(i), Ok(z), Ok(x), Ok(y)) => terrain_contours::tile(heatmap, f, r, i, z, x, y),
                     _ => None,
                 };
                 (
