@@ -1,6 +1,7 @@
 // The vehicle's recent positions for the RTK page's GPS plot: a short history sampled from the
 // telemetry, turned into meters east / north of its own average so the scatter shows how much the
 // position wanders (a few meters on a 3D fix, centimeters on RTK Fixed).
+import { t } from "@lingui/core/macro";
 
 /** One sample of the vehicle's position and GPS state. */
 export interface GpsSample {
@@ -27,18 +28,24 @@ export interface FixClass {
   rank: number;
 }
 
+/** Its label in the UI's language (when called); 2D, 3D, DGPS and PPP are the same in each. */
 export function fixClass(fix: number): FixClass {
-  if (fix === 6) return { label: "RTK Fixed", cls: "fix-rtk", rank: 4 };
-  if (fix === 5) return { label: "RTK Float", cls: "fix-float", rank: 3 };
+  if (fix === 6) return { label: t({ message: "RTK Fixed", context: "GPS fix type" }), cls: "fix-rtk", rank: 4 };
+  if (fix === 5) return { label: t({ message: "RTK Float", context: "GPS fix type" }), cls: "fix-float", rank: 3 };
   if (fix === 4) return { label: "DGPS", cls: "fix-dgps", rank: 2 };
   if (fix === 8) return { label: "PPP", cls: "fix-dgps", rank: 2 };
-  if (fix === 3 || fix === 7) return { label: fix === 7 ? "Static" : "3D", cls: "fix-3d", rank: 1 };
+  if (fix === 7) return { label: t({ message: "Static", context: "GPS fix type" }), cls: "fix-3d", rank: 1 };
+  if (fix === 3) return { label: "3D", cls: "fix-3d", rank: 1 };
   if (fix === 2) return { label: "2D", cls: "fix-3d", rank: 1 };
-  return { label: fix === 0 ? "No GPS" : "No fix", cls: "fix-none", rank: 0 };
+  if (fix === 0) return { label: t({ message: "No GPS", context: "GPS fix type" }), cls: "fix-none", rank: 0 };
+  return { label: t({ message: "No fix", context: "GPS fix type" }), cls: "fix-none", rank: 0 };
 }
 
-/** The legend: one entry per color, best first. */
-export const FIX_LEGEND: FixClass[] = [fixClass(6), fixClass(5), fixClass(4), fixClass(3), fixClass(1)];
+/** The legend: one entry per color, best first (a function: the labels are in the language of
+ *  the moment). */
+export function fixLegend(): FixClass[] {
+  return [fixClass(6), fixClass(5), fixClass(4), fixClass(3), fixClass(1)];
+}
 
 const EARTH_R = 6_371_008.8;
 const RAD = Math.PI / 180;

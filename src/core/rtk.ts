@@ -2,6 +2,7 @@
 // TCP or UDP (mcs_rtk; the Hub sends them as GPS_RTCM_DATA). What the user typed for each kind of
 // source is kept here, so switching kinds loses nothing; the connection itself is for this
 // session only (opening a COM port or a caster at start isn't MCS's to do unasked).
+import { t } from "@lingui/core/macro";
 import type { BasePosition, Caster, RtkConnect, RtkSource, SurveyInSettings } from "./types";
 
 export const RTK_KEY = "rtk.settings.v1";
@@ -38,8 +39,12 @@ export const RTK_DEFAULT: RtkSettings = {
 };
 
 export const KIND_LABEL: Record<RtkKind, string> = {
-  serial: "Base GPS (serial)",
-  ntrip: "NTRIP caster",
+  get serial() {
+    return t`Base GPS (serial)`;
+  },
+  get ntrip() {
+    return t`NTRIP caster`;
+  },
   tcp: "TCP",
   udp: "UDP",
 };

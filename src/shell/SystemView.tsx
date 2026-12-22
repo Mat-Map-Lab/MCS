@@ -111,9 +111,12 @@ const all = (): { label: string; pages: McsPage[] }[] => [
       },
       {
         id: "rtk",
-        label: "RTK / GPS Inject",
-        description: "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP",
-        keywords: "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p",
+        label: t`RTK / GPS Inject`,
+        description: t`Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP`,
+        keywords: t({
+          message: "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p",
+          comment: "search words for Find (not shown)",
+        }),
         page: () => <RtkInject />,
         ownTitle: true,
         needs: "pc",

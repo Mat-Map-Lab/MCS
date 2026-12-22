@@ -204,6 +204,7 @@ msgid "The speed the obstructed stretches are timed at"
 msgstr ""
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "E"
 msgstr ""
@@ -251,6 +252,10 @@ msgstr ""
 #. barometric altitude
 #: src/panels/map/adsb.ts
 msgid "{alt} baro"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "{notSent, plural, one {# not sent} other {# not sent}}"
 msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
@@ -372,6 +377,15 @@ msgstr ""
 
 #: src/system/ThemeSettings.tsx
 msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "heading: corrections received"
+msgid "Received"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "Waiting for a position…"
 msgstr ""
 
 #: src/system/ThemeSettings.tsx
@@ -635,6 +649,11 @@ msgstr ""
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
 msgstr ""
 
+#. table column: what the message holds
+#: src/system/RtkInject.tsx
+msgid "What"
+msgstr ""
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Type"
 msgstr ""
@@ -670,6 +689,10 @@ msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Delete # item} other {Delete # items}}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Send corrections to the vehicle"
 msgstr ""
 
 #: src/panels/debug/MavlinkInspectorPanel.tsx
@@ -886,6 +909,11 @@ msgstr ""
 
 #: src/logic/ControlButton.tsx
 msgid "Waiting for the vehicle's answer"
+msgstr ""
+
+#. an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest
+#: src/system/RtkInject.tsx
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
 msgstr ""
 
 #: src/panels/registry.ts
@@ -1256,6 +1284,7 @@ msgid "Balloons and airships"
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "network port"
 msgid "Port"
 msgstr ""
@@ -1400,6 +1429,7 @@ msgstr ""
 
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud rate"
 msgstr ""
 
@@ -1543,6 +1573,10 @@ msgstr ""
 
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Remove every value from the graph"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Caster address to paste"
 msgstr ""
 
 #: src/layout/ActionsLayoutEditor.tsx
@@ -1742,6 +1776,10 @@ msgstr ""
 msgid "Large, high vortex large and heavy aircraft"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Disconnect to change the source"
+msgstr ""
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Hide the fence and select tools"
 msgstr ""
@@ -1835,6 +1873,10 @@ msgstr ""
 
 #: src/logic/engine.ts
 msgid "Logic functions: could not save the buttons / switches: {error}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't disconnect: {error}"
 msgstr ""
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
@@ -1978,6 +2020,10 @@ msgstr ""
 
 #: src/mission/kmlImport.ts
 msgid "{polygons, plural, one {Fence: the vehicle must stay inside this polygon} other {Fence: the vehicle must stay inside these # polygons}}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Position is valid"
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts
@@ -2141,6 +2187,10 @@ msgstr ""
 #: src/system/SpokenAlertsSetting.tsx
 #: src/system/SystemSettings.tsx
 msgid "Spoken alerts"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "Vehicle GPS"
 msgstr ""
 
 #: src/system/ButtonsSwitches.tsx
@@ -2343,6 +2393,10 @@ msgstr ""
 msgid "Prompt for confirmation"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{messages, plural, one {# message} other {# messages}}"
+msgstr ""
+
 #: src/logic/engine.ts
 msgid "set parameter {name} to {value}"
 msgstr ""
@@ -2379,6 +2433,7 @@ msgid "No parameter dictionary for {version} on this PC or the server (developme
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "serial port"
 msgid "Port"
 msgstr ""
@@ -2389,6 +2444,10 @@ msgstr ""
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Review"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Surveying in…"
 msgstr ""
 
 #: src/mission/groundCheck.ts
@@ -2499,6 +2558,10 @@ msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsis
 "MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Connected to {source}"
+msgstr ""
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "{name} trend"
 msgstr ""
@@ -2555,6 +2618,10 @@ msgstr ""
 
 #: src/panels/map/MapView.tsx
 msgid "3D: back to the 2D map"
+msgstr ""
+
+#: src/shell/SystemView.tsx
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -2648,6 +2715,10 @@ msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Acro roll rate"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Needs the vehicle's position (a network stream)"
 msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
@@ -2832,6 +2903,10 @@ msgstr ""
 msgid "Pick a message on the left to see its fields."
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr ""
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "No groups: press ＋ New group."
 msgstr ""
@@ -2961,6 +3036,10 @@ msgstr ""
 msgid "When {matchSelect} of these are true"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr ""
+
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert"
 msgid "Armed"
@@ -3008,6 +3087,10 @@ msgstr ""
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "{observations, plural, one {# observation} other {# observations}}"
 msgstr ""
 
 #: src/system/ThemeSettings.tsx
@@ -3156,6 +3239,10 @@ msgstr ""
 msgid "The transponder doesn't say what it is"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Username"
+msgstr ""
+
 #: src/system/ButtonsSwitches.tsx
 msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
 msgstr ""
@@ -3166,6 +3253,11 @@ msgstr ""
 
 #: src/logReview/LogFields.tsx
 msgid "Search fields"
+msgstr ""
+
+#. a point's distance east or west, then north or south, of the average
+#: src/system/GpsPlot.tsx
+msgid "{east} {ew}, {north} {ns}"
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts
@@ -3601,6 +3693,15 @@ msgstr ""
 msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: from the vehicle"
+msgid "Distance"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Satellite systems"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Autopilot USB, CAN1"
 msgstr ""
@@ -3609,12 +3710,21 @@ msgstr ""
 msgid "Min altitude"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Password"
+msgstr ""
+
 #: src/logic/engine.ts
 msgid "say \"{text}\""
 msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "View {name}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: RTCM message number"
+msgid "Message"
 msgstr ""
 
 #: src/profiles/profile.ts
@@ -3819,6 +3929,10 @@ msgstr ""
 msgid "{source} (vehicle version unknown)"
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+msgid "Fix type and satellite count over time"
+msgstr ""
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Fade margin"
 msgstr ""
@@ -3855,6 +3969,10 @@ msgstr ""
 msgid "{chosenCount} selected, {chosenSize}"
 msgstr ""
 
+#: src/core/rtk.ts
+msgid "NTRIP caster"
+msgstr ""
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload files here…"
 msgstr ""
@@ -3864,6 +3982,7 @@ msgid "Arrow step {n}"
 msgstr ""
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "No GPS"
 msgstr ""
@@ -4214,6 +4333,10 @@ msgstr ""
 msgid "Tune"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr ""
+
 #: src/panels/map/baseMap.tsx
 msgid "Map overlay"
 msgstr ""
@@ -4321,6 +4444,10 @@ msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Search message types…"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't start the survey-in: {error}"
 msgstr ""
 
 #: src/panels/actions/actionTiles.tsx
@@ -4451,6 +4578,10 @@ msgstr ""
 
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Saved base positions"
 msgstr ""
 
 #: src/system/SystemSettings.tsx
@@ -5303,6 +5434,11 @@ msgstr ""
 msgid "Below the green angle"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr ""
+
 #: src/layout/ProfilesEditor.tsx
 msgid "Save current setup as preset…"
 msgstr ""
@@ -5437,6 +5573,11 @@ msgstr ""
 #: src/profiles/profile.ts
 #: src/system/MissionPlanningSetting.tsx
 msgid "Mission planning"
+msgstr ""
+
+#. table column: satellite systems (GPS, GLONASS…)
+#: src/system/RtkInject.tsx
+msgid "Systems"
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts
@@ -6062,6 +6203,7 @@ msgstr ""
 #: src/core/relay.ts
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Serial port"
 msgstr ""
 
@@ -6083,8 +6225,17 @@ msgctxt "layers panel: map overlay"
 msgid "Overlay"
 msgstr ""
 
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr ""
+
 #: src/vehicle/TuningPanels.tsx
 msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr ""
+
+#. short for mountpoint: the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mount"
 msgstr ""
 
 #: src/panels/tuning/TuningPanel.tsx
@@ -6212,9 +6363,18 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{tooLong, plural, one {# too long} other {# too long}}"
+msgstr ""
+
 #: src/system/LogicFunctions.tsx
 msgctxt "either value"
 msgid "or"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgctxt "button: start the plots over"
+msgid "Clear"
 msgstr ""
 
 #: src/vehicle/DroneCan.tsx
@@ -6308,6 +6468,11 @@ msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr ""
+
+#. scatter plot: only the positions since the fix type last changed
+#: src/system/GpsPlot.tsx
+msgid "This fix"
 msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
@@ -6482,6 +6647,12 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr ""
+
+#. an NTRIP caster: the server that sends the corrections
+#. an NTRIP caster: the server that sends the corrections
+#: src/system/RtkInject.tsx
+msgid "Caster"
 msgstr ""
 
 #: src/panels/plan/GcsPanel.tsx
@@ -6738,6 +6909,11 @@ msgstr ""
 msgid "Synthetic Vision"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "button: connect to the RTK source"
+msgid "Connect"
+msgstr ""
+
 #: src/shell/SettingsMenu.tsx
 msgid "SETTINGS › General"
 msgstr ""
@@ -6764,6 +6940,11 @@ msgstr ""
 
 #: src/system/LogicFunctions.tsx
 msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved position's name"
+msgid "Name"
 msgstr ""
 
 #: src/panels/hud/HudPopups.tsx
@@ -6927,6 +7108,10 @@ msgstr ""
 msgid "Read the parameters to see the tuning."
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+msgid "Position scatter: half the positions within {half} of the average, 95% within {most}"
+msgstr ""
+
 #: src/system/GcsRelay.tsx
 msgid "Could not open: {error}"
 msgstr ""
@@ -7023,6 +7208,7 @@ msgstr ""
 msgid "{release} (beta)"
 msgstr ""
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "{port} (not present)"
 msgstr ""
@@ -7037,6 +7223,10 @@ msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Load a .param file (its values become changes to write)"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS first"
 msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
@@ -7229,6 +7419,11 @@ msgstr ""
 
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "where RTK corrections come from"
+msgid "Source"
 msgstr ""
 
 #: src/web/backend.ts
@@ -7574,6 +7769,10 @@ msgstr ""
 msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{damaged, plural, one {# damaged} other {# damaged}}"
+msgstr ""
+
 #: src/layout/TapesEditor.tsx
 msgid "(not set)"
 msgstr ""
@@ -7598,6 +7797,10 @@ msgstr ""
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr ""
 
 #: src/system/SpokenAlertsSetting.tsx
@@ -8126,6 +8329,7 @@ msgid "Fit"
 msgstr ""
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "S"
 msgstr ""
@@ -8417,6 +8621,11 @@ msgstr ""
 msgid "Open on GitHub"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy"
+msgid "Accuracy"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot the autopilot for these to take effect:\n"
 "{reboot}"
@@ -8692,6 +8901,10 @@ msgstr ""
 msgid "Overlays"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Fixed base at <0/>"
+msgstr ""
+
 #: src/panels/map/MapView.tsx
 msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
 msgstr ""
@@ -8753,6 +8966,11 @@ msgctxt "a service's downloads"
 msgid "On"
 msgstr ""
 
+#. 95% of the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "95% within"
+msgstr ""
+
 #: src/vehicle/VehicleFiles.tsx
 msgctxt "view a file"
 msgid "View"
@@ -8776,6 +8994,10 @@ msgstr ""
 
 #: src/shell/PopoutTitleBar.tsx
 msgid "Maximize"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "List mountpoints"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
@@ -9016,6 +9238,10 @@ msgstr ""
 msgid "Vehicle {id}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+msgstr ""
+
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Waypoint {n}"
 msgstr ""
@@ -9031,6 +9257,11 @@ msgstr ""
 
 #: src/mission/groundCheck.ts
 msgid "Loitering"
+msgstr ""
+
+#: src/shell/SystemView.tsx
+#: src/system/RtkInject.tsx
+msgid "RTK / GPS Inject"
 msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
@@ -9052,6 +9283,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "DISCONNECT (top bar)"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Corrections received"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
@@ -9153,6 +9388,15 @@ msgstr ""
 
 #: src/system/SystemSettings.tsx
 msgid "Example"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "{count, plural, one {# position} other {# positions}}"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgctxt "scatter plot: every position kept"
+msgid "All"
 msgstr ""
 
 #: src/layout/HudPresets.tsx
@@ -9446,6 +9690,11 @@ msgstr ""
 
 #: src/layout/HudLayoutEditor.tsx
 msgid "Live vehicle"
+msgstr ""
+
+#. label: a box to paste a whole caster address into
+#: src/system/RtkInject.tsx
+msgid "Paste"
 msgstr ""
 
 #: src/debug/ReportIssueDialog.tsx
@@ -9941,6 +10190,10 @@ msgstr ""
 msgid "Fill in where it connects first"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Send the vehicle's position to the caster"
+msgstr ""
+
 #: src/vehicle/Failsafes.tsx
 msgctxt "failsafe section: battery"
 msgid "Battery"
@@ -10064,6 +10317,11 @@ msgstr ""
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Runs on the first click"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "button: disconnect from the RTK source"
+msgid "Disconnect"
 msgstr ""
 
 #. search words for Find (not shown)
@@ -10382,6 +10640,11 @@ msgstr ""
 msgid "{0, plural, one {# node} other {# nodes}}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr ""
+
 #: src/system/LogicFunctions.tsx
 msgid "Remove this condition"
 msgstr ""
@@ -10408,6 +10671,10 @@ msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "The vehicle doesn't say (a virtual file)"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS to survey in."
 msgstr ""
 
 #: src/panels/hud/hudWidgets.ts
@@ -10560,6 +10827,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Finish"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Country"
 msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
@@ -10989,6 +11260,7 @@ msgid "Top menu (top)"
 msgstr ""
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Fixed"
 msgstr ""
@@ -11525,6 +11797,10 @@ msgstr ""
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "The caster listed no streams"
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
 msgstr ""
@@ -11777,6 +12053,10 @@ msgstr ""
 msgid "Descent speed"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{rate} kB/s"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{commandLabel} (not for this vehicle)"
 msgstr ""
@@ -11795,6 +12075,11 @@ msgstr ""
 
 #: src/panels/plugin/PluginPanel.tsx
 msgid "The plugin \"{chosen}\" isn't in SETTINGS > Plugins any more."
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
 msgstr ""
 
 #: src/system/LogicFunctions.tsx
@@ -12526,6 +12811,10 @@ msgstr ""
 msgid "No joystick for {firmware}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr ""
+
 #: src/system/ButtonsSwitches.tsx
 #: src/system/LogicFunctions.tsx
 msgid "Examples…"
@@ -12783,6 +13072,10 @@ msgstr ""
 msgid "The longest wait between two packets since counting started"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
 msgstr ""
@@ -12854,6 +13147,10 @@ msgstr ""
 
 #: src/logic/commonCommands.ts
 msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "{error}: trying again…"
 msgstr ""
 
 #: src/layout/AdsbEditor.tsx
@@ -12966,6 +13263,7 @@ msgid "Start exclusion polygon here"
 msgstr ""
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "Static"
 msgstr ""
@@ -12986,8 +13284,18 @@ msgstr ""
 msgid "read the mission from the vehicle"
 msgstr ""
 
+#. half the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "Half within"
+msgstr ""
+
 #: src/layout/AdsbEditor.tsx
 msgid "Hide after"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "no user name"
+msgid "(none)"
 msgstr ""
 
 #: src/shell/AboutDialog.tsx
@@ -13303,6 +13611,11 @@ msgstr ""
 msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
 msgstr ""
 
+#. an example name for a base position: the field (farmland, airfield) it stands in
+#: src/system/RtkInject.tsx
+msgid "Field name"
+msgstr ""
+
 #: src/vehicle/sensorIds.ts
 msgctxt "no sensor"
 msgid "none"
@@ -13375,6 +13688,10 @@ msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Roll time constant"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "last: {ago}"
 msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
@@ -13485,6 +13802,10 @@ msgstr ""
 
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts
@@ -13739,6 +14060,11 @@ msgstr ""
 msgid "vehicle {sysid} via {source}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "label: a name to save the position as"
+msgid "Save as"
+msgstr ""
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Now: roll {roll}°, pitch {pitch}°"
 msgstr ""
@@ -13953,6 +14279,7 @@ msgid "Over {MAX_POINTS} waypoints: widen the spacing"
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "This PC only (127.0.0.1)"
 msgstr ""
 
@@ -13983,6 +14310,10 @@ msgstr ""
 
 #: src/layout/ProfilesEditor.tsx
 msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Name for this position"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
@@ -14049,6 +14380,7 @@ msgid "tuning"
 msgstr ""
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "N"
 msgstr ""
@@ -14231,6 +14563,7 @@ msgstr ""
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 #: src/panels/tuning/LivePlot.tsx
+#: src/system/GpsPlot.tsx
 msgctxt "graph's right edge: the present"
 msgid "now"
 msgstr ""
@@ -14249,6 +14582,7 @@ msgid "Clear"
 msgstr ""
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Float"
 msgstr ""
@@ -14276,6 +14610,10 @@ msgstr ""
 
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
+msgstr ""
+
+#: src/core/rtk.ts
+msgid "Base GPS (serial)"
 msgstr ""
 
 #: src/system/ButtonsSwitches.tsx
@@ -14429,6 +14767,10 @@ msgctxt "logic condition operator"
 msgid "is at most"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Survey-in"
+msgstr ""
+
 #: src/panels/tuning/ImuPanel.tsx
 msgid "ArduPilot check"
 msgstr ""
@@ -14473,6 +14815,10 @@ msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "★ Remove from favorites"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
 msgstr ""
 
 #: src/joystick/joystick.ts
@@ -14547,6 +14893,7 @@ msgstr ""
 
 #: src/layout/ActionsLayoutEditor.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Remove it?"
 msgstr ""
 
@@ -14572,6 +14919,7 @@ msgid "No log open."
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud"
 msgstr ""
 
@@ -14748,6 +15096,7 @@ msgid "Calibration"
 msgstr ""
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
 msgstr ""
@@ -14789,6 +15138,12 @@ msgstr ""
 
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Move it…"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgctxt "how long ago: just now"
+msgid "now"
 msgstr ""
 
 #: src/vehicle/dronecanUtil.ts
@@ -14871,6 +15226,10 @@ msgstr ""
 msgid "Log Messages"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Save position"
+msgstr ""
+
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr ""
@@ -14908,6 +15267,11 @@ msgstr ""
 msgid "ADS-B out: ident"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "network address"
+msgid "Address"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reading parameters… {loadPercent}%"
 msgstr ""
@@ -14925,6 +15289,7 @@ msgid "Copy report"
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Pick a port…"
 msgstr ""
 
@@ -15138,6 +15503,10 @@ msgstr ""
 msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Start the survey-in again with these limits"
+msgstr ""
+
 #: src/layout/actionsBank.ts
 msgid "Your switch (SETTINGS > Buttons & Switches)"
 msgstr ""
@@ -15165,6 +15534,11 @@ msgstr ""
 #: src/vehicle/PidStream.tsx
 msgctxt "PID loops the vehicle streams (check boxes follow)"
 msgid "Stream"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: how many received"
+msgid "Count"
 msgstr ""
 
 #: src/vehicle/DroneCan.tsx
@@ -15274,6 +15648,11 @@ msgstr ""
 msgid "{0, plural, other {# sent}}"
 msgstr ""
 
+#. a base position: where, height above the ellipsoid, accuracy
+#: src/system/RtkInject.tsx
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr ""
+
 #: src/layout/UserItemEditor.tsx
 msgid "Decimals"
 msgstr ""
@@ -15285,6 +15664,10 @@ msgstr ""
 
 #: src/panels/tuning/ImuPanel.tsx
 msgid "Readings"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Connecting to {source}…"
 msgstr ""
 
 #: src/profiles/profile.ts
@@ -16262,6 +16645,10 @@ msgstr ""
 msgid "{legIn} in, {legOut} out"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+msgstr ""
+
 #: src/shell/Workspace.tsx
 msgid "Add panel…"
 msgstr ""
@@ -16284,6 +16671,7 @@ msgstr ""
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/failsafeFlow.ts
 msgid "Not connected"
 msgstr ""
@@ -16365,6 +16753,10 @@ msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
 msgstr ""
 
 #: src/panels/hud/SourcePicker.tsx
@@ -16519,6 +16911,10 @@ msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Arrow step"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "RTCM 3 sent to this port."
 msgstr ""
 
 #: src/system/LogicFunctions.tsx
@@ -16735,6 +17131,11 @@ msgstr ""
 msgid "Calibrate Level"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr ""
+
 #: src/panels/map/FlyTo.tsx
 msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr ""
@@ -16886,6 +17287,7 @@ msgid "Remove from favorites"
 msgstr ""
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 #: src/system/TileServersEditor.tsx
 msgid "Remove"
 msgstr ""
@@ -17181,6 +17583,10 @@ msgctxt "a button that sets this flight mode"
 msgid "Mode {savedModeName}"
 msgstr ""
 
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr ""
+
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr ""
@@ -17231,6 +17637,10 @@ msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "asking…"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Lost: trying again…"
 msgstr ""
 
 #: src/shell/SystemView.tsx
@@ -17415,6 +17825,14 @@ msgstr ""
 msgid "Between the highest and the lowest. ⚠ above {limit}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't connect: {error}"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Not surveying"
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Connect to the vehicle first"
@@ -17502,6 +17920,7 @@ msgstr ""
 #: src/panels/actions/ActionsPanel.tsx
 #: src/panels/hud/HudPopups.tsx
 #: src/panels/status/StatusPanel.tsx
+#: src/system/GpsPlot.tsx
 msgid "No vehicle connected."
 msgstr ""
 
@@ -17545,6 +17964,10 @@ msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr ""
 
 #: src/shell/SettingsMenu.tsx
@@ -17697,6 +18120,10 @@ msgstr ""
 msgid "The vehicle reports its GCS failsafe on: \"{message}\""
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't get the mountpoints: {error}"
+msgstr ""
+
 #: src/shell/ScreenMenu.tsx
 msgid "Screens"
 msgstr ""
@@ -17838,6 +18265,10 @@ msgstr ""
 
 #: src/logReview/LogGraph.tsx
 msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "Start the plots over (after moving the vehicle, say)"
 msgstr ""
 
 #: src/vehicle/ParamGroupsPanel.tsx
@@ -17997,6 +18428,11 @@ msgstr ""
 #: src/vehicle/InstallFirmware.tsx
 msgctxt "vehicle type"
 msgid "Antenna Tracker"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "label: user name"
+msgid "User"
 msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
@@ -18274,6 +18710,10 @@ msgctxt "value sent to the vehicle"
 msgid "Sent"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr ""
@@ -18354,6 +18794,10 @@ msgstr ""
 
 #: src/panels/map/JumpTo.tsx
 msgid "Jump to…"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
 msgstr ""
 
 #: src/web/backend.ts
@@ -18542,6 +18986,10 @@ msgstr ""
 msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't set the base: {error}"
+msgstr ""
+
 #: src/logReview/LogFields.tsx
 msgid "Search (GPS.Alt, altitude, elevator…)"
 msgstr ""
@@ -18592,6 +19040,10 @@ msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Roll rate max"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "{min} min {sec} s ago"
 msgstr ""
 
 #: src/mission/planAutosave.ts
@@ -18662,6 +19114,11 @@ msgstr ""
 
 #: src/logic/model.ts
 msgid "Any vehicle"
+msgstr ""
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No fix"
 msgstr ""
 
 #: src/panels/map3d/antennaLos.ts
@@ -18830,6 +19287,10 @@ msgstr ""
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgctxt "the vehicle's radio"
 msgid "Vehicle"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "{sats} satellites, HDOP {hdop}"
 msgstr ""
 
 #: src/mission/groundCheck.ts
@@ -19210,6 +19671,11 @@ msgstr ""
 msgid "this isn't a parameter dictionary file (not JSON)"
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgid "{s} s ago"
+msgstr ""
+
 #: src/panels/actions/actionTiles.tsx
 msgid "Already at the first item"
 msgstr ""
@@ -19296,6 +19762,16 @@ msgstr ""
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
 msgid "Value"
+msgstr ""
+
+#. the caster's name for one stream
+#. the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mountpoint"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in time"
 msgstr ""
 
 #: src/panels/quick/QuickPanel.tsx
@@ -19459,6 +19935,10 @@ msgstr ""
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+msgid "Scatter shows"
+msgstr ""
+
 #: src/logic/engine.ts
 msgid "Logic functions: could not read the planned mission: {error}"
 msgstr ""
@@ -19571,6 +20051,10 @@ msgstr ""
 msgid "Device and axis"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "No survey-in reported yet."
+msgstr ""
+
 #: src/joystick/joystick.ts
 msgctxt "kind of vehicle"
 msgid "Plane"
@@ -19638,6 +20122,11 @@ msgstr ""
 #: src/layout/HudLayoutEditor.tsx
 #: src/vehicle/accelCal.ts
 msgid "Right side"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: the stream's data format"
+msgid "Format"
 msgstr ""
 
 #: src/mission/kmlImport.ts
@@ -19919,6 +20408,10 @@ msgstr ""
 msgid "Couldn't copy to the clipboard"
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+msgid "Satellites"
+msgstr ""
+
 #: src/vehicle/Tuning.tsx
 msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
 msgstr ""
@@ -19953,6 +20446,7 @@ msgstr ""
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr ""
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Time (s)"
 msgstr ""
@@ -20069,6 +20563,11 @@ msgstr ""
 msgid "Every climb angle is locked: click to unlock them all"
 msgstr ""
 
+#. after a mountpoint's name: a network stream
+#: src/system/RtkInject.tsx
+msgid "(network)"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "log source"
 msgid "Source"
@@ -20175,6 +20674,10 @@ msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgid "Restart survey-in"
 msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
@@ -20320,6 +20823,11 @@ msgctxt "firmware update available"
 msgid "Update"
 msgstr ""
 
+#. an example mountpoint name
+#: src/system/RtkInject.tsx
+msgid "MOUNTPOINT"
+msgstr ""
+
 #: src/logic/commonCommands.ts
 msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
 msgstr ""
@@ -20350,6 +20858,10 @@ msgstr ""
 msgid "The device (GPS, compass, ESC…) stops working while it restarts"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Caster port"
+msgstr ""
+
 #: src/shell/SystemView.tsx
 msgid "Your own buttons and switches: modes, commands, reboot…"
 msgstr ""
@@ -20370,6 +20882,10 @@ msgstr ""
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert"
 msgid "Failsafe"
+msgstr ""
+
+#: src/system/GpsPlot.tsx
+msgid "Fix types"
 msgstr ""
 
 #: src/shell/VehicleView.tsx
@@ -20696,6 +21212,10 @@ msgstr ""
 msgid "Spin A? Props off?"
 msgstr ""
 
+#: src/system/RtkInject.tsx
+msgid "Ask the caster for its source table"
+msgstr ""
+
 #: src/panels/hud/hudWidgets.ts
 msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
 msgstr ""
@@ -20739,6 +21259,11 @@ msgstr ""
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
 msgid "Ultralight"
+msgstr ""
+
+#. table column: the place a stream comes from
+#: src/system/RtkInject.tsx
+msgid "Where"
 msgstr ""
 
 #: src/mission/fence.ts
@@ -20995,6 +21520,10 @@ msgstr ""
 msgid "At most {maxGroups} groups"
 msgstr ""
 
+#: src/system/GpsPlot.tsx
+msgid "The positions since the fix type last changed"
+msgstr ""
+
 #: src/system/SystemSettings.tsx
 msgid "Map tiles: {names}"
 msgstr ""
@@ -21098,6 +21627,11 @@ msgstr ""
 msgid "Length <0>{lengthText}</0>"
 msgstr ""
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+msgstr ""
+
 #: src/panels/map/baseMap.tsx
 msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
 msgstr ""
@@ -21130,6 +21664,11 @@ msgstr ""
 
 #: src/panels/map/adsb.ts
 msgid "Helicopters"
+msgstr ""
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved base position"
+msgid "Position"
 msgstr ""
 
 #: src/system/ParamDictDialog.tsx

@@ -3,6 +3,8 @@
 // (ardupilot.org, "RTK GPS Correction (Fixed Baseline)"): a base GPS on a serial port surveyed in
 // to an accuracy and a time, its position saved and used again later; or an NTRIP caster's
 // stream; or TCP / UDP. Sending to the vehicle can be turned off while the stream is still shown.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
 import { formatPosition, useCoordFormat } from "../core/coords";
@@ -73,14 +75,15 @@ export function RtkInject() {
   const connected = !!status && status.state !== "off";
   const update = (patch: Partial<RtkSettings>) => setSaved({ ...settings, ...patch });
 
-  const run = (what: string, p: Promise<RtkStatus>, doc?: Document) => {
+  /** `failed` is the toast for an error (one message per sentence, so each caller writes its own). */
+  const run = (failed: (error: string) => string, p: Promise<RtkStatus>, doc?: Document) => {
     setBusy(true);
     p.then(setStatus)
-      .catch((e) => toast(`${what}: ${String(e)}`, { doc }))
+      .catch((e) => toast(failed(String(e)), { doc }))
       .finally(() => setBusy(false));
   };
-  const connect = (doc: Document) => run("Couldn't connect", api.rtkConnect(toConnect(settings), settings.inject), doc);
-  const disconnect = (doc: Document) => run("Couldn't disconnect", api.rtkDisconnect(), doc);
+  const connect = (doc: Document) => run((error) => t`Couldn't connect: ${error}`, api.rtkConnect(toConnect(settings), settings.inject), doc);
+  const disconnect = (doc: Document) => run((error) => t`Couldn't disconnect: ${error}`, api.rtkDisconnect(), doc);
   const setInject = (on: boolean) => {
     update({ inject: on });
     if (connected)
@@ -92,23 +95,29 @@ export function RtkInject() {
 
   return (
     <div className="system-settings rtk-page">
-      <h2>RTK / GPS Inject</h2>
+      <h2>
+        <Trans>RTK / GPS Inject</Trans>
+      </h2>
       <p className="muted">
-        Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP
-        caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed.
+        <Trans>
+          Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP
+          caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed.
+        </Trans>
       </p>
 
       <section className="relay-endpoint">
         <div className="relay-row">
-          <span className="relay-label">Source</span>
-          <span className="relay-access" role="group" aria-label="Source">
+          <span className="relay-label">
+            <Trans context="where RTK corrections come from">Source</Trans>
+          </span>
+          <span className="relay-access" role="group" aria-label={t({ message: "Source", context: "where RTK corrections come from" })}>
             {(Object.keys(KIND_LABEL) as RtkKind[]).map((k) => (
               <button
                 key={k}
                 className={settings.kind === k ? "active" : ""}
                 aria-pressed={settings.kind === k}
                 disabled={connected}
-                title={connected ? "Disconnect to change the source" : undefined}
+                title={connected ? t`Disconnect to change the source` : undefined}
                 onClick={() => update({ kind: k })}
               >
                 {KIND_LABEL[k]}
@@ -125,16 +134,16 @@ export function RtkInject() {
           >
             <span className="size-stack">
               <span className={connected ? "size-hidden" : ""} aria-hidden={connected}>
-                Connect
+                <Trans context="button: connect to the RTK source">Connect</Trans>
               </span>
               <span className={connected ? "" : "size-hidden"} aria-hidden={!connected}>
-                Disconnect
+                <Trans context="button: disconnect from the RTK source">Disconnect</Trans>
               </span>
             </span>
           </button>
           <label className="relay-check">
             <input type="checkbox" checked={settings.inject} onChange={(e) => setInject(e.target.checked)} />
-            Send corrections to the vehicle
+            <Trans>Send corrections to the vehicle</Trans>
           </label>
           <StateText status={status} />
         </div>
@@ -158,12 +167,17 @@ export function RtkInject() {
           positions={positions}
           canUse={!!status?.canConfigure}
           inUse={status?.base ?? null}
-          onUse={(p, doc) => run("Couldn't set the base", api.rtkUsePosition(p), doc)}
+          onUse={(p, doc) => run((error) => t`Couldn't set the base: ${error}`, api.rtkUsePosition(p), doc)}
           onRemove={(id) => setPositions(positions.filter((p) => p.id !== id))}
         />
       )}
     </div>
   );
+}
+
+/** "COM5 (not present)": a saved port that isn't plugged in. */
+function notPresent(port: string): string {
+  return t`${port} (not present)`;
 }
 
 function newId(existing: SavedBase[]): string {
@@ -173,10 +187,28 @@ function newId(existing: SavedBase[]): string {
 }
 
 function StateText({ status }: { status: RtkStatus | null }) {
-  if (!status || status.state === "off") return <span className="relay-state muted">Not connected</span>;
-  if (status.state === "connecting") return <span className="relay-state muted">Connecting to {status.source}…</span>;
-  if (status.state === "retrying") return <span className="relay-state bad">{status.error ?? "Lost"}: trying again…</span>;
-  return <span className="relay-state good">Connected to {status.source}</span>;
+  if (!status || status.state === "off")
+    return (
+      <span className="relay-state muted">
+        <Trans>Not connected</Trans>
+      </span>
+    );
+  const source = status.source;
+  if (status.state === "connecting")
+    return (
+      <span className="relay-state muted">
+        <Trans>Connecting to {source}…</Trans>
+      </span>
+    );
+  if (status.state === "retrying") {
+    const error = status.error;
+    return <span className="relay-state bad">{error ? t`${error}: trying again…` : t`Lost: trying again…`}</span>;
+  }
+  return (
+    <span className="relay-state good">
+      <Trans>Connected to {source}</Trans>
+    </span>
+  );
 }
 
 function SourceFields(props: { settings: RtkSettings; ports: PortInfo[]; disabled: boolean; update: (p: Partial<RtkSettings>) => void }) {
@@ -186,18 +218,22 @@ function SourceFields(props: { settings: RtkSettings; ports: PortInfo[]; disable
     return (
       <>
         <div className="relay-row">
-          <span className="relay-label">Port</span>
-          <select aria-label="Serial port" value={s.serial.port} disabled={disabled} onChange={(e) => set({ port: e.target.value })}>
-            <option value="">Pick a port…</option>
-            {s.serial.port && !props.ports.some((p) => p.name === s.serial.port) && <option value={s.serial.port}>{s.serial.port} (not present)</option>}
+          <span className="relay-label">
+            <Trans context="serial port">Port</Trans>
+          </span>
+          <select aria-label={t`Serial port`} value={s.serial.port} disabled={disabled} onChange={(e) => set({ port: e.target.value })}>
+            <option value="">{t`Pick a port…`}</option>
+            {s.serial.port && !props.ports.some((p) => p.name === s.serial.port) && <option value={s.serial.port}>{notPresent(s.serial.port)}</option>}
             {props.ports.map((p) => (
               <option key={p.name} value={p.name}>
                 {p.name} {p.description && `(${p.description})`}
               </option>
             ))}
           </select>
-          <span className="relay-label">Baud</span>
-          <select aria-label="Baud rate" value={s.serial.baud} disabled={disabled} onChange={(e) => set({ baud: Number(e.target.value) })}>
+          <span className="relay-label">
+            <Trans>Baud</Trans>
+          </span>
+          <select aria-label={t`Baud rate`} value={s.serial.baud} disabled={disabled} onChange={(e) => set({ baud: Number(e.target.value) })}>
             {RTK_BAUD_RATES.map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -208,10 +244,14 @@ function SourceFields(props: { settings: RtkSettings; ports: PortInfo[]; disable
         <label className="system-choice">
           <input type="checkbox" checked={s.ubloxSetup} disabled={disabled} onChange={(e) => update({ ubloxSetup: e.target.checked })} />
           <span className="system-choice-text">
-            <span>Set up a u-blox base (M8P, F9P) when it connects</span>
+            <span>
+              <Trans>Set up a u-blox base (M8P, F9P) when it connects</Trans>
+            </span>
             <span className="muted small">
-              It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts.
-              Off: the base sends what it was set up to send.
+              <Trans>
+                It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts.
+                Off: the base sends what it was set up to send.
+              </Trans>
             </span>
           </span>
         </label>
@@ -223,31 +263,41 @@ function SourceFields(props: { settings: RtkSettings; ports: PortInfo[]; disable
     const set = (p: Partial<RtkSettings["tcp"]>) => update({ tcp: { ...s.tcp, ...p } });
     return (
       <div className="relay-row">
-        <span className="relay-label">Address</span>
+        <span className="relay-label">
+          <Trans context="network address">Address</Trans>
+        </span>
         <TextField
           value={s.tcp.host}
           placeholder="192.168.1.30"
           className="relay-host"
-          label="Address"
+          label={t({ message: "Address", context: "network address" })}
           disabled={disabled}
           onCommit={(host) => set({ host: host.trim() })}
         />
-        <span className="relay-label">Port</span>
-        <NumberField value={s.tcp.port} label="Port" disabled={disabled} onCommit={(port) => set({ port })} />
-        <span className="muted small">A TCP server that streams RTCM 3 (a base on the network, another program).</span>
+        <span className="relay-label">
+          <Trans context="network port">Port</Trans>
+        </span>
+        <NumberField value={s.tcp.port} label={t({ message: "Port", context: "network port" })} disabled={disabled} onCommit={(port) => set({ port })} />
+        <span className="muted small">
+          <Trans>A TCP server that streams RTCM 3 (a base on the network, another program).</Trans>
+        </span>
       </div>
     );
   }
   const set = (p: Partial<RtkSettings["udp"]>) => update({ udp: { ...s.udp, ...p } });
   return (
     <div className="relay-row">
-      <span className="relay-label">Port</span>
-      <NumberField value={s.udp.port} label="Port" disabled={disabled} onCommit={(port) => set({ port })} />
+      <span className="relay-label">
+        <Trans context="network port">Port</Trans>
+      </span>
+      <NumberField value={s.udp.port} label={t({ message: "Port", context: "network port" })} disabled={disabled} onCommit={(port) => set({ port })} />
       <label className="relay-check">
         <input type="checkbox" checked={s.udp.localOnly} disabled={disabled} onChange={(e) => set({ localOnly: e.target.checked })} />
-        This PC only (127.0.0.1)
+        <Trans>This PC only (127.0.0.1)</Trans>
       </label>
-      <span className="muted small">RTCM 3 sent to this port.</span>
+      <span className="muted small">
+        <Trans>RTCM 3 sent to this port.</Trans>
+      </span>
     </div>
   );
 }
@@ -268,21 +318,29 @@ function NtripFields(props: { settings: RtkSettings; disabled: boolean; update: 
       .ntripMountpoints({ ...n.caster, host: n.caster.host.trim() })
       .then((m) => {
         setList(m);
-        if (m.length === 0) toast("The caster listed no streams", { severity: "warn", doc });
+        if (m.length === 0) toast(t`The caster listed no streams`, { severity: "warn", doc });
       })
-      .catch((e) => toast(`Couldn't get the mountpoints: ${String(e)}`, { doc }))
+      .catch((e) => {
+        const error = String(e);
+        toast(t`Couldn't get the mountpoints: ${error}`, { doc });
+      })
       .finally(() => setLoading(false));
   };
 
   return (
     <>
       <div className="relay-row">
-        <span className="relay-label">Paste</span>
+        <span className="relay-label">
+          <Trans comment="label: a box to paste a whole caster address into">Paste</Trans>
+        </span>
         <TextField
           value=""
-          placeholder="http://user:password@caster:2101/MOUNT (fills in the fields)"
+          placeholder={t({
+            message: "http://user:password@caster:2101/MOUNT (fills in the fields)",
+            comment: "an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest",
+          })}
           className="relay-ips"
-          label="Caster address to paste"
+          label={t`Caster address to paste`}
           disabled={disabled}
           onCommit={(text) => {
             const parsed = parseNtripUrl(text);
@@ -293,53 +351,69 @@ function NtripFields(props: { settings: RtkSettings; disabled: boolean; update: 
         />
       </div>
       <div className="relay-row">
-        <span className="relay-label">Caster</span>
+        <span className="relay-label">
+          <Trans comment="an NTRIP caster: the server that sends the corrections">Caster</Trans>
+        </span>
         <TextField
           value={n.caster.host}
           placeholder="caster.example.com"
           className="relay-host"
-          label="Caster"
+          label={t({ message: "Caster", comment: "an NTRIP caster: the server that sends the corrections" })}
           disabled={disabled}
           onCommit={(host) => setCaster({ host: host.trim() })}
         />
-        <span className="relay-label">Port</span>
-        <NumberField value={n.caster.port} label="Caster port" disabled={disabled} onCommit={(port) => setCaster({ port })} />
+        <span className="relay-label">
+          <Trans context="network port">Port</Trans>
+        </span>
+        <NumberField value={n.caster.port} label={t`Caster port`} disabled={disabled} onCommit={(port) => setCaster({ port })} />
       </div>
       <div className="relay-row">
-        <span className="relay-label">User</span>
+        <span className="relay-label">
+          <Trans context="label: user name">User</Trans>
+        </span>
         <TextField
           value={n.caster.username}
-          placeholder="(none)"
+          placeholder={t({ message: "(none)", context: "no user name" })}
           className="relay-host"
-          label="Username"
+          label={t`Username`}
           disabled={disabled}
           onCommit={(username) => setCaster({ username })}
         />
-        <span className="relay-label">Password</span>
+        <span className="relay-label">
+          <Trans>Password</Trans>
+        </span>
         <TextField
           value={n.caster.password}
           type="password"
           className="relay-host"
-          label="Password"
+          label={t`Password`}
           disabled={disabled}
           onCommit={(password) => setCaster({ password })}
         />
       </div>
       <div className="relay-row">
-        <span className="relay-label">Mount</span>
+        <span className="relay-label">
+          <Trans comment="short for mountpoint: the caster's name for one stream">Mount</Trans>
+        </span>
         <TextField
           value={n.mountpoint}
-          placeholder="MOUNTPOINT"
+          placeholder={t({ message: "MOUNTPOINT", comment: "an example mountpoint name" })}
           className="relay-host"
-          label="Mountpoint"
+          label={t({ message: "Mountpoint", comment: "the caster's name for one stream" })}
           disabled={disabled}
           onCommit={(mountpoint) => set({ mountpoint: mountpoint.trim() })}
         />
-        <button disabled={loading || !n.caster.host.trim()} onClick={(e) => getList(e.currentTarget.ownerDocument)} title="Ask the caster for its source table">
+        <button
+          disabled={loading || !n.caster.host.trim()}
+          onClick={(e) => getList(e.currentTarget.ownerDocument)}
+          title={t`Ask the caster for its source table`}
+        >
           <span className="size-stack">
-            <span className={loading ? "size-hidden" : ""}>List mountpoints</span>
+            <span className={loading ? "size-hidden" : ""}>
+              <Trans>List mountpoints</Trans>
+            </span>
             <span className={loading ? "" : "size-hidden"} aria-hidden={!loading}>
-              Asking…
+              <Trans context="waiting for the caster's answer">Asking…</Trans>
             </span>
           </span>
         </button>
@@ -359,10 +433,14 @@ function NtripFields(props: { settings: RtkSettings; disabled: boolean; update: 
       <label className="system-choice">
         <input type="checkbox" checked={n.sendPosition} disabled={disabled} onChange={(e) => set({ sendPosition: e.target.checked })} />
         <span className="system-choice-text">
-          <span>Send the vehicle's position to the caster</span>
+          <span>
+            <Trans>Send the vehicle's position to the caster</Trans>
+          </span>
           <span className="muted small">
-            Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is.
-            Sent every 10 s.
+            <Trans>
+              Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle
+              is. Sent every 10 s.
+            </Trans>
           </span>
         </span>
       </label>
@@ -385,11 +463,17 @@ function MountpointTable(props: {
       <table className="relay-clients rtk-mounts">
         <thead>
           <tr>
-            <th>Mountpoint</th>
-            <th>Where</th>
-            <th>Format</th>
-            <th>Systems</th>
-            <th>{props.here ? "Distance" : "Country"}</th>
+            <th>{t({ message: "Mountpoint", comment: "the caster's name for one stream" })}</th>
+            <th>
+              <Trans comment="table column: the place a stream comes from">Where</Trans>
+            </th>
+            <th>
+              <Trans context="table column: the stream's data format">Format</Trans>
+            </th>
+            <th>
+              <Trans comment="table column: satellite systems (GPS, GLONASS…)">Systems</Trans>
+            </th>
+            <th>{props.here ? t({ message: "Distance", context: "table column: from the vehicle" }) : t`Country`}</th>
             <th />
           </tr>
         </thead>
@@ -401,9 +485,9 @@ function MountpointTable(props: {
                 <td>
                   {m.name}
                   {m.needsPosition && (
-                    <span className="muted small" title="Needs the vehicle's position (a network stream)">
+                    <span className="muted small" title={t`Needs the vehicle's position (a network stream)`}>
                       {" "}
-                      (network)
+                      <Trans comment="after a mountpoint's name: a network stream">(network)</Trans>
                     </span>
                   )}
                 </td>
@@ -413,7 +497,7 @@ function MountpointTable(props: {
                 <td>{props.here ? (d === null ? "–" : formatQ("dist", d, 0, units)) : m.country}</td>
                 <td>
                   <button disabled={props.disabled} onClick={() => props.onPick(m)}>
-                    Use
+                    <Trans context="button: use this mountpoint">Use</Trans>
                   </button>
                 </td>
               </tr>
@@ -426,10 +510,13 @@ function MountpointTable(props: {
 }
 
 function Stream({ status: s }: { status: RtkStatus }) {
+  const naks = s.naks;
   return (
-    <section className="rtk-stream" aria-label="Corrections received">
-      <h3>Received</h3>
-      <div className="rtk-systems" aria-label="Satellite systems">
+    <section className="rtk-stream" aria-label={t`Corrections received`}>
+      <h3>
+        <Trans context="heading: corrections received">Received</Trans>
+      </h3>
+      <div className="rtk-systems" aria-label={t`Satellite systems`}>
         {ALL_SYSTEMS.map((c) => (
           <span key={c} className={`rtk-system ${s.constellations.includes(c) ? "on" : ""}`}>
             {SYSTEM_LABEL[c]}
@@ -437,28 +524,41 @@ function Stream({ status: s }: { status: RtkStatus }) {
         ))}
       </div>
       <div className="system-status">
-        <span>
-          {(s.bytesPerS / 1000).toFixed(2)} kB/s · {s.frames} messages
-          {s.lastFrameMsAgo !== null && ` · last ${s.lastFrameMsAgo < 1500 ? "now" : `${Math.round(s.lastFrameMsAgo / 1000)} s ago`}`}
-          {s.badFrames > 0 && ` · ${s.badFrames} damaged`}
-        </span>
+        <span>{received(s).join(" · ")}</span>
         <span className={s.inject ? "good" : "muted"}>
-          {s.inject ? `${s.sent} sent to the vehicle` : "Not sent to the vehicle (Send corrections to the vehicle is off)"}
-          {s.inject && s.notSent > 0 && ` · ${s.notSent} not sent`}
-          {s.inject && s.tooLong > 0 && ` · ${s.tooLong} too long`}
+          {s.inject ? sent(s).join(" · ") : t`Not sent to the vehicle (Send corrections to the vehicle is off)`}
         </span>
         {s.inject && s.sendError && <span className="warn">{s.sendError}</span>}
-        {s.waitingForPosition && <span className="warn">The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix).</span>}
-        {s.naks > 0 && <span className="warn">The base refused {s.naks} setting(s): it may not have some messages (an M8P has no Galileo).</span>}
+        {s.waitingForPosition && (
+          <span className="warn">
+            <Trans>The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix).</Trans>
+          </span>
+        )}
+        {s.naks > 0 && (
+          <span className="warn">
+            {plural(naks, {
+              one: "The base refused # setting: it may not have some messages (an M8P has no Galileo).",
+              other: "The base refused # settings: it may not have some messages (an M8P has no Galileo).",
+            })}
+          </span>
+        )}
       </div>
       {s.messages.length > 0 && (
         <table className="relay-clients rtk-messages">
           <thead>
             <tr>
-              <th>Message</th>
-              <th>What</th>
-              <th>Count</th>
-              <th>Last</th>
+              <th>
+                <Trans context="table column: RTCM message number">Message</Trans>
+              </th>
+              <th>
+                <Trans comment="table column: what the message holds">What</Trans>
+              </th>
+              <th>
+                <Trans context="table column: how many received">Count</Trans>
+              </th>
+              <th>
+                <Trans context="table column: when last received">Last</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -467,7 +567,7 @@ function Stream({ status: s }: { status: RtkStatus }) {
                 <td>{m.number}</td>
                 <td>{m.name}</td>
                 <td>{m.count}</td>
-                <td>{m.msAgo < 1500 ? "now" : `${Math.round(m.msAgo / 1000)} s ago`}</td>
+                <td>{msAgo(m.msAgo)}</td>
               </tr>
             ))}
           </tbody>
@@ -477,13 +577,44 @@ function Stream({ status: s }: { status: RtkStatus }) {
   );
 }
 
+/** How long ago, short: "now" within a second and a half. */
+function msAgo(ms: number): string {
+  if (ms < 1500) return t({ message: "now", context: "how long ago: just now" });
+  const s = Math.round(ms / 1000);
+  return t`${s} s ago`;
+}
+
+/** The stream's line: rate, messages, the last one, damaged ones. */
+function received(s: RtkStatus): string[] {
+  const rate = (s.bytesPerS / 1000).toFixed(2);
+  const messages = s.frames;
+  const parts = [t`${rate} kB/s`, plural(messages, { one: "# message", other: "# messages" })];
+  if (s.lastFrameMsAgo !== null) {
+    const ago = msAgo(s.lastFrameMsAgo);
+    parts.push(t`last: ${ago}`);
+  }
+  const damaged = s.badFrames;
+  if (damaged > 0) parts.push(plural(damaged, { one: "# damaged", other: "# damaged" }));
+  return parts;
+}
+
+/** What went to the vehicle: sent, not sent, too long. */
+function sent(s: RtkStatus): string[] {
+  const { sent, notSent, tooLong } = s;
+  const parts = [plural(sent, { one: "# sent to the vehicle", other: "# sent to the vehicle" })];
+  if (notSent > 0) parts.push(plural(notSent, { one: "# not sent", other: "# not sent" }));
+  if (tooLong > 0) parts.push(plural(tooLong, { one: "# too long", other: "# too long" }));
+  return parts;
+}
+
 function PositionText({ p }: { p: BasePosition }) {
   const units = useUnits();
   const format = useCoordFormat();
+  const position = formatPosition(p.lat, p.lon, 7, format);
+  const height = formatQ("alt", p.heightM, 3, units);
+  const accuracy = formatQ("short", p.accuracyM, 2, units);
   return (
-    <span>
-      {formatPosition(p.lat, p.lon, 7, format)} · {formatQ("alt", p.heightM, 3, units)} (ellipsoid) · ±{formatQ("short", p.accuracyM, 2, units)}
-    </span>
+    <span>{t({ message: `${position} · ${height} (ellipsoid) · ±${accuracy}`, comment: "a base position: where, height above the ellipsoid, accuracy" })}</span>
   );
 }
 
@@ -491,71 +622,94 @@ function SurveyIn(props: {
   settings: RtkSettings;
   status: RtkStatus | null;
   update: (p: Partial<RtkSettings>) => void;
-  onRun: (what: string, p: Promise<RtkStatus>, doc?: Document) => void;
+  onRun: (failed: (error: string) => string, p: Promise<RtkStatus>, doc?: Document) => void;
   onSave: (name: string, p: BasePosition) => void;
 }) {
   const s = props.settings.surveyIn;
   const sv = props.status?.surveyIn ?? null;
   const base = props.status?.base ?? null;
   const [name, setName] = useState("");
+  const observations = sv?.observations ?? 0;
   const set = (p: Partial<RtkSettings["surveyIn"]>) => props.update({ surveyIn: { ...s, ...p } });
   return (
-    <section className="rtk-stream" aria-label="Survey-in">
-      <h3>Survey-in</h3>
+    <section className="rtk-stream" aria-label={t`Survey-in`}>
+      <h3>
+        <Trans>Survey-in</Trans>
+      </h3>
       <p className="muted small">
-        The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s
-        are usual. Save the position to use it again at this spot without waiting.
+        <Trans>
+          The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60
+          s are usual. Save the position to use it again at this spot without waiting.
+        </Trans>
       </p>
       <div className="relay-row">
-        <span className="relay-label">Accuracy</span>
+        <span className="relay-label">
+          <Trans context="survey-in: the position's accuracy">Accuracy</Trans>
+        </span>
         <UnitInput q="short" value={s.accuracyM} decimals={2} onChange={(v) => v !== null && v > 0 && set({ accuracyM: v })} style={{ width: 70 }} />
-        <span className="relay-label">Time (s)</span>
+        <span className="relay-label">
+          <Trans>Time (s)</Trans>
+        </span>
         <TextField
           value={String(s.durationS)}
           className="relay-port"
-          label="Survey-in time"
-          onCommit={(t) => {
-            const v = Number(t);
+          label={t`Survey-in time`}
+          onCommit={(text) => {
+            const v = Number(text);
             if (!Number.isInteger(v) || v < 1 || v > 86400) return false;
             set({ durationS: v });
           }}
         />
         <button
           disabled={!props.status?.canConfigure}
-          title={props.status?.canConfigure ? "Start the survey-in again with these limits" : "Connect the base GPS first"}
-          onClick={(e) => props.onRun("Couldn't start the survey-in", api.rtkSurveyIn(s), e.currentTarget.ownerDocument)}
+          title={props.status?.canConfigure ? t`Start the survey-in again with these limits` : t`Connect the base GPS first`}
+          onClick={(e) => props.onRun((error) => t`Couldn't start the survey-in: ${error}`, api.rtkSurveyIn(s), e.currentTarget.ownerDocument)}
         >
-          Restart survey-in
+          <Trans>Restart survey-in</Trans>
         </button>
       </div>
       <div className="system-status">
         {sv ? (
           <>
             <span className={sv.valid ? "good" : ""}>
-              {sv.valid ? "Position is valid" : sv.active ? "Surveying in…" : "Not surveying"} · {sv.durationS} s · {sv.observations} observations
+              {[
+                sv.valid ? t`Position is valid` : sv.active ? t`Surveying in…` : t`Not surveying`,
+                `${sv.durationS} s`,
+                plural(observations, { one: "# observation", other: "# observations" }),
+              ].join(" · ")}
             </span>
             <PositionText p={sv.position} />
           </>
         ) : (
-          <span className="muted">{props.status?.canConfigure ? "No survey-in reported yet." : "Connect the base GPS to survey in."}</span>
+          <span className="muted">{props.status?.canConfigure ? t`No survey-in reported yet.` : t`Connect the base GPS to survey in.`}</span>
         )}
         {base && !sv && (
           <span className="good">
-            Fixed base at <PositionText p={base} />
+            <Trans>
+              Fixed base at <PositionText p={base} />
+            </Trans>
           </span>
         )}
       </div>
       {base && (sv?.valid ?? true) && (
         <div className="relay-row">
-          <span className="relay-label">Save as</span>
-          <TextField value={name} placeholder="Field name" className="relay-host" label="Name for this position" onCommit={(t) => setName(t)} />
+          <span className="relay-label">
+            <Trans context="label: a name to save the position as">Save as</Trans>
+          </span>
+          <TextField
+            value={name}
+            placeholder={t({ message: "Field name", comment: "an example name for a base position: the field (farmland, airfield) it stands in" })}
+            className="relay-host"
+            label={t`Name for this position`}
+            onCommit={(text) => setName(text)}
+          />
           <button
             onClick={() => {
               props.onSave(name.trim() || `Base ${new Date().toLocaleDateString()}`, base);
               setName("");
             }}
           >
-            Save position
+            <Trans>Save position</Trans>
           </button>
         </div>
       )}
@@ -571,16 +725,24 @@ function SavedPositions(props: {
   onRemove: (id: string) => void;
 }) {
   return (
-    <section className="rtk-stream" aria-label="Saved base positions">
-      <h3>Saved base positions</h3>
+    <section className="rtk-stream" aria-label={t`Saved base positions`}>
+      <h3>
+        <Trans>Saved base positions</Trans>
+      </h3>
       {props.positions.length === 0 ? (
-        <p className="muted small">None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot.</p>
+        <p className="muted small">
+          <Trans>None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot.</Trans>
+        </p>
       ) : (
         <table className="relay-clients">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Position</th>
+              <th>
+                <Trans context="table column: a saved position's name">Name</Trans>
+              </th>
+              <th>
+                <Trans context="table column: a saved base position">Position</Trans>
+              </th>
               <th />
               <th />
             </tr>
@@ -597,14 +759,14 @@ function SavedPositions(props: {
                   <td>
                     <button
                       disabled={!props.canUse}
-                      title={props.canUse ? "Make the base a fixed station here: corrections start at once" : "Connect the base GPS first"}
+                      title={props.canUse ? t`Make the base a fixed station here: corrections start at once` : t`Connect the base GPS first`}
                       onClick={(e) => props.onUse({ lat: p.lat, lon: p.lon, heightM: p.heightM, accuracyM: p.accuracyM }, e.currentTarget.ownerDocument)}
                     >
-                      Use
+                      <Trans context="button: use this base position">Use</Trans>
                     </button>
                   </td>
                   <td>
-                    <ConfirmButton label="Remove" confirmLabel="Remove it?" confirmId="delete" onConfirm={() => props.onRemove(p.id)} />
+                    <ConfirmButton label={t`Remove`} confirmLabel={t`Remove it?`} confirmId="delete" onConfirm={() => props.onRemove(p.id)} />
                   </td>
                 </tr>
               );

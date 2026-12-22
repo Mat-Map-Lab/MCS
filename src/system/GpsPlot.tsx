@@ -3,10 +3,12 @@
 // Fixed takes hold) beside the fix type and satellite count over the last five minutes.
 //
 // The history is kept while MCS runs (from when the page first opens), for the selected vehicle.
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { vehicleStore } from "../core/telemetry";
 import { formatQ, useUnits } from "../core/units";
-import { currentRun, FIX_LEGEND, fixClass, HISTORY_S, MAX_SAMPLES, ringDecimals, rings, SAMPLE_HZ, spread, type GpsSample, type LocalPoint } from "./gpsTrack";
+import { currentRun, fixClass, fixLegend, HISTORY_S, MAX_SAMPLES, ringDecimals, rings, SAMPLE_HZ, spread, type GpsSample, type LocalPoint } from "./gpsTrack";
 
 let history: GpsSample[] = [];
 let historyOf: number | null = null;
@@ -30,6 +32,8 @@ export function setGpsHistory(samples: GpsSample[], sysid: number | null) {
 
 const SIZE = 240;
 const HALF = SIZE / 2;
+/** The history's length, minutes. */
+const minutes = HISTORY_S / 60;
 
 export function GpsPlot() {
   const [, setTick] = useState(0);
@@ -48,10 +52,14 @@ export function GpsPlot() {
   const now = fixClass(v?.connected ? v.gpsFix : 0);
 
   return (
-    <section className="rtk-stream" aria-label="Vehicle GPS">
-      <h3>Vehicle GPS</h3>
+    <section className="rtk-stream" aria-label={t`Vehicle GPS`}>
+      <h3>
+        <Trans>Vehicle GPS</Trans>
+      </h3>
       {!v?.connected ? (
-        <p className="muted">No vehicle connected.</p>
+        <p className="muted">
+          <Trans>No vehicle connected.</Trans>
+        </p>
       ) : (
         <>
           <div className="gps-now">
@@ -60,29 +68,32 @@ export function GpsPlot() {
               {now.label}
             </span>
             <span>
-              <span className="muted">Satellites</span> {v.gpsSats === 255 ? "–" : v.gpsSats}
+              <span className="muted">
+                <Trans>Satellites</Trans>
+              </span>{" "}
+              {v.gpsSats === 255 ? "–" : v.gpsSats}
             </span>
             <span>
               <span className="muted">HDOP</span> {v.gpsHdop >= 99 ? "–" : v.gpsHdop.toFixed(2)}
             </span>
-            <span className="relay-access gps-scope" role="group" aria-label="Scatter shows">
+            <span className="relay-access gps-scope" role="group" aria-label={t`Scatter shows`}>
               <button
                 type="button"
                 className={all ? "" : "active"}
                 aria-pressed={!all}
                 onClick={() => setAll(false)}
-                title="The positions since the fix type last changed"
+                title={t`The positions since the fix type last changed`}
               >
-                This fix
+                <Trans comment="scatter plot: only the positions since the fix type last changed">This fix</Trans>
               </button>
               <button
                 type="button"
                 className={all ? "active" : ""}
                 aria-pressed={all}
                 onClick={() => setAll(true)}
-                title={`Every position of the last ${HISTORY_S / 60} minutes`}
+                title={plural(minutes, { one: "Every position of the last minute", other: "Every position of the last # minutes" })}
               >
-                All
+                <Trans context="scatter plot: every position kept">All</Trans>
               </button>
             </span>
             <button
@@ -92,21 +103,23 @@ export function GpsPlot() {
                 history = [];
                 setTick((n) => n + 1);
               }}
-              title="Start the plots over (after moving the vehicle, say)"
+              title={t`Start the plots over (after moving the vehicle, say)`}
             >
-              Clear
+              <Trans context="button: start the plots over">Clear</Trans>
             </button>
           </div>
           {!last ? (
-            <p className="muted">Waiting for a position…</p>
+            <p className="muted">
+              <Trans>Waiting for a position…</Trans>
+            </p>
           ) : (
             <div className="gps-plots">
               <Scatter samples={all ? samples : currentRun(samples)} />
               <Timeline samples={samples} />
             </div>
           )}
-          <ul className="gps-legend" aria-label="Fix types">
-            {FIX_LEGEND.map((f) => (
+          <ul className="gps-legend" aria-label={t`Fix types`}>
+            {fixLegend().map((f) => (
               <li key={f.cls}>
                 <i className={f.cls} aria-hidden="true" />
                 {f.cls === "fix-3d" ? "2D / 3D" : f.cls === "fix-dgps" ? "DGPS / PPP" : f.label}
@@ -132,6 +145,7 @@ function Scatter({ samples }: { samples: GpsSample[] }) {
   const newest = s.points[s.points.length - 1];
   const t0 = samples[0].t;
   const span = Math.max(1, newest.sample.t - t0);
+  const count = samples.length;
 
   const onMove = (ev: React.MouseEvent) => {
     const r = svg.current!.getBoundingClientRect();
@@ -150,16 +164,17 @@ function Scatter({ samples }: { samples: GpsSample[] }) {
     <figure className="gps-scatter">
       <svg
         ref={svg}
+        className="ltr"
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
-        aria-label={`Position scatter: half the positions within ${dist(s.cep50)} of the average, 95% within ${dist(s.r95)}`}
+        aria-label={scatterLabel(dist(s.cep50), dist(s.r95))}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
       >
         <line className="gps-axis" x1={HALF} y1={6} x2={HALF} y2={SIZE - 6} />
         <line className="gps-axis" x1={6} y1={HALF} x2={SIZE - 6} y2={HALF} />
         <text className="gps-tick" x={HALF + 4} y={14}>
-          N
+          {t({ message: "N", context: "compass point" })}
         </text>
         {rs.map((r) => (
           <g key={r}>
@@ -190,20 +205,24 @@ function Scatter({ samples }: { samples: GpsSample[] }) {
       {hover && (
         <div className="gps-tip" style={{ left: `${(x(hover.e) / SIZE) * 100}%`, top: `${(y(hover.n) / SIZE) * 100}%` }}>
           <b>{fixClass(hover.sample.fix).label}</b>
-          <span>
-            {dist(Math.abs(hover.e))} {hover.e >= 0 ? "E" : "W"}, {dist(Math.abs(hover.n))} {hover.n >= 0 ? "N" : "S"}
-          </span>
+          <span>{offsetText(dist(Math.abs(hover.e)), hover.e >= 0, dist(Math.abs(hover.n)), hover.n >= 0)}</span>
           <span className="muted">{ago(Date.now() - hover.sample.t)}</span>
         </div>
       )}
       <figcaption>
         <span>
-          <span className="muted">Half within</span> {dist(s.cep50)}
+          <span className="muted">
+            <Trans comment="half the positions are within this distance of their average">Half within</Trans>
+          </span>{" "}
+          {dist(s.cep50)}
         </span>
         <span>
-          <span className="muted">95% within</span> {dist(s.r95)}
+          <span className="muted">
+            <Trans comment="95% of the positions are within this distance of their average">95% within</Trans>
+          </span>{" "}
+          {dist(s.r95)}
         </span>
-        <span className="muted">{samples.length} positions</span>
+        <span className="muted">{plural(count, { one: "# position", other: "# positions" })}</span>
       </figcaption>
     </figure>
   );
@@ -252,12 +271,13 @@ function Timeline({ samples }: { samples: GpsSample[] }) {
 
   return (
     <figure className="gps-timeline">
-      <div className="gps-label muted">Fix type, satellites: last {HISTORY_S / 60} minutes</div>
+      <div className="gps-label muted">{plural(minutes, { one: "Fix type, satellites: last minute", other: "Fix type, satellites: last # minutes" })}</div>
       <svg
         ref={svg}
+        className="ltr"
         viewBox={`0 0 ${TL_W} ${H}`}
         role="img"
-        aria-label="Fix type and satellite count over time"
+        aria-label={t`Fix type and satellite count over time`}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
       >
@@ -274,10 +294,10 @@ function Timeline({ samples }: { samples: GpsSample[] }) {
         ))}
         <path className="gps-sats" d={path} />
         <text className="gps-tick" x={GUTTER} y={H - 2}>
-          −{HISTORY_S / 60} min
+          −{minutes} min
         </text>
         <text className="gps-tick" x={TL_W} y={H - 2} textAnchor="end">
-          now
+          {t({ message: "now", context: "graph's right edge: the present" })}
         </text>
         {hover && (
           <>
@@ -289,9 +309,7 @@ function Timeline({ samples }: { samples: GpsSample[] }) {
       {hover && (
         <div className="gps-tip" style={{ left: `${(x(hover.t) / TL_W) * 100}%`, top: "0" }}>
           <b>{fixClass(hover.fix).label}</b>
-          <span>
-            {hover.sats === 255 ? "–" : hover.sats} satellites, HDOP {hover.hdop >= 99 ? "–" : hover.hdop.toFixed(2)}
-          </span>
+          <span>{satsText(hover.sats === 255 ? "–" : String(hover.sats), hover.hdop >= 99 ? "–" : hover.hdop.toFixed(2))}</span>
           <span className="muted">{ago(end - hover.t)}</span>
         </div>
       )}
@@ -299,7 +317,26 @@ function Timeline({ samples }: { samples: GpsSample[] }) {
   );
 }
 
+function scatterLabel(half: string, most: string): string {
+  return t`Position scatter: half the positions within ${half} of the average, 95% within ${most}`;
+}
+
+/** A point's offset from the average: "1.2 m E, 0.4 m N". */
+function offsetText(east: string, isEast: boolean, north: string, isNorth: boolean): string {
+  const ew = isEast ? t({ message: "E", context: "compass point" }) : t({ message: "W", context: "compass point" });
+  const ns = isNorth ? t({ message: "N", context: "compass point" }) : t({ message: "S", context: "compass point" });
+  return t({ message: `${east} ${ew}, ${north} ${ns}`, comment: "a point's distance east or west, then north or south, of the average" });
+}
+
+function satsText(sats: string, hdop: string): string {
+  return t`${sats} satellites, HDOP ${hdop}`;
+}
+
 function ago(ms: number): string {
   const s = Math.round(ms / 1000);
-  return s < 2 ? "now" : s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ${s % 60} s ago`;
+  if (s < 2) return t({ message: "now", context: "how long ago: just now" });
+  if (s < 60) return t`${s} s ago`;
+  const min = Math.floor(s / 60);
+  const sec = s % 60;
+  return t`${min} min ${sec} s ago`;
 }

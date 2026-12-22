@@ -210,6 +210,7 @@ msgid "The speed the obstructed stretches are timed at"
 msgstr "המהירות שלפיה מחושב זמן הקטעים החסומים"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "E"
 msgstr "מז'"
@@ -258,6 +259,10 @@ msgstr "{name} (המשימה כפי שנשמרה), לא התחילה ביומן 
 #: src/panels/map/adsb.ts
 msgid "{alt} baro"
 msgstr "{alt} ברומטרי"
+
+#: src/system/RtkInject.tsx
+msgid "{notSent, plural, one {# not sent} other {# not sent}}"
+msgstr "{notSent, plural, one {# לא נשלחה} other {# לא נשלחו}}"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
@@ -379,6 +384,15 @@ msgstr "מטוס מדומה, נתונים מומצאים · לא כל התכונ
 #: src/system/ThemeSettings.tsx
 msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
 msgstr "שמירת הצבעים האלה בקובץ .mcstheme, למשל לשימוש במחשב אחר"
+
+#: src/system/RtkInject.tsx
+msgctxt "heading: corrections received"
+msgid "Received"
+msgstr "התקבל"
+
+#: src/system/GpsPlot.tsx
+msgid "Waiting for a position…"
+msgstr "ממתין למיקום…"
 
 #: src/system/ThemeSettings.tsx
 msgid "Built-in"
@@ -641,6 +655,11 @@ msgstr "תגים"
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
 msgstr "כבוי. בחר את סוג המנטר כדי להגדיר אותו; ההגדרות שלו מופיעות לאחר אתחול ולחיצה על רענון פרמטרים."
 
+#. table column: what the message holds
+#: src/system/RtkInject.tsx
+msgid "What"
+msgstr "מה"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Type"
 msgstr "סוג"
@@ -677,6 +696,10 @@ msgstr "סרגל גובה"
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Delete # item} other {Delete # items}}"
 msgstr "{selCount, plural, one {מחיקת פריט #} two {מחיקת # פריטים} other {מחיקת # פריטים}}"
+
+#: src/system/RtkInject.tsx
+msgid "Send corrections to the vehicle"
+msgstr "שליחת תיקונים לכלי"
 
 #: src/panels/debug/MavlinkInspectorPanel.tsx
 msgctxt "message id column"
@@ -893,6 +916,11 @@ msgstr "IP של ממשק (ברירת מחדל)"
 #: src/logic/ControlButton.tsx
 msgid "Waiting for the vehicle's answer"
 msgstr "ממתין לתשובת הכלי"
+
+#. an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest
+#: src/system/RtkInject.tsx
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://user:password@caster:2101/MOUNT (ממלא את השדות)"
 
 #: src/panels/registry.ts
 msgid "Link Stats"
@@ -1262,6 +1290,7 @@ msgid "Balloons and airships"
 msgstr "כדורים פורחים וספינות אוויר"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "network port"
 msgid "Port"
 msgstr "פורט"
@@ -1406,6 +1435,7 @@ msgstr "מקובץ"
 
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud rate"
 msgstr "קצב באוד"
 
@@ -1550,6 +1580,10 @@ msgstr "לפני {seconds} s"
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Remove every value from the graph"
 msgstr "הסרת כל הערכים מהגרף"
+
+#: src/system/RtkInject.tsx
+msgid "Caster address to paste"
+msgstr "כתובת caster להדבקה"
 
 #: src/layout/ActionsLayoutEditor.tsx
 msgid "\"{name}\" is in the way: move or remove it first."
@@ -1748,6 +1782,10 @@ msgstr "מעבר לנקודת ציון"
 msgid "Large, high vortex large and heavy aircraft"
 msgstr "כלי טיס גדולים, גדולים עם מערבולת חזקה וכבדים"
 
+#: src/system/RtkInject.tsx
+msgid "Disconnect to change the source"
+msgstr "יש להתנתק כדי לשנות את המקור"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Hide the fence and select tools"
 msgstr "הסתרת כלי הגדר והבחירה"
@@ -1842,6 +1880,10 @@ msgstr "לוח במצב DFU: {dfuProduct}."
 #: src/logic/engine.ts
 msgid "Logic functions: could not save the buttons / switches: {error}"
 msgstr "פונקציות לוגיות: לא ניתן לשמור את הלחצנים / המתגים: {error}"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't disconnect: {error}"
+msgstr "לא ניתן להתנתק: {error}"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
@@ -1985,6 +2027,10 @@ msgstr "סגנון יעד הגובה"
 #: src/mission/kmlImport.ts
 msgid "{polygons, plural, one {Fence: the vehicle must stay inside this polygon} other {Fence: the vehicle must stay inside these # polygons}}"
 msgstr "{polygons, plural, one {גדר: הכלי חייב להישאר בתוך מצולע זה} other {גדר: הכלי חייב להישאר בתוך # מצולעים אלה}}"
+
+#: src/system/RtkInject.tsx
+msgid "Position is valid"
+msgstr "המיקום תקף"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Landed roll gain ×"
@@ -2148,6 +2194,10 @@ msgstr "רשימת מסכים"
 #: src/system/SystemSettings.tsx
 msgid "Spoken alerts"
 msgstr "התראות קוליות"
+
+#: src/system/GpsPlot.tsx
+msgid "Vehicle GPS"
+msgstr "GPS של הכלי"
 
 #: src/system/ButtonsSwitches.tsx
 msgid "Watched by {watcherList}."
@@ -2349,6 +2399,10 @@ msgstr "כלי"
 msgid "Prompt for confirmation"
 msgstr "בקשת אישור"
 
+#: src/system/RtkInject.tsx
+msgid "{messages, plural, one {# message} other {# messages}}"
+msgstr "{messages, plural, one {הודעה אחת} other {# הודעות}}"
+
 #: src/logic/engine.ts
 msgid "set parameter {name} to {value}"
 msgstr "לקבוע את הפרמטר {name} ל-{value}"
@@ -2385,6 +2439,7 @@ msgid "No parameter dictionary for {version} on this PC or the server (developme
 msgstr "אין מילון פרמטרים עבור {version} במחשב זה או בשרת (לגרסאות פיתוח אין), ולכן מוצג האחרון."
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgctxt "serial port"
 msgid "Port"
 msgstr "יציאה"
@@ -2396,6 +2451,10 @@ msgstr "פינת סקר {corner}: גרור להזזה, לחיצה ימנית ל�
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Review"
 msgstr "סקירה"
+
+#: src/system/RtkInject.tsx
+msgid "Surveying in…"
+msgstr "מבצע survey-in…"
 
 #: src/mission/groundCheck.ts
 msgid "on its south side"
@@ -2511,6 +2570,10 @@ msgstr "השוואת יחידות ה-IMU כפי שעושות בדיקות לפנ
 "\n"
 "MCS רואה רק את הדגימות שהכלי שולח (לכל היותר 50 בשנייה; הגדל את קצב ההודעות), בעוד הלוח בודק כל אחת, כך שקפיצה שנופלת ביניהן מופיעה רק ביומן של הלוח עצמו."
 
+#: src/system/RtkInject.tsx
+msgid "Connected to {source}"
+msgstr "מחובר אל {source}"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "{name} trend"
 msgstr "מגמת {name}"
@@ -2568,6 +2631,10 @@ msgstr "הסרת תמונה"
 #: src/panels/map/MapView.tsx
 msgid "3D: back to the 2D map"
 msgstr "3D: חזרה למפה הדו-ממדית"
+
+#: src/shell/SystemView.tsx
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "תיקונים ל-GPS ה-RTK של הכלי: GPS בסיס (survey-in), caster של NTRIP, TCP או UDP"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
@@ -2661,6 +2728,10 @@ msgstr "מפעיל"
 #: src/vehicle/tuningLayout.ts
 msgid "Acro roll rate"
 msgstr "קצב גלגול ב-Acro"
+
+#: src/system/RtkInject.tsx
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "דורש את מיקום הכלי (זרם רשת)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "compasses"
@@ -2844,6 +2915,10 @@ msgstr "אין משימה בכלי"
 msgid "Pick a message on the left to see its fields."
 msgstr "בחר הודעה משמאל כדי לראות את השדות שלה."
 
+#: src/system/RtkInject.tsx
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "הפיכת הבסיס לתחנה קבועה כאן: התיקונים מתחילים מיד"
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "No groups: press ＋ New group."
 msgstr "אין קבוצות: לחץ על ＋ קבוצה חדשה."
@@ -2973,6 +3048,10 @@ msgstr "אין פעימת לב GCS"
 msgid "When {matchSelect} of these are true"
 msgstr "כאשר {matchSelect} מאלה מתקיימים"
 
+#: src/system/RtkInject.tsx
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "נדרש לזרמי רשת (תחנת ייחוס וירטואלית, הבסיס הקרוב ביותר): בלעדיו הם לא שולחים דבר. ה-caster יודע אז היכן הכלי. נשלח כל 10 s."
+
 #: src/core/spokenAlerts.ts
 msgctxt "spoken alert"
 msgid "Armed"
@@ -3021,6 +3100,10 @@ msgstr "סימניות"
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
 msgstr "אפשר כשחמוש: כשאינו מסומן, הלחצן פועל רק כשהכלי לא חמוש"
+
+#: src/system/RtkInject.tsx
+msgid "{observations, plural, one {# observation} other {# observations}}"
+msgstr "{observations, plural, one {תצפית אחת} other {# תצפיות}}"
 
 #: src/system/ThemeSettings.tsx
 msgid "Back to the colors of \"{presetName}\""
@@ -3168,6 +3251,10 @@ msgstr "גובה הקרקע שבו הסימולטור מתחיל"
 msgid "The transponder doesn't say what it is"
 msgstr "המשדר אינו מציין מה הוא"
 
+#: src/system/RtkInject.tsx
+msgid "Username"
+msgstr "שם משתמש"
+
 #: src/system/ButtonsSwitches.tsx
 msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
 msgstr "אף פונקציה לוגית אינה עוקבת אחריו (פונקציה יכולה: \"{name}\" הוא אחד התנאים שלה)."
@@ -3179,6 +3266,11 @@ msgstr "פותח את {opening}…"
 #: src/logReview/LogFields.tsx
 msgid "Search fields"
 msgstr "חיפוש שדות"
+
+#. a point's distance east or west, then north or south, of the average
+#: src/system/GpsPlot.tsx
+msgid "{east} {ew}, {north} {ns}"
+msgstr "{east} {ew}, {north} {ns}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Sink max"
@@ -3613,6 +3705,15 @@ msgstr "מרחק לנקודת ציון / לבית, מקטעי משימה ואו�
 msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
 msgstr "{name}: לא בוצע, הג'ויסטיק מפעיל את כלי {active}, לא את הכלי הנבחר"
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: from the vehicle"
+msgid "Distance"
+msgstr "מרחק"
+
+#: src/system/RtkInject.tsx
+msgid "Satellite systems"
+msgstr "מערכות לוויינים"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Autopilot USB, CAN1"
 msgstr "USB של הטייס האוטומטי, CAN1"
@@ -3621,6 +3722,10 @@ msgstr "USB של הטייס האוטומטי, CAN1"
 msgid "Min altitude"
 msgstr "גובה מינימלי"
 
+#: src/system/RtkInject.tsx
+msgid "Password"
+msgstr "סיסמה"
+
 #: src/logic/engine.ts
 msgid "say \"{text}\""
 msgstr "לומר \"{text}\""
@@ -3628,6 +3733,11 @@ msgstr "לומר \"{text}\""
 #: src/vehicle/VehicleFiles.tsx
 msgid "View {name}"
 msgstr "הצגת {name}"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: RTCM message number"
+msgid "Message"
+msgstr "הודעה"
 
 #: src/profiles/profile.ts
 msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
@@ -3831,6 +3941,10 @@ msgstr "התקני CAN: רשימת צמתים, פרמטרים, עדכוני קו
 msgid "{source} (vehicle version unknown)"
 msgstr "{source} (גרסת הכלי לא ידועה)"
 
+#: src/system/GpsPlot.tsx
+msgid "Fix type and satellite count over time"
+msgstr "סוג קיבוע ומספר לוויינים לאורך זמן"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Fade margin"
 msgstr "מרווח דעיכה"
@@ -3867,6 +3981,10 @@ msgstr "התקבלו, כמסגרות MAVLink 2 (ללא חתימות)"
 msgid "{chosenCount} selected, {chosenSize}"
 msgstr "{chosenCount} נבחרו, {chosenSize}"
 
+#: src/core/rtk.ts
+msgid "NTRIP caster"
+msgstr "caster של NTRIP"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload files here…"
 msgstr "העלאת קבצים לכאן…"
@@ -3876,6 +3994,7 @@ msgid "Arrow step {n}"
 msgstr "צעד חץ {n}"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "No GPS"
 msgstr "אין GPS"
@@ -4226,6 +4345,10 @@ msgstr "טוס"
 msgid "Tune"
 msgstr "כוונון"
 
+#: src/system/RtkInject.tsx
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "הוא מתבקש לשלוח תיקוני RTCM 3 (מיקום הבסיס, MSM4 של GPS, GLONASS, Galileo ו-BeiDou) ואת התקדמות ה-survey-in, ומתחיל survey-in. כבוי: הבסיס שולח את מה שהוגדר לו לשלוח."
+
 #: src/panels/map/baseMap.tsx
 msgid "Map overlay"
 msgstr "שכבת-על למפה"
@@ -4334,6 +4457,10 @@ msgstr "החזק יציב: הטייס האוטומטי מודד…"
 #: src/vehicle/DroneCan.tsx
 msgid "Search message types…"
 msgstr "חיפוש סוגי הודעות…"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't start the survey-in: {error}"
+msgstr "לא ניתן להתחיל survey-in: {error}"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "Set Mode"
@@ -4464,6 +4591,10 @@ msgstr "כלי {vehicle}: {param} הוא {value}, אותו ערך."
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
 msgstr "אטימות"
+
+#: src/system/RtkInject.tsx
+msgid "Saved base positions"
+msgstr "מיקומי בסיס שמורים"
 
 #: src/system/SystemSettings.tsx
 msgid "Pick the folder that contains gmapcache and srtm, not one of them."
@@ -5315,6 +5446,11 @@ msgstr "בחירת הערך שפריט זה מציג"
 msgid "Below the green angle"
 msgstr "מתחת לזווית הירוקה"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "שימוש"
+
 #: src/layout/ProfilesEditor.tsx
 msgid "Save current setup as preset…"
 msgstr "שמירת התצורה הנוכחית כתבנית…"
@@ -5450,6 +5586,11 @@ msgstr "שבב"
 #: src/system/MissionPlanningSetting.tsx
 msgid "Mission planning"
 msgstr "תכנון משימה"
+
+#. table column: satellite systems (GPS, GLONASS…)
+#: src/system/RtkInject.tsx
+msgid "Systems"
+msgstr "מערכות"
 
 #: src/vehicle/tuningLayout.ts
 msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
@@ -6074,6 +6215,7 @@ msgstr "הגדרה"
 #: src/core/relay.ts
 #: src/shell/ConnectionControls.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Serial port"
 msgstr "יציאה טורית"
 
@@ -6095,9 +6237,18 @@ msgctxt "layers panel: map overlay"
 msgid "Overlay"
 msgstr "שכבת-על"
 
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "מיקומי תחנת בסיס שנשמרו אחרי survey-in (SETTINGS > RTK / GPS Inject): הם שייכים למקומות שבהם עמד הבסיס"
+
 #: src/vehicle/TuningPanels.tsx
 msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
 msgstr "כלי זה לא מציין לולאות PID להזרמה (GCS_PID_MASK)."
+
+#. short for mountpoint: the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mount"
+msgstr "נקודה"
 
 #: src/panels/tuning/TuningPanel.tsx
 msgid "Click a value to add it, again to remove it."
@@ -6224,10 +6375,19 @@ msgstr "קטע {legName}"
 msgid "Cancel"
 msgstr "ביטול"
 
+#: src/system/RtkInject.tsx
+msgid "{tooLong, plural, one {# too long} other {# too long}}"
+msgstr "{tooLong, plural, one {# ארוכה מדי} other {# ארוכות מדי}}"
+
 #: src/system/LogicFunctions.tsx
 msgctxt "either value"
 msgid "or"
 msgstr "או"
+
+#: src/system/GpsPlot.tsx
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "ניקוי"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Refresh to read its parameters."
@@ -6321,6 +6481,11 @@ msgstr "PID מהירות צפונה: רכיבים"
 #: src/vehicle/DroneCan.tsx
 msgid "Send the firmware to the node: it is out of action until it restarts"
 msgstr "שלח את הקושחה לצומת: הוא מושבת עד שיופעל מחדש"
+
+#. scatter plot: only the positions since the fix type last changed
+#: src/system/GpsPlot.tsx
+msgid "This fix"
+msgstr "קיבוע זה"
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Your favorite parameters (★)"
@@ -6495,6 +6660,12 @@ msgstr "מתח קריטי"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז (Shift+גרירה שלו לשינוי הרדיוס)"
+
+#. an NTRIP caster: the server that sends the corrections
+#. an NTRIP caster: the server that sends the corrections
+#: src/system/RtkInject.tsx
+msgid "Caster"
+msgstr "Caster"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Earth curvature"
@@ -6750,6 +6921,11 @@ msgstr "גרור לשינוי גודל · לחיצה כפולה להתאמה ל�
 msgid "Synthetic Vision"
 msgstr "ראייה סינתטית"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: connect to the RTK source"
+msgid "Connect"
+msgstr "התחברות"
+
 #: src/shell/SettingsMenu.tsx
 msgid "SETTINGS › General"
 msgstr "הגדרות › כללי"
@@ -6777,6 +6953,11 @@ msgstr "ייצוא נקודות התכנסות"
 #: src/system/LogicFunctions.tsx
 msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
 msgstr "הוספת פונקציות לוגיות (והלחצנים / המתגים שלהן) מקובץ, למשל ממחשב אחר"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved position's name"
+msgid "Name"
+msgstr "שם"
 
 #: src/panels/hud/HudPopups.tsx
 msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
@@ -6939,6 +7120,10 @@ msgstr "קצב סבסוב"
 msgid "Read the parameters to see the tuning."
 msgstr "קרא את הפרמטרים כדי לראות את הכוונון."
 
+#: src/system/GpsPlot.tsx
+msgid "Position scatter: half the positions within {half} of the average, 95% within {most}"
+msgstr "פיזור מיקומים: מחצית המיקומים בטווח {half} מהממוצע, 95% בטווח {most}"
+
 #: src/system/GcsRelay.tsx
 msgid "Could not open: {error}"
 msgstr "לא ניתן לפתוח: {error}"
@@ -7035,6 +7220,7 @@ msgstr "טיסת הטבעות מהגבול פנימה, או מהאמצע החו�
 msgid "{release} (beta)"
 msgstr "{release} (בטא)"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "{port} (not present)"
 msgstr "{port} (לא קיים)"
@@ -7050,6 +7236,10 @@ msgstr "מסגרת {commonFrame}"
 #: src/vehicle/FullParamTree.tsx
 msgid "Load a .param file (its values become changes to write)"
 msgstr "טעינת קובץ .param (ערכיו הופכים לשינויים לכתיבה)"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS first"
+msgstr "יש לחבר קודם את GPS הבסיס"
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "Connect a vehicle to see its files."
@@ -7242,6 +7432,11 @@ msgstr "התחלת סקר ממצולע גדר או ממצולע של שכבת-ע
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "מהדורה {edition}, בתוקף עד {validTo}. המהדורה הנוכחית: {current}."
+
+#: src/system/RtkInject.tsx
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "מקור"
 
 #: src/web/backend.ts
 msgid "The plan from the last visit couldn't be read ({error}); it is kept as it is: reload the page to open it"
@@ -7586,6 +7781,10 @@ msgstr "התוכנית שונה מהכלי"
 msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
 msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקודות ההתכנסות ש-MCS קרא או כתב, בלי לשאול שוב את הכלי דרך הרדיו. מה ש-MCS עדיין לא קרא (קרא קודם את הפרמטרים במסך כלי) מתבקש מהכלי."
 
+#: src/system/RtkInject.tsx
+msgid "{damaged, plural, one {# damaged} other {# damaged}}"
+msgstr "{damaged, plural, one {# פגומה} other {# פגומות}}"
+
 #: src/layout/TapesEditor.tsx
 msgid "(not set)"
 msgstr "(לא מוגדר)"
@@ -7611,6 +7810,10 @@ msgstr "לחץ שוב כדי למחוק"
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
 msgstr "מעבר ל-Guided וטיסה לכאן בגובה שתבחר, ואז החזקה כאן"
+
+#: src/system/RtkInject.tsx
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "לא נשלח לכלי (שליחת תיקונים לכלי כבויה)"
 
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
@@ -8138,6 +8341,7 @@ msgid "Fit"
 msgstr "התאמה"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "S"
 msgstr "דר'"
@@ -8429,6 +8633,11 @@ msgstr "היומן שכל חלוניות היומן מציגות: פתח אחר,
 msgid "Open on GitHub"
 msgstr "פתיחה ב-GitHub"
 
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy"
+msgid "Accuracy"
+msgstr "דיוק"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot the autopilot for these to take effect:\n"
 "{reboot}"
@@ -8705,6 +8914,10 @@ msgstr "שמות ותיאורים של פרמטרים, מצבי טיסה והה�
 msgid "Overlays"
 msgstr "שכבות-על"
 
+#: src/system/RtkInject.tsx
+msgid "Fixed base at <0/>"
+msgstr "בסיס קבוע ב-<0/>"
+
 #: src/panels/map/MapView.tsx
 msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
 msgstr "3D: פני השטח, הכלי, המסלול והמשימה שלו בגבהים שלהם"
@@ -8766,6 +8979,11 @@ msgctxt "a service's downloads"
 msgid "On"
 msgstr "מופעל"
 
+#. 95% of the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "95% within"
+msgstr "95% בטווח"
+
 #: src/vehicle/VehicleFiles.tsx
 msgctxt "view a file"
 msgid "View"
@@ -8790,6 +9008,10 @@ msgstr "הפעולות רצות לפי הסדר, כל אחת ממתינה עד 1
 #: src/shell/PopoutTitleBar.tsx
 msgid "Maximize"
 msgstr "הגדלה"
+
+#: src/system/RtkInject.tsx
+msgid "List mountpoints"
+msgstr "הצגת נקודות עגינה"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/InstallFirmware.tsx
@@ -9029,6 +9251,10 @@ msgstr "החלת תבנית זו (אתה בוחר אילו חלקים)"
 msgid "Vehicle {id}"
 msgstr "כלי {id}"
 
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+msgstr "הבסיס ממצע את מיקומו עד שהוא בתוך הדיוק ועבר את הזמן; אז מתחילים התיקונים. u-blox ממליצה על 5 m או פחות; 2 m ו-60 s מקובלים. שמרו את המיקום כדי להשתמש בו שוב במקום הזה בלי להמתין."
+
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Waypoint {n}"
 msgstr "נקודת ציון {n}"
@@ -9045,6 +9271,11 @@ msgstr "הוספת נקודת ציון אחרי הנבחרת"
 #: src/mission/groundCheck.ts
 msgid "Loitering"
 msgstr "בשיוט במעגל"
+
+#: src/shell/SystemView.tsx
+#: src/system/RtkInject.tsx
+msgid "RTK / GPS Inject"
+msgstr "RTK / הזרקת GPS"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "No compass in the parameter list."
@@ -9066,6 +9297,10 @@ msgstr "ביטול השינויים"
 #: src/shell/confirmStyles.ts
 msgid "DISCONNECT (top bar)"
 msgstr "התנתק (סרגל עליון)"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections received"
+msgstr "תיקונים שהתקבלו"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Not in the mission until it has a path (at least 3 corners)"
@@ -9167,6 +9402,15 @@ msgstr "{waypoints, plural, one {<0>#</0> נקודת ציון} other {<1>#</1> �
 #: src/system/SystemSettings.tsx
 msgid "Example"
 msgstr "דוגמה"
+
+#: src/system/GpsPlot.tsx
+msgid "{count, plural, one {# position} other {# positions}}"
+msgstr "{count, plural, one {מיקום אחד} other {# מיקומים}}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "הכול"
 
 #: src/layout/HudPresets.tsx
 msgid "Replace {name} (saved {saved}) with the current layout"
@@ -9461,6 +9705,11 @@ msgstr "המחיקה נכשלה: {why}"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Live vehicle"
 msgstr "כלי חי"
+
+#. label: a box to paste a whole caster address into
+#: src/system/RtkInject.tsx
+msgid "Paste"
+msgstr "הדבקה"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Could not open the browser."
@@ -9955,6 +10204,10 @@ msgstr "הכלי חמוש (בדיקת מנוע גם היא מחמשת אותו):
 msgid "Fill in where it connects first"
 msgstr "מלא קודם לאן היא מתחברת"
 
+#: src/system/RtkInject.tsx
+msgid "Send the vehicle's position to the caster"
+msgstr "שליחת מיקום הכלי ל-caster"
+
 #: src/vehicle/Failsafes.tsx
 msgctxt "failsafe section: battery"
 msgid "Battery"
@@ -10079,6 +10332,11 @@ msgstr "מתי התחיל היומן (לפי זמן GPS), באזור הזמן ש
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Runs on the first click"
 msgstr "פועל בלחיצה הראשונה"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: disconnect from the RTK source"
+msgid "Disconnect"
+msgstr "התנתקות"
 
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
@@ -10396,6 +10654,11 @@ msgstr "צומת {node}: עודכן מ-{file}"
 msgid "{0, plural, one {# node} other {# nodes}}"
 msgstr "{0, plural, one {צומת אחד} other {# צמתים}}"
 
+#: src/system/RtkInject.tsx
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "אחרון"
+
 #: src/system/LogicFunctions.tsx
 msgid "Remove this condition"
 msgstr "הסרת התנאי הזה"
@@ -10423,6 +10686,10 @@ msgstr "בחירת כלי"
 #: src/vehicle/VehicleFiles.tsx
 msgid "The vehicle doesn't say (a virtual file)"
 msgstr "הכלי לא מדווח (קובץ וירטואלי)"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS to survey in."
+msgstr "חברו את GPS הבסיס כדי לבצע survey-in."
 
 #: src/panels/hud/hudWidgets.ts
 msgid "VIBE"
@@ -10576,6 +10843,10 @@ msgstr "לאיזה סוג כלי מיועדת הפונקציה הזו. כשאי�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Finish"
 msgstr "סיום"
+
+#: src/system/RtkInject.tsx
+msgid "Country"
+msgstr "מדינה"
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
@@ -11004,6 +11275,7 @@ msgid "Top menu (top)"
 msgstr "תפריט עליון (למעלה)"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Fixed"
 msgstr "RTK Fixed"
@@ -11540,6 +11812,10 @@ msgstr "הדפדפן הזה ישן מדי עבור MCS: חלק מהמסכים י
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "גובה הקרקע ({altUnit} AMSL)"
 
+#: src/system/RtkInject.tsx
+msgid "The caster listed no streams"
+msgstr "ה-caster לא הציג זרמים"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
 msgstr "מחק את תחילת זיכרון הפלאש של השבב וכתוב את מטען האתחול הזה, עם קריאה חוזרת והשוואה"
@@ -11792,6 +12068,10 @@ msgstr "העלאת משימה זו לכלי (מחליפה את המשימה של
 msgid "Descent speed"
 msgstr "מהירות ירידה"
 
+#: src/system/RtkInject.tsx
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel} (לא לכלי זה)"
@@ -11811,6 +12091,11 @@ msgstr "אזהרות פני שטח"
 #: src/panels/plugin/PluginPanel.tsx
 msgid "The plugin \"{chosen}\" isn't in SETTINGS > Plugins any more."
 msgstr "התוסף \"{chosen}\" כבר אינו נמצא בהגדרות > תוספים."
+
+#: src/system/RtkInject.tsx
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "שואל…"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "joins conditions"
@@ -12541,6 +12826,10 @@ msgstr "אין נתונים כאן."
 msgid "No joystick for {firmware}"
 msgstr "אין ג'ויסטיק עבור {firmware}"
 
+#: src/system/RtkInject.tsx
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "שרת TCP שמזרים RTCM 3 (בסיס ברשת, תוכנה אחרת)."
+
 #: src/system/ButtonsSwitches.tsx
 #: src/system/LogicFunctions.tsx
 msgid "Examples…"
@@ -12798,6 +13087,10 @@ msgstr "תאריך"
 msgid "The longest wait between two packets since counting started"
 msgstr "ההמתנה הארוכה ביותר בין שתי חבילות מאז תחילת הספירה"
 
+#: src/system/RtkInject.tsx
+msgid "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+msgstr "{naks, plural, one {הבסיס דחה הגדרה אחת: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo).} other {הבסיס דחה # הגדרות: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo).}}"
+
 #: src/vehicle/failsafeFlow.ts
 msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
 msgstr "שונויות המצפן והמהירות, או המיקום ואחת מהן, ב-{threshold} ומעלה (מהירות לבדה ב-{velocityAlone} ללא זרימה אופטית)"
@@ -12870,6 +13163,10 @@ msgstr "זה הלחצן האמיתי: הוא שולח לכלי."
 #: src/logic/commonCommands.ts
 msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
 msgstr "DO_SET_HOME, P1 = 1 (המיקום הנוכחי של הכלי)"
+
+#: src/system/RtkInject.tsx
+msgid "{error}: trying again…"
+msgstr "{error}: מנסה שוב…"
 
 #: src/layout/AdsbEditor.tsx
 msgid "and within ±"
@@ -12981,6 +13278,7 @@ msgid "Start exclusion polygon here"
 msgstr "התחלת מצולע החרגה כאן"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "Static"
 msgstr "סטטי"
@@ -13001,9 +13299,19 @@ msgstr "בחירת מתג…"
 msgid "read the mission from the vehicle"
 msgstr "לקרוא את המשימה מהכלי"
 
+#. half the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "Half within"
+msgstr "מחצית בטווח"
+
 #: src/layout/AdsbEditor.tsx
 msgid "Hide after"
 msgstr "הסתרה לאחר"
+
+#: src/system/RtkInject.tsx
+msgctxt "no user name"
+msgid "(none)"
+msgstr "(אין)"
 
 #: src/shell/AboutDialog.tsx
 msgid "Created by"
@@ -13318,6 +13626,11 @@ msgstr "צומת {node}: מוריד את {file}…"
 msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
 msgstr "פתיחת .bin (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS או Mission Planner הקליטו): הצגה בגרף וניגון; כל חלונית מציגה את הטיסה המוקלטת"
 
+#. an example name for a base position: the field (farmland, airfield) it stands in
+#: src/system/RtkInject.tsx
+msgid "Field name"
+msgstr "שם השדה"
+
 #: src/vehicle/sensorIds.ts
 msgctxt "no sensor"
 msgid "none"
@@ -13391,6 +13704,10 @@ msgstr "פריצת גדר"
 #: src/vehicle/tuningLayout.ts
 msgid "Roll time constant"
 msgstr "קבוע זמן גלגול"
+
+#: src/system/RtkInject.tsx
+msgid "last: {ago}"
+msgstr "אחרון: {ago}"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save the result"
@@ -13501,6 +13818,10 @@ msgstr "מהירות הזדקרות"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
 msgstr "חזרה להתחלה"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "תיקונים ל-GPS RTK שעל הכלי, הנשלחים בקישור הכלי (GPS_RTCM_DATA). הם מגיעים מ-GPS בסיס המחובר למחשב הזה, מ-caster של NTRIP באינטרנט, או מתוכנה אחרת ב-TCP או UDP. הכלי צריך קודם קיבוע 3D; אחר כך הוא עובר ל-RTK Float ול-RTK Fixed."
 
 #: src/vehicle/tuningLayout.ts
 msgid "Bank limit"
@@ -13754,6 +14075,11 @@ msgstr "כל מצבי הכלי"
 msgid "vehicle {sysid} via {source}"
 msgstr "כלי {sysid} דרך {source}"
 
+#: src/system/RtkInject.tsx
+msgctxt "label: a name to save the position as"
+msgid "Save as"
+msgstr "שמירה בשם"
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Now: roll {roll}°, pitch {pitch}°"
 msgstr "כעת: גלגול {roll}°, עלרוד {pitch}°"
@@ -13968,6 +14294,7 @@ msgid "Over {MAX_POINTS} waypoints: widen the spacing"
 msgstr "יותר מ-{MAX_POINTS} נקודות ציון: הגדל את המרווח"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "This PC only (127.0.0.1)"
 msgstr "המחשב הזה בלבד (127.0.0.1)"
 
@@ -13999,6 +14326,10 @@ msgstr "ייצוא של זו…"
 #: src/layout/ProfilesEditor.tsx
 msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
 msgstr "{n, plural, one {פונקציה אחת; מחליפה את שלך} other {# פונקציות; מחליפות את שלך}}"
+
+#: src/system/RtkInject.tsx
+msgid "Name for this position"
+msgstr "שם למיקום הזה"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The first line is this far inside the boundary (0 = on it)"
@@ -14064,6 +14395,7 @@ msgid "tuning"
 msgstr "כוונון"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "N"
 msgstr "צ'"
@@ -14248,6 +14580,7 @@ msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקו
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
 #: src/panels/tuning/LivePlot.tsx
+#: src/system/GpsPlot.tsx
 msgctxt "graph's right edge: the present"
 msgid "now"
 msgstr "עכשיו"
@@ -14266,6 +14599,7 @@ msgid "Clear"
 msgstr "ניקוי"
 
 #: src/panels/hud/hudWidgets.ts
+#: src/system/gpsTrack.ts
 msgctxt "GPS fix type"
 msgid "RTK Float"
 msgstr "RTK Float"
@@ -14294,6 +14628,10 @@ msgstr "כנף קבועה"
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
 msgstr "השמירה נכשלה: {why}"
+
+#: src/core/rtk.ts
+msgid "Base GPS (serial)"
+msgstr "GPS בסיס (טורי)"
 
 #: src/system/ButtonsSwitches.tsx
 msgid "The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column)."
@@ -14446,6 +14784,10 @@ msgctxt "logic condition operator"
 msgid "is at most"
 msgstr "לכל היותר"
 
+#: src/system/RtkInject.tsx
+msgid "Survey-in"
+msgstr "Survey-in"
+
 #: src/panels/tuning/ImuPanel.tsx
 msgid "ArduPilot check"
 msgstr "בדיקת ArduPilot"
@@ -14491,6 +14833,10 @@ msgstr "ערכות הנושא שלך"
 #: src/vehicle/FullParamTree.tsx
 msgid "★ Remove from favorites"
 msgstr "★ הסרה מהמועדפים"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
+msgstr "{minutes, plural, one {כל המיקומים מהדקה האחרונה} other {כל המיקומים מ-# הדקות האחרונות}}"
 
 #: src/joystick/joystick.ts
 msgid "the game controller"
@@ -14564,6 +14910,7 @@ msgstr "בדיקת מנוע {letter}"
 
 #: src/layout/ActionsLayoutEditor.tsx
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Remove it?"
 msgstr "להסיר?"
 
@@ -14589,6 +14936,7 @@ msgid "No log open."
 msgstr "אין יומן פתוח."
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Baud"
 msgstr "קצב באוד"
 
@@ -14765,6 +15113,7 @@ msgid "Calibration"
 msgstr "כיול"
 
 #: src/mission/survey.ts
+#: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
 msgstr "מע'"
@@ -14807,6 +15156,12 @@ msgstr "חזרה לנקודת השיגור (RTL)"
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Move it…"
 msgstr "הזזה…"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "עכשיו"
 
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: update failed: {message}"
@@ -14888,6 +15243,10 @@ msgstr "צעדים לשחזור"
 msgid "Log Messages"
 msgstr "הודעות יומן"
 
+#: src/system/RtkInject.tsx
+msgid "Save position"
+msgstr "שמירת מיקום"
+
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr "נוסף לסוף שורת הפקודה של הסימולטור, כמו 'Extra command line' של Mission Planner. השתמש במירכאות כפולות סביב ערכים עם רווחים."
@@ -14925,6 +15284,11 @@ msgstr "הרץ בניית SITL משלך (קובץ .exe של Windows, או .elf �
 msgid "ADS-B out: ident"
 msgstr "ADS-B out: זיהוי (ident)"
 
+#: src/system/RtkInject.tsx
+msgctxt "network address"
+msgid "Address"
+msgstr "כתובת"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reading parameters… {loadPercent}%"
 msgstr "קורא פרמטרים… {loadPercent}%"
@@ -14942,6 +15306,7 @@ msgid "Copy report"
 msgstr "העתקת הדוח"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 msgid "Pick a port…"
 msgstr "בחירת יציאה…"
 
@@ -15155,6 +15520,10 @@ msgstr "טוען רשימת פקודות…"
 msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
 msgstr "MCS מאתחל את הטייס האוטומטי המחובר למטען האתחול שלו, מתנתק וטוען את הקושחה דרך אותו כבל USB."
 
+#: src/system/RtkInject.tsx
+msgid "Start the survey-in again with these limits"
+msgstr "התחלת survey-in מחדש עם המגבלות האלה"
+
 #: src/layout/actionsBank.ts
 msgid "Your switch (SETTINGS > Buttons & Switches)"
 msgstr "המתג שלך (הגדרות > לחצנים ומתגים)"
@@ -15183,6 +15552,11 @@ msgstr "הזנה קדמית של קצב"
 msgctxt "PID loops the vehicle streams (check boxes follow)"
 msgid "Stream"
 msgstr "הזרמה"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "כמות"
 
 #: src/vehicle/DroneCan.tsx
 msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
@@ -15291,6 +15665,11 @@ msgstr "לחצן התחברות"
 msgid "{0, plural, other {# sent}}"
 msgstr "{0, plural, other {# נשלחו}}"
 
+#. a base position: where, height above the ellipsoid, accuracy
+#: src/system/RtkInject.tsx
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (אליפסואיד) · ±{accuracy}"
+
 #: src/layout/UserItemEditor.tsx
 msgid "Decimals"
 msgstr "ספרות עשרוניות"
@@ -15303,6 +15682,10 @@ msgstr "עבור {kindSelect}"
 #: src/panels/tuning/ImuPanel.tsx
 msgid "Readings"
 msgstr "קריאות"
+
+#: src/system/RtkInject.tsx
+msgid "Connecting to {source}…"
+msgstr "מתחבר אל {source}…"
 
 #: src/profiles/profile.ts
 #: src/system/SystemSettings.tsx
@@ -16279,6 +16662,10 @@ msgstr "יומן {log}: {pct}% מתוך {size}"
 msgid "{legIn} in, {legOut} out"
 msgstr "{legIn} נכנס, {legOut} יוצא"
 
+#: src/system/RtkInject.tsx
+msgid "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+msgstr "{sent, plural, one {# נשלחה לכלי} other {# נשלחו לכלי}}"
+
 #: src/shell/Workspace.tsx
 msgid "Add panel…"
 msgstr "הוספת חלונית…"
@@ -16301,6 +16688,7 @@ msgstr "Sectional"
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/failsafeFlow.ts
 msgid "Not connected"
 msgstr "לא מחובר"
@@ -16383,6 +16771,10 @@ msgstr "טרים"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD ({loiterRad}). רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD. הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
+
+#: src/system/RtkInject.tsx
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "הגדרת בסיס u-blox (M8P, F9P) כשהוא מתחבר"
 
 #: src/panels/hud/SourcePicker.tsx
 msgctxt "button: use this named value"
@@ -16537,6 +16929,10 @@ msgstr "מרחק מהבית"
 #: src/vehicle/ServoOutput.tsx
 msgid "Arrow step"
 msgstr "צעד חץ"
+
+#: src/system/RtkInject.tsx
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3 שנשלח ליציאה הזו."
 
 #: src/system/LogicFunctions.tsx
 #: src/system/ParamDocsSettings.tsx
@@ -16752,6 +17148,11 @@ msgstr "קצב עלרוד Acro"
 msgid "Calibrate Level"
 msgstr "כיול ישר"
 
+#: src/system/RtkInject.tsx
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "שימוש"
+
 #: src/panels/map/FlyTo.tsx
 msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "הכלי עובר ל-Guided, טס לכאן ומחזיק כאן."
@@ -16903,6 +17304,7 @@ msgid "Remove from favorites"
 msgstr "הסרה מהמועדפים"
 
 #: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
 #: src/system/TileServersEditor.tsx
 msgid "Remove"
 msgstr "הסרה"
@@ -17198,6 +17600,10 @@ msgctxt "a button that sets this flight mode"
 msgid "Mode {savedModeName}"
 msgstr "מצב {savedModeName}"
 
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr "מיקומי בסיס RTK"
+
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "מכ״ם מבוקר האיכות (MRMS) של שירות מזג האוויר הלאומי לארה״ב היבשתית, אלסקה, הוואי, הקריביים וגואם, תמונה כל 6-8 דקות."
@@ -17249,6 +17655,10 @@ msgstr "כל פריט נבחר, מכל רשימה (כמו Delete)"
 #: src/vehicle/DroneCan.tsx
 msgid "asking…"
 msgstr "שואל…"
+
+#: src/system/RtkInject.tsx
+msgid "Lost: trying again…"
+msgstr "אבד: מנסה שוב…"
 
 #: src/shell/SystemView.tsx
 msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
@@ -17432,6 +17842,14 @@ msgstr "הגזמה"
 msgid "Between the highest and the lowest. ⚠ above {limit}"
 msgstr "בין הגבוה לנמוך. ⚠ מעל {limit}"
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't connect: {error}"
+msgstr "לא ניתן להתחבר: {error}"
+
+#: src/system/RtkInject.tsx
+msgid "Not surveying"
+msgstr "לא מבצע survey-in"
+
 #: src/vehicle/InstallFirmware.tsx
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Connect to the vehicle first"
@@ -17519,6 +17937,7 @@ msgstr "RealFlight רץ בזמן אמת"
 #: src/panels/actions/ActionsPanel.tsx
 #: src/panels/hud/HudPopups.tsx
 #: src/panels/status/StatusPanel.tsx
+#: src/system/GpsPlot.tsx
 msgid "No vehicle connected."
 msgstr "אין כלי מחובר."
 
@@ -17563,6 +17982,10 @@ msgstr "לחץ על המפה כדי להוסיף פינות בסוף אזור ז
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "מצבי כשל בטוח אחרים"
+
+#: src/system/RtkInject.tsx
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "ה-caster ממתין למיקום הכלי: עדיין אין (חברו את הכלי; הוא צריך קיבוע GPS)."
 
 #: src/shell/SettingsMenu.tsx
 #: src/shell/SystemView.tsx
@@ -17714,6 +18137,10 @@ msgstr "{paramCount, plural, one {פרמטר אחד} two {# פרמטרים} othe
 msgid "The vehicle reports its GCS failsafe on: \"{message}\""
 msgstr "הכלי מדווח שמצב הכשל הבטוח של GCS פעיל: \"{message}\""
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "לא ניתן לקבל את נקודות העגינה: {error}"
+
 #: src/shell/ScreenMenu.tsx
 msgid "Screens"
 msgstr "מסכים"
@@ -17856,6 +18283,10 @@ msgstr "כלי מפה"
 #: src/logReview/LogGraph.tsx
 msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
 msgstr "לחץ על שדה משמאל כדי להציגו בציר השמאלי, לחיצה ימנית לציר הימני."
+
+#: src/system/GpsPlot.tsx
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "התחלת הגרפים מחדש (למשל אחרי הזזת הכלי)"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "None of this group's parameters are on this vehicle."
@@ -18015,6 +18446,11 @@ msgstr "לחץ פעמיים לשינוי שם"
 msgctxt "vehicle type"
 msgid "Antenna Tracker"
 msgstr "Antenna Tracker"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: user name"
+msgid "User"
+msgstr "משתמש"
 
 #: src/vehicle/FullParamTree.tsx
 msgid "bit {bit} ({value})"
@@ -18291,6 +18727,10 @@ msgctxt "value sent to the vehicle"
 msgid "Sent"
 msgstr "נשלח"
 
+#: src/system/RtkInject.tsx
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "עדיין אין: בצעו survey-in, ואז שמירת מיקום. השתמשו במיקום רק כשאנטנת הבסיס בדיוק באותה נקודה."
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr "קורא את רשימת הקושחות של ArduPilot…"
@@ -18372,6 +18812,10 @@ msgstr "טעינה"
 #: src/panels/map/JumpTo.tsx
 msgid "Jump to…"
 msgstr "קפיצה אל…"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
+msgstr "{minutes, plural, one {סוג קיבוע, לוויינים: הדקה האחרונה} other {סוג קיבוע, לוויינים: # הדקות האחרונות}}"
 
 #: src/web/backend.ts
 msgid "Reading a flight log"
@@ -18562,6 +19006,10 @@ msgstr "כלי טיס בעלי רוטור"
 msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
 msgstr "מעל פני הים הממוצעים; קרקע מ-SRTM. קו המרווח נמצא {clearance} מעליה (הגדרות > כללי), כפי שטבלת המשימה מסמנת אותו."
 
+#: src/system/RtkInject.tsx
+msgid "Couldn't set the base: {error}"
+msgstr "לא ניתן להגדיר את הבסיס: {error}"
+
 #: src/logReview/LogFields.tsx
 msgid "Search (GPS.Alt, altitude, elevator…)"
 msgstr "חיפוש (GPS.Alt, גובה, הגה גובה…)"
@@ -18613,6 +19061,10 @@ msgstr "נטס"
 #: src/vehicle/tuningLayout.ts
 msgid "Roll rate max"
 msgstr "קצב גלגול מרבי"
+
+#: src/system/GpsPlot.tsx
+msgid "{min} min {sec} s ago"
+msgstr "לפני {min} min {sec} s"
 
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
@@ -18683,6 +19135,11 @@ msgstr "ביצוע מחדש (Ctrl+Y)"
 #: src/logic/model.ts
 msgid "Any vehicle"
 msgstr "כל כלי"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "אין קיבוע"
 
 #: src/panels/map3d/antennaLos.ts
 msgid "Custom Fresnel zone"
@@ -18851,6 +19308,10 @@ msgstr "צבע קו"
 msgctxt "the vehicle's radio"
 msgid "Vehicle"
 msgstr "כלי"
+
+#: src/system/GpsPlot.tsx
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} לוויינים, HDOP {hdop}"
 
 #: src/mission/groundCheck.ts
 msgid "the return to rally point {rally}"
@@ -19230,6 +19691,11 @@ msgstr "הוצאת הלשונית הזו לחלון נפרד"
 msgid "this isn't a parameter dictionary file (not JSON)"
 msgstr "זה אינו קובץ מילון פרמטרים (לא JSON)"
 
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgid "{s} s ago"
+msgstr "לפני {s} s"
+
 #: src/panels/actions/actionTiles.tsx
 msgid "Already at the first item"
 msgstr "כבר בפריט הראשון"
@@ -19317,6 +19783,16 @@ msgstr "בקרי קצב (גלגול, עלרוד, סבסוב)"
 #: src/vehicle/FullParamTree.tsx
 msgid "Value"
 msgstr "ערך"
+
+#. the caster's name for one stream
+#. the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mountpoint"
+msgstr "נקודת עגינה"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in time"
+msgstr "זמן survey-in"
 
 #: src/panels/quick/QuickPanel.tsx
 msgid "More rows"
@@ -19479,6 +19955,10 @@ msgstr "העלאת גדר זו לכלי (מחליפה את הגדר שלו; רי
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
 msgstr "במחשב האחר, התחבר ב-TCP לכתובת של מחשב זה, יציאה {port} (Mission Planner: TCP)."
 
+#: src/system/GpsPlot.tsx
+msgid "Scatter shows"
+msgstr "הפיזור מציג"
+
 #: src/logic/engine.ts
 msgid "Logic functions: could not read the planned mission: {error}"
 msgstr "פונקציות לוגיות: לא ניתן לקרוא את המשימה המתוכננת: {error}"
@@ -19591,6 +20071,10 @@ msgstr "✓ בתנוחה: החזק יציב"
 msgid "Device and axis"
 msgstr "התקן וציר"
 
+#: src/system/RtkInject.tsx
+msgid "No survey-in reported yet."
+msgstr "עדיין לא דווח survey-in."
+
 #: src/joystick/joystick.ts
 msgctxt "kind of vehicle"
 msgid "Plane"
@@ -19659,6 +20143,11 @@ msgstr "תבנית {id}"
 #: src/vehicle/accelCal.ts
 msgid "Right side"
 msgstr "צד ימין"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "תבנית"
 
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
@@ -19939,6 +20428,10 @@ msgstr "התחלת הספירה מחדש (סכומים, הפער הארוך בי
 msgid "Couldn't copy to the clipboard"
 msgstr "ההעתקה ללוח נכשלה"
 
+#: src/system/GpsPlot.tsx
+msgid "Satellites"
+msgstr "לוויינים"
+
 #: src/vehicle/Tuning.tsx
 msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
 msgstr "הצג גם את D_FF, PDMX, אינדקסי מסנן ה-notch ו-ILMI ברשתות ה-PID"
@@ -19973,6 +20466,7 @@ msgstr "להתנתק?"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
 
+#: src/system/RtkInject.tsx
 #: src/vehicle/DroneCan.tsx
 msgid "Time (s)"
 msgstr "זמן (שנ')"
@@ -20089,6 +20583,11 @@ msgstr "גדול מ-{viewMaxKb} KB: הורד אותו"
 msgid "Every climb angle is locked: click to unlock them all"
 msgstr "כל זוויות הטיפוס נעולות: לחץ כדי לבטל את נעילת כולן"
 
+#. after a mountpoint's name: a network stream
+#: src/system/RtkInject.tsx
+msgid "(network)"
+msgstr "(רשת)"
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "log source"
 msgid "Source"
@@ -20196,6 +20695,10 @@ msgstr "העלאת נקודות התכנסות אלה לכלי (מחליפות �
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
 msgstr "הסתרת שאר כלי המשימה"
+
+#: src/system/RtkInject.tsx
+msgid "Restart survey-in"
+msgstr "התחלת survey-in מחדש"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Trim pitch"
@@ -20340,6 +20843,11 @@ msgctxt "firmware update available"
 msgid "Update"
 msgstr "עדכון"
 
+#. an example mountpoint name
+#: src/system/RtkInject.tsx
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
 #: src/logic/commonCommands.ts
 msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
 msgstr "DO_VTOL_TRANSITION, P1 = 3 (מצב רב-מסוק)"
@@ -20370,6 +20878,10 @@ msgstr "סימנייה {bookmarkN}, {bookmarkTime}"
 msgid "The device (GPS, compass, ESC…) stops working while it restarts"
 msgstr "ההתקן (GPS, מצפן, ESC…) מפסיק לעבוד בזמן ההפעלה מחדש"
 
+#: src/system/RtkInject.tsx
+msgid "Caster port"
+msgstr "יציאת ה-caster"
+
 #: src/shell/SystemView.tsx
 msgid "Your own buttons and switches: modes, commands, reboot…"
 msgstr "הלחצנים והמתגים שלך: מצבים, פקודות, אתחול מחדש…"
@@ -20391,6 +20903,10 @@ msgstr "שמירת התוכנית כולה (משימה, גדר, נקודות ה�
 msgctxt "spoken alert"
 msgid "Failsafe"
 msgstr "מצב כשל בטוח"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix types"
+msgstr "סוגי קיבוע"
 
 #: src/shell/VehicleView.tsx
 #: src/vehicle/HardwareId.tsx
@@ -20717,6 +21233,10 @@ msgstr "השמטת הלחצנים שכבר נמצאים ברשת"
 msgid "Spin A? Props off?"
 msgstr "לסובב את A? מדחפים הוסרו?"
 
+#: src/system/RtkInject.tsx
+msgid "Ask the caster for its source table"
+msgstr "בקשת טבלת המקורות מה-caster"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
 msgstr "כשלא חמוש: \"לא מוכן לחימוש\" באדום כל עוד בדיקות לפני חימוש נכשלות, \"מוכן לחימוש\" בירוק כשהן עוברות; מוסתר כשחמוש. לחץ לסיבות"
@@ -20761,6 +21281,11 @@ msgstr "הגובה שניתן לנקודות ציון ופקודות חדשות.
 msgctxt "ADS-B aircraft type"
 msgid "Ultralight"
 msgstr "קל במיוחד"
+
+#. table column: the place a stream comes from
+#: src/system/RtkInject.tsx
+msgid "Where"
+msgstr "איפה"
 
 #: src/mission/fence.ts
 msgid "{exPolys, plural, one {# exclusion polygon} other {# exclusion polygons}}"
@@ -21017,6 +21542,10 @@ msgstr "בהירה"
 msgid "At most {maxGroups} groups"
 msgstr "לכל היותר {maxGroups} קבוצות"
 
+#: src/system/GpsPlot.tsx
+msgid "The positions since the fix type last changed"
+msgstr "המיקומים מאז שסוג הקיבוע השתנה לאחרונה"
+
 #: src/system/SystemSettings.tsx
 msgid "Map tiles: {names}"
 msgstr "אריחי מפה: {names}"
@@ -21120,6 +21649,11 @@ msgstr "קרא את כל הפרמטרים מהכלי כש-MCS מתחבר (ממת
 msgid "Length <0>{lengthText}</0>"
 msgstr "אורך <0>{lengthText}</0>"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+msgstr "rtcm ntrip תחנת בסיס survey in gps הזרקה dgps caster mountpoint נקודת עגינה u-blox f9p m8p"
+
 #: src/panels/map/baseMap.tsx
 msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
 msgstr "רמת זום (כפי ש-Mission Planner ו-MPDataFetcher סופרים אותה)"
@@ -21153,6 +21687,11 @@ msgstr "(יש לו תמונת פלאש חיצוני: MCS עדיין לא יכו�
 #: src/panels/map/adsb.ts
 msgid "Helicopters"
 msgstr "מסוקים"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "מיקום"
 
 #: src/system/ParamDictDialog.tsx
 msgctxt "ArduPilot vehicle types"
