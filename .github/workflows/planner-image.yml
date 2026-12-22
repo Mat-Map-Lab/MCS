@@ -21,7 +21,7 @@ on:
         description: "Release tag to build (e.g. v0.1.2); empty = the latest release"
         required: false
   pull_request:
-    paths: ["docker/**", ".dockerignore", "src-tauri/crates/mcs-serve/**", ".github/workflows/planner-image.yml"]
+    paths: ["docker/**", ".dockerignore", "crates/mcs-serve/**", ".github/workflows/planner-image.yml"]
 
 permissions:
   contents: read

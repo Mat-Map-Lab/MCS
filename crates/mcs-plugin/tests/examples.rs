@@ -15,7 +15,10 @@ use mcs_plugin::service::{self, FromPlugin, Line, Topic};
 use serde_json::{Value, json};
 
 fn example(lang: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins").join(lang).join("breadcrumbs")
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/plugins")
+        .join(lang)
+        .join("breadcrumbs")
 }
 
 /// Its manifest and program, or None (skipped) when its interpreter isn't installed here.
@@ -57,7 +60,9 @@ fn a_run_puts_its_page_in_the_run_folder(lang: &str) {
         env: vec![("PYTHONUNBUFFERED".into(), "1".into())],
     };
     let mut lines = Vec::new();
-    let ended = Supervisor::new().run(&spec, &AtomicBool::new(false), |s, l| lines.push((s, l.to_string()))).unwrap();
+    let ended = Supervisor::new()
+        .run(&spec, &AtomicBool::new(false), |s, l| lines.push((s, l.to_string())))
+        .unwrap();
     assert_eq!(ended, Ended::Exited(Some(0)), "{lines:?}");
     assert_eq!(lines, [(Stream::Stdout, "Page ready".to_string())]);
     assert!(run.join(m.page.as_deref().unwrap()).is_file());
@@ -108,20 +113,52 @@ fn the_service_follows_the_vehicle_and_sends_rtl_for_its_page(lang: &str) {
 
     let params: BTreeMap<_, _> = m.values(&BTreeMap::new());
     svc.send(&json!({ "type": "hello", "protocol": 1, "plugin": m.id, "granted": ["telemetry", "map", "command"], "params": params }));
-    assert_eq!(next(&rx), FromPlugin::Subscribe { topics: vec![Topic::Telemetry], hz: Some(2.0) });
-    assert_eq!(next(&rx), FromPlugin::Status { text: "Waiting for a vehicle".into() });
+    assert_eq!(
+        next(&rx),
+        FromPlugin::Subscribe {
+            topics: vec![Topic::Telemetry],
+            hz: Some(2.0)
+        }
+    );
+    assert_eq!(
+        next(&rx),
+        FromPlugin::Status {
+            text: "Waiting for a vehicle".into()
+        }
+    );
 
     // The first position: the Base marker goes there.
     svc.set_latest(Topic::Telemetry, &json!({ "type": "telemetry", "vehicles": [vehicle(41.8594)] }));
-    assert_eq!(next(&rx), FromPlugin::Marker { id: "base".into(), lat: 41.8594, lon: -87.6086, label: "Base".into(), draggable: true });
-    assert_eq!(next(&rx), FromPlugin::Status { text: "AUTO, 0 m from base".into() });
+    assert_eq!(
+        next(&rx),
+        FromPlugin::Marker {
+            id: "base".into(),
+            lat: 41.8594,
+            lon: -87.6086,
+            label: "Base".into(),
+            draggable: true
+        }
+    );
+    assert_eq!(
+        next(&rx),
+        FromPlugin::Status {
+            text: "AUTO, 0 m from base".into()
+        }
+    );
     assert!(matches!(next(&rx), FromPlugin::Page { data } if data["distanceM"] == 0.0));
 
     // 0.001° north (111 m): the track is drawn.
     svc.set_latest(Topic::Telemetry, &json!({ "type": "telemetry", "vehicles": [vehicle(41.8604)] }));
-    let FromPlugin::Overlay { id, geojson: Some(g) } = next(&rx) else { panic!("the track") };
+    let FromPlugin::Overlay { id, geojson: Some(g) } = next(&rx) else {
+        panic!("the track")
+    };
     assert_eq!((id.as_str(), g["geometry"]["coordinates"].as_array().unwrap().len()), ("track", 2));
-    assert_eq!(next(&rx), FromPlugin::Status { text: "AUTO, 111 m from base".into() });
+    assert_eq!(
+        next(&rx),
+        FromPlugin::Status {
+            text: "AUTO, 111 m from base".into()
+        }
+    );
     next(&rx); // its page's copy
 
     // The page's RTL button, through the service.

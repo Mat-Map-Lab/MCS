@@ -149,7 +149,11 @@ impl InputDef {
 }
 
 fn choice(value: Scalar, label: &str) -> InputChoice {
-    InputChoice { value, label: label.into(), group: None }
+    InputChoice {
+        value,
+        label: label.into(),
+        group: None,
+    }
 }
 
 use InputGroup as G;
@@ -162,11 +166,17 @@ fn build_inputs() -> Vec<InputDef> {
     let mut out = vec![
         InputDef::new("connected", "Connected", G::Vehicle, T::Bool).hint("A vehicle is connected and heard from"),
         InputDef::new("armed", "Armed", G::Vehicle, T::Bool),
-        InputDef { choices_from: Some(ChoiceSource::Modes), ..InputDef::new("mode", "Flight mode", G::Vehicle, T::Choice) },
+        InputDef {
+            choices_from: Some(ChoiceSource::Modes),
+            ..InputDef::new("mode", "Flight mode", G::Vehicle, T::Choice)
+        },
         InputDef::new("readyToArm", "Ready to arm", G::Vehicle, T::Bool).hint("Pre-arm checks pass"),
         InputDef::new("ekfOk", "EKF healthy", G::Vehicle, T::Bool).hint("Every EKF variance below 0.5"),
-        InputDef { ordered: true, ..InputDef::new("gpsFix", "GPS fix", G::Vehicle, T::Choice) }
-            .choices(&[(1, "No fix"), (2, "2D fix"), (3, "3D fix"), (4, "DGPS"), (5, "RTK float"), (6, "RTK fixed")]),
+        InputDef {
+            ordered: true,
+            ..InputDef::new("gpsFix", "GPS fix", G::Vehicle, T::Choice)
+        }
+        .choices(&[(1, "No fix"), (2, "2D fix"), (3, "3D fix"), (4, "DGPS"), (5, "RTK float"), (6, "RTK fixed")]),
         InputDef::new("hasHome", "Home is set", G::Vehicle, T::Bool),
         InputDef::new("linkLost", "Link lost", G::Vehicle, T::Bool).hint("The vehicle stopped sending heartbeats"),
         InputDef {
@@ -197,22 +207,25 @@ fn build_inputs() -> Vec<InputDef> {
         }
         .hint("What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NO SRC flag; unknown for other vehicles"),
         InputDef::new("armedFor", "Time since armed", G::Vehicle, T::Number).unit("s", 0),
-        InputDef::new("flying", "Flying", G::Vehicle, T::Bool)
-            .hint("In the air (the autopilot's landed state when it sends one, else armed and active)"),
+        InputDef::new("flying", "Flying", G::Vehicle, T::Bool).hint("In the air (the autopilot's landed state when it sends one, else armed and active)"),
         InputDef::new("landedState", "Landed state", G::Vehicle, T::Choice)
             .hint("Only vehicles that send EXTENDED_SYS_STATE (copters, VTOL, PX4)")
             .choices(&[(1, "On the ground"), (2, "In the air"), (3, "Taking off"), (4, "Landing")]),
-        InputDef::new("failsafe", "Failsafe", G::Vehicle, T::Bool)
-            .hint("The autopilot reports a critical / emergency state (a failsafe is active)"),
-        InputDef::new("fenceBreached", "Outside the fence", G::Vehicle, T::Bool)
-            .hint("Fence breached (unknown while the vehicle doesn't report a fence)"),
+        InputDef::new("failsafe", "Failsafe", G::Vehicle, T::Bool).hint("The autopilot reports a critical / emergency state (a failsafe is active)"),
+        InputDef::new("fenceBreached", "Outside the fence", G::Vehicle, T::Bool).hint("Fence breached (unknown while the vehicle doesn't report a fence)"),
         InputDef::new("message", "Message from the vehicle", G::Vehicle, T::Text).hint(&format!(
             "A text message from the autopilot (as in the Messages tab) contains these words; true for {} s after it arrives. Not case-sensitive.",
             MESSAGE_WINDOW_MS / 1000
         )),
-        InputDef { choices_from: Some(ChoiceSource::Commands), ..InputDef::new("missionCommand", "Mission command", G::Mission, T::Choice) }
-            .hint("The mission item the vehicle is executing now (from the mission read from the vehicle)"),
-        InputDef { decimals: Some(0), ..InputDef::new("lastWpReached", "Last waypoint reached", G::Mission, T::Number) },
+        InputDef {
+            choices_from: Some(ChoiceSource::Commands),
+            ..InputDef::new("missionCommand", "Mission command", G::Mission, T::Choice)
+        }
+        .hint("The mission item the vehicle is executing now (from the mission read from the vehicle)"),
+        InputDef {
+            decimals: Some(0),
+            ..InputDef::new("lastWpReached", "Last waypoint reached", G::Mission, T::Number)
+        },
         InputDef {
             quantity: Some(Quantity::Dist),
             decimals: Some(0),
@@ -229,7 +242,11 @@ fn build_inputs() -> Vec<InputDef> {
     }
     // Every numeric readout MCS has, so new readouts show up here too.
     for r in readouts::READOUTS.iter().filter(|r| !r.text && !NOT_CONDITIONS.contains(&r.id)) {
-        let group = if matches!(r.id, "currentWp" | "wpDist" | "xtrackError") { G::Mission } else { G::Readouts };
+        let group = if matches!(r.id, "currentWp" | "wpDist" | "xtrackError") {
+            G::Mission
+        } else {
+            G::Readouts
+        };
         out.push(InputDef {
             quantity: r.quantity,
             unit: r.unit.map(Into::into),
@@ -331,7 +348,7 @@ pub fn input_value(id: &str, arg: Option<&str>, c: &Context) -> Option<Option<Sc
         "airspeedSource" => v.and_then(|v| v.airspeed_source).map(|s| Text(airspeed_source_name(s).into())),
         "armedFor" => c.armed_for_sec.map(Number),
         "flying" => v.map(|v| match v.landed_state {
-            Some(ls) => Bool(ls >= 2), // in air / taking off / landing
+            Some(ls) => Bool(ls >= 2),                     // in air / taking off / landing
             None => Bool(v.armed && v.system_status == 4), // MAV_STATE_ACTIVE
         }),
         "landedState" => v.and_then(|v| v.landed_state).map(|x| Number(f64::from(x))),
@@ -348,7 +365,9 @@ pub fn input_value(id: &str, arg: Option<&str>, c: &Context) -> Option<Option<Sc
             if let Some(i) = channel(id, "rc") {
                 v.and_then(|v| v.rc_channels.get(i).copied()).filter(|&x| x != 0).map(|x| Number(f64::from(x)))
             } else if let Some(i) = channel(id, "servo") {
-                v.and_then(|v| v.servo_outputs.get(i).copied()).filter(|&x| x != 0).map(|x| Number(f64::from(x)))
+                v.and_then(|v| v.servo_outputs.get(i).copied())
+                    .filter(|&x| x != 0)
+                    .map(|x| Number(f64::from(x)))
             } else if let Some(r) = id.strip_prefix("field:").and_then(|r| input(id).map(|_| r)) {
                 match v.and_then(|v| v.readouts.get(r)) {
                     Some(ReadoutValue::Number(x)) if x.is_finite() => n(*x),
@@ -452,20 +471,44 @@ pub struct ActionDef {
 }
 
 fn opts(o: &[(&str, &str)]) -> Option<Vec<SelectOption>> {
-    Some(o.iter().map(|(v, l)| SelectOption { value: (*v).into(), label: (*l).into() }).collect())
+    Some(
+        o.iter()
+            .map(|(v, l)| SelectOption {
+                value: (*v).into(),
+                label: (*l).into(),
+            })
+            .collect(),
+    )
 }
 
 fn param(key: &str, label: &str, kind: ParamType) -> ParamDef {
-    ParamDef { key: key.into(), label: label.into(), kind, options: None, placeholder: None, width: None }
+    ParamDef {
+        key: key.into(),
+        label: label.into(),
+        kind,
+        options: None,
+        placeholder: None,
+        width: None,
+    }
 }
 fn text_param(key: &str, label: &str, placeholder: &str, width: u16) -> ParamDef {
-    ParamDef { placeholder: Some(placeholder.into()), width: Some(width), ..param(key, label, ParamType::Text) }
+    ParamDef {
+        placeholder: Some(placeholder.into()),
+        width: Some(width),
+        ..param(key, label, ParamType::Text)
+    }
 }
 fn number_param(key: &str, label: &str, width: u16) -> ParamDef {
-    ParamDef { width: Some(width), ..param(key, label, ParamType::Number) }
+    ParamDef {
+        width: Some(width),
+        ..param(key, label, ParamType::Number)
+    }
 }
 fn select_param(key: &str, label: &str, o: &[(&str, &str)]) -> ParamDef {
-    ParamDef { options: opts(o), ..param(key, label, ParamType::Select) }
+    ParamDef {
+        options: opts(o),
+        ..param(key, label, ParamType::Select)
+    }
 }
 
 fn defaults(d: &[(&str, Scalar)]) -> BTreeMap<String, Scalar> {
@@ -473,8 +516,7 @@ fn defaults(d: &[(&str, Scalar)]) -> BTreeMap<String, Scalar> {
 }
 
 /// HUD text colors (the UI maps them to CSS colors).
-pub const HUD_COLORS: [(&str, &str); 5] =
-    [("green", "Green"), ("white", "White"), ("yellow", "Yellow"), ("red", "Red"), ("cyan", "Cyan")];
+pub const HUD_COLORS: [(&str, &str); 5] = [("green", "Green"), ("white", "White"), ("yellow", "Yellow"), ("red", "Red"), ("cyan", "Cyan")];
 pub const SOUNDS: [(&str, &str); 3] = [("chime", "Chime"), ("alert", "Alert (3 beeps)"), ("alarm", "Alarm")];
 const ON_OFF: [(&str, &str); 2] = [("on", "On"), ("off", "Off")];
 
@@ -527,11 +569,35 @@ fn build_actions() -> Vec<ActionDef> {
             ],
             &[("text", t("")), ("level", t("info")), ("popup", Bool(false))],
         ),
-        def(K::Say, "Speak", ActionGroup::Sound, vec![text_param("text", "Words", "What to say", 200)], &[("text", t(""))]),
-        def(K::Sound, "Play a sound", ActionGroup::Sound, vec![select_param("sound", "Sound", &SOUNDS)], &[("sound", t("chime"))]),
-        def(K::SetMode, "Change flight mode", ActionGroup::Vehicle, vec![param("mode", "Mode", ParamType::Mode)], &[("mode", t(""))]),
+        def(
+            K::Say,
+            "Speak",
+            ActionGroup::Sound,
+            vec![text_param("text", "Words", "What to say", 200)],
+            &[("text", t(""))],
+        ),
+        def(
+            K::Sound,
+            "Play a sound",
+            ActionGroup::Sound,
+            vec![select_param("sound", "Sound", &SOUNDS)],
+            &[("sound", t("chime"))],
+        ),
+        def(
+            K::SetMode,
+            "Change flight mode",
+            ActionGroup::Vehicle,
+            vec![param("mode", "Mode", ParamType::Mode)],
+            &[("mode", t(""))],
+        ),
         def(K::Rtl, "Return to launch (RTL)", ActionGroup::Vehicle, vec![], &[]),
-        def(K::GotoWp, "Go to waypoint", ActionGroup::Vehicle, vec![number_param("seq", "Waypoint", 60)], &[("seq", Number(1.0))]),
+        def(
+            K::GotoWp,
+            "Go to waypoint",
+            ActionGroup::Vehicle,
+            vec![number_param("seq", "Waypoint", 60)],
+            &[("seq", Number(1.0))],
+        ),
         def(
             K::SetServo,
             "Set a servo",
@@ -553,9 +619,18 @@ fn build_actions() -> Vec<ActionDef> {
             vec![text_param("name", "Parameter", "PARAM_NAME", 150), number_param("value", "Value", 70)],
             &[("name", t("")), ("value", Number(0.0))],
         ),
-        ActionDef { always_ask: true, ..def(K::Arm, "Arm", ActionGroup::Vehicle, vec![], &[]) },
-        ActionDef { always_ask: true, ..def(K::Disarm, "Disarm", ActionGroup::Vehicle, vec![], &[]) },
-        ActionDef { never_ask: true, ..def(K::ReadMission, "Read the mission from the vehicle", ActionGroup::Vehicle, vec![], &[]) },
+        ActionDef {
+            always_ask: true,
+            ..def(K::Arm, "Arm", ActionGroup::Vehicle, vec![], &[])
+        },
+        ActionDef {
+            always_ask: true,
+            ..def(K::Disarm, "Disarm", ActionGroup::Vehicle, vec![], &[])
+        },
+        ActionDef {
+            never_ask: true,
+            ..def(K::ReadMission, "Read the mission from the vehicle", ActionGroup::Vehicle, vec![], &[])
+        },
         def(K::WriteMission, "Write the mission to the vehicle", ActionGroup::Vehicle, vec![], &[]),
         def(K::Command, "Send a MAVLink command", ActionGroup::Vehicle, command_params, &command_defaults),
         def(
@@ -568,7 +643,13 @@ fn build_actions() -> Vec<ActionDef> {
             ],
             &[("control", t("")), ("state", t("on"))],
         ),
-        def(K::Screen, "Switch screen", ActionGroup::Mcs, vec![param("screen", "Screen", ParamType::Screen)], &[("screen", t("data"))]),
+        def(
+            K::Screen,
+            "Switch screen",
+            ActionGroup::Mcs,
+            vec![param("screen", "Screen", ParamType::Screen)],
+            &[("screen", t("data"))],
+        ),
     ]
 }
 
@@ -642,8 +723,23 @@ mod tests {
     fn every_action_kind_is_in_the_catalog_once() {
         use ActionKind as K;
         let all = [
-            K::HudText, K::Message, K::Say, K::Sound, K::SetMode, K::Rtl, K::GotoWp, K::SetServo, K::SetRelay,
-            K::SetParam, K::Arm, K::Disarm, K::ReadMission, K::WriteMission, K::Command, K::SetSwitch, K::Screen,
+            K::HudText,
+            K::Message,
+            K::Say,
+            K::Sound,
+            K::SetMode,
+            K::Rtl,
+            K::GotoWp,
+            K::SetServo,
+            K::SetRelay,
+            K::SetParam,
+            K::Arm,
+            K::Disarm,
+            K::ReadMission,
+            K::WriteMission,
+            K::Command,
+            K::SetSwitch,
+            K::Screen,
         ];
         assert_eq!(actions().len(), all.len());
         for k in all {
@@ -682,7 +778,11 @@ mod tests {
         v.lat = 41.0;
         v.lon = -87.0;
         let v = v.snapshot();
-        let c = Context { v: Some(v), messages: vec!["b".into(), "a".into()], ..Default::default() };
+        let c = Context {
+            v: Some(v),
+            messages: vec!["b".into(), "a".into()],
+            ..Default::default()
+        };
         let get = |id: &str, arg: Option<&str>| input_value(id, arg, &c).unwrap();
         assert_eq!(get("flying", None), Some(Scalar::Bool(true)));
         assert_eq!(get("rc1", None), Some(Scalar::Number(1500.0)));
@@ -699,9 +799,18 @@ mod tests {
         let mut v = VehicleState::new(1, 1);
         for s in [AirspeedSource::Sensor, AirspeedSource::Synthetic, AirspeedSource::None] {
             v.airspeed_source = Some(s);
-            let c = Context { v: Some(v.clone()), ..Default::default() };
+            let c = Context {
+                v: Some(v.clone()),
+                ..Default::default()
+            };
             let value = input_value("airspeedSource", None, &c).unwrap().unwrap();
-            assert_eq!(Some(serde_json::to_value(s).unwrap().as_str().unwrap()), match &value { Scalar::Text(t) => Some(t.as_str()), _ => None });
+            assert_eq!(
+                Some(serde_json::to_value(s).unwrap().as_str().unwrap()),
+                match &value {
+                    Scalar::Text(t) => Some(t.as_str()),
+                    _ => None,
+                }
+            );
             assert!(input("airspeedSource").unwrap().choices.as_ref().unwrap().iter().any(|ch| ch.value == value));
         }
     }
@@ -735,7 +844,7 @@ mod export {
         let inputs = serde_json::to_string_pretty(inputs()).unwrap();
         let actions = serde_json::to_string_pretty(actions()).unwrap();
         let text = format!(
-            "// Generated from src-tauri/crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.\n\
+            "// Generated from crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.\n\
              import type {{ ActionDef }} from \"./ActionDef\";\n\
              import type {{ InputDef }} from \"./InputDef\";\n\n\
              /** What a condition can look at (besides other functions and the user's buttons / switches). */\n\
@@ -764,8 +873,16 @@ mod export {
             n += 1;
             let mut p = action(kind).defaults.clone();
             p.extend(params.into_iter().map(|(k, v)| (k.to_string(), v)));
-            let a = Action { id: format!("a{n}"), kind, when: When::Start, params: p };
-            samples.push(Sample { text: describe(&a, &controls), action: a });
+            let a = Action {
+                id: format!("a{n}"),
+                kind,
+                when: When::Start,
+                params: p,
+            };
+            samples.push(Sample {
+                text: describe(&a, &controls),
+                action: a,
+            });
         };
         for a in actions() {
             add(a.kind, vec![]);
@@ -773,7 +890,10 @@ mod export {
         add(ActionKind::HudText, vec![("text", Text("LOW".into()))]);
         add(ActionKind::SetMode, vec![("mode", Text("Loiter".into()))]);
         add(ActionKind::GotoWp, vec![("seq", Number(2.5))]);
-        add(ActionKind::Command, vec![("command", Number(183.0)), ("p1", Number(9.0)), ("p2", Number(1900.0))]);
+        add(
+            ActionKind::Command,
+            vec![("command", Number(183.0)), ("p1", Number(9.0)), ("p2", Number(1900.0))],
+        );
         add(ActionKind::SetParam, vec![("name", Text("ARSPD_AUTOCAL".into())), ("value", Number(0.25))]);
         add(ActionKind::SetSwitch, vec![("control", Text("s1".into())), ("state", Text("toggle".into()))]);
         add(ActionKind::SetSwitch, vec![("control", Text("s1".into())), ("state", Text("off".into()))]);

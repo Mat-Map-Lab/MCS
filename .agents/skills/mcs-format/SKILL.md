@@ -5,7 +5,7 @@ description: "Use when committing code, when the pre-commit hook or the Format C
 
 # Formatting
 
-Rust is formatted by rustfmt (`src-tauri/rustfmt.toml`), every type Prettier knows (TS, JS, CSS,
+Rust is formatted by rustfmt (`rustfmt.toml`), every type Prettier knows (TS, JS, CSS,
 JSON, YAML, HTML, Markdown) by Prettier (`.prettierrc.json`); both at 160 columns.
 `scripts/format.mjs` runs both, one whole file at a time.
 Line endings are LF everywhere: `.gitattributes` (`eol=lf`, whatever `core.autocrlf` says),
@@ -40,5 +40,5 @@ when a commit changes it. Rarely edited code is reformatted later in one go (`--
 
 ## Changing the rules
 A new option or width changes how every file formats: change `.prettierrc.json` and
-`src-tauri/rustfmt.toml` together (same width), and say in the PR that touched files will
+`rustfmt.toml` together (same width), and say in the PR that touched files will
 reformat. To leave a file out, add it to `.prettierignore` with the reason.

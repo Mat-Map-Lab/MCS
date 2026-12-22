@@ -6,7 +6,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// HTTP client crates. A new one used anywhere goes here too.
-const CLIENTS: &[&str] = &["ureq", "reqwest", "hyper", "attohttpc", "minreq", "isahc", "curl", "surf", "ehttp", "http_req", "tauri-plugin-http", "tauri-plugin-upload"];
+const CLIENTS: &[&str] = &[
+    "ureq",
+    "reqwest",
+    "hyper",
+    "attohttpc",
+    "minreq",
+    "isahc",
+    "curl",
+    "surf",
+    "ehttp",
+    "http_req",
+    "tauri-plugin-http",
+    "tauri-plugin-upload",
+];
 
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
@@ -33,7 +46,11 @@ fn dependencies(toml: &str) -> Vec<String> {
     let mut in_deps = false;
     for line in toml.lines().map(str::trim) {
         if line.starts_with('[') {
-            in_deps = line.trim_matches(['[', ']']).split('.').next_back().is_some_and(|t| t.ends_with("dependencies"));
+            in_deps = line
+                .trim_matches(['[', ']'])
+                .split('.')
+                .next_back()
+                .is_some_and(|t| t.ends_with("dependencies"));
             // `[dependencies.foo]`
             if let Some(name) = line.trim_matches(['[', ']']).split_once("dependencies.").map(|(_, n)| n.to_string()) {
                 deps.push(name);
@@ -56,9 +73,17 @@ fn dependencies(toml: &str) -> Vec<String> {
 fn only_the_gate_has_an_http_client() {
     let root = workspace();
     let gate = root.join("crates").join("mcs-net");
-    let mut all = Vec::new();
-    files(&root, &mut all);
-    assert!(all.iter().any(|p| p.ends_with("crates/mcs-map/src/tiles.rs") || p.ends_with("crates\\mcs-map\\src\\tiles.rs")), "the scan found no sources under {}", root.display());
+    let mut all = vec![root.join("Cargo.toml")];
+    // The Rust side: the library crates and the Tauri app (not the rest of the repository).
+    for dir in ["crates", "src-tauri"] {
+        files(&root.join(dir), &mut all);
+    }
+    assert!(
+        all.iter()
+            .any(|p| p.ends_with("crates/mcs-map/src/tiles.rs") || p.ends_with("crates\\mcs-map\\src\\tiles.rs")),
+        "the scan found no sources under {}",
+        root.display()
+    );
 
     let mut wrong = Vec::new();
     for path in &all {

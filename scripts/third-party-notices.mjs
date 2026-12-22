@@ -47,7 +47,7 @@ function licenseFiles(dir) {
 // Rust: the crates `cargo tree` builds for the released targets (normal dependencies only): the
 // Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml.
 const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"];
-const cargoDir = path.join(ROOT, "src-tauri");
+const cargoDir = ROOT;
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
 const built = new Set(
   TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", "--workspace"], cargoDir).split("\n"))

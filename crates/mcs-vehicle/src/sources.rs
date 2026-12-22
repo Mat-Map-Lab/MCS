@@ -2742,7 +2742,7 @@ mod tests {
         // One line each: there are hundreds.
         let rows: String = defs().map(|d| format!("  {},\n", serde_json::to_string(d).unwrap())).collect();
         let text = format!(
-            "// Generated from src-tauri/crates/mcs-vehicle/src/sources.rs by `npm run check:contract`. Do not edit.\n\
+            "// Generated from crates/mcs-vehicle/src/sources.rs by `npm run check:contract`. Do not edit.\n\
              import type {{ SourceDef }} from \"./SourceDef\";\n\n\
              /** Every extra source (HUD user items), in the order the UI lists them. The watched ones' values\n\
              \x20*  arrive in VehicleState.sources. Load with import(): the list is long. */\n\

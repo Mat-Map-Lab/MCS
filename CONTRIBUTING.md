@@ -17,12 +17,12 @@ reported privately ([SECURITY.md](SECURITY.md)).
 ## Get it running
 
 Needs Rust (rustup, with the Visual Studio C++ build tools) and Node.js LTS. npm commands run
-from the repository root, cargo commands from `src-tauri/` (the Cargo workspace).
+from the repository root, cargo commands from it too (the root Cargo.toml is the workspace).
 
 ```sh
 npm install                            # first time (also installs the pre-commit hook)
 npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust on change)
-npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
+npm run tauri build                    # release installer in target/release/bundle/nsis/
 npm run check                          # everything CI runs: contract, notices, bundle, tests
 npm run dev:web / npm run build:web    # the web planner in a browser (port 1430) / dist-web/
 npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1431) / dist-demo/
@@ -32,7 +32,7 @@ npm test                               # UI tests (Vitest)
 npm run format                         # format the files you changed (rustfmt, Prettier)
 npm run i18n:extract                   # after changing UI text: update src/locales/*/messages.po
 npm run i18n:missing                   # the messages each language still needs translated
-# from src-tauri/
+# cargo
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
 cargo test -p mcs-map                  # map tiles, overlays, terrain
@@ -73,13 +73,13 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 
 [docs/architecture.md](docs/architecture.md) has the full map. The short version:
 
-- `src-tauri/crates/mcs-vehicle`: everything about vehicles, with no UI: the link (serial / UDP /
+- `crates/mcs-vehicle`: everything about vehicles, with no UI: the link (serial / UDP /
   TCP), the `Hub` (vehicle state and commands), missions, parameters, SITL.
-- `src-tauri/crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
+- `crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
   terrain. Nothing vehicle-side.
-- `src-tauri/crates/mcs-logic`: logic functions, running beside the link.
-- `src-tauri/crates/mcs-util`: small helpers that know nothing about vehicles, maps or the UI.
-- `src-tauri/crates/mcs-net`: the one gate every request to an outside service goes through (the
+- `crates/mcs-logic`: logic functions, running beside the link.
+- `crates/mcs-util`: small helpers that know nothing about vehicles, maps or the UI.
+- `crates/mcs-net`: the one gate every request to an outside service goes through (the
   service table, the HTTP client); no other crate makes HTTP requests.
 - Which crate a new module goes in: `docs/architecture.md` ("Which crate a module goes in").
 - `src-tauri/src`: the Tauri app: commands the UI calls, the 30 Hz telemetry pump, the tile

@@ -2,7 +2,7 @@
 // step takes, from the moment it is launched (as a user double-clicking it would) to the first
 // frame of the opening screen and its map. Timeline marks: src-tauri/src/startup.rs, src/core/startup.ts.
 //
-//   npx tauri build --no-bundle      (once: the release exe in src-tauri/target/release/mcs.exe)
+//   npx tauri build --no-bundle      (once: the release exe in target/release/mcs.exe)
 //   node scripts/startup-bench/run.mjs [runs=10] [exe] [--check]
 //   npm run check:startup        (= 11 runs --check: fails over scripts/startup-budget.json "timing")
 //
@@ -17,7 +17,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const args = process.argv.slice(2).filter((a) => a !== "--check");
 const check = process.argv.includes("--check");
 const runs = Number(args[0] ?? 10);
-const exe = args[1] ?? path.join(ROOT, "src-tauri", "target", "release", "mcs.exe");
+const exe = args[1] ?? path.join(ROOT, "target", "release", "mcs.exe");
 if (!fs.existsSync(exe)) {
   console.error(`${exe} not found: build it with \`npx tauri build --no-bundle\``);
   process.exit(1);
@@ -55,7 +55,9 @@ for (let i = 0; i < runs; i++) {
 }
 console.log();
 
-const order = Object.entries(results[results.length - 1]).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+const order = Object.entries(results[results.length - 1])
+  .sort((a, b) => a[1] - b[1])
+  .map(([k]) => k);
 const median = (xs) => {
   const s = xs.filter((x) => x !== undefined).sort((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : NaN;
@@ -65,7 +67,9 @@ const pad = (s, n) => String(s).padStart(n);
 console.log(`${"step".padEnd(30)} ${pad("cold", 8)} ${pad("warm median", 12)} ${pad("warm max", 9)}   (ms after launch)`);
 for (const k of order) {
   const w = warm.map((r) => r[k]);
-  console.log(`${k.padEnd(30)} ${pad(results[0][k]?.toFixed(0) ?? "-", 8)} ${pad(median(w).toFixed(0), 12)} ${pad(Math.max(...w.filter((x) => x !== undefined)).toFixed(0), 9)}`);
+  console.log(
+    `${k.padEnd(30)} ${pad(results[0][k]?.toFixed(0) ?? "-", 8)} ${pad(median(w).toFixed(0), 12)} ${pad(Math.max(...w.filter((x) => x !== undefined)).toFixed(0), 9)}`,
+  );
 }
 fs.writeFileSync(path.join(work, "all.json"), JSON.stringify(results, null, 2));
 console.log(`\nraw: ${path.join(work, "all.json")}`);

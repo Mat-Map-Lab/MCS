@@ -75,7 +75,6 @@ jobs:
       # Only the crate sources (the license files are read from them), no build.
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
           cache-targets: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
@@ -115,7 +114,6 @@ jobs:
       # repository's cache quota.
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npm run check:contract
@@ -138,11 +136,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Every test binary runs even after one fails, so the PR shows all failures at once.
       - run: cargo test --workspace --locked --no-fail-fast
-        working-directory: src-tauri
 
   # Formatting of the files a PR changes (rustfmt, Prettier: scripts/format.mjs), the ones the
   # pre-commit hook already formatted; the rest of the repository isn't formatted yet and isn't

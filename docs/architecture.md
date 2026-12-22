@@ -23,8 +23,9 @@ WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 ## Code layout
 
 Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
-Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
-target/ all live there; the library crates are members under `src-tauri/crates/`).
+the Tauri app in `src-tauri/`, a member of the Cargo workspace whose root is the repository root
+(Cargo.toml, a virtual manifest, Cargo.lock and target/ live there; the library crates are the
+other members, under `crates/`).
 
 **Which crate a module goes in.** Each crate has one job, and a new module goes in the crate
 whose name it fits; if none fits, ask before stretching one or adding a crate:
@@ -49,7 +50,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-serve`             | the web planner image's web server: static files over HTTP, std only                                                                                                                                                                          | nothing                                                                                                                                       |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
-npm commands run from the repo root; cargo commands run from `src-tauri/`.
+npm and cargo commands both run from the repo root.
 
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
@@ -58,8 +59,10 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files);
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
-src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick, crates/mcs-rtk, crates/mcs-firmware, crates/mcs-flash) + release profile
+Cargo.toml              the Cargo workspace (virtual manifest; members: src-tauri, crates/*) + release profile
+Cargo.lock, rustfmt.toml, target/   shared by every crate
+src-tauri/              Tauri app: tauri.conf.json, capabilities/, icons/, build.rs
+  Cargo.toml            the `mcs` app package
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -93,12 +96,12 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         shows, fits, parameter docs for its release, a .bin's message severities linked
                         from a .tlog (texts matched in order; the .tlogs recorded during the .bin found by
                         time), a log MCS was started with
-src-tauri/crates/mcs-util/   helpers with no MCS knowledge
+crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
   src/local_time.rs     the PC's local date and time (Windows GetLocalTime), for file names
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
-src-tauri/crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
+crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
   src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
                         timeouts, refusals (`NetError`), request counts (`stats`)
   src/services.rs       `SERVICES`: every outside service, its group, hosts and timeouts; a request
@@ -111,7 +114,7 @@ src-tauri/crates/mcs-net/    the one gate for outside requests (RFC #148); vehic
   src/metered.rs        whether Windows says the connection is metered (large downloads ask first)
   tests/one_gate.rs     no other crate has an HTTP client
   tests/one_gate.rs     fails if another crate depends on an HTTP client or names one
-src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
+crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
@@ -124,14 +127,14 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
                         export writes the formats below
   src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
-src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
-src-tauri/crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
+crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
+crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
 src-tauri/bin-bundle/   the command-line tools, built by scripts/build-tools.mjs, installed as <install folder>/bin
-src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
+crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
-src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
+crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
                         folder over HTTP, GET / HEAD, never outside it; std only (no third-party program in the image)
-src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
+crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
                         mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
   src/usb_autopilot.rs  an autopilot plugged in but not connected: heard by listening, restarted into its bootloader
@@ -224,7 +227,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
                         #[ignore], internet first time)
-src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs-net only; mcs-vehicle
+crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs-net only; mcs-vehicle
                         never depends on it: SITL gets terrain as a function)
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
                         root switchable at run time (`set_root`, data folder); open layers, Google /
@@ -262,13 +265,13 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         (the Expected path above it is UI only: src/panels/map3d/expectedPath.ts flies the
                         mission with the aircraft's L1 and TECS parameters). With no vehicle the 3D Flight
                         Map shows the plan around its home, else the last home used: planView.ts
-src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
+crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
                         with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
                         sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
                         tests/logic_loopback (fake ArduPlane on loopback)
-src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
+crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
                         first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), the mission (CMD), paths (GPS, POS), the
@@ -279,7 +282,7 @@ src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI
   src/series.rs         a field thinned for a graph (each pixel column's first, lowest, highest, last sample),
                         least-squares line fit over a stretch
   src/synth.rs          writes small DataFlash logs for tests
-src-tauri/crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app wires it to the Hub)
+crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app wires it to the Hub)
   src/pad.rs            the device model (numbered axes and buttons), XInput, SystemPads, a fake for tests
   src/hid.rs            every other game controller (joysticks, throttles, pedals) through raw HID;
                         both readers work without focus (WGI does not)
@@ -287,7 +290,7 @@ src-tauri/crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app 
                         stick → PWM in RCn_MIN / TRIM / MAX, MANUAL_CONTROL values, validation, the release
   src/runner.rs         the thread: 50 Hz read, 25 Hz send; off by itself (device, link, vehicle, setup,
                         button, panic) with the release sent; `Core` takes the clock, for tests
-src-tauri/crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
+crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/lib.rs            `Rtk`: one source at a time on its own thread (open, read, send on, open again), status,
                         survey-in and a saved position written to the base
   src/packets.rs        RTCM 3 frames (CRC-24Q) and UBX frames out of a byte stream
@@ -295,7 +298,7 @@ src-tauri/crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the 
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
   src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
-src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
+crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
   src/apj.rs            firmware files (.apj, .px4): board id, image (zlib + base64), refused when inconsistent
   src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash
   src/bootloader.rs     the protocol (sync, identify, erase, program, CRC, boot) and `flash`: checks the file
@@ -310,7 +313,7 @@ src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bo
   src/dfu_usb.rs        the DFU device over USB (nusb): finding it, its driver on Windows (WinUSB), its flash
   src/fake_dfu.rs       an STM32 in DFU mode for tests (faults: read protection, failed erase, flipped bit,
                         pulled cable); tests/dfu.rs
-src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
+crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
   src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
@@ -499,7 +502,7 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
 - **Nothing blocks the UI thread.** Tauri commands are `async`; blocking work uses
   `spawn_blocking`. Tile I/O runs off-thread.
 - **Fault isolation:** link callbacks run inside `catch_unwind`; release builds use
-  `panic = "unwind"` (src-tauri/Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
+  `panic = "unwind"` (the root Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
   `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
 - **System log** (`src-tauri/src/syslog.rs`): `log::…!` from every crate, panics, and UI errors
   (`PanelErrorBoundary`, uncaught errors: `system_log_write`) go to memory (last 2000 lines: the System Log

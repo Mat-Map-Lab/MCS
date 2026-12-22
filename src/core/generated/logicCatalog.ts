@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.
 import type { ActionDef } from "./ActionDef";
 import type { InputDef } from "./InputDef";
 

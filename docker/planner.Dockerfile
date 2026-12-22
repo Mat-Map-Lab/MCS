@@ -27,7 +27,7 @@ RUN npm ci
 COPY . .
 # Its paths are relative: served at the root here, at /MCS/plan/ on the Pages site.
 RUN npm run build:web
-RUN cd src-tauri && cargo build -q --locked --release -p mcs-serve --target x86_64-unknown-linux-musl
+RUN cargo build -q --locked --release -p mcs-serve --target x86_64-unknown-linux-musl
 
 # ---------------------------------------------------------------- the image
 FROM scratch
@@ -38,7 +38,7 @@ LABEL org.opencontainers.image.title="MCS web planner" \
       org.opencontainers.image.url="https://mat-map-lab.github.io/MCS/guide/web-planner" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}"
-COPY --from=build /src/src-tauri/target/x86_64-unknown-linux-musl/release/mcs-serve /mcs-serve
+COPY --from=build /src/target/x86_64-unknown-linux-musl/release/mcs-serve /mcs-serve
 COPY --from=build /src/dist-web /srv
 COPY --from=build /src/licenses/musl/COPYRIGHT /licenses/musl-COPYRIGHT
 # Any non-root user (there is no /etc/passwd: a number).

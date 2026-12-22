@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.
+// Generated from crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.
 
 import type { ServiceGroup } from "./ServiceGroup";
 

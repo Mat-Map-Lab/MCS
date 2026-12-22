@@ -44,7 +44,6 @@ Then pick a port at the top right and press **CONNECT**:
 No vehicle handy? Run the built-in simulator in a second terminal:
 
 ```
-cd src-tauri
 cargo run -p mcs-vehicle --example sim_vehicle
 ```
 
@@ -205,7 +204,7 @@ Administrators can set or lock all of this for a PC in `HKLM\Software\MCS` (`Net
 `MirrorsOnly` or `Online`, `NetworkLocked` = 1, `MirrorHosts`, `Proxy`, and the subkeys `Groups`,
 `GroupDefaults` and `Mirrors`), or in `mcs-policy.json` beside `mcs.exe` (the portable build ships
 one that starts offline). The fields are described in
-`src-tauri/crates/mcs-net/src/policy.rs`.
+`crates/mcs-net/src/policy.rs`.
 
 Server certificates are checked by the operating system, as in a browser, so a root your
 organization installs (antivirus HTTPS scanning, a company proxy) is trusted. While checking a
@@ -219,7 +218,7 @@ system's certificate settings do. Nothing is checked while MCS is offline or a r
 npm run tauri build
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`. Running it asks:
+The installer is written to `target/release/bundle/nsis/`. Running it asks:
 
 1. **Just me or all users.** "Just me" needs no administrator rights and installs into
    `%LOCALAPPDATA%\MCS`; "all users" installs into `C:\Program Files\MCS`.
@@ -232,7 +231,7 @@ The build also fetches the stable ArduPlane / ArduCopter / ArduRover SITL simula
 them in the installer. `node scripts/fetch-sitl.mjs --update` refreshes them to the current
 stable release.
 
-`mcs.exe` (`src-tauri/target/release/`) also runs on its own without installing, as long as the
+`mcs.exe` (`target/release/`) also runs on its own without installing, as long as the
 PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
 then has no bundled simulators and uses the default data folder.
 

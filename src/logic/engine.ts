@@ -1,4 +1,4 @@
-// The UI side of logic functions. They run in Rust (src-tauri/crates/mcs-logic: evaluated beside
+// The UI side of logic functions. They run in Rust (crates/mcs-logic: evaluated beside
 // the link, so a reload or a busy WebView doesn't stop them); this module mirrors their state
 // into stores (editor, Logic Controls, HUD), sends edits / presses / the selected vehicle to
 // Rust, and carries out what only the UI can: messages, speech, sounds, switching screens,

@@ -5,7 +5,7 @@
 //! gets a source table, "GET /<mount>" the stream after "ICY 200 OK". Anything else (MCS's TCP
 //! source) gets the stream at once.
 //!
-//! `cargo run -p mcs-rtk --example fake_base` (from src-tauri/).
+//! `cargo run -p mcs-rtk --example fake_base` (from the repository root).
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};

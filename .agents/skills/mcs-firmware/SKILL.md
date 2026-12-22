@@ -5,7 +5,7 @@ description: "Use when changing firmware flashing: the mcs-firmware crate (.apj 
 
 # Flashing flight controllers
 
-One implementation, two front ends: `src-tauri/crates/mcs-firmware` does everything; the app
+One implementation, two front ends: `crates/mcs-firmware` does everything; the app
 (`src-tauri/src/firmware.rs`, `src/vehicle/InstallFirmware.tsx`) and `mcs-flash` (arguments and
 printing only) call it. Each protocol's sources are in the doc comment of `bootloader.rs` and
 `dfu.rs`; take any change from them, never from memory (AGENTS.md).

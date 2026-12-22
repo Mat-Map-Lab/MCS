@@ -1,4 +1,5 @@
-# Rust build output lives in src-tauri/target (ignored by src-tauri/.gitignore)
+# Rust build output (the Cargo workspace is the repository root)
+/target/
 
 # Frontend dependencies and build output
 node_modules
