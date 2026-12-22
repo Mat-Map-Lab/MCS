@@ -5814,6 +5814,7 @@ msgstr "Diccionario de parámetros: {error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "Restablecer valores por defecto"
 
@@ -7546,6 +7547,10 @@ msgstr "Arrastrar para mover (Alt: sin ajuste) · rueda para redimensionar · fl
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "Volver a los ángulos de Mission Planner (0°, 15.6°, 25°)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Restablecer la disposición de una pantalla OSD a los valores por defecto (VEHÍCULO > OSD)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -11078,6 +11083,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, one {Misión escrita en el vehículo: # elemento} other {Misión escrita en el vehículo: # elementos}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "Los valores predeterminados solo se conocen si se leen por MAVFTP (ArduPilot)"
 
@@ -11239,6 +11245,10 @@ msgstr "operador \"{op}\""
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "La misión del plan (MISIÓN, el panel Misión)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "Esta pantalla ya tiene su disposición por defecto"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -12845,6 +12855,10 @@ msgstr "No activa"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "Velocidad máxima desde"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "El restablecimiento de la pantalla {screen} se detuvo: {done} de {total} ajustes escritos"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -14619,6 +14633,10 @@ msgstr "Por dónde han volado los vehículos (Borrar traza la vacía)"
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, one {<0>#</0> línea} other {<1>#</1> líneas}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "Pantalla {screen} restablecida a su disposición por defecto"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "Nivel de vibración (umbrales de 30 / 60 m/s²); haz clic para ver detalles"
@@ -15090,6 +15108,10 @@ msgstr "Guardar como"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Usar el simulador descargado"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Sobrescribe los elementos y posiciones de la pantalla en el vehículo"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15616,6 +15638,10 @@ msgstr "La protuberancia de la Tierra entre la antena y el vehículo, con el fac
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "Marco de altitud"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Mostrar los elementos por defecto de la pantalla {screen} en sus posiciones por defecto; sus demás ajustes no cambian"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -18210,6 +18236,10 @@ msgstr "Haz clic en el mapa para añadir esquinas al final de esta área (arrast
 msgid "Other failsafes"
 msgstr "Otros failsafes"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "Solo OSD MSP: no se dibuja con este tipo de OSD"
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr "El caster espera la posición del vehículo: aún no hay ninguna (conecte el vehículo; necesita un fix GPS)."
@@ -19441,6 +19471,10 @@ msgstr "Modelo físico integrado de SITL para este vehículo (nombre de frame de
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "Inicio"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "Se superpone con {others}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"

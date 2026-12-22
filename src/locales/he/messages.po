@@ -5814,6 +5814,7 @@ msgstr "מילון פרמטרים: {error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "איפוס לברירות מחדל"
 
@@ -7546,6 +7547,10 @@ msgstr "גרור להזזה (Alt: ללא הצמדה) · גלול לשינוי ג
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "חזרה לזוויות של Mission Planner (0°, 15.6°, 25°)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "איפוס הפריסה של מסך OSD לברירות מחדל (כלי > OSD)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -11078,6 +11083,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, one {המשימה נכתבה לכלי: פריט #} other {המשימה נכתבה לכלי: # פריטים}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "ערכי ברירת המחדל ידועים רק כשהקריאה נעשית דרך MAVFTP (ArduPilot)"
 
@@ -11239,6 +11245,10 @@ msgstr "אופרטור \"{op}\""
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "המשימה של התוכנית (משימה, חלונית המשימה)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "למסך זה כבר יש פריסת ברירת המחדל"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -12845,6 +12855,10 @@ msgstr "לא פעיל"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "מהירות מקסימלית מ-"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "איפוס מסך {screen} נעצר: נכתבו {done} מתוך {total} הגדרות"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -14619,6 +14633,10 @@ msgstr "היכן שהכלים טסו (ניקוי מסלול מרוקן אותו)
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, one {<0>#</0> קו} other {<1>#</1> קווים}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "מסך {screen} אופס לפריסת ברירת המחדל"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "רמת רעידות (ספים של 30 / 60 m/s²); לחץ לפרטים"
@@ -15090,6 +15108,10 @@ msgstr "שמירה בשם"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "שימוש בסימולטור שהורד"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "דורס את הפריטים והמיקומים של המסך בכלי"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15616,6 +15638,10 @@ msgstr "בליטת כדור הארץ בין האנטנה לכלי, עם מקדם
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "מסגרת גובה"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "להציג את פריטי ברירת המחדל של מסך {screen} במיקומי ברירת המחדל; שאר ההגדרות שלו לא משתנות"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -18210,6 +18236,10 @@ msgstr "לחץ על המפה כדי להוסיף פינות בסוף אזור ז
 msgid "Other failsafes"
 msgstr "מצבי כשל בטוח אחרים"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "רק ב-OSD מסוג MSP: לא מצויר בסוג OSD זה"
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr "ה-caster ממתין למיקום הכלי: עדיין אין (חברו את הכלי; הוא צריך קיבוע GPS)."
@@ -19442,6 +19472,10 @@ msgstr "המודל הפיזיקלי המובנה של SITL לכלי זה (שם �
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "התחלה"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "חופף ל-{others}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"

@@ -65,6 +65,9 @@
 .osd-item:hover {
   outline: 1px solid #ffffff80;
 }
+.osd-item.overlapping {
+  outline: 1px dashed var(--warn);
+}
 .osd-item.selected {
   outline: 2px solid #8cc63f;
 }
@@ -123,11 +126,13 @@
   font-family: Consolas, "Cascadia Mono", monospace;
   cursor: pointer;
 }
-.osd-copy {
+.osd-tools {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.osd-copy-progress {
+.osd-progress {
   min-width: 64px;
+  text-align: end;
 }

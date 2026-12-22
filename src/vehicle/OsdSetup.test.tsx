@@ -1,10 +1,10 @@
 // VEHICLE > OSD: the screens and items come from the vehicle's parameters; moving an item writes
 // its position once, when it is dropped.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Param, VehicleState } from "../core/types";
 import { startApp, vehicle, type App } from "../test/harness";
-import { copyWrites, gridOf, osdItems, sampleOf, sampleSize } from "./osd";
+import { copyWrites, drawable, gridOf, osdItems, overlaps, resetWrites, sampleOf, sampleSize } from "./osd";
 
 const lookup = (p: Record<string, number>) => (name: string) => p[name];
 
@@ -46,6 +46,23 @@ describe("OSD screens and items", () => {
     expect(w({ OSD_SB_H_OFS: 4, OSD_SB_V_EXT: 1 })).toEqual({ w: w({}).w + 4, h: 9 });
   });
 
+  it("draws the MSP-only items only with an MSP OSD", () => {
+    expect(drawable("BATTBAR", lookup({ OSD_TYPE: 1 }))).toBe(false);
+    expect(drawable("BATTBAR", lookup({ OSD_TYPE: 5 }))).toBe(false);
+    expect(drawable("BATTBAR", lookup({ OSD_TYPE: 1, OSD_TYPE2: 3 }))).toBe(true);
+    expect(drawable("RSSI", lookup({ OSD_TYPE: 1 }))).toBe(true);
+  });
+
+  it("finds the shown items on top of each other, not those over the horizon", () => {
+    const at = (id: string, x: number, y: number, on = true) => ({ id, on, x, y });
+    const items = [at("RSSI", 1, 1), at("ARMING", 1, 1), at("SATS", 1, 1, false), at("FLTMODE", 12, 8), at("HORIZON", 14, 8), at("HOME", 14, 1)];
+    expect(overlaps(items, lookup({ OSD_TYPE: 1 })).size).toBe(0);
+    expect([...overlaps(items, lookup({ OSD_TYPE: 3 }))]).toEqual([
+      ["RSSI", ["ARMING"]],
+      ["ARMING", ["RSSI"]],
+    ]);
+  });
+
   it("copies only what differs, of the items both screens have", () => {
     const p = {
       OSD1_SATS_EN: 1,
@@ -69,6 +86,25 @@ describe("OSD screens and items", () => {
       { name: "OSD2_SATS_EN", value: 1 },
     ]);
   });
+
+  it("resets only what differs from a known default, on that screen only", () => {
+    const p = {
+      OSD1_SATS_EN: 0,
+      OSD1_SATS_X: 1,
+      OSD1_SATS_Y: 2,
+      OSD1_RSSI_EN: 1,
+      OSD1_RSSI_X: 3,
+      OSD1_RSSI_Y: 4,
+      OSD2_SATS_EN: 0,
+      OSD2_SATS_X: 9,
+      OSD2_SATS_Y: 9,
+    };
+    const defaults = { OSD1_SATS_EN: 1, OSD1_SATS_X: 1, OSD1_SATS_Y: 0, OSD2_SATS_X: 1 };
+    expect(resetWrites(1, Object.keys(p), lookup(p), lookup(defaults))).toEqual([
+      { name: "OSD1_SATS_Y", value: 0 },
+      { name: "OSD1_SATS_EN", value: 1 },
+    ]);
+  });
 });
 
 describe("OSD page", () => {
@@ -90,12 +126,12 @@ describe("OSD page", () => {
     OSD2_ALTITUDE_Y: 8,
     OSD3_ENABLE: 0,
   };
-  async function open(p: Record<string, number>, v: VehicleState = vehicle()) {
-    const list: Param[] = Object.entries(p).map(([name, value]) => ({ name, value, ptype: 4, default: null }));
+  async function open(p: Record<string, number>, v: VehicleState = vehicle(), defaults?: Record<string, number>) {
+    const list: Param[] = Object.entries(p).map(([name, value]) => ({ name, value, ptype: 4, default: defaults ? (defaults[name] ?? value) : null }));
     app = await startApp({
       reply: (cmd, a) => {
         if (cmd === "param_set") return a.value;
-        if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
+        if (cmd === "params_download") return { params: list, hasDefaults: !!defaults, via: "ftp" };
         if (cmd === "param_meta") return { source: "test", params: {} };
         return undefined;
       },
@@ -161,7 +197,7 @@ describe("OSD page", () => {
         .map((o) => o.textContent),
     ).toEqual(["Screen 2"]);
     fireEvent.click(screen.getByText("Copy"));
-    fireEvent.click(screen.getByText("Overwrite?"));
+    fireEvent.click(within(screen.getByText("Copy").closest("button")!).getByText("Overwrite?"));
     await waitFor(() =>
       expect(writes().slice(1)).toEqual([
         ["OSD2_ALTITUDE_X", 20],
@@ -170,6 +206,44 @@ describe("OSD page", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: /Screen 3/ }));
     expect(screen.getByText(/This screen is off/)).toBeInTheDocument();
+  });
+
+  it("leaves out what the OSD type can't draw, and points out overlaps", async () => {
+    const stacked = { ...params, OSD1_RSSI_EN: 1, OSD1_RSSI_X: 1, OSD1_RSSI_Y: 1, OSD1_ARMING_EN: 1, OSD1_ARMING_X: 1, OSD1_ARMING_Y: 1 };
+    await open(stacked);
+    await waitFor(() => expect(item("RSSI")).not.toBeNull());
+    expect(item("ARMING")).toBeNull();
+    expect(screen.getByText("MSP OSD only: not drawn with this OSD type")).toBeInTheDocument();
+    expect(screen.queryByText(/^Overlaps/)).toBeNull();
+    cleanup();
+    await open({ ...stacked, OSD_TYPE: 3 });
+    await waitFor(() => expect(item("ARMING")).not.toBeNull());
+    expect(item("ARMING")).toHaveClass("overlapping");
+    expect(screen.getByText("Overlaps RSSI")).toBeInTheDocument();
+  });
+
+  it("resets a screen's items to the vehicle's defaults, and leaves its other settings", async () => {
+    await open(params, vehicle(), { OSD1_ALTITUDE_X: 23, OSD1_SATS_EN: 1, OSD1_CHAN_MIN: 1000, OSD2_ALTITUDE_X: 1 });
+    fireEvent.click(await screen.findByText("Reset to defaults"));
+    expect(writes()).toEqual([]);
+    fireEvent.click(within(screen.getByText("Reset to defaults").closest("button")!).getByText("Overwrite?"));
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["OSD1_ALTITUDE_X", 23],
+        ["OSD1_SATS_EN", 1],
+      ]),
+    );
+    await waitFor(() => expect(screen.getByTitle("This screen already has its default layout")).toBeDisabled());
+  });
+
+  it("can't reset without known defaults, or while armed", async () => {
+    await open(params);
+    expect(await screen.findByTitle(/Defaults are only known/)).toBeDisabled();
+    cleanup();
+    await open(params, vehicle({ armed: true }), { OSD1_ALTITUDE_X: 23 });
+    const button = (await screen.findByText("Reset to defaults")).closest("button")!;
+    expect(button).toBeDisabled();
+    expect(button.title).toMatch(/Disarm first/);
   });
 
   it("explains how to turn the OSD on, and asks for the reboot its type needs", async () => {

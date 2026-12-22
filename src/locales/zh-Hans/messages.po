@@ -5814,6 +5814,7 @@ msgstr "参数字典：{error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "重置为默认值"
 
@@ -7546,6 +7547,10 @@ msgstr "拖动以移动（Alt：不吸附）· 滚轮调整大小 · 方向键�
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "恢复为 Mission Planner 的角度（0°、15.6°、25°）"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "将 OSD 屏幕布局重置为默认值（载具 > OSD）"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -11078,6 +11083,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, other {已将任务写入载具：# 项}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "仅在通过 MAVFTP 读取时才知道默认值（ArduPilot）"
 
@@ -11239,6 +11245,10 @@ msgstr "运算符“{op}”"
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "计划中的任务（任务，任务面板）"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "此屏幕已是默认布局"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -12845,6 +12855,10 @@ msgstr "未活动"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "最大速度来源"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "重置屏幕 {screen} 已停止：已写入 {done} / {total} 项设置"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -14619,6 +14633,10 @@ msgstr "载具飞过的位置（“清除轨迹”可将其清空）"
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, other {<1>#</1> 条线}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "屏幕 {screen} 已重置为默认布局"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "振动等级（阈值 30 / 60 m/s²）；点击查看详情"
@@ -15090,6 +15108,10 @@ msgstr "另存为"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "使用已下载的模拟器"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "覆盖载具上该屏幕的项目和位置"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15616,6 +15638,10 @@ msgstr "天线与载具之间的地球凸起，使用等效地球半径系数 k�
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "高度坐标系"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "让屏幕 {screen} 在默认位置显示默认项目；其他设置保持不变"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -18210,6 +18236,10 @@ msgstr "点击地图在此区域末尾添加角点（拖动角点以移动；边
 msgid "Other failsafes"
 msgstr "其他失控保护"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "仅限 MSP OSD：此 OSD 类型不绘制"
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr "caster 正在等待载具位置：尚无位置（请连接载具；它需要 GPS 定位）。"
@@ -19440,6 +19470,10 @@ msgstr "SITL 为此载具内置的物理模型（方括号内为 ArduPilot 的�
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "起点"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "与 {others} 重叠"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"

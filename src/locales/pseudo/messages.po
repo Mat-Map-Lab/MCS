@@ -5802,6 +5802,7 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr ""
 
@@ -7533,6 +7534,10 @@ msgstr ""
 
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
 msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
@@ -11063,6 +11068,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr ""
 
@@ -11223,6 +11229,10 @@ msgstr ""
 
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
 msgstr ""
 
 #: src/vehicle/ParamGroupsPanel.tsx
@@ -12829,6 +12839,10 @@ msgstr ""
 
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
 msgstr ""
 
 #: src/panels/graph/graphs.ts
@@ -14602,6 +14616,10 @@ msgstr ""
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr ""
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr ""
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr ""
@@ -15072,6 +15090,10 @@ msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
 msgstr ""
 
 #: src/debug/ReportIssueDialog.tsx
@@ -15598,6 +15620,10 @@ msgstr ""
 
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
 msgstr ""
 
 #: src/vehicle/InstallFirmware.tsx
@@ -18193,6 +18219,10 @@ msgstr ""
 msgid "Other failsafes"
 msgstr ""
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr ""
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr ""
@@ -19421,6 +19451,10 @@ msgstr ""
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "where a survey starts"
 msgid "Start"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts

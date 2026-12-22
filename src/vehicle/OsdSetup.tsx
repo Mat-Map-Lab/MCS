@@ -14,14 +14,18 @@ import {
   type Grid,
   NTSC_ROWS,
   type OsdItem,
+  type OsdWrite,
   SCREENS,
   type Screen,
   clampTo,
   copyWrites,
+  drawable,
   gridOf,
   itemParam,
   offGrid,
   osdItems,
+  overlaps,
+  resetWrites,
   sampleOf,
   sampleSize,
   sharedFields,
@@ -133,6 +137,15 @@ function ScreenEditor(props: {
     setMoveState(m);
   };
   const items = osdItems(screen, names, get).map((i) => (move?.id === i.id ? { ...i, x: move.x, y: move.y } : i));
+  const overlapping = overlaps(items, get);
+  /** Why a shown item isn't (properly) seen on the OSD. */
+  const problemOf = (i: OsdItem): string | null => {
+    if (!i.on) return null;
+    if (!drawable(i.id, get)) return t`MSP OSD only: not drawn with this OSD type`;
+    if (offGrid(i, grid)) return t`Outside the screen: not drawn`;
+    const others = overlapping.get(i.id)?.join(", ");
+    return others ? t`Overlaps ${others}` : null;
+  };
   const enabled = !!get(`OSD${screen}_ENABLE`);
   const sel = items.find((i) => i.id === selected);
 
@@ -178,7 +191,7 @@ function ScreenEditor(props: {
           ))}
         </span>
       }
-      aside={enabled && items.length > 0 && <CopyScreen from={screen} screens={screens} names={names} get={get} st={st} w={w} />}
+      aside={enabled && items.length > 0 && <LayoutTools screen={screen} screens={screens} names={names} get={get} st={st} w={w} />}
     >
       <div className="osd-fields">
         <ParamField name={`OSD${screen}_ENABLE`} label={t`Use this screen`} st={st} w={w} />
@@ -199,7 +212,8 @@ function ScreenEditor(props: {
           <div>
             <Preview
               grid={grid}
-              items={items}
+              items={items.filter((i) => drawable(i.id, get))}
+              overlapping={overlapping}
               selected={selected}
               get={get}
               editable={st.editable}
@@ -252,7 +266,7 @@ function ScreenEditor(props: {
                       key={i.id}
                       item={i}
                       screen={screen}
-                      off={offGrid(i, grid)}
+                      problem={problemOf(i)}
                       description={describe(i.id)}
                       selected={i.id === selected}
                       onSelect={() => setSelected(i.id)}
@@ -273,7 +287,7 @@ function ScreenEditor(props: {
 function ItemRow(props: {
   item: OsdItem;
   screen: Screen;
-  off: boolean;
+  problem: string | null;
   description: string;
   selected: boolean;
   onSelect: () => void;
@@ -304,9 +318,9 @@ function ItemRow(props: {
         <ParamField name={itemParam(screen, item.id, "Y")} number unit="" st={st} w={w} />
       </td>
       <td className="osd-desc small muted">
-        {item.on && props.off ? (
-          <span className="warn-text">
-            <Trans>Outside the screen: not drawn</Trans>
+        {props.problem ? (
+          <span className="warn-text" title={props.description}>
+            {props.problem}
           </span>
         ) : (
           props.description
@@ -319,6 +333,7 @@ function ItemRow(props: {
 function Preview(props: {
   grid: Grid;
   items: OsdItem[];
+  overlapping: Map<string, string[]>;
   selected: string | null;
   get: (name: string) => number | undefined;
   editable: boolean;
@@ -389,7 +404,7 @@ function Preview(props: {
           <div
             key={item.id}
             data-item={item.id}
-            className={`osd-item ${item.id === selected ? "selected" : ""} ${outside ? "outside" : ""}`}
+            className={`osd-item ${item.id === selected ? "selected" : ""} ${outside ? "outside" : ""} ${props.overlapping.has(item.id) ? "overlapping" : ""}`}
             style={{ left: x * cw, top: y * ch, width: w * cw, height: h * ch }}
             title={item.id}
             onPointerDown={(e) => {
@@ -438,41 +453,68 @@ function Preview(props: {
   );
 }
 
-/** The copy running (kept when another screen or page is opened: only one at a time). */
-const copyStore = createStore<{ done: number; total: number } | null>(null);
+/** The copy or reset running (kept when another screen or page is opened: only one at a time). */
+const layoutStore = createStore<{ done: number; total: number } | null>(null);
+
+/** Write a layout, one parameter after another; stops at the first one not written. Null: not
+ *  started (another one runs, or no vehicle). */
+async function writeLayout(writes: OsdWrite[], w: ParamWriter): Promise<{ done: number; total: number } | null> {
+  const target = currentTarget();
+  if (!target || layoutStore.get()) return null;
+  const total = writes.length;
+  let done = 0;
+  try {
+    for (const { name, value } of writes) {
+      layoutStore.set({ done, total });
+      if (!isCurrentTarget(target) || !(await w.write(name, value))) break;
+      done++;
+    }
+  } finally {
+    layoutStore.set(null);
+  }
+  return { done, total };
+}
+
+interface LayoutToolProps {
+  screen: Screen;
+  names: string[];
+  get: (name: string) => number | undefined;
+  st: SetupState;
+  w: ParamWriter;
+}
+
+/** What can be done with a screen's whole layout: copy it to another screen, reset it. */
+function LayoutTools(props: LayoutToolProps & { screens: Screen[] }) {
+  const busy = useStore(layoutStore);
+  const progress = busy ? `${busy.done} / ${busy.total}` : "";
+  return (
+    <span className="osd-tools">
+      <span className="osd-progress muted">{progress}</span>
+      <CopyScreen {...props} busy={!!busy} />
+      <ResetScreen {...props} busy={!!busy} />
+    </span>
+  );
+}
 
 /** Copy this screen's items (shown or not, position) to another enabled screen. */
-function CopyScreen(props: { from: Screen; screens: Screen[]; names: string[]; get: (name: string) => number | undefined; st: SetupState; w: ParamWriter }) {
-  const { from, names, get, st, w } = props;
+function CopyScreen(props: LayoutToolProps & { screens: Screen[]; busy: boolean }) {
+  const { screen: from, names, get, st, w, busy } = props;
   const targets = props.screens.filter((n) => n !== from && osdItems(n, names, get).length > 0);
   const [picked, setPicked] = useState<Screen | null>(null);
-  const busy = useStore(copyStore);
   const to = picked && targets.includes(picked) ? picked : targets[0];
   if (to === undefined) return null;
   const copy = async () => {
-    const target = currentTarget();
-    if (!target || copyStore.get()) return;
-    const writes = copyWrites(from, to, names, get);
-    const total = writes.length;
-    let done = 0;
-    try {
-      for (const { name, value } of writes) {
-        copyStore.set({ done, total });
-        if (!isCurrentTarget(target) || !(await w.write(name, value))) break;
-        done++;
-      }
-    } finally {
-      copyStore.set(null);
-    }
+    const r = await writeLayout(copyWrites(from, to, names, get), w);
+    if (!r) return;
+    const { done, total } = r;
     if (done === total) toast(t`Screen ${from} copied to screen ${to}`, { severity: "info" });
     else toast(t`Copying to screen ${to} stopped: ${done} of ${total} settings written`, { severity: "warn" });
   };
   const armed = st.vehicle?.armed;
-  const progress = busy ? `${busy.done} / ${busy.total}` : "";
   return (
-    <span className="osd-copy">
+    <>
       <Trans>Copy layout to</Trans>
-      <select value={to} aria-label={t`Copy layout to`} disabled={!!busy} onChange={(e) => setPicked(Number(e.target.value) as Screen)}>
+      <select value={to} aria-label={t`Copy layout to`} disabled={busy} onChange={(e) => setPicked(Number(e.target.value) as Screen)}>
         {targets.map((n) => (
           <option key={n} value={n}>
             {t`Screen ${n}`}
@@ -484,11 +526,39 @@ function CopyScreen(props: { from: Screen; screens: Screen[]; names: string[]; g
         confirmLabel={t`Overwrite?`}
         confirmId="osdCopy"
         armed={armed}
-        disabled={!st.editable || armed || !!busy}
+        disabled={!st.editable || armed || busy}
         title={armed ? t`Disarm first: this writes many parameters` : t`Give screen ${to} the same items at the same positions`}
         onConfirm={copy}
       />
-      <span className="osd-copy-progress muted">{progress}</span>
-    </span>
+    </>
+  );
+}
+
+/** Put this screen's items (shown or not, position) back to the defaults the vehicle reported. */
+function ResetScreen(props: LayoutToolProps & { busy: boolean }) {
+  const { screen, names, get, st, w, busy } = props;
+  const writes = resetWrites(screen, names, get, (name) => st.s.byName.get(name)?.default ?? undefined);
+  const reset = async () => {
+    const r = await writeLayout(writes, w);
+    if (!r) return;
+    const { done, total } = r;
+    if (done === total) toast(t`Screen ${screen} reset to its default layout`, { severity: "info" });
+    else toast(t`Resetting screen ${screen} stopped: ${done} of ${total} settings written`, { severity: "warn" });
+  };
+  const armed = st.vehicle?.armed;
+  let title = t`Show screen ${screen}'s default items at their default positions; its other settings stay`;
+  if (!st.s.hasDefaults) title = t`Defaults are only known when read over MAVFTP (ArduPilot)`;
+  else if (armed) title = t`Disarm first: this writes many parameters`;
+  else if (writes.length === 0) title = t`This screen already has its default layout`;
+  return (
+    <ConfirmButton
+      label={t`Reset to defaults`}
+      confirmLabel={t`Overwrite?`}
+      confirmId="osdReset"
+      armed={armed}
+      disabled={!st.editable || !st.s.hasDefaults || armed || busy || writes.length === 0}
+      title={title}
+      onConfirm={reset}
+    />
   );
 }

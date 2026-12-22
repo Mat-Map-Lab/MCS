@@ -11,6 +11,8 @@ export type Get = (name: string) => number | undefined;
 export const SCREENS = [1, 2, 3, 4] as const;
 export type Screen = (typeof SCREENS)[number];
 
+/** OSD_TYPE / OSD_TYPE2: MSP, where the goggles or the air unit draw the items themselves. */
+const MSP = 3;
 /** OSD_TYPE / OSD_TYPE2: MSP DisplayPort, the only one with HD text resolutions. */
 const MSP_DISPLAYPORT = 5;
 
@@ -153,18 +155,71 @@ export function sampleOf(id: string, get: Get): Sample {
 
 export const sampleSize = (s: Sample) => ({ w: Math.max(1, ...s.lines.map((l) => l.length)), h: s.lines.length });
 
+/** Items documented "(MSP OSD only)" (OSDn_POWER_EN… in
+ *  https://ardupilot.org/plane/docs/parameters.html): the other OSD types never draw them, though
+ *  most are on by default, all at the same position as RSSI. */
+const MSP_ONLY = new Set(["CRSSHAIR", "HOMEDIST", "HOMEDIR", "POWER", "CELLVOLT", "BATTBAR", "ARMING"]);
+
+/** The vehicle's OSD type can draw this item. */
+export const drawable = (id: string, get: Get) => !MSP_ONLY.has(id) || get("OSD_TYPE") === MSP || get("OSD_TYPE2") === MSP;
+
+/** Items meant to have others drawn over them. */
+const BACKDROPS = new Set(["HORIZON", "SIDEBARS", "CRSSHAIR"]);
+
+/** The shown items that use a character another one uses too, with the ids of those. As exact as
+ *  the samples are: an item's real width varies with its value. */
+export function overlaps(items: OsdItem[], get: Get): Map<string, string[]> {
+  const cells = new Map<string, string[]>();
+  for (const i of items) {
+    if (!i.on || BACKDROPS.has(i.id) || !drawable(i.id, get)) continue;
+    const s = sampleOf(i.id, get);
+    s.lines.forEach((line, r) =>
+      [...line].forEach((c, k) => {
+        if (c === " ") return;
+        const at = `${i.x + s.dx + k}/${i.y + s.dy + r}`;
+        cells.set(at, [...(cells.get(at) ?? []), i.id]);
+      }),
+    );
+  }
+  const found = new Map<string, Set<string>>();
+  for (const ids of cells.values()) for (const a of ids) for (const b of ids) if (a !== b) found.set(a, (found.get(a) ?? new Set()).add(b));
+  return new Map([...found].map(([id, others]) => [id, [...others]]));
+}
+
+export interface OsdWrite {
+  name: string;
+  value: number;
+}
+
+/** The writes that make the item look like `to`: only what differs. */
+function itemWrites(screen: Screen, now: OsdItem, to: Omit<OsdItem, "id">): OsdWrite[] {
+  const out: OsdWrite[] = [];
+  // Positions first: an item turned on appears where it belongs.
+  if (now.x !== to.x) out.push({ name: itemParam(screen, now.id, "X"), value: to.x });
+  if (now.y !== to.y) out.push({ name: itemParam(screen, now.id, "Y"), value: to.y });
+  if (now.on !== to.on) out.push({ name: itemParam(screen, now.id, "EN"), value: to.on ? 1 : 0 });
+  return out;
+}
+
 /** The writes that make `to` look like `from`: each item both screens have, only what differs. */
-export function copyWrites(from: Screen, to: Screen, names: string[], get: Get): { name: string; value: number }[] {
+export function copyWrites(from: Screen, to: Screen, names: string[], get: Get): OsdWrite[] {
   const target = new Map(osdItems(to, names, get).map((i) => [i.id, i]));
   return osdItems(from, names, get).flatMap((i) => {
     const old = target.get(i.id);
-    if (!old) return [];
-    const out: { name: string; value: number }[] = [];
-    // Positions first: an item turned on appears where it belongs.
-    if (old.x !== i.x) out.push({ name: itemParam(to, i.id, "X"), value: i.x });
-    if (old.y !== i.y) out.push({ name: itemParam(to, i.id, "Y"), value: i.y });
-    if (old.on !== i.on) out.push({ name: itemParam(to, i.id, "EN"), value: i.on ? 1 : 0 });
-    return out;
+    return old ? itemWrites(to, old, i) : [];
+  });
+}
+
+/** The writes that put a screen's items (shown or not, position) back to their defaults, as the
+ *  vehicle reported them (`defaultOf`); one whose default isn't known stays as it is. */
+export function resetWrites(screen: Screen, names: string[], get: Get, defaultOf: Get): OsdWrite[] {
+  return osdItems(screen, names, get).flatMap((i) => {
+    const on = defaultOf(itemParam(screen, i.id, "EN"));
+    return itemWrites(screen, i, {
+      on: on === undefined ? i.on : !!on,
+      x: defaultOf(itemParam(screen, i.id, "X")) ?? i.x,
+      y: defaultOf(itemParam(screen, i.id, "Y")) ?? i.y,
+    });
   });
 }
 

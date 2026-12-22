@@ -5808,6 +5808,7 @@ msgstr "Parameter dictionary: {error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "Reset to defaults"
 
@@ -7540,6 +7541,10 @@ msgstr "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift �
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -11072,6 +11077,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, one {Mission written to vehicle: # item} other {Mission written to vehicle: # items}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "Defaults are only known when read over MAVFTP (ArduPilot)"
 
@@ -11233,6 +11239,10 @@ msgstr "operator \"{op}\""
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "The plan's mission (MISSION, the Mission panel)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "This screen already has its default layout"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -12839,6 +12849,10 @@ msgstr "Not active"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "Maximum speed from"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "Resetting screen {screen} stopped: {done} of {total} settings written"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -14613,6 +14627,10 @@ msgstr "Where the vehicles have flown (Clear track empties it)"
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "Screen {screen} reset to its default layout"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "Vibration level (30 / 60 m/s² thresholds); click for details"
@@ -15084,6 +15102,10 @@ msgstr "Save as"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Use the downloaded simulator"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Overwrites the screen's items and positions on the vehicle"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15610,6 +15632,10 @@ msgstr "The Earth's bulge between the antenna and the vehicle, with the effectiv
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "Altitude frame"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Show screen {screen}'s default items at their default positions; its other settings stay"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -18204,6 +18230,10 @@ msgstr "Click the map to add corners at the end of this area (drag a corner to m
 msgid "Other failsafes"
 msgstr "Other failsafes"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "MSP OSD only: not drawn with this OSD type"
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
@@ -19435,6 +19465,10 @@ msgstr "SITL's built-in physics model for this vehicle (ArduPilot's frame name i
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "Start"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "Overlaps {others}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"
