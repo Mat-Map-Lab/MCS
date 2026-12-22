@@ -1,7 +1,8 @@
-// Tiny Chrome DevTools Protocol client for driving MCS's WebView2 (no Playwright: Node 22+ has
-// fetch and WebSocket built in). Import it from a script, see SKILL.md.
+// Tiny Chrome DevTools Protocol client for the benchmarks (scripts/logic-bench, scripts/map-bench):
+// raw CDP (evaluate in a dev MCS, network events) on a running MCS with the debug port. Driving
+// MCS otherwise (checks, screenshots, tests) uses the e2e driver: e2e/README.md.
 //
-//   import { connect, page } from "./.agents/skills/drive-mcs/cdp.mjs";
+//   import { connect, page } from "../lib/cdp.mjs";
 //   const m = await connect();                 // the main window
 //   await m.ev("document.title");              // evaluate in the page (awaits promises)
 //   await m.shot("out/data.png");              // screenshot (whole page, or { clip })
@@ -20,7 +21,7 @@ export const page = {
 
 /** Every debuggable target (pages, workers). */
 export async function targets() {
-  return (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json());
+  return await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
 }
 
 /** Wait up to `ms` for a target matching `filter`. */

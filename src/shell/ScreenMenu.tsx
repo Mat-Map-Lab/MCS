@@ -201,6 +201,7 @@ export function ScreenMenu() {
                   <button
                     key={s.id}
                     data-screen={s.id}
+                    aria-current={current === s.id ? "page" : undefined}
                     className={`menu-item ${current === s.id ? "active" : ""}${dragging === s.id ? " dragging" : ""}${
                       dropAt?.id === s.id ? (dropAt.after ? " drop-after" : " drop-before") : ""
                     }`}

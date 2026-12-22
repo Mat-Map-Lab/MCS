@@ -9,7 +9,7 @@
 // layout shows it, on any screen, and every one of them loads once startup is over
 // (lazyRetry's preloadAll), so opening one later doesn't wait. The maps are lazy too: MapLibre is half of
 // the UI's code.
-import type { FunctionComponent } from "react";
+import { createElement, type FunctionComponent } from "react";
 import { t } from "@lingui/core/macro";
 import { lazyRetry } from "../core/lazyRetry";
 import { DEMO, PLANNER } from "../core/platform";
@@ -134,7 +134,10 @@ export const MODULE_HOMES: { id: ModuleHome; label: string; under?: ModuleHome }
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
  *  (preloadAll), not at startup; empty until then (a moment: the code is on disk). */
-const lazyModule = (load: () => Promise<FunctionComponent>): FunctionComponent => lazyRetry(load).component;
+/** Shown (empty) while a module's code loads: aria-busy tells scripts and the e2e tests the screen
+ *  isn't ready yet (e2e/README.md). */
+const LOADING = createElement("div", { className: "panel-loading", "aria-busy": true });
+const lazyModule = (load: () => Promise<FunctionComponent>): FunctionComponent => lazyRetry(load, LOADING).component;
 
 const PrearmPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.PrearmPanel));
 const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPanel));

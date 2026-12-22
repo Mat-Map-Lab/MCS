@@ -3,6 +3,7 @@
 // too. Click ✎ to choose what each box shows. Everything is saved, per copy of the panel
 // (panels/instances). Label and number grow to fill their box (each box is a CSS size container,
 // see .quick-cell): the height sets the size, the text's length caps it so it never spills out.
+import { isStale } from "../../core/staleMarker";
 import { useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -128,7 +129,7 @@ export function QuickPanel() {
   }, [menu]);
 
   return (
-    <div className="quick-panel" onContextMenu={onContextMenu}>
+    <div className="quick-panel" onContextMenu={onContextMenu} data-stale={isStale(v) || undefined}>
       <div className="panel-toolbar">
         <button className={editing ? "active" : ""} onClick={() => setEditing(!editing)} title={t`Choose readouts`}>
           ✎

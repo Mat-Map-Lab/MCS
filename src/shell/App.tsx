@@ -42,13 +42,13 @@ refuseFileDrops(window);
 // (.agents/skills/mcs-startup/SKILL.md).
 const VehicleView = lazyRetry(
   () => import("./VehicleView").then((m) => m.VehicleView),
-  <div className="panel-empty">
+  <div className="panel-empty" aria-busy="true">
     <Trans>Loading…</Trans>
   </div>,
 ).component;
 const SystemView = lazyRetry(
   () => import("./SystemView").then((m) => m.SystemView),
-  <div className="panel-empty">
+  <div className="panel-empty" aria-busy="true">
     <Trans>Loading…</Trans>
   </div>,
 ).component;
@@ -102,6 +102,15 @@ function useUncaughtErrorLog() {
   }, []);
 }
 lockClassFor(document);
+
+/** True the first time it is called with `what` in this page: for what App does once at startup,
+ *  which a new mount of App (a language change, StrictMode in dev) must not do again. */
+const done = new Set<string>();
+function once(what: string): boolean {
+  if (done.has(what)) return false;
+  done.add(what);
+  return true;
+}
 
 /** A workspace screen's definition: DATA / PLAN as built in, others from their template. */
 function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
@@ -165,8 +174,10 @@ export function App() {
     const t = setTimeout(reportFirstFrame, 3000);
     return () => clearTimeout(t);
   }, []);
-  // MCS_START_SCREEN (dev/automation) picks the opening screen.
+  // MCS_START_SCREEN (dev/automation) picks the opening screen; once per page load, not again
+  // when App mounts anew (a language change redraws the whole UI: main.tsx).
   useEffect(() => {
+    if (!once("start-screen")) return;
     api
       .startupScreen()
       .then((name) => {
@@ -178,7 +189,7 @@ export function App() {
   // Started with a flight log (.bin or .tlog, Open with MCS): REVIEW opens it, and DATA >
   // Log Playback has it loaded, paused (unless a vehicle is connected).
   useEffect(() => {
-    if (PLANNER || DEMO) return;
+    if (PLANNER || DEMO || !once("review-startup-file")) return;
     api
       .reviewStartupFile()
       .then((path) => {
@@ -223,19 +234,19 @@ export function App() {
         {screens
           .filter((s) => s.kind === "workspace" && visited.has(s.id))
           .map((s) => (
-            <div key={s.id} className="screen" style={show(s.id)}>
+            <div key={s.id} className="screen" data-screen={s.id} style={show(s.id)}>
               <ScreenWorkspace screen={s} />
             </div>
           ))}
         {visited.has("system") && (
-          <div className="screen" style={show("system")}>
+          <div className="screen" data-screen="system" style={show("system")}>
             <PanelErrorBoundary name="Settings">
               <SystemView />
             </PanelErrorBoundary>
           </div>
         )}
         {screen === "vehicle" && (
-          <div className="screen">
+          <div className="screen" data-screen="vehicle">
             <PanelErrorBoundary name="Vehicle">
               <VehicleView />
             </PanelErrorBoundary>

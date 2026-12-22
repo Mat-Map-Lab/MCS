@@ -35,5 +35,5 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | [`mcs-rtk`](mcs-rtk/SKILL.md) | changes RTK / GPS Inject: mcs-rtk (base GPS, survey-in, NTRIP), GPS_RTCM_DATA, its SETTINGS page |
 | [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SETTINGS > Plugins, the Plugin panel or a page's bridge |
 | [`mcs-packaging`](mcs-packaging/SKILL.md) | changes the installer, the bundled SITL, licenses, notices or the release steps |
-| [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script: clicks, state, screenshots |
+| [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script with the e2e driver: clicks, state, screenshots |
 | [`mcs-skills`](mcs-skills/SKILL.md) | edits AGENTS.md, this README or a skill: size limits, and `npm run check:agents` before pushing |

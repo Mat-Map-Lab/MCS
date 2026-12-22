@@ -10,6 +10,7 @@ import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
 import { enableDragWrap } from "./dragWrap";
+import { markMapReady } from "./readyMarker";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
@@ -193,6 +194,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   });
   trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
   map.once("load", () => startupMark("ui:map-ready")); // startup timeline: the first map is drawn
+  markMapReady(map, container); // data-ready, for scripts and e2e tests
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
   map.addControl(new ZoomLevelControl(), "top-right");
   addViewSlot(map);

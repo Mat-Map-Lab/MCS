@@ -54,6 +54,8 @@ npm commands run from the repo root; cargo commands run from `src-tauri/`.
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
+e2e/                    end-to-end tests (Playwright) on production builds, and their driver: launch / attach,
+                        fixtures, page objects (driver/mcs.ts); e2e/README.md
 site/                   the website (VitePress, own package.json; GitHub Pages via .github/workflows/pages.yml):
                         landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files);
                         the web planner and web demo zips of the latest release (build.yml `web`) are

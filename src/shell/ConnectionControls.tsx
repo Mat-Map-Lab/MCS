@@ -73,7 +73,8 @@ export function ConnectionControls() {
   };
 
   return (
-    <div className="conn">
+    // data-state: for scripts and the e2e tests (e2e/README.md).
+    <div className="conn" data-state={link.reconnecting ? "reconnecting" : link.connected ? "connected" : "disconnected"}>
       {/* Always there (fixed width), so the bar doesn't shift when a link opens. */}
       <select
         className="conn-vehicle"

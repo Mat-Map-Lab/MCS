@@ -6,7 +6,7 @@
 //   node scripts/logic-bench/ui.mjs stats        probe numbers since the last call (then reset)
 //   node scripts/logic-bench/ui.mjs minimize|restore
 import { execFileSync } from "node:child_process";
-import { INSTALL_HELPERS, connect } from "../../.agents/skills/drive-mcs/cdp.mjs";
+import { INSTALL_HELPERS, connect } from "../lib/cdp.mjs";
 
 const RULES = 60; // must match logic_bench_vehicle.rs
 const [cmd, arg] = process.argv.slice(2);
@@ -53,10 +53,18 @@ if (cmd === "setup") {
 } else if (cmd === "minimize" || cmd === "restore") {
   // SW_MINIMIZE = 6, SW_RESTORE = 9 on the MCS main window.
   const show = cmd === "minimize" ? 6 : 9;
-  execFileSync("powershell.exe", ["-NoProfile", "-Command", `
+  execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-Command",
+      `
     Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);';
     $p = Get-Process mcs | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1;
-    [U.W]::ShowWindow($p.MainWindowHandle, ${show}) | Out-Null`], { stdio: "inherit" });
+    [U.W]::ShowWindow($p.MainWindowHandle, ${show}) | Out-Null`,
+    ],
+    { stdio: "inherit" },
+  );
   console.log(cmd + "d");
 }
 m.close();

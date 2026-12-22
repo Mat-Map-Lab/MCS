@@ -904,10 +904,14 @@ pub fn mission_planner_data_dir() -> PathBuf {
     program_data().join("Mission Planner")
 }
 
-/// The data folder used unless the user picks another on SYSTEM > Settings: the one chosen in
-/// the installer (registry `Software\MCS` `DataFolder`, per user first, then all users), else
-/// Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).
+/// The data folder used unless the user picks another on SYSTEM > Settings: `MCS_DATA_DIR` (a
+/// test or script run, so the user's own tile cache and terrain are never touched), else the one
+/// chosen in the installer (registry `Software\MCS` `DataFolder`, per user first, then all
+/// users), else Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).
 pub fn default_data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("MCS_DATA_DIR").filter(|d| !d.is_empty()) {
+        return PathBuf::from(dir);
+    }
     if let Some(dir) = installer_data_dir() {
         return dir;
     }
