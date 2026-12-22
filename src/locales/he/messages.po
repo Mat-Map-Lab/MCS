@@ -35,10 +35,6 @@ msgstr "זווית ההתקפה הקריטית: אדום ממנה ומעלה (ג
 msgid "Clear the selection"
 msgstr "ניקוי הבחירה"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Disconnect from the vehicle first: a log is played instead of the vehicle link"
-msgstr "התנתק קודם מהכלי: יומן מתנגן במקום קישור הכלי"
-
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
 msgid "Type"
@@ -1491,6 +1487,10 @@ msgstr "נעצר"
 msgid "Do Action"
 msgstr "ביצוע פעולה"
 
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>: היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (הורד אותו עם הורדה דרך MAVLink), או מסימולטור. כל שדה, בקצב מלא."
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -2114,6 +2114,10 @@ msgstr "בחר פרמטר כדי לראות את התיאור והאפשרויו
 #: src/vehicle/setupStatus.ts
 msgid "Large offsets"
 msgstr "היסטים גדולים"
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "מפת בסיס ומקור לכל סוג, מקוון, שכבת-העל (מפת VFR sectional או מכ״ם), שרתי האריחים שלך, אורך מסלול הטיסה, מקור פני השטח (SRTM או Terrain Tiles), רדיוס פני השטח של תצוגות התלת-ממד"
 
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Speaking rate"
@@ -2795,6 +2799,10 @@ msgstr "תבנית"
 msgid "Motors and thrust"
 msgstr "מנועים ודחף"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "עד כמה רחוק סביב הכלי (או הבית) תצוגות התלת-ממד מציגות פני שטח, מ-{min} עד {max}; מעבר לכך הקרקע שטוחה. רדיוס גדול יותר קורא, ובמצב מקוון גם מוריד, יותר נתוני פני שטח, ולוקח יותר זמן להתמלא."
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the position"
 msgstr "נעילת המיקום"
@@ -2843,10 +2851,6 @@ msgstr "אין קבוצות: לחץ על ＋ קבוצה חדשה."
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrate Gyros"
 msgstr "כיול ג'ירוסקופים"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No terrain for {unknownPct}% of the 30 km around the vehicle"
-msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-30 ק״מ סביב הכלי"
 
 #: src/shell/confirmStyles.ts
 msgid "Clear the plan"
@@ -3926,7 +3930,7 @@ msgstr "ממתין שהטייס האוטומטי יחזור ל-MAVLink…"
 msgid "Save a successful result without Accept"
 msgstr "שמירת תוצאה מוצלחת ללא אישור"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Not recording logs (SETTINGS > General)"
 msgstr "לא מקליט יומנים (הגדרות > כללי)"
 
@@ -4052,6 +4056,10 @@ msgstr "(מעל לוויין)"
 #: src/vehicle/tuningLayout.ts
 msgid "Sensor filters"
 msgstr "מסנני חיישנים"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D Flight Map"
+msgstr "מפת טיסה תלת-ממדית"
 
 #: src/system/GcsRelay.tsx
 msgid "System id"
@@ -4809,6 +4817,10 @@ msgctxt "button: reverse the selected rows"
 msgid "Reverse"
 msgstr "היפוך"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius ({unit})"
+msgstr "רדיוס פני השטח של {label} ({unit})"
+
 #: src/core/theme.ts
 msgid "Borders"
 msgstr "מסגרות"
@@ -5091,7 +5103,7 @@ msgstr "לא בכלי זה ({count}): {names}"
 msgid "Connect to see the bus counters."
 msgstr "התחבר כדי לראות את מוני האפיק."
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: יומן הטלמטריה ש-MCS מקליט בכל חיבור, ב-{dir}. מה שתחנת הקרקע קיבלה, עם חומרת כל הודעה."
 
@@ -5114,10 +5126,6 @@ msgstr "שינוי מהירות"
 #: src/shell/confirmStyles.ts
 msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
 msgstr "מתן שליטה לתחנת קרקע דרך הממסר (הגדרות > ממסר GCS)"
-
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log."
-msgstr "מחובר לכלי: ניתן להוריד את היומנים שעל גביו. התנתק כדי לנגן יומן."
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
@@ -5294,6 +5302,7 @@ msgid "On vehicle"
 msgstr "בכלי"
 
 #: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "אחרונים"
@@ -5475,10 +5484,6 @@ msgstr "חזרה לערך של הכלי ({vehicleValue})"
 #: src/vehicle/DroneCan.tsx
 msgid "{label}: parameters erased; restart it to get the defaults"
 msgstr "{label}: הפרמטרים נמחקו; הפעל אותו מחדש כדי לקבל את ברירות המחדל"
-
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight"
-msgstr "נגן יומן טלמטריה (.tlog, מ-MCS או Mission Planner) או יומן DataFlash של הכלי (.bin): כל חלונית מציגה את הטיסה המוקלטת"
 
 #: src/system/OnlineServices.tsx
 msgctxt "tag: large downloads"
@@ -5951,7 +5956,7 @@ msgstr "רשת"
 msgid "High AOA"
 msgstr "High AOA"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "לא מקליט חיבור זה"
 
@@ -6741,6 +6746,7 @@ msgid "Drag to resize · double-click to fit the names"
 msgstr "גרור לשינוי גודל · לחיצה כפולה להתאמה לשמות"
 
 #: src/panels/registry.ts
+#: src/system/TerrainRadiusSetting.tsx
 msgid "Synthetic Vision"
 msgstr "ראייה סינתטית"
 
@@ -7048,10 +7054,6 @@ msgstr "טעינת קובץ .param (ערכיו הופכים לשינויים ל�
 #: src/vehicle/VehicleFiles.tsx
 msgid "Connect a vehicle to see its files."
 msgstr "חבר כלי כדי לראות את הקבצים שלו."
-
-#: src/profiles/profile.ts
-msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles)"
-msgstr "מפת בסיס ומקור לכל סוג, מקוון, שכבת-העל (מפת VFR sectional או מכ״ם), שרתי האריחים שלך, אורך מסלול הטיסה, מקור פני השטח (SRTM או Terrain Tiles)"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Writing {writtenSoFar} / {writeTotal}"
@@ -8023,6 +8025,10 @@ msgctxt "value in the file"
 msgid "File"
 msgstr "קובץ"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Default ({fallback})"
+msgstr "ברירת מחדל ({fallback})"
+
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Play from bookmark {n} ({at})"
 msgstr "ניגון מסימנייה {n} ({at})"
@@ -8486,6 +8492,10 @@ msgstr "MCS במצב לא מקוון, לכן הקישור לא נפתח. הכת�
 #: src/panels/tuning/series.ts
 msgid "Airspeed, target and throttle"
 msgstr "מהירות אוויר, יעד ומצערת"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "תצוגת התלת-ממד של כל לשונית מפה (הלחצן 3D שלה)"
 
 #: src/system/SystemSettings.tsx
 msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: <0>gmapcache\\TileDBv3\\…</0> for map tiles and <1>srtm\\*.hgt</1> for terrain (MCS keeps the AWS Terrain Tiles in <2>terrarium\\</2> beside them)."
@@ -9362,11 +9372,6 @@ msgstr "כבוי"
 msgid "Sender"
 msgstr "שולח"
 
-#: src/mission/planStore.ts
-msgctxt "plan list: the mission"
-msgid "Mission"
-msgstr "משימה"
-
 #: src/system/PluginsSettings.tsx
 msgctxt "no page"
 msgid "none"
@@ -9832,7 +9837,7 @@ msgctxt "DroneCAN node mode"
 msgid "Maintenance"
 msgstr "תחזוקה"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "A log is recorded while a vehicle is connected"
 msgstr "יומן מוקלט כל עוד כלי מחובר"
 
@@ -9871,10 +9876,6 @@ msgstr "לא בצומת זה: {unknown}"
 msgid "Radio Calibration"
 msgstr "כיול רדיו"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No terrain for {unknownPct}% of the 30 km around home"
-msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-30 ק״מ סביב הבית"
-
 #: src/joystick/padActions.ts
 msgid "{firmware} has no {name} mode"
 msgstr "ל-{firmware} אין מצב {name}"
@@ -9892,6 +9893,10 @@ msgstr "התחבר כדי לראות את האפיק."
 msgctxt "HUD preview shape"
 msgid "Square"
 msgstr "ריבוע"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "פתח יומן טיסה כדי להציג אותו בגרף, לנגן אותו ולראות את מסלול הטיסה, הפרמטרים וההודעות שלו. ה-HUD, המפות ושאר החלוניות מציגים את הטיסה כפי שהייתה; דבר אינו נשלח לאף כלי."
 
 #: src/system/PluginsSettings.tsx
 msgctxt "service state"
@@ -10303,7 +10308,7 @@ msgstr "P זווית היגוי"
 msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
 msgstr "בדיקת מנועים מיועדת לרב-מסוקים ול-QuadPlane של ArduPilot."
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Recording {name}"
 msgstr "מקליט את {name}"
 
@@ -10728,6 +10733,10 @@ msgstr "שגיאה"
 msgctxt "altitude frame: above the ground"
 msgid "Terrain"
 msgstr "פני שטח"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Back to the default radius"
+msgstr "חזרה לרדיוס ברירת המחדל"
 
 #: src/panels/hud/hudWidgets.ts
 msgid "Angle of attack"
@@ -11275,9 +11284,13 @@ msgstr "עבור למצב מקוון כדי לטעון את המהדורה הנ�
 msgid "Close log"
 msgstr "סגירת יומן"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Forget {name}"
 msgstr "שכח את {name}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-{radius} סביב הכלי"
 
 #: src/logReview/LogFields.tsx
 msgid "Names, units and what each field is; typos and abbreviations are fine"
@@ -11292,7 +11305,7 @@ msgstr "פועל"
 msgid "Add an empty group and name it"
 msgstr "הוסף קבוצה ריקה ותן לה שם"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Could not open the logs folder (no log recorded there yet?)"
 msgstr "לא ניתן לפתוח את תיקיית היומנים (עדיין לא הוקלט שם יומן?)"
 
@@ -11312,6 +11325,10 @@ msgstr "מחק מסך זה ואת הפריסה שלו"
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle limit slew"
 msgstr "קצב שינוי מגבלת מצערת"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The Synthetic Vision panel"
+msgstr "חלונית הראייה הסינתטית"
 
 #: src/core/units.ts
 msgid "Knots (kts)"
@@ -11804,7 +11821,7 @@ msgstr "וגם"
 msgid "The change of heading between the legs in and out of each waypoint."
 msgstr "שינוי הכיוון בין הקטע הנכנס לקטע היוצא בכל נקודת ציון."
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "הצגת תיקיית היומנים: {dir}"
 
@@ -12115,6 +12132,7 @@ msgid "Distance to the current waypoint > its number"
 msgstr "מרחק לנקודת הציון הנוכחית > המספר שלה"
 
 #: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Open log…"
 msgstr "פתיחת יומן…"
 
@@ -12430,10 +12448,6 @@ msgstr "תופסן: שחרור"
 msgid "Show the unit"
 msgstr "הצגת היחידה"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle."
-msgstr "טען יומן טלמטריה כדי לצפות בטיסה מוקלטת. ה-HUD, המפות, המשימה, הפרמטרים וההודעות מציגים אותה כפי שהייתה; שום דבר לא נשלח לאף כלי."
-
 #: src/vehicle/tuningLayout.ts
 msgid "Accel max"
 msgstr "תאוצה מרבית"
@@ -12672,7 +12686,7 @@ msgstr "Plane: השלב הארוך בלבד ({action})."
 msgid "Signal over noise at the ground / at the vehicle"
 msgstr "אות מעל רעש בקרקע / בכלי"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "פתחת .bin? קשר את ה-.tlog של אותה טיסה כדי לתת להודעות שלו את החומרות שלהן: MCS מחפש אותו."
 
@@ -13272,7 +13286,7 @@ msgstr "{name} שוחרר: בוטל"
 msgid "Other system settings"
 msgstr "הגדרות מערכת אחרות"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Logs folder"
 msgstr "תיקיית יומנים"
 
@@ -13299,6 +13313,10 @@ msgstr "הסרה מהרשימה"
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: downloading {file}…"
 msgstr "צומת {node}: מוריד את {file}…"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "פתיחת .bin (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS או Mission Planner הקליטו): הצגה בגרף וניגון; כל חלונית מציגה את הטיסה המוקלטת"
 
 #: src/vehicle/sensorIds.ts
 msgctxt "no sensor"
@@ -13507,6 +13525,10 @@ msgstr "אין מסנן: הכול מועבר"
 #: src/joystick/joystick.ts
 msgid "Forward (x)"
 msgstr "קדימה (x)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-{radius} סביב הבית"
 
 #. placeholder {0}: full.parts.length
 #: src/layout/ProfilesEditor.tsx
@@ -13961,6 +13983,10 @@ msgstr "ג'רק בלימה"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML"
 msgstr "טעינת KML"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D terrain radius"
+msgstr "רדיוס פני שטח בתלת-ממד"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Published by ArduPilot"
@@ -14687,10 +14713,6 @@ msgstr "עורך את התוכנית"
 msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "מצולע"
-
-#: src/system/SystemSettings.tsx
-msgid "The folder map tiles and terrain are kept in, for flying offline, and SRTM or Terrain Tiles for ground heights"
-msgstr "התיקייה שבה נשמרים אריחי מפה ופני שטח, לטיסה לא מקוונת, ו-SRTM או אריחי פני שטח לגובהי קרקע"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Turn decel max"
@@ -15864,6 +15886,11 @@ msgstr "תפריט עליון (למטה)"
 msgid "Joystick off: {why}"
 msgstr "ג'ויסטיק כבוי: {why}"
 
+#: src/mission/planStore.ts
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "פקודה"
+
 #: src/joystick/joystick.ts
 msgid "turned off"
 msgstr "כובה"
@@ -16017,7 +16044,7 @@ msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גד�
 msgid "not on vehicle"
 msgstr "לא בכלי"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Take it off this list (the file stays)"
 msgstr "הסר מרשימה זו (הקובץ נשאר)"
 
@@ -17050,6 +17077,10 @@ msgstr "גודל סמן יעד הגובה"
 msgid "your organization's policy"
 msgstr "מדיניות הארגון שלך"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius"
+msgstr "רדיוס פני השטח של {label}"
+
 #: src/panels/map/MapView.tsx
 msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
 msgstr "3D: עריכת נקודות הציון של המשימה מעל פני השטח, בגבהים שלהן"
@@ -17560,6 +17591,10 @@ msgstr "אנכי (z)"
 msgid "Simulator start"
 msgstr "התחלת סימולטור"
 
+#: src/system/SystemSettings.tsx
+msgid "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain"
+msgstr "התיקייה שבה נשמרים אריחי מפה ופני שטח, לטיסה לא מקוונת, SRTM או אריחי פני שטח לגובהי קרקע, ועד כמה רחוק תצוגות התלת-ממד מציגות פני שטח"
+
 #: src/mission/survey.ts
 msgctxt "compass point"
 msgid "SW"
@@ -17776,6 +17811,10 @@ msgstr "מזהה ייחודי"
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
 msgstr "אחר כך הזז את המקל, הידית או הדוושה שהוא צריך להשתמש בהם (או בחר אותם בשורה החדשה)"
+
+#: src/logReview/LogStart.tsx
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "מחובר לכלי: יומן נפתח להצגה בגרף, ומתנגן לאחר שתתנתק."
 
 #: src/panels/map/baseMap.tsx
 msgid "{loopName} loop"
@@ -18582,10 +18621,6 @@ msgstr "לא ניתן היה לשמור לקובץ נפרד את אזורי הס
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
 msgstr "משיכת פרמטרים בהתחברות"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a flight log to graph it, see its flight path, parameters and messages."
-msgstr "פתח יומן טיסה כדי להציג אותו בגרף, לראות את מסלול הטיסה, הפרמטרים וההודעות."
 
 #: src/panels/map/missionOverlay.ts
 msgctxt "a waypoint's locked attribute"
@@ -19839,10 +19874,6 @@ msgstr "לחצן שחרור מטען"
 msgid "Mission Graph"
 msgstr "גרף משימה"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Load Log…"
-msgstr "טעינת יומן…"
-
 #: src/layout/AdsbEditor.tsx
 msgid "Every choice on this page back to its default"
 msgstr "כל בחירה בעמוד זה חוזרת לברירת המחדל שלה"
@@ -20343,10 +20374,6 @@ msgstr "ההתקן (GPS, מצפן, ESC…) מפסיק לעבוד בזמן ההפ
 msgid "Your own buttons and switches: modes, commands, reboot…"
 msgstr "הלחצנים והמתגים שלך: מצבים, פקודות, אתחול מחדש…"
 
-#: src/logReview/LogReview.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink, in the top bar's LOG menu), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (הורד אותו עם Download via MAVLink, בתפריט יומן שבסרגל העליון), או מסימולטור. כל שדה, בקצב מלא."
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Debug"
@@ -20406,7 +20433,7 @@ msgstr "יובא {path}: {what}"
 msgid "Compare"
 msgstr "השוואה"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Reading…"
 msgstr "קורא…"
 

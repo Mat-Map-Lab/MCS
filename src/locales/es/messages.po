@@ -35,10 +35,6 @@ msgstr "El ángulo de ataque crítico: rojo desde él hacia arriba (el título d
 msgid "Clear the selection"
 msgstr "Borrar la selección"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Disconnect from the vehicle first: a log is played instead of the vehicle link"
-msgstr "Desconéctate primero del vehículo: el registro se reproduce en lugar del enlace con el vehículo"
-
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
 msgid "Type"
@@ -1491,6 +1487,10 @@ msgstr "Detenido"
 msgid "Do Action"
 msgstr "Ejecutar acción"
 
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>: el registro a bordo que el vehículo escribe en su tarjeta SD (obtenlo con Descargar por MAVLink), o de un simulador. Todos los campos, a frecuencia completa."
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -2114,6 +2114,10 @@ msgstr "Selecciona un parámetro para ver su descripción y opciones."
 #: src/vehicle/setupStatus.ts
 msgid "Large offsets"
 msgstr "Desviaciones grandes"
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "Mapa base y fuente por tipo, En línea, la superposición (carta seccional VFR o radar), tus servidores de teselas, la longitud de la traza de vuelo, la fuente de terreno (SRTM o Terrain Tiles), el radio de terreno de las vistas 3D"
 
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Speaking rate"
@@ -2795,6 +2799,10 @@ msgstr "Preajuste"
 msgid "Motors and thrust"
 msgstr "Motores y empuje"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "Hasta qué distancia alrededor del vehículo (o de Home) muestran terreno las vistas 3D, de {min} a {max}; más allá, el suelo es plano. Un radio mayor lee y, en modo En línea, descarga más terreno, y tarda más en completarse."
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the position"
 msgstr "Bloquear la posición"
@@ -2843,10 +2851,6 @@ msgstr "Sin grupos: pulsa ＋ Nuevo grupo."
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrate Gyros"
 msgstr "Calibrar giroscopios"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No terrain for {unknownPct}% of the 30 km around the vehicle"
-msgstr "Sin terreno para el {unknownPct}% de los 30 km alrededor del vehículo"
 
 #: src/shell/confirmStyles.ts
 msgid "Clear the plan"
@@ -3926,7 +3930,7 @@ msgstr "Esperando a que el autopiloto vuelva a MAVLink…"
 msgid "Save a successful result without Accept"
 msgstr "Guardar un resultado correcto sin Aceptar"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Not recording logs (SETTINGS > General)"
 msgstr "No se están grabando registros (AJUSTES > General)"
 
@@ -4052,6 +4056,10 @@ msgstr "(sobre satélite)"
 #: src/vehicle/tuningLayout.ts
 msgid "Sensor filters"
 msgstr "Filtros de sensores"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D Flight Map"
+msgstr "Mapa de vuelo 3D"
 
 #: src/system/GcsRelay.tsx
 msgid "System id"
@@ -4809,6 +4817,10 @@ msgctxt "button: reverse the selected rows"
 msgid "Reverse"
 msgstr "Invertir"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius ({unit})"
+msgstr "Radio de terreno de {label} ({unit})"
+
 #: src/core/theme.ts
 msgid "Borders"
 msgstr "Bordes"
@@ -5091,7 +5103,7 @@ msgstr "No están en este vehículo ({count}): {names}"
 msgid "Connect to see the bus counters."
 msgstr "Conecta para ver los contadores del bus."
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: el registro de telemetría que MCS graba de cada conexión, en {dir}. Lo que recibió la estación de tierra, con la gravedad de cada mensaje."
 
@@ -5114,10 +5126,6 @@ msgstr "Cambiar velocidad"
 #: src/shell/confirmStyles.ts
 msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
 msgstr "Dar el control a una estación de tierra retransmitida (AJUSTES > Retransmisión GCS)"
-
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log."
-msgstr "Conectado a un vehículo: se pueden descargar sus registros a bordo. Desconecta para reproducir un registro."
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B aircraft type"
@@ -5294,6 +5302,7 @@ msgid "On vehicle"
 msgstr "En el vehículo"
 
 #: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "Recientes"
@@ -5475,10 +5484,6 @@ msgstr "Volver al valor del vehículo ({vehicleValue})"
 #: src/vehicle/DroneCan.tsx
 msgid "{label}: parameters erased; restart it to get the defaults"
 msgstr "{label}: parámetros borrados; reinícialo para obtener los valores predeterminados"
-
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight"
-msgstr "Reproducir un registro de telemetría (.tlog, de MCS o Mission Planner) o el registro DataFlash del vehículo (.bin): todos los paneles muestran el vuelo grabado"
 
 #: src/system/OnlineServices.tsx
 msgctxt "tag: large downloads"
@@ -5951,7 +5956,7 @@ msgstr "Cuadrícula"
 msgid "High AOA"
 msgstr "AOA alto"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "No se está grabando esta conexión"
 
@@ -6741,6 +6746,7 @@ msgid "Drag to resize · double-click to fit the names"
 msgstr "Arrastrar para cambiar el tamaño · doble clic para ajustar a los nombres"
 
 #: src/panels/registry.ts
+#: src/system/TerrainRadiusSetting.tsx
 msgid "Synthetic Vision"
 msgstr "Visión sintética"
 
@@ -7048,10 +7054,6 @@ msgstr "Cargar un archivo .param (sus valores pasan a ser cambios por escribir)"
 #: src/vehicle/VehicleFiles.tsx
 msgid "Connect a vehicle to see its files."
 msgstr "Conecta un vehículo para ver sus archivos."
-
-#: src/profiles/profile.ts
-msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles)"
-msgstr "Mapa base y fuente por tipo, En línea, la superposición (carta seccional VFR o radar), tus servidores de teselas, la longitud de la traza de vuelo, la fuente de terreno (SRTM o Terrain Tiles)"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Writing {writtenSoFar} / {writeTotal}"
@@ -8023,6 +8025,10 @@ msgctxt "value in the file"
 msgid "File"
 msgstr "Archivo"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Default ({fallback})"
+msgstr "Predeterminado ({fallback})"
+
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Play from bookmark {n} ({at})"
 msgstr "Reproducir desde el marcador {n} ({at})"
@@ -8486,6 +8492,10 @@ msgstr "MCS está sin conexión, así que el enlace no se abrió. Se copió su d
 #: src/panels/tuning/series.ts
 msgid "Airspeed, target and throttle"
 msgstr "Velocidad aerodinámica, objetivo y acelerador"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "La vista 3D de cada pestaña Mapa (su botón 3D)"
 
 #: src/system/SystemSettings.tsx
 msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: <0>gmapcache\\TileDBv3\\…</0> for map tiles and <1>srtm\\*.hgt</1> for terrain (MCS keeps the AWS Terrain Tiles in <2>terrarium\\</2> beside them)."
@@ -9362,11 +9372,6 @@ msgstr "apagado"
 msgid "Sender"
 msgstr "Emisor"
 
-#: src/mission/planStore.ts
-msgctxt "plan list: the mission"
-msgid "Mission"
-msgstr "Misión"
-
 #: src/system/PluginsSettings.tsx
 msgctxt "no page"
 msgid "none"
@@ -9832,7 +9837,7 @@ msgctxt "DroneCAN node mode"
 msgid "Maintenance"
 msgstr "Mantenimiento"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "A log is recorded while a vehicle is connected"
 msgstr "Se graba un registro mientras hay un vehículo conectado"
 
@@ -9871,10 +9876,6 @@ msgstr "no está en este nodo: {unknown}"
 msgid "Radio Calibration"
 msgstr "Calibración de radio"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No terrain for {unknownPct}% of the 30 km around home"
-msgstr "Sin terreno para el {unknownPct}% de los 30 km alrededor de Home"
-
 #: src/joystick/padActions.ts
 msgid "{firmware} has no {name} mode"
 msgstr "{firmware} no tiene el modo {name}"
@@ -9892,6 +9893,10 @@ msgstr "Conecta para ver el bus."
 msgctxt "HUD preview shape"
 msgid "Square"
 msgstr "Cuadrado"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "Abre un registro de vuelo para graficarlo, reproducirlo y ver su trayectoria, parámetros y mensajes. El HUD, los mapas y los demás paneles muestran el vuelo tal como fue; no se envía nada a ningún vehículo."
 
 #: src/system/PluginsSettings.tsx
 msgctxt "service state"
@@ -10303,7 +10308,7 @@ msgstr "P de ángulo de dirección"
 msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
 msgstr "La prueba de motores es para multicópteros y QuadPlanes de ArduPilot."
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Recording {name}"
 msgstr "Grabando {name}"
 
@@ -10728,6 +10733,10 @@ msgstr "Error"
 msgctxt "altitude frame: above the ground"
 msgid "Terrain"
 msgstr "Terreno"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Back to the default radius"
+msgstr "Volver al radio predeterminado"
 
 #: src/panels/hud/hudWidgets.ts
 msgid "Angle of attack"
@@ -11275,9 +11284,13 @@ msgstr "Conéctese en línea para cargar la edición actual."
 msgid "Close log"
 msgstr "Cerrar registro"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Forget {name}"
 msgstr "Olvidar {name}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "Sin terreno para el {unknownPct}% de los {radius} alrededor del vehículo"
 
 #: src/logReview/LogFields.tsx
 msgid "Names, units and what each field is; typos and abbreviations are fine"
@@ -11292,7 +11305,7 @@ msgstr "ON"
 msgid "Add an empty group and name it"
 msgstr "Añadir un grupo vacío y ponerle nombre"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Could not open the logs folder (no log recorded there yet?)"
 msgstr "No se pudo abrir la carpeta de registros (¿aún no se ha grabado ningún registro allí?)"
 
@@ -11312,6 +11325,10 @@ msgstr "Eliminar esta pantalla y su diseño"
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle limit slew"
 msgstr "Variación del límite de acelerador"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The Synthetic Vision panel"
+msgstr "El panel Visión sintética"
 
 #: src/core/units.ts
 msgid "Knots (kts)"
@@ -11804,7 +11821,7 @@ msgstr "y"
 msgid "The change of heading between the legs in and out of each waypoint."
 msgstr "El cambio de rumbo entre los tramos de entrada y salida de cada waypoint."
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "Mostrar la carpeta de registros: {dir}"
 
@@ -12115,6 +12132,7 @@ msgid "Distance to the current waypoint > its number"
 msgstr "Distancia al waypoint actual > su número"
 
 #: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Open log…"
 msgstr "Abrir registro…"
 
@@ -12430,10 +12448,6 @@ msgstr "Pinza: soltar"
 msgid "Show the unit"
 msgstr "Mostrar la unidad"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle."
-msgstr "Carga un registro de telemetría para ver un vuelo grabado. El HUD, los mapas, la misión, los parámetros y los mensajes lo muestran tal como fue; no se envía nada a ningún vehículo."
-
 #: src/vehicle/tuningLayout.ts
 msgid "Accel max"
 msgstr "Acel. máx."
@@ -12672,7 +12686,7 @@ msgstr "Plane: solo la etapa larga ({action})."
 msgid "Signal over noise at the ground / at the vehicle"
 msgstr "Señal sobre ruido en tierra / en el vehículo"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "¿Abrió un .bin? Vincule el .tlog del mismo vuelo para dar a sus mensajes su gravedad: MCS lo busca."
 
@@ -13272,7 +13286,7 @@ msgstr "{name} soltado: cancelado"
 msgid "Other system settings"
 msgstr "Otros ajustes del sistema"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Logs folder"
 msgstr "Carpeta de registros"
 
@@ -13299,6 +13313,10 @@ msgstr "Quitar de la lista"
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: downloading {file}…"
 msgstr "Nodo {node}: descargando {file}…"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Abrir un .bin (el registro a bordo) o un .tlog (el registro de telemetría que grabó MCS o Mission Planner): graficarlo y reproducirlo; todos los paneles muestran el vuelo grabado"
 
 #: src/vehicle/sensorIds.ts
 msgctxt "no sensor"
@@ -13507,6 +13525,10 @@ msgstr "Sin filtro: se reenvía todo"
 #: src/joystick/joystick.ts
 msgid "Forward (x)"
 msgstr "Adelante (x)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "Sin terreno para el {unknownPct}% de los {radius} alrededor de Home"
 
 #. placeholder {0}: full.parts.length
 #: src/layout/ProfilesEditor.tsx
@@ -13961,6 +13983,10 @@ msgstr "Jerk de frenado"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML"
 msgstr "Cargar KML"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D terrain radius"
+msgstr "Radio de terreno 3D"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Published by ArduPilot"
@@ -14687,10 +14713,6 @@ msgstr "Editando el plan"
 msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "Polígono"
-
-#: src/system/SystemSettings.tsx
-msgid "The folder map tiles and terrain are kept in, for flying offline, and SRTM or Terrain Tiles for ground heights"
-msgstr "La carpeta donde se guardan las teselas de mapa y el terreno, para volar sin conexión, y SRTM o Terrain Tiles para las alturas del suelo"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Turn decel max"
@@ -15864,6 +15886,11 @@ msgstr "Menú superior (abajo)"
 msgid "Joystick off: {why}"
 msgstr "Joystick desactivado: {why}"
 
+#: src/mission/planStore.ts
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "Comando"
+
 #: src/joystick/joystick.ts
 msgid "turned off"
 msgstr "desactivado"
@@ -16017,7 +16044,7 @@ msgstr "Ajustar: hacer zoom para mostrar el plan completo (misión, geovalla, pu
 msgid "not on vehicle"
 msgstr "no está en el vehículo"
 
-#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
 msgid "Take it off this list (the file stays)"
 msgstr "Quitarlo de esta lista (el archivo se conserva)"
 
@@ -17050,6 +17077,10 @@ msgstr "Tamaño del marcador de objetivo de altitud"
 msgid "your organization's policy"
 msgstr "la directiva de tu organización"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius"
+msgstr "Radio de terreno de {label}"
+
 #: src/panels/map/MapView.tsx
 msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
 msgstr "3D: editar los waypoints de la misión sobre el terreno, a sus altitudes"
@@ -17560,6 +17591,10 @@ msgstr "Vertical (z)"
 msgid "Simulator start"
 msgstr "Inicio del simulador"
 
+#: src/system/SystemSettings.tsx
+msgid "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain"
+msgstr "La carpeta donde se guardan las teselas de mapa y el terreno, para volar sin conexión, SRTM o Terrain Tiles para las alturas del suelo, y hasta qué distancia muestran terreno las vistas 3D"
+
 #: src/mission/survey.ts
 msgctxt "compass point"
 msgid "SW"
@@ -17776,6 +17811,10 @@ msgstr "Id único"
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
 msgstr "Luego mueve el stick, palanca o pedal que debe usar (o elíjalo en la nueva fila)"
+
+#: src/logReview/LogStart.tsx
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "Conectado a un vehículo: un registro se abre para graficarlo y se reproduce cuando te desconectas."
 
 #: src/panels/map/baseMap.tsx
 msgid "{loopName} loop"
@@ -18581,10 +18620,6 @@ msgstr "Las áreas de levantamiento, superposiciones de mapa y estaciones de tie
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
 msgstr "Leer parámetros al conectar"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a flight log to graph it, see its flight path, parameters and messages."
-msgstr "Abre un registro de vuelo para graficarlo y ver su trayectoria, parámetros y mensajes."
 
 #: src/panels/map/missionOverlay.ts
 msgctxt "a waypoint's locked attribute"
@@ -19838,10 +19873,6 @@ msgstr "Botón de liberación de carga"
 msgid "Mission Graph"
 msgstr "Gráfica de misión"
 
-#: src/panels/tlog/TlogPanel.tsx
-msgid "Load Log…"
-msgstr "Cargar registro…"
-
 #: src/layout/AdsbEditor.tsx
 msgid "Every choice on this page back to its default"
 msgstr "Todas las opciones de esta página a su valor predeterminado"
@@ -20342,10 +20373,6 @@ msgstr "El dispositivo (GPS, brújula, ESC…) deja de funcionar mientras se rei
 msgid "Your own buttons and switches: modes, commands, reboot…"
 msgstr "Tus propios botones e interruptores: modos, comandos, reinicio…"
 
-#: src/logReview/LogReview.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink, in the top bar's LOG menu), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: el registro a bordo que el vehículo escribe en su tarjeta SD (obtenlo con Descargar por MAVLink, en el menú REGISTRO de la barra superior), o de un simulador. Todos los campos, a frecuencia completa."
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Debug"
@@ -20405,7 +20432,7 @@ msgstr "Importado {path}: {what}"
 msgid "Compare"
 msgstr "Comparar"
 
-#: src/panels/tlog/TlogPanel.tsx
+#: src/logReview/LogStart.tsx
 msgid "Reading…"
 msgstr "Leyendo…"
 
