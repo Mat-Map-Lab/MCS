@@ -1,13 +1,15 @@
 // Lists the messages each translated language is missing (src/locales/<locale>/messages.po,
 // an empty msgstr), for the person who has to translate them: printed, and in CI also written
-// to the job summary. `npm run check:i18n` is the check (it fails); this only says what to do.
+// to the job summary and as a notice on the pull request. A missing message is shown in English, so
+// it fails nothing until a release: `--require` (`npm run check:i18n:release`, run by release.yml)
+// exits 1 when there is one. No dependencies: release.yml runs it without npm ci.
 // .agents/skills/mcs-i18n/SKILL.md.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LOCALES = ["es", "he", "zh-Hans"];
+const LOCALES = ["es", "he", "zh-Hans", "pt-BR", "uk", "ja", "de"];
 
 /** The entries of a .po file: msgctxt, msgid, msgstr (continuation lines joined). */
 function entries(text) {
@@ -63,3 +65,11 @@ if (total === 0) {
 const report = lines.join("\n");
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n");
+
+const required = process.argv.includes("--require");
+if (total > 0 && process.env.GITHUB_ACTIONS) {
+  const counts = LOCALES.filter((l) => missing[l].length > 0).map((l) => `${l} ${missing[l].length}`);
+  const what = required ? "a release needs every message translated" : "shown in English until translated; needed before the next release";
+  console.log(`::${required ? "error" : "notice"} title=Untranslated messages::${counts.join(", ")}: ${what}. The list is in the job summary.`);
+}
+if (total > 0 && required) process.exitCode = 1;

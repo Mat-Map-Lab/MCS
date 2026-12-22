@@ -121,8 +121,8 @@ jobs:
       - run: npm run check:notices
 
   # Translations (.agents/skills/mcs-i18n/SKILL.md): the catalogs match the UI's text (`npm run
-  # i18n:extract` was run) and every language has every message, as the release build requires.
-  # On a failure the job summary lists the messages each language is missing.
+  # i18n:extract` was run). A message a language is missing is shown in English and fails nothing
+  # here: a notice and the job summary list them. A release needs them all (release.yml, preflight).
   i18n:
     name: Translations
     runs-on: ubuntu-latest
@@ -136,7 +136,7 @@ jobs:
       - run: npm ci
       - run: npm run check:i18n
       - name: What to translate
-        if: ${{ failure() }}
+        if: ${{ !cancelled() }}
         run: npm run i18n:missing
 
   contract:

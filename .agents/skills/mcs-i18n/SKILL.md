@@ -7,7 +7,7 @@ description: "Use when writing or changing any text the UI shows (labels, button
 
 Setup: `lingui.config.ts`, `src/core/i18n.ts` (languages, loading, direction), SETTINGS >
 General > Language. English in the code is the message; `src/locales/<locale>/messages.po` hold
-the translations (es, he, zh-Hans; `pseudo` is generated, dev builds only).
+the translations (es, he, zh-Hans, pt-BR, uk, ja, de; `pseudo` is generated, dev builds only).
 
 ## Every string the user reads is a message
 - JSX text: `<Trans>Write Params</Trans>` (`import { Trans } from "@lingui/react/macro"`). Markup
@@ -37,12 +37,13 @@ name the user can rename (a theme, a preset) is stored as English: translate whe
 
 ## Catalogs
 - `npm run i18n:extract` after changing messages; commit the catalogs with the code.
-- `npm run check:i18n` (in `npm run check`) fails when a catalog is out of date or a message in
-  es, he or zh-Hans has no translation, and a build fails on a missing one: add the translation
-  in each catalog (a translator reviews it in the PR). `npm run i18n:missing` lists what's
-  missing; CI's Translations job (check.yml) shows that list in its summary.
-- A new language: `locales` in `lingui.config.ts`, `LANGUAGES` and `loadCatalog` in
-  `src/core/i18n.ts`, the locale lists in `npm run check:i18n` and `scripts/i18n-missing.mjs`.
+- `npm run check:i18n` (in `npm run check`) fails when a catalog is out of date.
+- Translate new messages in each catalog when you can. One left empty (`msgstr ""`) is shown in
+  English and fails no PR or nightly. `npm run i18n:missing` lists them, as does CI's Translations job
+  (check.yml). A release needs them all: `npm run check:i18n:release`, in release.yml's preflight.
+- A new language: `locales` in `lingui.config.ts`, `LANGUAGES`, `resolveLocale` and
+  `loadCatalog` in `src/core/i18n.ts`, the locale lists in
+  `scripts/i18n-missing.mjs` and `e2e/tests/smoke.spec.ts`.
 - Tests run in English; assert English text as before.
 
 ## Right to left

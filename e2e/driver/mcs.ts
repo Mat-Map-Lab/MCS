@@ -233,7 +233,7 @@ export class Mcs {
     await expect(item).toHaveAttribute("aria-current", "page");
   }
 
-  /** SETTINGS > General > Language (en, es, he, zh-Hans); SETTINGS > General must be open. */
+  /** SETTINGS > General > Language (en, es, he, zh-Hans, pt-BR, uk, ja, de); SETTINGS > General must be open. */
   async setLanguage(locale: string) {
     await this.page.locator('main select:has(option[value="zh-Hans"])').selectOption(locale);
     await expect(this.page.locator("html")).toHaveAttribute("lang", locale);
