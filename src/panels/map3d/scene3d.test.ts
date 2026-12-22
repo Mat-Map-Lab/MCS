@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Point3, Scene3d, behindCamera, dashed, invert4, rayAtHeight } from "./scene3d";
+import { type Point3, Scene3d, behindCamera, dashPattern, dashed, invert4, rayAtHeight } from "./scene3d";
 import { project } from "./waypoints3d";
 
 // Points: x east, y south, z up (height from sea level); the camera at x = y = 0, height 100.
@@ -156,5 +156,17 @@ describe("dashed", () => {
   it("keeps the altitude along the dash", () => {
     const d = dashed([[east(0), [100 / 111_320, 0, 200]]], 20);
     expect(d[0][1][2]).toBeGreaterThan(100);
+  });
+});
+
+describe("dashPattern", () => {
+  const east = (m: number): Point3 => [m / 111_320, 0, 100];
+  const meters = (l: Point3[]) => l.map((p) => Math.round(p[0] * 111_320));
+
+  it("cuts a line into each part of the pattern in turn", () => {
+    const [a, b, gap] = dashPattern([[east(0), east(80)]], [30, 30, 20]);
+    expect(a.map(meters)).toEqual([[0, 30]]);
+    expect(b.map(meters)).toEqual([[30, 60]]);
+    expect(gap.map(meters)).toEqual([[60, 80]]);
   });
 });

@@ -36,6 +36,8 @@ import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRan
 import { type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { sameList } from "../map/listLayers";
 import { ListsLegend } from "../map/ListsLegend";
+import { extraLines } from "../../mission/extraLines";
+import { JumpMarks3d, jumpLines3d } from "./jumpMarks3d";
 import "../map/mapView.css";
 import type { ListsLegendState } from "../map/listGroups";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
@@ -81,7 +83,7 @@ import { addCorner, getSurvey, moveCorner, newSurvey, selectSurvey, surveyDrawin
 import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, flownVisits, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
 import { flownPath } from "./flownPath";
 import { HudCanvas } from "../hud/HudCanvas";
 import { openHudDetail } from "../hud/HudPanel";
@@ -585,6 +587,11 @@ function foldAttribution(map: MlMap) {
  *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
 /** Review: the log's vehicle (on its main track) at the moment playing, else the one kept (clicked),
  *  else its start; `pointed`: at the moment pointed at, if any. Null: no log, or no positions. */
+/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). */
+function groupMarks(marks: Mark[], group: LayerGroup): Mark[] {
+  return marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
+}
+
 /** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
 function missionRoute(
   mission: { home: MissionItem | null; items: MissionItem[] } | null,
@@ -601,10 +608,20 @@ function missionRoute(
       ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
       : null);
   const param = (n: string) => fallbacks.get(n);
-  const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
+  const circles = missionRadii(mission.items, family, param);
+  const loiters = loiterPaths(mission.items, family, circles);
   const jumps = missionJumps(home, mission.items, family, firstSeq());
   const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
-  return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+  return legs.length ? { legs, loiters, circles, items: mission.items, home, jumps, rally: rally ?? [] } : null;
+}
+
+/** A route's dashed orange lines (DO_JUMPs, loiter exits, the return after a RETURN_TO_LAUNCH),
+ *  as the 2D maps draw them (mission/extraLines.ts). `rallyRead`: its rally points are known. */
+function routeExtras(route: ReturnType<typeof missionRoute>, family: Family, fallbacks: ReturnType<typeof useFallbackValues>, rallyRead: boolean) {
+  if (!route) return null;
+  const param = (n: string) => fallbacks.get(n);
+  const visits = flownVisits(route.home, route.items, route.jumps, route.loiters, { family, param, rally: route.rally });
+  return extraLines(route.home, route.items, family, route.circles, route.jumps, visits, firstSeq(), rallyRead);
 }
 
 /** A route's line as flown (flownPath.ts); `partial`: parts left out, their ground not known. */
@@ -753,6 +770,12 @@ function View3d({
   const kmlRef = useRef<KmlLayers | null>(null);
   const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
+  /** The other mission's markers (otherPath, scene3d.ts): over the mission's. */
+  const otherMarksBox = useRef<HTMLDivElement>(null);
+  const otherMarksRef = useRef<WaypointMarks | null>(null);
+  /** The labels and arrowheads of the missions' orange lines (jumpMarks3d.ts). */
+  const jumpBox = useRef<HTMLDivElement>(null);
+  const jumpMarksRef = useRef<JumpMarks3d | null>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
   /** The rally points' markers (the plan's or the vehicle's), and while editing the ground
    *  stations' (scene pins). */
@@ -918,6 +941,12 @@ function View3d({
     sceneRef.current = scene;
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
+    const jumpMarks = new JumpMarks3d(jumpBox.current!);
+    jumpMarksRef.current = jumpMarks;
+    scene.onJumpPoints = (xy) => jumpMarks.place(xy);
+    const otherMarks = new WaypointMarks(otherMarksBox.current!);
+    otherMarksRef.current = otherMarks;
+    scene.onOtherMarks = (xy) => otherMarks.place(xy, null);
     const rallyMarks = new WaypointMarks(rallyBox.current!);
     rallyMarksRef.current = rallyMarks;
     const gcsMarks = new WaypointMarks(gcsBox.current!);
@@ -1611,14 +1640,17 @@ function View3d({
    *  (no home). */
   const [straight, setStraight] = useState<{ path: Point3[][]; partial: boolean }>({ path: [], partial: false });
   const missionOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
+  /** The mission's points at their altitudes (the markers'): where its orange lines run. */
+  const [missionPts, setMissionPts] = useState<Point3[]>([]);
   useEffect(
     () =>
       followLatest(missionOrder.current, mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
+        setMissionPts(sceneRef.current.mission);
         sceneRef.current.missionColor = missionRgba(missionGroup);
-        // The plan's markers in its color (mapView.css .lg-plan), the vehicle's as always.
-        marksRef.current?.set(missionGroup === "plan" ? marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-plan` })) : marks);
+        // Each group's markers in its color (mapView.css .lg-plan, .lg-vehicle).
+        marksRef.current?.set(groupMarks(marks, missionGroup));
         setStraight({ path, partial });
         return true;
       }),
@@ -1955,6 +1987,36 @@ function View3d({
     [otherRoute, slopeMin, groundVersion],
   );
   const otherGroup = other?.group ?? null;
+  const otherOrder = useRef<DrawOrder>({ started: 0, drawn: 0 });
+  const [otherPts, setOtherPts] = useState<Point3[]>([]);
+  // The missions' dashed orange lines, their labels and arrowheads, as on the 2D maps.
+  const extras = useMemo(() => routeExtras(route, family, fallbacks, rally !== null), [route, family, fallbacks, rally]);
+  const otherExtras = useMemo(() => routeExtras(otherRoute, family, fallbacks, other?.rally != null), [otherRoute, family, fallbacks, other?.rally]);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const parts = [
+      ...(extras ? [{ ...jumpLines3d(extras, missionPts, missionGroup), color: missionRgba(missionGroup) }] : []),
+      ...(otherExtras && otherGroup ? [{ ...jumpLines3d(otherExtras, otherPts, otherGroup), color: missionRgba(otherGroup) }] : []),
+    ];
+    scene.jumpLines = parts.map((p) => ({ lines: p.lines, color: p.color }));
+    scene.jumpPoints = parts.flatMap((p) => p.points);
+    jumpMarksRef.current?.set(parts.flatMap((p) => p.marks));
+    mapRef.current?.triggerRepaint();
+  }, [extras, otherExtras, missionPts, otherPts, missionGroup, otherGroup, mapInstance]);
+  useEffect(
+    () =>
+      followLatest(otherOrder.current, other?.mission.home ?? null, other?.mission.items ?? [], vehicleHomeAlt, ({ marks }) => {
+        if (!sceneRef.current) return false;
+        sceneRef.current.otherMission = other ? marks.map((m) => m.p) : [];
+        setOtherPts(sceneRef.current.otherMission);
+        otherMarksRef.current?.set(other ? groupMarks(marks, other.group) : []);
+        mapRef.current?.triggerRepaint();
+        return true;
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [other?.mission, otherGroup, tileKey, vehicleHomeAlt, generation, mapInstance],
+  );
   /** The legend, as on the 2D maps (ListsLegend.tsx): which line is on the vehicle, which the plan. */
   const compared = !review && plan ? (vm && vm.sysid === selected ? vm.mission : null) : flightPlan?.mission;
   const listsLegend: ListsLegendState = {
@@ -2328,7 +2390,16 @@ function View3d({
   return (
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
-      <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      <div ref={jumpBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      {/* Both missions drawn: only the plan's markers keep their numbers, over the vehicle's dots
+          (mapView.css .lists-both-mission, as on the 2D maps). */}
+      <div className={otherGroup ? "lists-both-mission" : undefined} style={{ display: "contents" }}>
+        <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+        <div
+          ref={otherMarksBox}
+          style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }}
+        />
+      </div>
       <div ref={rallyBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
       <div ref={areaBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       <div ref={gcsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />

@@ -3,19 +3,18 @@
 // dragging and redrawing stay smooth with hundreds of waypoints.
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
-import { CASING, CASING_OPACITY, CASING_PX, DASHES } from "./missionColors";
+import { CASING, CASING_OPACITY, CASING_PX, DASHES, JUMP_DASHES } from "./missionColors";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { COPTER, type Family, catalogStore, isPositional } from "../../mission/catalog";
-import { RALLY_UNREAD } from "../../mission/groundCheck";
 import { missionPath } from "../../mission/geo";
 import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
-import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
-import { missionTangents } from "../../mission/tangents";
+import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStops } from "../../mission/spline";
+import { extraLines, legPoints } from "../../mission/extraLines";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 import { type Reveal, revealNearMouse } from "./insertReveal";
@@ -25,6 +24,8 @@ import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
+/** The orange lines' width, pixels. */
+const JUMP_PX = 2;
 /** A waypoint's own locks, for its marker's badge and hover text. A leg's locks (distance,
  *  bearing, climb angle) are shown on the leg: the locked-leg band, and its right-click menu. */
 const POINT_LOCKS: Partial<Record<LockAttr, string>> = { pos: "position", alt: "altitude" };
@@ -76,16 +77,6 @@ const insideSurvey = (items: readonly MissionItem[], i: number) => {
   return g !== undefined && i > 0 && surveyOf(items[i - 1]) === g;
 };
 
-/** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
- *  continuous across the antimeridian. */
-function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
-  return curve
-    ? curveLonLat(curve)
-    : greatCirclePath([
-        [a.lon, a.lat],
-        [b.lon, b.lat],
-      ]);
-}
 /** A leg's line on the map (legPoints, split at the antimeridian). */
 function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
   return splitAntimeridian(legPoints(a, b, curve));
@@ -224,16 +215,26 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
-      // DO_JUMP and loiter exit-tangent lines (dashed), above the path so they show where they run along it.
+      // DO_JUMP and loiter exit-tangent lines, above the path so they show where they run along
+      // it: a dash in the mission's color, one in orange, a gap (missionColors.ts JUMP_DASHES), on
+      // a dark outline. Their ids start as this one's, so the layer switch hides them all.
       const jumps = `${opts.id}-jumps`;
       if (!map.getSource(jumps)) {
         map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        map.addLayer({
-          id: jumps,
-          type: "line",
-          source: jumps,
-          paint: { "line-color": JUMP_COLOR, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.95 },
-        });
+        const [a, b, gap] = JUMP_DASHES;
+        const w = JUMP_PX;
+        const cw = JUMP_PX + CASING_PX;
+        const line = (id: string, color: string, width: number, dashes: number[], opacity: number) =>
+          map.addLayer({
+            id,
+            type: "line",
+            source: jumps,
+            paint: { "line-color": color, "line-width": width, "line-dasharray": dashes, "line-opacity": opacity },
+          });
+        // A dasharray counts line widths: the outline's scaled to the same lengths in pixels.
+        line(`${jumps}-casing`, CASING, cw, [((a + b) * w) / cw, (gap * w) / cw], CASING_OPACITY);
+        line(`${jumps}-color`, opts.lineColor ?? "#ffe14d", w, [a, b + gap], 0.95);
+        line(jumps, JUMP_COLOR, w, [0, a, b, gap], 0.95);
       }
       this.ready = true;
       if (this.emphasis !== "normal") this.setEmphasis(this.emphasis);
@@ -368,23 +369,10 @@ export class MissionOverlay {
     const circles = missionRadii(items, family, paramValue);
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
-    const tangents = missionTangents(items, family, circles);
-    const copter = family === COPTER;
     const visits = this.flown(home, items, family, circles, jumps);
-
-    // A DO_JUMP's line: to a copter's spline waypoint, the curve the walk flies (from where it is
-    // when it jumps, aimed on at what it flies next, as the ground check flies it); else straight.
-    const path = missionPath(home, items);
-    const jumpPts = new Map(
-      jumps.map((j) => {
-        const v = visits.find((x) => x.jump === j.index && x.curve);
-        const curve = v?.curve ?? jumpCurve(path, items, j, copter);
-        return [j.index, legPoints(j.from, j.to, curve)] as const;
-      }),
-    );
-    // The leg back after a RETURN_TO_LAUNCH: to home or the rally point the vehicle picks.
-    const rtlVisit = visits.find((v) => v.rtl);
-    const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
+    // DO_JUMP lines, loiter exit tangents, the leg back after a RETURN_TO_LAUNCH (extraLines.ts).
+    const extra = extraLines(home, items, family, circles, jumps, visits, seq0, this.rally !== null);
+    const { jumpPts, tangents, rtl } = extra;
     // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
     // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
     const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
@@ -402,11 +390,7 @@ export class MissionOverlay {
     });
 
     // DO_JUMP lines, loiter exit-tangent lines and the RTL leg share the dashed orange layer.
-    const lines = [
-      ...[...this.jumpLines].map(([index, line]) => ({ index, line })),
-      ...tangents.map((t) => ({ index: t.index, line: splitAntimeridian(greatCirclePath([t.from, t.to])) })),
-      ...(this.rtl ? [this.rtl] : []),
-    ];
+    const lines = extra.lines.map((l) => ({ index: l.index, line: splitAntimeridian(l.pts) }));
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: lines.map((l) => ({
@@ -435,23 +419,7 @@ export class MissionOverlay {
       arrow.textContent = "▲";
       this.jumpMarkers.push(new Marker({ element: arrow, rotation: tip.heading, rotationAlignment: "map" }).setLngLat(tip.at).addTo(this.map));
     };
-    for (const j of jumps) {
-      // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
-      const row = j.index + 1;
-      const targetRow = j.target - seq0 + 1;
-      const times = j.repeat < 0 ? "∞" : `×${j.repeat}`;
-      const text = `${row} ↪ ${targetRow} ${times}`;
-      const title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
-      // Along the line drawn: a jump the walk flies from elsewhere has one even when its list
-      // ends are the same point.
-      annotate(jumpPts.get(j.index)!, text, title);
-    }
-    if (rtl) {
-      const row = rtl.index + 1;
-      const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
-      const unsure = rtl.rally === undefined && this.rally === null ? ` ${RALLY_UNREAD}` : "";
-      annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}.${unsure}`);
-    }
+    for (const l of extra.labels) annotate(l.pts, l.text, l.title);
     if (this.lastLit) this.lightLegs(...this.lastLit);
   }
 
@@ -752,7 +720,15 @@ export class MissionOverlay {
     this.jumpMarkers = [];
     if (this.map.getLayer(`${this.opts.id}-radii-dir`)) this.map.removeLayer(`${this.opts.id}-radii-dir`);
     if (this.map.getLayer(`${this.opts.id}-path-casing`)) this.map.removeLayer(`${this.opts.id}-path-casing`);
-    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-lit`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
+    for (const id of [
+      `${this.opts.id}-path`,
+      `${this.opts.id}-locked`,
+      `${this.opts.id}-lit`,
+      `${this.opts.id}-radii`,
+      `${this.opts.id}-jumps-casing`,
+      `${this.opts.id}-jumps-color`,
+      `${this.opts.id}-jumps`,
+    ]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);
     }
