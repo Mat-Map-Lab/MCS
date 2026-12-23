@@ -30,9 +30,10 @@ describe("recovery page", () => {
     await act(() => app.sendTelemetry(vehicle({ armed: true, altRel: 123, roll: 20, pitch: 5 })));
     expect(await screen.findByText("ARMED")).toBeInTheDocument();
     expect(screen.getByText("Auto")).toBeInTheDocument();
+    expect(screen.queryByText("No vehicle.")).toBeNull();
     expect(screen.getByText("Altitude above home").nextElementSibling?.textContent).toMatch(/^123(\.0+)? m$/);
     // Right wing down: the horizon turns the other way; nose up: it moves down.
-    expect(screen.getByTestId("horizon").getAttribute("transform")).toBe("rotate(-20) translate(0 10)");
+    expect(screen.getByTestId("horizon").getAttribute("transform")).toBe("rotate(-20) translate(0 13)");
     expect(screen.queryByRole("alert")).toBeNull();
 
     await act(() => app.sendTelemetry(vehicle({ connected: false, msSinceHeartbeat: 12_000 })));
@@ -50,6 +51,29 @@ describe("recovery page", () => {
     expect(await screen.findByText("Sent: RTL")).toBeInTheDocument();
   });
 
+  it("disarms without force on the second click, and never arms", async () => {
+    const { app } = await open();
+    await act(() => app.sendTelemetry(vehicle({ armed: true })));
+    const button = await screen.findByRole("button", { name: /Disarm/ });
+    const warning = screen.getByText("Confirm disarm? You cannot re-arm from this page.");
+    expect(warning).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(button);
+    expect(warning).toHaveAttribute("aria-hidden", "false");
+    expect(app.commands()).toEqual([]);
+    fireEvent.click(button);
+    const sent = [{ cmd: "arm", args: { sysid: 1, arm: false, force: false } }];
+    expect(app.commands()).toEqual(sent);
+
+    await act(() => app.sendTelemetry(vehicle({ armed: false })));
+    expect(await screen.findByText("DISARMED")).toBeInTheDocument();
+    const off = screen.getByRole("button", { name: /Disarm/ });
+    expect(off).toBeDisabled();
+    fireEvent.click(off);
+    fireEvent.click(off);
+    expect(app.commands()).toEqual(sent);
+    expect(screen.queryByRole("button", { name: /^Arm/ })).toBeNull();
+  });
+
   it("names the vehicle RTL goes to when there are several, and asks again for another", async () => {
     const { app } = await open();
     await act(() => app.sendTelemetry([vehicle(), vehicle({ sysid: 2 })]));
@@ -60,6 +84,20 @@ describe("recovery page", () => {
     expect(app.commands()).toEqual([]);
     fireEvent.click(second);
     expect(app.commands()).toEqual([{ cmd: "rtl", args: { sysid: 2 } }]);
+  });
+
+  it("plots the vehicle around home, north up", async () => {
+    const { app } = await open();
+    const home = { lat: 41.86, lon: -87.61, alt: 180 };
+    // 0.004° north: 445 m, in a 500 m ring.
+    await act(() => app.sendTelemetry(vehicle({ home, lat: 41.864, lon: -87.61, heading: 90 })));
+    expect((await screen.findByTestId("vehicle")).getAttribute("transform")).toBe("translate(0.00,-75.70) rotate(90)");
+    expect(screen.getByText("500 m")).toBeInTheDocument();
+  });
+
+  it("rounds the ring up to 1, 2 or 5", async () => {
+    const { ringFor } = await import("./PositionPlot");
+    expect([0, NaN, 100, 101, 445, 900, 3_000_000].map(ringFor)).toEqual([100, 100, 100, 200, 500, 1000, 5_000_000]);
   });
 
   it("forgets the built-in layouts and 3D maps on the second click, and nothing else", async () => {

@@ -8,11 +8,11 @@ msgstr ""
 "Language: pseudo\n"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Altitude above home"
+msgid "HUD"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
-msgid "GPS"
+msgid "Altitude above home"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
@@ -23,11 +23,7 @@ msgstr ""
 msgid "Vehicle"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
-msgid "Flight data"
-msgstr ""
-
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "ARMED"
 msgstr ""
 
@@ -36,20 +32,23 @@ msgid "Ground speed"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
-msgctxt "battery current"
-msgid "Current"
+msgid "Quick"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
 msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
 msgstr ""
 
-#: src/recovery/AttitudeIndicator.tsx
+#: src/recovery/Hud.tsx
 msgid "Roll {r}°, pitch {p}°"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "DISARMED"
+msgstr ""
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
@@ -60,7 +59,12 @@ msgstr ""
 msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr ""
+
+#: src/recovery/commands.tsx
 msgid "Sent: {what}"
 msgstr ""
 
@@ -68,12 +72,12 @@ msgstr ""
 msgid "Reload MCS"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
-msgid "Messages since this page opened"
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Airspeed"
+msgid "Messages since this page opened"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
@@ -84,7 +88,7 @@ msgstr ""
 msgid "Playing a log: not a live vehicle"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "RTL vehicle {sysid}"
 msgstr ""
 
@@ -96,28 +100,36 @@ msgstr ""
 msgid "Click again: resets the layouts"
 msgstr ""
 
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr ""
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Reload with default layouts"
+msgstr ""
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr ""
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Position"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr ""
+
+#: src/recovery/commands.tsx
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Battery"
-msgstr ""
-
-#: src/recovery/RecoveryPage.tsx
 msgid "Climb rate"
-msgstr ""
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Link quality"
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
@@ -132,7 +144,7 @@ msgstr ""
 msgid "Distance to home"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "{what} failed: {error}"
 msgstr ""
 
@@ -145,10 +157,10 @@ msgid "No data from the vehicle for {silent} s. These are the last values receiv
 msgstr ""
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Satellites"
+msgid "Distance to waypoint"
 msgstr ""
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "Confirm RTL?"
 msgstr ""
 

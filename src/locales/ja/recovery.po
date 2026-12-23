@@ -8,12 +8,12 @@ msgstr ""
 "Language: ja\n"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Altitude above home"
-msgstr "ホームからの高度"
+msgid "HUD"
+msgstr "HUD"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "GPS"
-msgstr "GPS"
+msgid "Altitude above home"
+msgstr "ホームからの高度"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No vehicle."
@@ -23,11 +23,7 @@ msgstr "機体がありません。"
 msgid "Vehicle"
 msgstr "機体"
 
-#: src/recovery/RecoveryPage.tsx
-msgid "Flight data"
-msgstr "飛行データ"
-
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "ARMED"
 msgstr "アーム中"
 
@@ -36,21 +32,24 @@ msgid "Ground speed"
 msgstr "対地速度"
 
 #: src/recovery/RecoveryPage.tsx
-msgctxt "battery current"
-msgid "Current"
-msgstr "電流"
+msgid "Quick"
+msgstr "クイック"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
 msgstr "{times, plural, other {# 回連続でクラッシュしました。}}"
 
-#: src/recovery/AttitudeIndicator.tsx
+#: src/recovery/Hud.tsx
 msgid "Roll {r}°, pitch {p}°"
 msgstr "ロール {r}°、ピッチ {p}°"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "DISARMED"
 msgstr "ディスアーム中"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "このページから再アームはできません。"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Link lost, reconnecting…"
@@ -60,7 +59,12 @@ msgstr "リンクが切れました。再接続中…"
 msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 msgstr "詳細はログにあります: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ディスアーム"
+
+#: src/recovery/commands.tsx
 msgid "Sent: {what}"
 msgstr "送信しました: {what}"
 
@@ -68,13 +72,13 @@ msgstr "送信しました: {what}"
 msgid "Reload MCS"
 msgstr "MCS を再読み込み"
 
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "機体 {sysid} をディスアームしますか?"
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Messages since this page opened"
 msgstr "このページを開いてからのメッセージ"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Airspeed"
-msgstr "対気速度"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
@@ -84,7 +88,7 @@ msgstr "組み込み画面のパネルを既定の位置に、すべての地図
 msgid "Playing a log: not a live vehicle"
 msgstr "ログを再生中: 実際の機体ではありません"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "RTL vehicle {sysid}"
 msgstr "RTL 機体 {sysid}"
 
@@ -96,29 +100,37 @@ msgstr "MCS リカバリーページ"
 msgid "Click again: resets the layouts"
 msgstr "もう一度クリック: レイアウトをリセット"
 
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "まだ位置がありません。"
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Reload with default layouts"
 msgstr "既定のレイアウトで再読み込み"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "機体 {sysid} をディスアーム"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "ディスアームしますか?"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Position"
 msgstr "位置"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "ホーム周辺の機体、北が上"
+
+#: src/recovery/commands.tsx
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "RTL 機体 {sysid} を実行しますか?"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Battery"
-msgstr "バッテリー"
-
-#: src/recovery/RecoveryPage.tsx
 msgid "Climb rate"
 msgstr "上昇率"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Link quality"
-msgstr "リンク品質"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No messages."
@@ -132,7 +144,7 @@ msgstr "未接続"
 msgid "Distance to home"
 msgstr "ホームまでの距離"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "{what} failed: {error}"
 msgstr "{what}に失敗しました: {error}"
 
@@ -145,10 +157,10 @@ msgid "No data from the vehicle for {silent} s. These are the last values receiv
 msgstr "機体から {silent} 秒間データがありません。表示は最後に受信した値です。"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Satellites"
-msgstr "衛星数"
+msgid "Distance to waypoint"
+msgstr "ウェイポイントまでの距離"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "Confirm RTL?"
 msgstr "RTL を実行しますか?"
 

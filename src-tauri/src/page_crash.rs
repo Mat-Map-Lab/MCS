@@ -6,7 +6,7 @@
 //! (<https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-related-events>):
 //! - the page's renderer exited: its content is replaced by an error page, and the app "must
 //!   recover" with Reload: MCS reloads it at once, then after 2 s, then after 5 s. A page that still
-//!   dies is replaced by the recovery page (`recovery.html`, src/recovery/: flight data, RTL and reload
+//!   dies is replaced by the recovery page (`recovery.html`, src/recovery/: flight data, RTL, Disarm and reload
 //!   buttons, no maps or panels), which stays until the user reloads MCS ([`Recovery`]). The
 //!   reloaded page says it was reloaded (a toast, from [`take_page_crash`]);
 //! - the renderer is unresponsive (raised again about every 15 s while it lasts): logged, not

@@ -8,12 +8,12 @@ msgstr ""
 "Language: he\n"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Altitude above home"
-msgstr "גובה מעל הבית"
+msgid "HUD"
+msgstr "HUD"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "GPS"
-msgstr "GPS"
+msgid "Altitude above home"
+msgstr "גובה מעל הבית"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No vehicle."
@@ -23,11 +23,7 @@ msgstr "אין כלי."
 msgid "Vehicle"
 msgstr "כלי"
 
-#: src/recovery/RecoveryPage.tsx
-msgid "Flight data"
-msgstr "נתוני טיסה"
-
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "ARMED"
 msgstr "חמוש"
 
@@ -36,21 +32,24 @@ msgid "Ground speed"
 msgstr "מהירות קרקע"
 
 #: src/recovery/RecoveryPage.tsx
-msgctxt "battery current"
-msgid "Current"
-msgstr "זרם"
+msgid "Quick"
+msgstr "מהיר"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
 msgstr "{times, plural, one {קרס פעם אחת.} two {קרס פעמיים ברצף.} other {קרס # פעמים ברצף.}}"
 
-#: src/recovery/AttitudeIndicator.tsx
+#: src/recovery/Hud.tsx
 msgid "Roll {r}°, pitch {p}°"
 msgstr "גלגול {r}°, עלרוד {p}°"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "DISARMED"
 msgstr "לא חמוש"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "אי אפשר לחמש מחדש מהדף הזה."
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Link lost, reconnecting…"
@@ -60,7 +59,12 @@ msgstr "הקישור אבד, מתחבר מחדש…"
 msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 msgstr "הפרטים ביומן: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
+#: src/recovery/commands.tsx
 msgid "Sent: {what}"
 msgstr "נשלח: {what}"
 
@@ -68,13 +72,13 @@ msgstr "נשלח: {what}"
 msgid "Reload MCS"
 msgstr "טען מחדש את MCS"
 
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "לאשר ניטרול חימוש של כלי {sysid}?"
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Messages since this page opened"
 msgstr "הודעות מאז שהדף הזה נפתח"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Airspeed"
-msgstr "מהירות אוויר"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
@@ -84,7 +88,7 @@ msgstr "מחזיר את החלוניות של המסכים המובנים למק
 msgid "Playing a log: not a live vehicle"
 msgstr "מתנגן יומן: לא כלי בזמן אמת"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "RTL vehicle {sysid}"
 msgstr "RTL כלי {sysid}"
 
@@ -96,29 +100,37 @@ msgstr "דף השחזור של MCS"
 msgid "Click again: resets the layouts"
 msgstr "לחץ שוב: מאפס את הפריסות"
 
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "אין מיקום עדיין."
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Reload with default layouts"
 msgstr "טען מחדש עם פריסות ברירת המחדל"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "ניטרול חימוש של כלי {sysid}"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "לאשר ניטרול חימוש?"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Position"
 msgstr "מיקום"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "הכלי סביב הבית, צפון למעלה"
+
+#: src/recovery/commands.tsx
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "לאשר RTL לכלי {sysid}?"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Battery"
-msgstr "סוללה"
-
-#: src/recovery/RecoveryPage.tsx
 msgid "Climb rate"
 msgstr "קצב טיפוס"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Link quality"
-msgstr "איכות קישור"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No messages."
@@ -132,7 +144,7 @@ msgstr "לא מחובר"
 msgid "Distance to home"
 msgstr "מרחק להבית"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "{what} failed: {error}"
 msgstr "{what} נכשל: {error}"
 
@@ -145,10 +157,10 @@ msgid "No data from the vehicle for {silent} s. These are the last values receiv
 msgstr "אין נתונים מהכלי כבר {silent} שנ'. אלה הערכים האחרונים שהתקבלו."
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Satellites"
-msgstr "לוויינים"
+msgid "Distance to waypoint"
+msgstr "מרחק לנקודת הציון"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "Confirm RTL?"
 msgstr "לאשר RTL?"
 

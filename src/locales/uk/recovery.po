@@ -8,12 +8,12 @@ msgstr ""
 "Language: uk\n"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Altitude above home"
-msgstr "Висота над домом"
+msgid "HUD"
+msgstr "HUD"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "GPS"
-msgstr "GPS"
+msgid "Altitude above home"
+msgstr "Висота над домом"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No vehicle."
@@ -23,11 +23,7 @@ msgstr "Немає апарата."
 msgid "Vehicle"
 msgstr "Апарат"
 
-#: src/recovery/RecoveryPage.tsx
-msgid "Flight data"
-msgstr "Польотні дані"
-
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "ARMED"
 msgstr "ЗААРМЛЕНО"
 
@@ -36,21 +32,24 @@ msgid "Ground speed"
 msgstr "Шляхова швидкість"
 
 #: src/recovery/RecoveryPage.tsx
-msgctxt "battery current"
-msgid "Current"
-msgstr "Струм"
+msgid "Quick"
+msgstr "Швидкий"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
 msgstr "{times, plural, one {Збій # раз поспіль.} few {Збій # рази поспіль.} many {Збій # разів поспіль.} other {Збій # разу поспіль.}}"
 
-#: src/recovery/AttitudeIndicator.tsx
+#: src/recovery/Hud.tsx
 msgid "Roll {r}°, pitch {p}°"
 msgstr "Крен {r}°, тангаж {p}°"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/Hud.tsx
 msgid "DISARMED"
 msgstr "ДИЗАРМЛЕНО"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "З цієї сторінки не можна знову виконати армінг."
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Link lost, reconnecting…"
@@ -60,7 +59,12 @@ msgstr "Зв'язок втрачено, повторне з'єднання…"
 msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 msgstr "Подробиці в журналі: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Дизармінг"
+
+#: src/recovery/commands.tsx
 msgid "Sent: {what}"
 msgstr "Надіслано: {what}"
 
@@ -68,13 +72,13 @@ msgstr "Надіслано: {what}"
 msgid "Reload MCS"
 msgstr "Перезавантажити MCS"
 
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "Підтвердити дизармінг апарата {sysid}?"
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Messages since this page opened"
 msgstr "Повідомлення від відкриття цієї сторінки"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Airspeed"
-msgstr "Повітряна швидкість"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
@@ -84,7 +88,7 @@ msgstr "Повертає панелі вбудованих екранів на �
 msgid "Playing a log: not a live vehicle"
 msgstr "Відтворюється журнал: це не живий апарат"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "RTL vehicle {sysid}"
 msgstr "RTL апарат {sysid}"
 
@@ -96,29 +100,37 @@ msgstr "Сторінка відновлення MCS"
 msgid "Click again: resets the layouts"
 msgstr "Натисніть ще раз: скине компонування"
 
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "Позиції ще немає."
+
 #: src/recovery/RecoveryPage.tsx
 msgid "Reload with default layouts"
 msgstr "Перезавантажити з типовим компонуванням"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "Дизармінг апарата {sysid}"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "Підтвердити дизармінг?"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "Position"
 msgstr "Позиція"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "Апарат навколо дому, північ угорі"
+
+#: src/recovery/commands.tsx
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "Підтвердити RTL апарат {sysid}?"
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Battery"
-msgstr "Акумулятор"
-
-#: src/recovery/RecoveryPage.tsx
 msgid "Climb rate"
 msgstr "Швидкість набору висоти"
-
-#: src/recovery/RecoveryPage.tsx
-msgid "Link quality"
-msgstr "Якість зв’язку"
 
 #: src/recovery/RecoveryPage.tsx
 msgid "No messages."
@@ -132,7 +144,7 @@ msgstr "Не під’єднано"
 msgid "Distance to home"
 msgstr "Відстань до дому"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "{what} failed: {error}"
 msgstr "{what} — не вдалося: {error}"
 
@@ -145,10 +157,10 @@ msgid "No data from the vehicle for {silent} s. These are the last values receiv
 msgstr "Немає даних від апарата {silent} с. Це останні отримані значення."
 
 #: src/recovery/RecoveryPage.tsx
-msgid "Satellites"
-msgstr "Супутники"
+msgid "Distance to waypoint"
+msgstr "Відстань до точки маршруту"
 
-#: src/recovery/RecoveryPage.tsx
+#: src/recovery/commands.tsx
 msgid "Confirm RTL?"
 msgstr "Підтвердити RTL?"
 
