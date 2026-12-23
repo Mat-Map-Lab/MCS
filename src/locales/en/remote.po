@@ -1,0 +1,48 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:21-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/remote/RemoteBar.tsx
+msgid "Reconnecting…"
+msgstr "Reconnecting…"
+
+#: src/remote/RemoteBar.tsx
+msgid "Disconnected by the MCS PC"
+msgstr "Disconnected by the MCS PC"
+
+#: src/remote/RemoteBar.tsx
+msgid "Sign this browser out: it needs the pairing code again"
+msgstr "Sign this browser out: it needs the pairing code again"
+
+#: src/remote/RemoteBar.tsx
+msgid "Pair again"
+msgstr "Pair again"
+
+#: src/remote/RemoteBar.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/remote/RemoteBar.tsx
+msgid "MCS on {pc}"
+msgstr "MCS on {pc}"
+
+#: src/remote/RemoteBar.tsx
+msgid "This browser shows MCS on that PC. It can't command the vehicle: SETTINGS > GCS Relay on that PC gives it full control."
+msgstr "This browser shows MCS on that PC. It can't command the vehicle: SETTINGS > GCS Relay on that PC gives it full control."
+
+#: src/remote/RemoteBar.tsx
+msgid "Full control"
+msgstr "Full control"
+
+#: src/remote/RemoteBar.tsx
+msgid "This browser runs MCS on that PC: what you do here (arming, modes, missions, parameters) happens there. MCS's own settings are set on that PC."
+msgstr "This browser runs MCS on that PC: what you do here (arming, modes, missions, parameters) happens there. MCS's own settings are set on that PC."
+
+#: src/remote/RemoteBar.tsx
+msgid "Monitor only"
+msgstr "Monitor only"

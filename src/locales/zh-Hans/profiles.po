@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/profiles/profile.ts
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr "按钮网格：主网格及其他载具类型的预设、其图块和锁定；按钮库的“隐藏已用”；高度基准"
+
+#: src/profiles/profile.ts
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr "{label}：设置“{k}”在此版本中不存在；已略过。"
+
+#: src/profiles/profile.ts
+msgid "(unnamed)"
+msgstr "（未命名）"
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "各类底图及其来源、在线、叠加层（VFR 航图或雷达）、你的瓦片服务器、飞行轨迹长度、地形来源（SRTM 或 Terrain Tiles）、3D 视图的地形半径"
+
+#: src/profiles/profile.ts
+msgid "Screen list"
+msgstr "屏幕列表"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "屏幕"
+
+#: src/profiles/presets.ts
+msgid "Preset"
+msgstr "预设"
+
+#: src/profiles/profile.ts
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr "屏幕的顺序、名称和图标；隐藏的内置屏幕"
+
+#: src/profiles/profile.ts
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr "飞行地图是否显示 ADS-B 飞行器；其图标、警报、范围、高度和类型"
+
+#: src/profiles/profile.ts
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr "上次使用的端口、波特率、主机及 UDP / TCP 端口，DroneCAN SLCAN 端口和组播接口（COM 端口因电脑而异）；本 GCS 的 MAVLink 系统 ID（每个地面站各不相同）"
+
+#: src/profiles/profile.ts
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr "本机上的参数字典（设置 > 在线服务），每个版本一份；每份约 300 KB"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # button not in this version ({items}) left out.} other {{label}: # buttons not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}：此版本中没有的 # 个按钮（{items}）已略过。}}"
+
+#: src/profiles/profile.ts
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr "每个危险按钮的确认方式（设置 > 确认）"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr "{name}：其布局以此版本无法读取的较新格式保存；该屏幕保留其初始布局。"
+
+#: src/profiles/profile.ts
+msgid "Colors in use and your saved themes"
+msgstr "正在使用的颜色及你保存的主题"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr "{name}：其布局以此版本无法读取的较旧格式保存；该屏幕保留其当前布局。"
+
+#: src/profiles/profile.ts
+msgid "Mission planning"
+msgstr "任务规划"
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary: {error}"
+msgstr "参数字典：{error}"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr "“{label}”不在此版本的 MCS 中，因此已略过。"
+
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "survey-in 后保存的基准站位置（SETTINGS > RTK / GPS Inject）：它们属于基准站所在的地点"
+
+#: src/profiles/profile.ts
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr "模拟：载具、起始位置、加速倍数、自定义构建、额外参数"
+
+#. placeholder {0}: unknownKeys.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # setting this version doesn't have ({keys}) left out.} other {{name}: # settings this version doesn't have ({keys}) left out.}}"
+msgstr "{0, plural, other {{name}：此版本没有的 # 项设置（{keys}）已略过。}}"
+
+#: src/profiles/profile.ts
+msgid "Theme"
+msgstr "主题"
+
+#: src/profiles/profile.ts
+msgid "Map settings"
+msgstr "地图设置"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile"
+msgstr "这不是 MCS 界面配置文件"
+
+#: src/profiles/profile.ts
+msgid "Map and terrain data folder"
+msgstr "地图和地形数据文件夹"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}：此版本中没有的 # 个动作图块（{items}）已略过。}}"
+
+#: src/profiles/presets.ts
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr "已有 {max} 个预设：请覆盖其中一个，或先删除一个"
+
+#: src/profiles/profile.ts
+msgid "A folder on this PC: the other PC may not have it"
+msgstr "本机上的文件夹：另一台电脑可能没有"
+
+#: src/profiles/profile.ts
+msgid "MCS defaults"
+msgstr "MCS 默认值"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups and favorites"
+msgstr "参数组和收藏"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "设置"
+
+#: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
+msgstr "任务表和任务图表用于标记航段的地形警戒距离；地图的添加工具"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr "参数组、收藏、树宽度；载具页面选项（舵机箭头步长、摇杆模式、罗盘自动保存、加速度计自动继续、电池电芯数、DroneCAN 连接类型和更新检查；调参：更多 PID 项、横滚与俯仰联动、折叠的分区、实时图表的回路、时间窗口和频率）"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # panel not in this version ({panels}) is left out of it.} other {{name}: # panels not in this version ({panels}) are left out of it.}}"
+msgstr "{0, plural, other {{name}：此版本中没有的 # 个面板（{panels}）已从中略过。}}"
+
+#: src/profiles/profile.ts
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr "HUD 元素、AOA 区间、速度带的空速和颜色、目标标记、地平线样式、HUD 预设"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
+msgstr "连接时拉取参数；串口链路断开后自动重连；布局锁定；连接时保持 Windows 唤醒；语音警报及语音；录制遥测日志；回放时暂停逻辑功能；平滑播放"
+
+#: src/profiles/profile.ts
+msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
+msgstr "{added, plural, other {{a}：# 个新的或更新的字典}}"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # HUD element not in this version ({items}) left out.} other {{label}: # HUD elements not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}：此版本中没有的 # 个 HUD 元素（{items}）已略过。}}"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr "{name}：其布局以此版本无法读取的较新格式保存；该屏幕保留其当前布局。"
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary (for offline use)"
+msgstr "参数字典（供离线使用）"
+
+#: src/profiles/profile.ts
+msgid "Simulator options"
+msgstr "模拟器选项"
+
+#: src/profiles/profile.ts
+msgid "Joystick"
+msgstr "摇杆"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr "{label}：“{key}”以此版本无法读取的较旧格式保存；保留你现有的。"
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without it.} other {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without them.}}"
+msgstr "{0, plural, other {逻辑功能“{name}”使用了此版本中没有的 {what}：导入后处于关闭状态，且不含这些内容。}}"
+
+#: src/profiles/profile.ts
+msgid "panels, layout, Quick fields, table columns…"
+msgstr "面板、布局、快速字段、表格列…"
+
+#: src/profiles/profile.ts
+msgid "Other system settings"
+msgstr "其他系统设置"
+
+#: src/profiles/profile.ts
+msgid "Actions tab"
+msgstr "动作标签页"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr "{label}：“{key}”以此版本无法读取的较新格式保存；保留你现有的。"
+
+#: src/profiles/presets.ts
+msgid "there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset"
+msgstr "空间不足，无法保存此预设（HUD 背景图片占用较多）；请改为导出到文件，或删除一个预设"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile: it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile: they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}：其上的 # 个按钮 / 开关不在此配置文件中：显示为“已删除的按钮”。}}"
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name} has {what}, not in this version: it comes in without it.} other {{name} has {what}, not in this version: it comes in without them.}}"
+msgstr "{0, plural, other {{name} 含有此版本中没有的 {what}：导入后不含这些内容。}}"
+
+#: src/profiles/profile.ts
+msgid "Telemetry log folder"
+msgstr "遥测日志文件夹"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "布局和外观"
+
+#: src/profiles/profile.ts
+msgid "Units"
+msgstr "单位"
+
+#: src/profiles/profile.ts
+msgid "ADS-B traffic"
+msgstr "ADS-B 交通"
+
+#: src/profiles/profile.ts
+msgid "Logic functions"
+msgstr "逻辑功能"
+
+#: src/profiles/profile.ts
+msgid "Confirmations"
+msgstr "确认"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr "这不是 MCS 界面配置文件（不是 JSON）"
+
+#: src/profiles/profile.ts
+msgid "{screen} screen"
+msgstr "{screen}屏幕"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}：# 个按钮 / 开关（{names}）随“{logic}”一起提供：请一并勾选，否则会显示为“已删除的按钮”。}}"
+
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr "RTK 基准站位置"
+
+#: src/profiles/profile.ts
+msgid "{q} in \"{id}\""
+msgstr "“{id}”中的 {q}"
+
+#: src/profiles/profile.ts
+msgid "Profile"
+msgstr "配置文件"
+
+#: src/profiles/profile.ts
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr "你自己的屏幕：面板、布局、快速字段、表格列…"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "此计算机"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr "“{label}”不在此版本的 MCS 中（由 MCS {madeBy} 创建），因此已略过。"
+
+#: src/profiles/profile.ts
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr "各类载具的摇杆 / 手柄设置（任意设备上的轴、反向、指数曲线、死区、按钮）"
+
+#. placeholder {0}: notHere.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped.} other {Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped.}}"
+msgstr "{0, plural, other {屏幕列表：{names} 不在此处（未选择，或不在此版本中），因此已跳过。}}"
+
+#. placeholder {0}: bad.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{label}: {units} isn't in this version; yours is kept.} other {{label}: {units} aren't in this version; yours are kept.}}"
+msgstr "{0, plural, other {{label}：{units} 不在此版本中；保留你现有的。}}"
+
+#: src/profiles/profile.ts
+msgid "Connection fields"
+msgstr "连接字段"
+
+#: src/profiles/profile.ts
+msgid "HUD layout"
+msgstr "HUD 布局"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr "{name}：其布局以此版本无法读取的较旧格式保存；该屏幕保留其初始布局。"
+
+#: src/profiles/profile.ts
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr "每种物理量的公制 / 英制选择；位置格式（度、UTM、MGRS）"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}：其上的 # 个按钮 / 开关不在此配置文件中（创建时未包含“{logic}”）：显示为“已删除的按钮”。}}"
+
+#: src/profiles/profile.ts
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr "所有逻辑功能及其按钮 / 开关（替换此处现有的）"

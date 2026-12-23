@@ -1,0 +1,3143 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/system/SystemSettings.tsx
+#: src/system/TlogSetting.tsx
+msgid "Browse…"
+msgstr "Browse…"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Armed\", \"Disarmed\""
+msgstr "\"Armed\", \"Disarmed\""
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "E"
+msgstr "E"
+
+#: src/system/RtkInject.tsx
+msgid "{notSent, plural, one {# not sent} other {# not sent}}"
+msgstr "{notSent, plural, one {# not sent} other {# not sent}}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Active now"
+msgstr "Active now"
+
+#: src/system/ThemeSettings.tsx
+msgid "Saved to {file}."
+msgstr "Saved to {file}."
+
+#: src/system/ThemeSettings.tsx
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "Save these colors to an .mcstheme file, e.g. to use on another PC"
+
+#: src/system/RtkInject.tsx
+msgctxt "heading: corrections received"
+msgid "Received"
+msgstr "Received"
+
+#: src/system/GpsPlot.tsx
+msgid "Waiting for a position…"
+msgstr "Waiting for a position…"
+
+#: src/system/ThemeSettings.tsx
+msgid "Built-in"
+msgstr "Built-in"
+
+#: src/system/GcsRelay.tsx
+msgid "A browser enters it once. Five wrong codes in a row and it changes."
+msgstr "A browser enters it once. Five wrong codes in a row and it changes."
+
+#: src/system/netSettings.tsx
+msgid "Downloads from {service}"
+msgstr "Downloads from {service}"
+
+#: src/system/LogicFunctions.tsx
+msgid "{name} (copy)"
+msgstr "{name} (copy)"
+
+#: src/system/TileServersEditor.tsx
+msgid "Unix seconds (1796442000)"
+msgstr "Unix seconds (1796442000)"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Where the ground heights come from: the Ground readout, the Terrain overlay, mission ground checks, the terrain the vehicle asks for and the simulator's home. Plugins always get SRTM."
+msgstr "Where the ground heights come from: the Ground readout, the Terrain overlay, mission ground checks, the terrain the vehicle asks for and the simulator's home. Plugins always get SRTM."
+
+#. table column: what the message holds
+#: src/system/RtkInject.tsx
+msgid "What"
+msgstr "What"
+
+#: src/system/RtkInject.tsx
+msgid "Send corrections to the vehicle"
+msgstr "Send corrections to the vehicle"
+
+#: src/system/GcsRelay.tsx
+msgid "Browser"
+msgstr "Browser"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+
+#: src/system/SystemSettings.tsx
+msgid "Record every flight, and where"
+msgstr "Record every flight, and where"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+
+#: src/system/PluginsSettings.tsx
+msgid "Draw on the maps"
+msgstr "Draw on the maps"
+
+#: src/system/TileServersEditor.tsx
+msgid "Frames <0/>"
+msgstr "Frames <0/>"
+
+#: src/system/paramDictFile.ts
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "this UI profile has no parameter dictionary (it was exported without one)"
+
+#: src/system/ThemeSettings.tsx
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "The colors were changed: save them as a preset to keep them under a name"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "select all"
+msgid "All"
+msgstr "All"
+
+#: src/system/LogicFunctions.tsx
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}; when it stops: {stops}."
+
+#. an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest
+#: src/system/RtkInject.tsx
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://user:password@caster:2101/MOUNT (fills in the fields)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Turned on"
+msgstr "Turned on"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "Heights sent to the autopilot's terrain database (terrain following)"
+
+#: src/system/TileServersEditor.tsx
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Relay switch"
+msgstr "Relay switch"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "Doesn't apply: no multirotor vehicle connected"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Back to {defaultId}"
+msgstr "Back to {defaultId}"
+
+#: src/system/SystemSettings.tsx
+msgid "No terrain here (no srtm folder)."
+msgstr "No terrain here (no srtm folder)."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "Stays on or off: actions for turning on, and for turning off"
+
+#: src/system/netSettings.tsx
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "Port"
+
+#: src/system/GcsRelay.tsx
+msgctxt "disconnect a ground station"
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/system/LogicFunctions.tsx
+msgid "No"
+msgstr "No"
+
+#: src/system/netSettings.tsx
+msgid "{service}: downloads"
+msgstr "{service}: downloads"
+
+#: src/system/PluginsSettings.tsx
+msgid "…also while armed"
+msgstr "…also while armed"
+
+#: src/system/TlogSetting.tsx
+msgid "Back to {defaultDir}"
+msgstr "Back to {defaultDir}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle {vehicleSelect}"
+msgstr "Vehicle {vehicleSelect}"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Baud rate"
+msgstr "Baud rate"
+
+#: src/system/netSettings.tsx
+#: src/system/OnlineServices.tsx
+msgid "Set by your organization's policy"
+msgstr "Set by your organization's policy"
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin is a program outside MCS, in any language, described by an <0>mcs-plugin.json</0> in its folder. MCS runs it in its own process (no window, low priority, stopped if it takes too long or when MCS closes) and shows its page in a panel under the plugin's name, where it can't reach MCS, your files or the network. A plugin you add is turned on: only add programs you trust. Plugins in <1>{folder}</1> are listed too, turned off until you turn them on."
+msgstr "A plugin is a program outside MCS, in any language, described by an <0>mcs-plugin.json</0> in its folder. MCS runs it in its own process (no window, low priority, stopped if it takes too long or when MCS closes) and shows its page in a panel under the plugin's name, where it can't reach MCS, your files or the network. A plugin you add is turned on: only add programs you trust. Plugins in <1>{folder}</1> are listed too, turned off until you turn them on."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "Save dictionaries from this PC to one file, for another PC: choose which"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/system/LogicFunctions.tsx
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "Sent straight away (Prompt for confirmation is off for this function)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "Started a few seconds after MCS opens, while the plugin is turned on"
+
+#: src/system/GcsRelay.tsx
+msgid "{seconds} s ago"
+msgstr "{seconds} s ago"
+
+#: src/system/RtkInject.tsx
+msgid "Caster address to paste"
+msgstr "Caster address to paste"
+
+#: src/system/LogicFunctions.tsx
+msgid "Logic Functions"
+msgstr "Logic Functions"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Flight mode button"
+msgstr "Flight mode button"
+
+#: src/system/LogicFunctions.tsx
+msgid "{rules, plural, one {# function} other {# functions}}"
+msgstr "{rules, plural, one {# function} other {# functions}}"
+
+#: src/system/TileServersEditor.tsx
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+
+#: src/system/netSettings.tsx
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "Only the mirrors and tile servers you or your organization set"
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror (optional): https://…"
+msgstr "Mirror (optional): https://…"
+
+#: src/system/PluginsSettings.tsx
+msgid "Defaults"
+msgstr "Defaults"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go to a waypoint"
+msgstr "Go to a waypoint"
+
+#: src/system/RtkInject.tsx
+msgid "Disconnect to change the source"
+msgstr "Disconnect to change the source"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Vehicle"
+msgstr "Vehicle"
+
+#: src/system/GcsRelay.tsx
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "Nothing they send reaches the vehicle: their commands are refused at once."
+
+#: src/system/GcsRelay.tsx
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy, another MCS…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends; a web browser on another device shows the MCS screens. Each endpoint decides whether those on it may command the vehicle. MCS keeps its own control either way."
+msgstr "Another ground station (Mission Planner, QGroundControl, MAVProxy, another MCS…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends; a web browser on another device shows the MCS screens. Each endpoint decides whether those on it may command the vehicle. MCS keeps its own control either way."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't disconnect: {error}"
+msgstr "Couldn't disconnect: {error}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "(unnamed)"
+msgstr "(unnamed)"
+
+#: src/system/LogicFunctions.tsx
+msgid "RC & servos"
+msgstr "RC & servos"
+
+#: src/system/TileServersEditor.tsx
+msgid "Add a tile server…"
+msgstr "Add a tile server…"
+
+#: src/system/PluginsSettings.tsx
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+
+#: src/system/RtkInject.tsx
+msgid "Position is valid"
+msgstr "Position is valid"
+
+#: src/system/GcsRelay.tsx
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+
+#: src/system/GcsRelay.tsx
+msgid "Commands"
+msgstr "Commands"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "{defaultId} by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "{defaultId} by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery at"
+msgstr "Low battery at"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Back to the default caution distance"
+msgstr "Back to the default caution distance"
+
+#: src/system/LogicFunctions.tsx
+msgid "{added}. Switched off (made by a newer MCS): {off}"
+msgstr "{added}. Switched off (made by a newer MCS): {off}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Speaking rate"
+msgstr "Speaking rate"
+
+#: src/system/SpokenAlertsSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Spoken alerts"
+msgstr "Spoken alerts"
+
+#: src/system/GpsPlot.tsx
+msgid "Vehicle GPS"
+msgstr "Vehicle GPS"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Watched by {watcherList}."
+msgstr "Watched by {watcherList}."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Ask first"
+msgstr "Ask first"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "select none"
+msgid "None"
+msgstr "None"
+
+#: src/system/TileServersEditor.tsx
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Takes effect when a vehicle connects."
+msgstr "Takes effect when a vehicle connects."
+
+#: src/system/LogicFunctions.tsx
+msgid "Turned off"
+msgstr "Turned off"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "MCS UI profile (with a parameter dictionary)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "Read every plugin's mcs-plugin.json again"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "Vehicle"
+
+#: src/system/LogicFunctions.tsx
+msgid "Prompt for confirmation"
+msgstr "Prompt for confirmation"
+
+#: src/system/RtkInject.tsx
+msgid "{messages, plural, one {# message} other {# messages}}"
+msgstr "{messages, plural, one {# message} other {# messages}}"
+
+#: src/system/OnlineServices.tsx
+msgid "Asks first on a metered connection"
+msgstr "Asks first on a metered connection"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Delete it?"
+msgstr "Delete it?"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgctxt "serial port"
+msgid "Port"
+msgstr "Port"
+
+#: src/system/RtkInject.tsx
+msgid "Surveying in…"
+msgstr "Surveying in…"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover and Boat"
+
+#: src/system/RtkInject.tsx
+msgid "Connected to {source}"
+msgstr "Connected to {source}"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go to WP 1"
+msgstr "Go to WP 1"
+
+#: src/system/ParamDictDialog.tsx
+msgid "already on this PC"
+msgstr "already on this PC"
+
+#: src/system/RtkInject.tsx
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "Needs the vehicle's position (a network stream)"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "Run"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "live value"
+msgid "unknown"
+msgstr "unknown"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "installed"
+msgstr "installed"
+
+#: src/system/RtkInject.tsx
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "Make the base a fixed station here: corrections start at once"
+
+#: src/system/PluginsSettings.tsx
+msgid "Page"
+msgstr "Page"
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Export failed: {error}"
+msgstr "Export failed: {error}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "downloading…"
+msgstr "downloading…"
+
+#. a sentence ending
+#: src/system/LogicFunctions.tsx
+msgid "{main}."
+msgstr "{main}."
+
+#: src/system/LogicFunctions.tsx
+msgid "When {matchSelect} of these are true"
+msgstr "When {matchSelect} of these are true"
+
+#: src/system/RtkInject.tsx
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+
+#: src/system/RtkInject.tsx
+msgid "{observations, plural, one {# observation} other {# observations}}"
+msgstr "{observations, plural, one {# observation} other {# observations}}"
+
+#: src/system/ThemeSettings.tsx
+msgid "Back to the colors of \"{presetName}\""
+msgstr "Back to the colors of \"{presetName}\""
+
+#: src/system/GcsRelay.tsx
+msgid "{bad} is not an IP address"
+msgstr "{bad} is not an IP address"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{type} latest"
+msgstr "{type} latest"
+
+#: src/system/SystemSettings.tsx
+msgid "Radius / short distance"
+msgstr "Radius / short distance"
+
+#: src/system/ParamDictDialog.tsx
+msgid "file"
+msgstr "file"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Say a sample line in the chosen voice"
+msgstr "Say a sample line in the chosen voice"
+
+#: src/system/ThemeSettings.tsx
+msgid "Text size"
+msgstr "Text size"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "The ground height the simulator starts at"
+msgstr "The ground height the simulator starts at"
+
+#: src/system/RtkInject.tsx
+msgid "Username"
+msgstr "Username"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+
+#. a point's distance east or west, then north or south, of the average
+#: src/system/GpsPlot.tsx
+msgid "{east} {ew}, {north} {ns}"
+msgstr "{east} {ew}, {north} {ns}"
+
+#: src/system/netSettings.tsx
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that. <0>You are responsible for complying with Google's and Microsoft's terms.</0> These downloads may also stop working at any time."
+msgstr "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that. <0>You are responsible for complying with Google's and Microsoft's terms.</0> These downloads may also stop working at any time."
+
+#: src/system/PluginsSettings.tsx
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "SRTM terrain around the mission (downloaded first while the maps are online)"
+
+#: src/system/GcsRelay.tsx
+msgid "Answered by MCS"
+msgstr "Answered by MCS"
+
+#: src/system/PluginsSettings.tsx
+msgid "Gets"
+msgstr "Gets"
+
+#: src/system/AutoReconnectSetting.tsx
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+
+#: src/system/OnlineServices.tsx
+msgid "Online services"
+msgstr "Online services"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Start from an example…"
+msgstr "Start from an example…"
+
+#: src/system/netSettings.tsx
+msgid "{service} is off (above)."
+msgstr "{service} is off (above)."
+
+#: src/system/SystemSettings.tsx
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "No terrain tiles (.hgt) in the srtm folder."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Vehicle messages"
+msgstr "Vehicle messages"
+
+#: src/system/PluginsSettings.tsx
+msgid "No plugins yet."
+msgstr "No plugins yet."
+
+#: src/system/PluginsSettings.tsx
+msgid "Program"
+msgstr "Program"
+
+#: src/system/PluginsSettings.tsx
+msgid "{timeout} s a run (its service has none)"
+msgstr "{timeout} s a run (its service has none)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Speech isn't available on this PC."
+msgstr "Speech isn't available on this PC."
+
+#: src/system/SystemSettings.tsx
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "Distance to waypoint / home, mission legs and length, map measuring"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: from the vehicle"
+msgid "Distance"
+msgstr "Distance"
+
+#: src/system/RtkInject.tsx
+msgid "Satellite systems"
+msgstr "Satellite systems"
+
+#: src/system/RtkInject.tsx
+msgid "Password"
+msgstr "Password"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: RTCM message number"
+msgid "Message"
+msgstr "Message"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Default for the language"
+msgstr "Default for the language"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Test voice"
+msgstr "Test voice"
+
+#: src/system/netSettings.tsx
+msgid "Set by your organization's policy."
+msgstr "Set by your organization's policy."
+
+#: src/system/PluginsSettings.tsx
+msgid "Permissions"
+msgstr "Permissions"
+
+#: src/system/netSettings.tsx
+msgid "{service} is off by your organization's policy."
+msgstr "{service} is off by your organization's policy."
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin that is off isn't offered as a panel and can't run"
+msgstr "A plugin that is off isn't offered as a panel and can't run"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix type and satellite count over time"
+msgstr "Fix type and satellite count over time"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+
+#: src/system/GcsRelay.tsx
+msgid "No endpoints yet: add one below."
+msgstr "No endpoints yet: add one below."
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "No GPS"
+
+#: src/system/PluginsSettings.tsx
+msgid "{dir} (installed)"
+msgstr "{dir} (installed)"
+
+#: src/system/netSettings.tsx
+msgid "Online services: {error}"
+msgstr "Online services: {error}"
+
+#: src/system/GcsRelay.tsx
+msgctxt "relay endpoint state"
+msgid "Open"
+msgstr "Open"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+
+#: src/system/LogicFunctions.tsx
+msgid "(missing input)"
+msgstr "(missing input)"
+
+#: src/system/TileServersEditor.tsx
+msgid "(over satellite)"
+msgstr "(over satellite)"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D Flight Map"
+msgstr "3D Flight Map"
+
+#: src/system/GcsRelay.tsx
+msgid "System id"
+msgstr "System id"
+
+#: src/system/PluginsSettings.tsx
+msgid "What it asks for. Its service and pages are refused what isn't ticked; a change stops its service."
+msgstr "What it asks for. Its service and pages are refused what isn't ticked; a change stops its service."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "Show"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Mode Loiter\""
+msgstr "\"Mode Loiter\""
+
+#: src/system/RtkInject.tsx
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+
+#: src/system/PluginsSettings.tsx
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+
+#: src/system/OnlineServices.tsx
+msgid "Proxy: <0>{proxy}</0> from {from}"
+msgstr "Proxy: <0>{proxy}</0> from {from}"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't start the survey-in: {error}"
+msgstr "Couldn't start the survey-in: {error}"
+
+#: src/system/LogicFunctions.tsx
+msgid "MCS logic functions"
+msgstr "MCS logic functions"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "This is the real switch: it sends to the vehicle."
+
+#: src/system/GcsSysidSetting.tsx
+msgid "This GCS ID"
+msgstr "This GCS ID"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "Vehicle {vehicle}: {param} is {value}, the same."
+
+#: src/system/RtkInject.tsx
+msgid "Saved base positions"
+msgstr "Saved base positions"
+
+#: src/system/SystemSettings.tsx
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "Pick the folder that contains gmapcache and srtm, not one of them."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "Problem"
+
+#: src/system/LogicFunctions.tsx
+msgid "Added {functions} and {buttons}"
+msgstr "Added {functions} and {buttons}"
+
+#: src/system/TileServersEditor.tsx
+msgid "What the address may hold"
+msgstr "What the address may hold"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "Ask first"
+msgstr "Ask first"
+
+#: src/system/TileServersEditor.tsx
+msgid "Unix milliseconds (1796442000000)"
+msgstr "Unix milliseconds (1796442000000)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Save as preset…"
+msgstr "Save as preset…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "Nothing yet (a logic function can still watch it): add an action below."
+
+#: src/system/GcsRelay.tsx
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "A leg that comes closer than this to the terrain (as chosen under Map and terrain data; SRTM includes buildings and trees, the Terrain Tiles are bare ground in places such as the US; never towers or wires) is marked yellow in the mission table, one that goes into it red. The Mission Graph draws its clearance line here. 0: only legs into the terrain are marked. Up to {max}."
+msgstr "A leg that comes closer than this to the terrain (as chosen under Map and terrain data; SRTM includes buildings and trees, the Terrain Tiles are bare ground in places such as the US; never towers or wires) is marked yellow in the mission table, one that goes into it red. The Mission Graph draws its clearance line here. 0: only legs into the terrain are marked. Up to {max}."
+
+#: src/system/SystemSettings.tsx
+#: src/system/TlogSetting.tsx
+msgid "Telemetry logs"
+msgstr "Telemetry logs"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "from {date}; newer than this PC's ({mine})"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius ({unit})"
+msgstr "{label} terrain radius ({unit})"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery volts"
+msgstr "Low battery volts"
+
+#: src/system/SystemSettings.tsx
+msgid "Armed, mode, battery, failsafes and messages, read out"
+msgstr "Armed, mode, battery, failsafes and messages, read out"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "Mission"
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "Prevent Windows from sleeping/locking while a vehicle is connected"
+
+#: src/system/TileServersEditor.tsx
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "Minutes between frames (frames fall on this step from midnight UTC)"
+
+#: src/system/netSettings.tsx
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "Mirrors only, and {service} has no mirror (above)."
+
+#: src/system/LogicFunctions.tsx
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "Pick a common command to fill in the number and parameters"
+
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "Use it?"
+
+#: src/system/LogicFunctions.tsx
+msgid "asks first"
+msgstr "asks first"
+
+#: src/system/PluginsSettings.tsx
+msgid "Every setting back to the plugin's default"
+msgstr "Every setting back to the plugin's default"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "The Actions tab: {presetList}."
+msgstr "The Actions tab: {presetList}."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "Download ArduPilot's current (master) parameter dictionary"
+
+#: src/system/OnlineServices.tsx
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "all"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "Percent left and / or volts; 0 turns that one off"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "Use"
+
+#: src/system/RtkInject.tsx
+msgid "Restart it?"
+msgstr "Restart it?"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Mission planning"
+msgstr "Mission planning"
+
+#. table column: satellite systems (GPS, GLONASS…)
+#: src/system/RtkInject.tsx
+msgid "Systems"
+msgstr "Systems"
+
+#: src/system/OnlineServices.tsx
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "large"
+
+#: src/system/LogicFunctions.tsx
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "Make MCS react to what the vehicle is doing"
+
+#: src/system/LogicFunctions.tsx
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "On {vehicle}, when {when} for {hold} s: {actions}"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Export parameter dictionaries"
+msgstr "Export parameter dictionaries"
+
+#: src/system/SystemSettings.tsx
+msgid "The map cache is empty."
+msgstr "The map cache is empty."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Reboot autopilot"
+msgstr "Reboot autopilot"
+
+#: src/system/SystemSettings.tsx
+msgid "Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+
+#: src/system/GcsRelay.tsx
+msgid "Share the vehicle link with other ground stations and web browsers"
+msgstr "Share the vehicle link with other ground stations and web browsers"
+
+#: src/system/OnlineServices.tsx
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "the HTTPS_PROXY / HTTP_PROXY variables"
+
+#: src/system/TileServersEditor.tsx
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "How many frames the loop shows (2 to 48)"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Logic Functions…"
+msgstr "Logic Functions…"
+
+#: src/system/TlogSetting.tsx
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "Record a telemetry log (.tlog) while connected"
+
+#: src/system/LogicFunctions.tsx
+msgid "Selected vehicle"
+msgstr "Selected vehicle"
+
+#: src/system/SystemSettings.tsx
+msgid "Reconnecting a serial link, this GCS's system id, sleep and screen lock, telemetry logs and the map and terrain data are MCS's own on the PC this browser shows: they are set there. The language, units, spoken alerts and the theme here are this browser's."
+msgstr "Reconnecting a serial link, this GCS's system id, sleep and screen lock, telemetry logs and the map and terrain data are MCS's own on the PC this browser shows: they are set there. The language, units, spoken alerts and the theme here are this browser's."
+
+#: src/system/PluginsSettings.tsx
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "Only for a plugin you trust: its commands reach the vehicle without a question"
+
+#: src/system/SystemSettings.tsx
+msgid "Bing Hybrid"
+msgstr "Bing Hybrid"
+
+#: src/system/PluginsSettings.tsx
+msgid "{page}: right-click a tab bar, Mission > {name}"
+msgstr "{page}: right-click a tab bar, Mission > {name}"
+
+#: src/system/SystemSettings.tsx
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Serial port"
+msgstr "Serial port"
+
+#. short for mountpoint: the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mount"
+msgstr "Mount"
+
+#: src/system/SystemSettings.tsx
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Apply"
+msgstr "Apply"
+
+#: src/system/SystemSettings.tsx
+msgid "On the MCS PC"
+msgstr "On the MCS PC"
+
+#: src/system/netSettings.tsx
+#: src/system/ParamDictDialog.tsx
+#: src/system/PluginsSettings.tsx
+#: src/system/ThemeSettings.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/system/RtkInject.tsx
+msgid "{tooLong, plural, one {# too long} other {# too long}}"
+msgstr "{tooLong, plural, one {# too long} other {# too long}}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "either value"
+msgid "or"
+msgstr "or"
+
+#: src/system/GpsPlot.tsx
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "Clear"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Failsafes"
+msgstr "Failsafes"
+
+#: src/system/LogicFunctions.tsx
+msgid "Custom command"
+msgstr "Custom command"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "Readouts"
+
+#. scatter plot: only the positions since the fix type last changed
+#: src/system/GpsPlot.tsx
+msgid "This fix"
+msgstr "This fix"
+
+#: src/system/LogicFunctions.tsx
+msgid "True now"
+msgstr "True now"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "Vehicle (sent once each time it becomes active)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "Loaded the theme \"{name}\" and added it to your presets."
+
+#: src/system/PluginsSettings.tsx
+msgid "Add plugin folder…"
+msgstr "Add plugin folder…"
+
+#: src/system/ParamDocsSettings.tsx
+msgctxt "no releases"
+msgid "none"
+msgstr "none"
+
+#: src/system/TileServersEditor.tsx
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "({frames} frames, {step} min apart, {delay} min delay)"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "no actions"
+msgid "nothing"
+msgstr "nothing"
+
+#. an NTRIP caster: the server that sends the corrections
+#. an NTRIP caster: the server that sends the corrections
+#: src/system/RtkInject.tsx
+msgid "Caster"
+msgstr "Caster"
+
+#: src/system/SystemSettings.tsx
+msgid "{dir} doesn't exist."
+msgstr "{dir} doesn't exist."
+
+#: src/system/SystemSettings.tsx
+msgid "In the desktop app"
+msgstr "In the desktop app"
+
+#: src/system/GcsRelay.tsx
+msgid "Allow control?"
+msgstr "Allow control?"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "Sound"
+
+#: src/system/GcsRelay.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/system/GcsRelay.tsx
+msgid "Ground station"
+msgstr "Ground station"
+
+#: src/system/TileServersEditor.tsx
+msgid "Time {timeSelect}"
+msgstr "Time {timeSelect}"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Synthetic Vision"
+msgstr "Synthetic Vision"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: connect to the RTK source"
+msgid "Connect"
+msgstr "Connect"
+
+#: src/system/LogicFunctions.tsx
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved position's name"
+msgid "Name"
+msgstr "Name"
+
+#: src/system/GcsRelay.tsx
+msgid "{current} (not present)"
+msgstr "{current} (not present)"
+
+#: src/system/GpsPlot.tsx
+msgid "Position scatter: half the positions within {half} of the average, 95% within {most}"
+msgstr "Position scatter: half the positions within {half} of the average, 95% within {most}"
+
+#: src/system/GcsRelay.tsx
+msgid "Could not open: {error}"
+msgstr "Could not open: {error}"
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Import failed: {error}"
+msgstr "Import failed: {error}"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (default)"
+
+#: src/system/TlogSetting.tsx
+msgid "Folder for telemetry logs (empty: the default, {defaultDir})"
+msgstr "Folder for telemetry logs (empty: the default, {defaultDir})"
+
+#: src/system/RtkInject.tsx
+msgid "{port} (not present)"
+msgstr "{port} (not present)"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS first"
+msgstr "Connect the base GPS first"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Update"
+msgstr "Update"
+
+#: src/system/LogicFunctions.tsx
+msgid "This input no longer exists"
+msgstr "This input no longer exists"
+
+#: src/system/LogicFunctions.tsx
+msgid "Buttons & switches"
+msgstr "Buttons & switches"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "This ground station's MAVLink system id"
+msgstr "This ground station's MAVLink system id"
+
+#: src/system/SystemSettings.tsx
+msgid "Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATE start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees."
+msgstr "Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATE start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "On"
+msgstr "On"
+
+#: src/system/LogicFunctions.tsx
+msgid "Duplicate"
+msgstr "Duplicate"
+
+#: src/system/RtkInject.tsx
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "Source"
+
+#: src/system/LogicFunctions.tsx
+msgid "New logic function"
+msgstr "New logic function"
+
+#: src/system/AutoReconnectSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Connection"
+msgstr "Connection"
+
+#: src/system/SystemSettings.tsx
+msgid "Checking the folder…"
+msgstr "Checking the folder…"
+
+#: src/system/LogicFunctions.tsx
+msgid "when it becomes active"
+msgstr "when it becomes active"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Export…"
+msgstr "Export…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "Doesn't apply: no fixed-wing vehicle connected"
+
+#: src/system/netSettings.tsx
+msgid "Network status not known yet."
+msgstr "Network status not known yet."
+
+#: src/system/LogicFunctions.tsx
+msgid "Another logic function is active"
+msgstr "Another logic function is active"
+
+#: src/system/GcsRelay.tsx
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+
+#: src/system/GcsRelay.tsx
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+
+#: src/system/RtkInject.tsx
+msgid "{damaged, plural, one {# damaged} other {# damaged}}"
+msgstr "{damaged, plural, one {# damaged} other {# damaged}}"
+
+#: src/system/RtkInject.tsx
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "Not sent to the vehicle (Send corrections to the vehicle is off)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+
+#: src/system/ThemeSettings.tsx
+msgid "Theme"
+msgstr "Theme"
+
+#: src/system/LogicFunctions.tsx
+msgid "Conditions met, waiting {hold} s"
+msgstr "Conditions met, waiting {hold} s"
+
+#: src/system/LogicFunctions.tsx
+msgid "When {when} for {hold} s: {actions}"
+msgstr "When {when} for {hold} s: {actions}"
+
+#: src/system/TileServersEditor.tsx
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "Shown on the map, e.g. © Example Imagery"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Use it"
+msgstr "Use it"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Terrain caution distance"
+msgstr "Terrain caution distance"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "1 is normal"
+msgstr "1 is normal"
+
+#: src/system/LogicFunctions.tsx
+msgid "when it stops"
+msgstr "when it stops"
+
+#: src/system/GcsRelay.tsx
+msgid "To vehicle"
+msgstr "To vehicle"
+
+#: src/system/paramDictFile.ts
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "this isn't a parameter dictionary file or a UI profile"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "all on this PC"
+msgstr "all on this PC"
+
+#: src/system/SystemSettings.tsx
+msgid "Climb / descent rate"
+msgstr "Climb / descent rate"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+
+#: src/system/OnlineServices.tsx
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "No connection: requests are failing (the network seems down)."
+
+#: src/system/TileServersEditor.tsx
+msgid "Every <0/> min"
+msgstr "Every <0/> min"
+
+#: src/system/ThemeSettings.tsx
+msgid "Updated the preset \"{name}\"."
+msgstr "Updated the preset \"{name}\"."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Default ({fallback})"
+msgstr "Default ({fallback})"
+
+#: src/system/LogicFunctions.tsx
+msgid "Switch: off"
+msgstr "Switch: off"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{what}: {error}"
+msgstr "{what}: {error}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "S"
+msgstr "S"
+
+#: src/system/GcsRelay.tsx
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "Allowed"
+
+#: src/system/OnlineServices.tsx
+msgid "none (direct)"
+msgstr "none (direct)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "Keep these colors under a name, to pick them again later"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "new logic function"
+msgid "New"
+msgstr "New"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this action"
+msgstr "Remove this action"
+
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy"
+msgid "Accuracy"
+msgstr "Accuracy"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Vehicle terrain data"
+msgstr "Vehicle terrain data"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "The 3D view of every Map tab (its 3D button)"
+
+#: src/system/SystemSettings.tsx
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: <0>gmapcache\\TileDBv3\\…</0> for map tiles and <1>srtm\\*.hgt</1> for terrain (MCS keeps the AWS Terrain Tiles in <2>terrarium\\</2> beside them)."
+msgstr "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: <0>gmapcache\\TileDBv3\\…</0> for map tiles and <1>srtm\\*.hgt</1> for terrain (MCS keeps the AWS Terrain Tiles in <2>terrarium\\</2> beside them)."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Button {n}"
+msgstr "Button {n}"
+
+#: src/system/SystemSettings.tsx
+msgid "Distance"
+msgstr "Distance"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "Stop"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "not on this PC"
+msgstr "not on this PC"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: type a number"
+msgstr "{setting}: type a number"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Map"
+msgstr "Google Map"
+
+#: src/system/LanguageSetting.tsx
+msgid "Parameter names and descriptions, flight modes and the vehicle's messages stay as the vehicle sends them."
+msgstr "Parameter names and descriptions, flight modes and the vehicle's messages stay as the vehicle sends them."
+
+#: src/system/RtkInject.tsx
+msgid "Fixed base at <0/>"
+msgstr "Fixed base at <0/>"
+
+#: src/system/GcsRelay.tsx
+msgid "The browser runs MCS as this PC does: arming, modes, missions, parameters. MCS's own settings stay on this PC."
+msgstr "The browser runs MCS as this PC does: arming, modes, missions, parameters. MCS's own settings stay on this PC."
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle here"
+msgstr "Vehicle here"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: {min} to {max} {symbol}"
+msgstr "{setting}: {min} to {max} {symbol}"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "On"
+
+#. 95% of the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "95% within"
+msgstr "95% within"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+
+#: src/system/RtkInject.tsx
+msgid "List mountpoints"
+msgstr "List mountpoints"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When turned on"
+msgstr "When turned on"
+
+#: src/system/SystemSettings.tsx
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "Air and ground speed, wind, mission speed changes"
+
+#: src/system/LogicFunctions.tsx
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "Which vehicle this function watches, and sends its commands to"
+
+#: src/system/PluginsSettings.tsx
+msgid "Save settings"
+msgstr "Save settings"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "between two values"
+msgid "and"
+msgstr "and"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle {id}"
+msgstr "Vehicle {id}"
+
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+msgstr "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+
+#: src/system/RtkInject.tsx
+msgid "RTK / GPS Inject"
+msgstr "RTK / GPS Inject"
+
+#: src/system/PluginsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Undo changes"
+msgstr "Undo changes"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections received"
+msgstr "Corrections received"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Buttons & Switches"
+msgstr "Buttons & Switches"
+
+#: src/system/LogicFunctions.tsx
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+
+#: src/system/LogicFunctions.tsx
+msgid "lat, lon (degrees)"
+msgstr "lat, lon (degrees)"
+
+#: src/system/SystemSettings.tsx
+msgid "Example"
+msgstr "Example"
+
+#: src/system/GpsPlot.tsx
+msgid "{count, plural, one {# position} other {# positions}}"
+msgstr "{count, plural, one {# position} other {# positions}}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "All"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} and {high}"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "no page"
+msgid "none"
+msgstr "none"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "Doesn't apply: vehicle {id} is not connected"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Button"
+msgstr "Button"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "Mode Loiter. Battery low, 20 percent"
+
+#: src/system/LogicFunctions.tsx
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n"
+"Unticked: they are sent straight away. Arm and disarm always ask."
+msgstr "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n"
+"Unticked: they are sent straight away. Arm and disarm always ask."
+
+#. label: a box to paste a whole caster address into
+#: src/system/RtkInject.tsx
+msgid "Paste"
+msgstr "Paste"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle commands are sent without asking."
+msgstr "Vehicle commands are sent without asking."
+
+#: src/system/GcsRelay.tsx
+msgid "Pairing code"
+msgstr "Pairing code"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery"
+msgstr "Low battery"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "offline"
+msgstr "offline"
+
+#: src/system/LogicFunctions.tsx
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "Make buttons and switches, and what they do (a function can watch them too)"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "SRTM squares kept in memory"
+
+#: src/system/TlogSetting.tsx
+msgid "Recording now: {recording}"
+msgstr "Recording now: {recording}"
+
+#: src/system/LogicFunctions.tsx
+msgid "No vehicle position"
+msgstr "No vehicle position"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Running"
+msgstr "Running"
+
+#: src/system/GcsRelay.tsx
+msgid "Fill in where it connects first"
+msgstr "Fill in where it connects first"
+
+#: src/system/RtkInject.tsx
+msgid "Send the vehicle's position to the caster"
+msgstr "Send the vehicle's position to the caster"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "Remove the {what} parameter dictionary from this PC"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: disconnect from the RTK source"
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/system/SystemSettings.tsx
+msgid "Map and terrain data"
+msgstr "Map and terrain data"
+
+#: src/system/netSettings.tsx
+msgid "I understand, turn on"
+msgstr "I understand, turn on"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Add these to this PC:"
+msgstr "Add these to this PC:"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Use a whole number from 1 to 255."
+msgstr "Use a whole number from 1 to 255."
+
+#: src/system/LogicFunctions.tsx
+msgid "No conditions yet: add one below."
+msgstr "No conditions yet: add one below."
+
+#: src/system/ParamDictDialog.tsx
+msgid "downloaded {date}"
+msgstr "downloaded {date}"
+
+#: src/system/ParamDictDialog.tsx
+msgid "There are no dictionaries on this PC."
+msgstr "There are no dictionaries on this PC."
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "Last"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this condition"
+msgstr "Remove this condition"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS to survey in."
+msgstr "Connect the base GPS to survey in."
+
+#: src/system/GcsRelay.tsx
+msgid "Last heard"
+msgstr "Last heard"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+
+#: src/system/LogicFunctions.tsx
+msgid "Edit on Buttons & Switches…"
+msgstr "Edit on Buttons & Switches…"
+
+#: src/system/AutoReconnectSetting.tsx
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "Reconnect automatically after a USB / serial link drops"
+
+#: src/system/LogicFunctions.tsx
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n"
+"it stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n"
+"it stays off, as if turned off, so one set of functions serves a plane and a copter."
+
+#: src/system/RtkInject.tsx
+msgid "Country"
+msgstr "Country"
+
+#: src/system/TlogSetting.tsx
+msgid "Not recording."
+msgstr "Not recording."
+
+#: src/system/TlogSetting.tsx
+msgctxt "button: show the folder"
+msgid "Show"
+msgstr "Show"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Back to the default radius"
+msgstr "Back to the default radius"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: {min} to {max}"
+
+#: src/system/GcsRelay.tsx
+msgid "Allowed addresses"
+msgstr "Allowed addresses"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "only when it sends something to the vehicle (also on SETTINGS › Confirmations)"
+msgstr "only when it sends something to the vehicle (also on SETTINGS › Confirmations)"
+
+#: src/system/GcsRelay.tsx
+msgid "Kept back"
+msgstr "Kept back"
+
+#: src/system/ThemeSettings.tsx
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: SETTINGS › AHRS / HUD)."
+msgstr "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: SETTINGS › AHRS / HUD)."
+
+#: src/system/GcsRelay.tsx
+msgctxt "disconnect a web browser"
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Voice"
+msgstr "Voice"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+#: src/system/SystemSettings.tsx
+msgid "Sentinel-2 satellite"
+msgstr "Sentinel-2 satellite"
+
+#: src/system/OnlineServices.tsx
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "location"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Delete this button"
+msgstr "Delete this button"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Default ({standard})"
+msgstr "Default ({standard})"
+
+#: src/system/PluginsSettings.tsx
+msgid "Start with MCS"
+msgstr "Start with MCS"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Runs its actions each time it is pressed"
+msgstr "Runs its actions each time it is pressed"
+
+#: src/system/SystemSettings.tsx
+msgid "Keep Windows awake while a vehicle is connected"
+msgstr "Keep Windows awake while a vehicle is connected"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+
+#: src/system/PluginsSettings.tsx
+msgid "Folder"
+msgstr "Folder"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The Synthetic Vision panel"
+msgstr "The Synthetic Vision panel"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "Terrain memory"
+
+#: src/system/ThemeSettings.tsx
+msgid "Controls"
+msgstr "Controls"
+
+#: src/system/netSettings.tsx
+msgid "No connection: the network seems down."
+msgstr "No connection: the network seems down."
+
+#: src/system/RtkInject.tsx
+msgid "The caster listed no streams"
+msgstr "The caster listed no streams"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Import"
+msgstr "Import"
+
+#: src/system/LogicFunctions.tsx
+msgid "Yes"
+msgstr "Yes"
+
+#: src/system/SystemSettings.tsx
+msgid "Speed"
+msgstr "Speed"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
+msgstr "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
+
+#: src/system/PluginsSettings.tsx
+msgid "Refresh"
+msgstr "Refresh"
+
+#: src/system/PluginsSettings.tsx
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "the mission on the MISSION screen as you edit it (unsaved edits included)"
+
+#. placeholder {0}: s.stats.refused
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# held back}}"
+msgstr "{0, plural, other {# held back}}"
+
+#: src/system/RtkInject.tsx
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+#: src/system/RtkInject.tsx
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "Asking…"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "joins conditions"
+msgid "and"
+msgstr "and"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Parameter dictionaries"
+msgstr "Parameter dictionaries"
+
+#: src/system/GcsSysidSetting.tsx
+#: src/system/TlogSetting.tsx
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "Default"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no vehicle connected"
+msgstr "Doesn't apply: no vehicle connected"
+
+#: src/system/GcsRelay.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/system/SystemSettings.tsx
+msgid "Altitude"
+msgstr "Altitude"
+
+#: src/system/SystemSettings.tsx
+msgid "{tiles, plural, one {Terrain: # tile (.hgt)} other {Terrain: # tiles (.hgt)}}"
+msgstr "{tiles, plural, one {Terrain: # tile (.hgt)} other {Terrain: # tiles (.hgt)}}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "Add a switch first (SETTINGS › Buttons & Switches)"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Delete this switch"
+msgstr "Delete this switch"
+
+#: src/system/ThemeSettings.tsx
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "Dark"
+
+#: src/system/netSettings.tsx
+msgid "The outside services, each by its setting below"
+msgstr "The outside services, each by its setting below"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{type} {version}"
+msgstr "{type} {version}"
+
+#. a condition: input, comparison, value (Altitude is above 100 m)
+#: src/system/LogicFunctions.tsx
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Switch"
+msgstr "Switch"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Put these in the file:"
+msgstr "Put these in the file:"
+
+#: src/system/TileServersEditor.tsx
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "A see-through layer (labels, charts) drawn over the open satellite imagery"
+
+#: src/system/OnlineServices.tsx
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+
+#: src/system/LogicFunctions.tsx
+msgid "Not active"
+msgstr "Not active"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "Downloads off: {blocked} Export… and Import… still work."
+
+#: src/system/PluginsSettings.tsx
+msgid "The last run's output shows here."
+msgstr "The last run's output shows here."
+
+#: src/system/OnlineServices.tsx
+msgid "Services"
+msgstr "Services"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{n, plural, one {Exported # dictionary to {path}} other {Exported # dictionaries to {path}}}"
+msgstr "{n, plural, one {Exported # dictionary to {path}} other {Exported # dictionaries to {path}}}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+
+#: src/system/RtkInject.tsx
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "A TCP server that streams RTCM 3 (a base on the network, another program)."
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Examples…"
+msgstr "Examples…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Take a picture"
+msgstr "Take a picture"
+
+#: src/system/LogicFunctions.tsx
+msgid "Added {functions}"
+msgstr "Added {functions}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "＋ Add an action…"
+msgstr "＋ Add an action…"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "There are no dictionaries on this PC to export."
+msgstr "There are no dictionaries on this PC to export."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "off"
+
+#: src/system/PluginsSettings.tsx
+msgid "Send vehicle commands"
+msgstr "Send vehicle commands"
+
+#: src/system/RtkInject.tsx
+msgid "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+msgstr "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/system/LogicFunctions.tsx
+msgid "Export all…"
+msgstr "Export all…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "This is the real button: it sends to the vehicle."
+msgstr "This is the real button: it sends to the vehicle."
+
+#: src/system/RtkInject.tsx
+msgid "{error}: trying again…"
+msgstr "{error}: trying again…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Also match another phrase"
+msgstr "Also match another phrase"
+
+#: src/system/GcsRelay.tsx
+msgid "Full control"
+msgstr "Full control"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Static"
+
+#: src/system/LogicFunctions.tsx
+msgid "Choose a switch…"
+msgstr "Choose a switch…"
+
+#. half the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "Half within"
+msgstr "Half within"
+
+#: src/system/RtkInject.tsx
+msgctxt "no user name"
+msgid "(none)"
+msgstr "(none)"
+
+#: src/system/ButtonsSwitches.tsx
+msgctxt "switch name"
+msgid "Lights"
+msgstr "Lights"
+
+#: src/system/LanguageSetting.tsx
+msgid "The language of MCS's menus, settings and messages"
+msgstr "The language of MCS's menus, settings and messages"
+
+#: src/system/LogicFunctions.tsx
+msgid "Watching vehicle {watching}"
+msgstr "Watching vehicle {watching}"
+
+#: src/system/TlogSetting.tsx
+msgid "the folder doesn't exist yet (it is made with the first log)"
+msgstr "the folder doesn't exist yet (it is made with the first log)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Remove from list"
+msgstr "Remove from list"
+
+#. an example name for a base position: the field (farmland, airfield) it stands in
+#: src/system/RtkInject.tsx
+msgid "Field name"
+msgstr "Field name"
+
+#: src/system/RtkInject.tsx
+msgid "last: {ago}"
+msgstr "last: {ago}"
+
+#: src/system/LanguageSetting.tsx
+msgid "Same as Windows ({system})"
+msgstr "Same as Windows ({system})"
+
+#: src/system/OnlineServices.tsx
+msgid "<0>Ask first</0> asks the first time a service is needed (allow it, or just until MCS closes). A <1>mirror</1> is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "<0>Ask first</0> asks the first time a service is needed (allow it, or just until MCS closes). A <1>mirror</1> is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+
+#: src/system/LogicFunctions.tsx
+msgid "no message just now"
+msgstr "no message just now"
+
+#: src/system/LogicFunctions.tsx
+msgid "Saved to {file}"
+msgstr "Saved to {file}"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go back if the vehicle refuses"
+msgstr "Go back if the vehicle refuses"
+
+#: src/system/LogicFunctions.tsx
+msgid "Also accept another value"
+msgstr "Also accept another value"
+
+#: src/system/TileServersEditor.tsx
+msgid "The highest level is a whole number (e.g. 18)."
+msgstr "The highest level is a whole number (e.g. 18)."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Remove?"
+msgstr "Remove?"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: a name to save the position as"
+msgid "Save as"
+msgstr "Save as"
+
+#: src/system/LogicFunctions.tsx
+msgid "Use the vehicle's position now"
+msgstr "Use the vehicle's position now"
+
+#: src/system/PluginsSettings.tsx
+msgid "Plugins"
+msgstr "Plugins"
+
+#: src/system/ThemeSettings.tsx
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+
+#: src/system/OnlineServices.tsx
+msgid "Proxy: none"
+msgstr "Proxy: none"
+
+#: src/system/GcsRelay.tsx
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "Answer their parameter and mission reads from MCS"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Downloaded on this date"
+msgstr "Downloaded on this date"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "This PC only (127.0.0.1)"
+msgstr "This PC only (127.0.0.1)"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D terrain radius"
+msgstr "3D terrain radius"
+
+#: src/system/LogicFunctions.tsx
+msgid "Export this…"
+msgstr "Export this…"
+
+#: src/system/RtkInject.tsx
+msgid "Name for this position"
+msgstr "Name for this position"
+
+#: src/system/netSettings.tsx
+msgid "Network"
+msgstr "Network"
+
+#: src/system/LogicFunctions.tsx
+msgid "Save every logic function and button / switch to a file"
+msgstr "Save every logic function and button / switch to a file"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "N"
+msgstr "N"
+
+#: src/system/SystemSettings.tsx
+msgid "Position"
+msgstr "Position"
+
+#: src/system/GcsRelay.tsx
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+
+#: src/system/LogicFunctions.tsx
+msgid "Not true now"
+msgstr "Not true now"
+
+#: src/system/TileServersEditor.tsx
+msgid "Attribution"
+msgstr "Attribution"
+
+#: src/system/GcsRelay.tsx
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+
+#: src/system/GpsPlot.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "now"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when … then …"
+msgid "Then"
+msgstr "Then"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column)."
+msgstr "The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column)."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Read out vehicle alerts"
+msgstr "Read out vehicle alerts"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "MCS parameter dictionary"
+msgstr "MCS parameter dictionary"
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "from {date}; this PC's is as new ({mine})"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in"
+msgstr "Survey-in"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "Vehicle"
+
+#: src/system/TileServersEditor.tsx
+msgid "Over satellite"
+msgstr "Over satellite"
+
+#: src/system/ThemeSettings.tsx
+msgid "Your themes"
+msgstr "Your themes"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
+msgstr "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
+
+#: src/system/OnlineServices.tsx
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+
+#: src/system/GcsRelay.tsx
+msgid "Open this endpoint"
+msgstr "Open this endpoint"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "is"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Remove it?"
+msgstr "Remove it?"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Baud"
+msgstr "Baud"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "Off"
+msgstr "Off"
+
+#: src/system/LogicFunctions.tsx
+msgid "Common command…"
+msgstr "Common command…"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "On"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Terrain heights"
+msgstr "Terrain heights"
+
+#: src/system/PluginsSettings.tsx
+msgid "Time limit"
+msgstr "Time limit"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "W"
+msgstr "W"
+
+#: src/system/OnlineServices.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "now"
+
+#: src/system/PluginsSettings.tsx
+msgid "Mission (MISSION screen)"
+msgstr "Mission (MISSION screen)"
+
+#: src/system/RtkInject.tsx
+msgid "Save position"
+msgstr "Save position"
+
+#: src/system/TileServersEditor.tsx
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "The highest tile level the server has; maps enlarge it beyond"
+
+#: src/system/RtkInject.tsx
+msgctxt "network address"
+msgid "Address"
+msgstr "Address"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Pick a port…"
+msgstr "Pick a port…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this phrase"
+msgstr "Remove this phrase"
+
+#: src/system/SystemSettings.tsx
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+
+#: src/system/SystemSettings.tsx
+msgid "Folder that holds gmapcache and srtm"
+msgstr "Folder that holds gmapcache and srtm"
+
+#: src/system/LogicFunctions.tsx
+msgid "＋ Add a condition…"
+msgstr "＋ Add a condition…"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The voices installed in Windows. By default, one that speaks the language MCS is shown in."
+msgstr "The voices installed in Windows. By default, one that speaks the language MCS is shown in."
+
+#: src/system/OnlineServices.tsx
+msgid "Send this service's requests to your own copy of it"
+msgstr "Send this service's requests to your own copy of it"
+
+#: src/system/RtkInject.tsx
+msgid "Start the survey-in again with these limits"
+msgstr "Start the survey-in again with these limits"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Maps"
+msgstr "Maps"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "Count"
+
+#: src/system/LogicFunctions.tsx
+msgid "Arming and disarming always ask first"
+msgstr "Arming and disarming always ask first"
+
+#: src/system/PluginsSettings.tsx
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Switch {n}"
+msgstr "Switch {n}"
+
+#. placeholder {0}: s.stats.requests
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# sent}}"
+msgstr "{0, plural, other {# sent}}"
+
+#. a base position: where, height above the ellipsoid, accuracy
+#: src/system/RtkInject.tsx
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (ellipsoid) · ±{accuracy}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "For {kindSelect}"
+
+#: src/system/RtkInject.tsx
+msgid "Connecting to {source}…"
+msgstr "Connecting to {source}…"
+
+#: src/system/SystemSettings.tsx
+msgid "Units"
+msgstr "Units"
+
+#: src/system/PluginsSettings.tsx
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "Off"
+
+#: src/system/SystemSettings.tsx
+msgid "Reset to metric"
+msgstr "Reset to metric"
+
+#: src/system/TileServersEditor.tsx
+msgid "to level {level}"
+msgstr "to level {level}"
+
+#: src/system/GcsRelay.tsx
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "Off"
+
+#: src/system/TileServersEditor.tsx
+msgid "Delay <0/> min"
+msgstr "Delay <0/> min"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+
+#: src/system/LogicFunctions.tsx
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(the conditions must stay true that long; 0 = at once)"
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; not on this PC"
+msgstr "from {date}; not on this PC"
+
+#: src/system/PluginsSettings.tsx
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "With {enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "With {enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+
+#: src/system/TileServersEditor.tsx
+msgid "Max level"
+msgstr "Max level"
+
+#: src/system/TileServersEditor.tsx
+msgid "<0>{z}</0>, <1>{x}</1> and <2>{y}</2> (or <3>{quadkey}</3>, or <4>{bbox}</4>: the tile's box in web mercator, for WMS-style servers); <5>{sub}</5> becomes a, b or c. An <6>Overlay (loop)</6> server has time-stamped frames: its address holds <7>{time}</7>, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "<0>{z}</0>, <1>{x}</1> and <2>{y}</2> (or <3>{quadkey}</3>, or <4>{bbox}</4>: the tile's box in web mercator, for WMS-style servers); <5>{sub}</5> becomes a, b or c. An <6>Overlay (loop)</6> server has time-stamped frames: its address holds <7>{time}</7>, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "Off"
+
+#: src/system/GcsRelay.tsx
+msgid "GCS Relay"
+msgstr "GCS Relay"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Could not remove {what}: {error}"
+msgstr "Could not remove {what}: {error}"
+
+#: src/system/GcsRelay.tsx
+msgctxt "commands a browser sent that were refused"
+msgid "Refused"
+msgstr "Refused"
+
+#: src/system/TileServersEditor.tsx
+msgid "Overlay (static)"
+msgstr "Overlay (static)"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "any"
+
+#: src/system/RtkInject.tsx
+msgid "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+msgstr "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+
+#: src/system/RtkInject.tsx
+msgid "Not connected"
+msgstr "Not connected"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Checking which releases are available…"
+msgstr "Checking which releases are available…"
+
+#: src/system/RtkInject.tsx
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "Set up a u-blox base (M8P, F9P) when it connects"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Send with this id from now on"
+msgstr "Send with this id from now on"
+
+#: src/system/RtkInject.tsx
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3 sent to this port."
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Import…"
+msgstr "Import…"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Releases on this PC"
+msgstr "Releases on this PC"
+
+#: src/system/PluginsSettings.tsx
+msgid "nothing from MCS"
+msgstr "nothing from MCS"
+
+#: src/system/LogicFunctions.tsx
+msgid "Turn this logic function on or off"
+msgstr "Turn this logic function on or off"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Your own buttons and switches"
+msgstr "Your own buttons and switches"
+
+#: src/system/GcsRelay.tsx
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Add a release"
+msgstr "Add a release"
+
+#: src/system/SystemSettings.tsx
+msgid "Vertical speed"
+msgstr "Vertical speed"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "Use"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Simulator home"
+msgstr "Simulator home"
+
+#: src/system/OnlineServices.tsx
+msgid "Sent · failed · held back by MCS"
+msgstr "Sent · failed · held back by MCS"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "Send with this id from now on: the open link switches at once"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/system/AutoReconnectSetting.tsx
+#: src/system/GcsRelay.tsx
+#: src/system/GcsSysidSetting.tsx
+#: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
+#: src/system/TerrainSourceSetting.tsx
+#: src/system/TlogSetting.tsx
+msgid "Could not change it: {error}"
+msgstr "Could not change it: {error}"
+
+#: src/system/netSettings.tsx
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCS is offline (the network button at the top)."
+
+#: src/system/OnlineServices.tsx
+msgid "your organization's policy"
+msgstr "your organization's policy"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius"
+msgstr "{label} terrain radius"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "Heartbeats from a vehicle stop or come back"
+
+#: src/system/LogicFunctions.tsx
+msgid "Wait <0/> seconds before it becomes active"
+msgstr "Wait <0/> seconds before it becomes active"
+
+#: src/system/LogicFunctions.tsx
+msgid "while active"
+msgstr "while active"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply now"
+msgstr "Doesn't apply now"
+
+#: src/system/OnlineServices.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/system/LogicFunctions.tsx
+msgid "sent without asking"
+msgstr "sent without asking"
+
+#: src/system/SystemSettings.tsx
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "Choose a folder. Until then the default folder is used."
+
+#: src/system/RtkInject.tsx
+msgid "Lost: trying again…"
+msgstr "Lost: trying again…"
+
+#: src/system/SystemSettings.tsx
+msgid "USGS imagery"
+msgstr "USGS imagery"
+
+#: src/system/TileServersEditor.tsx
+msgid "Overlay (loop)"
+msgstr "Overlay (loop)"
+
+#: src/system/TileServersEditor.tsx
+msgid "A loop's minutes and number of frames are whole numbers."
+msgstr "A loop's minutes and number of frames are whole numbers."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't connect: {error}"
+msgstr "Couldn't connect: {error}"
+
+#: src/system/RtkInject.tsx
+msgid "Not surveying"
+msgstr "Not surveying"
+
+#: src/system/SystemSettings.tsx
+msgid "Reconnect by itself after a serial link drops"
+msgstr "Reconnect by itself after a serial link drops"
+
+#: src/system/GpsPlot.tsx
+msgid "No vehicle connected."
+msgstr "No vehicle connected."
+
+#: src/system/TileServersEditor.tsx
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "Kind"
+
+#: src/system/PluginsSettings.tsx
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "the mission (MISSION screen, unsaved edits included)"
+
+#: src/system/LogicFunctions.tsx
+msgid "words in the message"
+msgstr "words in the message"
+
+#: src/system/RtkInject.tsx
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+
+#: src/system/PluginsSettings.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "MAVLink system id MCS sends with"
+msgstr "MAVLink system id MCS sends with"
+
+#: src/system/SystemSettings.tsx
+msgid "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain"
+msgstr "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "Couldn't get the mountpoints: {error}"
+
+#: src/system/LogicFunctions.tsx
+msgid "{controls, plural, one {# button / switch} other {# buttons / switches}}"
+msgstr "{controls, plural, one {# button / switch} other {# buttons / switches}}"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Satellite"
+msgstr "Google Satellite"
+
+#: src/system/GpsPlot.tsx
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "Start the plots over (after moving the vehicle, say)"
+
+#: src/system/TlogSetting.tsx
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
+msgstr "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
+msgstr "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "A plugin you add is turned on: only add programs you trust"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: user name"
+msgid "User"
+msgstr "User"
+
+#: src/system/OnlineServices.tsx
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows (Settings > Network & internet > Proxy)"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+
+#: src/system/ThemeSettings.tsx
+msgid "MCS theme"
+msgstr "MCS theme"
+
+#: src/system/ThemeSettings.tsx
+msgid "Preset name"
+msgstr "Preset name"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "start the service"
+msgid "Start"
+msgstr "Start"
+
+#: src/system/ButtonsSwitches.tsx
+msgctxt "button name"
+msgid "Camera"
+msgstr "Camera"
+
+#: src/system/RtkInject.tsx
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+
+#: src/system/ThemeSettings.tsx
+msgid "Saved the preset \"{name}\"."
+msgstr "Saved the preset \"{name}\"."
+
+#: src/system/TileServersEditor.tsx
+msgid "Give the server a name."
+msgstr "Give the server a name."
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
+msgstr "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "joins conditions"
+msgid "or"
+msgstr "or"
+
+#: src/system/LogicFunctions.tsx
+msgid "Unknown action \"{kind}\""
+msgstr "Unknown action \"{kind}\""
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Ground clearance in the mission table and the Mission Graph, home altitude"
+msgstr "Ground clearance in the mission table and the Mission Graph, home altitude"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Waypoint reached"
+msgstr "Waypoint reached"
+
+#: src/system/PluginsSettings.tsx
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "in flight too; unticked, each command asks you while the vehicle is armed"
+
+#: src/system/OnlineServices.tsx
+msgid "Policy: {policy}"
+msgstr "Policy: {policy}"
+
+#: src/system/SystemSettings.tsx
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't set the base: {error}"
+msgstr "Couldn't set the base: {error}"
+
+#: src/system/GpsPlot.tsx
+msgid "{min} min {sec} s ago"
+msgstr "{min} min {sec} s ago"
+
+#: src/system/OnlineServices.tsx
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "Its requests show the provider where the map or vehicle is"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "No fix"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "That file has no dictionaries."
+msgstr "That file has no dictionaries."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "When it falls to the levels below; again every minute while armed"
+
+#: src/system/LogicFunctions.tsx
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "Asks Send / Don't send first (Prompt for confirmation is on)"
+
+#: src/system/TileServersEditor.tsx
+msgid "How the server writes a frame's time where {timeTag} is in the address (UTC)"
+msgstr "How the server writes a frame's time where {timeTag} is in the address (UTC)"
+
+#: src/system/LanguageSetting.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/system/PluginsSettings.tsx
+msgid "Send without asking"
+msgstr "Send without asking"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Mission checks"
+msgstr "Mission checks"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Import parameter dictionaries from {source}"
+msgstr "Import parameter dictionaries from {source}"
+
+#: src/system/GpsPlot.tsx
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} satellites, HDOP {hdop}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Joystick off by itself"
+msgstr "Joystick off by itself"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Not started"
+msgstr "Not started"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When turned off"
+msgstr "When turned off"
+
+#: src/system/PluginsSettings.tsx
+msgid "Run now"
+msgstr "Run now"
+
+#: src/system/LogicFunctions.tsx
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "Take it off the list (its folder stays as it is)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Link lost / regained"
+msgstr "Link lost / regained"
+
+#: src/system/SystemSettings.tsx
+msgid "General"
+msgstr "General"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "Where {chosen} has no data, use {other} for:"
+
+#: src/system/SystemSettings.tsx
+msgid "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"
+msgstr "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery percent"
+msgstr "Low battery percent"
+
+#: src/system/KeepAwakeSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Sleep and screen lock"
+msgstr "Sleep and screen lock"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "The Ground readout under the mouse and the Terrain overlay"
+msgstr "The Ground readout under the mouse and the Terrain overlay"
+
+#: src/system/SystemSettings.tsx
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+
+#: src/system/paramDictFile.ts
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "this isn't a parameter dictionary file (not JSON)"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgid "{s} s ago"
+msgstr "{s} s ago"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "import / export"
+msgid "File"
+msgstr "File"
+
+#: src/system/ThemeSettings.tsx
+msgid "{n} px (default)"
+msgstr "{n} px (default)"
+
+#. the caster's name for one stream
+#. the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mountpoint"
+msgstr "Mountpoint"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in time"
+msgstr "Survey-in time"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When pressed"
+msgstr "When pressed"
+
+#: src/system/LogicFunctions.tsx
+msgid "Nothing happens yet: add an action below."
+msgstr "Nothing happens yet: add an action below."
+
+#: src/system/SystemSettings.tsx
+msgid "Meters and meters per second everywhere"
+msgstr "Meters and meters per second everywhere"
+
+#: src/system/GpsPlot.tsx
+msgid "Scatter shows"
+msgstr "Scatter shows"
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror…"
+msgstr "Mirror…"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Latest (development)"
+msgstr "Latest (development)"
+
+#: src/system/RtkInject.tsx
+msgid "No survey-in reported yet."
+msgstr "No survey-in reported yet."
+
+#: src/system/ThemeSettings.tsx
+msgid "Delete preset"
+msgstr "Delete preset"
+
+#. placeholder {0}: s.stats.failed
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# failed}}"
+msgstr "{0, plural, other {# failed}}"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Hybrid labels"
+msgstr "Google Hybrid labels"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "Format"
+
+#: src/system/PluginsSettings.tsx
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "runs beside MCS from when it opens until it closes"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Flight mode changes"
+msgstr "Flight mode changes"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "running"
+msgstr "running"
+
+#: src/system/PluginsSettings.tsx
+msgid "(no manifest)"
+msgstr "(no manifest)"
+
+#: src/system/ThemeSettings.tsx
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "edited"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Altitude callout every"
+msgstr "Altitude callout every"
+
+#: src/system/SystemSettings.tsx
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+
+#: src/system/ParamDictDialog.tsx
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "Nothing on this PC is removed or replaced by an older copy."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Armed / disarmed"
+msgstr "Armed / disarmed"
+
+#: src/system/SystemSettings.tsx
+msgid "USGS Topo"
+msgstr "USGS Topo"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "now: {nowValue}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this choice"
+msgstr "Remove this choice"
+
+#: src/system/GpsPlot.tsx
+msgid "Satellites"
+msgstr "Satellites"
+
+#: src/system/RtkInject.tsx
+msgid "Time (s)"
+msgstr "Time (s)"
+
+#: src/system/TileServersEditor.tsx
+msgid "Add server"
+msgstr "Add server"
+
+#: src/system/GcsRelay.tsx
+msgid "Monitor only"
+msgstr "Monitor only"
+
+#. after a mountpoint's name: a network stream
+#: src/system/RtkInject.tsx
+msgid "(network)"
+msgstr "(network)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "Load a theme from an .mcstheme file (it is also added to your presets)"
+
+#: src/system/RtkInject.tsx
+msgid "Restart survey-in"
+msgstr "Restart survey-in"
+
+#: src/system/LogicFunctions.tsx
+msgid "Switch: on"
+msgstr "Switch: on"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Distance callout every"
+msgstr "Distance callout every"
+
+#: src/system/LogicFunctions.tsx
+msgid "When {when}: {actions}"
+msgstr "When {when}: {actions}"
+
+#: src/system/OnlineServices.tsx
+msgid "{service}: mirror"
+msgstr "{service}: mirror"
+
+#: src/system/GcsRelay.tsx
+msgctxt "last heard"
+msgid "now"
+msgstr "now"
+
+#. an example mountpoint name
+#: src/system/RtkInject.tsx
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+#: src/system/RtkInject.tsx
+msgid "Caster port"
+msgstr "Caster port"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix types"
+msgstr "Fix types"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Where it is"
+msgstr "Where it is"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{added, plural, one {Imported # dictionary.} other {Imported # dictionaries.}}"
+msgstr "{added, plural, one {Imported # dictionary.} other {Imported # dictionaries.}}"
+
+#: src/system/PluginsSettings.tsx
+msgid "Vehicle telemetry"
+msgstr "Vehicle telemetry"
+
+#: src/system/GcsRelay.tsx
+msgid "same as MCS"
+msgstr "same as MCS"
+
+#: src/system/SystemSettings.tsx
+msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
+msgstr "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
+
+#: src/system/LogicFunctions.tsx
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+
+#: src/system/RtkInject.tsx
+msgid "Ask the caster for its source table"
+msgstr "Ask the caster for its source table"
+
+#: src/system/SystemSettings.tsx
+msgid "Custom folder"
+msgstr "Custom folder"
+
+#. table column: the place a stream comes from
+#: src/system/RtkInject.tsx
+msgid "Where"
+msgstr "Where"
+
+#: src/system/LogicFunctions.tsx
+msgid "(no position set)"
+msgstr "(no position set)"
+
+#: src/system/SystemSettings.tsx
+msgid "Bing Satellite"
+msgstr "Bing Satellite"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "Service"
+
+#: src/system/GcsRelay.tsx
+msgid "The browser shows what MCS shows; whatever would command the vehicle is refused."
+msgstr "The browser shows what MCS shows; whatever would command the vehicle is refused."
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Change id?"
+msgstr "Change id?"
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+
+#: src/system/ThemeSettings.tsx
+msgctxt "color scheme"
+msgid "Light"
+msgstr "Light"
+
+#: src/system/GpsPlot.tsx
+msgid "The positions since the fix type last changed"
+msgstr "The positions since the fix type last changed"
+
+#: src/system/SystemSettings.tsx
+msgid "Map tiles: {names}"
+msgstr "Map tiles: {names}"
+
+#: src/system/LogicFunctions.tsx
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "On {vehicle}, when {when}: {actions}"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "Position"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter and Heli"
+
+#: src/system/ThemeSettings.tsx
+msgid "How Windows draws drop-down lists, scroll bars and similar controls"
+msgstr "How Windows draws drop-down lists, scroll bars and similar controls"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Nothing yet: add an action below."
+msgstr "Nothing yet: add an action below."
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "Mirror hosts allowed: {mirrorHosts}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Waypoint 3\""
+msgstr "\"Waypoint 3\""
+
+#: src/system/SystemSettings.tsx
+msgid "Could not switch folder: {error}"
+msgstr "Could not switch folder: {error}"
+
+#: src/system/SystemSettings.tsx
+msgid "Default folder"
+msgstr "Default folder"
+
+#: src/system/PluginsSettings.tsx
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "The plugin's folder (with its mcs-plugin.json)"
+
+#: src/system/ParamDictDialog.tsx
+msgid "{count, plural, other {# selected}}"
+msgstr "{count, plural, other {# selected}}"
+
+#: src/system/netSettings.tsx
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "Nothing leaves this PC: maps and terrain from what is already on it"
+
+#: src/system/TlogSetting.tsx
+msgid "Logs go to {folder}"
+msgstr "Logs go to {folder}"
+
+#: src/system/ThemeSettings.tsx
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."

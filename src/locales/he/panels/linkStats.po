@@ -1,0 +1,285 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Type"
+msgstr "סוג"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Corrected"
+msgstr "תוקנו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "המספרים העיקריים בלבד (כמו Link Stats של Mission Planner), לחלון קטן"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Gaps"
+msgstr "פערים"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "חבילות שהוחמצו מאז תחילת הספירה: פערים במספרי הרצף של MAVLink של כל שולח"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{name} trend"
+msgstr "מגמת {name}"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI ורעש של רדיו הקרקע, יחידות גולמיות 0-255"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets/s"
+msgstr "חבילות/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "אות מעל רעש של רדיו הטלמטריה, dB, בקרקע ובכלי (RADIO_STATUS)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets"
+msgstr "חבילות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Fade margin"
+msgstr "מרווח דעיכה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "חבילות שהוחמצו: פערים במספרי הרצף של MAVLink של כל שולח"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "התקבלו, כמסגרות MAVLink 2 (ללא חתימות)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes"
+msgstr "בתים"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "נשלחו על ידי MCS, כמסגרות MAVLink 2"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Good link"
+msgstr "קישור טוב"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "מצומצם"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "RX errors"
+msgstr "שגיאות RX"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Losing many packets"
+msgstr "אובדן חבילות רב"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "ההמתנה הארוכה ביותר לחבילה בכל שנייה: נפילות מופיעות כקפיצות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / רעש {noise}"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "איפוס"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "RADIO_STATUS מרדיו הטלמטריה, לפני {secs} s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "מקום פנוי במאגר השידור של הרדיו: נמוך פירושו שקצב השידור האלחוטי (air rate) איטי מדי עבור מה שנשלח"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "אבדו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Received"
+msgstr "התקבלו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes/s"
+msgstr "בתים/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "קרקע"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sent"
+msgstr "נשלחו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Waiting for packets"
+msgstr "ממתין לחבילות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Throughput"
+msgstr "תפוקה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sender"
+msgstr "שולח"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Longest gap"
+msgstr "הפער הארוך ביותר"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets the radio's error correction repaired"
+msgstr "חבילות שתיקון השגיאות של הרדיו תיקן"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Losing some packets"
+msgstr "אובדן חלק מהחבילות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Radio"
+msgstr "רדיו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "אות מעל רעש בקרקע / בכלי"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes per second received and sent"
+msgstr "בתים לשנייה שהתקבלו ונשלחו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The longest wait between two packets since counting started"
+msgstr "ההמתנה הארוכה ביותר בין שתי חבילות מאז תחילת הספירה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Download"
+msgstr "הורדה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "חבילות שהתקבלו מתוך אלה שנשלחו, ב-3 s האחרונות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Upload"
+msgstr "העלאה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "עכשיו"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal, ground"
+msgstr "אות, קרקע"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Link closed"
+msgstr "הקישור נסגר"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "אין דיווח מרדיו הטלמטריה (RADIO_STATUS) בזמן זה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{total} received over {duration}"
+msgstr "{total} התקבלו במשך {duration}"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "מלא"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Layout"
+msgstr "פריסה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Link quality"
+msgstr "איכות קישור"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "link quality"
+msgid "Quality"
+msgstr "איכות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Last packet"
+msgstr "חבילה אחרונה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "No packets for {secs} s"
+msgstr "אין חבילות כבר {secs} s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "כלי"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{ms} ms ago"
+msgstr "לפני {ms} ms"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal, vehicle"
+msgstr "אות, כלי"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "כל הסכומים, דיווח הרדיו, מגמות וכל שולח"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{secs} s ago"
+msgstr "לפני {secs} s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "TX buffer"
+msgstr "מאגר TX"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "התחלת הספירה מחדש (סכומים, הפער הארוך ביותר והגרפים)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Pkt/s"
+msgstr "חב'/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "אות"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Counting starts with the first packet"
+msgstr "הספירה מתחילה עם החבילה הראשונה"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Max gap"
+msgstr "פער מרבי"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "אחוז החבילות שהתקבלו בכל שנייה, וחבילות שאבדו (אדום)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI ורעש של רדיו הכלי, יחידות גולמיות 0-255"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "כל מערכת / רכיב על הקישור, עם מספרי הרצף שלו"

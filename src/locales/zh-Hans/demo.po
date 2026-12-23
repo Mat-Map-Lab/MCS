@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/demo/DemoBar.tsx
+msgid "Simulated plane, made-up data · not every feature"
+msgstr "模拟固定翼，虚构数据 · 并非全部功能"
+
+#: src/demo/DemoBar.tsx
+msgid "Get MCS"
+msgstr "获取 MCS"
+
+#: src/demo/backend.ts
+msgid "the web demo simulates a plane only: pick Plane, or use the desktop app for the others"
+msgstr "网页演示仅模拟固定翼：请选择“Plane”，或使用桌面版模拟其他机型"
+
+#: src/demo/DemoBar.tsx
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere."
+msgstr "这里的一切都在你的浏览器中运行。载具是模拟的：不会向任何地方发送数据。"
+
+#: src/demo/DemoBar.tsx
+msgid "Not every feature is in the demo: real vehicles, ArduPilot's simulator, calibrations, MAVFTP, telemetry logs, buttons and switches, logic functions, plugins, Google / Bing maps and weather radar need the desktop app. They are marked \"Not available in the web demo\"."
+msgstr "演示版并未包含全部功能：真实载具、ArduPilot 模拟器、校准、MAVFTP、遥测日志、按钮和开关、逻辑功能、插件、Google / Bing 地图和气象雷达需要桌面版。它们标有“网页演示版不可用”。"
+
+#: src/demo/DemoBar.tsx
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "下载 Windows 版 MCS，驾驶真实载具"
+
+#: src/demo/DemoBar.tsx
+msgid "Web demo"
+msgstr "网页演示"
+
+#: src/demo/backend.ts
+msgid "Calibration is not available in the web demo: it needs the MCS desktop app"
+msgstr "网页演示版不提供校准：需要 MCS 桌面版"
+
+#: src/demo/backend.ts
+msgid "Motor test is not available in the web demo: it needs the MCS desktop app"
+msgstr "网页演示版不提供电机测试：需要 MCS 桌面版"

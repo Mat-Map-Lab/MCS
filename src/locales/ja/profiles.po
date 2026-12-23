@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/profiles/profile.ts
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr "ボタンのグリッド: メインとほかの機体の種類用のプリセット、そのタイルとロック、ボタン一覧の「使用中を隠す」、高度基準"
+
+#: src/profiles/profile.ts
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr "{label}: 設定「{k}」はこのバージョンにないため、除外しました。"
+
+#: src/profiles/profile.ts
+msgid "(unnamed)"
+msgstr "(名前なし)"
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "種類ごとのベースマップと取得元、オンライン、オーバーレイ(VFRセクショナルまたはレーダー)、自分のタイルサーバー、飛行経路の長さ、地形の取得元(SRTMまたはTerrain Tiles)、3D表示の地形の半径"
+
+#: src/profiles/profile.ts
+msgid "Screen list"
+msgstr "画面一覧"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "画面"
+
+#: src/profiles/presets.ts
+msgid "Preset"
+msgstr "プリセット"
+
+#: src/profiles/profile.ts
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr "画面の順序、名前、アイコン、非表示にした組み込み画面"
+
+#: src/profiles/profile.ts
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr "フライトマップにADS-B航空機を表示するか、そのアイコン、警告、範囲、高度、種類"
+
+#: src/profiles/profile.ts
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr "最後に使ったポート、ボーレート、ホスト、UDP / TCPポート、DroneCANのSLCANポートとマルチキャストインターフェース(COMポートはPCごとに異なります)、このGCSのMAVLinkシステムID(地上局ごとに固有)"
+
+#: src/profiles/profile.ts
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr "このPCにあるパラメータ辞書(設定 > オンラインサービス)、リリースごと、各約300 KB"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # button not in this version ({items}) left out.} other {{label}: # buttons not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}: このバージョンにないボタン#個({items})を除外しました。}}"
+
+#: src/profiles/profile.ts
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr "危険な各ボタンの確認方法(設定 > 確認方法)"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: このバージョンでは読めない新しい形式でレイアウトが保存されています。画面は初期レイアウトのままです。"
+
+#: src/profiles/profile.ts
+msgid "Colors in use and your saved themes"
+msgstr "使用中の色と保存したテーマ"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr "{name}: このバージョンでは読めない古い形式でレイアウトが保存されています。画面は現在のレイアウトのままです。"
+
+#: src/profiles/profile.ts
+msgid "Mission planning"
+msgstr "ミッション計画"
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary: {error}"
+msgstr "パラメータ辞書: {error}"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr "「{label}」はこのバージョンのMCSにないため、除外しました。"
+
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "サーベイイン後に保存した基準局の位置(設定 > RTK / GPSインジェクト): 基準局を設置した場所に固有のものです"
+
+#: src/profiles/profile.ts
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr "シミュレーション画面: 機体、開始位置、倍速、カスタムビルド、追加の引数"
+
+#. placeholder {0}: unknownKeys.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # setting this version doesn't have ({keys}) left out.} other {{name}: # settings this version doesn't have ({keys}) left out.}}"
+msgstr "{0, plural, other {{name}: このバージョンにない設定#件({keys})を除外しました。}}"
+
+#: src/profiles/profile.ts
+msgid "Theme"
+msgstr "テーマ"
+
+#: src/profiles/profile.ts
+msgid "Map settings"
+msgstr "マップの設定"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile"
+msgstr "MCS UIプロファイルではありません"
+
+#: src/profiles/profile.ts
+msgid "Map and terrain data folder"
+msgstr "マップと地形データのフォルダー"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}: このバージョンにないアクションタイル#個({items})を除外しました。}}"
+
+#: src/profiles/presets.ts
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr "プリセットはすでに{max}個あります。上書き保存するか、先に1つ削除してください"
+
+#: src/profiles/profile.ts
+msgid "A folder on this PC: the other PC may not have it"
+msgstr "このPCのフォルダー: ほかのPCにはない場合があります"
+
+#: src/profiles/profile.ts
+msgid "MCS defaults"
+msgstr "MCSのデフォルト"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups and favorites"
+msgstr "パラメータグループとお気に入り"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "設定"
+
+#: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
+msgstr "ミッション表とミッショングラフが区間に印を付ける基準となる地形の注意距離、マップの追加ツール"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr "パラメータグループ、お気に入り、ツリーの幅。機体ページのオプション(サーボの矢印の増減量、スティックモード、コンパスの自動保存、加速度センサーの自動続行、バッテリーのセル数、DroneCANの接続の種類と更新確認。チューニング: 追加のPID項、ロールとピッチを一緒に変更、折りたたんだ区画、ライブグラフのループ、時間幅、レート)"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # panel not in this version ({panels}) is left out of it.} other {{name}: # panels not in this version ({panels}) are left out of it.}}"
+msgstr "{0, plural, other {{name}: このバージョンにないパネル#個({panels})を除外しました。}}"
+
+#: src/profiles/profile.ts
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr "HUDの要素、AOAの領域、速度テープの対気速度と色、目標マーカー、水平儀のスタイル、HUDプリセット"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
+msgstr "接続時のパラメータ取得、シリアルリンク切断後の自動再接続、レイアウトのロック、接続中のWindowsのスリープ防止、音声アラートと声、テレメトリログの記録、再生中のロジック機能の一時停止、滑らかな再生"
+
+#: src/profiles/profile.ts
+msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
+msgstr "{added, plural, other {{a}: 新規または更新された辞書#件}}"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # HUD element not in this version ({items}) left out.} other {{label}: # HUD elements not in this version ({items}) left out.}}"
+msgstr "{n, plural, other {{label}: このバージョンにないHUD要素#個({items})を除外しました。}}"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr "{name}: このバージョンでは読めない新しい形式でレイアウトが保存されています。画面は現在のレイアウトのままです。"
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary (for offline use)"
+msgstr "パラメータ辞書(オフライン用)"
+
+#: src/profiles/profile.ts
+msgid "Simulator options"
+msgstr "シミュレーターのオプション"
+
+#: src/profiles/profile.ts
+msgid "Joystick"
+msgstr "ジョイスティック"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr "{label}: 「{key}」はこのバージョンでは読めない古い形式で保存されているため、現在のものを残します。"
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without it.} other {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without them.}}"
+msgstr "{0, plural, other {ロジック機能「{name}」は、このバージョンにない{what}を使っています。それを除き、オフの状態で取り込みます。}}"
+
+#: src/profiles/profile.ts
+msgid "panels, layout, Quick fields, table columns…"
+msgstr "パネル、レイアウト、クイックの表示値、表の列…"
+
+#: src/profiles/profile.ts
+msgid "Other system settings"
+msgstr "その他のシステム設定"
+
+#: src/profiles/profile.ts
+msgid "Actions tab"
+msgstr "アクションタブ"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr "{label}: 「{key}」はこのバージョンでは読めない新しい形式で保存されているため、現在のものを残します。"
+
+#: src/profiles/presets.ts
+msgid "there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset"
+msgstr "このプリセットを保存する空き容量がありません(HUDの背景画像は容量を多く使います)。代わりにファイルへエクスポートするか、プリセットを削除してください"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile: it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile: they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}: 配置されているボタン / スイッチ#個がこのプロファイルにないため、「削除されたボタン」と表示されます。}}"
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name} has {what}, not in this version: it comes in without it.} other {{name} has {what}, not in this version: it comes in without them.}}"
+msgstr "{0, plural, other {{name}には、このバージョンにない{what}があります。それを除いて取り込みます。}}"
+
+#: src/profiles/profile.ts
+msgid "Telemetry log folder"
+msgstr "テレメトリログのフォルダー"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "レイアウトと外観"
+
+#: src/profiles/profile.ts
+msgid "Units"
+msgstr "単位"
+
+#: src/profiles/profile.ts
+msgid "ADS-B traffic"
+msgstr "ADS-Bトラフィック"
+
+#: src/profiles/profile.ts
+msgid "Logic functions"
+msgstr "ロジック機能"
+
+#: src/profiles/profile.ts
+msgid "Confirmations"
+msgstr "確認方法"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr "MCS UIプロファイルではありません(JSONではありません)"
+
+#: src/profiles/profile.ts
+msgid "{screen} screen"
+msgstr "{screen}画面"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}: ボタン / スイッチ#個({names})は「{logic}」に含まれます。そちらもチェックしないと「削除されたボタン」と表示されます。}}"
+
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr "RTK基準局の位置"
+
+#: src/profiles/profile.ts
+msgid "{q} in \"{id}\""
+msgstr "「{id}」の{q}"
+
+#: src/profiles/profile.ts
+msgid "Profile"
+msgstr "プロファイル"
+
+#: src/profiles/profile.ts
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr "自作の画面: パネル、レイアウト、クイックの表示値、表の列…"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "このコンピューター"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr "「{label}」はこのバージョンのMCSにないため(MCS {madeBy}で作成)、除外しました。"
+
+#: src/profiles/profile.ts
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr "機体の種類ごとのジョイスティック / ゲームパッドの設定(各機器の軸、反転、エクスポ、デッドゾーン、ボタン)"
+
+#. placeholder {0}: notHere.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped.} other {Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped.}}"
+msgstr "{0, plural, other {画面一覧: {names}はここにないため(未選択、またはこのバージョンにない)、スキップしました。}}"
+
+#. placeholder {0}: bad.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{label}: {units} isn't in this version; yours is kept.} other {{label}: {units} aren't in this version; yours are kept.}}"
+msgstr "{0, plural, other {{label}: {units}はこのバージョンにないため、現在のものを残します。}}"
+
+#: src/profiles/profile.ts
+msgid "Connection fields"
+msgstr "接続欄"
+
+#: src/profiles/profile.ts
+msgid "HUD layout"
+msgstr "HUDレイアウト"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: このバージョンでは読めない古い形式でレイアウトが保存されています。画面は初期レイアウトのままです。"
+
+#: src/profiles/profile.ts
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr "量ごとのメートル法 / ヤード・ポンド法の選択、位置の形式(度、UTM、MGRS)"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\".}}"
+msgstr "{0, plural, other {{tab}: 配置されているボタン / スイッチ#個がこのプロファイルにないため(「{logic}」なしで作成)、「削除されたボタン」と表示されます。}}"
+
+#: src/profiles/profile.ts
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr "すべてのロジック機能とそのボタン / スイッチ(現在のものを置き換えます)"

@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Link Stats"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Log Playback"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Logic Controls"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Actions"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Vibration (m/s²)"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Synthetic Vision"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Gyro / Accel"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "PID Tuning"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Parameters"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Messages"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Param Groups"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Plugin"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Log Graph"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Joystick"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "System Log"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Map"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "MAVLink Inspector"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Simulator"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Log Messages"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "EKF status"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Review"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Data Graph"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Settings"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Vehicle"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Simulator Log"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Mission Graph"
+msgstr ""
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Log Parameters"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "PID Graph"
+msgstr ""
+
+#: src/panels/registry.ts
+msgid "Pre-arm checks"
+msgstr ""

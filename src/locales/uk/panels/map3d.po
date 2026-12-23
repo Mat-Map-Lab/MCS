@@ -1,0 +1,539 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "Чим вкрито рельєф: кольорами за висотою або картою (базові карти 2D-карт)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlap {amount}"
+msgstr "Перекриття {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "Крапка там, де був апарат у момент кожного повідомлення (рівні, які показує графік логу); наведіть вказівник, щоб прочитати"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle: showing the plan"
+msgstr "Немає апарата: показано план"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "Точка збору: клацніть рельєф, щоб додати (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title} (потрібна позиція апарата)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: the vehicle's flown track"
+msgid "Track"
+msgstr "Трек"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title}. Click again to put the tool down."
+msgstr "{title}. Клацніть ще раз, щоб відкласти інструмент."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити або перемістити"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Radius {radius}"
+msgstr "Радіус {radius}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes"
+msgstr "Шлях місії вибраного апарата на її висотах"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "On this map"
+msgstr "На цій карті"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The log's {track} track, at its altitudes (as logged)"
+msgstr "Трек {track} з логу на його висотах (як записано)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fog"
+msgstr "Туман"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Expected path"
+msgstr "Очікуваний шлях"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours"
+msgstr "Горизонталі"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "Лінії на землі через кожні 200 m (кожен 1 km — товстіша), щоб було видно її висоту й нахил там, де немає орієнтирів"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "Система відліку {frameId}"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates."
+msgstr "У параметрах цього апарата немає крейсерської повітряної швидкості або швидкостей набору й зниження TECS."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
+msgstr "Файли оверлеїв (МІСІЯ > Оверлей), на землі й на висоті"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Excl. circle"
+msgstr "Забор. коло"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "In line of sight: {names}"
+msgstr "У прямій видимості: {names}"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "No ground station yet: home isn't known and none is placed (MISSION > GCS)"
+msgstr "Наземної станції ще немає: домашня точка невідома, і жодної не розміщено (МІСІЯ > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+msgstr "Шлях місії вибраного апарата на її висотах (без апарата — з плану)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home"
+msgstr "Облітати домашню точку"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain not known"
+msgstr "Рельєф невідомий"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "Ділянка зйомки: клацніть рельєф для кожного кута, потім «Завершити» (або Esc); перетягніть кут, щоб змінити її"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Haze toward the horizon"
+msgstr "Серпанок до горизонту"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "Жодна наземна станція не бачить апарат чітко: рельєф перекриває пряму видимість на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "Оцінка того, як літак пролетить місію, за його параметрами: повітряна швидкість, повороти (навігація L1, обмеження крену), набори й зниження (TECS). Це гіпотетичні характеристики, а не прогноз, на який можна покладатися: без вітру, і літак досягає всього, що задають параметри. Набір у крутих поворотах може тривати трохи довше, ніж показано. Не оцінюйте за цим запас висоти над рельєфом чи перешкодами."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "Коло, поза яким має лишатися апарат: клацніть центр (Shift+перетягування змінює радіус)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: клацніть рельєф, щоб розмістити наземну станцію для видимості антен (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту антени)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waiting for the vehicle's position"
+msgstr "Очікування позиції апарата"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan differs from vehicle"
+msgstr "План відрізняється від апарата"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Fresnel zone obstructed"
+msgstr "Зону Френеля перекрито"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "Перевірка місії відносно землі, як на 2D-картах і в таблиці місії: жовтий ! на шляху там, де відрізок або коло барражування наближається до землі на відстань застереження щодо рельєфу (НАЛАШТУВАННЯ > Загальні > Планування місії), червоний ! там, де заходить у неї. Наведіть вказівник, щоб дізнатися причину."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoints"
+msgstr "Точки маршруту"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Полігон, поза яким має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Blocked {amount}"
+msgstr "Перекрито {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
+msgstr "Пронумеровані маркери на точках маршруту місії, кожен на лінії до землі"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layers section"
+msgid "Terrain"
+msgstr "Рельєф"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlays"
+msgstr "Оверлеї"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence polygon"
+msgid "Exclusion"
+msgstr "Заборона"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Geometric line of sight"
+msgstr "Геометрична пряма видимість"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "Only for ArduPlane aircraft."
+msgstr "Лише для літаків ArduPlane."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "Завершити цю ділянку зйомки (Esc); перетягуйте її кути, щоб змінити"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+msgstr "Пряма видимість із наземних станцій плану (МІСІЯ > GCS), за найкращою лінією з-поміж них: шлях місії фіолетовий там, де його чітко бачать дві або більше (вікно для передавання зв’язку), зелений — де одна, жовтий — де зону Френеля перекрито, червоний — де заважає рельєф. Наведіть вказівник на шлях, щоб побачити лінію кожної наземної станції."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish"
+msgstr "Завершити"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "Земля"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+msgstr "Клацніть рельєф, щоб розмістити наземну станцію (МІСІЯ > GCS) · Esc — скасувати"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60% першої зони Френеля"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "Немає рельєфу для {unknownPct}% території в радіусі {radius} навколо апарата"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
+msgstr "Дві або більше наземних станцій чітко бачать апарат на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown (Clear track empties it)"
+msgstr "Де пролетів апарат («Очистити трек» стирає)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting the vehicle"
+msgstr "Обліт апарата"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle and no home in the plan: set home on the Mission Map"
+msgstr "Немає ні апарата, ні домашньої точки в плані: задайте домашню точку на карті місії"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain warnings"
+msgstr "Попередження про рельєф"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "Жодна наземна станція не бачить апарат чітко: зону Френеля перекрито на {length} шляху: приблизно {time} за {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "How much taller the terrain is drawn than it is"
+msgstr "У скільки разів рельєф намальовано вищим, ніж він є"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle"
+msgstr "Облітати апарат"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain blocked"
+msgstr "Перекрито рельєфом"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "Точка маршруту: клацніть рельєф, щоб додати точку після вибраної (перетягніть маркер, щоб перемістити над землею, Shift+перетягування — змінити висоту)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "Зону Френеля перекрито на {length} шляху: приблизно {time} за {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "Елемент {item}: коло {radius} тісніше, ніж може повертати цей літак: приблизно {least} за {speed} і обмеження крену {bank}°, без вітру. Він може й далі кружляти поряд і ніколи не продовжити місію, хоч би що показував очікуваний шлях після цього елемента."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "Пронумеровані маркери на точках маршруту, кожен на лінії до землі"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "Жодна наземна станція не бачить апарат чітко: зону Френеля перекрито на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "Немає рельєфу для {unknownPct}% території в радіусі {radius} навколо домашньої точки"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "No parameters loaded: read them first (VEHICLE > Refresh Params)."
+msgstr "Параметри не завантажено: спершу прочитайте їх (АПАРАТ > Оновити параметри)."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: антена наземної станції (видимість антен; МІСІЯ > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station in clear line of sight"
+msgstr "Жодної наземної станції в чистій прямій видимості"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "Кабіна: з апарата, погляд уперед"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "Кабіна"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Antenna LOS"
+msgstr "Видимість антен"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Home)"
+msgstr "Знову облітати апарат (Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt} ({altFrame})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "Зону Френеля перекрито на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "Геозона вибраного апарата на землі: дозволені ділянки зелені, заборонені червоні"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path: about {time} at {speed} to hand the link over"
+msgstr "Дві або більше наземних станцій чітко бачать апарат на {length} шляху: приблизно {time} за {speed} на передавання зв’язку"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Elevation colors"
+msgstr "Кольори висоти"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown"
+msgstr "Де пролетів апарат"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No positions in this log"
+msgstr "У цьому лозі немає позицій"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "Карта"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey area"
+msgstr "Ділянка зйомки"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "Обліт"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "Повідомлення"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "Знову облітати апарат (камера «Обліт»)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "Геозона"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
+msgstr "Геозона вибраного апарата на землі (без апарата — з плану): дозволені ділянки зелені, заборонені червоні"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it in the Mission panel"
+msgstr "У плані ще немає домашньої точки: задайте її на панелі «Місія»"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Rally point"
+msgstr "Точка збору"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "Коло, всередині якого має лишатися апарат: клацніть центр (радіус — із типового «Радіус кола»; Shift+перетягування центру змінює його)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
+msgstr "Місія з логу (збережена в апараті або востаннє надіслана у .tlog) на її висотах; також на графіку логу й 2D-карті логу"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station to check from: home isn't known yet and none is placed"
+msgstr "Немає наземної станції, від якої перевіряти: домашня точка ще невідома, і жодної не розміщено"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "Обліт: Перетягування: поворот · Права кнопка або Shift+перетягування: зсув · Коліщатко: масштаб · Подвійне клацання: обліт цієї точки · Home: назад до апарата (якщо його немає — до домашньої точки)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Exaggeration"
+msgstr "Перебільшення"
+
+#: src/panels/map3d/antennaLos.ts
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "Вільно"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "Рельєф перекриває пряму видимість на {length} шляху: приблизно {time} за {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "Лог не відкрито: його відкриває ЛОГ на верхній панелі"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours ({contourStep})"
+msgstr "Горизонталі ({contourStep})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Antenna {height} above the ground"
+msgstr "Антена на {height} над землею"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting home"
+msgstr "Обліт домашньої точки"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Chase: behind and above the vehicle"
+msgstr "Слідом: позаду й вище апарата"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoint"
+msgstr "Точка маршруту"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence return point"
+msgid "Return"
+msgstr "Поверн."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "Рельєф перекриває пряму видимість на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30% першої зони Френеля"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Custom Fresnel zone"
+msgstr "Власна зона Френеля"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain downloading…"
+msgstr "Рельєф завантажується…"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "GCS"
+msgstr "GCS"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fresnel {amount}"
+msgstr "Френель {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Too tight: min ~{least}"
+msgstr "Затісно: мін. ~{least}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Incl. circle"
+msgstr "Дозв. коло"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "Лінії однакової висоти землі, кожна 5-та товстіша; інтервал залежить від землі навколо апарата"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "Жодна наземна станція не бачить апарат чітко: рельєф перекриває пряму видимість на {length} шляху: приблизно {time} за {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan matches vehicle"
+msgstr "План збігається з апаратом"
+
+#: src/panels/map3d/groundMarks3d.ts
+msgid "Item {item}: {why}"
+msgstr "Елемент {item}: {why}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence polygon"
+msgid "Inclusion"
+msgstr "Дозвіл"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Draw the HUD over the cockpit view"
+msgstr "Малювати HUD поверх вигляду з кабіни"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "Місія"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Полігон, усередині якого має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "Слідом"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "Сітка"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Not checked"
+msgstr "Не перевіряється"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home again (Home)"
+msgstr "Знову облітати домашню точку (Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "HUD поверх зображення (камера «Кабіна»)"

@@ -1,0 +1,609 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection"
+msgstr "清除选择"
+
+#: src/logReview/reviewStore.ts
+msgid "Could not load {name} for playback: {error}"
+msgstr "无法加载 {name} 进行回放：{error}"
+
+#: src/logReview/LogReview.tsx
+msgid "Take it off the graph"
+msgstr "从图表中移除"
+
+#: src/logReview/LogReview.tsx
+msgid "Filter messages"
+msgstr "筛选消息"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), never started in this log"
+msgstr "{name}（存储的任务），在此日志中从未开始"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry logs (.tlog)"
+msgstr "遥测日志（.tlog）"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Description"
+msgstr "说明"
+
+#: src/logReview/LogParams.tsx
+msgid "This log recorded no parameters."
+msgstr "此日志未记录参数。"
+
+#: src/logReview/LogGraph.tsx
+msgid "Zoom to selection"
+msgstr "缩放到选区"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "为此时刻添加书签，以便稍后从此播放（在此日志打开或播放期间保留）"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>：载具写入其 SD 卡的机载日志（通过“通过 MAVLink 下载”获取），或来自模拟器。包含所有字段，全速率。"
+
+#: src/logReview/reviewStore.ts
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+#: src/logReview/LogReview.tsx
+msgid "Unlink"
+msgstr "取消关联"
+
+#: src/logReview/LogParams.tsx
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "筛选"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry log"
+msgstr "遥测日志"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "最大值"
+
+#: src/logReview/LogReview.tsx
+msgid "Opening {opening}…"
+msgstr "正在打开 {opening}…"
+
+#: src/logReview/LogFields.tsx
+msgid "Search fields"
+msgstr "搜索字段"
+
+#: src/logReview/LogReview.tsx
+msgid "Show the whole log"
+msgstr "显示整个日志"
+
+#: src/logReview/LogGraph.tsx
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "直线拟合程度：1 表示所有样本都在线上"
+
+#: src/logReview/reviewStore.ts
+msgid "{item} reached"
+msgstr "已到达 {item}"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "默认值"
+
+#: src/logReview/LogReview.tsx
+msgid "Close the log (every log panel shows the one open)"
+msgstr "关闭日志（所有日志面板显示同一个打开的日志）"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "未录制日志（设置 > 常规）"
+
+#: src/logReview/LogReview.tsx
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr ".bin 记录其错误（ERR）和事件（EV）的严重程度，但不记录文本消息的严重程度：在关联同一次飞行的 .tlog 之前，这些消息均计为“信息”。"
+
+#. a message level and how many messages have it
+#: src/logReview/LogReview.tsx
+msgid "{level} ({count})"
+msgstr "{level}（{count}）"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Info"
+msgstr "信息"
+
+#: src/logReview/LogReview.tsx
+msgid "Remove {id}"
+msgstr "删除 {id}"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "<0>.tlog</0>：MCS 为每次连接记录的遥测日志，位于 {dir}。包含地面站收到的内容及每条消息的严重程度。"
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "最近"
+
+#: src/logReview/LogReview.tsx
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "此日志的大部分消息不在该 .tlog 中：可能是另一次飞行"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Right-click a track or a message dot: its moment"
+msgstr "右键单击轨迹或消息点：其时刻"
+
+#: src/logReview/LogReview.tsx
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "消息"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "名称"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording this connection"
+msgstr "未录制此连接"
+
+#: src/logReview/LogReview.tsx
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "选择同一次飞行的遥测日志（.tlog）：其消息的严重程度将应用到此日志的消息上"
+
+#: src/logReview/PlaybackGraph.tsx
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "显示或隐藏日志字段：点击一个字段将其绘制（左轴），右键绘制在右轴"
+
+#: src/logReview/LogReview.tsx
+msgid "On the right axis: click for the left"
+msgstr "在右轴：点击改为左轴"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: right axis"
+msgid "R"
+msgstr "R"
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
+msgstr "任务项开始（.bin）或到达（.tlog）的时刻显示在图表上，任务显示在地图上"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name}（存储的任务），开始于 {timeList}"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Units"
+msgstr "单位"
+
+#: src/logReview/LogReview.tsx
+msgid "Zoom out"
+msgstr "缩小"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "从此时刻播放日志：所有面板显示记录的飞行。连接载具时不可用。"
+
+#: src/logReview/bookmarkMarks.ts
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "书签 {n}（{time}）：点击显示；右键从此处播放或删除"
+
+#. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
+#: src/logReview/reviewStore.ts
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+#: src/logReview/LogReview.tsx
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "筛选"
+
+#: src/logReview/LogReview.tsx
+msgid "few matched"
+msgstr "匹配较少"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Add bookmark here"
+msgstr "在此添加书签"
+
+#: src/logReview/LogParams.tsx
+msgid "Not default or changed in flight"
+msgstr "非默认值或在飞行中更改"
+
+#: src/logReview/LogReview.tsx
+msgid "Linking…"
+msgstr "正在关联…"
+
+#: src/logReview/LogReview.tsx
+msgid "On the left axis: click for the right"
+msgstr "在左轴：点击改为右轴"
+
+#: src/logReview/LogReview.tsx
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
+
+#: src/logReview/LogStart.tsx
+msgid "A log is recorded while a vehicle is connected"
+msgstr "连接载具时会录制日志"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "打开飞行日志以绘制图表、播放，并查看其飞行轨迹、参数和消息。HUD、地图和其他面板按当时的情况显示飞行；不会向任何载具发送任何内容。"
+
+#: src/logReview/reviewStore.ts
+msgid "{item} started"
+msgstr "已开始 {item}"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored)"
+msgstr "{name}（存储的任务）"
+
+#: src/logReview/LogReview.tsx
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "日志开始时间（来自 GPS 时间），本机时区"
+
+#: src/logReview/LogReview.tsx
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "记录了此次飞行的 {overlap}。其消息的严重程度（错误、警告、信息）将应用到此日志的消息上。"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Warning"
+msgstr "警告"
+
+#: src/logReview/LogStart.tsx
+msgid "Recording {name}"
+msgstr "正在录制 {name}"
+
+#. event: e.g. WP 3 WAYPOINT reached; time: when in the log
+#: src/logReview/ReviewMode.tsx
+msgid "{event} at {time}"
+msgstr "{time} {event}"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Error"
+msgstr "错误"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name}（存储的任务），到达于 {timeList}"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play the log: {error}"
+msgstr "无法播放日志：{error}"
+
+#: src/logReview/LogParams.tsx
+msgid "Filter parameters"
+msgstr "筛选参数"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass"
+msgstr "为哪一次经过添加书签"
+
+#: src/logReview/LogFields.tsx
+msgid "Click: left axis · right-click: right axis"
+msgstr "点击：左轴 · 右键：右轴"
+
+#: src/logReview/LogParams.tsx
+msgid "(was {first})"
+msgstr "（原为 {first}）"
+
+#: src/logReview/LogReview.tsx
+msgid "Close log"
+msgstr "关闭日志"
+
+#: src/logReview/LogStart.tsx
+msgid "Forget {name}"
+msgstr "忘记 {name}"
+
+#: src/logReview/LogFields.tsx
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "名称、单位及各字段含义；拼写错误和缩写也可以"
+
+#: src/logReview/LogStart.tsx
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "无法打开日志文件夹（尚未录制日志？）"
+
+#: src/logReview/LogParams.tsx
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} / {totalCount}"
+
+#: src/logReview/LogReview.tsx
+msgid "Link a .tlog…"
+msgstr "关联 .tlog…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "字段"
+
+#: src/logReview/LogReview.tsx
+msgid "Looking for this flight's .tlog…"
+msgstr "正在查找此次飞行的 .tlog…"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play from here"
+msgstr "从此处播放"
+
+#: src/logReview/LogStart.tsx
+msgid "Show the logs folder: {dir}"
+msgstr "显示日志文件夹：{dir}"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "斜率（/s）"
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgid "Open log…"
+msgstr "打开日志…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "平均值"
+
+#: src/logReview/LogReview.tsx
+msgid "Other .tlog…"
+msgstr "其他 .tlog…"
+
+#: src/logReview/LogStart.tsx
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "打开了 .bin？关联同一次飞行的 .tlog 以为其消息提供严重程度：MCS 会自动查找。"
+
+#: src/logReview/LogFields.tsx
+msgid "Click for the left axis, right-click for the right"
+msgstr "点击用左轴，右键用右轴"
+
+#: src/logReview/LogGraph.tsx
+msgid "Selection ({selLength})"
+msgstr "选区（{selLength}）"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Log tracks"
+msgstr "日志轨迹"
+
+#: src/logReview/LogStart.tsx
+msgid "Logs folder"
+msgstr "日志文件夹"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "打开 .bin（机载日志）或 .tlog（MCS 或 Mission Planner 录制的遥测日志）：绘制图表并播放；所有面板都显示录制的飞行"
+
+#: src/logReview/PlaybackGraph.tsx
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "字段"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Click: each time in turn"
+msgstr "点击：依次切换各个时刻"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play {name}: {error}"
+msgstr "无法播放 {name}：{error}"
+
+#: src/logReview/messageDots.tsx
+msgid "and {more} more"
+msgstr "以及另外 {more} 条"
+
+#: src/logReview/LogReview.tsx
+msgid "A .tlog recorded during this flight"
+msgstr "此次飞行期间记录的 .tlog"
+
+#: src/logReview/LogReview.tsx
+msgid "Show twice as much"
+msgstr "显示两倍范围"
+
+#: src/logReview/LogReview.tsx
+msgid "No log open."
+msgstr "未打开日志。"
+
+#: src/logReview/LogReview.tsx
+msgid "Waypoints ({eventCount})"
+msgstr "航点（{eventCount}）"
+
+#: src/logReview/BookmarkTool.tsx
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "书签：点击轨迹或消息点为其时刻添加书签（轨迹多次经过同一处时，选择哪一次）。再次点击可放下工具。"
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit line"
+msgstr "拟合直线"
+
+#: src/logReview/ReviewMode.tsx
+msgctxt "mission home position"
+msgid "Home"
+msgstr "家"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "最小值"
+
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "打开 .bin（机载日志）或 .tlog（MCS 记录的遥测日志）"
+
+#: src/logReview/ReviewMode.tsx
+msgid "No positions in this log"
+msgstr "此日志中没有位置"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection (or click the graph)"
+msgstr "清除选择（或点击图表）"
+
+#: src/logReview/LogGraph.tsx
+msgid "Show only the stretch selected"
+msgstr "仅显示所选区段"
+
+#: src/logReview/LogReview.tsx
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "已跳过文件中损坏或截断的数据"
+
+#: src/logReview/LogReview.tsx
+msgid "No messages."
+msgstr "无消息。"
+
+#: src/logReview/LogStart.tsx
+msgid "Take it off this list (the file stays)"
+msgstr "从此列表中移除（文件保留）"
+
+#: src/logReview/LogReview.tsx
+msgid "Message severities from {path}"
+msgstr "消息严重程度来自 {path}"
+
+#: src/logReview/LogReview.tsx
+msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "点击：从此处播放 · 拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
+
+#: src/logReview/LogReview.tsx
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "全部"
+
+#: src/logReview/LogGraph.tsx
+msgid "Log graph"
+msgstr "日志图表"
+
+#: src/logReview/LogReview.tsx
+msgid "The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)"
+msgstr "载具的消息显示在图表和地图上（显示的级别在消息面板中选择）"
+
+#: src/logReview/timeline.ts
+msgid "Could not move in the log: {error}"
+msgstr "无法在日志中跳转：{error}"
+
+#: src/logReview/BookmarkTool.tsx
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "书签"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "起点值"
+
+#: src/logReview/LogReview.tsx
+msgid "{skipped} bytes skipped"
+msgstr "已跳过 {skipped} 字节"
+
+#: src/logReview/LogParams.tsx
+msgid "Changed during the log"
+msgstr "在日志期间更改过"
+
+#: src/logReview/LogStart.tsx
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "已连接载具：日志会打开以绘制图表，断开连接后即可播放。"
+
+#: src/logReview/LogGraph.tsx
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "点击左侧的字段将其绘制在左轴，右键绘制在右轴。"
+
+#: src/logReview/ReviewMode.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "未打开日志：用顶栏的日志打开"
+
+#: src/logReview/LogGraph.tsx
+msgid "no samples"
+msgstr "无样本"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Value"
+msgstr "值"
+
+#: src/logReview/LogFields.tsx
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "搜索（GPS.Alt、高度、升降舵…）"
+
+#. placeholder {0}: m.count
+#: src/logReview/LogFields.tsx
+msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
+msgstr "{0, plural, other {{messages} 条消息}}"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{n, plural, one {{count} point} other {{count} points}}"
+msgstr "{n, plural, other {{count} 个点}}"
+
+#: src/logReview/LogReview.tsx
+msgid "No .tlog of this flight found"
+msgstr "未找到此次飞行的 .tlog"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Remove bookmark {bookmarkN}"
+msgstr "删除书签 {bookmarkN}"
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "对选区内每个已绘制字段拟合直线（最小二乘法）：最小值、最大值、平均值、斜率"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass?"
+msgstr "为哪一次经过添加书签？"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "书签 {bookmarkN}，{bookmarkTime}"
+
+#: src/logReview/LogStart.tsx
+msgid "Reading…"
+msgstr "正在读取…"
+
+#: src/logReview/LogReview.tsx
+msgid "Link {bestName}"
+msgstr "关联 {bestName}"
+
+#: src/logReview/LogFields.tsx
+msgid "No field matches."
+msgstr "没有匹配的字段。"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column"
+msgid "Samples"
+msgstr "样本数"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: left axis"
+msgid "L"
+msgstr "L"
+
+#: src/logReview/LogReview.tsx
+msgid "Severities from <0>{name}</0> ({matched} of {total} messages)"
+msgstr "严重程度来自 <0>{name}</0>（{matched} / {total} 条消息）"
+
+#: src/logReview/LogGraph.tsx
+msgid "min <0>{min}</0> · max <1>{max}</1> · mean <2>{mean}</2>"
+msgstr "最小 <0>{min}</0> · 最大 <1>{max}</1> · 平均 <2>{mean}</2>"
+
+#: src/logReview/LogParams.tsx
+msgid "Parameter groups"
+msgstr "参数组"
+
+#: src/logReview/LogReview.tsx
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "恢复此日志自身的严重程度（仅其错误和事件）"
+
+#: src/logReview/LogReview.tsx
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "关联同一次飞行的遥测日志（.tlog）"
+
+#: src/logReview/LogReview.tsx
+msgid "DataFlash log"
+msgstr "DataFlash 日志"
