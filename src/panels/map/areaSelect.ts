@@ -29,6 +29,8 @@ export const boxOutline = (a: Pt, b: Pt): Pt[] => [a, [b[0], a[1]], b, [a[0], b[
 export interface AreaSelectOptions {
   /** The tool picked in the toolbar, or null: then only Shift+drag draws (a box). */
   tool: () => AreaTool | null;
+  /** Shift+drag draws a box with no tool picked (default true; the 3D view moves with it). */
+  shiftBox?: boolean;
   /** False when there is nothing to select (e.g. Overlay mode, measuring). */
   enabled: () => boolean;
   /** A drag ended: the outline in px from the map container's top-left, and whether Ctrl was
@@ -72,7 +74,7 @@ export class AreaSelect {
 
   private onDown = (e: MouseEvent) => {
     if (e.button !== 0 || !this.opts.enabled()) return;
-    const tool = this.opts.tool() ?? (e.shiftKey ? "box" : null);
+    const tool = this.opts.tool() ?? (e.shiftKey && this.opts.shiftBox !== false ? "box" : null);
     const target = e.target as HTMLElement | null;
     // Markers keep their own clicks and drags; the zoom buttons and attribution theirs.
     if (!tool || !target?.closest(".maplibregl-canvas-container") || target.closest(".maplibregl-marker")) return;

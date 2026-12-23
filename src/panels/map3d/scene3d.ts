@@ -73,6 +73,11 @@ const TRAIL = [0xa9 / 255, 0x70 / 255, 1.0, 0.9];
 /** The expected path (expectedPath.ts). */
 export const EXPECTED_CSS = "#d933bf";
 const EXPECTED = [0.85, 0.2, 0.75, 0.95];
+/** The 2D Flight Map's lines ahead of the vehicle and toward its target (--nav-heading, --nav-target). */
+const NAV_HEADING = [1.0, 0x20 / 255, 0x20 / 255, 1.0];
+const NAV_TARGET = [1.0, 0x9a / 255, 0, 1.0];
+/** Their length: about this many pixels at the vehicle, as there. */
+const NAV_PX = 200;
 const DROP = [1.0, 0.85, 0.1, 0.6];
 /** The missions' dashed orange lines (2D: missionOverlay.ts JUMP_COLOR). */
 const JUMP = [1.0, 0x9f / 255, 0x43 / 255, 0.95];
@@ -141,6 +146,10 @@ export class Scene3d implements CustomLayerInterface {
   vehicleClass: VehicleClass = "plane";
   /** Off in the cockpit view (the camera is inside it). */
   showVehicle = true;
+  /** Level lines from the vehicle: ahead along its heading, and toward its target (degrees, or
+   *  null). Drawn with the vehicle. */
+  navHeading = false;
+  navTarget: number | null = null;
   /** The flight track (panels/map/track.ts): one polyline per segment, never joined. */
   trail: Point3[][] = [];
   /** The mission's points (markers and their stalks). */
@@ -547,6 +556,21 @@ export class Scene3d implements CustomLayerInterface {
           DROP,
           DROP_PX,
         );
+      if (this.showVehicle) {
+        const len = NAV_PX * mpp * unit;
+        const z = v.alt * ex * unit;
+        const ray = (deg: number): [number, number, number][][] => {
+          const a = (deg * Math.PI) / 180;
+          return [
+            [
+              [0, 0, z],
+              [Math.sin(a) * len, -Math.cos(a) * len, z], // Mercator y grows southward
+            ],
+          ];
+        };
+        if (this.navHeading) addFrame(ray(v.yaw), NAV_HEADING, LINE_PX);
+        if (this.navTarget !== null) addFrame(ray(this.navTarget), NAV_TARGET, LINE_PX);
+      }
     }
     g.bindBuffer(g.ARRAY_BUFFER, this.buf);
     g.bufferData(g.ARRAY_BUFFER, new Float32Array(frameVerts), g.DYNAMIC_DRAW);

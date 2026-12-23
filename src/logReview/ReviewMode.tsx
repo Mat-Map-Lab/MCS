@@ -43,13 +43,11 @@ import { passesNear, pathColor } from "./logGeometry";
 import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
 import { bookmarkMarkEl, useBookmarkMarks } from "./bookmarkMarks";
 import { BookmarkTool } from "./BookmarkTool";
+import { fittedTo } from "./logShown";
 import { bookmarkHere } from "./timeline";
 import { type MessageDot, MessageTip, messageDots, tipLines } from "./messageDots";
 import "./logReview.css";
 
-/** The log each map last moved to (a .tlog linked is the same log: the view stays; a map back in
- *  Review mode doesn't move again). */
-const fittedTo = new WeakMap<MlMap, number>();
 /** The sources and layers this mode adds (taken off when the map leaves it). */
 const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-cursor"];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };

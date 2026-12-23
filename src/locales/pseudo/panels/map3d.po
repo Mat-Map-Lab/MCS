@@ -8,10 +8,6 @@ msgstr ""
 "Language: pseudo\n"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this polygon (Esc); the next click starts a new one"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "HUD"
 msgstr ""
 
@@ -20,11 +16,20 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgctxt "map layer: heading line"
+msgid "Heading"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -32,15 +37,7 @@ msgid "A dot where the vehicle was at each message (the levels the Log Graph sho
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# point} other {# points}}"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -50,18 +47,6 @@ msgstr ""
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: the vehicle's flown track"
 msgid "Track"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{title}. Click again to put the tool down."
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey line (Esc); drag its points to change it"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -109,10 +94,6 @@ msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Excl. circle"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "In line of sight: {names}"
 msgstr ""
 
@@ -137,11 +118,6 @@ msgid "Haze toward the horizon"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey circle"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr ""
 
@@ -150,16 +126,7 @@ msgid "An estimate of what the aircraft will fly of the mission, from its parame
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey line"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -183,7 +150,8 @@ msgid "Waypoints"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgctxt "map button: zoom to fit"
+msgid "Fit"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -203,15 +171,6 @@ msgstr ""
 msgid "Overlays"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner} other {# corners}}"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Exclusion"
-msgstr ""
-
 #: src/panels/map3d/antennaLos.ts
 msgid "Geometric line of sight"
 msgstr ""
@@ -220,16 +179,8 @@ msgstr ""
 msgid "Only for ArduPlane aircraft."
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey area (Esc); drag its corners to change it"
-msgstr ""
-
 #: src/panels/map3d/AntennaLosSection.tsx
 msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -266,6 +217,10 @@ msgid "No vehicle and no home in the plan: set home on the Mission Map"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
 msgstr ""
 
@@ -287,10 +242,6 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -376,6 +327,10 @@ msgid "Map"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr ""
@@ -383,10 +338,6 @@ msgstr ""
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: log messages"
 msgid "Messages"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -403,18 +354,6 @@ msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan'
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "No home in the plan yet: set it in the Mission panel"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
 msgstr ""
 
@@ -423,19 +362,11 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr ""
 
 #: src/panels/map3d/antennaLos.ts
@@ -468,15 +399,6 @@ msgid "Chase: behind and above the vehicle"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence return point"
-msgid "Return"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr ""
 
@@ -493,19 +415,11 @@ msgid "Terrain downloading…"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Fresnel {amount}"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Too tight: min ~{least}"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Incl. circle"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -520,18 +434,8 @@ msgstr ""
 msgid "Plan matches vehicle"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey polygon"
-msgstr ""
-
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Inclusion"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -539,16 +443,8 @@ msgid "Draw the HUD over the cockpit view"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"
 msgid "Mission"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -563,6 +459,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx

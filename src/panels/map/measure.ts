@@ -1,4 +1,5 @@
-// Measure distance on a MapLibre map (Flight Map and Planner Map, from their right-click menu).
+// Measure distance on a MapLibre map (Flight Map, Planner Map and the 3D view of a plan, draped on its
+// terrain; from their right-click menu).
 // Start at a point; a dashed line follows the mouse with the leg's distance and bearing. Each
 // left-click adds a point (legs and the running total are labeled); double-click, Enter or
 // "Finish measuring" ends it and leaves it on the map until cleared; Esc cancels.
@@ -29,6 +30,13 @@ export function formatDistance(m: number, units = getUnits()): string {
 const legLength = (a: LonLat, b: LonLat) => distanceM(a[1], a[0], b[1], b[0]);
 const legBearing = (a: LonLat, b: LonLat) => String(Math.round(bearingDeg(a[1], a[0], b[1], b[0])) % 360).padStart(3, "0");
 
+export interface MeasureOptions {
+  /** Whether the pointer is on the ground (the 3D view: not in the sky). Default: always. */
+  onGround?: (at: { x: number; y: number }) => boolean;
+  /** The layer the measurement is drawn under (default: on top). */
+  under?: string;
+}
+
 export class MeasureTool {
   /** Stops a pending first draw: an overlay removed before the style loaded must never draw
    *  afterwards (the map outlives its modes: MapView.tsx). */
@@ -37,15 +45,17 @@ export class MeasureTool {
   readonly state = createStore({ measuring: false, shown: false });
   private points: LonLat[] = [];
   private cursor: LonLat | null = null;
+  /** Double-click zoom was on, and is off while measuring (the 3D view never has it). */
+  private zoomOff = false;
   private labels: Marker[] = [];
   private readonly id: string;
   private onMove = (e: MapMouseEvent) => {
-    if (!this.state.get().measuring) return;
+    if (!this.state.get().measuring || !this.onGround(e)) return;
     this.cursor = [wrapLon(e.lngLat.lng), e.lngLat.lat];
     this.draw();
   };
   private onClick = (e: MapMouseEvent) => {
-    if (!this.state.get().measuring) return;
+    if (!this.state.get().measuring || !this.onGround(e)) return;
     this.points.push([wrapLon(e.lngLat.lng), e.lngLat.lat]);
     this.draw();
   };
@@ -57,6 +67,7 @@ export class MeasureTool {
     if (n >= 2 && legLength(this.points[n - 1], this.points[n - 2]) < 0.5) this.points.pop();
     this.finish();
   };
+  private onGround = (e: MapMouseEvent) => this.opts.onGround?.(e.point) ?? true;
   private onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") this.clear();
     else if (e.key === "Enter") this.finish();
@@ -65,6 +76,7 @@ export class MeasureTool {
   constructor(
     private map: MlMap,
     id: string,
+    private opts: MeasureOptions = {},
   ) {
     this.id = `${id}-measure`;
     const init = () => {
@@ -108,10 +120,12 @@ export class MeasureTool {
     this.points = [[wrapLon(lon), lat]];
     this.cursor = null;
     this.state.set({ measuring: true, shown: true });
+    this.zoomOff ||= this.map.doubleClickZoom.isEnabled();
     this.map.doubleClickZoom.disable();
     this.map.getCanvas().style.cursor = "crosshair";
     // Above the mission / fence lines added after this tool.
-    for (const l of [`${this.id}-casing`, `${this.id}-line`, `${this.id}-points`]) if (this.map.getLayer(l)) this.map.moveLayer(l);
+    const under = this.opts.under && this.map.getLayer(this.opts.under) ? this.opts.under : undefined;
+    for (const l of [`${this.id}-casing`, `${this.id}-line`, `${this.id}-points`]) if (this.map.getLayer(l)) this.map.moveLayer(l, under);
     this.win().addEventListener("keydown", this.onKey);
     this.draw();
   }
@@ -151,7 +165,8 @@ export class MeasureTool {
   private stopInput() {
     this.win().removeEventListener("keydown", this.onKey);
     // Re-enabled after the double-click that may have ended the measurement has been handled.
-    setTimeout(() => this.map.doubleClickZoom.enable(), 0);
+    if (this.zoomOff) setTimeout(() => this.map.doubleClickZoom.enable(), 0);
+    this.zoomOff = false;
     this.map.getCanvas().style.cursor = "";
   }
 

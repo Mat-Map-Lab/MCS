@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Waypoint {itemNumber}"
 msgstr "Точка маршруту {itemNumber}"
 
@@ -20,7 +20,7 @@ msgctxt "survey area"
 msgid "Center"
 msgstr "Центр"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
 
@@ -60,7 +60,7 @@ msgstr "Необроблений параметр MAVLink"
 msgid "The rally points only, as one .waypoints file"
 msgstr "Лише точки збору, одним файлом .waypoints"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the waypoints out of the selection"
 msgstr "Вилучити точки маршруту з вибраного"
 
@@ -72,11 +72,11 @@ msgstr "Логи польоту (місія з них)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "Цей список (точки збору) як .waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "Дозволене коло тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "An area needs at least 3 corners"
 msgstr "Ділянка повинна мати щонайменше 3 кути"
 
@@ -114,7 +114,7 @@ msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "Вибрати"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put the tool down."
 msgstr "Клацніть ще раз, щоб відкласти інструмент."
 
@@ -122,7 +122,7 @@ msgstr "Клацніть ще раз, щоб відкласти інструме
 msgid "No rally points. Click on the PLAN map to add one, or use <0>Load</0>."
 msgstr "Немає точок збору. Клацніть карту екрана МІСІЯ, щоб додати точку, або скористайтеся <0>Завантажити</0>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgctxt "menu heading: the mission"
 msgid "Mission"
 msgstr "Місія"
@@ -141,7 +141,7 @@ msgstr "Оверлеї"
 msgid "Connect a vehicle to read its rally points"
 msgstr "Під’єднайте апарат, щоб прочитати його точки збору"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "Дозв. коло"
@@ -150,12 +150,12 @@ msgstr "Дозв. коло"
 msgid "Enter as {format}…"
 msgstr "Ввести як {format}…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion circle, abbreviated"
 msgid "Excl. circle"
 msgstr "Забор. коло"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Rally point tool: a click on the map adds a rally point"
 msgstr "Інструмент точок збору: клацання на карті додає точку збору"
 
@@ -195,15 +195,19 @@ msgstr "Паралельні лінії через ділянку, туди й �
 msgid "Waypoint files"
 msgstr "Файли точок маршруту"
 
+#: src/panels/plan/planTools.tsx
+msgid "Home tool: a click on the map puts the plan's home there, on the ground"
+msgstr "Інструмент «Дім»: клацання на карті ставить там домашню точку плану, на землі"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
 msgstr "З якого кінця лінії починати політ і з якого її боку (якщо дивитися від першої точки)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Hide the fence and select tools"
 msgstr "Сховати інструменти геозони й вибору"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this area"
 msgstr "Додати кути до цієї ділянки"
 
@@ -215,21 +219,29 @@ msgstr "Критерій перекриття"
 msgid "Export for QGroundControl"
 msgstr "Експортувати для QGroundControl"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, one {# точка (потрібно 2+)} few {# точки (потрібно 2+)} many {# точок (потрібно 2+)} other {# точки (потрібно 2+)}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move down"
 msgstr "Перемістити вниз"
+
+#: src/panels/plan/planTools.tsx
+msgid "Home: click the terrain to put the plan's home there, on the ground (drag it to move it)"
+msgstr "Дім: клацніть рельєф, щоб поставити там домашню точку плану, на землі (перетягніть, щоб перемістити)"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)"
 msgstr "Відкрити файл .mission (увесь план), файл .plan QGroundControl, файл .waypoints (місія, геозона чи точки збору: кожне потрапляє у свій список) або лог польоту (.bin, .tlog: місія з нього)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show more tools"
 msgid "More"
 msgstr "Більше"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show fewer tools"
 msgid "Less"
@@ -243,11 +255,15 @@ msgstr "Місія, геозона й точки збору в одному фа
 msgid "Load file"
 msgstr "Завантажити файл"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, one {# точка} few {# точки} many {# точок} other {# точки}}"
+
 #: src/panels/plan/OverlayListPanel.tsx
 msgid "Show on the maps"
 msgstr "Показувати на картах"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add rally point here"
 msgstr "Додати точку збору тут"
 
@@ -256,7 +272,7 @@ msgctxt "a waypoint's position"
 msgid "Position"
 msgstr "Позиція"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "Заборонене коло тут"
 
@@ -274,7 +290,7 @@ msgstr "Оверлей"
 msgid "Unlock the selected rows"
 msgstr "Розблокувати вибрані рядки"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
 msgstr "Коло зйомки: клацніть його центр, потім перетягніть край або введіть радіус; клацання на ділянці вибирає її"
@@ -287,11 +303,19 @@ msgstr "{tooSmall, plural, one {# полігон має менше ніж 3 ку
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "Зберегти весь план (місію, геозону, точки збору, зйомки, оверлеї) до {planFile}"
 
+#: src/panels/plan/planTools.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "Точка збору: клацніть рельєф, щоб додати (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "The leg's two waypoints"
 msgstr "Дві точки маршруту відрізка"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити або перемістити"
+
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "Клацніть ще раз, щоб відкласти."
 
@@ -303,11 +327,11 @@ msgstr "Заблокувати всі відстані (заблоковано {
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane ігнорує радіус LOITER_TIME: завжди використовує WP_LOITER_RAD ({loiterRad}). Враховується лише знак: від’ємний = проти годинникової стрілки, 0 або додатний = напрямок WP_LOITER_RAD (проти годинникової стрілки: він від’ємний). Введіть 0 або значення WP_LOITER_RAD, від’ємне для напрямку проти годинникової стрілки."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "A line needs at least 2 points"
 msgstr "Лінія потребує щонайменше 2 точок"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey line (Esc); drag its points to change it"
 msgstr "Завершити цю лінію зйомки (Esc); перетягуйте її точки, щоб змінити"
 
@@ -334,7 +358,7 @@ msgstr "Назва"
 msgid "{0, plural, one {# rally item} other {# rally items}}"
 msgstr "{0, plural, one {# точка збору} few {# точки збору} many {# точок збору} other {# точки збору}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "button: finish drawing an area"
 msgid "Finish"
 msgstr "Завершити"
@@ -351,7 +375,7 @@ msgstr "Наблизити карти до цього оверлею"
 msgid "No fence polygons, KML overlay polygons or lines to start from"
 msgstr "Немає полігонів геозони, полігонів чи ліній KML, з яких можна почати"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "Ласо"
@@ -360,11 +384,11 @@ msgstr "Ласо"
 msgid "Survey polygon"
 msgstr "Полігон зйомки"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey line here"
 msgstr "Почати лінію зйомки тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "Показати вибрані елементи геозони на панелі «Місія»"
 
@@ -443,11 +467,11 @@ msgstr "Під’єднайте апарат, щоб записати точки
 msgid "{wps, plural, one {{pattern}, # waypoint + {cams} camera commands} other {{pattern}, # waypoints + {cams} camera commands}}"
 msgstr "{wps, plural, one {{pattern}, # точка маршруту + команди камери: {cams}} few {{pattern}, # точки маршруту + команди камери: {cams}} many {{pattern}, # точок маршруту + команди камери: {cams}} other {{pattern}, # точки маршруту + команди камери: {cams}}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion polygon"
 msgstr "Зробити забороненим полігоном"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
 msgstr "Коло, всередині якого має лишатися апарат: клацніть центр (радіус — із типового «Радіус кола»; перетягніть ручку, щоб змінити)"
 
@@ -455,7 +479,7 @@ msgstr "Коло, всередині якого має лишатися апар
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "Кожна лінія продовжується за край ділянки на цю відстань, щоб розворот був поза ділянкою"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
 msgstr "Заблокувати позицію"
 
@@ -471,7 +495,7 @@ msgstr "Введіть позицію у градусах, мінутах, се�
 msgid "Stop adding corners (Esc)"
 msgstr "Припинити додавання кутів (Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the mission's items"
 msgid "Waypoints"
 msgstr "Точки маршруту"
@@ -484,7 +508,7 @@ msgstr "Набір Mission Planner (.waypoints, .fence, .rally)…"
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
 msgstr "Немає геозони. Виберіть фігуру на панелі інструментів карти екрана МІСІЯ й клацніть карту (полігон отримує кут за кожне клацання) або скористайтеся <0>Прочитати</0> / <1>Завантажити</1> / <2>Завантажити KML</2>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of map tools that add items"
 msgid "Add"
 msgstr "Додати"
@@ -497,10 +521,6 @@ msgstr "{name} кут, уздовж іншого напрямку"
 msgctxt "column: show on the maps"
 msgid "Show"
 msgstr "Показ"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{surveyDrawingCorners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "drift: toward this direction"
@@ -520,7 +540,7 @@ msgstr "Камера кожні ({shortUnit})"
 msgid "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
 msgstr "Клацніть карту екрана МІСІЯ або рельєф 3D-карти, щоб розмістити центр (Esc — скасувати)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "Фігури геозони, вибір рамкою та ласо"
 
@@ -541,7 +561,7 @@ msgstr "{checked, plural, one {перевіряється # наземна ст�
 msgid "Stop adding points (Esc)"
 msgstr "Припинити додавання точок (Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish polygon"
 msgstr "Завершити полігон"
 
@@ -549,7 +569,7 @@ msgstr "Завершити полігон"
 msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
 msgstr "Перетворити цю зйомку на звичайні точки маршруту й команди, які редагуються по одній, як будь-який інший рядок. Саму зйомку буде прибрано («Скасувати дію» поверне її)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Rally points and surveys"
 msgstr "Точки збору й зйомки"
 
@@ -647,11 +667,11 @@ msgstr "Перевіряється на карті MCS у 3D (видимість
 msgid "Last point, left side"
 msgstr "Остання точка, лівий бік"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion circle"
 msgstr "Зробити дозволеним колом"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey circle"
 msgstr "Коло зйомки"
@@ -673,7 +693,7 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "ЗЙОМКА"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "Відрізок {legName}"
 
@@ -694,7 +714,7 @@ msgstr "Виліт за край ({shortUnit})"
 msgid "Remove every item from the fence (Undo brings it back)"
 msgstr "Прибрати всі елементи геозони («Скасувати дію» поверне їх)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
 msgstr "Полігон, поза яким має лишатися апарат: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
 
@@ -702,7 +722,11 @@ msgstr "Полігон, поза яким має лишатися апарат: 
 msgid "Which fence polygon this corner belongs to"
 msgstr "До якого полігона геозони належить цей кут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "Коло, поза яким має лишатися апарат: клацніть центр (Shift+перетягування змінює радіус)"
+
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey line"
 msgstr "Лінія зйомки"
@@ -743,7 +767,7 @@ msgstr "Задати домашню точку за домашньою точк�
 #. Separator between the items of a list
 #. Separator between the items of a list
 #: src/panels/plan/MissionButtons.tsx
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid ", "
 msgstr ", "
 
@@ -751,19 +775,23 @@ msgstr ", "
 msgid "Diagonal legs from side to side, with one waypoint per turn"
 msgstr "Діагональні відрізки від краю до краю, по одній точці маршруту на поворот"
 
+#: src/panels/plan/planTools.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: клацніть рельєф, щоб розмістити наземну станцію для видимості антен (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту антени)"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
 msgstr "Використовувати домашню точку"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corner here"
 msgstr "Додати кут тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start inclusion polygon here"
 msgstr "Почати дозволений полігон тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "Геозона"
@@ -834,7 +862,7 @@ msgstr "Перекрито"
 msgid "This list (fence) as .waypoints…"
 msgstr "Цей список (геозона) як .waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Waypoint"
 msgstr "Точка"
@@ -864,6 +892,11 @@ msgstr "Висота кожної точки маршруту зйомки"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Longitude"
 msgstr "Довгота"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "Дім"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
@@ -925,12 +958,16 @@ msgstr "Усі висоти заблоковано: клацніть, щоб р�
 msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
 msgstr "Проходи через центр (3 = стандартний секторний пошук: дев'ять відрізків із поворотами на 120° над круглою ділянкою)"
 
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Полігон, поза яким має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search: which way round"
 msgid "Turns"
 msgstr "Повороти"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
 msgstr "Вибір рамкою: розтягніть прямокутник, щоб вибрати точки всередині нього з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Shift+перетягування робить це без вибору інструмента. Esc відкладає інструмент."
 
@@ -972,11 +1009,15 @@ msgstr "Повторити дію"
 msgid "Altitude frame of the survey's waypoints"
 msgstr "Система відліку висоти точок маршруту зйомки"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "Введіть позицію як широту, довготу у градусах (напр. {example})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Insert waypoint after selected"
 msgstr "Вставити точку маршруту після вибраної"
 
@@ -984,11 +1025,11 @@ msgstr "Вставити точку маршруту після вибраної
 msgid "Not in the mission until it has a path (at least 3 corners)"
 msgstr "Не входить до місії, доки не має шляху (щонайменше 3 кути)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey area here"
 msgstr "Почати ділянку зйомки тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete polygon"
 msgstr "Видалити полігон"
 
@@ -996,7 +1037,7 @@ msgstr "Видалити полігон"
 msgid "{waypoints, plural, one {<0>#</0> waypoint} other {<1>#</1> waypoints}}"
 msgstr "{waypoints, plural, one {<0>#</0> точка маршруту} few {<1>#</1> точки маршруту} many {<1>#</1> точок маршруту} other {<1>#</1> точки маршруту}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add point here"
 msgstr "Додати точку тут"
 
@@ -1017,11 +1058,11 @@ msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "Схема"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
 msgstr "Полігон, усередині якого має лишатися апарат: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {selectedCount} selected"
 msgstr "Видалити вибрані ({selectedCount})"
 
@@ -1042,7 +1083,7 @@ msgstr "Напрямок, у якому дрейфує, істинні град�
 msgid "In the mission: one row, items <0>{firstRow}–{lastRow}</0>"
 msgstr "У місії: один рядок, елементи <0>{firstRow}–{lastRow}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey area (Esc); drag its corners to change it"
 msgstr "Завершити цю ділянку зйомки (Esc); перетягуйте її кути, щоб змінити"
 
@@ -1054,19 +1095,19 @@ msgstr "Показано на панелі «Місія»: щоб сховати
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "Немає геозони. Виберіть фігуру на панелі інструментів карти екрана МІСІЯ й клацніть карту (полігон отримує кут за кожне клацання) або скористайтеся <0>Завантажити</0> / <1>Завантажити KML</1>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion polygon"
 msgstr "Зробити дозволеним полігоном"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "Коло, поза яким має лишатися апарат: клацніть центр"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add waypoint here"
 msgstr "Додати точку маршруту тут"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete return point"
 msgstr "Видалити точку повернення"
 
@@ -1079,7 +1120,7 @@ msgctxt "action: save the plan"
 msgid "Save"
 msgstr "Зберегти"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add points to this line"
 msgstr "Додати точки до цієї лінії"
 
@@ -1127,7 +1168,7 @@ msgstr "Напрямок обходу навколо центру, як видн
 msgid "Drag to resize · double-click to fit the content"
 msgstr "Перетягніть, щоб змінити ширину · клацніть двічі, щоб підігнати за вмістом"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, corner {corner}"
 msgstr "{surveyName}, кут {corner}"
 
@@ -1153,7 +1194,7 @@ msgstr "Шлях"
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "Позиція антени в будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає її"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "Інструмент точок маршруту: клацання на карті додає точку в кінець місії"
 
@@ -1178,7 +1219,7 @@ msgstr "Колір"
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "Вільна частина зони Френеля (% її радіуса)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label} (вибрано {count})"
 
@@ -1187,7 +1228,7 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Шир."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete item {itemNumber}"
 msgstr "Видалити елемент {itemNumber}"
 
@@ -1212,7 +1253,7 @@ msgstr "Необроблені P1–P4"
 msgid "Export to Google Earth"
 msgstr "Експортувати до Google Earth"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
 msgstr "Завершити лінію"
 
@@ -1240,7 +1281,7 @@ msgstr "За годинниковою стрілкою"
 msgid "Along longest edge"
 msgstr "Уздовж найдовшого краю"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "Цей відрізок огинає землю (кінець типу «Рельєф»): його кут набору не можна заблокувати"
 
@@ -1256,7 +1297,7 @@ msgstr "Заблоковано: кут набору від попередньо�
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Зберегти весь план в інший файл .mission, у який далі записуватиме «Зберегти»"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
 msgstr "Задати домашню точку тут"
 
@@ -1277,7 +1318,7 @@ msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
 msgstr "Відст. ({distUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "the items selected on the map"
 msgid "Selected"
 msgstr "Вибране"
@@ -1306,12 +1347,12 @@ msgstr "Завантажити KML…"
 msgid "Its marker on the maps, and its name where the path is hovered"
 msgstr "Її маркер на картах і назва там, де на шлях наведено вказівник"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Rally point"
 msgstr "Точка збору"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: the fence return point"
 msgid "Return"
 msgstr "Поверн."
@@ -1340,10 +1381,6 @@ msgstr "Планувати місію (точки маршруту й коман
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "Введіть позицію як {format} (напр. {example})"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# point} other {# points}}"
-msgstr "{surveyDrawingCorners, plural, one {# точка} few {# точки} many {# точок} other {# точки}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
@@ -1375,9 +1412,13 @@ msgstr "Проти годинникової стрілки"
 msgid "Writing mission {done}/{total}"
 msgstr "Запис місії {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start exclusion polygon here"
 msgstr "Почати заборонений полігон тут"
+
+#: src/panels/plan/planTools.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "Точка маршруту: клацніть рельєф, щоб додати точку після вибраної (перетягніть маркер, щоб перемістити над землею, Shift+перетягування — змінити висоту)"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Not in the mission until it has a path (at least 2 points)"
@@ -1387,7 +1428,7 @@ msgstr "Не в місії, доки не має шляху (щонайменш�
 msgid "Distance from the previous waypoint"
 msgstr "Відстань від попередньої точки маршруту"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Геозона"
@@ -1401,7 +1442,7 @@ msgstr "Відлік"
 msgid "(unsaved changes)"
 msgstr "(незбережені зміни)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Select on the map"
 msgstr "Вибрати на карті"
 
@@ -1417,7 +1458,7 @@ msgstr "Клацніть карту екрана МІСІЯ або рельєф 
 msgid "Right-click a column for its menu"
 msgstr "Клацніть стовпець правою кнопкою, щоб відкрити його меню"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: box select"
 msgid "Box"
 msgstr "Рамка"
@@ -1475,7 +1516,7 @@ msgstr "Завантажити KML"
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "Перша лінія на такій відстані всередині межі (0 = на ній)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {mixedSel} selected ({mixedLists})"
 msgstr "Видалити вибрані: {mixedSel} ({mixedLists})"
 
@@ -1493,11 +1534,7 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Прочитати"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
-msgstr "{surveyDrawingCorners, plural, one {# точка (потрібно 2+)} few {# точки (потрібно 2+)} many {# точок (потрібно 2+)} other {# точки (потрібно 2+)}}"
-
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "Заблокувати пеленг"
 
@@ -1525,7 +1562,7 @@ msgstr "Прибрати цю наземну станцію з плану"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "Пеленг від попередньої точки маршруту (° істинні)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "Показати вибрані точки маршруту на панелі «Місія»"
 
@@ -1536,6 +1573,10 @@ msgstr "{hint} (P{slot}). 0: показує {source}"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "Зберегти як"
+
+#: src/panels/plan/planTools.tsx
+msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
+msgstr "Вибір рамкою: розтягніть прямокутник, щоб вибрати точки, які видно всередині нього, з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Перетягування правою кнопкою й далі рухає вигляд. Esc відкладає інструмент."
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
@@ -1549,7 +1590,7 @@ msgstr "Де жодна наземна станція не бачить шлях
 msgid "Upload this mission to the vehicle (replaces its mission)"
 msgstr "Записати цю місію на апарат (замінює його місію)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock climb angle"
 msgstr "Заблокувати кут набору"
 
@@ -1558,7 +1599,7 @@ msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "Полігон"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the rally points out of the selection"
 msgstr "Вилучити точки збору з вибраного"
 
@@ -1571,7 +1612,7 @@ msgctxt "a survey in the mission"
 msgid "Survey"
 msgstr "Зйомка"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion circle"
 msgstr "Зробити забороненим колом"
 
@@ -1588,7 +1629,7 @@ msgstr "Видалити"
 msgid "Radius of new fence circles. Existing circles are not changed."
 msgstr "Радіус нових кіл геозони. Наявні кола не змінюються."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "Збір"
@@ -1601,7 +1642,7 @@ msgstr "Широта"
 msgid "Every column fits its content again"
 msgstr "Знову підігнати всі стовпці за вмістом"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Geofence"
 msgstr "Геозона"
 
@@ -1647,13 +1688,9 @@ msgstr "{name}: колір"
 msgid "Each leg ends this far inside the boundary (0 = on it)"
 msgstr "Кожен відрізок закінчується на такій відстані всередині межі (0 = на ній)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this point"
 msgstr "Видалити цю точку"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{surveyDrawingCorners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move up"
@@ -1685,11 +1722,11 @@ msgstr "Ділянки зйомки: намалюйте ділянку на ка
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, one {# ділянка, {handover}} few {# ділянки, найкоротша {handover}} many {# ділянок, найкоротша {handover}} other {# ділянки, найкоротша {handover}}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "Показати вибрані точки збору на панелі «Місія»"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "Видалити цей кут"
 
@@ -1725,7 +1762,7 @@ msgstr "Ззовні всередину"
 msgid "Command not in MCS's list; parameters shown raw"
 msgstr "Команди немає у списку MCS; параметри показано необробленими"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set return point here"
 msgstr "Задати точку повернення тут"
 
@@ -1750,7 +1787,7 @@ msgstr "Система відліку висоти для нових точок"
 msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
 msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, наземні станції)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
 msgstr "{surveyName}, точка {corner}"
 
@@ -1789,11 +1826,15 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Концентрична"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
+
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish area"
 msgstr "Завершити ділянку"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock altitude"
 msgstr "Заблокувати висоту"
 
@@ -1814,13 +1855,9 @@ msgstr "Незбережені зміни"
 msgid "{0, plural, one {{files} already exists. Replace it?} other {{files} already exist. Replace them?}}"
 msgstr "{0, plural, one {{files} уже існує. Замінити?} few {{files} уже існують. Замінити їх?} many {{files} уже існують. Замінити їх?} other {{files} уже існують. Замінити їх?}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "Додати кути до цього полігона"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{drawingCorners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -1847,7 +1884,7 @@ msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "Тип"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити / перемістити"
 
@@ -1860,6 +1897,10 @@ msgstr "Розширний квадрат"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "Напрямок, у якому відрізки перетинають ділянку, істинні градуси (0 = північ / південь, 90 = схід / захід); кожен відрізок відхиляється від нього, щоб дійти до наступного повороту. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "Коло, всередині якого має лишатися апарат: клацніть центр (радіус — із типового «Радіус кола»; Shift+перетягування центру змінює його)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1882,9 +1923,13 @@ msgstr "Показати необроблені параметри MAVLink P1-P4
 msgid "Locked: the bearing from the previous waypoint"
 msgstr "Заблоковано: пеленг від попередньої точки маршруту"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "Кожен вибраний елемент із кожного списку (як Delete)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "Коло зйомки: клацніть його центр на рельєфі, потім перетягніть край або введіть радіус"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Last point"
@@ -1910,11 +1955,11 @@ msgstr "Ділянки зйомки"
 msgid "The first ring is this far inside the boundary (0 = on it)"
 msgstr "Перше кільце на такій відстані всередині межі (0 = на ній)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete circle"
 msgstr "Видалити коло"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the fence items out of the selection"
 msgstr "Вилучити елементи геозони з вибраного"
 
@@ -1922,7 +1967,7 @@ msgstr "Вилучити елементи геозони з вибраного"
 msgid "Item {item}: {text}"
 msgstr "Елемент {item}: {text}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete rally point R{itemNumber}"
 msgstr "Видалити точку збору R{itemNumber}"
 
@@ -1951,6 +1996,10 @@ msgstr "Нова з фігури…"
 msgid "Frame {surveyFrame}"
 msgstr "Система відліку {surveyFrame}"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "Полігон зйомки: клацніть рельєф для кожного кута, потім «Завершити» (або Esc); перетягніть кут, щоб змінити його"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
 msgstr "Кола впоперек смуги, одне за одним уздовж лінії, щоб оглянути кожен відрізок з усіх боків"
@@ -1959,7 +2008,7 @@ msgstr "Кола впоперек смуги, одне за одним уздо�
 msgid "Writing fence {done}/{total}"
 msgstr "Запис геозони {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
 msgstr "Лінія зйомки: клацайте карту вздовж дороги, річки чи берега, потім «Завершити»; клацання на ділянці вибирає її"
 
@@ -1972,7 +2021,7 @@ msgctxt "map layers section: the plan's lists"
 msgid "Plan"
 msgstr "План"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Can't compare these altitude frames"
 msgstr "Ці системи відліку висоти не можна порівняти"
@@ -2009,12 +2058,12 @@ msgctxt "survey pattern"
 msgid "Lines"
 msgstr "Лінії"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "Заборона"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Survey circle here"
 msgstr "Коло зйомки тут"
 
@@ -2036,7 +2085,7 @@ msgstr "Початок"
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "Апарат використовує геозону, лише коли її ввімкнено (ArduPilot: FENCE_ENABLE, а FENCE_TYPE має містити polygon / circle; FENCE_ACTION задає, що робити в разі порушення)."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "Вибір ласо: обведіть точки петлею, щоб вибрати їх з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Esc відкладає інструмент."
 
@@ -2106,7 +2155,7 @@ msgstr "Наблизити"
 msgid "Save as…"
 msgstr "Зберегти як…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
 msgstr "Інструмент наземних станцій: клацання на карті додає наземну станцію іншого екіпажу (видимість антен); перетягніть станцію, щоб перемістити"
 
@@ -2142,7 +2191,7 @@ msgstr "Коефіцієнт ефективного радіуса Землі k"
 msgid "Edge margin ({shortUnit})"
 msgstr "Відступ від краю ({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock distance"
 msgstr "Заблокувати відстань"
 
@@ -2166,7 +2215,7 @@ msgstr "Прибрати цей оверлей із карт"
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "Один неперервний шлях, що закручується від межі всередину (або назовні до неї), не замикаючи кожне кільце"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take these out of the selection"
 msgstr "Вилучити їх із вибраного"
 
@@ -2220,7 +2269,7 @@ msgstr "Записати ці точки збору на апарат (замі�
 msgid "Hide the other mission tools"
 msgstr "Сховати інші інструменти місії"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey polygon"
 msgstr "Полігон зйомки"
@@ -2268,15 +2317,23 @@ msgstr "{passes, plural, one {<0>#</0> відрізок} few {<1>#</1> відр�
 msgid "Export for Mission Planner"
 msgstr "Експортувати для Mission Planner"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "Лінія зйомки: клацайте рельєф уздовж дороги, річки чи берега, потім «Завершити» (або Esc); перетягніть точку, щоб змінити її"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Nearest the waypoint before it (or home)"
 msgstr "Найближчий до попередньої точки маршруту (або домашньої точки)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Полігон, усередині якого має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Висота, яку отримують нові точки маршруту й команди. Наявні не змінюються."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "Полігон зйомки: клацніть карту для кожного кута, потім «Завершити»; клацання на ділянці вибирає її"
 
@@ -2293,7 +2350,7 @@ msgstr "Скільки ліній пропускати між одним про�
 msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Довжина першого відрізка та відстань між сусідніми відрізками (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion polygon"
 msgid "Inclusion"
 msgstr "Дозвіл"
@@ -2306,7 +2363,7 @@ msgstr "Наземні станції"
 msgid "Length <0>{lengthText}</0>"
 msgstr "Довжина <0>{lengthText}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -2327,10 +2384,6 @@ msgstr "Заблокувати всі позиції (заблоковано {n}
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "Прочитати геозону"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{drawingCorners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"

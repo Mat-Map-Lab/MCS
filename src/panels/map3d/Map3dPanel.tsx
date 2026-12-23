@@ -8,17 +8,22 @@
 // and so can the ground check's (CFIT) marks, the same as the 2D maps' (groundMarks3d.ts).
 // With no vehicle the view is around the plan's home (or the last one used) and shows the plan
 // being edited (planView.ts), with the Orbit camera.
-// In Plan mode (`editing`) the view shows the plan and edits its waypoints: a click on the
-// terrain adds one (the Waypoint tool), a marker drags over the ground at its altitude, Shift+drag
-// changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts);
-// rally points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
+// In Plan mode (`editing`) the view shows the plan and edits it with the 2D map's own tools
+// (plan/planTools.tsx: Home, Waypoint, the fence shapes, Box / Lasso…) and right-click menu
+// (plan/PlanMenu.tsx): a click on the terrain adds, a click on a leg selects its waypoints, Fit
+// shows the whole plan. A marker drags over the ground at its altitude, Shift+drag changes its
+// altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts); rally
+// points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
+// Flying (neither), a right-click offers the 2D Flight Map's menu (map/FlightMenu.tsx: Fly To Here,
+// measure, Jump to…) at the ground clicked, Fly To Here's target is pinned on the ground, and the
+// Simulator start tool places the start flag (sim/simStart.tsx).
 // In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
 // logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
 // the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
 // right-click offers Play from here and Add bookmark here (logReview/BookmarkMenu.tsx); the log's
 // bookmarks are numbered marks (right-click: Remove), and the Bookmark tool bookmarks a click.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
-import { plural, t } from "@lingui/core/macro";
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
@@ -47,21 +52,13 @@ import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
 import {
-  type PlanMode,
   type RowKey,
-  addCircle,
-  addItem,
-  addVertex,
   beginPointDrag,
   checkpoint,
   currentFamily,
   fenceStore,
   isCircle,
-  isInclusion,
-  newPolygonId,
-  setReturnPoint,
   docStore,
-  newRallyPoint,
   rallyStore,
   updateItem,
   dragPoint,
@@ -69,7 +66,6 @@ import {
   endPointDrag,
   firstSeq,
   graphCursorStore,
-  newWaypoint,
   planModeStore,
   pointDragStepTaken,
   planStore,
@@ -84,13 +80,9 @@ import {
 import { wrapLon } from "../../mission/greatCircle";
 import { surveyHandles } from "../../mission/survey";
 import {
-  addCorner,
-  getSurvey,
   dragHandle,
   dropHandle,
-  newCircleSurvey,
-  newLineSurvey,
-  newSurvey,
+  getSurvey,
   placeSurveyCenter,
   selectSurvey,
   shownSurveys,
@@ -103,41 +95,21 @@ import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
 import { ALT_SLOPE_MIN_DEFAULT, flownVisits, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
-import { flownPath } from "./flownPath";
+import { flownLegs, flownPath, legNear } from "./flownPath";
 import { HudCanvas } from "../hud/HudCanvas";
 import { openHudDetail } from "../hud/HudPanel";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
-import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
-import {
-  IconAntenna,
-  IconCenter,
-  IconChase,
-  IconCockpit,
-  IconHud,
-  IconCircle,
-  IconOrbit,
-  IconPolygon,
-  IconRally,
-  IconReturn,
-  IconSurvey,
-  IconSurveyCircle,
-  IconSurveyLine,
-  IconWaypoint,
-  LayerToggle,
-  LayersSection,
-  MapControls,
-  ToolButton,
-  ViewButton,
-} from "../map/MapControls";
+import { MAP_TYPE_KEY, addCursorSlot, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
+import { IconCenter, IconFit, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
 import { syncLoopLayers } from "../map/loopOverlay";
 import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
-import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
+import { ClearTrackMenuItem, ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers, rgba } from "./kml3d";
 import {
@@ -156,14 +128,37 @@ import { MessageTip, messageDots, tipLines } from "../../logReview/messageDots";
 import { useSetting } from "../../core/settings";
 import { bookmarkHere, playheadAt } from "../../logReview/timeline";
 import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
+import { AreaSelect, pointInPolygon } from "../map/areaSelect";
+import { FlightMenu, type FlightMenuAt } from "../map/FlightMenu";
+import { type FlyToPoint, FlyToAltDialog } from "../map/FlyTo";
+import { GuidedTargetOverlay } from "../map/guidedOverlay";
+import { JumpToDialog, JumpToMenuItem } from "../map/JumpTo";
+import { MeasureTool } from "../map/measure";
+import { MeasureMenuItems } from "../map/MeasureMenuItems";
+import { PlanMenu, type PlanMenuAt } from "../plan/PlanMenu";
+import { PlanToolbar, SelectionChips, planPoints, selectInside, selectLeg, usePlanTools } from "../plan/planTools";
+import {
+  SIM_START_LAYER,
+  SimStartMenuItem,
+  type SimStartPlacing,
+  SimStartTool,
+  setSimStart,
+  useSimStartFlag,
+  useSimStartKeys,
+  useSimStartLayer,
+} from "../sim/simStart";
 import { BookmarkTool } from "../../logReview/BookmarkTool";
 import { bookmarkMarkEl, useBookmarkMarks } from "../../logReview/bookmarkMarks";
 import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
 import { useLineColors } from "../tuning/LivePlot";
 import { Fence3d, noVehicle } from "./fence3d";
-import { Surveys3d } from "./surveys3d";
-import { Motion, type Pose } from "../map/motion";
-import { HOME_GLIDE_MS, Orbit, type Pivot } from "./orbit";
+import { Surveys3d, surveyUnder } from "./surveys3d";
+import { Motion, type Pose, TargetBearing } from "../map/motion";
+import { type CursorPos, CursorReadout } from "../map/CursorReadout";
+import { MAP_KEYS } from "../map/mapModes";
+import { fittedTo } from "../../logReview/logShown";
+import { type ViewLink, distOfZoom, firstFixOf, followOf, lastTurn, seenGround, setFollowOf, zoomOfDist } from "./viewLink";
+import { HOME_GLIDE_MS, Orbit, type Pivot, fitView, orbitCamera } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
 import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
@@ -201,7 +196,7 @@ import {
 } from "./antennaLos";
 import { AntennaLosSection } from "./AntennaLosSection";
 import { gcsStore } from "../../mission/gcs";
-import { addGcsPoint, gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
+import { gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
@@ -251,161 +246,10 @@ const CLICK_PX = 5;
 /** Shift+drag: meters of altitude per pixel when the view gives no scale (looking straight down). */
 const ALT_M_PER_PX = 1;
 
-/** Editing: what a click on the terrain adds. */
-type Tool3d = "waypoint" | "rally" | "survey" | "surveyCircle" | "surveyLine" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
-const IconExclusion = () => <IconPolygon crossed />;
-const IconExclCircle = () => <IconCircle crossed />;
-const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
-  {
-    id: "waypoint",
-    get label() {
-      return t`Waypoint`;
-    },
-    icon: IconWaypoint,
-    get title() {
-      return t`Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)`;
-    },
-  },
-  {
-    id: "rally",
-    get label() {
-      return t`Rally point`;
-    },
-    icon: IconRally,
-    get title() {
-      return t`Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)`;
-    },
-  },
-  {
-    id: "survey",
-    get label() {
-      return t({ message: "Survey polygon", context: "map tool" });
-    },
-    icon: IconSurvey,
-    cls: "survey",
-    get title() {
-      return t`Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
-    },
-  },
-  {
-    id: "surveyCircle",
-    get label() {
-      return t({ message: "Survey circle", context: "map tool" });
-    },
-    icon: IconSurveyCircle,
-    cls: "survey",
-    get title() {
-      return t`Survey circle: click its center on the terrain, then drag its edge or type the radius`;
-    },
-  },
-  {
-    id: "surveyLine",
-    get label() {
-      return t({ message: "Survey line", context: "map tool" });
-    },
-    icon: IconSurveyLine,
-    cls: "survey",
-    get title() {
-      return t`Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it`;
-    },
-  },
-  {
-    id: "polyIn",
-    get label() {
-      return t({ message: "Inclusion", context: "3D map tool: fence polygon" });
-    },
-    icon: IconPolygon,
-    cls: "incl",
-    get title() {
-      return t`Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)`;
-    },
-  },
-  {
-    id: "polyOut",
-    get label() {
-      return t({ message: "Exclusion", context: "3D map tool: fence polygon" });
-    },
-    icon: IconExclusion,
-    cls: "excl",
-    get title() {
-      return t`Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)`;
-    },
-  },
-  {
-    id: "circleIn",
-    get label() {
-      return t`Incl. circle`;
-    },
-    icon: IconCircle,
-    cls: "incl",
-    get title() {
-      return t`Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)`;
-    },
-  },
-  {
-    id: "circleOut",
-    get label() {
-      return t`Excl. circle`;
-    },
-    icon: IconExclCircle,
-    cls: "excl",
-    get title() {
-      return t`Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)`;
-    },
-  },
-  {
-    id: "return",
-    get label() {
-      return t({ message: "Return", context: "3D map tool: fence return point" });
-    },
-    icon: IconReturn,
-    get title() {
-      return t`Fence return point (ArduPlane flies here after a breach): click to place or move it`;
-    },
-  },
-  {
-    id: "gcs",
-    get label() {
-      return t`GCS`;
-    },
-    icon: IconAntenna,
-    get title() {
-      return t`GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)`;
-    },
-  },
-];
-
-/** The list a tool adds to (the Mission panel shows it). */
-const toolMode = (t: Tool3d): PlanMode =>
-  t === "waypoint" ? "mission" : t === "surveyCircle" || t === "surveyLine" ? "survey" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence";
-
-/** Editing: what a click on the terrain adds there, as on the 2D map: a waypoint after the
- *  selected one; a corner of the fence polygon being drawn (`poly`: its id, kept by the view; the
- *  first click starts one) or of the survey area being drawn; a circle; the return point. */
-function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | null; set(p: number | null): void }) {
-  const mode = toolMode(tool);
-  if (planModeStore.get() !== mode) setPlanMode(mode);
-  if (tool === "waypoint") addItem(newWaypoint(lat, lon), false, "mission");
-  else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
-  else if (tool === "gcs") addGcsPoint(lat, lon);
-  else if (tool === "surveyCircle") newCircleSurvey(lat, lon);
-  else if (tool === "survey" || tool === "surveyLine") {
-    const d = surveyDrawingStore.get();
-    if (d !== null && getSurvey(d)) addCorner(d, lat, lon);
-    else surveyDrawingStore.set(tool === "survey" ? newSurvey([[lat, lon]]) : newLineSurvey([[lat, lon]]));
-  } else if (tool === "polyIn" || tool === "polyOut") {
-    // A polygon being drawn keeps its kind; the tool only decides a new one's.
-    let p = poly.get();
-    const current = p === null ? undefined : fenceStore.get().items.find((it) => it.poly === p);
-    const inclusion = current ? isInclusion(current) : tool === "polyIn";
-    if (p === null || !current) {
-      p = newPolygonId();
-      poly.set(p);
-    }
-    addVertex(lat, lon, p, inclusion);
-  } else if (tool === "circleIn" || tool === "circleOut") addCircle(lat, lon, getSetting("plan.defaultFenceRadius", 100), tool === "circleIn");
-  else setReturnPoint(lat, lon);
-}
+/** Editing: how near the pointer a leg is picked, CSS px (the 2D map: missionOverlay LEG_HIT_PX). */
+const LEG_HIT_PX = 6;
+/** Jump to: a position is looked at from at most this far, m. */
+const JUMP_DIST_M = 1500;
 
 /** A fence circle's radius, m. */
 const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
@@ -777,6 +621,7 @@ function routeFlown(route: ReturnType<typeof missionRoute>, slopeMin: number | n
   if (!route) return null;
   const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
   return {
+    profile,
     path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
     partial: profile.points.some((p) => p.alt === null),
   };
@@ -794,13 +639,22 @@ export function Map3dView({
   tools,
   view,
   hostPanel,
+  onEditPlan,
+  simStart,
+  link,
   editing = false,
   review = false,
 }: {
   typeKey: string;
+  /** The tab's 2D map: both look at the same place. */
+  link: ViewLink;
   tools?: ReactNode;
   view?: ReactNode;
   hostPanel: string;
+  /** Flying: switches the tab to Plan mode (the menu's Edit plan). */
+  onEditPlan?: () => void;
+  /** Flying: the tab's Simulator start tool. */
+  simStart: SimStartPlacing;
   /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
   editing?: boolean;
   /** The tab is in Review mode: the open log's tracks, and its vehicle at the moment pointed at
@@ -837,6 +691,9 @@ export function Map3dView({
       extraTools={tools}
       extraView={view}
       hostPanel={hostPanel}
+      onEditPlan={onEditPlan}
+      simStart={simStart}
+      link={link}
       editing={editing}
       review={review}
     />
@@ -864,6 +721,37 @@ export function SyntheticVisionPanel() {
   return <View3d settings={settings} camera="cockpit" showHud synthetic />;
 }
 
+/** How often the ground under the pointer is looked up (each reads the drawn terrain back). */
+const READOUT_MS = 100;
+/** The 2D maps' position and ground height under the mouse, on the terrain. On its own, so a moving
+ *  mouse doesn't render the whole view. Over the sky it shows dashes. */
+function GroundReadout({ map, decimals }: { map: MlMap | null; decimals: number }) {
+  const [pos, setPos] = useState<CursorPos | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const el = map.getCanvasContainer();
+    let at: [number, number] = [0, 0];
+    let timer = 0;
+    const read = () => {
+      timer = 0;
+      const ground = pickGround(map, ...at);
+      setPos(ground && { lat: ground[1], lon: wrapLon(ground[0]), zoom: map.getZoom() });
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.buttons) return; // turning the view
+      const r = el.getBoundingClientRect();
+      at = [e.clientX - r.left, e.clientY - r.top];
+      timer ||= window.setTimeout(read, READOUT_MS);
+    };
+    el.addEventListener("pointermove", onMove);
+    return () => {
+      window.clearTimeout(timer);
+      el.removeEventListener("pointermove", onMove);
+    };
+  }, [map]);
+  return <CursorReadout map={map} pos={pos} decimals={decimals} />;
+}
+
 function View3d({
   settings,
   camera,
@@ -874,6 +762,9 @@ function View3d({
   extraTools,
   extraView,
   hostPanel = "synthVision",
+  onEditPlan,
+  simStart,
+  link,
   editing = false,
   review = false,
 }: {
@@ -887,6 +778,9 @@ function View3d({
   extraTools?: ReactNode;
   extraView?: ReactNode;
   hostPanel?: string;
+  onEditPlan?: () => void;
+  simStart?: SimStartPlacing;
+  link?: ViewLink;
   editing?: boolean;
   review?: boolean;
 }) {
@@ -907,8 +801,8 @@ function View3d({
   const losShown = losSetting?.[0] ?? false;
   /** The plan's ground stations and radio (PLAN > GCS). */
   const gcs = useStore(gcsStore);
-  /** Pick on map (PLAN > GCS, Survey): the next click on the terrain places that ground station or survey center (the
-   *  Synthetic Vision view has no Antenna LOS: it doesn't pick). */
+  /** Pick on map (PLAN > GCS, Survey): the next click on the terrain places that ground station
+   *  or a survey's center (the Synthetic Vision view has no Antenna LOS: it doesn't pick). */
   const gcsPicking = useStore(gcsPickStore) !== null;
   const surveyPicking = useStore(surveyPickStore) !== null;
   const picking = (gcsPicking || surveyPicking) && !synthetic;
@@ -976,46 +870,35 @@ function View3d({
   /** No vehicle, or editing: the plan (null: the vehicle's lists are shown). Editing, it follows
    *  a drag closely. */
   const plan = usePlanShown(!review && (editing || (!synthetic && selected === null && !playback)), editing ? PLAN_EDIT_MS : PLAN_MS);
-  /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
-  const [tool, setToolState] = useState<Tool3d | null>("waypoint");
-  /** The fence polygon being drawn (its id; null: none), and the survey area (surveyStore). */
-  const [drawing, setDrawingState] = useState<number | null>(null);
-  const drawingRef = useRef(drawing);
-  const setDrawing = (p: number | null) => {
-    drawingRef.current = p;
-    setDrawingState(p);
-  };
-  const surveyDrawing = useStore(surveyDrawingStore);
-  /** Another tool ends the polygon being drawn, and the survey area unless it is the survey's. */
-  const setTool = (t: Tool3d | null) => {
-    setToolState(t);
-    setDrawing(null);
-    const drawn = getSurvey(surveyDrawingStore.get());
-    if (!(drawn && t === (drawn.line ? "surveyLine" : "survey"))) surveyDrawingStore.set(null);
-  };
-  const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
-  addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon, { get: () => drawingRef.current, set: setDrawing }) : null;
-  // Esc / Enter finish the polygon or the survey area being drawn.
-  useEffect(() => {
-    if (!editing || (drawing === null && surveyDrawing === null)) return;
-    const win = box.current?.ownerDocument.defaultView ?? window;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" && e.key !== "Enter") return;
-      setDrawing(null);
-      surveyDrawingStore.set(null);
-    };
-    win.addEventListener("keydown", onKey);
-    return () => win.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, drawing, surveyDrawing]);
+  /** Editing: the plan's tools, as on the 2D map. */
+  const tools = usePlanTools(box, editing);
+  const { areaTool, setAreaTool } = tools;
+  /** Editing: a click on the view (CSS px from the map's corner; `add`: Ctrl), or null. */
+  const clickRef = useRef<((x: number, y: number, add: boolean) => void) | null>(null);
+  /** Measure distance (right-click menu); its state decides the menu items. */
+  const measureRef = useRef<MeasureTool | null>(null);
+  const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
+  const areaSelectRef = useRef<AreaSelect | null>(null);
+  /** The tab's Flight mode: the 2D Flight Map's right-click menu and Fly To Here's target. */
+  const flying = !synthetic && !review && !editing;
+  const [flightMenu, setFlightMenu] = useState<FlightMenuAt | null>(null);
+  /** "Fly To Here Alt": the point the altitude window is asking about. */
+  const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
+  /** The terrain and this view's layers are on the map. */
+  const [layersOn, setLayersOn] = useState(false);
+  const stopGuidedRef = useRef<(() => void) | null>(null);
+  /** Takes the tools off the map (before the map itself goes). */
+  const stopEditRef = useRef<(() => void) | null>(null);
+  const [menu, setMenu] = useState<PlanMenuAt | null>(null);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  /** The Orbit camera sent somewhere: the whole plan, or a position (false: the terrain doesn't
+   *  reach there). */
+  const viewRef = useRef<{ fit(): boolean; jump(lat: number, lon: number): boolean } | null>(null);
   const fenceState = useStore(fenceStore);
   const planned = useStore(planStore).surveys;
   const surveyDraft = useStore(surveyDraftStore);
   const planSurveys = useMemo(() => planned && shownSurveys(planned, surveyDraft), [planned, surveyDraft]);
   const surveySel = useStore(surveySelStore);
-  const drawingCorners = drawing === null ? 0 : fenceState.items.filter((it) => it.poly === drawing).length;
-  const surveyDrawn = planSurveys?.find((v) => v.id === surveyDrawing);
-  const surveyCorners = surveyDrawn ? surveyHandles(surveyDrawn).length : 0;
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -1058,6 +941,14 @@ function View3d({
   const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
   const missionCss = `var(--mission-${missionGroup})`;
 
+  // The simulator's start: its flag, as on the tab's 2D map (its tool is below).
+  const simLayer = editing ? MAP_KEYS.planHidden : MAP_KEYS.flightHidden;
+  const [startShown, showStart] = useSimStartLayer(simLayer);
+  const flyingRef = useRef(flying);
+  flyingRef.current = flying;
+  /** The terrain is around where the view is, far from the vehicle or home. */
+  const [away, setAway] = useState(false);
+
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
     if (!box.current) return;
@@ -1082,6 +973,7 @@ function View3d({
     });
     map.addControl(new AttributionControl({ compact: synthetic }), "bottom-left");
     if (synthetic) foldAttribution(map);
+    if (!synthetic) addCursorSlot(map);
     addViewSlot(map); // top right, as on the 2D maps: the cameras and Layers (MapControls)
     trackStyleReady(map);
     const stopTiles = followTileChanges(map);
@@ -1160,12 +1052,71 @@ function View3d({
       marks.place(xy, v?.armed ? (v.firmware === "Px4" ? v.currentWp : v.currentWp - 1) : null);
     };
     let motion = new Motion();
+    /** Toward the vehicle's target, as on the 2D Flight Map. */
+    let bearing = new TargetBearing();
     // Cockpit uses the HUD's field of view so its pitch ladder sits on the terrain's horizon.
     const defaultFov = map.getVerticalFieldOfView();
     let fovMode: CameraMode | null = null;
     const orbit = new Orbit();
     orbitRef.current = orbit;
     const syncFollowing = () => setFollowing(orbit.following);
+    /** The user moved the view: Follow (the 2D map's too, flying) as it is now. */
+    const userMoved = () => {
+      syncFollowing();
+      if (link && flyingRef.current) setFollowOf(link, orbit.following);
+    };
+    /** The pivot whose height is the ground's under it (followGround). */
+    let onGround: Pivot | null = null;
+    /** The view's height, px (once it is gone, its element has none). */
+    let viewH = box.current.clientHeight;
+    // Where the 2D map is, unless both are at the vehicle (viewLink.ts).
+    if (link) {
+      const v = vehicleStore.get();
+      const newLog = review && logDocStore.get().summary !== null && fittedTo.get(link.map) !== logDocStore.get().id;
+      const atVehicle = newLog || (flying && followOf(link) && !!v && !noPosition(v));
+      link.map.stop(); // a drag's glide doesn't go on unseen
+      const c = link.map.getCenter();
+      const turn = lastTurn.get(link.map);
+      if (!atVehicle) onGround = [wrapLon(c.lng), c.lat, planPlace().alt];
+      orbit.place({
+        fixed: onGround,
+        dist: distOfZoom(link.map.getZoom(), c.lat, viewH, defaultFov),
+        bearing: turn?.bearing ?? (atVehicle ? undefined : link.map.getBearing()),
+        pitch: turn?.pitch,
+      });
+      // The other cameras sit at the vehicle: not where the 2D map was.
+      if (!atVehicle && cameraRef.current !== "orbit") {
+        cameraRef.current = "orbit";
+        setCamera?.("orbit");
+      }
+      syncFollowing();
+    }
+    const opened = { fixed: orbit.fixed, dist: orbit.goalDist };
+    /** Back in 2D: the map where this view looked, at its scale; as it was if nothing moved. */
+    const giveBack = () => {
+      if (!link?.alive()) return;
+      lastTurn.set(link.map, { bearing: orbit.bearing, pitch: orbit.pitch });
+      const orbits = cameraRef.current === "orbit";
+      if (!orbits && lastPose && flyingRef.current) setFollowOf(link, true);
+      const at = orbits ? orbitPivot() : vehiclePivot();
+      if (!at) return;
+      const moved = !orbits || orbit.fixed === null || orbit.fixed !== opened.fixed;
+      const zoomed = orbits && orbit.goalDist !== opened.dist;
+      if (!moved && !zoomed) return;
+      const zoom = zoomed ? zoomOfDist(orbit.goalDist, at[1], viewH, defaultFov) : link.map.getZoom();
+      let center: [number, number] = [at[0], at[1]];
+      // Moved by hand: the ground seen in the middle (the pivot keeps its height as it moves over hills).
+      if (orbits && orbit.fixed) {
+        const ex = map.getTerrain()?.exaggeration ?? 1;
+        const pivot: Pivot = [at[0], at[1], at[2] * ex];
+        const seen = seenGround(orbitCamera(pivot, orbit.bearing, orbit.pitch, orbit.goalDist), pivot, (lon, lat) => {
+          const ground = groundThere(lon, lat);
+          return ground === null ? null : ground * ex;
+        });
+        if (seen) center = [wrapLon(seen[0]), seen[1]];
+      }
+      link.map.jumpTo({ center, zoom });
+    };
     const kml = new KmlLayers(map, scene);
     kmlRef.current = kml;
     const fence = new Fence3d(map, !synthetic);
@@ -1189,6 +1140,7 @@ function View3d({
         surveys.add();
         kml.add();
         map.addLayer(scene);
+        setLayersOn(true);
       },
     });
     terrainRef.current = terrain;
@@ -1210,6 +1162,7 @@ function View3d({
      *  flight track knows what of it a seek keeps). */
     const reset = () => {
       motion = new Motion();
+      bearing = new TargetBearing();
       syncRate();
       scene.pose = null;
       setHasPose(false);
@@ -1226,6 +1179,7 @@ function View3d({
       fedVehicle.current = v;
       const now = performance.now();
       motion.update(v, now);
+      bearing.update(v, motion.at(now), now);
       sysid = v.sysid;
       syncTrail();
     };
@@ -1239,7 +1193,11 @@ function View3d({
     const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, redrawTrail);
     const unsubLink = linkStore.subscribe(onVehicle);
     // A seek back trims the track, Clear track empties it: drawn as it is now.
-    const unsubTrack = snapshotStore.subscribe(syncTrail);
+    const firstFix = link ? firstFixOf(link) : null;
+    const unsubTrack = snapshotStore.subscribe(() => {
+      syncTrail();
+      if (flyingRef.current) firstFix?.snapshot(snapshotStore.get().vehicles.length);
+    });
     const unsubRate = tlogStore.subscribe(syncRate);
     onVehicle();
 
@@ -1251,7 +1209,10 @@ function View3d({
     // At the map's edge the cursor jumps to the opposite edge, as on the 2D maps, so a drag never
     // runs out of room.
     const cursorWrap = WEB ? null : new CursorWrap(el.ownerDocument.defaultView ?? window);
+    /** The press began while measuring: a double-click that ends it doesn't move the view. */
+    let measured = false;
     const onDown = (e: PointerEvent) => {
+      measured = measureRef.current?.measuring ?? false;
       const pick = pickRef.current;
       if (pick && e.button === 0) {
         const r = el.getBoundingClientRect();
@@ -1262,6 +1223,8 @@ function View3d({
       }
       if (!orbiting() || (e.button !== 0 && e.button !== 2)) return;
       el.focus({ preventScroll: true });
+      // Box / Lasso draws with the left button (AreaSelect).
+      if (e.button === 0 && tools.live.current.areaTool) return;
       el.setPointerCapture(e.pointerId);
       drag = { x: e.clientX, y: e.clientY, t: performance.now(), pan: e.button === 2 || e.shiftKey };
       cursorWrap?.reset();
@@ -1279,7 +1242,7 @@ function View3d({
         const cur = orbitPivot();
         // The map's container: the canvas container has no height of its own.
         if (cur) orbit.pan(dx, dy, map.getContainer().clientHeight, map.getVerticalFieldOfView(), cur);
-        syncFollowing();
+        userMoved();
       } else orbit.rotate(dx, dy, now - drag.t);
       drag = { ...drag, x: e.clientX, y: e.clientY, t: now };
     };
@@ -1296,13 +1259,13 @@ function View3d({
       orbit.zoom(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
     };
     const onDbl = (e: MouseEvent) => {
-      if (!orbiting()) return;
+      if (!orbiting() || measured || tools.live.current.areaTool) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const ground = pickGround(map, e.clientX - r.left, e.clientY - r.top);
       // Off the terrain (the sky): back to the vehicle.
       orbit.moveTo(ground, performance.now());
-      syncFollowing();
+      userMoved();
     };
     const onKey = (e: KeyboardEvent) => {
       if (!orbiting()) return;
@@ -1312,24 +1275,24 @@ function View3d({
       else if (e.key === "-") orbit.zoom(0.25);
       else if (e.key === "Home") {
         orbit.moveTo(null, performance.now());
-        syncFollowing();
+        userMoved();
       } else return;
       e.preventDefault();
       orbit.stop();
     };
     const noMenu = (e: Event) => orbiting() && e.preventDefault();
-    // Editing: a click (not a drag) on the terrain adds a waypoint there.
+    // Editing: a click (not a drag); not one that measures or selects.
     let press: { x: number; y: number } | null = null;
     const onPress = (e: PointerEvent) => {
-      press = e.button === 0 && !pickRef.current && addRef.current ? { x: e.clientX, y: e.clientY } : null;
+      const free = !pickRef.current && !measureRef.current?.measuring && !tools.live.current.areaTool;
+      press = e.button === 0 && free && clickRef.current ? { x: e.clientX, y: e.clientY } : null;
     };
     const onRelease = (e: PointerEvent) => {
-      const add = addRef.current;
-      if (!press || !add || Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_PX) return void (press = null);
+      const p = press;
       press = null;
+      if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_PX) return;
       const r = el.getBoundingClientRect();
-      const at = pickGround(map, e.clientX - r.left, e.clientY - r.top);
-      if (at) add(at[1], wrapLon(at[0]));
+      clickRef.current?.(e.clientX - r.left, e.clientY - r.top, e.ctrlKey || e.metaKey);
     };
     el.addEventListener("pointerdown", onPress);
     el.addEventListener("pointerup", onRelease);
@@ -1348,17 +1311,45 @@ function View3d({
     const vehiclePivot = (): Pivot | null => (lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt] : null);
     /** The home the view is around (null: it is at the vehicle, or nothing is shown yet). */
     let home: ReturnType<typeof planPlace> | null = null;
-    /** The ground there as drawn, m AMSL: the plan's home altitude follows a moved home only once
-     *  its ground is looked up. */
-    const homePivot = (): Pivot | null => {
-      if (!home) return null;
+    /** The ground there as drawn, m AMSL. Only from a tile that is there (else null): MapLibre
+     *  answers sea level where none has loaded. */
+    const groundThere = (lon: number, lat: number): number | null => {
       const ex = map.getTerrain()?.exaggeration;
-      // Only from a tile that is there: MapLibre answers sea level where none has loaded.
-      const ll = new LngLat(home.lon, home.lat);
+      const ll = new LngLat(lon, lat);
       const ground = ex && map.terrain?.coverage.sample(ll) !== undefined ? map.queryTerrainElevation(ll) : null;
-      return [home.lon, home.lat, ground !== null && ex ? ground / ex : home.alt];
+      return ground !== null && ex ? ground / ex : null;
     };
+    /** Home, on the ground as drawn: the plan's home altitude follows a moved home only once
+     *  its ground is looked up. */
+    const homePivot = (): Pivot | null => home && [home.lon, home.lat, groundThere(home.lon, home.lat) ?? home.alt];
     const orbitPivot = () => orbit.fixed ?? vehiclePivot() ?? homePivot();
+    viewRef.current = {
+      fit() {
+        const level = orbitPivot()?.[2] ?? 0; // for ground not loaded
+        const flat = planPoints(true).map(([lon, lat]): Pivot => [lon, lat, groundThere(lon, lat) ?? level]);
+        // The mission and rally points where they are drawn, not the ground far below.
+        const drawn = [...scene.mission, ...scene.missionPath.flat(), ...scene.pins.flatMap((p): Point3[] => (p.alt === null ? [] : [[p.lon, p.lat, p.alt]]))];
+        const { clientWidth, clientHeight } = map.getContainer();
+        const to = fitView([...flat, ...drawn], defaultFov, clientWidth / Math.max(clientHeight, 1), map.getTerrain()?.exaggeration ?? 1);
+        if (!to) return false;
+        orbit.frame(to.pivot, to.dist, performance.now());
+        userMoved();
+        return true;
+      },
+      jump(lat, lon) {
+        const from = orbitPivot();
+        if (!from) return false;
+        const to: Pivot = [lon, lat, groundThere(lon, lat) ?? from[2]];
+        const dist = Math.min(orbit.dist, JUMP_DIST_M);
+        // Far away: at once, not a glide over ground that isn't loaded.
+        if (distM([lat, lon], [from[1], from[0]]) > getTerrainRadius(terrainView)) orbit.place({ fixed: to, dist });
+        else orbit.frame(to, dist, performance.now());
+        onGround = to;
+        firstFix?.cancel(); // nor the vehicle's first position, when it gets one
+        userMoved();
+        return true;
+      },
+    };
     const orbitFrame = (dt: number, now: number, at: Pivot | null, ex: number) => {
       const o = orbit.step(dt, now, at, ex);
       if (!o) return null;
@@ -1370,6 +1361,16 @@ function View3d({
       map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), alt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
     let lastLook = "";
     let lastDraw = 0;
+    /** The terrain around the vehicle or home (`at`), or around the point looked at (`fixed`) when
+     *  that is far from it: the 2D map was there, or the user went there. */
+    const followGround = (at: { lat: number; lon: number }, fixed: Pivot | null) => {
+      const far = fixed !== null && distM([fixed[1], fixed[0]], [at.lat, at.lon]) > getTerrainRadius(terrainView) / 2;
+      if (far) terrain.follow(fixed[1], fixed[0]);
+      else terrain.follow(at.lat, at.lon);
+      setAway(far);
+      // A place taken over from the 2D map, or jumped to: on its ground, once that has loaded.
+      if (fixed && fixed === onGround) fixed[2] = groundThere(fixed[0], fixed[1]) ?? fixed[2];
+    };
     /** A frame with no vehicle position: the terrain, the plan and the camera around home. */
     const homeFrame = (dt: number, now: number) => {
       // The vehicle shown a moment ago is between two positions (another one was selected, a log
@@ -1382,17 +1383,14 @@ function View3d({
         setAtHome(true);
         lastPose = null;
         lastLook = "";
-        // Not where the user had panned to around the vehicle: the terrain is home's now.
-        orbit.recenter();
-        syncFollowing();
-      } else if (to.lat !== home.lat || to.lon !== home.lon) {
+      } else if (orbit.following && (to.lat !== home.lat || to.lon !== home.lon)) {
         // Not far: a slow glide to the new home (also while following it: a jump there jars).
         if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M) orbit.moveTo(null, now, HOME_GLIDE_MS);
         else orbit.recenter();
         syncFollowing();
       }
       home = to;
-      terrain.follow(home.lat, home.lon);
+      followGround(home, orbit.fixed);
       const at = homePivot()!;
       scene.place = at;
       if (fovMode === "cockpit") map.setVerticalFieldOfView(defaultFov);
@@ -1419,6 +1417,7 @@ function View3d({
       // Behind another tab or on another screen: nothing to load or draw (one hidden copy cost as much
       // as the one shown). It goes on from where the vehicle is once shown.
       if (!styleLoaded || !map.getContainer().clientWidth) return;
+      viewH = map.getContainer().clientHeight;
       // Review: the log's vehicle at the moment pointed at, else playing, else its start.
       // Review: the camera at the log's moment playing, else kept, else its start; the vehicle at
       // the moment pointed at (the camera stays put while the pointer runs along the track).
@@ -1432,15 +1431,25 @@ function View3d({
       }
       lastPose = pose;
       if (home) {
-        // A vehicle: the view goes to it.
         home = null;
         scene.place = null;
         setAtHome(false);
+        // A vehicle: the view goes to it while following (else it stays where the user looks).
+        if (link && flyingRef.current && followOf(link)) {
+          orbit.recenter();
+          syncFollowing();
+        }
+      }
+      // The vehicle's first position, or a log just opened: there, once, as the 2D maps.
+      const logId = logDocStore.get().id;
+      const newLog = review !== null && link && fittedTo.get(link.map) !== logId;
+      if (newLog) fittedTo.set(link.map, logId);
+      if (newLog || (flyingRef.current && firstFix?.pending && firstFix.take())) {
         orbit.recenter();
         syncFollowing();
       }
       setHasPose(true);
-      terrain.follow(pose.lat, pose.lon);
+      followGround(pose, cameraRef.current === "orbit" ? orbit.fixed : null);
       const ex = map.getTerrain()?.exaggeration ?? 1;
       const mode = cameraRef.current;
       if (mode !== fovMode && (mode === "cockpit" || fovMode === "cockpit" || fovMode === null)) {
@@ -1449,6 +1458,10 @@ function View3d({
       fovMode = mode;
       scene.showVehicle = mode !== "cockpit";
       scene.vehicleClass = vehicleStore.get()?.vehicleClass ?? "plane";
+      // A log's vehicle (Review) has no lines, as on the 2D Log Map.
+      const fed = review ? null : fedVehicle.current;
+      scene.navHeading = fed !== null && !hiddenRef.current.has("heading");
+      scene.navTarget = fed?.armed && fed.wpDist > 0 && !hiddenRef.current.has("bearing") ? bearing.at(pose, now) : null;
       if (mode === "chase") {
         const back = CHASE_BACK_M / 111_320;
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
@@ -1481,6 +1494,11 @@ function View3d({
 
     return () => {
       cancelAnimationFrame(raf);
+      giveBack();
+      stopEditRef.current?.();
+      stopGuidedRef.current?.();
+      setLayersOn(false);
+      viewRef.current = null;
       terrain.dispose();
       terrainRef.current = null;
       kml.dispose();
@@ -1852,6 +1870,15 @@ function View3d({
       const altFrame = ALT_FRAMES.find((f) => f.id === frameId)?.label ?? t`Frame ${frameId}`;
       return t`${alt} (${altFrame})`;
     };
+    const missionMenu = (mark: Mark, e: MouseEvent) => {
+      const s = planStore.get();
+      const index = mark.index < 0 ? -1 : s.items.findIndex((x) => x.uid === mark.uid);
+      const it = index < 0 ? (mark.index < 0 ? s.home : null) : s.items[index];
+      if (!it) return;
+      // A survey's waypoint is made from the survey's settings: no item of its own to edit.
+      const own = index < 0 || s.items[index].survey === undefined;
+      setMenu({ x: e.clientX, y: e.clientY, lat: it.x, lon: it.y, index: own ? index : null, kind: own ? "mission" : null });
+    };
     marks.setEditable((mark, e) => {
       if (e.button !== 0) return;
       e.preventDefault();
@@ -1882,35 +1909,47 @@ function View3d({
         liftText: altText(() => at()?.frame),
         end: endPointDrag,
       });
-    });
-    rallyMarks.setEditable((mark, e) => {
-      const uid = rallyStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
-      if (e.button !== 0 || uid === undefined) return;
-      e.preventDefault();
-      if (pressRow("rally", uid, e)) return;
-      const at = () => rallyStore.get().items.find((x) => x.uid === uid);
-      const step = (first: boolean) => first && checkpoint("rally");
-      go(e, {
-        now: () => {
-          const it = at();
-          return it ? [it.y, it.x] : null;
-        },
-        alt: mark.p[2],
-        move: (lat, lon, first) => {
-          step(first);
-          updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "rally");
-          return true;
-        },
-        liftBase: () => at()?.z ?? 0,
-        lift: (v, first) => {
-          step(first);
-          updateItem(uid, (it) => ({ ...it, z: v }), false, "rally");
-          return true;
-        },
-        liftText: altText(() => at()?.frame),
-        end: () => {},
-      });
-    });
+    }, missionMenu);
+    const listMenu = (kind: "fence" | "rally", index: number, e: MouseEvent) => {
+      const it = docStore(kind).get().items[index];
+      if (it) setMenu({ x: e.clientX, y: e.clientY, lat: it.x, lon: it.y, index, kind });
+    };
+    rallyMarks.setEditable(
+      (mark, e) => {
+        const uid = rallyStore.get().items.some((x) => x.uid === mark.uid) ? mark.uid : undefined;
+        if (e.button !== 0 || uid === undefined) return;
+        e.preventDefault();
+        if (pressRow("rally", uid, e)) return;
+        const at = () => rallyStore.get().items.find((x) => x.uid === uid);
+        const step = (first: boolean) => first && checkpoint("rally");
+        go(e, {
+          now: () => {
+            const it = at();
+            return it ? [it.y, it.x] : null;
+          },
+          alt: mark.p[2],
+          move: (lat, lon, first) => {
+            step(first);
+            updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "rally");
+            return true;
+          },
+          liftBase: () => at()?.z ?? 0,
+          lift: (v, first) => {
+            step(first);
+            updateItem(uid, (it) => ({ ...it, z: v }), false, "rally");
+            return true;
+          },
+          liftText: altText(() => at()?.frame),
+          end: () => {},
+        });
+      },
+      (mark, e) =>
+        listMenu(
+          "rally",
+          rallyStore.get().items.findIndex((x) => x.uid === mark.uid),
+          e,
+        ),
+    );
     gcsMarks.setEditable((mark, e) => {
       const at = () => gcsStore.get().points.find((p) => p.id === mark.index);
       const p = at();
@@ -1944,71 +1983,81 @@ function View3d({
     const areaMarks = areaMarksRef.current;
     /** The ground's height there as drawn, m AMSL: a handle moves at it. */
     const groundAt = (lon: number, lat: number) => (map.queryTerrainElevation([lon, lat]) ?? 0) / ex();
-    areaMarks?.setEditable((mark, e) => {
-      const src = areaRef.current[mark.index]?.src;
-      if (e.button !== 0 || !src) return;
-      e.preventDefault();
-      if (src.kind === "survey") {
-        selectSurvey(src.id);
-        if (planModeStore.get() !== "survey") setPlanMode("survey");
-        const handle = () => {
-          const v = getSurvey(src.id);
-          return v && surveyHandles(shownSurveys([v])[0])[src.i];
-        };
-        const corner = handle();
-        if (!corner) return;
-        return go(e, {
+    areaMarks?.setEditable(
+      (mark, e) => {
+        const src = areaRef.current[mark.index]?.src;
+        if (e.button !== 0 || !src) return;
+        e.preventDefault();
+        if (src.kind === "survey") {
+          selectSurvey(src.id);
+          if (planModeStore.get() !== "survey") setPlanMode("survey");
+          const handle = () => {
+            const v = getSurvey(src.id);
+            return v && surveyHandles(shownSurveys([v])[0])[src.i];
+          };
+          const corner = handle();
+          if (!corner) return;
+          return go(e, {
+            now: () => {
+              const c = handle();
+              return c ? [c[1], c[0]] : null;
+            },
+            alt: groundAt(corner[1], corner[0]),
+            // One undo step (the survey's rows in the mission are made again as it moves).
+            move: (lat, lon, first) => {
+              if (first) checkpoint("mission");
+              dragHandle(src.id, src.i, lat, lon);
+              return true;
+            },
+            liftBase: () => 0,
+            lift: false,
+            liftText: () => "",
+            end: dropHandle,
+          });
+        }
+        const uid = fenceStore.get().items[src.index]?.uid;
+        if (uid === undefined || pressRow("fence", uid, e)) return;
+        const at = () => fenceStore.get().items.find((x) => x.uid === uid);
+        const it = at();
+        if (!it) return;
+        const step = (first: boolean) => first && checkpoint("fence");
+        go(e, {
           now: () => {
-            const c = handle();
-            return c ? [c[1], c[0]] : null;
+            const q = at();
+            return q ? [q.y, q.x] : null;
           },
-          alt: groundAt(corner[1], corner[0]),
-          // One undo step (the survey's rows in the mission are made again as it moves).
+          alt: groundAt(it.y, it.x),
           move: (lat, lon, first) => {
-            if (first) checkpoint("mission");
-            dragHandle(src.id, src.i, lat, lon);
+            step(first);
+            updateItem(uid, (q) => ({ ...q, x: lat, y: lon }), false, "fence");
             return true;
           },
-          liftBase: () => 0,
-          lift: false,
-          liftText: () => "",
-          end: dropHandle,
+          // A circle: Shift+drag sets its radius (through the column mapping, as every parameter edit).
+          liftBase: () => radiusOf(at()),
+          lift: isCircle(it)
+            ? (v, first) => {
+                if (!(v > 0)) return false;
+                step(first);
+                updateItem(uid, (q) => setField(q, "radius", v, currentFamily()), false, "fence");
+                return true;
+              }
+            : false,
+          liftText: (v) => {
+            const radius = formatQ("dist", Math.max(0, v), 0, getUnits());
+            return t`Radius ${radius}`;
+          },
+          end: () => {},
         });
-      }
-      const uid = fenceStore.get().items[src.index]?.uid;
-      if (uid === undefined || pressRow("fence", uid, e)) return;
-      const at = () => fenceStore.get().items.find((x) => x.uid === uid);
-      const it = at();
-      if (!it) return;
-      const step = (first: boolean) => first && checkpoint("fence");
-      go(e, {
-        now: () => {
-          const q = at();
-          return q ? [q.y, q.x] : null;
-        },
-        alt: groundAt(it.y, it.x),
-        move: (lat, lon, first) => {
-          step(first);
-          updateItem(uid, (q) => ({ ...q, x: lat, y: lon }), false, "fence");
-          return true;
-        },
-        // A circle: Shift+drag sets its radius (through the column mapping, as every parameter edit).
-        liftBase: () => radiusOf(at()),
-        lift: isCircle(it)
-          ? (v, first) => {
-              if (!(v > 0)) return false;
-              step(first);
-              updateItem(uid, (q) => setField(q, "radius", v, currentFamily()), false, "fence");
-              return true;
-            }
-          : false,
-        liftText: (v) => {
-          const radius = formatQ("dist", Math.max(0, v), 0, getUnits());
-          return t`Radius ${radius}`;
-        },
-        end: () => {},
-      });
-    });
+      },
+      (mark, e) => {
+        const src = areaRef.current[mark.index]?.src;
+        if (!src) return;
+        if (src.kind === "fence") return listMenu("fence", src.index, e);
+        const v = getSurvey(src.id);
+        const c = v && surveyHandles(v)[src.i];
+        if (c) setMenu({ x: e.clientX, y: e.clientY, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: src.id, i: src.i } });
+      },
+    );
     return () => {
       dragging?.();
       marks.setEditable(null);
@@ -2017,6 +2066,194 @@ function View3d({
       areaMarks?.setEditable(null);
     };
   }, [editing, mapInstance]);
+  // Measuring and the right-click menu, as on the 2D maps; editing, also clicks on the view and
+  // Box / Lasso.
+  useEffect(() => {
+    const map = mapRef.current;
+    if ((!editing && !flying) || !map) return;
+    const el = map.getCanvasContainer();
+    const root = map.getContainer();
+    const local = (e: MouseEvent): [number, number] => {
+      const r = el.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    const legAt = (x: number, y: number) => {
+      const toScreen = sceneRef.current?.toScreen;
+      return toScreen && !hiddenRef.current.has("mission") ? legNear(legsRef.current, toScreen, x, y, LEG_HIT_PX) : null;
+    };
+    /** A click there picks a leg: no tool but the waypoint's, nothing being drawn. */
+    const picksLegs = () => {
+      const { tool, areaTool, drawing } = tools.live.current;
+      return (
+        (tool === null || tool === "waypoint") && !areaTool && drawing === null && surveyDrawingStore.get() === null && !measure.measuring && !pickRef.current
+      );
+    };
+    const measure = new MeasureTool(map, "view3d", { onGround: ({ x, y }) => pickGround(map, x, y) !== null, under: sceneRef.current?.id });
+    measureRef.current = measure;
+    const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
+    let area: AreaSelect | null = null;
+    if (editing) {
+      clickRef.current = (x, y, add) => {
+        const leg = picksLegs() ? legAt(x, y) : null;
+        if (leg) return selectLeg(leg.end, add);
+        const at = pickGround(map, x, y);
+        if (!at) return; // the sky
+        const [lat, lon] = [at[1], wrapLon(at[0])];
+        tools.click(lat, lon, () => surveyUnder(planStore.get().surveys ?? [], surveySelStore.get(), lat, lon), false);
+      };
+      area = new AreaSelect(map, {
+        tool: () => tools.live.current.areaTool,
+        shiftBox: false,
+        enabled: () => !measure.measuring && !pickRef.current,
+        onSelect: (outline, add) => {
+          if (!outline.length) {
+            if (!add) selectInside({}, false); // a click with the tool: clear the selection
+            return;
+          }
+          // What is seen inside it: the markers as drawn.
+          const hit = (p: [number, number]) => pointInPolygon(p, outline);
+          const uidsOf = (m: WaypointMarks | null) => (showMarksRef.current ? (m?.inside(hit) ?? []).flatMap((x) => x.uid ?? []) : []);
+          const items = fenceStore.get().items;
+          const fence = (areaMarksRef.current?.inside(hit) ?? []).flatMap((m) => {
+            const src = areaRef.current[m.index]?.src;
+            return src?.kind === "fence" ? (items[src.index]?.uid ?? []) : [];
+          });
+          selectInside({ mission: uidsOf(marksRef.current), rally: uidsOf(rallyMarksRef.current), fence }, add);
+        },
+      });
+      area.setTool(tools.live.current.areaTool);
+      areaSelectRef.current = area;
+    }
+    // A right-drag moved the view: no menu when it is let go.
+    const rightDrag = rightDragGuard(el);
+    const onMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      if (rightDrag.dragged(e)) return;
+      // On a pin or a measurement's label: not the ground behind it.
+      if ((e.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
+      const [x, y] = local(e);
+      if (!editing) {
+        const ground = pickGround(map, x, y);
+        if (ground) setFlightMenu({ x: e.clientX, y: e.clientY, lat: ground[1], lon: wrapLon(ground[0]) });
+        return;
+      }
+      const leg = legAt(x, y);
+      // On a leg: that point of it, not the ground seen behind.
+      const at = leg?.at ?? pickGround(map, x, y);
+      if (!at) return;
+      const where = { x: e.clientX, y: e.clientY, lat: at[1], lon: wrapLon(at[0]), index: null };
+      setMenu(leg ? { ...where, kind: "mission", leg: leg.end } : { ...where, kind: null });
+    };
+    // A leg is clickable: the pointer instead of the map's grab hand (styles.css .over-leg).
+    let raf = 0;
+    let at: [number, number] | null = null;
+    const hover = () => {
+      raf = 0;
+      root.classList.toggle("over-leg", at !== null && picksLegs() && legAt(...at) !== null);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.buttons) return;
+      at = local(e);
+      raf ||= requestAnimationFrame(hover);
+    };
+    const onLeave = () => {
+      at = null;
+      raf ||= requestAnimationFrame(hover);
+    };
+    el.addEventListener("contextmenu", onMenu);
+    if (editing) {
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+    }
+    const stop = () => {
+      if (stopEditRef.current !== stop) return;
+      stopEditRef.current = null;
+      cancelAnimationFrame(raf);
+      root.classList.remove("over-leg");
+      el.removeEventListener("contextmenu", onMenu);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      rightDrag.dispose();
+      area?.remove();
+      areaSelectRef.current = null;
+      unsubMeasure();
+      measure.remove();
+      measureRef.current = null;
+      clickRef.current = null;
+      setMeasuring({ measuring: false, shown: false });
+      setMenu(null);
+      setFlightMenu(null);
+      setAskAlt(null);
+      setJumpOpen(false);
+    };
+    stopEditRef.current = stop;
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, flying, mapInstance]);
+  // Flying: the Simulator start tool, which moves the flag.
+  const placing = flying && (simStart?.placing ?? false);
+  const placeStart = (lat: number, lon: number) => {
+    setSimStart(lat, lon);
+    showStart(true);
+    simStart?.setPlacing(false);
+  };
+  const placeRef = useRef(placeStart);
+  placeRef.current = placeStart;
+  useSimStartKeys(mapInstance, { placing, setPlacing: (on) => simStart?.setPlacing(on) });
+  useSimStartFlag(mapInstance, layersOn && !synthetic && !review && (startShown || placing), {
+    onDrag: placing
+      ? (lat, lon) => {
+          // Let go over the sky: not a place.
+          const p = mapInstance?.project([lon, lat]);
+          if (p && mapInstance && pickGround(mapInstance, p.x, p.y)) placeStart(lat, lon);
+        }
+      : undefined,
+    // Only while there is no vehicle, and not where the flag is in view already.
+    goTo: (lat, lon) => {
+      const map = mapRef.current;
+      if (!map || hasPose) return;
+      const p = sceneRef.current?.toScreen?.([lon, lat, (map.queryTerrainElevation([lon, lat]) ?? 0) / (map.getTerrain()?.exaggeration ?? 1)]);
+      const { clientWidth: w, clientHeight: h } = map.getContainer();
+      if (!p || p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h) viewRef.current?.jump(lat, lon);
+    },
+  });
+  // The tool takes the clicks: a measurement being drawn ends (it stays), and starting one puts it back.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!placing || !map) return;
+    measureRef.current?.finish();
+    clickRef.current = (x, y) => {
+      const at = pickGround(map, x, y);
+      if (at) placeRef.current(at[1], wrapLon(at[0])); // else the sky: still placing
+    };
+    return () => {
+      clickRef.current = null;
+    };
+  }, [placing, mapInstance]);
+  useEffect(() => {
+    if (measuring.measuring) simStart?.setPlacing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measuring.measuring]);
+  // Flying: where Fly To Here sent each vehicle, a pin and its loiter circle on the ground.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!flying || !layersOn || !map) return;
+    const guided = new GuidedTargetOverlay(map, sceneRef.current?.id);
+    const stop = () => {
+      if (stopGuidedRef.current !== stop) return;
+      stopGuidedRef.current = null;
+      guided.remove();
+    };
+    stopGuidedRef.current = stop;
+    return stop;
+  }, [flying, layersOn, mapInstance]);
+  useEffect(() => areaSelectRef.current?.setTool(areaTool), [areaTool]);
+  // Pick on map (PLAN > GCS) takes the clicks: the tools that do are put down (a measurement stays).
+  useEffect(() => {
+    if (!picking) return;
+    measureRef.current?.finish();
+    setAreaTool(null);
+  }, [picking, setAreaTool]);
   // Editing: the selected waypoints and rally points highlighted, as in the table.
   useEffect(() => {
     const lists: [WaypointMarks | null, typeof planStore][] = [
@@ -2177,6 +2414,9 @@ function View3d({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, slopeMin, groundVersion],
   );
+  /** Editing: the plan's legs as drawn, for a click on one. */
+  const legsRef = useRef<ReturnType<typeof flownLegs>>([]);
+  legsRef.current = useMemo(() => (editing && route && flown ? flownLegs(flown.profile, route.loiters) : []), [editing, route, flown]);
   const otherFlown = useMemo(
     () => routeFlown(otherRoute, slopeMin, fallbacks),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2585,16 +2825,18 @@ function View3d({
         : range?.downloading
           ? t`Terrain downloading…`
           : range && range.known < 1
-            ? atHome
-              ? t`No terrain for ${unknownPct}% of the ${radius} around home`
-              : t`No terrain for ${unknownPct}% of the ${radius} around the vehicle`
+            ? away
+              ? t`No terrain for ${unknownPct}% of the ${radius} around here`
+              : atHome
+                ? t`No terrain for ${unknownPct}% of the ${radius} around home`
+                : t`No terrain for ${unknownPct}% of the ${radius} around the vehicle`
             : planning && !hasPose
               ? homePosition(null, mission?.home)
-                ? editing
+                ? editing || away
                   ? null
                   : t`No vehicle: showing the plan`
                 : editing
-                  ? t`No home in the plan yet: set it in the Mission panel`
+                  ? t`No home in the plan yet: set it with the Home tool`
                   : t`No vehicle and no home in the plan: set home on the Mission Map`
               : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
@@ -2605,10 +2847,17 @@ function View3d({
     return !poseRef.current || !v || noPosition(v);
   };
 
-  const corners = drawing !== null ? drawingCorners : surveyCorners;
   const contourStep = interval !== null ? `${(interval * altUnit.factor).toFixed(decimalsFor("alt", 0, units))} ${altUnit.label}` : null;
   /** A stretch's length as its badge shows it: the time to fly it, else its length. */
   const stretch = (length: number) => (cruise ? `~${obstructedTime(length / cruise)}` : formatQ("dist", length, 0, units));
+
+  /** Fit, Jump to: seen with the Orbit camera. */
+  const toOrbit = () => {
+    if (shownCamera !== "orbit") setCamera?.("orbit");
+  };
+  const jumpTo = ({ lat, lon }: { lat: number; lon: number }) => {
+    if (viewRef.current?.jump(lat, lon)) toOrbit();
+  };
 
   return (
     <div className="map-panel">
@@ -2771,57 +3020,15 @@ function View3d({
             <>
               {extraTools}
               {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
-              {editing && (
-                <div className="tool-group">
-                  {TOOLS_3D.map((item) => {
-                    const title = item.title;
-                    return (
-                      <ToolButton
-                        key={item.id}
-                        icon={<item.icon />}
-                        label={item.label}
-                        title={t`${title}. Click again to put the tool down.`}
-                        className={item.cls}
-                        active={tool === item.id}
-                        onClick={() => setTool(tool === item.id ? null : item.id)}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-              {editing && (drawing !== null || surveyDrawing !== null) && (
-                <span className="drawing-status">
-                  {drawing === null && surveyDrawn?.line
-                    ? corners < 2
-                      ? plural(corners, { one: "# point (needs 2+)", other: "# points (needs 2+)" })
-                      : plural(corners, { one: "# point", other: "# points" })
-                    : corners < 3
-                      ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
-                      : plural(corners, { one: "# corner", other: "# corners" })}
-                  <button
-                    onClick={() => {
-                      setDrawing(null);
-                      surveyDrawingStore.set(null);
-                    }}
-                    title={
-                      drawing !== null
-                        ? t`Finish this polygon (Esc); the next click starts a new one`
-                        : surveyDrawn?.line
-                          ? t`Finish this survey line (Esc); drag its points to change it`
-                          : t`Finish this survey area (Esc); drag its corners to change it`
-                    }
-                  >
-                    <Trans>Finish</Trans>
-                  </button>
-                </span>
-              )}
+              {editing && <PlanToolbar tools={tools} threeD />}
               {!review && <ClearTrackTool />}
+              {flying && simStart && <SimStartTool {...simStart} />}
             </>
           )
         }
         layersInTools={synthetic}
         besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
-        toolsClass={synthetic ? "map-tools-mini" : editing ? "plan-tools" : undefined}
+        toolsClass={synthetic ? "map-tools-mini" : editing ? tools.toolsClass : undefined}
         view={
           !synthetic &&
           setCamera &&
@@ -2860,8 +3067,17 @@ function View3d({
                 onClick={() => {
                   orbitRef.current?.moveTo(null, performance.now());
                   setFollowing(true);
+                  if (link && flying) setFollowOf(link, true);
                 }}
               />
+              {editing && (
+                <ViewButton
+                  label={t({ message: "Fit", context: "map button: zoom to fit" })}
+                  icon={<IconFit />}
+                  onClick={() => viewRef.current?.fit() && toOrbit()}
+                  title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)`}
+                />
+              )}
               <ViewButton
                 label={t`HUD`}
                 title={shownCamera === "cockpit" ? t`Draw the HUD over the cockpit view` : t`The HUD over the view (Cockpit camera)`}
@@ -3009,6 +3225,25 @@ function View3d({
                 title={synthetic ? t`Where the vehicle has flown` : t`Where the vehicle has flown (Clear track empties it)`}
                 option={<TrackLengthOption />}
               />
+              {!synthetic && (
+                <>
+                  <LayerToggle
+                    label={t({ message: "Heading", context: "map layer: heading line" })}
+                    swatch="var(--nav-heading)"
+                    checked={!hidden.has("heading")}
+                    onChange={(on) => showLayer("heading", on)}
+                    title={t`A line ahead of the vehicle along its heading`}
+                  />
+                  <LayerToggle
+                    label={t`Target bearing`}
+                    swatch="var(--nav-target)"
+                    checked={!hidden.has("bearing")}
+                    onChange={(on) => showLayer("bearing", on)}
+                    title={t`A line toward the waypoint the vehicle is flying to, while it is armed`}
+                  />
+                  <LayerToggle label={SIM_START_LAYER.label} checked={startShown} onChange={showStart} title={SIM_START_LAYER.title} />
+                </>
+              )}
               <LayerToggle
                 label={t`Overlays`}
                 checked={!hidden.has("kml")}
@@ -3030,10 +3265,41 @@ function View3d({
           )
         }
       >
+        {editing && <SelectionChips />}
         {!synthetic && !hidden.has("mission") && <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} />}
         {note && <div className="map-status">{note}</div>}
         {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>
+      {!synthetic && !review && <GroundReadout map={mapInstance} decimals={editing ? 7 : 6} />}
+      {menu && editing && (
+        <PlanMenu menu={menu} tools={tools} container={box.current} onClose={() => setMenu(null)}>
+          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+          <SimStartMenuItem lat={menu.lat} lon={menu.lon} layer={MAP_KEYS.planHidden} done={() => setMenu(null)} />
+          <ClearTrackMenuItem done={() => setMenu(null)} />
+        </PlanMenu>
+      )}
+      {flightMenu && flying && (
+        <FlightMenu
+          menu={flightMenu}
+          container={box.current}
+          measure={measureRef.current}
+          measuring={measuring}
+          onAskAlt={setAskAlt}
+          onJump={() => setJumpOpen(true)}
+          onEditPlan={onEditPlan}
+          onClose={() => setFlightMenu(null)}
+        />
+      )}
+      {askAlt && <FlyToAltDialog point={askAlt} doc={box.current?.ownerDocument ?? document} onClose={() => setAskAlt(null)} />}
+      {jumpOpen && (
+        <JumpToDialog
+          doc={box.current?.ownerDocument ?? document}
+          onJump={jumpTo}
+          onClose={() => setJumpOpen(false)}
+          returnFocus={() => mapRef.current?.getCanvasContainer()}
+        />
+      )}
     </div>
   );
 }

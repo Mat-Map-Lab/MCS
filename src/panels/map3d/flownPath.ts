@@ -93,6 +93,59 @@ export function flownPath(
   return out;
 }
 
+/** The route's legs between two waypoints as drawn, for picking one on screen: `end`: the item it
+ *  goes to (its locks are on that row). Not the loiters' laps, DO_JUMPs' legs or the return after a
+ *  RETURN_TO_LAUNCH, nor what isn't drawn (an altitude not known). */
+export function flownLegs(profile: RouteProfile, loiters: ReadonlyMap<number, LoiterPath>): { end: number; line: Point3[] }[] {
+  const { legs, points } = profile;
+  const out: { end: number; line: Point3[] }[] = [];
+  let n = 0; // into points
+  legs.forEach((leg, li) => {
+    const first = n;
+    while (n < points.length && points[n].leg === li) n++;
+    if (leg.loiter !== undefined || leg.jump !== undefined || leg.rtl) return;
+    // From the end of the leg before (routeProfile leaves out a first sample that is there).
+    const line = points.slice(Math.max(0, first - 1), n).flatMap((p): Point3[] => {
+      const q = exact(p, legs, loiters);
+      return q.alt === null ? [] : [[q.lon, q.lat, q.alt]];
+    });
+    if (line.length > 1) out.push({ end: leg.to, line });
+  });
+  return out;
+}
+
+/** The leg drawn within `px` of screen point x, y (the nearest), and the point of it there. */
+export function legNear(
+  legs: readonly { end: number; line: Point3[] }[],
+  toScreen: (p: Point3) => [number, number] | null,
+  x: number,
+  y: number,
+  px: number,
+): { end: number; at: Point3 } | null {
+  let best: { end: number; at: Point3 } | null = null;
+  let bestD = px;
+  for (const { end, line } of legs) {
+    let prev: { p: Point3; xy: [number, number] } | null = null;
+    for (const p of line) {
+      const xy = toScreen(p);
+      if (xy && prev) {
+        const [ax, ay] = prev.xy;
+        const [dx, dy] = [xy[0] - ax, xy[1] - ay];
+        const len2 = dx * dx + dy * dy;
+        const f = len2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / len2)) : 0;
+        const d = Math.hypot(ax + f * dx - x, ay + f * dy - y);
+        if (d <= bestD) {
+          bestD = d;
+          const q = prev.p;
+          best = { end, at: [q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f, q[2] + (p[2] - q[2]) * f] };
+        }
+      }
+      prev = xy ? { p, xy } : null;
+    }
+  }
+  return best;
+}
+
 type P = { lat: number; lon: number; alt: number | null };
 
 /** Where a route point really is: along its leg's great circle, or round its loiter circle, by

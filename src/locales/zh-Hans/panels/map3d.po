@@ -8,10 +8,6 @@ msgstr ""
 "Language: zh-Hans\n"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this polygon (Esc); the next click starts a new one"
-msgstr "完成此多边形（Esc）；下一次点击开始新的多边形"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "HUD"
 msgstr "HUD"
 
@@ -20,28 +16,29 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "地形表面覆盖：按高程着色，或地图（2D 地图的底图）"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "目标方位"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "载具前方沿其航向的线"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "重叠 {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
-msgstr "{corners, plural, other {# 个点（至少需要 2 个）}}"
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "航向"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "在每条消息时载具所在位置显示一个点（即日志图表显示的级别）；指向某点以查看"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# point} other {# points}}"
-msgstr "{corners, plural, other {# 个点}}"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "无载具：显示计划"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
-msgstr "集结点：点击地形添加（拖动以移动，Shift+拖动以改变高度）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -51,18 +48,6 @@ msgstr "{title}（需要载具位置）"
 msgctxt "map layer: the vehicle's flown track"
 msgid "Track"
 msgstr "轨迹"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{title}. Click again to put the tool down."
-msgstr "{title}。再次点击以放下工具。"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "围栏返回点（ArduPlane 越界后飞往此处）：点击以放置或移动"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey line (Esc); drag its points to change it"
-msgstr "完成此测绘线（Esc）；拖动其点以修改"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -109,10 +94,6 @@ msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
 msgstr "叠加文件（任务 > 叠加层），显示在地面和对应高度"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Excl. circle"
-msgstr "排除圆"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "In line of sight: {names}"
 msgstr "视线内：{names}"
 
@@ -137,11 +118,6 @@ msgid "Haze toward the horizon"
 msgstr "朝地平线的雾霭"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey circle"
-msgstr "测绘圆"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
 
@@ -150,17 +126,8 @@ msgid "An estimate of what the aircraft will fly of the mission, from its parame
 msgstr "根据飞行器参数估算其将如何飞行任务：空速、转弯（L1 导航、坡度限制）、爬升和下降（TECS）。这是假设性能，不是可依赖的预测：假定静风，且飞行器能达到参数所要求的性能。大坡度转弯中的爬升可能比显示的稍慢。不要用它判断地形或障碍物净空。"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
-msgstr "载具必须保持在外的圆：点击圆心（Shift+拖动以改变半径）"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey line"
-msgstr "测绘线"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
-msgstr "GCS：点击地形放置用于天线视线的地面站（拖动以移动，Shift+拖动以改变天线高度）"
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "载具解锁时，指向其正在飞往的航点的线"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -183,8 +150,9 @@ msgid "Waypoints"
 msgstr "航点"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
-msgstr "载具必须保持在外的多边形：点击地形添加每个角点，然后点完成（或 Esc）"
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "适应"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
@@ -203,15 +171,6 @@ msgstr "地形"
 msgid "Overlays"
 msgstr "叠加层"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner} other {# corners}}"
-msgstr "{corners, plural, other {# 个角点}}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Exclusion"
-msgstr "排除"
-
 #: src/panels/map3d/antennaLos.ts
 msgid "Geometric line of sight"
 msgstr "几何视线"
@@ -220,17 +179,9 @@ msgstr "几何视线"
 msgid "Only for ArduPlane aircraft."
 msgstr "仅适用于 ArduPlane 飞行器。"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey area (Esc); drag its corners to change it"
-msgstr "完成此测绘区域（Esc）；拖动角点以修改"
-
 #: src/panels/map3d/AntennaLosSection.tsx
 msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
 msgstr "来自计划中地面站（任务 > GCS）的视线，按其中任一地面站的最佳视线显示：任务路径上有两个或以上地面站清晰可见处为紫色（可在此窗口内交接链路），一个地面站可见处为绿色，菲涅耳区受阻处为黄色，被地形遮挡处为红色。将鼠标悬停在路径上可查看该处每个地面站的视线。"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish"
-msgstr "完成"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map: what covers the terrain"
@@ -266,6 +217,10 @@ msgid "No vehicle and no home in the plan: set home on the Mission Map"
 msgstr "无载具且计划中没有家：请在任务地图上设置家"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "计划中还没有家：请用“家”工具设置"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
 msgstr "地形警告"
 
@@ -288,10 +243,6 @@ msgstr "被地形遮挡"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
 msgstr "点击地形放置测绘中心（任务 > 测绘）· Esc 取消"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
-msgstr "航点：点击地形在所选航点之后添加（拖动标记沿地面移动，Shift+拖动以改变高度）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
@@ -376,6 +327,10 @@ msgid "Map"
 msgstr "地图"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、地面站）"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "环绕"
@@ -384,10 +339,6 @@ msgstr "环绕"
 msgctxt "map layer: log messages"
 msgid "Messages"
 msgstr "消息"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{corners, plural, other {# 个角点（需 3 个以上）}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
@@ -403,18 +354,6 @@ msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan'
 msgstr "所选载具在地面上的电子围栏（无载具时：计划的围栏）：包含区域为绿色，排除区域为红色"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "No home in the plan yet: set it in the Mission panel"
-msgstr "计划中还没有家：请在任务面板中设置"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point"
-msgstr "集结点"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
-msgstr "载具必须保持在内的圆：点击圆心（半径取自默认圆半径；Shift+拖动圆心以修改）"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
 msgstr "日志中的任务（载具存储的，或 .tlog 中最后发送的），按其高度显示；也显示在日志图表和 2D 日志地图上"
 
@@ -423,20 +362,12 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "没有可用于检查的地面站：家的位置尚未知且未放置地面站"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
-msgstr "测绘圆：在地形上点击其中心，然后拖动边缘或输入半径"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "环绕：拖动：旋转 · 右键拖动或 Shift 拖动：平移 · 滚轮：缩放 · 双击：环绕该点 · Home：回到载具（无载具时：回到家）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "夸大"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "测绘多边形：点击地形添加每个角点，然后点完成（或 Esc）；拖动角点以修改"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"
@@ -468,15 +399,6 @@ msgid "Chase: behind and above the vehicle"
 msgstr "跟随：在载具后上方"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint"
-msgstr "航点"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence return point"
-msgid "Return"
-msgstr "返回点"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
 
@@ -493,20 +415,12 @@ msgid "Terrain downloading…"
 msgstr "地形下载中…"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS"
-msgstr "GCS"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Fresnel {amount}"
 msgstr "菲涅耳 {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Too tight: min ~{least}"
 msgstr "过小：最小约 {least}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Incl. circle"
-msgstr "包含圆"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
@@ -520,36 +434,18 @@ msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线�
 msgid "Plan matches vehicle"
 msgstr "计划与载具一致"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map tool"
-msgid "Survey polygon"
-msgstr "测绘多边形"
-
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"
 msgstr "第 {item} 项：{why}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Inclusion"
-msgstr "包含"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "在驾驶舱视图上绘制 HUD"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
-msgstr "测绘线：沿道路、河流或海岸点击地形，然后点完成（或 Esc）；拖动点以修改"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"
 msgid "Mission"
 msgstr "任务"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
-msgstr "载具必须保持在内的多边形：点击地形添加每个角点，然后点完成（或 Esc）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
@@ -564,6 +460,10 @@ msgstr "网格"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "未检查"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "此处周围 {radius} 范围内有 {unknownPct}% 没有地形数据"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

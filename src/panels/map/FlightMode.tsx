@@ -8,7 +8,6 @@ import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
-import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
@@ -34,16 +33,15 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
 import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
-import { ContextMenu } from "../../shell/ContextMenu";
+import { FlightMenu, type FlightMenuAt } from "./FlightMenu";
 import { rightDragGuard } from "./rightDrag";
-import { MeasureMenuItems } from "./MeasureMenuItems";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
-import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
+import { type FlyToPoint, FlyToAltDialog } from "./FlyTo";
 import { GuidedTargetOverlay } from "./guidedOverlay";
-import { SIM_START_LAYER, SimStartMenuItem, useSimStartFlag } from "../sim/simStart";
-import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
+import { SIM_START_LAYER, SimStartTool, setSimStart, useSimStartFlag, useSimStartKeys, useSimStartLayer } from "../sim/simStart";
+import { JumpToDialog, jumpMap } from "./JumpTo";
 import { firstFixFor } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
 import { Motion, TargetBearing } from "./motion";
@@ -179,9 +177,8 @@ export function FlightMode({
   const followKey = usePanelKey(followBase);
   const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
-  const coords = useCoordFormat();
-  // Right-click menu (Jump to, Fly To Here, measure distance) and the measuring tool's state for it.
-  const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
+  // Right-click menu (FlightMenu.tsx) and the measuring tool's state for it.
+  const [menu, setMenu] = useState<FlightMenuAt | null>(null);
   /** "Fly To Here Alt": the point the altitude window is asking about. */
   const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
   /** The "Jump to" window is open. */
@@ -196,7 +193,34 @@ export function FlightMode({
   const layers = useDataLayers(mapInstance, ALL_LAYERS, hiddenKey, undefined, FLIGHT_RENAME);
   // The vehicle's and the plan's mission, geofence and rally points (listGroups.ts).
   const lists = useListGroups(map, "flight", layers.hidden);
-  useSimStartFlag(map, !layers.hidden.has(SIM_START_LAYER.id));
+  // The simulator's start: its flag, and the tool that moves it (Follow waits meanwhile).
+  const { placing, setPlacing } = chrome.simStart;
+  const [startShown, showStart] = useSimStartLayer(hiddenKey);
+  const placingRef = useRef(placing);
+  placingRef.current = placing;
+  const placeStart = (lat: number, lon: number) => {
+    setSimStart(lat, lon);
+    showStart(true);
+    setPlacing(false);
+  };
+  const placeRef = useRef(placeStart);
+  placeRef.current = placeStart;
+  useSimStartKeys(map, chrome.simStart);
+  useSimStartFlag(map, startShown || placing, {
+    onDrag: placing ? placeStart : undefined,
+    // Only while there is no vehicle: a map watching a flight never jumps.
+    goTo: (lat, lon) => {
+      if (!snapshotStore.get().vehicles.some((v) => v.hasPosition) && !map.getBounds().contains([lon, lat])) map.jumpTo({ center: [lon, lat] });
+    },
+  });
+  // The tool and measuring both take the map's clicks: one at a time.
+  useEffect(() => {
+    if (placing) measureRef.current?.finish();
+  }, [placing]);
+  useEffect(() => {
+    if (measuring.measuring) setPlacing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measuring.measuring]);
   const adsb = useAdsb();
 
   // Everything Flight mode draws, while the map is in it.
@@ -217,6 +241,12 @@ export function FlightMode({
         if (rightDrag.dragged(e.originalEvent)) return;
         if ((e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
         setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
+      }),
+    );
+    subs.push(
+      map.on("click", (e: MapMouseEvent) => {
+        if (!placingRef.current || (e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
+        placeRef.current(e.lngLat.lat, e.lngLat.lng);
       }),
     );
     // Only the user's own drag / zoom closes the menu: Follow re-centers the map on every
@@ -330,7 +360,7 @@ export function FlightMode({
         }
 
         // Follow keeps it centered from then on (place()).
-        if (isSel && firstFix.pending && firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
+        if (isSel && !placingRef.current && firstFix.pending && firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
       }
       for (const [id, m] of markers) {
         if (!seen.has(id)) {
@@ -378,7 +408,7 @@ export function FlightMode({
           m.target.style.display = bearing == null ? "none" : "";
           if (bearing != null) m.target.style.transform = `rotate(${bearing - pose.yaw}deg)`;
         }
-        if (sysid === selected && followRef.current && !firstFix.pending) {
+        if (sysid === selected && followRef.current && !placingRef.current && !firstFix.pending) {
           follow = at;
           if (at !== centered) map.setCenter([pose.lon, pose.lat]);
         }
@@ -441,6 +471,7 @@ export function FlightMode({
           <>
             {chrome.tools}
             <ClearTrackTool />
+            <SimStartTool {...chrome.simStart} />
           </>
         }
         layersTop={chrome.layersTop}
@@ -488,15 +519,16 @@ export function FlightMode({
       </MapControls>
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       {menu && (
-        <ContextMenu x={menu.x} y={menu.y} container={map.getContainer()} onClose={() => setMenu(null)}>
-          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
-            {formatPosition(menu.lat, menu.lon, 7, coords)}
-          </div>
-          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
-          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-          <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-        </ContextMenu>
+        <FlightMenu
+          menu={menu}
+          container={map.getContainer()}
+          measure={measureRef.current}
+          measuring={measuring}
+          onAskAlt={setAskAlt}
+          onJump={() => setJumpOpen(true)}
+          onEditPlan={chrome.onEditPlan}
+          onClose={() => setMenu(null)}
+        />
       )}
       {jumpOpen && (
         <JumpToDialog

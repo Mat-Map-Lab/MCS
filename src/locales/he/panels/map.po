@@ -420,10 +420,6 @@ msgstr "קואורדינטות"
 msgid "NOAA Radar"
 msgstr "מכ״ם NOAA"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "התחלת סימולטור"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "מהדורה {edition}, בתוקף עד {validTo}. המהדורה הנוכחית: {current}."
@@ -618,6 +614,7 @@ msgstr "תצוגת מפה"
 msgid "Go online to load the current edition."
 msgstr "עבור למצב מקוון כדי לטעון את המהדורה הנוכחית."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "עריכת תוכנית: העברת מפה זו למצב תוכנית כדי לשנות את המשימה, הגדר הגאוגרפית ונקודות ההתכנסות (סיום מחזיר)"
@@ -875,6 +872,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "עצירת המדידה והשארת הקו במפה (או לחיצה כפולה / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "עריכת תוכנית"
@@ -1043,10 +1041,6 @@ msgstr "גובה"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "גובה הקרקע מתחת לעכבר (נתוני פני שטח SRTM, מעל פני הים הממוצעים)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "התחלת סימולטור: היכן הכלי המדומה מתחיל (הדמיה)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

@@ -1,14 +1,30 @@
 // The flight track's controls, the same on the Flight Map and the 3D Flight Map: Clear track in
-// the map's Tools, and how many points it keeps at the right of the Track switch in Layers. One
+// the map's Tools and right-click menu, and how many points it keeps at the right of the Track switch in Layers. One
 // setting for both maps (see track.ts).
 import { t } from "@lingui/core/macro";
 import { useSetting } from "../../core/settings";
+import { MenuItem } from "../../shell/ContextMenu";
 import { IconClear, ToolButton } from "./MapControls";
 import { DEFAULT_TRACK_LENGTH, TRACK_LENGTHS, TRACK_LENGTH_KEY, normalTrackLength, trackStore } from "./track";
 
 /** Tools: clears every vehicle's track, on every map. */
 export function ClearTrackTool() {
   return <ToolButton icon={<IconClear />} label={t`Clear track`} title={t`Clear the flight track (on every map)`} onClick={() => trackStore.clear()} />;
+}
+
+/** The same in a map's right-click menu; `done` closes it. */
+export function ClearTrackMenuItem({ done }: { done: () => void }) {
+  return (
+    <MenuItem
+      title={t`Clear the flight track (on every map)`}
+      onClick={() => {
+        trackStore.clear();
+        done();
+      }}
+    >
+      {t`Clear track`}
+    </MenuItem>
+  );
 }
 
 /** Layers, on the Track switch's row: how many points the track keeps. */

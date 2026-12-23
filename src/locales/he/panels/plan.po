@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: he\n"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Waypoint {itemNumber}"
 msgstr "נקודת ציון {itemNumber}"
 
@@ -20,7 +20,7 @@ msgctxt "survey area"
 msgid "Center"
 msgstr "מרכז"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "סיום המצולע הזה (Esc); הלחיצה הבאה מתחילה חדש"
 
@@ -60,7 +60,7 @@ msgstr "פרמטר MAVLink גולמי"
 msgid "The rally points only, as one .waypoints file"
 msgstr "נקודות ההתכנסות בלבד, כקובץ .waypoints אחד"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the waypoints out of the selection"
 msgstr "הוצאת נקודות הציון מהבחירה"
 
@@ -72,11 +72,11 @@ msgstr "יומני טיסה (המשימה שבהם)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "רשימה זו (נקודות התכנסות) כ-.waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "עיגול הכללה כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "An area needs at least 3 corners"
 msgstr "אזור דורש לפחות 3 פינות"
 
@@ -114,7 +114,7 @@ msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "בחירה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put the tool down."
 msgstr "לחץ שוב כדי להניח את הכלי."
 
@@ -122,7 +122,7 @@ msgstr "לחץ שוב כדי להניח את הכלי."
 msgid "No rally points. Click on the PLAN map to add one, or use <0>Load</0>."
 msgstr "אין נקודות התכנסות. לחץ על מפת התכנון כדי להוסיף, או השתמש ב<0>טעינה</0>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgctxt "menu heading: the mission"
 msgid "Mission"
 msgstr "משימה"
@@ -141,7 +141,7 @@ msgstr "שכבות-על"
 msgid "Connect a vehicle to read its rally points"
 msgstr "חבר כלי כדי לקרוא את נקודות ההתכנסות שלו"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "עיגול הכללה"
@@ -150,12 +150,12 @@ msgstr "עיגול הכללה"
 msgid "Enter as {format}…"
 msgstr "הזנה כ-{format}…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion circle, abbreviated"
 msgid "Excl. circle"
 msgstr "עיגול החרגה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Rally point tool: a click on the map adds a rally point"
 msgstr "כלי נקודת התכנסות: לחיצה על המפה מוסיפה נקודת התכנסות"
 
@@ -195,15 +195,19 @@ msgstr "קווים מקבילים לרוחב האזור, נטוסים הלוך �
 msgid "Waypoint files"
 msgstr "קובצי נקודות ציון"
 
+#: src/panels/plan/planTools.tsx
+msgid "Home tool: a click on the map puts the plan's home there, on the ground"
+msgstr "כלי הבית: לחיצה על המפה קובעת שם את הבית של התוכנית, על הקרקע"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
 msgstr "איזה קצה של הקו נטוס ראשון, ובאיזה צד שלו (במבט מהנקודה הראשונה)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Hide the fence and select tools"
 msgstr "הסתרת כלי הגדר והבחירה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this area"
 msgstr "הוספת פינות לאזור זה"
 
@@ -215,21 +219,29 @@ msgstr "קריטריון חסימה"
 msgid "Export for QGroundControl"
 msgstr "ייצוא ל-QGroundControl"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, one {נקודה # (נדרשות 2+)} two {# נקודות (נדרשות 2+)} other {# נקודות (נדרשות 2+)}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move down"
 msgstr "הזזה למטה"
+
+#: src/panels/plan/planTools.tsx
+msgid "Home: click the terrain to put the plan's home there, on the ground (drag it to move it)"
+msgstr "בית: לחץ על פני השטח כדי לקבוע שם את הבית של התוכנית, על הקרקע (גרור להזזה)"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)"
 msgstr "פתיחת קובץ .mission (התוכנית כולה), קובץ .plan של QGroundControl, קובץ .waypoints (משימה, גדר או נקודות התכנסות: כל אחד לרשימה שלו), או יומן טיסה (.bin, .tlog: המשימה שבו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show more tools"
 msgid "More"
 msgstr "עוד"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show fewer tools"
 msgid "Less"
@@ -243,11 +255,15 @@ msgstr "משימה, גדר ונקודות התכנסות בקובץ .plan אחד
 msgid "Load file"
 msgstr "טעינת קובץ"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, one {נקודה #} two {# נקודות} other {# נקודות}}"
+
 #: src/panels/plan/OverlayListPanel.tsx
 msgid "Show on the maps"
 msgstr "הצגה במפות"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add rally point here"
 msgstr "הוספת נקודת התכנסות כאן"
 
@@ -256,7 +272,7 @@ msgctxt "a waypoint's position"
 msgid "Position"
 msgstr "מיקום"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "עיגול החרגה כאן"
 
@@ -274,7 +290,7 @@ msgstr "שכבת-על"
 msgid "Unlock the selected rows"
 msgstr "ביטול נעילת השורות הנבחרות"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
 msgstr "עיגול סקר: לחץ על מרכזו, ואז גרור את שפתו או הקלד את הרדיוס; לחיצה על אזור בוחרת אותו"
@@ -287,11 +303,19 @@ msgstr "{tooSmall, plural, one {למצולע אחד פחות מ-3 פינות} tw
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "שמירת התוכנית כולה (משימה, גדר, נקודות התכנסות, סקרים, שכבות-על) ב-{planFile}"
 
+#: src/panels/plan/planTools.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "נקודת התכנסות: לחץ על פני השטח כדי להוסיף (גרור להזזה, Shift+גרירה לשינוי הגובה)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "The leg's two waypoints"
 msgstr "שתי נקודות הציון של הקטע"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "נקודת החזרה של הגדר (ArduPlane טס לכאן לאחר חריגה): לחץ כדי למקם או להזיז אותה"
+
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "לחץ שוב כדי להניח אותו."
 
@@ -303,11 +327,11 @@ msgstr "נעילת כל המרחקים ({n} מתוך {total} נעולים)"
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD ({loiterRad}). רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD (נגד כיוון השעון: הוא שלילי). הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "A line needs at least 2 points"
 msgstr "קו צריך לפחות 2 נקודות"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey line (Esc); drag its points to change it"
 msgstr "סיום קו הסקר הזה (Esc); גרור את נקודותיו כדי לשנות אותו"
 
@@ -334,7 +358,7 @@ msgstr "שם"
 msgid "{0, plural, one {# rally item} other {# rally items}}"
 msgstr "{0, plural, one {פריט התכנסות #} other {# פריטי התכנסות}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "button: finish drawing an area"
 msgid "Finish"
 msgstr "סיום"
@@ -351,7 +375,7 @@ msgstr "זום המפות לשכבת-על זו"
 msgid "No fence polygons, KML overlay polygons or lines to start from"
 msgstr "אין מצולעי גדר, מצולעי KML או קווים להתחיל מהם"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "לאסו"
@@ -360,11 +384,11 @@ msgstr "לאסו"
 msgid "Survey polygon"
 msgstr "מצולע סקר"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey line here"
 msgstr "התחלת קו סקר כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "הצגת פריטי הגדר הנבחרים בחלונית המשימה"
 
@@ -443,11 +467,11 @@ msgstr "חבר כלי כדי לכתוב את נקודות ההתכנסות"
 msgid "{wps, plural, one {{pattern}, # waypoint + {cams} camera commands} other {{pattern}, # waypoints + {cams} camera commands}}"
 msgstr "{wps, plural, one {{pattern}, נקודת ציון אחת + {cams} פקודות מצלמה} other {{pattern}, # נקודות ציון + {cams} פקודות מצלמה}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion polygon"
 msgstr "הפיכה למצולע החרגה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
 msgstr "עיגול שהכלי חייב להישאר בתוכו: לחץ על המרכז (הרדיוס מברירת המחדל של רדיוס העיגול; גרור את הידית לשינוי)"
 
@@ -455,7 +479,7 @@ msgstr "עיגול שהכלי חייב להישאר בתוכו: לחץ על המ
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "כל קו ממשיך מעבר לשולי האזור במרחק זה, כך שהפנייה מתבצעת מחוץ לאזור"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
 msgstr "נעילת מיקום"
 
@@ -471,7 +495,7 @@ msgstr "הקלד את המיקום כמעלות, דקות, שניות (לדוג�
 msgid "Stop adding corners (Esc)"
 msgstr "הפסקת הוספת פינות (Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the mission's items"
 msgid "Waypoints"
 msgstr "נקודות ציון"
@@ -484,7 +508,7 @@ msgstr "ערכת Mission Planner (.waypoints, .fence, .rally)…"
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
 msgstr "אין גדר. בחר צורה בסרגל הכלים של מפת התכנון ולחץ על המפה (מצולע מקבל פינה בכל לחיצה), או השתמש ב<0>קריאה</0> / <1>טעינה</1> / <2>טעינת KML</2>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of map tools that add items"
 msgid "Add"
 msgstr "הוספה"
@@ -497,10 +521,6 @@ msgstr "פינת {name}, בכיוון ההפוך"
 msgctxt "column: show on the maps"
 msgid "Show"
 msgstr "הצגה"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{surveyDrawingCorners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "drift: toward this direction"
@@ -520,7 +540,7 @@ msgstr "מצלמה כל ({shortUnit})"
 msgid "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
 msgstr "לחץ על מפת המשימה או על פני השטח של מפה בתלת-ממד כדי להציב את המרכז (Esc לביטול)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "צורות גדר, בחירת מלבן ולאסו"
 
@@ -541,7 +561,7 @@ msgstr "{checked, plural, one {תחנת קרקע אחת נבדקת · לקו ר�
 msgid "Stop adding points (Esc)"
 msgstr "הפסק להוסיף נקודות (Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish polygon"
 msgstr "סיום מצולע"
 
@@ -549,7 +569,7 @@ msgstr "סיום מצולע"
 msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
 msgstr "הפיכת הסקר לנקודות ציון ופקודות רגילות, שנערכות אחת אחת כמו כל שורה אחרת. הסקר עצמו מוסר (ביטול פעולה מחזיר אותו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Rally points and surveys"
 msgstr "נקודות התכנסות וסקרים"
 
@@ -647,11 +667,11 @@ msgstr "נבדק במפה בתלת-ממד של MCS (קו ראייה לאנטנה
 msgid "Last point, left side"
 msgstr "נקודה אחרונה, צד שמאל"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion circle"
 msgstr "הפיכה לעיגול הכללה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey circle"
 msgstr "עיגול סקר"
@@ -673,7 +693,7 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "סקר"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "קטע {legName}"
 
@@ -694,7 +714,7 @@ msgstr "חריגה ({shortUnit})"
 msgid "Remove every item from the fence (Undo brings it back)"
 msgstr "הסרת כל הפריטים מהגדר (ביטול פעולה מחזיר אותם)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
 msgstr "מצולע שהכלי חייב להישאר מחוצה לו: לחץ על המפה לכל פינה, ואז סיום (או Esc)"
 
@@ -702,7 +722,11 @@ msgstr "מצולע שהכלי חייב להישאר מחוצה לו: לחץ על
 msgid "Which fence polygon this corner belongs to"
 msgstr "לאיזה מצולע גדר שייכת פינה זו"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז (Shift+גרירה שלו לשינוי הרדיוס)"
+
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey line"
 msgstr "קו סקר"
@@ -743,7 +767,7 @@ msgstr "הגדרת הבית למיקום הבית של הכלי (או לחיצה
 #. Separator between the items of a list
 #. Separator between the items of a list
 #: src/panels/plan/MissionButtons.tsx
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid ", "
 msgstr ", "
 
@@ -751,19 +775,23 @@ msgstr ", "
 msgid "Diagonal legs from side to side, with one waypoint per turn"
 msgstr "מקטעים אלכסוניים מצד לצד, עם נקודת ציון אחת בכל פנייה"
 
+#: src/panels/plan/planTools.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: לחץ על פני השטח כדי להציב תחנת קרקע לקו ראייה לאנטנה (גרור להזזה, Shift+גרירה לשינוי גובה האנטנה)"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
 msgstr "שימוש בבית"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corner here"
 msgstr "הוספת פינה כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start inclusion polygon here"
 msgstr "התחלת מצולע הכללה כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "גדר"
@@ -834,7 +862,7 @@ msgstr "חסום"
 msgid "This list (fence) as .waypoints…"
 msgstr "רשימה זו (גדר) כ-.waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Waypoint"
 msgstr "נקודת ציון"
@@ -864,6 +892,11 @@ msgstr "הגובה של כל נקודת ציון בסקר"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Longitude"
 msgstr "קו אורך"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "בית"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
@@ -925,12 +958,16 @@ msgstr "כל הגבהים נעולים: לחץ כדי לבטל את נעילת �
 msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
 msgstr "מעברים דרך המרכז (3 = חיפוש הסקטור התקני: תשעה מקטעים עם פניות של 120° מעל אזור עגול)"
 
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "מצולע שהכלי חייב להישאר מחוצה לו: לחץ על פני השטח לכל פינה, ואז סיום (או Esc)"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search: which way round"
 msgid "Turns"
 msgstr "פניות"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
 msgstr "בחירת מלבן: גרור מלבן כדי לבחור את הנקודות שבתוכו, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה). Shift+גרירה עושה זאת בלי לבחור את הכלי. Esc מניח את הכלי."
 
@@ -972,11 +1009,15 @@ msgstr "ביצוע מחדש"
 msgid "Altitude frame of the survey's waypoints"
 msgstr "מסגרת הגובה של נקודות הציון בסקר"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, one {פינה אחת} two {# פינות} other {# פינות}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "הקלד את המיקום כקו רוחב, קו אורך במעלות (לדוגמה {example})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Insert waypoint after selected"
 msgstr "הוספת נקודת ציון אחרי הנבחרת"
 
@@ -984,11 +1025,11 @@ msgstr "הוספת נקודת ציון אחרי הנבחרת"
 msgid "Not in the mission until it has a path (at least 3 corners)"
 msgstr "לא במשימה עד שיש לו מסלול (לפחות 3 פינות)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey area here"
 msgstr "התחלת אזור סקר כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete polygon"
 msgstr "מחיקת מצולע"
 
@@ -996,7 +1037,7 @@ msgstr "מחיקת מצולע"
 msgid "{waypoints, plural, one {<0>#</0> waypoint} other {<1>#</1> waypoints}}"
 msgstr "{waypoints, plural, one {<0>#</0> נקודת ציון} other {<1>#</1> נקודות ציון}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add point here"
 msgstr "הוספת נקודה כאן"
 
@@ -1017,11 +1058,11 @@ msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "תבנית"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
 msgstr "מצולע שהכלי חייב להישאר בתוכו: לחץ על המפה לכל פינה, ואז סיום (או Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {selectedCount} selected"
 msgstr "מחיקת {selectedCount} הנבחרים"
 
@@ -1042,7 +1083,7 @@ msgstr "הכיוון שאליו הוא נסחף, במעלות אמיתיות (90
 msgid "In the mission: one row, items <0>{firstRow}–{lastRow}</0>"
 msgstr "במשימה: שורה אחת, פריטים <0>{firstRow}–{lastRow}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey area (Esc); drag its corners to change it"
 msgstr "סיום אזור הסקר הזה (Esc); גרור את פינותיו כדי לשנות אותו"
 
@@ -1054,19 +1095,19 @@ msgstr "מוצג בחלונית המשימה: הצג שם רשימה אחרת (�
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "אין גדר. בחר צורה בסרגל הכלים של מפת התכנון ולחץ על המפה (מצולע מקבל פינה בכל לחיצה), או השתמש ב<0>טעינה</0> / <1>טעינת KML</1>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion polygon"
 msgstr "הפיכה למצולע הכללה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add waypoint here"
 msgstr "הוספת נקודת ציון כאן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete return point"
 msgstr "מחיקת נקודת החזרה"
 
@@ -1079,7 +1120,7 @@ msgctxt "action: save the plan"
 msgid "Save"
 msgstr "שמירה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add points to this line"
 msgstr "הוספת נקודות לקו הזה"
 
@@ -1127,7 +1168,7 @@ msgstr "הכיוון סביב המרכז, כפי שנראה במפה (עם כי�
 msgid "Drag to resize · double-click to fit the content"
 msgstr "גרור לשינוי גודל · לחיצה כפולה להתאמה לתוכן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, corner {corner}"
 msgstr "{surveyName}, פינה {corner}"
 
@@ -1153,7 +1194,7 @@ msgstr "מסלול"
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "מיקום האנטנה, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter מגדיר אותו"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "כלי נקודת ציון: לחיצה על המפה מוסיפה נקודת ציון בסוף המשימה"
 
@@ -1178,7 +1219,7 @@ msgstr "צבע"
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "מרווח אזור פרנל (% מהרדיוס שלו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label} ({count} נבחרו)"
 
@@ -1187,7 +1228,7 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "קו רוחב"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete item {itemNumber}"
 msgstr "מחיקת פריט {itemNumber}"
 
@@ -1212,7 +1253,7 @@ msgstr "P1–P4 גולמיים"
 msgid "Export to Google Earth"
 msgstr "ייצוא ל-Google Earth"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
 msgstr "סיום קו"
 
@@ -1240,7 +1281,7 @@ msgstr "עם כיוון השעון"
 msgid "Along longest edge"
 msgstr "לאורך הצלע הארוכה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "קטע זה עוקב אחר הקרקע (קצה Terrain): לא ניתן לנעול את זווית הטיפוס שלו"
 
@@ -1256,7 +1297,7 @@ msgstr "נעול: זווית הטיפוס מנקודת הציון הקודמת"
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "שמירת התוכנית כולה בקובץ .mission אחר, שאליו שמירה תכתוב מעתה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
 msgstr "קביעת הבית כאן"
 
@@ -1277,7 +1318,7 @@ msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
 msgstr "מרחק ({distUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "the items selected on the map"
 msgid "Selected"
 msgstr "נבחרים"
@@ -1306,12 +1347,12 @@ msgstr "טעינת KML…"
 msgid "Its marker on the maps, and its name where the path is hovered"
 msgstr "הסמן שלה במפות, והשם שלה היכן שמרחפים מעל המסלול"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Rally point"
 msgstr "נקודת התכנסות"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: the fence return point"
 msgid "Return"
 msgstr "חזרה"
@@ -1340,10 +1381,6 @@ msgstr "תכנון המשימה (נקודות ציון ופקודות)"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "הקלד את המיקום כ-{format} (לדוגמה {example})"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# point} other {# points}}"
-msgstr "{surveyDrawingCorners, plural, one {נקודה #} two {# נקודות} other {# נקודות}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
@@ -1375,9 +1412,13 @@ msgstr "נגד כיוון השעון"
 msgid "Writing mission {done}/{total}"
 msgstr "כותב משימה {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start exclusion polygon here"
 msgstr "התחלת מצולע החרגה כאן"
+
+#: src/panels/plan/planTools.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "נקודת ציון: לחץ על פני השטח כדי להוסיף אחרי הנבחרת (גרור סמן להזזה מעל הקרקע, Shift+גרירה לשינוי הגובה)"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Not in the mission until it has a path (at least 2 points)"
@@ -1387,7 +1428,7 @@ msgstr "לא במשימה עד שיש לו נתיב (לפחות 2 נקודות)"
 msgid "Distance from the previous waypoint"
 msgstr "מרחק מנקודת הציון הקודמת"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "גדר"
@@ -1401,7 +1442,7 @@ msgstr "מסגרת"
 msgid "(unsaved changes)"
 msgstr "(שינויים שלא נשמרו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Select on the map"
 msgstr "בחירה במפה"
 
@@ -1417,7 +1458,7 @@ msgstr "לחץ על מפת המשימה או על פני השטח של מפה ב
 msgid "Right-click a column for its menu"
 msgstr "לחיצה ימנית על עמודה לתפריט שלה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: box select"
 msgid "Box"
 msgstr "מלבן"
@@ -1475,7 +1516,7 @@ msgstr "טעינת KML"
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "הקו הראשון נמצא במרחק זה בתוך הגבול (0 = עליו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {mixedSel} selected ({mixedLists})"
 msgstr "מחיקת {mixedSel} הנבחרים ({mixedLists})"
 
@@ -1493,11 +1534,7 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "קריאה"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
-msgstr "{surveyDrawingCorners, plural, one {נקודה # (נדרשות 2+)} two {# נקודות (נדרשות 2+)} other {# נקודות (נדרשות 2+)}}"
-
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "נעילת כיוון"
 
@@ -1525,7 +1562,7 @@ msgstr "הסרת תחנת קרקע זו מהתוכנית"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "כיוון מנקודת הציון הקודמת (° אמיתי)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "הצגת נקודות הציון הנבחרות בחלונית המשימה"
 
@@ -1536,6 +1573,10 @@ msgstr "{hint} (P{slot}). 0: מציג {source}"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "שמירה בשם"
+
+#: src/panels/plan/planTools.tsx
+msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
+msgstr "בחירת מלבן: גרור מלבן כדי לבחור את הנקודות הנראות בתוכו, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה). גרירה בלחצן הימני עדיין מזיזה את התצוגה. Esc מניח את הכלי."
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
@@ -1549,7 +1590,7 @@ msgstr "היכן שאף תחנת קרקע לא רואה את המסלול בבי
 msgid "Upload this mission to the vehicle (replaces its mission)"
 msgstr "העלאת משימה זו לכלי (מחליפה את המשימה שלו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock climb angle"
 msgstr "נעילת זווית טיפוס"
 
@@ -1558,7 +1599,7 @@ msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "מצולע"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the rally points out of the selection"
 msgstr "הוצאת נקודות ההתכנסות מהבחירה"
 
@@ -1571,7 +1612,7 @@ msgctxt "a survey in the mission"
 msgid "Survey"
 msgstr "סקר"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion circle"
 msgstr "הפיכה לעיגול החרגה"
 
@@ -1588,7 +1629,7 @@ msgstr "מחיקה"
 msgid "Radius of new fence circles. Existing circles are not changed."
 msgstr "הרדיוס של עיגולי גדר חדשים. עיגולים קיימים לא משתנים."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "התכנסות"
@@ -1601,7 +1642,7 @@ msgstr "קו רוחב"
 msgid "Every column fits its content again"
 msgstr "כל העמודות מותאמות שוב לתוכן שלהן"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Geofence"
 msgstr "גדר גאוגרפית"
 
@@ -1647,13 +1688,9 @@ msgstr "צבע {name}"
 msgid "Each leg ends this far inside the boundary (0 = on it)"
 msgstr "כל מקטע מסתיים במרחק זה בתוך הגבול (0 = עליו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this point"
 msgstr "מחיקת הנקודה הזו"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{surveyDrawingCorners, plural, one {פינה אחת} two {# פינות} other {# פינות}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move up"
@@ -1685,11 +1722,11 @@ msgstr "אזורי סקר: צייר אזור במפה (או התחל ממצול�
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, one {קטע אחד, {handover}} two {# קטעים, הקצר ביותר {handover}} other {# קטעים, הקצר ביותר {handover}}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "הצגת נקודות ההתכנסות הנבחרות בחלונית המשימה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "מחיקת פינה זו"
 
@@ -1725,7 +1762,7 @@ msgstr "מבחוץ פנימה"
 msgid "Command not in MCS's list; parameters shown raw"
 msgstr "הפקודה לא ברשימה של MCS; הפרמטרים מוצגים גולמיים"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set return point here"
 msgstr "הגדרת נקודת חזרה כאן"
 
@@ -1750,7 +1787,7 @@ msgstr "מסגרת גובה לנקודות חדשות"
 msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
 msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גדר גאוגרפית, נקודות התכנסות, אזורי סקר, תחנות קרקע)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
 msgstr "{surveyName}, נקודה {corner}"
 
@@ -1789,11 +1826,15 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "קונצנטרי"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
+
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish area"
 msgstr "סיום אזור"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock altitude"
 msgstr "נעילת גובה"
 
@@ -1814,13 +1855,9 @@ msgstr "שינויים שלא נשמרו"
 msgid "{0, plural, one {{files} already exists. Replace it?} other {{files} already exist. Replace them?}}"
 msgstr "{0, plural, one {{files} כבר קיים. להחליף אותו?} other {{files} כבר קיימים. להחליף אותם?}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "הוספת פינות למצולע זה"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{drawingCorners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -1847,7 +1884,7 @@ msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "סוג"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "נקודת החזרה של הגדר (ArduPlane טס לכאן לאחר חריגה): לחץ כדי למקם / להזיז אותה"
 
@@ -1860,6 +1897,10 @@ msgstr "ריבוע מתרחב"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "הכיוון שבו המקטעים חוצים את האזור, במעלות אמיתיות (0 = צפון / דרום, 90 = מזרח / מערב); כל מקטע נוטה ממנו כדי להגיע לפנייה הבאה. גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "עיגול שהכלי חייב להישאר בתוכו: לחץ על המרכז (הרדיוס מברירת המחדל של רדיוס העיגול; Shift+גרירה של המרכז לשינויו)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1882,9 +1923,13 @@ msgstr "הצגת פרמטרי MAVLink הגולמיים P1-P4 בדיוק כפי �
 msgid "Locked: the bearing from the previous waypoint"
 msgstr "נעול: הכיוון מנקודת הציון הקודמת"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "כל פריט נבחר, מכל רשימה (כמו Delete)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "עיגול סקר: לחץ על מרכזו על פני השטח, ואז גרור את שפתו או הקלד את הרדיוס"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Last point"
@@ -1910,11 +1955,11 @@ msgstr "אזורי סקר"
 msgid "The first ring is this far inside the boundary (0 = on it)"
 msgstr "הטבעת הראשונה נמצאת במרחק זה בתוך הגבול (0 = עליו)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete circle"
 msgstr "מחיקת עיגול"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the fence items out of the selection"
 msgstr "הוצאת פריטי הגדר מהבחירה"
 
@@ -1922,7 +1967,7 @@ msgstr "הוצאת פריטי הגדר מהבחירה"
 msgid "Item {item}: {text}"
 msgstr "פריט {item}: {text}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete rally point R{itemNumber}"
 msgstr "מחיקת נקודת התכנסות R{itemNumber}"
 
@@ -1951,6 +1996,10 @@ msgstr "חדש מצורה…"
 msgid "Frame {surveyFrame}"
 msgstr "מסגרת {surveyFrame}"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "מצולע סקר: לחץ על פני השטח לכל פינה, ואז סיום (או Esc); גרור פינה כדי לשנות אותה"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
 msgstr "מעגלים לרוחב הרצועה, זה אחר זה לאורך הקו, כדי לראות כל קטע מכל הצדדים"
@@ -1959,7 +2008,7 @@ msgstr "מעגלים לרוחב הרצועה, זה אחר זה לאורך הקו
 msgid "Writing fence {done}/{total}"
 msgstr "כותב גדר {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
 msgstr "קו סקר: לחץ על המפה לאורך כביש, נהר או חוף, ואז סיום; לחיצה על אזור בוחרת אותו"
 
@@ -1972,7 +2021,7 @@ msgctxt "map layers section: the plan's lists"
 msgid "Plan"
 msgstr "תוכנית"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Can't compare these altitude frames"
 msgstr "לא ניתן להשוות בין מסגרות גובה אלה"
@@ -2009,12 +2058,12 @@ msgctxt "survey pattern"
 msgid "Lines"
 msgstr "קווים"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "החרגה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Survey circle here"
 msgstr "עיגול סקר כאן"
 
@@ -2036,7 +2085,7 @@ msgstr "התחלה"
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "הכלי משתמש בגדר רק כשהיא מופעלת (ArduPilot: FENCE_ENABLE, ו-FENCE_TYPE הכולל polygon / circle; FENCE_ACTION קובע מה קורה בחריגה)."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "בחירת לאסו: צייר לולאה סביב הנקודות לבחירה, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה). Esc מניח את הכלי."
 
@@ -2106,7 +2155,7 @@ msgstr "זום"
 msgid "Save as…"
 msgstr "שמירה בשם…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
 msgstr "כלי תחנת קרקע: לחיצה על המפה מוסיפה תחנת קרקע של צוות נוסף (קו ראייה לאנטנה); גרור אחת כדי להזיז אותה"
 
@@ -2142,7 +2191,7 @@ msgstr "מקדם רדיוס כדור הארץ האפקטיבי k"
 msgid "Edge margin ({shortUnit})"
 msgstr "שוליים ({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock distance"
 msgstr "נעילת מרחק"
 
@@ -2166,7 +2215,7 @@ msgstr "הסרת שכבת-על זו מהמפות"
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "מסלול רציף אחד שמתפתל פנימה מהגבול (או החוצה אליו), בלי לסגור כל טבעת"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take these out of the selection"
 msgstr "הוצאת אלה מהבחירה"
 
@@ -2220,7 +2269,7 @@ msgstr "העלאת נקודות התכנסות אלה לכלי (מחליפות �
 msgid "Hide the other mission tools"
 msgstr "הסתרת שאר כלי המשימה"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey polygon"
 msgstr "מצולע סקר"
@@ -2268,15 +2317,23 @@ msgstr "{passes, plural, one {<0>#</0> מקטע} other {<1>#</1> מקטעים}}"
 msgid "Export for Mission Planner"
 msgstr "ייצוא ל-Mission Planner"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "קו סקר: לחץ על פני השטח לאורך כביש, נהר או חוף, ואז סיום (או Esc); גרור נקודה כדי לשנות אותו"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Nearest the waypoint before it (or home)"
 msgstr "הקרובה ביותר לנקודת הציון שלפניו (או לבית)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "מצולע שהכלי חייב להישאר בתוכו: לחץ על פני השטח לכל פינה, ואז סיום (או Esc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "הגובה שניתן לנקודות ציון ופקודות חדשות. הקיימות אינן משתנות."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "מצולע סקר: לחץ על המפה לכל פינה, ואז סיום; לחיצה על אזור בוחרת אותו"
 
@@ -2293,7 +2350,7 @@ msgstr "מספר הקווים שמדלגים עליהם בין מעבר למעב
 msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "אורך המקטע הראשון והמרחק בין מקטעים סמוכים (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion polygon"
 msgid "Inclusion"
 msgstr "הכללה"
@@ -2306,7 +2363,7 @@ msgstr "תחנות קרקע"
 msgid "Length <0>{lengthText}</0>"
 msgstr "אורך <0>{lengthText}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -2327,10 +2384,6 @@ msgstr "נעל את כל המיקומים ({n} מתוך {total} נעולים)"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "קריאת גדר"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{drawingCorners, plural, one {פינה אחת} two {# פינות} other {# פינות}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"

@@ -420,10 +420,6 @@ msgstr "Coordinates"
 msgid "NOAA Radar"
 msgstr "NOAA Radar"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "Simulator Start"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "Edition {edition}, valid to {validTo}. Current edition: {current}."
@@ -618,6 +614,7 @@ msgstr "Map view"
 msgid "Go online to load the current edition."
 msgstr "Go online to load the current edition."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
@@ -875,6 +872,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Stop measuring and keep the line on the map (or double-click / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Edit plan"
@@ -1043,10 +1041,6 @@ msgstr "altitude"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "Simulator Start: where the simulated vehicle starts (SIMULATE)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

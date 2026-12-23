@@ -420,10 +420,6 @@ msgstr "Координати"
 msgid "NOAA Radar"
 msgstr "Радар NOAA"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "Старт симулятора"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "Видання {edition}, чинне до {validTo}. Поточне видання: {current}."
@@ -618,6 +614,7 @@ msgstr "Вигляд карти"
 msgid "Go online to load the current edition."
 msgstr "Перейдіть в онлайн, щоб завантажити поточне видання."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Редагувати план: перемкнути цю карту в режим плану, щоб змінити місію, геозону й точки збору («Готово» повертає назад)"
@@ -875,6 +872,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Припинити вимірювання й залишити лінію на карті (або подвійне клацання / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Змінити план"
@@ -1043,10 +1041,6 @@ msgstr "висота"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "Висота землі під вказівником миші (рельєф SRTM, над середнім рівнем моря)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "Старт симулятора: де починає симульований апарат (СИМУЛЯЦІЯ)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

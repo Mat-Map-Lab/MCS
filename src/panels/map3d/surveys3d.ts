@@ -4,6 +4,7 @@
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString, Polygon } from "geojson";
 import { unwrapLon } from "../../mission/greatCircle";
+import { pointInPolygon } from "../map/areaSelect";
 import type { Survey } from "../../mission/survey";
 
 const SOURCE = "surveys3d";
@@ -27,6 +28,21 @@ export function surveyFeatures(surveys: readonly Survey[], selected: number | nu
     } else if (ring.length === 2) features.push({ type: "Feature", properties, geometry: { type: "LineString", coordinates: ring } });
   }
   return { type: "FeatureCollection", features };
+}
+
+/** The survey area lat, lon is in: the selected one if it is, else the last drawn; null: none. */
+export function surveyUnder(surveys: readonly Survey[], selected: number | null, lat: number, lon: number): number | null {
+  const ids = surveys
+    .filter(
+      (v) =>
+        v.area.length >= 3 &&
+        pointInPolygon(
+          [unwrapLon(v.area[0][1], lon), lat],
+          v.area.map(([a, o]) => [unwrapLon(v.area[0][1], o), a]),
+        ),
+    )
+    .map((v) => v.id);
+  return selected !== null && ids.includes(selected) ? selected : (ids[ids.length - 1] ?? null);
 }
 
 export class Surveys3d {
