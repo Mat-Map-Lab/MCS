@@ -35,7 +35,7 @@ export default async (t) => {
 
   await add("Vibration (m/s²)", "Flight Map");
   // Some vibration for the picture, then none again.
-  const shake = (n) => simParams(2, { SIM_ACC1_RND: n, SIM_VIB_FREQ_X: 2 * n, SIM_VIB_FREQ_Y: 1.5 * n, SIM_VIB_FREQ_Z: 3 * n });
+  const shake = (n) => simParams(mcs.cdpPort - 9340, { SIM_ACC1_RND: n, SIM_VIB_FREQ_X: 2 * n, SIM_VIB_FREQ_Y: 1.5 * n, SIM_VIB_FREQ_Z: 3 * n });
   await shake(20);
   await page.waitForTimeout(8000);
   const box = await data.locator(".detail-panel:visible").boundingBox();

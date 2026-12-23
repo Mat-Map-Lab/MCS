@@ -77,7 +77,8 @@ async function traffic(slot) {
 const number = async (mcs, label) => Number(await mcs.quickValue(label).first().innerText());
 
 /** The simulated plane in the air on a mission round Meigs Field (kept between runs), just started. */
-export async function flying({ mcs, page, expect }, slot = 2) {
+export async function flying({ mcs, page, expect }) {
+  const slot = mcs.cdpPort - 9340;
   // Three IMUs, from the simulator's next start (with two, its third compass makes MCS's Gyro /
   // Accel show a third one reading 0): start the app a second time in a new scratch folder.
   const third = { INS_ACC3OFFS_X: 0.001, INS_ACC3OFFS_Y: 0.001, INS_ACC3OFFS_Z: 0.001, INS_ACC3SCAL_X: 1.001, INS_ACC3SCAL_Y: 1.001, INS_ACC3SCAL_Z: 1.001 };
