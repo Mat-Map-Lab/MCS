@@ -193,7 +193,7 @@ const handlers: Handlers = {
     const name = ACK_NAMES[command] ?? `COMMAND_${command}`;
     switch (command) {
       case 400:
-        return arm(sysid, params[0] === 1, params[1] === 21196);
+        return arm(sysid, params[0] === 1, params[1] === 21196 || (params[0] === 1 && params[1] === 2989));
       case 176:
         return setMode(sysid, params[1]);
       case 20:
