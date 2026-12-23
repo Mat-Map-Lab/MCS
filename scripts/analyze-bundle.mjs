@@ -55,7 +55,7 @@ if (shared) {
   const list = files.flatMap((m) => (m.source.length ? m.source.flatMap((s) => leaves(s)) : [[m.filename, m.parsedSize]]));
   console.log(`\nShared by the recovery page and MCS's own page:`);
   for (const [name, bytes] of list.sort((a, b) => b[1] - a[1])) console.log(`${String(bytes).padStart(8)} B  ${name}`);
-  console.log(`\n${shared.text}`);
+  console.log(`\n${shared.lines.join("\n")}`);
   if (shared.later.length) console.log(`also shared, loaded only when needed (not counted): ${shared.later.join(", ")}`);
   await report("shared", "Shared with the recovery page", files);
 }

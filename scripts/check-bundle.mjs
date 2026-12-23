@@ -49,7 +49,7 @@ try {
   }
   // No limit, only a number to follow; `npm run analyze` lists what it is made of.
   const shared = sharedFiles(out);
-  if (shared) console.log(`bundle: ${shared.text}`);
+  for (const line of shared?.lines ?? []) console.log(`bundle: ${line}`);
   if (over) {
     console.error(
       "bundle: over the startup budget. Load what the first screen doesn't need with import(), or raise the\n" +

@@ -29,10 +29,13 @@ export function sharedFiles(outDir) {
   const page = [...load("recovery.html", false)];
   const files = page.filter((f) => mcs.has(f));
   const later = [...load("recovery.html", true)].filter((f) => mcs.has(f) && !page.includes(f));
-  const sum = (list, ext) => list.filter((f) => f.endsWith(ext)).reduce((n, f) => n + fs.statSync(path.join(outDir, f)).size, 0);
+  const all = fs.readdirSync(outDir, { recursive: true }).map((f) => f.replaceAll("\\", "/"));
+  const sum = (list, ext) => list.filter((f) => ext.test(f)).reduce((n, f) => n + fs.statSync(path.join(outDir, f)).size, 0);
   const part = (what, ext) => {
-    const [n, all] = [sum(files, ext), sum(page, ext)];
-    return `${what} ${(n / 1000).toFixed(1)} of ${(all / 1000).toFixed(1)} kB (${all ? ((n / all) * 100).toFixed(0) : 0} %)`;
+    const [own, whole, both] = [page, all, files].map((list) => sum(list, ext));
+    const percent = (n, of) => `${of ? ((n / of) * 100).toFixed(1) : 0} %`;
+    const kb = (n) => `${(n / 1000).toFixed(1)} kB`;
+    return `${what} ${kb(own)}, ${percent(own, whole)} of the whole bundle's ${kb(whole)}; ${kb(both)} of it (${percent(both, own)}) shared with MCS's page`;
   };
-  return { files, later, text: `recovery page, shared with MCS's page: ${part("JS", ".js")}, ${part("CSS", ".css")}` };
+  return { files, later, lines: [`recovery page: ${part("JS", /\.m?js$/)}`, `recovery page: ${part("CSS", /\.css$/)}`] };
 }
