@@ -8,7 +8,7 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
-import type { PassthroughPorts, PassthroughRecord, PassthroughView } from "../core/types";
+import type { FirmwareVersion, PassthroughPorts, PassthroughRecord, PassthroughView } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { openVehiclePage } from "../shell/navigation";
 import { toast } from "../shell/toast";
@@ -16,6 +16,14 @@ import { fmt } from "./FullParamTree";
 import { Px4Note, RebootBanner, SetupSection, type SetupState, SetupToolbar, useSetupState } from "./setupKit";
 import { noteReboot } from "./setupParams";
 import "./passthrough.css";
+
+/** ArduPilot before 4.7.4: after passthrough, the port the PC used (SERIAL_PASS1) still sends but
+ *  reads nothing until the autopilot restarts (ArduPilot issue 34935; fixed in 4.7.4-beta1,
+ *  "Serial passthrough restores UART state"). Unknown version: not said. */
+export function deafAfterPassthrough(v: FirmwareVersion | null | undefined): boolean {
+  if (!v) return false;
+  return v.major < 4 || (v.major === 4 && (v.minor < 7 || (v.minor === 7 && v.patch < 4)));
+}
 
 /** SERIAL_PASSTIMO offered, s; 0: until the autopilot restarts. ArduPilot's -1 isn't offered. */
 const TIMEOUTS = [30, 60, 120, 0];
@@ -127,6 +135,9 @@ function Start({ st, starting, busy, run }: { st: SetupState; starting: boolean;
   const main = usb?.main ?? "";
   const com = second ? (usb?.second ?? "") : main;
   const secondCom = usb?.second ?? "";
+  const fw = st.vehicle?.firmwareVersion;
+  const deaf = !second && st.firmware !== "Px4" && deafAfterPassthrough(fw);
+  const version = fw ? `${fw.major}.${fw.minor}.${fw.patch}` : "";
 
   const why = !st.live
     ? t`Connect the vehicle first`
@@ -217,6 +228,20 @@ function Start({ st, starting, busy, run }: { st: SetupState; starting: boolean;
           <input type="checkbox" checked={second} disabled={starting} onChange={(e) => setUseSecond(e.target.checked)} />
           <Trans>Use the board's second USB port ({secondCom}): MCS stays connected</Trans>
         </label>
+      )}
+      {deaf && (
+        <div className="setup-banner warn" role="status">
+          <Trans>
+            ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery
+            afterwards; Finish then puts the settings back.
+          </Trans>
+          {secondPort !== null && (
+            <>
+              {" "}
+              <Trans>Or tick the board's second USB port: MCS stays connected on this one.</Trans>
+            </>
+          )}
+        </div>
       )}
       <div className="setup-row">
         <ConfirmButton

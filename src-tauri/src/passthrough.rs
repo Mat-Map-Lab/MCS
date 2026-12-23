@@ -249,6 +249,21 @@ impl PassthroughHost {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
+        self.put_back_if_answered(hub, record);
+    }
+
+    /// Put back, unless the autopilot is heard but takes nothing from MCS (ArduPilot before 4.7.4
+    /// after passthrough on MCS's port): then MCS lets the port go rather than send into it, and
+    /// says to restart the autopilot. MCS's link isn't the passthrough's on the second USB port.
+    fn put_back_if_answered(&self, hub: &Hub, record: &PassthroughRecord) {
+        if !record.second_usb && !core::answers(hub, record.sysid) {
+            log::warn!(
+                "passthrough: vehicle {} heard but not answering after passthrough; asked for a restart",
+                record.sysid
+            );
+            hub.disconnect();
+            return self.settle(PassthroughPhase::Leftover, Some(core::DEAF_AFTER_PASSTHROUGH.into()));
+        }
         self.put_back(hub);
     }
 }
@@ -408,7 +423,7 @@ pub(crate) async fn passthrough_finish(state: State<'_, AppState>, host: State<'
         .spawn(move || {
             let run = std::panic::AssertUnwindSafe(|| {
                 if back {
-                    return h.put_back(&hub);
+                    return h.put_back_if_answered(&hub, &record);
                 }
                 // MCS connected on the port while passthrough runs would never let it time out.
                 hub.disconnect();

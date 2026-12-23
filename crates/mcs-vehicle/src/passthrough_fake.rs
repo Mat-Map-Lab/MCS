@@ -14,6 +14,11 @@ pub struct FakePassthrough {
     pub elsewhere: bool,
     /// Answers a write of this parameter with its old value.
     pub refuse: Option<&'static str>,
+    /// ArduPilot before 4.7.4: once passthrough timed out, it still sends on the port but reads
+    /// nothing there until it restarts (ArduPilot issue 34935).
+    pub deaf_after_timeout: bool,
+    /// Reading nothing now (see `deaf_after_timeout`).
+    deaf: bool,
     /// Bytes that came in while passthrough ran (they go to the device), as message count.
     pub to_device: usize,
     /// One second of the firmware's (shorter in tests: passthrough's timeout only).
@@ -40,6 +45,8 @@ impl FakePassthrough {
             armed: false,
             elsewhere: false,
             refuse: None,
+            deaf_after_timeout: false,
+            deaf: false,
             to_device: 0,
             second,
             on_since: None,
@@ -61,10 +68,14 @@ impl FakePassthrough {
     pub fn restart(&mut self) {
         self.params.insert("SERIAL_PASS2".into(), -1.0);
         self.on_since = None;
+        self.deaf = false;
     }
 
     /// A message from MCS: the answers.
     pub fn handle(&mut self, m: &MavMessage) -> Vec<MavMessage> {
+        if self.deaf {
+            return vec![];
+        }
         if self.taken() {
             self.to_device += 1;
             self.last_data = Instant::now();
@@ -98,7 +109,9 @@ impl FakePassthrough {
     pub fn tick(&mut self) -> Vec<MavMessage> {
         let timeout = self.get("SERIAL_PASSTIMO");
         if self.on_since.is_some() && timeout > 0.0 && self.last_data.elapsed() > self.second.mul_f32(timeout) {
-            self.restart();
+            self.params.insert("SERIAL_PASS2".into(), -1.0);
+            self.on_since = None;
+            self.deaf = self.deaf_after_timeout && !self.elsewhere;
         }
         if self.taken() || self.last_heartbeat.is_some_and(|t| t.elapsed() < Duration::from_millis(200)) {
             return vec![];

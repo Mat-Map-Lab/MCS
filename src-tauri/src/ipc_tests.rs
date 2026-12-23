@@ -1508,6 +1508,48 @@ fn rtk_corrections_reach_the_vehicle() {
     assert_eq!(invoke(&webview, "rtk_disconnect", json!({})).unwrap()["state"], json!("off"));
 }
 
+/// VEHICLE > Passthrough with ArduPilot before 4.7.4: after passthrough timed out the autopilot sends
+/// heartbeats but takes nothing on the port. Finish doesn't keep sending into it: it lets the port go
+/// and asks for a restart; after the restart, Finish puts the settings back.
+#[test]
+fn passthrough_asks_for_a_restart_when_the_autopilot_stops_reading() {
+    use mcs_vehicle::passthrough_fake::FakePassthrough;
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    let fake = Arc::new(Mutex::new(FakePassthrough::new(Duration::from_millis(50))));
+    fake.lock().unwrap().deaf_after_timeout = true;
+    let (f, vv) = (fake.clone(), v.clone());
+    std::thread::spawn(move || {
+        loop {
+            let mut out = f.lock().unwrap().tick();
+            match rx.recv_timeout(Duration::from_millis(10)) {
+                Ok((m, _)) => out.extend(f.lock().unwrap().handle(&m)),
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(_) => {}
+            }
+            out.iter().for_each(|m| drop(vv.send(&H, m)));
+        }
+    });
+    assert!(wait_until(Duration::from_secs(3), || hub.vehicle_target(1).is_ok()));
+    let state = || invoke(&webview, "passthrough_state", json!({})).unwrap();
+    let options = json!({ "options": { "sysid": 1, "port": 2, "baud": 57, "timeoutS": 60, "secondUsb": null } });
+    assert_eq!(invoke(&webview, "passthrough_start", options).unwrap()["phase"], "ready");
+
+    invoke(&webview, "passthrough_finish", json!({})).unwrap();
+    assert!(wait_until(Duration::from_secs(30), || state()["phase"] == "leftover"), "{}", state());
+    let error = state()["error"].as_str().unwrap_or_default().to_string();
+    assert!(error.contains("4.7.4") && error.contains("Unplug USB"), "{error}");
+    assert!(!hub.is_connected(), "MCS let the port go");
+    assert_eq!(fake.lock().unwrap().get("SERIAL2_BAUD"), 57.0, "nothing put back yet");
+
+    // The user power-cycles the autopilot, then presses Finish again.
+    fake.lock().unwrap().restart();
+    invoke(&webview, "passthrough_finish", json!({})).unwrap();
+    assert!(wait_until(Duration::from_secs(30), || state()["phase"] == "idle"), "{}", state());
+    let f = fake.lock().unwrap();
+    assert_eq!([f.get("SERIAL2_BAUD"), f.get("SERIAL_PASSTIMO"), f.get("SERIAL_PASS2")], [921.0, 15.0, -1.0]);
+}
+
 /// VEHICLE > Passthrough: the port is handed over (MCS disconnects) with what was changed noted on
 /// disk, and Finish connects again and puts it back; a note an earlier run of MCS left is told when
 /// the vehicle appears, and put back when the user says so.

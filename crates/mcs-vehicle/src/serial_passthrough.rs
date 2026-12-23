@@ -93,6 +93,18 @@ fn same(a: f64, b: f64) -> bool {
     (a - b).abs() < 0.5 // whole numbers, sent as floats
 }
 
+/// What to do when the autopilot is heard again but doesn't answer: ArduPilot before 4.7.4, after
+/// passthrough on the port MCS uses, keeps sending there but reads nothing until it restarts
+/// (ArduPilot issue 34935; fixed in 4.7.4-beta1: "Serial passthrough restores UART state").
+pub const DEAF_AFTER_PASSTHROUGH: &str = "The autopilot sends again but doesn't take anything on its USB port: ArduPilot before 4.7.4 \
+     does that after passthrough until it restarts. Unplug USB and the battery, plug them back in, then press Finish to put the \
+     settings back.";
+
+/// The autopilot takes what MCS sends again: a parameter read is answered.
+pub fn answers(hub: &Hub, sysid: u8) -> bool {
+    params::read_one(hub, sysid, PASS2).is_ok()
+}
+
 /// "SERIAL_PASSTIMO = 60, SERIAL2_BAUD = 57": the values `changes` left on the vehicle.
 pub fn describe(changes: &[PassthroughChange]) -> String {
     changes.iter().map(|c| format!("{} = {}", c.name, c.set)).collect::<Vec<_>>().join(", ")

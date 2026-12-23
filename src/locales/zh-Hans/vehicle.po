@@ -3861,6 +3861,10 @@ msgctxt "OSD type field"
 msgid "Type"
 msgstr "类型"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "software CRC"
 msgid "SW CRC"
@@ -6713,6 +6717,10 @@ msgstr "通道"
 #: src/vehicle/MotorTest.tsx
 msgid "A test is running: Stop it or wait for it to end"
 msgstr "测试正在进行：请停止或等待其结束"
+
+#: src/vehicle/Passthrough.tsx
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Min wheel angle"

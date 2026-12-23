@@ -50,6 +50,20 @@ async function open(o: { view?: Partial<PassthroughView>; ports?: Partial<Passth
 const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("Passthrough page", () => {
+  it("ArduPilot before 4.7.4 on the USB port MCS uses: says it will need a restart afterwards", async () => {
+    const old = { major: 4, minor: 4, patch: 4, release: "official" as const, git: null };
+    await open({ vehicle: { firmwareVersion: old } });
+    expect(screen.getByText(/ArduPilot 4\.4\.4 \(before 4\.7\.4\) stops reading its USB port/)).toBeInTheDocument();
+    const { deafAfterPassthrough } = await import("./Passthrough");
+    expect([
+      deafAfterPassthrough({ ...old, minor: 6, patch: 3 }),
+      deafAfterPassthrough({ ...old, minor: 7, patch: 3 }),
+      deafAfterPassthrough({ ...old, minor: 7, patch: 4, release: "beta" }),
+      deafAfterPassthrough({ ...old, minor: 8, patch: 0 }),
+      deafAfterPassthrough(null),
+    ]).toEqual([true, true, false, false, false]);
+  });
+
   it("starts on the port chosen and says which COM port to open, then finishes", async () => {
     const { asked, now } = await open();
     const ports = [...(screen.getByLabelText("Autopilot port") as HTMLSelectElement).options].map((x) => x.value);
