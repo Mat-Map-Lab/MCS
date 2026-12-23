@@ -1,0 +1,1565 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "Der kritische Anstellwinkel: ab diesem Winkel rot (auch die Beschriftung der Anzeige wird rot)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Other speeds (m/s)"
+msgstr "Andere Geschwindigkeiten (m/s)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Always this mode: {firmware}"
+msgstr "Immer dieser Modus: {firmware}"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drop to remove it from the grid"
+msgstr "Hier ablegen, um es vom Raster zu entfernen"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "Beim Ziehen Elemente an der HUD-Mitte (Horizont), den Rändern, anderen Elementen und deren Spiegelbild ausrichten. Alt gedrückt halten, um frei zu ziehen."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Fragt nur, wenn etwas an das Fahrzeug gesendet wird"
+
+#: src/layout/HudPresets.tsx
+msgid "Presets"
+msgstr "Presets"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "nichts"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Loaded: {loaded}."
+msgstr "Geladen: {loaded}."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "Luftfahrzeuge, die der ADS-B-Empfänger des Fahrzeugs hört (ArduPilot: ADSB_TYPE gesetzt, gesendet mit der Rate SRn_ADSB), auf der Flugkarte gezeichnet und nach ihrem Steuerkurs gedreht. Für Details mit der Maus darauf zeigen."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "Text"
+
+#: src/layout/TapesEditor.tsx
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "Diese Geschwindigkeiten steigen nicht von Stall über Minimum zu Maximum an, daher fehlen einige Bänder."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version}."
+msgstr "Erstellt mit MCS {version}."
+
+#: src/layout/HorizonEditor.tsx
+msgid "Back to the default colors"
+msgstr "Zurück zu den Standardfarben"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude tape"
+msgstr "Höhenskala"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select no parts"
+msgid "None"
+msgstr "Keine"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Used for"
+msgstr "Verwendet für"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Blue below"
+msgstr "Darunter blau"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply these parts:"
+msgstr "Diese Teile anwenden:"
+
+#: src/layout/TapesEditor.tsx
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "Groundspeed minus Windschätzung des Autopiloten, von MCS so berechnet, wie ArduPilot seine synthetische Airspeed berechnet (ähnlich, nicht identisch). „---“, bis es eine Windschätzung gibt; gedimmt, wenn der Autopilot nicht danach fliegt."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Closer than"
+msgstr "Näher als"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# dictionary; adds the ones this PC lacks} other {# dictionaries; adds the ones this PC lacks}}"
+msgstr "{n, plural, one {# Katalog; ergänzt, was auf diesem PC fehlt} other {# Kataloge; ergänzt, was auf diesem PC fehlt}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "Dieses Element löschen („Ausblenden“ behält es für später)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Bar width"
+msgstr "Balkenbreite"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load…"
+msgstr "Laden…"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Background image"
+msgstr "Hintergrundbild"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Turn on?"
+msgstr "Einschalten?"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "„{name}“ ist im Weg: zuerst verschieben oder entfernen."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed"
+msgstr "Nur fragen, wenn scharf"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: src/layout/actionsBank.ts
+#: src/layout/ConfirmationsEditor.tsx
+msgid "(unnamed)"
+msgstr "(unbenannt)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Within ± of the vehicle"
+msgstr "Innerhalb von ± zum Fahrzeug"
+
+#: src/layout/HorizonEditor.tsx
+msgid "The image is shown, but it's too large to keep after a restart. Try a smaller or JPG image."
+msgstr "Das Bild wird angezeigt, ist aber zu groß, um nach einem Neustart erhalten zu bleiben. Versuchen Sie ein kleineres Bild oder ein JPG."
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target style"
+msgstr "Stil des Höhenziels"
+
+#: src/layout/AdsbEditor.tsx
+msgid "horizontally"
+msgstr "horizontal"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(jeder Fahrzeugtyp, der bei keinem anderen Preset angehakt ist)"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon (AHI)"
+msgstr "Horizont (AHI)"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "Mitte vertikal, in % des HUD (50 = Mitte)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target bar"
+msgstr "Balken für Höhenziel anzeigen"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "A new preset, starting as a copy of this one"
+msgstr "Ein neues Preset, zunächst eine Kopie von diesem"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup"
+msgstr "Aktuelle Einrichtung exportieren"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete it?"
+msgstr "Löschen?"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
+msgstr "Höhe über der Home-Position, wie vom Autopiloten gemeldet. Wird wie bisher nur mit der Einheit angezeigt."
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "Bildschirme"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Nothing here: drag an element over."
+msgstr "Hier ist nichts: Ziehen Sie ein Element herüber."
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "no distance limit"
+msgid "off"
+msgstr "aus"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How each risky button asks before it acts. <0>Click twice</0>: click, then click again within 3 s. <1>Click, then hold</1>: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <2>Confirm window</2>: a window asks Confirm or Cancel. <3>No confirmation</3>: runs on the first click. <4>Allow while armed</4>: unchecked buttons work only while the vehicle is disarmed. <5>Ask only while armed</5> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Wie jeder riskante Button nachfragt, bevor er handelt. <0>Zweimal klicken</0>: klicken, dann innerhalb von 3 s erneut klicken. <1>Klicken, dann halten</1>: klicken, dann für die eingestellte Zeit gedrückt halten; zu frühes Loslassen bricht ab, sodass weder ein Doppelklick noch eine defekte Maustaste ihn auslösen kann. <2>Bestätigungsfenster</2>: Ein Fenster fragt „Bestätigen“ oder „Abbrechen“. <3>Keine Bestätigung</3>: wird beim ersten Klick ausgeführt. <4>Im scharfen Zustand erlauben</4>: Buttons ohne Häkchen funktionieren nur, solange das Fahrzeug entschärft ist. <5>Nur fragen, wenn scharf</5> (TRENNEN): mit Häkchen wird er im entschärften Zustand beim ersten Klick ausgeführt. Ihre eigenen Buttons und Schalter (EINSTELLUNGEN › Buttons & Schalter) stehen am Ende; deren Einstellung wird mit ihnen gespeichert."
+
+#: src/layout/TapesEditor.tsx
+msgid "Minimum speed from"
+msgstr "Mindestgeschwindigkeit aus"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/layout/TapesEditor.tsx
+msgid "(the minimum is used)"
+msgstr "(das Minimum wird verwendet)"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Im scharfen Zustand erlauben: Ohne Häkchen funktioniert der Button nur, solange das Fahrzeug entschärft ist"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "Klicken Sie auf eine Kachel, um ihre Optionen zu wählen oder sie zu entfernen. Ziehen Sie einen Button aus dem Vorrat hierher, um ihn hinzuzufügen (oder doppelklicken Sie darauf: Er kommt auf den ersten freien Platz)."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "Setzt die gewählten Teile auf den Auslieferungszustand von MCS zurück: eingebaute Bildschirme und ihre Layouts, HUD, Aktionen-Tab, Bestätigungen, Design, Einheiten, Karte und andere Einstellungen. Ihre eigenen Bildschirme, Logikfunktionen, gespeicherten Presets, Kachelserver, Parametergruppen und die Einstellungen unter „Dieser Computer“ werden nicht geändert."
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red: enter a number of degrees."
+msgstr "Rot: Geben Sie eine Gradzahl ein."
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow: enter a number of degrees."
+msgstr "Gelb: Geben Sie eine Gradzahl ein."
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "Hoch"
+
+#: src/layout/AdsbEditor.tsx
+msgid "({n} now)"
+msgstr "({n} jetzt)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "Höhe über dem Boden unter dem Fahrzeug, aus der eigenen Geländedatenbank des Fahrzeugs (ArduPilot TERRAIN_ENABLE). Hinter der Einheit steht „AGL“; „---“, solange das Fahrzeug dort keine Geländehöhe meldet; gelb, wenn seine Geländemeldungen seit über 3 s ausbleiben (die zuletzt gesendete Höhe). Der Zielbalken zeigt weiterhin den noch verbleibenden Steig- oder Sinkweg."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "Die aktuelle Einrichtung (die gewählten Teile) in einer Datei speichern"
+
+#. placeholder {0}: w * h
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{0, plural, one {{w} × {h} cell, column {column}, row {row}} other {{w} × {h} cells, column {column}, row {row}}}"
+msgstr "{0, plural, one {{w} × {h} Zelle, Spalte {column}, Zeile {row}} other {{w} × {h} Zellen, Spalte {column}, Zeile {row}}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show"
+msgstr "Anzeigen"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "Rot ({red}°) muss über Gelb ({yellow}°) liegen."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Show or hide ADS-B aircraft on every Flight Map"
+msgstr "ADS-B-Luftfahrzeuge auf allen Flugkarten ein- oder ausblenden"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Align"
+msgstr "Ausrichtung"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Not saved: the gauge still uses {uses}°"
+msgstr "Nicht gespeichert: Die Anzeige verwendet weiterhin {uses}°"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show marker"
+msgstr "Marker anzeigen"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "Winkel"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import from file…"
+msgstr "Aus Datei importieren…"
+
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/TapesEditor.tsx
+msgid "Width"
+msgstr "Breite"
+
+#: src/layout/TapesEditor.tsx
+msgid "Speed tape"
+msgstr "Geschwindigkeitsskala"
+
+#: src/layout/AdsbEditor.tsx
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "Ein Empfänger meldet ein Luftfahrzeug nicht mehr, wenn er es nicht mehr hört; nach 10 s wird es verblasst gezeichnet"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "There are {most} presets: save over one or delete one"
+msgstr "Es gibt {most} Presets: Überschreiben oder löschen Sie eines"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "Der Button, wie er in MCS aussieht: Probieren Sie seine Bestätigung hier aus (er tut nichts)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors width"
+msgstr "Breite der Airspeed-Farben"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "Modus"
+
+#: src/layout/UserItemEditor.tsx
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "Was das Element anzeigt. Der Wert steht dahinter oder dort, wo Sie {mark} schreiben"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "„Wie FLUG-HUD“ zeigt die Vorschau in der exakten Größe des HUD auf dem Bildschirm FLUG (Sie sehen genau das Ergebnis); die anderen Formen zeigen, wie sich das Layout anpasst"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Left"
+msgstr "Links"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name} (switch)"
+msgstr "{name} (Schalter)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from"
+msgstr "Grün ab"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Sample data"
+msgstr "Beispieldaten"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "Rot unterhalb dieser Geschwindigkeit, gelb von ihr bis zum Minimum. 0 oder fehlend: rot unterhalb des Minimums, da ArduPilot dann das Minimum als Stall-Geschwindigkeit verwendet"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profile \"{name}\" applied"
+msgstr "Profil „{name}“ angewendet"
+
+#: src/layout/presetStore.ts
+msgid "Default (system)"
+msgstr "Standard (System)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import failed: {why}"
+msgstr "Import fehlgeschlagen: {why}"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Choose the value this item shows"
+msgstr "Den Wert wählen, den dieses Element zeigt"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Below the green angle"
+msgstr "Unter dem grünen Winkel"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save current setup as preset…"
+msgstr "Aktuelle Einrichtung als Preset speichern…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "Eine eigene Textzeile mit einem Live-Wert hinzufügen: beliebige Messwerte des Fahrzeugs, Sensoren, Akkus, Servos …"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "Mitte"
+
+#: src/layout/AdsbEditor.tsx
+msgid "No aircraft heard now."
+msgstr "Derzeit kein Luftfahrzeug zu hören."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "Bildschirme und Panels sind gesperrt (🔓 in der oberen Leiste entsperrt sie)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green: enter a number of degrees."
+msgstr "Grün: Geben Sie eine Gradzahl ein."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export failed: {why}"
+msgstr "Export fehlgeschlagen: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed parameters"
+msgstr "Airspeed-Parameter"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show bar"
+msgstr "Balken anzeigen"
+
+#: src/layout/HudPresets.tsx
+msgid "{activeName} (modified)"
+msgstr "{activeName} (geändert)"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Size"
+msgstr "Größe"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "light aircraft"
+msgid "Light"
+msgstr "Leicht"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drone"
+msgstr "Drohne"
+
+#: src/layout/TapesEditor.tsx
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "Farbbänder am inneren Rand (Flugzeuge und VTOLs). Jede Grenze ist ein Fahrzeugparameter oder eine von Ihnen eingegebene Geschwindigkeit."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Grid"
+msgstr "Raster"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "Preset „{name}“ nach {path} exportiert"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "Luftfahrzeuge, die keine Höhe melden, werden immer angezeigt."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "Mitte horizontal, in % des HUD (50 = Mitte)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "Das ausgewählte Fahrzeug hat keine Position: Entfernung und relative Höhe filtern erst, wenn es eine hat."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Every button is on the grid."
+msgstr "Alle Buttons sind auf dem Raster."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmation"
+msgstr "Bestätigung"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "No presets yet."
+msgstr "Noch keine Presets."
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "Stall"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "Zentrieren"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD"
+msgstr "Wie FLUG-HUD"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "New preset"
+msgstr "Neues Preset"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target marker"
+msgstr "Marker für Höhenziel anzeigen"
+
+#: src/layout/actionsBank.ts
+msgid "Quick mode {n}"
+msgstr "Schnellmodus {n}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "{heard, plural, one {# aircraft heard now, {shownNow} shown with these choices.} other {# aircraft heard now, {shownNow} shown with these choices.}}"
+msgstr "{heard, plural, one {# Luftfahrzeug jetzt zu hören, {shownNow} mit dieser Auswahl angezeigt.} other {# Luftfahrzeuge jetzt zu hören, {shownNow} mit dieser Auswahl angezeigt.}}"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# thing could not be imported:} other {# things could not be imported:}}"
+msgstr "{n, plural, one {# Element konnte nicht importiert werden:} other {# Elemente konnten nicht importiert werden:}}"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How long to hold"
+msgstr "Wie lange zu halten ist"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Your text"
+msgstr "Ihr Text"
+
+#: src/layout/actionsBank.ts
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "Schnellmodus {n} des Fahrzeugtyps (einen festen Modus wählen Sie stattdessen in den Optionen der Kachel)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS reloads its window to apply the profile; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "MCS lädt sein Fenster neu, um das Profil anzuwenden; ein verbundenes Fahrzeug bleibt verbunden. Teile ohne Häkchen bleiben, wie sie sind; Bildschirme, die nicht im Profil sind, bleiben erhalten. Einstellungen, die neuer sind als das Profil (von einem älteren MCS), behalten hier ihre Werte."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "Ziehen zum Verschieben (Alt: kein Einrasten) · Scrollen ändert die Größe · Pfeiltasten verschieben fein (Umschalt ×10)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "Zurück zu den Winkeln von Mission Planner (0°, 15.6°, 25°)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "can't be imported"
+msgstr "kann nicht importiert werden"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Left side"
+msgstr "Linke Seite"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save as preset"
+msgstr "Als Preset speichern"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "Elemente im mittleren Drittel des HUD; ihre Einstellungen stehen in der rechten Spalte"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export…"
+msgstr "Exportieren…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the horizon line (up-down)"
+msgstr "Auf der Horizontlinie zentrieren (vertikal)"
+
+#: src/layout/TapesEditor.tsx
+msgid "(not set)"
+msgstr "(nicht gesetzt)"
+
+#: src/layout/HorizonEditor.tsx
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "Eine .png- oder .jpg-Datei anstelle der Farben: Ihre Mitte ist der Horizont (oben Himmel, unten Boden). Sie rollt und nickt mit dem Fahrzeug; die Pitch-Skala und alle HUD-Elemente werden darüber gezeichnet."
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above maximum"
+msgstr "Gelb über Maximum"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Which aircraft"
+msgstr "Welche Luftfahrzeuge"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "Jetzt bei {ownerName}: Anhaken verschiebt es hierher"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "{mainName} kann nicht gelöscht werden: Es wird für jeden Fahrzeugtyp verwendet, den kein anderes Preset hat"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "left third of the HUD"
+msgstr "linkes Drittel des HUD"
+
+#: src/layout/TapesEditor.tsx
+msgid "Reported airspeed"
+msgstr "Gemeldete Airspeed"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (horizon)"
+msgstr "Himmel (Horizont)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup…"
+msgstr "Aktuelle Einrichtung exportieren…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green, minimum to maximum"
+msgstr "Grün, Minimum bis Maximum"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed shown"
+msgstr "Angezeigte Airspeed"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the selected vehicle's altitude"
+msgstr "der Höhe des ausgewählten Fahrzeugs"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Default colors"
+msgstr "Standardfarben"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (bottom)"
+msgstr "Boden (unten)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "Häkchen entfernen: {label} geht zurück an {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Balloon"
+msgstr "Ballon"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select all parts"
+msgid "All"
+msgstr "Alle"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "added as a new screen"
+msgstr "als neuer Bildschirm hinzugefügt"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "right third of the HUD"
+msgstr "rechtes Drittel des HUD"
+
+#: src/layout/HudPresets.tsx
+msgid "Overwrite?"
+msgstr "Überschreiben?"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{saved}\" saved"
+msgstr "Preset „{saved}“ gespeichert"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Back to the default: {defaultMode}"
+msgstr "Zurück zum Standard: {defaultMode}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow, stall to minimum"
+msgstr "Gelb, Stall bis Minimum"
+
+#: src/layout/TapesEditor.tsx
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL, AIRSPEED_MIN und AIRSPEED_MAX, alle Bänder angezeigt, Standardbreite"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "No safety check"
+msgstr "Keine Sicherheitsabfrage"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Display on Flight Map"
+msgstr "Auf der Flugkarte anzeigen"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply this preset (you choose which parts)"
+msgstr "Dieses Preset anwenden (Sie wählen, welche Teile)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Presets on this computer"
+msgstr "Presets auf diesem Computer"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "Wie die riskanten Buttons des Tabs vor der Ausführung nachfragen. Alle Buttons in MCS, die nachfragen, stehen unter EINSTELLUNGEN › Bestätigungen."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Rows"
+msgstr "Zeilen"
+
+#: src/layout/HudPresets.tsx
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "{name} (gespeichert {saved}) durch das aktuelle Layout ersetzen"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Airliner"
+msgstr "Verkehrsflugzeug"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "no grid"
+msgid "Off"
+msgstr "Aus"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "Eingebaut · Bildschirme, Layouts, HUD, Design, Einstellungen im Auslieferungszustand von MCS"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target bar width"
+msgstr "Breite des Airspeed-Zielbalkens"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Nur fragen, wenn scharf: Mit Häkchen fragt der Button nur, solange ein Fahrzeug scharf ist, und wird im entschärften Zustand beim ersten Klick ausgeführt"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Button"
+msgstr "Button"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete failed: {why}"
+msgstr "Löschen fehlgeschlagen: {why}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Live vehicle"
+msgstr "Live-Fahrzeug"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS defaults"
+msgstr "MCS-Standard"
+
+#: src/layout/TapesEditor.tsx
+msgid "Absolute (MSL)"
+msgstr "Absolut (MSL)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(aus, sofern nicht angehakt: passen evtl. nicht zu einem anderen PC)"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "Ein Profil ist Ihre MCS-Einrichtung: Bildschirme und ihre Panels, das HUD, der Aktionen-Tab, Bestätigungen, Design, Einheiten, Logikfunktionen, Parametergruppen und mehr. Speichern Sie es als Preset auf diesem Computer oder exportieren Sie es in eine Datei, um es auf einem anderen zu verwenden. Sie wählen, welche Teile gespeichert und welche geladen werden. Ein Profil aus einem neueren oder älteren MCS lädt, was diese Version kennt, und listet auf, was nicht ging."
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "Quadratisch"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "The screen's panels and layout, and the panels' own settings"
+msgstr "Panels und Layout des Bildschirms sowie die eigenen Einstellungen der Panels"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Runs on the first click"
+msgstr "Wird beim ersten Klick ausgeführt"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version} on {when}."
+msgstr "Erstellt mit MCS {version} am {when}."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save these parts:"
+msgstr "Diese Teile speichern:"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "Strich"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red from"
+msgstr "Rot ab"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "Wie FLUG-HUD (FLUG einmal öffnen)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "In der Alarmfarbe gezeichnet: Luftfahrzeuge innerhalb beider Abstände zum ausgewählten Fahrzeug sowie alle mit Transpondercode 7500, 7600 oder 7700."
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the vehicle"
+msgstr "zum Fahrzeug"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Columns"
+msgstr "Spalten"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Upload image…"
+msgstr "Bild hochladen…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green from this speed up to the maximum"
+msgstr "Grün von dieser Geschwindigkeit bis zum Maximum"
+
+#: src/layout/AdsbEditor.tsx
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = etwa die Größe des Symbols des eigenen Fahrzeugs"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "Preset"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Also show"
+msgstr "Auch anzeigen"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "preset \"{name}\""
+msgstr "Preset „{name}“"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/UserItemEditor.tsx
+msgid "Color"
+msgstr "Farbe"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller or larger with it, so there is never a scroll bar."
+msgstr "Der Aktionen-Tab ist ein Raster aus Kacheln, das nur hier angeordnet wird. Jedes Preset ist ein eigenes Raster und wird automatisch für die dort angehakten Fahrzeugtypen verwendet; {mainName} gilt für alle anderen Typen. Änderungen gehen direkt in das angezeigte Preset. Ziehen Sie einen Button aus dem Vorrat auf eine freie Zelle, um ihn hinzuzufügen, ziehen Sie eine Kachel, um sie zu verschieben, und ziehen Sie an ihrer Ecke, damit sie mehr Zellen belegt; sie kann nur auf freie Zellen. Ziehen Sie eine Kachel zurück in den Vorrat, um sie zu entfernen. Im Tab passt das Raster immer in das Panel: Die Kacheln und ihr Text werden mit ihm kleiner oder größer, sodass es nie eine Bildlaufleiste gibt."
+
+#: src/layout/UserItemEditor.tsx
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "Welches Ende an seinem Platz bleibt, wenn der Text länger oder kürzer wird"
+
+#: src/layout/TapesEditor.tsx
+msgid "Marker size"
+msgstr "Markergröße"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name}?"
+msgstr "{name}?"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset HUD"
+msgstr "HUD zurücksetzen"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (top)"
+msgstr "Himmel (oben)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed colors"
+msgstr "Standard-Airspeed-Farben"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "Eine Profildatei laden (Sie wählen, welche Teile angewendet werden)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "no vehicle type"
+msgstr "kein Fahrzeugtyp"
+
+#: src/layout/AdsbEditor.tsx
+msgid "above sea level"
+msgstr "über dem Meeresspiegel"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "Auf das Raster ziehen oder zum Hinzufügen doppelklicken"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then click again within 3 s"
+msgstr "Klicken, dann innerhalb von 3 s erneut klicken"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS UI profile"
+msgstr "MCS-UI-Profil"
+
+#: src/layout/AdsbEditor.tsx
+msgid "not heard"
+msgstr "nicht zu hören"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "Alle Presets einfrieren: kein Verschieben, Ändern der Größe, Hinzufügen oder Entfernen von Kacheln und keine Preset-Änderungen, bis entsperrt wird"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "A window asks: Confirm or Cancel"
+msgstr "Ein Fenster fragt: Bestätigen oder Abbrechen"
+
+#: src/layout/HudPresets.tsx
+msgid "Custom layout (not saved)"
+msgstr "Eigenes Layout (nicht gespeichert)"
+
+#: src/layout/HudPresets.tsx
+msgid "Save the current layout as {name}"
+msgstr "Aktuelles Layout als {name} speichern"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Your buttons & switches"
+msgstr "Ihre Buttons & Schalter"
+
+#: src/layout/UserItemEditor.tsx
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "Der Wert folgt auf den Text oder steht dort, wo Sie {mark} schreiben."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Sendet noch nichts an das Fahrzeug, fragt daher nicht"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "Auf der vertikalen Mittellinie des HUD zentrieren (horizontal)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Altitude"
+msgstr "Höhe"
+
+#: src/layout/TapesEditor.tsx
+msgid "Relative (above home)"
+msgstr "Relativ (über Home)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save preset"
+msgstr "Preset speichern"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(on the grid: click to select it)"
+msgstr "(auf dem Raster: zum Auswählen klicken)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target style"
+msgstr "Stil des Airspeed-Ziels"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Change image…"
+msgstr "Bild ändern…"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icons"
+msgstr "Symbole"
+
+#: src/layout/TapesEditor.tsx
+msgid "Maximum speed from"
+msgstr "Höchstgeschwindigkeit aus"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset element"
+msgstr "Element zurücksetzen"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Show the unit"
+msgstr "Einheit anzeigen"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "Klicken, dann für die eingestellte Zeit gedrückt halten (Loslassen bricht ab); ein Doppelklick kann ihn nicht auslösen"
+
+#: src/layout/TapesEditor.tsx
+msgid "Synthetic estimate"
+msgstr "Synthetische Schätzung"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default altitude target marker"
+msgstr "Standardmarker für Höhenziel"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset shown below (and changed)"
+msgstr "Das unten angezeigte (und geänderte) Preset"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "Alle Elemente auf Standardplatz und -größe zurücksetzen; Ihre eigenen Elemente werden ausgeblendet, nicht gelöscht"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors"
+msgstr "Airspeed-Farben"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup as a new preset"
+msgstr "Die aktuelle Einrichtung als neues Preset speichern"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "Wo jede Farbe auf der AOA-Anzeige beginnt. Die Standardwerte sind die von Mission Planner (Grün 0°, Gelb 15.6°, Rot 25°)."
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "All to defaults"
+msgstr "Alles auf Standard"
+
+#: src/layout/AdsbEditor.tsx
+msgid "and within ±"
+msgstr "und innerhalb von ±"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove tile"
+msgstr "Kachel entfernen"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "any altitude"
+msgid "Any"
+msgstr "Beliebig"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Hide after"
+msgstr "Ausblenden nach"
+
+#: src/layout/HudPresets.tsx
+msgid "(empty)"
+msgstr "(leer)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "Grün von diesem Winkel bis Gelb; darunter blau"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace with the default?"
+msgstr "Durch Standard ersetzen?"
+
+#: src/layout/UserItemEditor.tsx
+msgid "None (text only)"
+msgstr "Keiner (nur Text)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below stall"
+msgstr "Rot unter Stall"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over…"
+msgstr "Überschreiben…"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Alle MCS-Buttons auf ihren Standard zurücksetzen (Ihre eigenen Buttons und Schalter behalten ihre Einstellung)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename failed: {why}"
+msgstr "Umbenennen fehlgeschlagen: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Stall speed from"
+msgstr "Stall-Geschwindigkeit aus"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{parts, plural, one {# part} other {# parts}}"
+msgstr "{parts, plural, one {# Teil} other {# Teile}}"
+
+#. placeholder {0}: full.parts.length
+#: src/layout/ProfilesEditor.tsx
+msgid "{0, plural, one {Exported # part to {path}} other {Exported # parts to {path}}}"
+msgstr "{0, plural, one {# Teil nach {path} exportiert} other {# Teile nach {path} exportiert}}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "Höhe über dem mittleren Meeresspiegel, wie vom Autopiloten gemeldet. Hinter der Einheit steht „MSL“."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "Schnellmodus-Buttons zeigen die üblichen Modi des Fahrzeugtyps (Plane: Auto, Loiter, RTL …; Copter: Auto, Loiter, RTL, AltHold …). Eine Zelle bleibt leer, wenn das Fahrzeug keinen solchen Modus hat. Für einen Button, der immer ein bestimmter Modus ist, fügen Sie einen Schnellmodus-Button hinzu und wählen den Modus in seinen Optionen."
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "a HUD item's text"
+msgid "Text"
+msgstr "Text"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over \"{overName}\""
+msgstr "„{overName}“ überschreiben"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current mission item"
+msgstr "Das aktuelle Missionselement"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "Nichts"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
+msgstr "{n, plural, one {# Funktion; ersetzt Ihre} other {# Funktionen; ersetzt Ihre}}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Helicopter"
+msgstr "Hubschrauber"
+
+#: src/layout/HudPresets.tsx
+msgid "The current layout isn't saved in a preset and will be replaced.\n"
+"\n"
+"Load {name} anyway?"
+msgstr "Das aktuelle Layout ist in keinem Preset gespeichert und wird ersetzt.\n"
+"\n"
+"{name} trotzdem laden?"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Actions tab"
+msgstr "Aktionen-Tab"
+
+#: src/layout/TapesEditor.tsx
+msgid "Not read from a vehicle"
+msgstr "Nicht von einem Fahrzeug gelesen"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Default angles"
+msgstr "Standardwinkel"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Position"
+msgstr "Position"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Saving failed: {why}"
+msgstr "Speichern fehlgeschlagen: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "(default)"
+msgstr "(Standard)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "Wechselt von selbst zu der Airspeed, nach der der Autopilot fliegt: der Sensor (AIR), die synthetische Schätzung (SYN; von MCS berechnet, solange ein nicht verwendeter Sensor noch meldet) oder die gemeldete Airspeed gedimmt, wenn er nach keiner fliegt (NO SRC). PX4 und andere: die gemeldete Airspeed."
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "a profile preset"
+msgid "Preset"
+msgstr "Preset"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Height"
+msgstr "Höhe"
+
+#: src/layout/HudPresets.tsx
+msgid "Save as"
+msgstr "Speichern als"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove it?"
+msgstr "Entfernen?"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (horizon)"
+msgstr "Boden (Horizont)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Lock grid"
+msgstr "Raster sperren"
+
+#: src/layout/TapesEditor.tsx
+msgid "Autopilot's airspeed"
+msgstr "Airspeed des Autopiloten"
+
+#: src/layout/TapesEditor.tsx
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "Die Airspeed, die der Autopilot sendet (VFR_HUD): der Sensorwert, solange ein Sensor funktioniert, auch einer, den der Autopilot nicht mehr verwendet. Gedimmt, wenn der Autopilot nicht danach fliegt."
+
+#: src/layout/actionsBank.ts
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "Ihr Schalter (EINSTELLUNGEN > Buttons & Schalter)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: ziehen zum Verschieben oder auf den Button-Vorrat zum Entfernen"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "Layout und Aussehen"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Halten"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Decimals"
+msgstr "Nachkommastellen"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "Diese Zellen sind belegt: Eine Kachel kann nur auf freie Zellen."
+
+#: src/layout/AdsbEditor.tsx
+msgid "ADS-B traffic"
+msgstr "ADS-B-Verkehr"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "und"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmations"
+msgstr "Bestätigungen"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target marker"
+msgstr "Marker für Airspeed-Ziel anzeigen"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target bar"
+msgstr "Balken für Airspeed-Ziel anzeigen"
+
+#: src/layout/actionsBank.ts
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "Ihr Button (EINSTELLUNGEN > Buttons & Schalter)"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Preview"
+msgstr "Vorschau"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace this preset's grid with the built-in one"
+msgstr "Das Raster dieses Presets durch das eingebaute ersetzen"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Only within"
+msgstr "Nur innerhalb"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "Minimum"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset's name"
+msgstr "Der Name des Presets"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "Maximum"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Hide used"
+msgstr "Verwendete ausblenden"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Right"
+msgstr "Rechts"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add user item"
+msgstr "Eigenes Element hinzufügen"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target marker size"
+msgstr "Größe des Airspeed-Zielmarkers"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alerts"
+msgstr "Alarme"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon line"
+msgstr "Horizontlinie"
+
+#: src/layout/TapesEditor.tsx
+msgid "Above terrain (AGL)"
+msgstr "Über Gelände (AGL)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Files"
+msgstr "Dateien"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Snap"
+msgstr "Einrasten"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag to change the size"
+msgstr "Ziehen, um die Größe zu ändern"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Replace this preset with the current setup"
+msgstr "Dieses Preset durch die aktuelle Einrichtung ersetzen"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from"
+msgstr "Gelb ab"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try it"
+msgstr "Ausprobieren"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Glider"
+msgstr "Segelflugzeug"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Standard"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Hold time"
+msgstr "Haltezeit"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker"
+msgid "Marker"
+msgstr "Marker"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Not in this version of MCS"
+msgstr "Nicht in dieser MCS-Version"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target marker size"
+msgstr "Größe des Höhenzielmarkers"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name} (grid locked)"
+msgstr "{name} (Raster gesperrt)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "Keine freie Zelle: Fügen Sie eine Zeile oder Spalte hinzu oder entfernen Sie eine Kachel."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load profile from {source}"
+msgstr "Profil aus {source} laden"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Grid locked"
+msgstr "Raster gesperrt"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "Seine Farbe zeigt den Zustand des Fahrzeugs und lässt sich daher nicht ändern."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "Das Raster ist gesperrt. Entfernen Sie das Häkchen bei „Raster sperren“, um es zu ändern."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(grid locked)"
+msgstr "(Raster gesperrt)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from this angle up to red"
+msgstr "Gelb von diesem Winkel bis Rot"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current flight mode"
+msgstr "Der aktuelle Flugmodus"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "{name} löschen; die Fahrzeugtypen gehen zurück an {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert color"
+msgstr "Alarmfarbe"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon background"
+msgstr "Horizont-Hintergrund"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Double-click to rename"
+msgstr "Zum Umbenennen doppelklicken"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "Schnell {n} ({plane} / {copter})"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Preset name"
+msgstr "Preset-Name"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Center"
+msgstr "Mitte"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of its altitude"
+msgstr "zu seiner Höhe"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "My MCS setup"
+msgstr "Meine MCS-Einrichtung"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Hide"
+msgstr "Ausblenden"
+
+#: src/layout/HudPresets.tsx
+msgid "Load HUD preset"
+msgstr "HUD-Preset laden"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target bar width"
+msgstr "Breite des Höhenzielbalkens"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "On the Actions tab now"
+msgstr "Derzeit im Aktionen-Tab"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profiles"
+msgstr "Profile"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Default grid"
+msgstr "Standardraster"
+
+#: src/layout/HudPresets.tsx
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "Ein gespeichertes HUD-Layout laden. „Standard (System)“ ist das eingebaute Layout."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "Wie FLUG-HUD ({hudW}×{hudH})"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try this confirmation (does nothing)"
+msgstr "Diese Bestätigung ausprobieren (tut nichts)"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "Dieser Computer"
+
+#: src/layout/TapesEditor.tsx
+msgid "Enter a speed"
+msgstr "Geschwindigkeit eingeben"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed target marker"
+msgstr "Standardmarker für Airspeed-Ziel"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save this preset to a file"
+msgstr "Dieses Preset in einer Datei speichern"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Shape"
+msgstr "Form"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "uses {uses}°"
+msgstr "verwendet {uses}°"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Types"
+msgstr "Typen"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply and reload"
+msgstr "Anwenden und neu laden"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icon"
+msgstr "Symbol"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete preset"
+msgstr "Preset löschen"
+
+#: src/layout/presetStore.ts
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "Preset {id}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Right side"
+msgstr "Rechte Seite"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "There can be {most} presets at most"
+msgstr "Es sind höchstens {most} Presets möglich"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "Zwischen"
+
+#: src/layout/TapesEditor.tsx
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "In px bei Standardgröße des HUD; wächst und schrumpft mit der Skala"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "replaces your {screen} screen"
+msgstr "ersetzt Ihren Bildschirm {screen}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Every choice on this page back to its default"
+msgstr "Alle Einstellungen dieser Seite auf ihren Standard zurücksetzen"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {mainName}"
+msgstr "Jetzt bei {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Measured from the selected vehicle"
+msgstr "Gemessen vom ausgewählten Fahrzeug"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "Ein Raster anzeigen, das das HUD in gleiche Teile teilt (die Mittellinien liegen immer darauf). Wenn „Einrasten“ an ist, rasten Elemente auch daran ein."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode (follows the vehicle type)"
+msgstr "Schnellmodus (folgt dem Fahrzeugtyp)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "Gelb ({yellow}°) muss über Grün ({green}°) liegen."
+
+#: src/layout/TapesEditor.tsx
+msgid "Target marker"
+msgstr "Zielmarker"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Angle of attack gauge"
+msgstr "Anstellwinkel-Anzeige"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Leave out the buttons already on the grid"
+msgstr "Die Buttons weglassen, die bereits auf dem Raster sind"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Close"
+msgstr "Schließen"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude shown"
+msgstr "Angezeigte Höhe"
+
+#: src/layout/AdsbEditor.tsx
+msgid "the lower one is higher: nothing is shown"
+msgstr "die untere ist höher: es wird nichts angezeigt"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete item"
+msgstr "Element löschen"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert"
+msgstr "Alarm"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Button bank"
+msgstr "Button-Vorrat"
+
+#: src/layout/TapesEditor.tsx
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "Worauf der Autopilot zufliegt: ein grüner Balken ab dem aktuellen Wert und ein Marker am Ziel."
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "Quelle"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed"
+msgstr "Im scharfen Zustand erlauben"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "Beschriftung"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above this speed"
+msgstr "Gelb über dieser Geschwindigkeit"

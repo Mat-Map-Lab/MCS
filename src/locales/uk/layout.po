@@ -1,0 +1,1565 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "Критичний кут атаки: червоний від нього й вище (підпис індикатора теж стає червоним)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Other speeds (m/s)"
+msgstr "Інші швидкості (m/s)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Always this mode: {firmware}"
+msgstr "Завжди цей режим: {firmware}"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drop to remove it from the grid"
+msgstr "Відпустіть, щоб прибрати із сітки"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "Під час перетягування вирівнювати елементи за центром HUD (горизонтом), краями, іншими елементами та їхнім дзеркальним відбиттям. Утримуйте Alt, щоб перетягувати вільно."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Питає, лише коли щось надсилає на апарат"
+
+#: src/layout/HudPresets.tsx
+msgid "Presets"
+msgstr "Пресети"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "нічого"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Loaded: {loaded}."
+msgstr "Завантажено: {loaded}."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "Повітряні судна, які чує ADS-B-приймач апарата (ArduPilot: задано ADSB_TYPE, надсилання з частотою SRn_ADSB), показані на карті польоту й повернуті за курсом. Наведіть вказівник, щоб побачити подробиці."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "Текст"
+
+#: src/layout/TapesEditor.tsx
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "Ці швидкості не зростають від звалювання до мінімальної й максимальної, тому деяких смуг немає."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version}."
+msgstr "Створено в MCS {version}."
+
+#: src/layout/HorizonEditor.tsx
+msgid "Back to the default colors"
+msgstr "Повернути типові кольори"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude tape"
+msgstr "Шкала висоти"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select no parts"
+msgid "None"
+msgstr "Жодної"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Used for"
+msgstr "Для чого"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Blue below"
+msgstr "Синій нижче"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply these parts:"
+msgstr "Застосувати ці частини:"
+
+#: src/layout/TapesEditor.tsx
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "Шляхова швидкість мінус оцінка вітру автопілота; MCS обчислює її так, як ArduPilot обчислює свою синтетичну повітряну швидкість (близько, але не тотожно). «---», доки немає оцінки вітру; тьмяна, коли автопілот не використовує її для польоту."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Closer than"
+msgstr "Ближче ніж"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# dictionary; adds the ones this PC lacks} other {# dictionaries; adds the ones this PC lacks}}"
+msgstr "{n, plural, one {# словник; додає ті, яких немає на цьому ПК} few {# словники; додає ті, яких немає на цьому ПК} many {# словників; додає ті, яких немає на цьому ПК} other {# словника; додає ті, яких немає на цьому ПК}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "Видалити цей елемент («Сховати» збереже його на потім)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Bar width"
+msgstr "Ширина смуги"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load…"
+msgstr "Завантажити…"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Background image"
+msgstr "Фонове зображення"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Turn on?"
+msgstr "Увімкнути?"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "«{name}» заважає: спершу перемістіть або приберіть цю плитку."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed"
+msgstr "Питати, лише коли заармлено"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename"
+msgstr "Перейменувати"
+
+#: src/layout/actionsBank.ts
+#: src/layout/ConfirmationsEditor.tsx
+msgid "(unnamed)"
+msgstr "(без назви)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Within ± of the vehicle"
+msgstr "У межах ± від апарата"
+
+#: src/layout/HorizonEditor.tsx
+msgid "The image is shown, but it's too large to keep after a restart. Try a smaller or JPG image."
+msgstr "Зображення показано, але воно завелике, щоб зберегти його після перезапуску. Спробуйте менше зображення або JPG."
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target style"
+msgstr "Вигляд цільової висоти"
+
+#: src/layout/AdsbEditor.tsx
+msgid "horizontally"
+msgstr "по горизонталі"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(кожен тип апарата, не позначений в іншому пресеті)"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon (AHI)"
+msgstr "Горизонт (AHI)"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "Центр по вертикалі, у % від HUD (50 = центр)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target bar"
+msgstr "Показувати смугу цільової висоти"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "A new preset, starting as a copy of this one"
+msgstr "Новий пресет, спершу — копія цього"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup"
+msgstr "Експортувати поточні налаштування"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete it?"
+msgstr "Видалити?"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
+msgstr "Висота над домашньою точкою, яку повідомляє автопілот. Показується лише з одиницею, як і раніше."
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "Екрани"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Remove image"
+msgstr "Прибрати зображення"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Nothing here: drag an element over."
+msgstr "Тут нічого немає: перетягніть сюди елемент."
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "no distance limit"
+msgid "off"
+msgstr "вимк."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How each risky button asks before it acts. <0>Click twice</0>: click, then click again within 3 s. <1>Click, then hold</1>: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <2>Confirm window</2>: a window asks Confirm or Cancel. <3>No confirmation</3>: runs on the first click. <4>Allow while armed</4>: unchecked buttons work only while the vehicle is disarmed. <5>Ask only while armed</5> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Як кожна ризикована кнопка питає перед дією. <0>Клацнути двічі</0>: клацніть, потім клацніть ще раз протягом 3 s. <1>Клацнути й утримувати</1>: клацніть, потім натисніть і утримуйте заданий час; якщо відпустити раніше, дію буде скасовано, тож подвійне клацання чи несправна кнопка миші її не запустить. <2>Вікно підтвердження</2>: вікно пропонує «Підтвердити» або «Скасувати». <3>Без підтвердження</3>: виконується від першого клацання. <4>Дозволити, коли заармлено</4>: кнопки без позначки працюють, лише коли апарат дизармлено. <5>Питати, лише коли заармлено</5> (ВІД’ЄДНАТИ): з позначкою кнопка спрацьовує від першого клацання, коли апарат дизармлено. Ваші власні кнопки й перемикачі (НАЛАШТУВАННЯ › Кнопки й перемикачі) — наприкінці; їхні параметри зберігаються разом із ними."
+
+#: src/layout/TapesEditor.tsx
+msgid "Minimum speed from"
+msgstr "Мінімальна швидкість з"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Name"
+msgstr "Назва"
+
+#: src/layout/TapesEditor.tsx
+msgid "(the minimum is used)"
+msgstr "(використано мінімальну)"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Дозволити, коли заармлено: без позначки кнопка працює, лише коли апарат дизармлено"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "Клацніть плитку, щоб вибрати її параметри або прибрати її. Перетягніть кнопку з банку, щоб додати її (або клацніть двічі: вона стане на перше вільне місце)."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "Повернути вибрані частини до початкового стану MCS: вбудовані екрани та їхні макети, HUD, вкладку «Дії», підтвердження, тему, одиниці, карту й інші налаштування. Ваші власні екрани, логічні функції, збережені пресети, сервери тайлів, групи параметрів і налаштування «Цей комп’ютер» не зміняться."
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red: enter a number of degrees."
+msgstr "Червоний: введіть кількість градусів."
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow: enter a number of degrees."
+msgstr "Жовтий: введіть кількість градусів."
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "Високий"
+
+#: src/layout/AdsbEditor.tsx
+msgid "({n} now)"
+msgstr "(зараз {n})"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "Висота над землею під апаратом за його власною базою рельєфу (ArduPilot TERRAIN_ENABLE). Після одиниці показано «AGL»; «---», коли апарат не повідомляє там висоту рельєфу; жовта, коли звітів про рельєф немає понад 3 s (остання надіслана висота). Смуга цілі й далі показує, скільки лишилося набрати чи знизитися."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "Зберегти поточні налаштування (вибрані частини) у файл"
+
+#. placeholder {0}: w * h
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{0, plural, one {{w} × {h} cell, column {column}, row {row}} other {{w} × {h} cells, column {column}, row {row}}}"
+msgstr "{0, plural, one {{w} × {h} клітинка, стовпець {column}, рядок {row}} few {{w} × {h} клітинки, стовпець {column}, рядок {row}} many {{w} × {h} клітинок, стовпець {column}, рядок {row}} other {{w} × {h} клітинки, стовпець {column}, рядок {row}}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show"
+msgstr "Показати"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "Червоний ({red}°) має бути більшим за жовтий ({yellow}°)."
+
+#: src/layout/AdsbEditor.tsx
+msgid "Show or hide ADS-B aircraft on every Flight Map"
+msgstr "Показати або сховати повітряні судна ADS-B на всіх картах польоту"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Align"
+msgstr "Вирівнювання"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Not saved: the gauge still uses {uses}°"
+msgstr "Не збережено: індикатор досі використовує {uses}°"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show marker"
+msgstr "Показувати маркер"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "Шеврон"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import from file…"
+msgstr "Імпортувати з файлу…"
+
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/TapesEditor.tsx
+msgid "Width"
+msgstr "Ширина"
+
+#: src/layout/TapesEditor.tsx
+msgid "Speed tape"
+msgstr "Шкала швидкості"
+
+#: src/layout/AdsbEditor.tsx
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "Приймач перестає повідомляти про судно, якого більше не чує; через 10 s воно тьмяніє"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "There are {most} presets: save over one or delete one"
+msgstr "Кількість пресетів уже найбільша ({most}): перезапишіть або видаліть якийсь із них"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "Кнопка в тому вигляді, який вона має в MCS: випробуйте тут її підтвердження (вона нічого не робить)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors width"
+msgstr "Ширина кольорів швидкості"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "Режим"
+
+#: src/layout/UserItemEditor.tsx
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "Що пише елемент. Значення стоїть після тексту або там, де ви напишете {mark}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "«Як HUD на ПОЛІТ» показує HUD точно в тому розмірі, що й на екрані ПОЛІТ (що бачите, те й отримаєте); інші форми дають змогу перевірити, як пристосовується макет"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Left"
+msgstr "Ліворуч"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name} (switch)"
+msgstr "{name} (перемикач)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from"
+msgstr "Зелений від"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Sample data"
+msgstr "Зразкові дані"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "Червоний нижче цієї швидкості, жовтий від неї до мінімальної. 0 або немає: червоний нижче мінімальної, бо тоді ArduPilot вважає мінімальну швидкістю звалювання"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profile \"{name}\" applied"
+msgstr "Профіль «{name}» застосовано"
+
+#: src/layout/presetStore.ts
+msgid "Default (system)"
+msgstr "Типовий (системний)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import failed: {why}"
+msgstr "Не вдалося імпортувати: {why}"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Choose the value this item shows"
+msgstr "Виберіть значення, яке показує цей елемент"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Below the green angle"
+msgstr "Нижче зеленого кута"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save current setup as preset…"
+msgstr "Зберегти поточні налаштування як пресет…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "Додайте рядок власного тексту з поточним значенням: будь-який показник апарата, датчики, акумулятори, серво…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "Центр"
+
+#: src/layout/AdsbEditor.tsx
+msgid "No aircraft heard now."
+msgstr "Зараз не чути жодного повітряного судна."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "Екрани й панелі заблоковано (🔓 на верхній панелі розблоковує їх)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green: enter a number of degrees."
+msgstr "Зелений: введіть кількість градусів."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export failed: {why}"
+msgstr "Не вдалося експортувати: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed parameters"
+msgstr "Параметри повітряної швидкості"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show bar"
+msgstr "Показувати смугу"
+
+#: src/layout/HudPresets.tsx
+msgid "{activeName} (modified)"
+msgstr "{activeName} (змінено)"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Size"
+msgstr "Розмір"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "light aircraft"
+msgid "Light"
+msgstr "Легкий літак"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drone"
+msgstr "Дрон"
+
+#: src/layout/TapesEditor.tsx
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "Кольорові смуги на внутрішньому краю (літаки й VTOL). Кожна межа — це параметр апарата або введена вами швидкість."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Grid"
+msgstr "Сітка"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "Пресет «{name}» експортовано до {path}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "Судна, які не повідомляють висоту, показано завжди."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "Центр по горизонталі, у % від HUD (50 = центр)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "Вибраний апарат не має позиції: фільтри відстані та відносної висоти не діють, доки вона не з’явиться."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Every button is on the grid."
+msgstr "Усі кнопки вже на сітці."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmation"
+msgstr "Підтвердження"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "No presets yet."
+msgstr "Пресетів ще немає."
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "Звалювання"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "Центрувати"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD"
+msgstr "Як HUD на ПОЛІТ"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "New preset"
+msgstr "Новий пресет"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target marker"
+msgstr "Показувати маркер цільової висоти"
+
+#: src/layout/actionsBank.ts
+msgid "Quick mode {n}"
+msgstr "Швидкий режим {n}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "{heard, plural, one {# aircraft heard now, {shownNow} shown with these choices.} other {# aircraft heard now, {shownNow} shown with these choices.}}"
+msgstr "{heard, plural, one {Зараз чути # повітряне судно, з цими параметрами показано {shownNow}.} few {Зараз чути # повітряні судна, з цими параметрами показано {shownNow}.} many {Зараз чути # повітряних суден, з цими параметрами показано {shownNow}.} other {Зараз чути # повітряного судна, з цими параметрами показано {shownNow}.}}"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# thing could not be imported:} other {# things could not be imported:}}"
+msgstr "{n, plural, one {Не вдалося імпортувати # елемент:} few {Не вдалося імпортувати # елементи:} many {Не вдалося імпортувати # елементів:} other {Не вдалося імпортувати # елемента:}}"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How long to hold"
+msgstr "Скільки утримувати"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Your text"
+msgstr "Ваш текст"
+
+#: src/layout/actionsBank.ts
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "Швидкий режим {n} для типу апарата (сталий режим можна вибрати в параметрах плитки)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS reloads its window to apply the profile; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "Щоб застосувати профіль, MCS перезавантажить своє вікно; під’єднаний апарат лишиться під’єднаним. Непозначені частини не зміняться; екрани, яких немає в профілі, збережуться. Налаштування, новіші за профіль (створений старішою MCS), збережуть тут свої значення."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "Перетягування — переміщення (Alt: без прилипання) · прокручування — розмір · стрілки — зсув (Shift ×10)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "Повернути кути Mission Planner (0°, 15.6°, 25°)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "can't be imported"
+msgstr "неможливо імпортувати"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Left side"
+msgstr "Ліва частина"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save as preset"
+msgstr "Зберегти як пресет"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "Елементи в середній третині HUD; їхні параметри показано в правому стовпці"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export…"
+msgstr "Експортувати…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the horizon line (up-down)"
+msgstr "Центрувати за лінією горизонту (по вертикалі)"
+
+#: src/layout/TapesEditor.tsx
+msgid "(not set)"
+msgstr "(не задано)"
+
+#: src/layout/HorizonEditor.tsx
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "Файл .png або .jpg замість кольорів: його середина — це горизонт (небо вгорі, земля внизу). Він нахиляється за креном і тангажем апарата; шкалу тангажа й усі елементи HUD намальовано поверх."
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above maximum"
+msgstr "Жовтий вище максимальної"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Which aircraft"
+msgstr "Які судна"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "Зараз у «{ownerName}»: позначка перенесе сюди"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "«{mainName}» не можна видалити: він діє для кожного типу апарата, якого немає в іншому пресеті"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "left third of the HUD"
+msgstr "ліва третина HUD"
+
+#: src/layout/TapesEditor.tsx
+msgid "Reported airspeed"
+msgstr "Повідомлена повітряна швидкість"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (horizon)"
+msgstr "Небо (горизонт)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup…"
+msgstr "Експортувати поточні налаштування…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green, minimum to maximum"
+msgstr "Зелений, від мінімальної до максимальної"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed shown"
+msgstr "Показувана повітряна швидкість"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the selected vehicle's altitude"
+msgstr "від висоти вибраного апарата"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Default colors"
+msgstr "Типові кольори"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (bottom)"
+msgstr "Земля (низ)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "Зняти позначку: {label} повернеться до «{mainName}»"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Balloon"
+msgstr "Аеростат"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select all parts"
+msgid "All"
+msgstr "Усі"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "added as a new screen"
+msgstr "додано як новий екран"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "right third of the HUD"
+msgstr "права третина HUD"
+
+#: src/layout/HudPresets.tsx
+msgid "Overwrite?"
+msgstr "Перезаписати?"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{saved}\" saved"
+msgstr "Пресет «{saved}» збережено"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Back to the default: {defaultMode}"
+msgstr "Повернути типове: {defaultMode}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow, stall to minimum"
+msgstr "Жовтий, від звалювання до мінімальної"
+
+#: src/layout/TapesEditor.tsx
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL, AIRSPEED_MIN і AIRSPEED_MAX, показано всі смуги, типова ширина"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "No safety check"
+msgstr "Без перевірки безпеки"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Display on Flight Map"
+msgstr "Показ на карті польоту"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply this preset (you choose which parts)"
+msgstr "Застосувати цей пресет (частини вибираєте ви)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Presets on this computer"
+msgstr "Пресети на цьому комп’ютері"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "Як ризиковані кнопки вкладки питають перед дією. Усі кнопки MCS, які питають, є в НАЛАШТУВАННЯ › Підтвердження."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Rows"
+msgstr "Рядки"
+
+#: src/layout/HudPresets.tsx
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "Замінити «{name}» (збережено {saved}) поточним макетом"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Airliner"
+msgstr "Авіалайнер"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "no grid"
+msgid "Off"
+msgstr "Вимк."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "Вбудований · екрани, макети, HUD, тема, налаштування, з якими постачається MCS"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target bar width"
+msgstr "Ширина смуги цільової повітряної швидкості"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Питати, лише коли заармлено: з позначкою кнопка питає, лише коли апарат заармлено, і спрацьовує від першого клацання, коли дизармлено"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Button"
+msgstr "Кнопка"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete failed: {why}"
+msgstr "Не вдалося видалити: {why}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Live vehicle"
+msgstr "Реальний апарат"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS defaults"
+msgstr "Типові налаштування MCS"
+
+#: src/layout/TapesEditor.tsx
+msgid "Absolute (MSL)"
+msgstr "Абсолютна (MSL)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(вимкнено, доки ви їх не позначите: вони можуть не підійти іншому ПК)"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "Профіль — це ваші налаштування MCS: екрани та їхні панелі, HUD, вкладка «Дії», підтвердження, тема, одиниці, логічні функції, групи параметрів тощо. Збережіть його як пресет на цьому комп’ютері або експортуйте у файл, щоб використати на іншому. Ви вибираєте, які частини зберігати і які завантажувати. З профілю, створеного новішою чи старішою MCS, завантажується те, що є в цій версії, а решту буде перелічено."
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "Квадрат"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "The screen's panels and layout, and the panels' own settings"
+msgstr "Панелі й макет екрана, а також власні параметри панелей"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Runs on the first click"
+msgstr "Спрацьовує від першого клацання"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version} on {when}."
+msgstr "Створено в MCS {version}, {when}."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save these parts:"
+msgstr "Зберегти ці частини:"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "Риска"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red from"
+msgstr "Червоний від"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "Як HUD на ПОЛІТ (один раз відкрийте ПОЛІТ)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "Кольором сповіщення показано судна в межах обох відстаней від вибраного апарата, а також будь-які судна з кодом відповідача 7500, 7600 або 7700."
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the vehicle"
+msgstr "від апарата"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Columns"
+msgstr "Стовпці"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Upload image…"
+msgstr "Вибрати зображення…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green from this speed up to the maximum"
+msgstr "Зелений від цієї швидкості до максимальної"
+
+#: src/layout/AdsbEditor.tsx
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = приблизно розмір значка самого апарата"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "Пресет"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Also show"
+msgstr "Також показувати"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "preset \"{name}\""
+msgstr "пресет «{name}»"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/UserItemEditor.tsx
+msgid "Color"
+msgstr "Колір"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller or larger with it, so there is never a scroll bar."
+msgstr "Вкладка «Дії» — це сітка плиток, яку впорядковують лише тут. Кожен пресет має власну сітку й автоматично застосовується для позначених у ньому типів апаратів; «{mainName}» діє для всіх інших типів. Зміни одразу потрапляють у показаний пресет. Перетягніть кнопку з банку на вільну клітинку, щоб додати її, перетягніть плитку, щоб перемістити її, або її кут, щоб вона зайняла більше клітинок; займати можна лише вільні клітинки. Щоб прибрати плитку, перетягніть її назад у банк. На вкладці сітка завжди вписана в панель: плитки та їхній текст зменшуються або збільшуються разом із нею, тож смуги прокрутки ніколи немає."
+
+#: src/layout/UserItemEditor.tsx
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "Який край лишається на місці, коли текст довшає чи коротшає"
+
+#: src/layout/TapesEditor.tsx
+msgid "Marker size"
+msgstr "Розмір маркера"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name}?"
+msgstr "{name}?"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset HUD"
+msgstr "Скинути HUD"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (top)"
+msgstr "Небо (верх)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed colors"
+msgstr "Типові кольори повітряної швидкості"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "Завантажити файл профілю (ви вибираєте, які частини застосувати)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "no vehicle type"
+msgstr "немає типу апарата"
+
+#: src/layout/AdsbEditor.tsx
+msgid "above sea level"
+msgstr "над рівнем моря"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "Перетягніть на сітку або клацніть двічі, щоб додати"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then click again within 3 s"
+msgstr "Клацніть, потім клацніть ще раз протягом 3 s"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS UI profile"
+msgstr "Профіль інтерфейсу MCS"
+
+#: src/layout/AdsbEditor.tsx
+msgid "not heard"
+msgstr "не чути"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "Заморозити всі пресети: жодного переміщення, зміни розміру, додавання чи прибирання плиток і змін пресетів до розблокування"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "A window asks: Confirm or Cancel"
+msgstr "Вікно запитує: «Підтвердити» або «Скасувати»"
+
+#: src/layout/HudPresets.tsx
+msgid "Custom layout (not saved)"
+msgstr "Власний макет (не збережено)"
+
+#: src/layout/HudPresets.tsx
+msgid "Save the current layout as {name}"
+msgstr "Зберегти поточний макет як «{name}»"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Your buttons & switches"
+msgstr "Ваші кнопки й перемикачі"
+
+#: src/layout/UserItemEditor.tsx
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "Значення стоїть після тексту або там, де ви напишете {mark}."
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Поки нічого не надсилає на апарат, тому не питає"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "Центрувати за вертикальною середньою лінією HUD (по горизонталі)"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Altitude"
+msgstr "Висота"
+
+#: src/layout/TapesEditor.tsx
+msgid "Relative (above home)"
+msgstr "Відносна (над домашньою точкою)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save preset"
+msgstr "Зберегти пресет"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(on the grid: click to select it)"
+msgstr "(на сітці: клацніть, щоб вибрати)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target style"
+msgstr "Вигляд цільової повітряної швидкості"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Change image…"
+msgstr "Змінити зображення…"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icons"
+msgstr "Значки"
+
+#: src/layout/TapesEditor.tsx
+msgid "Maximum speed from"
+msgstr "Максимальна швидкість з"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset element"
+msgstr "Скинути елемент"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Show the unit"
+msgstr "Показувати одиницю"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "Клацніть, потім натисніть і утримуйте заданий час (якщо відпустити, дію буде скасовано); подвійне клацання її не запустить"
+
+#: src/layout/TapesEditor.tsx
+msgid "Synthetic estimate"
+msgstr "Синтетична оцінка"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default altitude target marker"
+msgstr "Типовий маркер цільової висоти"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset shown below (and changed)"
+msgstr "Пресет, показаний нижче (саме він змінюється)"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "Повернути кожному елементу типове місце й розмір; ваші власні елементи буде сховано, а не видалено"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors"
+msgstr "Кольори повітряної швидкості"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup as a new preset"
+msgstr "Зберегти поточні налаштування як новий пресет"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "Де починається кожен колір на індикаторі AOA. Типові значення — як у Mission Planner (зелений 0°, жовтий 15.6°, червоний 25°)."
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "All to defaults"
+msgstr "Усе до типових"
+
+#: src/layout/AdsbEditor.tsx
+msgid "and within ±"
+msgstr "і в межах ±"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove tile"
+msgstr "Прибрати плитку"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "any altitude"
+msgid "Any"
+msgstr "Будь-яка"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Hide after"
+msgstr "Ховати через"
+
+#: src/layout/HudPresets.tsx
+msgid "(empty)"
+msgstr "(порожньо)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "Зелений від цього кута до жовтого; нижче — синій"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace with the default?"
+msgstr "Замінити типовою?"
+
+#: src/layout/UserItemEditor.tsx
+msgid "None (text only)"
+msgstr "Немає (лише текст)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below stall"
+msgstr "Червоний нижче звалювання"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "Автоматично"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over…"
+msgstr "Перезаписати…"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Повернути всі кнопки MCS до типових параметрів (ваші власні кнопки й перемикачі збережуть свої)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename failed: {why}"
+msgstr "Не вдалося перейменувати: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Stall speed from"
+msgstr "Швидкість звалювання з"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{parts, plural, one {# part} other {# parts}}"
+msgstr "{parts, plural, one {# частина} few {# частини} many {# частин} other {# частини}}"
+
+#. placeholder {0}: full.parts.length
+#: src/layout/ProfilesEditor.tsx
+msgid "{0, plural, one {Exported # part to {path}} other {Exported # parts to {path}}}"
+msgstr "{0, plural, one {Експортовано # частину до {path}} few {Експортовано # частини до {path}} many {Експортовано # частин до {path}} other {Експортовано # частини до {path}}}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "Висота над середнім рівнем моря, яку повідомляє автопілот. Після одиниці показано «MSL»."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "Кнопки швидких режимів показують звичні режими для типу апарата (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). Якщо апарат не має такого режиму, клітинка лишається порожньою. Щоб кнопка завжди мала один режим, додайте кнопку швидкого режиму й виберіть режим у її параметрах."
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "a HUD item's text"
+msgid "Text"
+msgstr "Текст"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over \"{overName}\""
+msgstr "Перезаписати «{overName}»"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current mission item"
+msgstr "Поточний елемент місії"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "Нічого"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
+msgstr "{n, plural, one {# функція; замінює ваші} few {# функції; замінюють ваші} many {# функцій; замінюють ваші} other {# функції; замінюють ваші}}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Helicopter"
+msgstr "Гелікоптер"
+
+#: src/layout/HudPresets.tsx
+msgid "The current layout isn't saved in a preset and will be replaced.\n"
+"\n"
+"Load {name} anyway?"
+msgstr "Поточний макет не збережено в пресеті, і його буде замінено.\n"
+"\n"
+"Усе одно завантажити «{name}»?"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Actions tab"
+msgstr "Вкладка «Дії»"
+
+#: src/layout/TapesEditor.tsx
+msgid "Not read from a vehicle"
+msgstr "Не прочитано з апарата"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Default angles"
+msgstr "Типові кути"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Position"
+msgstr "Позиція"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Saving failed: {why}"
+msgstr "Не вдалося зберегти: {why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "(default)"
+msgstr "(типово)"
+
+#: src/layout/TapesEditor.tsx
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "Сама перемикається на ту повітряну швидкість, яку автопілот використовує для польоту: датчик (AIR), синтетична оцінка (SYN; її обчислює MCS, якщо невикористовуваний датчик усе ще передає дані) або тьмяна повідомлена швидкість, коли він не використовує жодної (NO SRC). PX4 та інші: повідомлена повітряна швидкість."
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "a profile preset"
+msgid "Preset"
+msgstr "Пресет"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Height"
+msgstr "Висота"
+
+#: src/layout/HudPresets.tsx
+msgid "Save as"
+msgstr "Зберегти як"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove it?"
+msgstr "Прибрати?"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (horizon)"
+msgstr "Земля (горизонт)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Lock grid"
+msgstr "Заблокувати сітку"
+
+#: src/layout/TapesEditor.tsx
+msgid "Autopilot's airspeed"
+msgstr "Повітряна швидкість автопілота"
+
+#: src/layout/TapesEditor.tsx
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "Повітряна швидкість, яку надсилає автопілот (VFR_HUD): показ датчика, коли працює будь-який датчик, навіть той, який автопілот уже не використовує. Тьмяна, коли автопілот не використовує її для польоту."
+
+#: src/layout/actionsBank.ts
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "Ваш перемикач (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: перетягніть, щоб перемістити, або в банк кнопок, щоб прибрати"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "Макет і вигляд"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Утримання"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Decimals"
+msgstr "Десяткові знаки"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "Ці клітинки зайняті: плитка може стати лише на вільні клітинки."
+
+#: src/layout/AdsbEditor.tsx
+msgid "ADS-B traffic"
+msgstr "Рух ADS-B"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "і"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmations"
+msgstr "Підтвердження"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target marker"
+msgstr "Показувати маркер цільової повітряної швидкості"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target bar"
+msgstr "Показувати смугу цільової повітряної швидкості"
+
+#: src/layout/actionsBank.ts
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "Ваша кнопка (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace this preset's grid with the built-in one"
+msgstr "Замінити сітку цього пресета вбудованою"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Only within"
+msgstr "Лише в межах"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "Мінімальна"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset's name"
+msgstr "Назва пресета"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "Максимальна"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Hide used"
+msgstr "Сховати використані"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Right"
+msgstr "Праворуч"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add user item"
+msgstr "Додати власний елемент"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target marker size"
+msgstr "Розмір маркера цільової повітряної швидкості"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alerts"
+msgstr "Сповіщення"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon line"
+msgstr "Лінія горизонту"
+
+#: src/layout/TapesEditor.tsx
+msgid "Above terrain (AGL)"
+msgstr "Над рельєфом (AGL)"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Files"
+msgstr "Файли"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Snap"
+msgstr "Прилипання"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag to change the size"
+msgstr "Перетягніть, щоб змінити розмір"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Replace this preset with the current setup"
+msgstr "Замінити цей пресет поточними налаштуваннями"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from"
+msgstr "Жовтий від"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try it"
+msgstr "Спробувати"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Glider"
+msgstr "Планер"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Типово"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Hold time"
+msgstr "Час утримання"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker"
+msgid "Marker"
+msgstr "Маркер"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Not in this version of MCS"
+msgstr "Немає в цій версії MCS"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target marker size"
+msgstr "Розмір маркера цільової висоти"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name} (grid locked)"
+msgstr "{name} (сітку заблоковано)"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "Немає вільної клітинки: додайте рядок чи стовпець або приберіть плитку."
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load profile from {source}"
+msgstr "Завантажити профіль: {source}"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Grid locked"
+msgstr "Сітку заблоковано"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "Її колір показує стан апарата, тому його не можна змінити."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "Сітку заблоковано. Щоб змінити її, зніміть позначку «Заблокувати сітку»."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(grid locked)"
+msgstr "(сітку заблоковано)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from this angle up to red"
+msgstr "Жовтий від цього кута до червоного"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current flight mode"
+msgstr "Поточний режим польоту"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "Видалити «{name}»; його типи апаратів повернуться до «{mainName}»"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert color"
+msgstr "Колір сповіщення"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon background"
+msgstr "Тло горизонту"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Double-click to rename"
+msgstr "Клацніть двічі, щоб перейменувати"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "Швидкий {n} ({plane} / {copter})"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Preset name"
+msgstr "Назва пресета"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Center"
+msgstr "По центру"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of its altitude"
+msgstr "від його висоти"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "My MCS setup"
+msgstr "Мої налаштування MCS"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Hide"
+msgstr "Сховати"
+
+#: src/layout/HudPresets.tsx
+msgid "Load HUD preset"
+msgstr "Завантажити пресет HUD"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target bar width"
+msgstr "Ширина смуги цільової висоти"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "On the Actions tab now"
+msgstr "Зараз на вкладці «Дії»"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profiles"
+msgstr "Профілі"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Default grid"
+msgstr "Типова сітка"
+
+#: src/layout/HudPresets.tsx
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "Завантажити збережений макет HUD. «Типовий (системний)» — це вбудований макет."
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "Як HUD на ПОЛІТ ({hudW}×{hudH})"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try this confirmation (does nothing)"
+msgstr "Випробувати це підтвердження (нічого не робить)"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "Цей комп’ютер"
+
+#: src/layout/TapesEditor.tsx
+msgid "Enter a speed"
+msgstr "Введіть швидкість"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed target marker"
+msgstr "Типовий маркер цільової повітряної швидкості"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save this preset to a file"
+msgstr "Зберегти цей пресет у файл"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Shape"
+msgstr "Форма"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "uses {uses}°"
+msgstr "використовує {uses}°"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Types"
+msgstr "Типи"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply and reload"
+msgstr "Застосувати й перезавантажити"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icon"
+msgstr "Значок"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete preset"
+msgstr "Видалити пресет"
+
+#: src/layout/presetStore.ts
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "Пресет {id}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Right side"
+msgstr "Права частина"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "There can be {most} presets at most"
+msgstr "Найбільша кількість пресетів: {most}"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "Між"
+
+#: src/layout/TapesEditor.tsx
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "У px за типового розміру HUD; збільшується й зменшується разом зі шкалою"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "replaces your {screen} screen"
+msgstr "замінює ваш екран «{screen}»"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Every choice on this page back to its default"
+msgstr "Повернути всі параметри цієї сторінки до типових"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {mainName}"
+msgstr "Зараз у «{mainName}»"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Measured from the selected vehicle"
+msgstr "Відлік від вибраного апарата"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "Показати сітку, що ділить HUD на рівні частини (середні лінії є на ній завжди). З увімкненим прилипанням елементи прилипають і до неї."
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode (follows the vehicle type)"
+msgstr "Швидкий режим (залежить від типу апарата)"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "Жовтий ({yellow}°) має бути більшим за зелений ({green}°)."
+
+#: src/layout/TapesEditor.tsx
+msgid "Target marker"
+msgstr "Маркер цілі"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Angle of attack gauge"
+msgstr "Індикатор кута атаки"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Leave out the buttons already on the grid"
+msgstr "Не показувати кнопки, які вже є на сітці"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Close"
+msgstr "Закрити"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude shown"
+msgstr "Показувана висота"
+
+#: src/layout/AdsbEditor.tsx
+msgid "the lower one is higher: nothing is shown"
+msgstr "нижня межа вища за верхню: нічого не показано"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete item"
+msgstr "Видалити елемент"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert"
+msgstr "Сповіщення"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Button bank"
+msgstr "Банк кнопок"
+
+#: src/layout/TapesEditor.tsx
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "До чого летить автопілот: зелена смуга від поточного значення й маркер на цільовому."
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "Джерело"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed"
+msgstr "Дозволити, коли заармлено"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "Підпис"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above this speed"
+msgstr "Жовтий вище цієї швидкості"

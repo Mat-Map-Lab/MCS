@@ -1,0 +1,272 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "Перехід (елемент {jumpItem}) до {target}"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: climb angle"
+msgid "Angle"
+msgstr "Кут"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb / descent angle"
+msgstr "Кут набору / зниження"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(jump, item {item})"
+msgstr "(перехід, елемент {item})"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Set home to draw the mission along its route."
+msgstr "Задайте домашню точку, щоб намалювати місію вздовж її маршруту."
+
+#: src/panels/graph/graphs.ts
+msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
+msgstr "За умови, що огинання рельєфу ввімкнено (TERRAIN_ENABLE = 1): якщо його вимкнено, точки «Рельєф» пролітаються не так, як намальовано."
+
+#: src/panels/graph/graphs.ts
+msgid "How sharply the route turns at each waypoint (+ right, − left)"
+msgstr "Наскільки різко повертає маршрут на кожній точці (+ праворуч, − ліворуч)"
+
+#: src/panels/graph/graphs.ts
+msgid "Seen from home's ground (an antenna on a mast sees a little less)."
+msgstr "Видимість із землі в домашній точці (антена на щоглі бачить трохи нижче)."
+
+#: src/panels/graph/graphs.ts
+msgid "The path's slope along the route, against the plane's pitch limits (once its parameters are read)"
+msgstr "Нахил траєкторії вздовж маршруту порівняно з обмеженнями тангажа літака (після читання його параметрів)"
+
+#: src/panels/graph/graphs.ts
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Turn at each waypoint"
+msgstr "Поворот на кожній точці маршруту"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "точка маршруту"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(loiter circle)"
+msgstr "(коло барражування)"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb limit ({source})"
+msgstr "Обмеження набору ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the horizon the vehicle is, seen from home: where a ground antenna points"
+msgstr "Наскільки високо над горизонтом апарат, якщо дивитися з домашньої точки: куди спрямована наземна антена"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> right"
+msgstr "<0>{angle}</0> праворуч"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM."
+msgstr "Над середнім рівнем моря; земля за SRTM."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Add waypoints to the mission to draw it."
+msgstr "Додайте точки маршруту до місії, щоб намалювати її."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}, once round"
+msgstr "Барражування {item}, один оберт"
+
+#: src/panels/graph/graphs.ts
+msgid "Above terrain"
+msgstr "Над рельєфом"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight on"
+msgstr "Прямо"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "Барражування (елемент {item}): один оберт по колу від місця, де його досягає попередній відрізок."
+
+#: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
+msgstr "Уздовж маршруту так, як він пролітається: кожен перехід виконано один раз (його цикл пролітається двічі); кожне коло барражування — один оберт."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "graph label: home (one letter)"
+msgid "H"
+msgstr "Д"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Waypoint {n}"
+msgstr "Точка маршруту {n}"
+
+#: src/panels/graph/graphs.ts
+msgid "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here."
+msgstr "На цьому коптері вимкнено огинання рельєфу: на точці «Рельєф» спрацює фейлсейф (RTL або Land), а не те, що тут намальовано."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}"
+msgstr "Барражування {item}"
+
+#: src/panels/graph/graphs.ts
+msgid "Limits show for a plane once its parameters are read."
+msgstr "Обмеження для літака з’являться після читання його параметрів."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (елемент {jumpItem}): від елемента {fromItem} назад до елемента {target}. Після нього цикл намальовано ще раз."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump {target}"
+msgstr "Перехід {target}"
+
+#: src/panels/graph/graphs.ts
+msgid "Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs."
+msgstr "На проміжках 200 m; без кута на відрізках зльоту, VTOL і барражування до висоти."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Survey"
+msgstr "Зйомка"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (елемент {jumpItem}): від домашньої точки назад до елемента {target}. Після нього цикл намальовано ще раз."
+
+#: src/panels/graph/graphs.ts
+msgid "The change of heading between the legs in and out of each waypoint."
+msgstr "Зміна курсу між відрізками до точки маршруту й після неї."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Altitude {alt} AMSL"
+msgstr "Висота {alt} AMSL"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "Немає поворотів: на маршруті потрібна точка між двома іншими."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: elevation angle from home"
+msgid "Elevation"
+msgstr "Кут місця"
+
+#: src/panels/graph/graphs.ts
+msgid "From home"
+msgstr "Від домашньої точки"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight-line distance over the ground."
+msgstr "Відстань по прямій над землею."
+
+#: src/panels/graph/graphs.ts
+msgid "Elevation angle from home"
+msgstr "Кут місця від домашньої точки"
+
+#: src/panels/graph/graphs.ts
+msgid "Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."
+msgstr "Земля за SRTM; лінія запасу висоти — {clearance} (НАЛАШТУВАННЯ > Загальні), як її позначає таблиця місії."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No terrain data for part of the route (offline?)"
+msgstr "Для частини маршруту немає даних рельєфу (офлайн?)"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: елементи {first}–{last}"
+
+#: src/panels/graph/graphs.ts
+msgid "Horizon"
+msgstr "Горизонт"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Mission graph"
+msgstr "Графік місії"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{legIn} in, {legOut} out"
+msgstr "вхід {legIn}, вихід {legOut}"
+
+#: src/panels/graph/graphs.ts
+msgid "Distance from home"
+msgstr "Відстань від домашньої точки"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Looking up terrain…"
+msgstr "Пошук даних рельєфу…"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> straight on"
+msgstr "<0>{angle}</0> прямо"
+
+#: src/panels/graph/graphs.ts
+msgid "The altitude flown (above mean sea level) over the ground below it"
+msgstr "Висота польоту (над середнім рівнем моря) над землею внизу"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Item {item}: {text}"
+msgstr "Елемент {item}: {text}"
+
+#: src/panels/graph/graphs.ts
+msgid "Clearance"
+msgstr "Запас висоти"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: zero climb angle"
+msgid "Level"
+msgstr "Горизонтально"
+
+#: src/panels/graph/graphs.ts
+msgid "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+msgstr "На цьому літаку вимкнено огинання рельєфу (TERRAIN_ENABLE = 0): точки «Рельєф» він пролітає на висоті над домашньою точкою, а не так, як тут намальовано."
+
+#: src/panels/graph/graphs.ts
+msgid "Altitude and terrain"
+msgstr "Висота й рельєф"
+
+#: src/panels/graph/graphs.ts
+msgid "Height above terrain"
+msgstr "Висота над рельєфом"
+
+#: src/panels/graph/graphs.ts
+msgid "How far the vehicle is from home along the route: radio and visual range"
+msgstr "Як далеко апарат від домашньої точки вздовж маршруту: дальність радіозв’язку й видимості"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
+msgstr "Над середнім рівнем моря; земля за SRTM. Лінія запасу висоти — {clearance} над нею (НАЛАШТУВАННЯ > Загальні), як її позначає таблиця місії."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "Барражування (елемент {item}): один оберт по колу від місця, де його досягає попередній відрізок, і далі до місця виходу по дотичній."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the altitude flown"
+msgid "Flown"
+msgstr "Політ"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the terrain"
+msgid "Ground"
+msgstr "Земля"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> left"
+msgstr "<0>{angle}</0> ліворуч"
+
+#: src/panels/graph/graphs.ts
+msgid "Terrain"
+msgstr "Рельєф"
+
+#: src/panels/graph/graphs.ts
+msgid "Descent limit ({source})"
+msgstr "Обмеження зниження ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close"
+msgstr "Як високо над землею (SRTM) летить апарат уздовж маршруту; лінія запасу висоти позначає, де надто близько"

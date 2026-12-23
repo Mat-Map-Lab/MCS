@@ -1,0 +1,285 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Type"
+msgstr "Type"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Corrected"
+msgstr "Corrected"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "The main numbers only (as Mission Planner's Link Stats), for a small window"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Gaps"
+msgstr "Gaps"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{name} trend"
+msgstr "{name} trend"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "The ground radio's RSSI and noise, raw 0-255 units"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets/s"
+msgstr "Packets/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets"
+msgstr "Packets"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Fade margin"
+msgstr "Fade margin"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "Missed packets: gaps in each sender's MAVLink sequence numbers"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "Received, as MAVLink 2 frames (signatures not counted)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes"
+msgstr "Bytes"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "Sent by MCS, as MAVLink 2 frames"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Good link"
+msgstr "Good link"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "Compact"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "RX errors"
+msgstr "RX errors"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Losing many packets"
+msgstr "Losing many packets"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "The longest wait for a packet each second: dropouts show as spikes"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / noise {noise}"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "Reset"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "RADIO_STATUS from the telemetry radio, {secs} s ago"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "Lost"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Received"
+msgstr "Received"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes/s"
+msgstr "Bytes/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "Ground"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sent"
+msgstr "Sent"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Waiting for packets"
+msgstr "Waiting for packets"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Throughput"
+msgstr "Throughput"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Sender"
+msgstr "Sender"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Longest gap"
+msgstr "Longest gap"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets the radio's error correction repaired"
+msgstr "Packets the radio's error correction repaired"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Losing some packets"
+msgstr "Losing some packets"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Radio"
+msgstr "Radio"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "Signal over noise at the ground / at the vehicle"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Bytes per second received and sent"
+msgstr "Bytes per second received and sent"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The longest wait between two packets since counting started"
+msgstr "The longest wait between two packets since counting started"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "Packets received out of those sent, over the last 3 s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Upload"
+msgstr "Upload"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "now"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal, ground"
+msgstr "Signal, ground"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Link closed"
+msgstr "Link closed"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "No telemetry radio report (RADIO_STATUS) in this time"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{total} received over {duration}"
+msgstr "{total} received over {duration}"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "Full"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Layout"
+msgstr "Layout"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Link quality"
+msgstr "Link quality"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "link quality"
+msgid "Quality"
+msgstr "Quality"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Last packet"
+msgstr "Last packet"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "No packets for {secs} s"
+msgstr "No packets for {secs} s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "Vehicle"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{ms} ms ago"
+msgstr "{ms} ms ago"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Signal, vehicle"
+msgstr "Signal, vehicle"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "Every total, the radio's report, trends and each sender"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "{secs} s ago"
+msgstr "{secs} s ago"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "TX buffer"
+msgstr "TX buffer"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "Start counting again (totals, longest gap and the graphs)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Pkt/s"
+msgstr "Pkt/s"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "Signal"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Counting starts with the first packet"
+msgstr "Counting starts with the first packet"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Max gap"
+msgstr "Max gap"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "Percent of packets received each second, and packets lost (red)"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "The vehicle radio's RSSI and noise, raw 0-255 units"
+
+#: src/panels/linkStats/LinkStatsPanel.tsx
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "Each system / component on the link, with its own sequence numbers"

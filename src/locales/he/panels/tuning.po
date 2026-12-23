@@ -1,0 +1,358 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accel"
+msgstr "תאוצה"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1, 2, 3: יחידות ה-IMU. המספרים הם ממוצעים על פני {averageS} s."
+
+#: src/panels/tuning/series.ts
+msgid "Roll PID: desired and achieved"
+msgstr "PID גלגול: רצוי ומושג"
+
+#: src/panels/tuning/controls.tsx
+msgid "How much time the graph shows. The last 10 minutes are kept"
+msgstr "כמה זמן הגרף מציג. 10 הדקות האחרונות נשמרות"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove every value from the graph"
+msgstr "הסרת כל הערכים מהגרף"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "{name} {axis}"
+msgstr "{name} {axis}"
+
+#: src/panels/tuning/controls.tsx
+msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
+msgstr "באיזו תדירות מתבקש הכלי לשלוח את הערכים המוצגים כאן. הקצבים שלו עצמו איטיים (2 עד 10 בשנייה): לכוונון דרך USB או Wi-Fi בחר 25 או 50 Hz. כלי שמסרב לקצב (ArduPlane מאפשר 25 Hz אלא אם SCHED_LOOP_RATE מוגדל) מתבקש למחצית ממנו. רדיו טלמטריה איטי עשוי לא לעמוד בקצב. הקצב של הכלי עצמו חוזר כשהגרף מוסתר או נסגר."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels: nothing to compare"
+msgstr "מדי תאוצה: אין מה להשוות"
+
+#: src/panels/tuning/controls.tsx
+msgid "Go on with the live values"
+msgstr "המשך עם הערכים החיים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n"
+"\n"
+"Unticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's {averageS} s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n"
+"\n"
+"Ticked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for {consistentS} s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n"
+"\n"
+"MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "השוואת יחידות ה-IMU כפי שעושות בדיקות לפני חימוש של ArduPilot (\"Gyros inconsistent\", \"Accels inconsistent\").\n"
+"\n"
+"ללא סימון (התצוגה של MCS עצמו, למציאת חיישן שנסחף או קורא שגוי): כל ציר בנפרד; הממוצע של כל IMU על פני {averageS} s מול האמצעי; ⚠ כאשר הגבוה והנמוך רחוקים זה מזה ביותר מ-5 °/s או 0.75 m/s². המיצוע מסתיר קפיצות קצרות.\n"
+"\n"
+"עם סימון (הכלל של ArduPilot): כל דגימה, ללא מיצוע; כל IMU מול הראשי (IMU 1 אלא אם כשל) כהפרש אחד של שלושת הצירים יחד; רכיב ה-Z של מדי התאוצה בהפרש זה מחולק בשניים; הגבולות הם 5 °/s לג'ירוסקופים, ARMING_ACCTHRESH (0.75 m/s² כברירת מחדל) למדי תאוצה, ופי שלושה מזה ל-IMU 3. דגימה אחת מעל הגבול מכשילה את הבדיקה, והיא נשארת כושלת עד שכל הדגימות מסכימות במשך {consistentS} s, כך שמכה או רעידה מציגה את ההודעה לפחות למשך זמן זה. אחרי אתחול ArduPilot מדווח עליה למשך זמן דומה גם כשיחידות ה-IMU מסכימות.\n"
+"\n"
+"MCS רואה רק את הדגימות שהכלי שולח (לכל היותר 50 בשנייה; הגדל את קצב ההודעות), בעוד הלוח בודק כל אחת, כך שקפיצה שנופלת ביניהן מופיעה רק ביומן של הלוח עצמו."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyro"
+msgstr "ג'ירו"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros consistent"
+msgstr "ג'ירוסקופים עקביים"
+
+#: src/panels/tuning/series.ts
+msgid "Pitch and demanded pitch"
+msgstr "עלרוד ועלרוד נדרש"
+
+#: src/panels/tuning/series.ts
+msgid "Roll and demanded roll"
+msgstr "גלגול וגלגול נדרש"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "ניקוי"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros inconsistent"
+msgstr "ג'ירוסקופים לא עקביים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels inconsistent"
+msgstr "מדי תאוצה לא עקביים"
+
+#: src/panels/tuning/series.ts
+msgid "Vibration"
+msgstr "רעידות"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Click a value to add it, again to remove it."
+msgstr "לחץ על ערך כדי להוסיף אותו, ושוב כדי להסיר אותו."
+
+#: src/panels/tuning/series.ts
+msgid "Velocity north PID: terms"
+msgstr "PID מהירות צפונה: רכיבים"
+
+#: src/panels/tuning/series.ts
+msgid "Velocity north PID: desired and achieved"
+msgstr "PID מהירות צפונה: רצוי ומושג"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Done"
+msgstr "סיום"
+
+#: src/panels/tuning/series.ts
+msgid "Yaw PID: desired and achieved"
+msgstr "PID סבסוב: רצוי ומושג"
+
+#: src/panels/tuning/series.ts
+msgid "Roll, pitch and yaw rates"
+msgstr "קצבי גלגול, עלרוד וסבסוב"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "קריאות: מה שכל חיישן מודד. הפרשים: ההפרש של כל דגימה מזו של ה-IMU הראשי, ללא מיצוע"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "ערכים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "הכלי מדווח רק על IMU {only}: אין לו עם מה להשוות."
+
+#: src/panels/tuning/series.ts
+msgid "Pitch PID: terms"
+msgstr "PID עלרוד: רכיבים"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Not received from the vehicle yet: {names}."
+msgstr "עדיין לא התקבלו מהכלי: {names}."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Pick the values to graph with ＋ Values, or a set."
+msgstr "בחר את הערכים לגרף עם ＋ ערכים, או ערכה."
+
+#: src/panels/tuning/series.ts
+msgid "Battery sag: voltage, current, throttle"
+msgstr "צניחת מתח סוללה: מתח, זרם, מצערת"
+
+#: src/panels/tuning/controls.tsx
+msgid "Time shown"
+msgstr "זמן מוצג"
+
+#: src/panels/tuning/controls.tsx
+msgid "Vehicle's rate"
+msgstr "הקצב של הכלי"
+
+#: src/panels/tuning/series.ts
+msgid "Airspeed, target and throttle"
+msgstr "מהירות אוויר, יעד ומצערת"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove {name}"
+msgstr "הסרת {name}"
+
+#: src/panels/tuning/controls.tsx
+msgid "Message rate"
+msgstr "קצב הודעות"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros: nothing to compare"
+msgstr "ג'ירוסקופים: אין מה להשוות"
+
+#: src/panels/tuning/controls.tsx
+msgid "Pause"
+msgstr "השהיה"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove from the graph"
+msgstr "הסרה מהגרף"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "spread {spread} (IMU {odd})"
+msgstr "פיזור {spread} (IMU {odd})"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels consistent"
+msgstr "מדי תאוצה עקביים"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Values at {time}"
+msgstr "ערכים ב-{time}"
+
+#: src/panels/tuning/series.ts
+msgid "Steering PID: desired and achieved"
+msgstr "PID היגוי: רצוי ומושג"
+
+#: src/panels/tuning/controls.tsx
+msgid "Hold the graph still to look at it (recording goes on)"
+msgstr "הקפא את הגרף כדי להתבונן בו (ההקלטה ממשיכה)"
+
+#: src/panels/tuning/series.ts
+msgid "Yaw PID: terms"
+msgstr "PID סבסוב: רכיבים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "קריאות: מה שכל חיישן מודד. הפרשים: כמה רחוק כל אחד מהאמצעי (כששניים: מנקודת האמצע ביניהם), בממוצע על פני 1 s, מה שמראה סחיפה"
+
+#: src/panels/tuning/series.ts
+msgid "Roll PID: terms"
+msgstr "PID גלגול: רכיבים"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "{names} over time"
+msgstr "{names} לאורך זמן"
+
+#: src/panels/tuning/series.ts
+msgid "Servo / motor outputs 1-4"
+msgstr "יציאות סרוו / מנוע 1-4"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "עדיין לא התקבלו מהכלי ערכי ג'ירוסקופ או מד תאוצה."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot שולח ערכי PID רק עבור הלולאות המסומנות תחת Stream (GCS_PID_MASK)."
+
+#: src/panels/tuning/LivePlot.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "עכשיו"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "הצג אחת מהערכות האלה במקום הערכים שעל הגרף כעת"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ArduPilot check"
+msgstr "בדיקת ArduPilot"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "כשיש שניים, אי אפשר לדעת מזה בלבד איזה מהם שגוי."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings"
+msgstr "קריאות"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "{MAX_LINES, plural, one {# value at most: remove one, or add another copy of this panel.} other {# values at most: remove one, or add another copy of this panel.}}"
+msgstr "{MAX_LINES, plural, one {ערך # לכל היותר: הסר אחד, או הוסף עותק נוסף של חלונית זו.} other {# ערכים לכל היותר: הסר אחד, או הוסף עותק נוסף של חלונית זו.}}"
+
+#: src/panels/tuning/LivePlot.tsx
+msgctxt "graph's right edge while paused"
+msgid "paused"
+msgstr "מושהה"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "spread {spread}"
+msgstr "פיזור {spread}"
+
+#: src/panels/tuning/series.ts
+msgid "Velocity east PID: terms"
+msgstr "PID מהירות מזרחה: רכיבים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "ההפרש הגדול ביותר של כל IMU מהראשי (IMU {imu}) ב-{seconds} s האחרונות, מול הגבול של ArduPilot, {unit}."
+
+#: src/panels/tuning/series.ts
+msgid "Pitch PID: desired and achieved"
+msgstr "PID עלרוד: רצוי ומושג"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "What is graphed"
+msgstr "מה מוצג בגרף"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "{sensorAxis} of each IMU over time"
+msgstr "{sensorAxis} של כל IMU לאורך זמן"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "בין הגבוה לנמוך. ⚠ מעל {limit}"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1, 2, 3: יחידות ה-IMU. המספרים הם דגימות בודדות, מושוות כפי שעושות בדיקות לפני חימוש של ArduPilot."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Show a set"
+msgstr "הצגת ערכה"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Differences"
+msgstr "הפרשים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "ARMING_ACCTHRESH לא נקרא מהכלי: נעשה שימוש בברירת המחדל שלו, {defaultThreshold} m/s²."
+
+#: src/panels/tuning/series.ts
+msgid "Velocity east PID: desired and achieved"
+msgstr "PID מהירות מזרחה: רצוי ומושג"
+
+#: src/panels/tuning/controls.tsx
+msgid "Resume"
+msgstr "המשך"
+
+#: src/panels/tuning/series.ts
+msgid "Steering PID: terms"
+msgstr "PID היגוי: רכיבים"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "ערכות…"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "passes {seconds} s after they agree"
+msgstr "עובר {seconds} s אחרי שהם מסכימים"
+
+#: src/panels/tuning/series.ts
+msgid "Vertical accel / speed PID: terms"
+msgstr "PID תאוצה / מהירות אנכית: רכיבים"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+#: src/panels/tuning/series.ts
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "PID תאוצה / מהירות אנכית: רצוי ומושג"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s², מהכלי."
+
+#: src/panels/tuning/series.ts
+msgid "Altitude and target"
+msgstr "גובה ויעד"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Choose the values to graph"
+msgstr "בחירת הערכים לגרף"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}, {difference} מהראשי"
+
+#: src/panels/tuning/ImuPanel.tsx
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Not connected."
+msgstr "לא מחובר."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}, {difference} מהאמצעי"

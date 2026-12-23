@@ -1,0 +1,272 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "跳转（第 {jumpItem} 项）至 {target}"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: climb angle"
+msgid "Angle"
+msgstr "角度"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb / descent angle"
+msgstr "爬升 / 下降角"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(jump, item {item})"
+msgstr "（跳转，第 {item} 项）"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Set home to draw the mission along its route."
+msgstr "设置家位置后即可沿航线绘制任务。"
+
+#: src/panels/graph/graphs.ts
+msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
+msgstr "假定已开启地形跟随（TERRAIN_ENABLE = 1）：若关闭，地形航点不会按图示飞行。"
+
+#: src/panels/graph/graphs.ts
+msgid "How sharply the route turns at each waypoint (+ right, − left)"
+msgstr "航线在每个航点的转弯幅度（+ 右，− 左）"
+
+#: src/panels/graph/graphs.ts
+msgid "Seen from home's ground (an antenna on a mast sees a little less)."
+msgstr "从家所在地面观测（装在桅杆上的天线看到的会略少）。"
+
+#: src/panels/graph/graphs.ts
+msgid "The path's slope along the route, against the plane's pitch limits (once its parameters are read)"
+msgstr "沿航线的路径坡度，对照固定翼的俯仰限制（读取其参数后显示）"
+
+#: src/panels/graph/graphs.ts
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Turn at each waypoint"
+msgstr "每个航点的转弯"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "航点"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(loiter circle)"
+msgstr "（盘旋圆）"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb limit ({source})"
+msgstr "爬升限制（{source}）"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the horizon the vehicle is, seen from home: where a ground antenna points"
+msgstr "从家观测，载具高出地平线多少：即地面天线指向的角度"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> right"
+msgstr "右转 <0>{angle}</0>"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM."
+msgstr "海拔高度；地面数据来自 SRTM。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Add waypoints to the mission to draw it."
+msgstr "向任务添加航点即可绘制。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}, once round"
+msgstr "盘旋 {item}，飞一圈"
+
+#: src/panels/graph/graphs.ts
+msgid "Above terrain"
+msgstr "离地高度"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight on"
+msgstr "直行"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "盘旋（第 {item} 项）：从进入航段到达处起，其盘旋圆飞一圈。"
+
+#: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
+msgstr "按实际飞行的航线计算，每次跳转执行一次（其循环飞两遍）；每个盘旋圆飞一圈。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "graph label: home (one letter)"
+msgid "H"
+msgstr "家"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Waypoint {n}"
+msgstr "航点 {n}"
+
+#: src/panels/graph/graphs.ts
+msgid "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here."
+msgstr "该多旋翼已关闭地形跟随：到达地形航点时会触发失控保护（RTL 或降落），而非按此处图示飞行。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}"
+msgstr "盘旋 {item}"
+
+#: src/panels/graph/graphs.ts
+msgid "Limits show for a plane once its parameters are read."
+msgstr "读取固定翼参数后显示限制。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP（第 {jumpItem} 项）：从第 {fromItem} 项跳回第 {target} 项。循环在其后再绘制一遍。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump {target}"
+msgstr "跳转 {target}"
+
+#: src/panels/graph/graphs.ts
+msgid "Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs."
+msgstr "以 200 m 为窗口计算；起飞、VTOL 和盘旋至高度航段不显示角度。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Survey"
+msgstr "测绘"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP（第 {jumpItem} 项）：从家跳回第 {target} 项。循环在其后再绘制一遍。"
+
+#: src/panels/graph/graphs.ts
+msgid "The change of heading between the legs in and out of each waypoint."
+msgstr "每个航点进出航段之间的航向变化。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Altitude {alt} AMSL"
+msgstr "高度 {alt} AMSL"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "无转弯：航线需要在两个航点之间还有一个航点。"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: elevation angle from home"
+msgid "Elevation"
+msgstr "仰角"
+
+#: src/panels/graph/graphs.ts
+msgid "From home"
+msgstr "距家"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight-line distance over the ground."
+msgstr "地面直线距离。"
+
+#: src/panels/graph/graphs.ts
+msgid "Elevation angle from home"
+msgstr "从家观测的仰角"
+
+#: src/panels/graph/graphs.ts
+msgid "Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."
+msgstr "地面数据来自 SRTM；净空线为 {clearance}（设置 > 常规），与任务表中的标记一致。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No terrain data for part of the route (offline?)"
+msgstr "部分航线无地形数据（离线？）"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{name}: items {first}–{last}"
+msgstr "{name}：第 {first}–{last} 项"
+
+#: src/panels/graph/graphs.ts
+msgid "Horizon"
+msgstr "地平线"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Mission graph"
+msgstr "任务图表"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{legIn} in, {legOut} out"
+msgstr "进 {legIn}，出 {legOut}"
+
+#: src/panels/graph/graphs.ts
+msgid "Distance from home"
+msgstr "距家距离"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Looking up terrain…"
+msgstr "正在查询地形…"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> straight on"
+msgstr "<0>{angle}</0> 直行"
+
+#: src/panels/graph/graphs.ts
+msgid "The altitude flown (above mean sea level) over the ground below it"
+msgstr "飞行高度（海拔）与其下方地面"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Item {item}: {text}"
+msgstr "第 {item} 项：{text}"
+
+#: src/panels/graph/graphs.ts
+msgid "Clearance"
+msgstr "净空"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: zero climb angle"
+msgid "Level"
+msgstr "水平"
+
+#: src/panels/graph/graphs.ts
+msgid "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+msgstr "该固定翼已关闭地形跟随（TERRAIN_ENABLE = 0）：它会以相对家的高度飞行地形航点，而非按此处图示。"
+
+#: src/panels/graph/graphs.ts
+msgid "Altitude and terrain"
+msgstr "高度与地形"
+
+#: src/panels/graph/graphs.ts
+msgid "Height above terrain"
+msgstr "离地高度"
+
+#: src/panels/graph/graphs.ts
+msgid "How far the vehicle is from home along the route: radio and visual range"
+msgstr "载具沿航线距家多远：无线电与目视范围"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
+msgstr "海拔高度；地面数据来自 SRTM。净空线位于地面之上 {clearance}（设置 > 常规），与任务表中的标记一致。"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "盘旋（第 {item} 项）：其盘旋圆飞一圈，从进入航段到达处起，直到沿出口切线离开处。"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the altitude flown"
+msgid "Flown"
+msgstr "飞行"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the terrain"
+msgid "Ground"
+msgstr "地面"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> left"
+msgstr "左转 <0>{angle}</0>"
+
+#: src/panels/graph/graphs.ts
+msgid "Terrain"
+msgstr "地形"
+
+#: src/panels/graph/graphs.ts
+msgid "Descent limit ({source})"
+msgstr "下降限制（{source}）"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close"
+msgstr "载具沿航线飞行时距地面（SRTM）的高度；净空线标示过近的位置"

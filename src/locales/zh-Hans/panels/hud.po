@@ -1,0 +1,493 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Air / ground speed"
+msgstr "空速 / 地速"
+
+#: src/panels/hud/terrainNote.ts
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "正在下载 {areaNames} 的地形；数据到达后 MCS 会将其发送给载具。"
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}.} other {The vehicle lacks # terrain blocks and holds {loaded}.}}"
+msgstr "{pending, plural, other {载具缺少 # 个地形块，已有 {loaded}。}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-check"
+msgstr "重新检查"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "GPS glitching"
+msgstr "GPS 故障"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude tape"
+msgstr "高度带"
+
+#: src/panels/hud/drawHud.ts
+msgid "No heartbeat for {seconds} s"
+msgstr "{seconds} 秒无心跳"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "上锁时显示大号“已上锁”文字；解锁后 5 秒内显示“已解锁”"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "GPS status"
+msgstr "GPS 状态"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "电池图标、电压、电流和剩余 %"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (absolute)"
+msgstr "垂直位置（绝对）"
+
+#: src/panels/hud/userItems.ts
+msgid "Main readouts"
+msgstr "主要读数"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Clock"
+msgstr "时钟"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AS and GS readouts"
+msgstr "AS 和 GS 读数"
+
+#: src/panels/hud/drawHud.ts
+msgid "LINK LOST"
+msgstr "链路丢失"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "未收到载具数据：无法得知其是否可以解锁。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "ARMED"
+msgstr "已解锁"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named values"
+msgstr "命名值"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (above ground)"
+msgstr "垂直位置（离地）"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight mode"
+msgstr "飞行模式"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "无 GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "PreArm: example status message"
+msgstr "PreArm：示例状态消息"
+
+#: src/panels/hud/terrainNote.ts
+msgid "The terrain data has no height in {areaNames}."
+msgstr "地形数据在 {areaNames} 中没有高度。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Speed tape"
+msgstr "速度带"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (relative)"
+msgstr "水平位置（相对）"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "无 3D 定位时显示红框，否则显示定位类型和卫星数"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Not Ready to Arm"
+msgstr "不可解锁"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "未定位"
+
+#: src/panels/hud/drawHud.ts
+msgid "Position lost: attitude only"
+msgstr "位置丢失：仅姿态"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "EKF"
+msgstr "EKF"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "ArduPlane 的速度/高度控制器（TECS）使用的空速来源：AIR = 空速传感器，SYN = 合成空速（地速减风速，TECS_SYNAIRSPEED；已安装传感器但未使用时显示琥珀色），NO SRC = 无（油门取自 THR_CRUISE）。速度带显示哪种空速在“速度带”中设置。其他载具隐藏"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "DISARMED"
+msgstr "已上锁"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready / Not Ready to Arm"
+msgstr "可解锁 / 不可解锁"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "链路质量 %，以及数传电台报告时的电台 RSSI（本地/远程）"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "载具未运行解锁前检查，因此这里无法表明它已就绪。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Heading tape"
+msgstr "航向带"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "正在等待载具的解锁前检查状态…"
+
+#: src/panels/hud/drawHud.ts
+msgid "NO POSITION"
+msgstr "无位置"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Clipping"
+msgstr "削波"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value"
+msgstr "命名值"
+
+#: src/panels/hud/horizonStyle.ts
+msgid "Please choose a .png or .jpg image"
+msgstr "请选择 .png 或 .jpg 图像"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Compass"
+msgstr "罗盘"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (relative)"
+msgstr "预测水平位置（相对）"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "相对家、海拔（MSL）或离地（AGL）高度，按“高度带”中的选择；外侧边缘的绿条 = 飞控正在飞往的高度（样式在“高度带”中设置）"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Terrain alt"
+msgstr "地形高度"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Nothing matches."
+msgstr "无匹配项。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "活动逻辑功能的文字（设置 > 逻辑功能），从框顶部起堆叠"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vibration data received from the vehicle yet."
+msgstr "尚未收到载具的振动数据。"
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "它已拥有所请求的全部数据块。飞控还需要自身位置和家位置（GPS 定位）后，此检查才能通过。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Logic function text"
+msgstr "逻辑功能文字"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "VIBE"
+msgstr "振动"
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "其所在位置下方尚无地形数据：它会请求。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Angle of attack"
+msgstr "迎角"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (horiz)"
+msgstr "位置（水平）"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK 固定解"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "低于 30 为良好，高于 60 则有问题。削波计数自载具启动起累计，应保持为 0；{recentSeconds} 秒内 +N 表示该 IMU 正在削波。"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Constant position mode"
+msgstr "恒定位置模式"
+
+#: src/panels/hud/hudWidgets.ts
+#: src/panels/hud/userItems.ts
+msgid "New item"
+msgstr "新项目"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source"
+msgstr "查找数据源"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "来自载具的最新消息，显示几秒"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (absolute)"
+msgstr "水平位置（绝对）"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "载具按名称发送的值（NAMED_VALUE_FLOAT，例如来自 Lua 脚本）。请准确输入其名称；连接后收到的名称列在上方"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "带翼红圈表示载具实际前进方向（偏流与爬升角），与地平线对齐；将其保持在中心。低于 1 m/s 时隐藏"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Distance to the current waypoint > its number"
+msgstr "到当前航点的距离 > 其编号"
+
+#: src/panels/hud/HudPopups.tsx
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "修复 ›"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Climb rate bar"
+msgstr "爬升率条"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (absolute)"
+msgstr "预测水平位置（绝对）"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "静态"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "+{rise} in {seconds} s"
+msgstr "{seconds} 秒内 +{rise}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
+msgstr "{count, plural, other {IMU{imu}：自载具启动以来削波 # 次，最近 {seconds} 秒内 {rise}}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle is armed."
+msgstr "载具已解锁。"
+
+#: src/panels/hud/drawHud.ts
+msgid "NO VEHICLE"
+msgstr "无载具"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "未知"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (vert)"
+msgstr "位置（垂直）"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Your own text and value"
+msgstr "自定义文字和数值"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "振动等级（阈值 30 / 60 m/s²）；点击查看详情"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical velocity"
+msgstr "垂直速度"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK 浮点解"
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}; MCS has sent {sent}.} other {The vehicle lacks # terrain blocks and holds {loaded}; MCS has sent {sent}.}}"
+msgstr "{pending, plural, other {载具缺少 # 个地形块，已有 {loaded}；MCS 已发送 {sent}。}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "解锁前检查未通过。正在等待载具提供原因…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "EKF not initialized"
+msgstr "EKF 未初始化"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Ask the autopilot to run its checks now"
+msgstr "要求飞控立即运行检查"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery"
+msgstr "电池"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Local time; while a log plays, the time in the log"
+msgstr "本地时间；播放日志时为日志中的时间"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Velocity"
+msgstr "速度"
+
+#: src/panels/hud/SourcePicker.tsx
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "使用"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D 定位"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value…"
+msgstr "命名值…"
+
+#: src/panels/hud/terrainNote.ts
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS 无法发送 {areaNames} 的地形：它不在地形文件夹中，且 MCS 无法下载（MCS 处于离线状态、“设置 > 在线服务”中关闭了 ArduPilot 地形，或没有互联网）。"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Roll indicator"
+msgstr "横滚指示器"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Open the VEHICLE page for this"
+msgstr "为此打开载具页面"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source…"
+msgstr "查找数据源…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "All pre-arm checks pass."
+msgstr "所有解锁前检查均已通过。"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vehicle connected."
+msgstr "未连接载具。"
+
+#: src/panels/hud/horizonStyle.ts
+msgid "That file isn't a readable image"
+msgstr "该文件不是可读取的图像"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Telemetry link"
+msgstr "遥测链路"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready to Arm"
+msgstr "可解锁"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "打开时每 {recheckSeconds} 秒重新检查一次"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Waypoint"
+msgstr "航点"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal velocity"
+msgstr "水平速度"
+
+#: src/panels/hud/userItems.ts
+msgctxt "sample value of a text source"
+msgid "Text"
+msgstr "文本"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "空速（固定翼）或地速。使用哪种空速（飞控报告的或合成的）、内侧边缘的空速颜色以及外侧边缘的目标标记均在“速度带”中设置。变暗的数字表示飞控未依据它飞行"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Estimator health (worst variance); click for details"
+msgstr "估计器健康状况（最差方差）；点击查看详情"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Compass heading along the top"
+msgstr "顶部的罗盘航向"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Status message"
+msgstr "状态消息"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No EKF status received from the vehicle yet."
+msgstr "尚未收到载具的 EKF 状态。"
+
+#: src/panels/hud/drawHud.ts
+msgid "Connect using the controls at the top right"
+msgstr "使用右上角的控件进行连接"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D 定位"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Armed state"
+msgstr "解锁状态"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Bank angle arc with a fixed pointer"
+msgstr "带固定指针的坡度角弧"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "上锁时：解锁前检查未通过显示红色“不可解锁”，通过后显示绿色“可解锁”；解锁后隐藏。点击查看原因"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight path marker"
+msgstr "飞行路径标记"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "垂直速度，满量程 ±5 m/s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "AOA 仪表：蓝 / 绿 / 黄 / 红区（角度在下方“迎角仪表”中设置）；载具发送 AOA 时显示"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Attitude"
+msgstr "姿态"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Current mode name"
+msgstr "当前模式名称"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed source"
+msgstr "空速来源"
