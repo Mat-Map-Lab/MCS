@@ -62,6 +62,12 @@ msgstr "Підтвердити?"
 msgid "Physics model"
 msgstr "Фізична модель"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "Копіювати"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
 msgstr "Збільшуйте коефіцієнт демпфера кроками по 0.05, доки хвіст не почне виляти, потім зменште його вдвічі. Інтегратор ковзання налаштовуйте лише після демпфера."
@@ -104,6 +110,10 @@ msgstr "Мотори все одно тестуються за літерами:
 #: src/layout/TapesEditor.tsx
 msgid "Other speeds (m/s)"
 msgstr "Інші швидкості (m/s)"
+
+#: src/vehicle/osd.ts
+msgid "Resting cell voltage"
+msgstr "Напруга банки у спокої"
 
 #: src/vehicle/ftpStore.ts
 msgid "@PARAM: packed parameters"
@@ -190,6 +200,10 @@ msgstr "Стрілка"
 #: src/panels/map/missionOverlay.ts
 msgid "Locked: {locked}"
 msgstr "Заблоковано: {locked}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Second OSD"
+msgstr "Другий OSD"
 
 #: src/shell/ScreenMenu.tsx
 msgid "CONFIRM"
@@ -1297,6 +1311,11 @@ msgstr "Далі ніж два кілометри"
 msgid "Scale {scale}"
 msgstr "Масштаб {scale}"
 
+#: src/vehicle/osd.ts
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "Відображення"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Open"
 msgstr "Відкрити"
@@ -1326,6 +1345,10 @@ msgstr "Лише помилки"
 #: src/system/LogicFunctions.tsx
 msgid "No"
 msgstr "Ні"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "Копіювання на екран {to} зупинено: записано {done} з {total} налаштувань"
 
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
@@ -1410,6 +1433,10 @@ msgstr "OK"
 #: src/logic/commonCommands.ts
 msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
 msgstr "SCRIPTING (ArduPilot), P1 = 2: зупиняє скрипти Lua"
+
+#: src/vehicle/osd.ts
+msgid "Screen on disarming"
+msgstr "Екран при дизармінгу"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
@@ -1887,6 +1914,10 @@ msgstr "Лише головні числа (як Link Stats у Mission Planner),
 msgid "Current mode"
 msgstr "Поточний режим"
 
+#: src/vehicle/osd.ts
+msgid "Horizontal offset"
+msgstr "Горизонтальний зсув"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload into {folder}"
 msgstr "Передати на апарат, у {folder}"
@@ -2213,6 +2244,11 @@ msgstr "Показ файлу в його папці"
 msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
 msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (перезавантаження). ArduPilot відмовляє, коли апарат заармлено."
 
+#: src/vehicle/osd.ts
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "Опції"
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Min of output {n}"
 msgstr "Мін. виходу {n}"
@@ -2290,6 +2326,10 @@ msgstr "Нова проблема в {repo}"
 #: src/vehicle/CompassCalibration.tsx
 msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
 msgstr "Сектори сфери з відліками: {filled} / 80 (кожен квадрат — один напрямок навколо апарата)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "<0>{selName}</0>: column {column}, row {row}"
+msgstr "<0>{selName}</0>: стовпець {column}, рядок {row}"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
@@ -2671,6 +2711,10 @@ msgstr "вже є на цьому ПК"
 #: src/vehicle/setupKit.tsx
 msgid "⟳ Reboot autopilot"
 msgstr "⟳ Перезавантажити автопілот"
+
+#: src/vehicle/osd.ts
+msgid "Screen on failsafe"
+msgstr "Екран при фейлсейфі"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -3286,6 +3330,10 @@ msgstr "Google і Microsoft надають свої картографічні �
 msgid "Confirm"
 msgstr "Підтвердити"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar height"
+msgstr "Висота бічних шкал"
+
 #: src/panels/map/adsb.ts
 msgid "Callsign"
 msgstr "Позивний"
@@ -3560,6 +3608,10 @@ msgstr "Повідомлення апарата"
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed max"
 msgstr "Макс. повітряна швидкість"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screen preview"
+msgstr "Попередній перегляд екрана OSD"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "no mission read"
@@ -4074,6 +4126,10 @@ msgstr "Парашут: випустити"
 msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
 msgstr "Файл .bin записує серйозність своїх помилок (ERR) і подій (EV), але не текстових повідомлень: вони вважаються інформаційними, доки не прив’язано .tlog того самого польоту."
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Disarm first: this writes many parameters"
+msgstr "Спершу виконайте дизармінг: це записує багато параметрів"
+
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -4411,6 +4467,10 @@ msgstr "Приймач перестає повідомляти про судно
 msgid "There are {most} presets: save over one or delete one"
 msgstr "Кількість пресетів уже найбільша ({most}): перезапишіть або видаліть якийсь із них"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr ""
+
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "Кнопка режиму RTL"
@@ -4642,6 +4702,11 @@ msgstr "Наземний транспорт, перешкоди, космос"
 msgctxt "plugin state"
 msgid "Problem"
 msgstr "Проблема"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: shown or not"
+msgid "Show"
+msgstr "Показ"
 
 #: src/system/LogicFunctions.tsx
 msgid "Added {functions} and {buttons}"
@@ -5747,6 +5812,7 @@ msgstr "Словник параметрів: {error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "Скинути до типових"
 
@@ -5946,6 +6012,10 @@ msgstr "Логічні функції…"
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "Дозволяє наземним станціям на цій кінцевій точці виконувати армінг, змінювати режими, записувати місії та параметри"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "У списку цього апарата немає параметрів OSD (OSD_TYPE): його прошивку зібрано без підтримки OSD."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle mix manual"
 msgstr "Мікс газу, ручний"
@@ -6139,6 +6209,10 @@ msgstr "Цільова висота з її системою відліку"
 #: src/system/PluginsSettings.tsx
 msgid "{page}: right-click a tab bar, Mission > {name}"
 msgstr "{page}: клацніть правою кнопкою смугу вкладок, Місія > {name}"
+
+#: src/shell/confirmStyles.ts
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "Копіювати розкладку екрана OSD (АПАРАТ > OSD)"
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Download via MAVLink…"
@@ -6539,6 +6613,11 @@ msgstr "Захват: схопити"
 msgctxt "spoken alert: distance from home callout"
 msgid "Distance {length}"
 msgstr "Відстань {length}"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "Шрифт"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "MAVLink options"
@@ -6945,6 +7024,10 @@ msgstr "Завантаження прошивки з мережі…"
 msgid "Export mission"
 msgstr "Експортувати місію"
 
+#: src/shell/VehicleView.tsx
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "Накладання на FPV-відео: що і де показує кожен екран"
+
 #: src/layout/ConfirmationsEditor.tsx
 msgid "How long to hold"
 msgstr "Скільки утримувати"
@@ -7081,6 +7164,10 @@ msgstr "Акцент"
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Download # file…} other {Download # files…}}"
 msgstr "{selCount, plural, one {Зберегти на ПК # файл…} few {Зберегти на ПК # файли…} many {Зберегти на ПК # файлів…} other {Зберегти на ПК # файлу…}}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Read the parameters to see the OSD settings."
+msgstr "Прочитайте параметри, щоб побачити налаштування OSD."
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -7462,6 +7549,10 @@ msgstr "Перетягування — переміщення (Alt: без пр�
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "Повернути кути Mission Planner (0°, 15.6°, 25°)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Скинути розкладку екрана OSD до типової (АПАРАТ > OSD)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -7950,6 +8041,10 @@ msgstr "найновіший ArduPilot"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude of every survey waypoint"
 msgstr "Висота кожної точки маршруту зйомки"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "ESC shown"
+msgstr "Показуваний ESC"
 
 #: src/system/LogicFunctions.tsx
 msgid "Conditions met, waiting {hold} s"
@@ -8767,6 +8862,10 @@ msgstr "Пронумеровані маркери на точках маршру
 msgid "Outside {min} … {max}"
 msgstr "Поза межами {min} … {max}"
 
+#: src/vehicle/osd.ts
+msgid "Cell voltage"
+msgstr "Напруга банки"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgctxt "the ground radio"
 msgid "Ground"
@@ -8823,6 +8922,11 @@ msgstr "Повернутися на старт"
 #: src/profiles/profile.ts
 msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
 msgstr "{n, plural, one {{label}: # плитку «Дій», якої немає в цій версії ({items}), пропущено.} few {{label}: # плитки «Дій», яких немає в цій версії ({items}), пропущено.} many {{label}: # плиток «Дій», яких немає в цій версії ({items}), пропущено.} other {{label}: # плитки «Дій», яких немає в цій версії ({items}), пропущено.}}"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "goggles overlay msp displayport dji walksnail hdzero max7456"
+msgstr "окуляри накладання оверлей msp displayport dji walksnail hdzero max7456"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -8911,6 +9015,10 @@ msgstr "Виконати попередню точку"
 #: src/panels/map/loopOverlay.ts
 msgid "⚠ Radar: offline, no frames loaded"
 msgstr "⚠ Радар: офлайн, кадрів не завантажено"
+
+#: src/vehicle/osd.ts
+msgid "Link SNR"
+msgstr "SNR зв’язку"
 
 #: src/vehicle/DroneCan.tsx
 msgid "DroneCAN connected: {description}"
@@ -9068,6 +9176,7 @@ msgstr "Після ввімкнення"
 
 #: src/layout/HudPresets.tsx
 #: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
 msgid "Overwrite?"
 msgstr "Перезаписати?"
 
@@ -9423,6 +9532,10 @@ msgctxt "scatter plot: every position kept"
 msgid "All"
 msgstr "Усі"
 
+#: src/vehicle/osd.ts
+msgid "Battery voltage"
+msgstr "Напруга батареї"
+
 #: src/layout/HudPresets.tsx
 msgid "Replace {name} (saved {saved}) with the current layout"
 msgstr "Замінити «{name}» (збережено {saved}) поточним макетом"
@@ -9586,6 +9699,10 @@ msgstr "Нічого не знайдено."
 msgid "Hex"
 msgstr "Hex"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Font (DisplayPort)"
+msgstr "Шрифт (DisplayPort)"
+
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "Нетипові або змінені в польоті"
@@ -9605,6 +9722,10 @@ msgstr "Питати, лише коли заармлено: з позначко�
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Throughput"
 msgstr "Пропускна здатність"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Give screen {to} the same items at the same positions"
+msgstr "Надати екрану {to} ті самі елементи на тих самих позиціях"
 
 #: src/logic/engine.ts
 msgid "Imported"
@@ -9944,6 +10065,10 @@ msgstr "Гіроскопи: немає з чим порівнювати"
 msgid "Saved"
 msgstr "Збережено"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Find an item…"
+msgstr "Знайти елемент…"
+
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start of the log"
 msgstr "Назад на початок логу"
@@ -9969,6 +10094,10 @@ msgstr "Тест моторів справді обертає мотор, нав
 msgctxt "Actions tab button group"
 msgid "Layout"
 msgstr "Макет"
+
+#: src/vehicle/osd.ts
+msgid "Screen on arming"
+msgstr "Екран при армінгу"
 
 #: src/shell/SettingsMenu.tsx
 msgid "A bug report with MCS's version and recent log, for GitHub"
@@ -10055,6 +10184,11 @@ msgstr "Карта VFR {edition}, чинна до {validToShort}"
 #: src/panels/map/WindIndicator.tsx
 msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
 msgstr "Вітер із {direction}°, {windSpeed} (оцінка автопілота)"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "Елемент"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion polygon"
@@ -10240,6 +10374,10 @@ msgstr "Зберегти"
 #: src/panels/hud/terrainNote.ts
 msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
 msgstr "Він має всі блоки, які запитував. Щоб пройти цю перевірку, автопілоту також потрібні власна позиція й домашня точка (фіксація GPS)."
+
+#: src/vehicle/osd.ts
+msgid "Resting voltage"
+msgstr "Напруга у спокої"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Connect"
@@ -10610,6 +10748,10 @@ msgstr "відкрито: {count}"
 msgid "Close other tabs"
 msgstr "Закрити інші вкладки"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD setup"
+msgstr "Налаштування OSD"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "завантажено {date}"
@@ -10951,6 +11093,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, one {Місію записано в апарат: # елемент} few {Місію записано в апарат: # елементи} many {Місію записано в апарат: # елементів} other {Місію записано в апарат: # елемента}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "Типові значення відомі, лише якщо параметри прочитано через MAVFTP (ArduPilot)"
 
@@ -11112,6 +11255,10 @@ msgstr "оператор «{op}»"
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "Місія плану (МІСІЯ, панель «Місія»)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "Цей екран уже має типову розкладку"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -11657,6 +11804,10 @@ msgstr "Макс. кут нахилу"
 msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
 msgstr "Дві або більше наземних станцій чітко бачать апарат на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD type"
+msgstr "Тип OSD"
+
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "Прочитайте параметри, щоб побачити датчики."
@@ -12009,6 +12160,10 @@ msgctxt "a fence with nothing in it"
 msgid "empty"
 msgstr "порожньо"
 
+#: src/vehicle/osd.ts
+msgid "Battery cells"
+msgstr "Банки батареї"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Зберегти весь план в інший файл .mission, у який далі записуватиме «Зберегти»"
@@ -12046,6 +12201,10 @@ msgstr "Задати домашню точку тут"
 #: src/joystick/padActions.ts
 msgid "no mission read from the vehicle"
 msgstr "місію з апарата не прочитано"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "Елементів цього екрана ще немає у списку параметрів: натисніть «Оновити параметри»."
 
 #: src/shell/SystemView.tsx
 msgid "Programs that add to MCS: add their folder, set them up, run them"
@@ -12102,6 +12261,10 @@ msgstr "Відтворити звідси"
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
 msgstr "Межа інтегратора"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
+msgstr "OSD вимкнено, і автопілот приховує решту його налаштувань. Щоб налаштувати: виберіть тип, перезавантажте автопілот, потім натисніть «Оновити параметри». Для OSD на послідовному порту (MSP, DisplayPort) також потрібно задати SERIALn_PROTOCOL цього порту."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
@@ -12251,6 +12414,10 @@ msgstr "Типовий"
 msgid "Larger text"
 msgstr "Більший текст"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {from} copied to screen {to}"
+msgstr "Екран {from} скопійовано на екран {to}"
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "DroneCAN node health"
 msgid "Health"
@@ -12313,6 +12480,11 @@ msgstr "Крен і тангаж разом"
 #: src/core/relay.ts
 msgid "UDP server"
 msgstr "UDP-сервер"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD type field"
+msgid "Type"
+msgstr "Тип"
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Sends nothing to the vehicle yet, so it doesn't ask"
@@ -12434,6 +12606,10 @@ msgstr "(Місце входу в коло барражування обчисл
 #: src/panels/hud/hudWidgets.ts
 msgid "Distance to the current waypoint > its number"
 msgstr "Відстань до поточної точки маршруту > її номер"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown up to (switch PWM)"
+msgstr "Показувати до (PWM перемикача)"
 
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
@@ -12563,6 +12739,10 @@ msgstr "Перемикач"
 msgid "Airspeed target style"
 msgstr "Вигляд цільової повітряної швидкості"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Outside the screen: not drawn"
+msgstr "Поза екраном: не малюється"
+
 #: src/logReview/LogReview.tsx
 msgid "Other .tlog…"
 msgstr "Інший .tlog…"
@@ -12603,6 +12783,11 @@ msgstr "Ці параметри не від під’єднаного апара
 #: src/layout/HorizonEditor.tsx
 msgid "Change image…"
 msgstr "Змінити зображення…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
@@ -12689,6 +12874,10 @@ msgstr "Неактивне"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "Максимальна швидкість з"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "Скидання екрана {screen} зупинено: записано {done} з {total} налаштувань"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -13358,9 +13547,17 @@ msgctxt "tuning field: speed"
 msgid "Speed"
 msgstr "Швидкість"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Налаштувань OSD ще немає у списку параметрів: перезавантажте автопілот, потім натисніть «Оновити параметри»."
+
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: кліпінг # раз від запуску апарата, {rise} за останні {seconds} s} few {IMU{imu}: кліпінг # рази від запуску апарата, {rise} за останні {seconds} s} many {IMU{imu}: кліпінг # разів від запуску апарата, {rise} за останні {seconds} s} other {IMU{imu}: кліпінг # раза від запуску апарата, {rise} за останні {seconds} s}}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr ""
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
@@ -13584,6 +13781,10 @@ msgstr "Нічого не відбувається"
 #: src/panels/map/MapView.tsx
 msgid "Back to Flight mode"
 msgstr "Назад до режиму польоту"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copy layout to"
+msgstr "Копіювати розкладку на"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Log tracks"
@@ -13833,6 +14034,10 @@ msgstr "Повітряна швидкість звалювання"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
 msgstr "Назад на початок"
+
+#: src/vehicle/osd.ts
+msgid "Vertical offset"
+msgstr "Вертикальний зсув"
 
 #: src/system/RtkInject.tsx
 msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
@@ -14451,6 +14656,10 @@ msgstr "Де пролетіли апарати («Очистити трек» с
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, one {<0>#</0> лінія} few {<1>#</1> лінії} many {<1>#</1> ліній} other {<1>#</1> лінії}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "Екран {screen} скинуто до типової розкладки"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "Рівень вібрації (пороги 30 / 60 m/s²); клацніть, щоб побачити подробиці"
@@ -14639,6 +14848,10 @@ msgstr "Тоді"
 #: src/panels/actions/actionsGrid.ts
 msgid "Fixed wing"
 msgstr "Літак"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "Аналогове зображення NTSC показує лише рядки над пунктирною лінією; PAL показує всі 16."
 
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
@@ -14918,6 +15131,10 @@ msgstr "Зберегти як"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Використовувати завантажений симулятор"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Перезаписує елементи та позиції екрана на апараті"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15241,6 +15458,10 @@ msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "Збір"
 
+#: src/vehicle/osd.ts
+msgid "Switch channel"
+msgstr "Канал перемикання"
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
 msgstr "{cells}S (приблизно)"
@@ -15295,6 +15516,11 @@ msgstr "Найвищий рівень тайлів, який має сервер
 msgid "Put GCS_PID_MASK back to {old}, the value it had before you changed it here"
 msgstr "Повернути GCS_PID_MASK значення {old}, яке було до того, як ви змінили його тут"
 
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD screen tab: this screen is off"
+msgid "(off)"
+msgstr "(вимк.)"
+
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
 msgstr "Запускати власну збірку SITL (.exe для Windows або .elf ArduPilot) замість завантаженої. Кнопки апаратів і далі вибирають модель і типові параметри."
@@ -15340,6 +15566,10 @@ msgstr "Швидкість лівого колеса"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "Широта"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr ""
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -15392,6 +15622,10 @@ msgstr "Виділення"
 msgid "Geofence"
 msgstr "Геозона"
 
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "Перезаписує елементи та позиції іншого екрана на апараті"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points; empty = clears them)"
 msgstr "Записати ці точки збору на апарат (замінює його точки збору; порожній список = очищує їх)"
@@ -15431,6 +15665,10 @@ msgstr "Опуклість Землі між антеною та апарато�
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "Система відліку висоти"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Показати типові елементи екрана {screen} на типових позиціях; решта його налаштувань не зміниться"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -15659,6 +15897,10 @@ msgstr "Калібрувати за курсом"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "Те, що малюють плагіни з дозволом на карту (НАЛАШТУВАННЯ > Плагіни)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Use this screen"
+msgstr "Використовувати цей екран"
+
 #: src/shell/SetupScreen.tsx
 msgid "Find a page in {screenTitle}"
 msgstr "Знайти сторінку на екрані {screenTitle}"
@@ -15709,6 +15951,7 @@ msgstr "Під’єднання до {source}…"
 #: src/profiles/profile.ts
 #: src/system/SystemSettings.tsx
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/osd.ts
 msgid "Units"
 msgstr "Одиниці"
 
@@ -15963,6 +16206,10 @@ msgstr "Затримка <0/> min"
 #: src/logReview/LogGraph.tsx
 msgid "Clear the selection (or click the graph)"
 msgstr "Зняти виділення (або клацніть графік)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "Перетягніть елемент або клацніть його та користуйтеся клавішами зі стрілками (Shift: по 5)."
 
 #: src/logic/model.ts
 msgid "ABOVE 400 FT"
@@ -16327,6 +16574,7 @@ msgid "Start mission"
 msgstr "Почати місію"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
+#: src/vehicle/osd.ts
 msgid "Link quality"
 msgstr "Якість зв’язку"
 
@@ -16348,6 +16596,10 @@ msgstr "Команда"
 #: src/vehicle/Preflight.tsx
 msgid "EKF status"
 msgstr "Стан EKF"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Text resolution (DisplayPort)"
+msgstr "Роздільність тексту (DisplayPort)"
 
 #: src/logic/model.ts
 msgid "True for a moment each time the button is pressed"
@@ -16656,6 +16908,10 @@ msgstr "Демпфування L1"
 msgid "MCS is offline, so the link wasn't opened: {url}"
 msgstr "MCS працює офлайн, тому посилання не відкрито: {url}"
 
+#: src/vehicle/osd.ts
+msgid "Message time"
+msgstr "Час показу повідомлення"
+
 #: src/vehicle/tuningLayout.ts
 msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
 msgstr "Внутрішні контури. Порядок ArduPilot: налаштуйте мотори й фільтри, досягніть стабільного зависання, задайте режекторні фільтри, вручну налаштуйте крен і тангаж (збільшуйте D до появи коливань і трохи зменште, потім P, причому I дорівнює P), далі AUTOTUNE, а потім формування входу. Змінюйте значення на землі."
@@ -16904,6 +17160,10 @@ msgstr "Геозона вибраного апарата на землі (без
 msgid "Send with this id from now on"
 msgstr "Відтепер надсилати з цим ID"
 
+#: src/vehicle/osd.ts
+msgid "Warning levels (the item blinks)"
+msgstr "Пороги попереджень (елемент блимає)"
+
 #: src/shell/VehicleView.tsx
 msgid "Every parameter, grouped by prefix"
 msgstr "Усі параметри, згруповані за префіксом"
@@ -17011,6 +17271,7 @@ msgstr "Останній кадр: радар станом на {time} ({local} 
 msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
 msgstr "Інша наземна станція (Mission Planner, QGroundControl, MAVProxy…) на іншому ПК під’єднується до MCS замість апарата й бачить усе, що надсилає апарат. Кожна кінцева точка визначає, чи можуть наземні станції на ній керувати апаратом. MCS у будь-якому разі зберігає власне керування."
 
+#: src/vehicle/OsdSetup.tsx
 #: src/vehicle/setupParams.ts
 msgid "Another vehicle or parameter list is shown now: not written"
 msgstr "Зараз показано інший апарат або список параметрів: не записано"
@@ -17938,6 +18199,10 @@ msgstr "Серво й мотори активні (запобіжник вимк
 msgid "Reload panel"
 msgstr "Перезавантажити панель"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr ""
+
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."
 msgstr "Екрани й панелі заблоковано. Клацніть, щоб розблокувати."
@@ -18002,6 +18267,10 @@ msgstr "Клацніть карту, щоб додати кути в кінец�
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "Інші фейлсейфи"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "Лише MSP OSD: не малюється з цим типом OSD"
 
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
@@ -18079,6 +18348,10 @@ msgstr "Горизонтально"
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
 msgstr "коміт <0>{hash}</0>"
+
+#: src/vehicle/osd.ts
+msgid "Switching screens"
+msgstr "Перемикання екранів"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "No safety switch"
@@ -18566,6 +18839,7 @@ msgid "Survey areas: draw an area on the map (or start from a fence or KML polyg
 msgstr "Ділянки зйомки: намалюйте ділянку на карті (або почніть із полігона геозони чи KML) і вкрийте її лініями, перехресною сіткою або кільцями точок маршруту"
 
 #: src/panels/graph/graphs.ts
+#: src/vehicle/osd.ts
 msgid "Height above terrain"
 msgstr "Висота над рельєфом"
 
@@ -18751,6 +19025,14 @@ msgstr "Надіслано"
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "Ще немає: виконайте survey-in, потім «Зберегти позицію». Використовуйте збережену позицію, лише коли антена бази стоїть точно в тому місці."
 
+#: src/vehicle/OsdSetup.tsx
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "Приблизний перегляд: позиції справжні, але текст є зразком, а символи та шрифт OSD виглядають інакше. Тьмяні елементи виходять за край екрана."
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD settings"
+msgstr "налаштування OSD"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr "Читання списку прошивок ArduPilot…"
@@ -18904,6 +19186,10 @@ msgstr "Ціль Guided (система {sysid}): {position} на {alt} m ({fram
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Waypoint reached"
 msgstr "Досягнуто точки маршруту"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "Цей екран вимкнено, і автопілот приховує його елементи. Увімкніть його, потім натисніть «Оновити параметри»."
 
 #: src/mission/kmlImport.ts
 msgid "Load as inclusion zone"
@@ -19219,6 +19505,10 @@ msgstr "Вбудована фізична модель SITL для цього а
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "Початок"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "Перекривається з {others}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"
@@ -19763,6 +20053,10 @@ msgstr "{n} px (типово)"
 #: src/panels/hud/hudWidgets.ts
 msgid "Compass heading along the top"
 msgstr "Курс за компасом уздовж верхнього краю"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screens"
+msgstr "Екрани OSD"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Synthetic airspeed"
@@ -20454,6 +20748,7 @@ msgid "Couldn't copy to the clipboard"
 msgstr "Не вдалося скопіювати в буфер обміну"
 
 #: src/system/GpsPlot.tsx
+#: src/vehicle/osd.ts
 msgid "Satellites"
 msgstr "Супутники"
 
@@ -20530,6 +20825,10 @@ msgstr "DO_ADSB_OUT_IDENT. Лише на вимогу диспетчера по�
 msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "Найкоротший"
+
+#: src/vehicle/osd.ts
+msgid "Switch method"
+msgstr "Спосіб перемикання"
 
 #: src/vehicle/CompassCalibration.tsx
 msgctxt "button: cancel compass calibration"
@@ -21287,6 +21586,10 @@ msgstr "Планери, надлегкі судна / дельтаплани / �
 msgid "Log Parameters"
 msgstr "Параметри логу"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar spacing"
+msgstr "Відстань між бічними шкалами"
+
 #: src/vehicle/DroneCan.tsx
 msgid "{label}: parameters saved to flash"
 msgstr "{label}: параметри збережено у флешпам’ять"
@@ -21325,6 +21628,10 @@ msgstr "Відліки"
 #: src/vehicle/setupKit.tsx
 msgid "Disarm first: the autopilot calibrates only while disarmed"
 msgstr "Спершу виконайте дизармінг: автопілот калібрує, лише коли апарат дизармлено"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {n}"
+msgstr "Екран {n}"
 
 #: src/plugins/pluginStore.ts
 msgctxt "plugin run status"
@@ -22025,6 +22332,10 @@ msgstr "перевірка перед армінгом готовність ар
 #: src/panels/hud/HudPopups.tsx
 msgid "Attitude"
 msgstr "Просторове положення"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown from (switch PWM)"
+msgstr "Показувати від (PWM перемикача)"
 
 #: src/panels/actions/actionsGrid.ts
 msgctxt "kind of vehicle"

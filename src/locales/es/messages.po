@@ -68,6 +68,12 @@ msgstr "¿Confirmar?"
 msgid "Physics model"
 msgstr "Modelo físico"
 
+#: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "Copiar"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
 msgstr "Sube el amortiguador en pasos de 0.05 hasta que la cola oscile, luego redúcelo a la mitad. Sintoniza el integrador de derrape solo después del amortiguador."
@@ -110,6 +116,10 @@ msgstr "Los motores se siguen probando por letra: A es el primer motor en sentid
 #: src/layout/TapesEditor.tsx
 msgid "Other speeds (m/s)"
 msgstr "Otras velocidades (m/s)"
+
+#: src/vehicle/osd.ts
+msgid "Resting cell voltage"
+msgstr "Voltaje de celda en reposo"
 
 #: src/vehicle/ftpStore.ts
 msgid "@PARAM: packed parameters"
@@ -196,6 +206,10 @@ msgstr "Flecha"
 #: src/panels/map/missionOverlay.ts
 msgid "Locked: {locked}"
 msgstr "Bloqueado: {locked}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Second OSD"
+msgstr "Segundo OSD"
 
 #: src/shell/ScreenMenu.tsx
 msgid "CONFIRM"
@@ -1303,6 +1317,11 @@ msgstr "A más de dos kilómetros"
 msgid "Scale {scale}"
 msgstr "Escala {scale}"
 
+#: src/vehicle/osd.ts
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "Visualización"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Open"
 msgstr "Abrir"
@@ -1332,6 +1351,10 @@ msgstr "Solo errores"
 #: src/system/LogicFunctions.tsx
 msgid "No"
 msgstr "No"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "La copia a la pantalla {to} se detuvo: {done} de {total} ajustes escritos"
 
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
@@ -1416,6 +1439,10 @@ msgstr "OK"
 #: src/logic/commonCommands.ts
 msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
 msgstr "SCRIPTING (ArduPilot), P1 = 2: detiene los scripts Lua"
+
+#: src/vehicle/osd.ts
+msgid "Screen on disarming"
+msgstr "Pantalla al desarmar"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
@@ -1893,6 +1920,10 @@ msgstr "Solo los números principales (como Link Stats de Mission Planner), para
 msgid "Current mode"
 msgstr "Modo actual"
 
+#: src/vehicle/osd.ts
+msgid "Horizontal offset"
+msgstr "Desplazamiento horizontal"
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Upload into {folder}"
 msgstr "Subir a {folder}"
@@ -2219,6 +2250,11 @@ msgstr "Mostrar un archivo en su carpeta"
 msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
 msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reinicio). ArduPilot lo rechaza mientras está armado."
 
+#: src/vehicle/osd.ts
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "Opciones"
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Min of output {n}"
 msgstr "Mín de la salida {n}"
@@ -2296,6 +2332,10 @@ msgstr "Nueva incidencia en {repo}"
 #: src/vehicle/CompassCalibration.tsx
 msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
 msgstr "Secciones de la esfera con muestras: {filled} / 80 (cada cuadro es una dirección alrededor del vehículo)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "<0>{selName}</0>: column {column}, row {row}"
+msgstr "<0>{selName}</0>: columna {column}, fila {row}"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
@@ -2677,6 +2717,10 @@ msgstr "ya está en este PC"
 #: src/vehicle/setupKit.tsx
 msgid "⟳ Reboot autopilot"
 msgstr "⟳ Reiniciar autopiloto"
+
+#: src/vehicle/osd.ts
+msgid "Screen on failsafe"
+msgstr "Pantalla en failsafe"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -3292,6 +3336,10 @@ msgstr "Google y Microsoft ofrecen sus imágenes de mapa a otros programas solo 
 msgid "Confirm"
 msgstr "Confirmar"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar height"
+msgstr "Altura de las barras laterales"
+
 #: src/panels/map/adsb.ts
 msgid "Callsign"
 msgstr "Indicativo"
@@ -3566,6 +3614,10 @@ msgstr "Mensajes del vehículo"
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed max"
 msgstr "Velocidad aerodinámica máx"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screen preview"
+msgstr "Vista previa de la pantalla OSD"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "no mission read"
@@ -4079,6 +4131,10 @@ msgstr "Paracaídas: soltar"
 #: src/logReview/LogReview.tsx
 msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
 msgstr "Un .bin registra la gravedad de sus errores (ERR) y eventos (EV), no de sus mensajes de texto: esos cuentan como Info hasta que se vincula el .tlog del mismo vuelo."
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Disarm first: this writes many parameters"
+msgstr "Desarma primero: esto escribe muchos parámetros"
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: write to the vehicle"
@@ -4652,6 +4708,11 @@ msgstr "Vehículos terrestres, obstáculos, espacio"
 msgctxt "plugin state"
 msgid "Problem"
 msgstr "Problema"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: shown or not"
+msgid "Show"
+msgstr "Mostrar"
 
 #: src/system/LogicFunctions.tsx
 msgid "Added {functions} and {buttons}"
@@ -5757,6 +5818,7 @@ msgstr "Diccionario de parámetros: {error}"
 
 #: src/shell/confirmStyles.ts
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Reset to defaults"
 msgstr "Restablecer valores por defecto"
 
@@ -5956,6 +6018,10 @@ msgstr "Funciones lógicas…"
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "Permite a las estaciones de tierra de ese punto de conexión armar, cambiar modos y escribir misiones y parámetros"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "No hay parámetros OSD (OSD_TYPE) en la lista de este vehículo: su firmware se compiló sin soporte de OSD."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle mix manual"
 msgstr "Mezcla de acelerador manual"
@@ -6149,6 +6215,10 @@ msgstr "Altitud objetivo, con su marco"
 #: src/system/PluginsSettings.tsx
 msgid "{page}: right-click a tab bar, Mission > {name}"
 msgstr "{page}: clic derecho en una barra de pestañas, Misión > {name}"
+
+#: src/shell/confirmStyles.ts
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "Copiar la disposición de una pantalla OSD (VEHÍCULO > OSD)"
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Download via MAVLink…"
@@ -6549,6 +6619,11 @@ msgstr "Pinza: agarrar"
 msgctxt "spoken alert: distance from home callout"
 msgid "Distance {length}"
 msgstr "Distancia {length}"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "Fuente"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "MAVLink options"
@@ -6955,6 +7030,10 @@ msgstr "Descargando el firmware…"
 msgid "Export mission"
 msgstr "Exportar misión"
 
+#: src/shell/VehicleView.tsx
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "Información superpuesta en el video FPV: qué muestra cada pantalla y dónde"
+
 #: src/layout/ConfirmationsEditor.tsx
 msgid "How long to hold"
 msgstr "Cuánto mantener"
@@ -7091,6 +7170,10 @@ msgstr "Acento"
 #: src/vehicle/VehicleFiles.tsx
 msgid "{selCount, plural, one {Download # file…} other {Download # files…}}"
 msgstr "{selCount, plural, one {Descargar # archivo…} other {Descargar # archivos…}}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Read the parameters to see the OSD settings."
+msgstr "Lee los parámetros para ver los ajustes del OSD."
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -7472,6 +7555,10 @@ msgstr "Arrastrar para mover (Alt: sin ajuste) · rueda para redimensionar · fl
 #: src/layout/AoaZonesEditor.tsx
 msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
 msgstr "Volver a los ángulos de Mission Planner (0°, 15.6°, 25°)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Restablecer la disposición de una pantalla OSD a los valores por defecto (VEHÍCULO > OSD)"
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Calibration offsets (COMPASS_OFS*), milligauss"
@@ -7960,6 +8047,10 @@ msgstr "ArduPilot más reciente"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude of every survey waypoint"
 msgstr "Altitud de todos los waypoints del levantamiento"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "ESC shown"
+msgstr "ESC mostrado"
 
 #: src/system/LogicFunctions.tsx
 msgid "Conditions met, waiting {hold} s"
@@ -8777,6 +8868,10 @@ msgstr "Marcadores numerados en los waypoints de la misión, cada uno en una lí
 msgid "Outside {min} … {max}"
 msgstr "Fuera de {min} … {max}"
 
+#: src/vehicle/osd.ts
+msgid "Cell voltage"
+msgstr "Voltaje de celda"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgctxt "the ground radio"
 msgid "Ground"
@@ -8833,6 +8928,11 @@ msgstr "Regreso al lanzamiento"
 #: src/profiles/profile.ts
 msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
 msgstr "{n, plural, one {{label}: se omite # casilla de Acciones que no existe en esta versión ({items}).} other {{label}: se omiten # casillas de Acciones que no existen en esta versión ({items}).}}"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "goggles overlay msp displayport dji walksnail hdzero max7456"
+msgstr "gafas superposición msp displayport dji walksnail hdzero max7456"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -8921,6 +9021,10 @@ msgstr "Ejecutar WP anterior"
 #: src/panels/map/loopOverlay.ts
 msgid "⚠ Radar: offline, no frames loaded"
 msgstr "⚠ Radar: sin conexión, no hay fotogramas cargados"
+
+#: src/vehicle/osd.ts
+msgid "Link SNR"
+msgstr "SNR del enlace"
 
 #: src/vehicle/DroneCan.tsx
 msgid "DroneCAN connected: {description}"
@@ -9078,6 +9182,7 @@ msgstr "Al encender"
 
 #: src/layout/HudPresets.tsx
 #: src/shell/confirmStyles.ts
+#: src/vehicle/OsdSetup.tsx
 msgid "Overwrite?"
 msgstr "¿Sobrescribir?"
 
@@ -9433,6 +9538,10 @@ msgctxt "scatter plot: every position kept"
 msgid "All"
 msgstr "Todas"
 
+#: src/vehicle/osd.ts
+msgid "Battery voltage"
+msgstr "Voltaje de batería"
+
 #: src/layout/HudPresets.tsx
 msgid "Replace {name} (saved {saved}) with the current layout"
 msgstr "Reemplazar {name} (guardado {saved}) por el diseño actual"
@@ -9596,6 +9705,10 @@ msgstr "Nada coincide."
 msgid "Hex"
 msgstr "Hex"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Font (DisplayPort)"
+msgstr "Fuente (DisplayPort)"
+
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "No predeterminado o cambiado en vuelo"
@@ -9615,6 +9728,10 @@ msgstr "Preguntar solo si está armado: marcado, el botón solo pregunta mientra
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Throughput"
 msgstr "Rendimiento"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Give screen {to} the same items at the same positions"
+msgstr "Dar a la pantalla {to} los mismos elementos en las mismas posiciones"
 
 #: src/logic/engine.ts
 msgid "Imported"
@@ -9954,6 +10071,10 @@ msgstr "Giroscopios: nada que comparar"
 msgid "Saved"
 msgstr "Guardado"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Find an item…"
+msgstr "Buscar un elemento…"
+
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start of the log"
 msgstr "Volver al inicio del registro"
@@ -9979,6 +10100,10 @@ msgstr "Una prueba de motores hace girar el motor de verdad, incluso con el veh�
 msgctxt "Actions tab button group"
 msgid "Layout"
 msgstr "Diseño"
+
+#: src/vehicle/osd.ts
+msgid "Screen on arming"
+msgstr "Pantalla al armar"
 
 #: src/shell/SettingsMenu.tsx
 msgid "A bug report with MCS's version and recent log, for GitHub"
@@ -10065,6 +10190,11 @@ msgstr "Carta VFR {edition}, válida hasta {validToShort}"
 #: src/panels/map/WindIndicator.tsx
 msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
 msgstr "Viento desde {direction}° a {windSpeed} (estimación del autopiloto)"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "Elemento"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion polygon"
@@ -10250,6 +10380,10 @@ msgstr "Guardar"
 #: src/panels/hud/terrainNote.ts
 msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
 msgstr "Tiene todos los bloques que pidió. El autopiloto también necesita su propia posición y Home (un fix de GPS) antes de que pase esta comprobación."
+
+#: src/vehicle/osd.ts
+msgid "Resting voltage"
+msgstr "Voltaje en reposo"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Connect"
@@ -10620,6 +10754,10 @@ msgstr "{count} abiertos"
 msgid "Close other tabs"
 msgstr "Cerrar las demás pestañas"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD setup"
+msgstr "La configuración del OSD"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "descargado el {date}"
@@ -10961,6 +11099,7 @@ msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission w
 msgstr "{count, plural, one {Misión escrita en el vehículo: # elemento} other {Misión escrita en el vehículo: # elementos}}"
 
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "Los valores predeterminados solo se conocen si se leen por MAVFTP (ArduPilot)"
 
@@ -11122,6 +11261,10 @@ msgstr "operador \"{op}\""
 #: src/panels/map/listLayers.ts
 msgid "The plan's mission (MISSION, the Mission panel)"
 msgstr "La misión del plan (MISIÓN, el panel Misión)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "Esta pantalla ya tiene su disposición por defecto"
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Delete group"
@@ -11667,6 +11810,10 @@ msgstr "Ángulo de inclinación máx."
 msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
 msgstr "Dos o más estaciones de tierra ven el vehículo con claridad en {length} de la ruta (sin velocidad de crucero conocida para calcular el tiempo)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD type"
+msgstr "Tipo de OSD"
+
 #: src/vehicle/HardwareId.tsx
 msgid "Read the parameters to see the sensors."
 msgstr "Lee los parámetros para ver los sensores."
@@ -12019,6 +12166,10 @@ msgctxt "a fence with nothing in it"
 msgid "empty"
 msgstr "vacía"
 
+#: src/vehicle/osd.ts
+msgid "Battery cells"
+msgstr "Celdas de la batería"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Guardar el plan completo en otro archivo .mission, en el que luego escribirá Guardar"
@@ -12056,6 +12207,10 @@ msgstr "Fijar Home aquí"
 #: src/joystick/padActions.ts
 msgid "no mission read from the vehicle"
 msgstr "no se ha leído ninguna misión del vehículo"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "Los elementos de esta pantalla aún no están en la lista de parámetros: usa Actualizar parámetros."
 
 #: src/shell/SystemView.tsx
 msgid "Programs that add to MCS: add their folder, set them up, run them"
@@ -12112,6 +12267,10 @@ msgstr "Reproducir desde aquí"
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
 msgstr "Límite del integrador"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
+msgstr "El OSD está desactivado y el autopiloto oculta sus demás ajustes. Para configurarlo: elige el tipo, reinicia el autopiloto y usa Actualizar parámetros. Un OSD en un puerto serie (MSP, DisplayPort) también necesita el SERIALn_PROTOCOL de ese puerto."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
@@ -12261,6 +12420,10 @@ msgstr "Por defecto"
 msgid "Larger text"
 msgstr "Texto más grande"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {from} copied to screen {to}"
+msgstr "Pantalla {from} copiada a la pantalla {to}"
+
 #: src/vehicle/DroneCan.tsx
 msgctxt "DroneCAN node health"
 msgid "Health"
@@ -12323,6 +12486,11 @@ msgstr "Alabeo y cabeceo juntos"
 #: src/core/relay.ts
 msgid "UDP server"
 msgstr "Servidor UDP"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD type field"
+msgid "Type"
+msgstr "Tipo"
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Sends nothing to the vehicle yet, so it doesn't ask"
@@ -12444,6 +12612,10 @@ msgstr "(Dónde se une al círculo de loiter supone el WP_LOITER_RAD predetermin
 #: src/panels/hud/hudWidgets.ts
 msgid "Distance to the current waypoint > its number"
 msgstr "Distancia al waypoint actual > su número"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown up to (switch PWM)"
+msgstr "Visible hasta (PWM del interruptor)"
 
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
@@ -12572,6 +12744,10 @@ msgstr "Interruptor"
 #: src/layout/TapesEditor.tsx
 msgid "Airspeed target style"
 msgstr "Estilo del objetivo de velocidad aerodinámica"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Outside the screen: not drawn"
+msgstr "Fuera de la pantalla: no se dibuja"
 
 #: src/logReview/LogReview.tsx
 msgid "Other .tlog…"
@@ -12704,6 +12880,10 @@ msgstr "No activa"
 #: src/layout/TapesEditor.tsx
 msgid "Maximum speed from"
 msgstr "Velocidad máxima desde"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "El restablecimiento de la pantalla {screen} se detuvo: {done} de {total} ajustes escritos"
 
 #: src/panels/graph/graphs.ts
 msgctxt "graph line: elevation angle from home"
@@ -13373,6 +13553,10 @@ msgctxt "tuning field: speed"
 msgid "Speed"
 msgstr "Velocidad"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Los ajustes del OSD aún no están en la lista de parámetros: reinicia el autopiloto y usa Actualizar parámetros."
+
 #: src/panels/hud/HudPopups.tsx
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: saturada # vez desde que arrancó el vehículo, {rise} en los últimos {seconds} s} other {IMU{imu}: saturada # veces desde que arrancó el vehículo, {rise} en los últimos {seconds} s}}"
@@ -13603,6 +13787,10 @@ msgstr "No pasa nada"
 #: src/panels/map/MapView.tsx
 msgid "Back to Flight mode"
 msgstr "Volver al modo Vuelo"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copy layout to"
+msgstr "Copiar disposición a"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Log tracks"
@@ -13852,6 +14040,10 @@ msgstr "Velocidad aerodinámica de pérdida"
 #: src/panels/tlog/PlaybackControls.tsx
 msgid "Back to the start"
 msgstr "Volver al inicio"
+
+#: src/vehicle/osd.ts
+msgid "Vertical offset"
+msgstr "Desplazamiento vertical"
 
 #: src/system/RtkInject.tsx
 msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
@@ -14470,6 +14662,10 @@ msgstr "Por dónde han volado los vehículos (Borrar traza la vacía)"
 msgid "{passes, plural, one {<0>#</0> line} other {<1>#</1> lines}}"
 msgstr "{passes, plural, one {<0>#</0> línea} other {<1>#</1> líneas}}"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "Pantalla {screen} restablecida a su disposición por defecto"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
 msgstr "Nivel de vibración (umbrales de 30 / 60 m/s²); haz clic para ver detalles"
@@ -14658,6 +14854,10 @@ msgstr "Entonces"
 #: src/panels/actions/actionsGrid.ts
 msgid "Fixed wing"
 msgstr "Ala fija"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "Una imagen analógica NTSC solo muestra las filas por encima de la línea discontinua; PAL muestra las 16."
 
 #: src/layout/ProfilesEditor.tsx
 msgid "Saving failed: {why}"
@@ -14937,6 +15137,10 @@ msgstr "Guardar como"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Usar el simulador descargado"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Sobrescribe los elementos y posiciones de la pantalla en el vehículo"
 
 #: src/debug/ReportIssueDialog.tsx
 msgid "Last {REPORT_LINES} system log lines"
@@ -15260,6 +15464,10 @@ msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "Reunión"
 
+#: src/vehicle/osd.ts
+msgid "Switch channel"
+msgstr "Canal del interruptor"
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
 msgstr "{cells}S (estimado)"
@@ -15313,6 +15521,11 @@ msgstr "El nivel de tesela más alto que tiene el servidor; los mapas lo amplía
 #: src/vehicle/PidStream.tsx
 msgid "Put GCS_PID_MASK back to {old}, the value it had before you changed it here"
 msgstr "Devolver GCS_PID_MASK a {old}, el valor que tenía antes de que lo cambiaras aquí"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD screen tab: this screen is off"
+msgid "(off)"
+msgstr "(desactivada)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
@@ -15415,6 +15628,10 @@ msgstr "Resaltados"
 msgid "Geofence"
 msgstr "Geovalla"
 
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "Sobrescribe los elementos y posiciones de la otra pantalla en el vehículo"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points; empty = clears them)"
 msgstr "Subir estos puntos de reunión al vehículo (reemplaza sus puntos de reunión; vacío = los borra)"
@@ -15454,6 +15671,10 @@ msgstr "La protuberancia de la Tierra entre la antena y el vehículo, con el fac
 #: src/panels/map/FlyTo.tsx
 msgid "Altitude frame"
 msgstr "Marco de altitud"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Mostrar los elementos por defecto de la pantalla {screen} en sus posiciones por defecto; sus demás ajustes no cambian"
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
@@ -15682,6 +15903,10 @@ msgstr "Calibrar desde rumbo"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "Lo que dibujan los complementos con el permiso de mapa (AJUSTES > Complementos)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Use this screen"
+msgstr "Usar esta pantalla"
+
 #: src/shell/SetupScreen.tsx
 msgid "Find a page in {screenTitle}"
 msgstr "Buscar una página en {screenTitle}"
@@ -15732,6 +15957,7 @@ msgstr "Conectando a {source}…"
 #: src/profiles/profile.ts
 #: src/system/SystemSettings.tsx
 #: src/vehicle/FullParamTree.tsx
+#: src/vehicle/osd.ts
 msgid "Units"
 msgstr "Unidades"
 
@@ -15986,6 +16212,10 @@ msgstr "Retraso <0/> min"
 #: src/logReview/LogGraph.tsx
 msgid "Clear the selection (or click the graph)"
 msgstr "Borrar la selección (o haz clic en la gráfica)"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "Arrastra un elemento, o haz clic en él y usa las teclas de flecha (Shift: de 5 en 5)."
 
 #: src/logic/model.ts
 msgid "ABOVE 400 FT"
@@ -16350,6 +16580,7 @@ msgid "Start mission"
 msgstr "Iniciar misión"
 
 #: src/panels/linkStats/LinkStatsPanel.tsx
+#: src/vehicle/osd.ts
 msgid "Link quality"
 msgstr "Calidad del enlace"
 
@@ -16371,6 +16602,10 @@ msgstr "Comando"
 #: src/vehicle/Preflight.tsx
 msgid "EKF status"
 msgstr "Estado del EKF"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Text resolution (DisplayPort)"
+msgstr "Resolución de texto (DisplayPort)"
 
 #: src/logic/model.ts
 msgid "True for a moment each time the button is pressed"
@@ -16679,6 +16914,10 @@ msgstr "Amortiguación L1"
 msgid "MCS is offline, so the link wasn't opened: {url}"
 msgstr "MCS está sin conexión, así que el enlace no se abrió: {url}"
 
+#: src/vehicle/osd.ts
+msgid "Message time"
+msgstr "Duración de los mensajes"
+
 #: src/vehicle/tuningLayout.ts
 msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
 msgstr "Los lazos internos. Orden de ArduPilot: configurar los motores y los filtros, lograr un vuelo estacionario estable, ajustar los filtros notch, sintonizar alabeo y cabeceo a mano (subir D hasta que oscile y retroceder, luego P, con I igual a P), luego AUTOTUNE y luego el input shaping. Cambia los valores en tierra."
@@ -16927,6 +17166,10 @@ msgstr "La geovalla del vehículo seleccionado en el suelo (sin vehículo: la de
 msgid "Send with this id from now on"
 msgstr "Enviar con este ID a partir de ahora"
 
+#: src/vehicle/osd.ts
+msgid "Warning levels (the item blinks)"
+msgstr "Niveles de aviso (el elemento parpadea)"
+
 #: src/shell/VehicleView.tsx
 msgid "Every parameter, grouped by prefix"
 msgstr "Todos los parámetros, agrupados por prefijo"
@@ -17034,6 +17277,7 @@ msgstr "Último fotograma: radar a las {time} ({local} hora local)."
 msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
 msgstr "Otra estación de tierra (Mission Planner, QGroundControl, MAVProxy…) en otro PC se conecta a MCS en lugar de al vehículo y ve todo lo que el vehículo envía. Cada punto de conexión decide si las estaciones de tierra conectadas a él pueden enviar comandos al vehículo. MCS mantiene su propio control en cualquier caso."
 
+#: src/vehicle/OsdSetup.tsx
 #: src/vehicle/setupParams.ts
 msgid "Another vehicle or parameter list is shown now: not written"
 msgstr "Ahora se muestra otro vehículo u otra lista de parámetros: no se escribió"
@@ -18030,6 +18274,10 @@ msgstr "Haz clic en el mapa para añadir esquinas al final de esta área (arrast
 msgid "Other failsafes"
 msgstr "Otros failsafes"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "Solo OSD MSP: no se dibuja con este tipo de OSD"
+
 #: src/system/RtkInject.tsx
 msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
 msgstr "El caster espera la posición del vehículo: aún no hay ninguna (conecte el vehículo; necesita un fix GPS)."
@@ -18106,6 +18354,10 @@ msgstr "Nivelado"
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
 msgstr "commit <0>{hash}</0>"
+
+#: src/vehicle/osd.ts
+msgid "Switching screens"
+msgstr "Cambio de pantalla"
 
 #: src/panels/actions/actionTiles.tsx
 msgid "No safety switch"
@@ -18593,6 +18845,7 @@ msgid "Survey areas: draw an area on the map (or start from a fence or KML polyg
 msgstr "Áreas de levantamiento: dibuja un área en el mapa (o parte de un polígono de valla o KML) y cúbrela con líneas, una cuadrícula cruzada o anillos de waypoints"
 
 #: src/panels/graph/graphs.ts
+#: src/vehicle/osd.ts
 msgid "Height above terrain"
 msgstr "Altura sobre el terreno"
 
@@ -18778,6 +19031,14 @@ msgstr "Enviado"
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "Aún no hay ninguna: haga el survey-in y luego Guardar posición. Use una solo con la antena de la base exactamente en ese lugar."
 
+#: src/vehicle/OsdSetup.tsx
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "Vista previa aproximada: las posiciones son las del OSD, pero el texto es una muestra y los símbolos y la fuente del OSD se ven distintos. Los elementos atenuados sobrepasan el borde de la pantalla."
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD settings"
+msgstr "los ajustes del OSD"
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Reading ArduPilot's firmware list…"
 msgstr "Leyendo la lista de firmware de ArduPilot…"
@@ -18931,6 +19192,10 @@ msgstr "Objetivo Guided (sistema {sysid}): {position} a {alt} m ({frame})"
 #: src/system/SpokenAlertsSetting.tsx
 msgid "Waypoint reached"
 msgstr "Waypoint alcanzado"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "Esta pantalla está desactivada y el autopiloto oculta sus elementos. Actívala y usa Actualizar parámetros."
 
 #: src/mission/kmlImport.ts
 msgid "Load as inclusion zone"
@@ -19244,6 +19509,10 @@ msgstr "Modelo físico integrado de SITL para este vehículo (nombre de frame de
 msgctxt "where a survey starts"
 msgid "Start"
 msgstr "Inicio"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "Se superpone con {others}"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Slew rate limit"
@@ -19788,6 +20057,10 @@ msgstr "{n} px (predeterminado)"
 #: src/panels/hud/hudWidgets.ts
 msgid "Compass heading along the top"
 msgstr "Rumbo de la brújula a lo largo de la parte superior"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screens"
+msgstr "Pantallas OSD"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Synthetic airspeed"
@@ -20479,6 +20752,7 @@ msgid "Couldn't copy to the clipboard"
 msgstr "No se pudo copiar al portapapeles"
 
 #: src/system/GpsPlot.tsx
+#: src/vehicle/osd.ts
 msgid "Satellites"
 msgstr "Satélites"
 
@@ -20555,6 +20829,10 @@ msgstr "DO_ADSB_OUT_IDENT. Solo cuando el control de tránsito aéreo lo pida."
 msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "Más corta"
+
+#: src/vehicle/osd.ts
+msgid "Switch method"
+msgstr "Método de cambio"
 
 #: src/vehicle/CompassCalibration.tsx
 msgctxt "button: cancel compass calibration"
@@ -21312,6 +21590,10 @@ msgstr "Planeadores, ultraligeros / alas delta / parapentes, paracaidistas"
 msgid "Log Parameters"
 msgstr "Parámetros del registro"
 
+#: src/vehicle/osd.ts
+msgid "Sidebar spacing"
+msgstr "Separación de las barras laterales"
+
 #: src/vehicle/DroneCan.tsx
 msgid "{label}: parameters saved to flash"
 msgstr "{label}: parámetros guardados en flash"
@@ -21350,6 +21632,10 @@ msgstr "Muestras"
 #: src/vehicle/setupKit.tsx
 msgid "Disarm first: the autopilot calibrates only while disarmed"
 msgstr "Desarma primero: el autopiloto solo calibra mientras está desarmado"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {n}"
+msgstr "Pantalla {n}"
 
 #: src/plugins/pluginStore.ts
 msgctxt "plugin run status"
@@ -22050,6 +22336,10 @@ msgstr "pre-arm prearm prearmado listo armado ekf vibración batería lista de c
 #: src/panels/hud/HudPopups.tsx
 msgid "Attitude"
 msgstr "Actitud"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown from (switch PWM)"
+msgstr "Visible desde (PWM del interruptor)"
 
 #: src/panels/actions/actionsGrid.ts
 msgctxt "kind of vehicle"
