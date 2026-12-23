@@ -4411,10 +4411,6 @@ msgstr "A receiver stops reporting an aircraft it no longer hears; it is drawn f
 msgid "There are {most} presets: save over one or delete one"
 msgstr "There are {most} presets: save over one or delete one"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "RTL mode button"
@@ -13371,10 +13367,6 @@ msgstr "Speed"
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
 msgstr "Writing {done} / {total}"
@@ -15158,6 +15150,10 @@ msgstr "{perCell} V / cell"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, one {# type} other {# types}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -16772,6 +16768,10 @@ msgstr "No surveys. <0>+ New survey</0> and click the map for each corner of the
 #: src/vehicle/tuningLayout.ts
 msgid "Piro compensation"
 msgstr "Piro compensation"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
 
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"

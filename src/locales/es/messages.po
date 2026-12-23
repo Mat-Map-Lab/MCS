@@ -4417,10 +4417,6 @@ msgstr "Un receptor deja de informar de una aeronave que ya no capta; se dibuja 
 msgid "There are {most} presets: save over one or delete one"
 msgstr "Hay {most} preajustes: guarda sobre uno o elimina uno"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr "Con RealFlight, el rumbo viene de la aeronave de RealFlight: este valor no tiene efecto."
-
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "Botón de modo RTL"
@@ -13377,10 +13373,6 @@ msgstr "Velocidad"
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, one {IMU{imu}: saturada # vez desde que arrancó el vehículo, {rise} en los últimos {seconds} s} other {IMU{imu}: saturada # veces desde que arrancó el vehículo, {rise} en los últimos {seconds} s}}"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr "Para ver en el mapa el campo de RealFlight, abre en RealFlight el mismo aeropuerto que en Campo de vuelo aquí: la posición de inicio es donde RealFlight coloca la aeronave. Su rumbo viene de RealFlight."
-
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
 msgstr "Escribiendo {done} / {total}"
@@ -15164,6 +15156,10 @@ msgstr "{perCell} V / celda"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, one {# tipo} other {# tipos}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "Con RealFlight: hacia dónde apunta el avión de RealFlight al empezar. MCS gira el mundo de RealFlight para que coincida, así el rumbo y la trayectoria en el mapa son reales."
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -16778,6 +16774,10 @@ msgstr "No hay levantamientos. Usa <0>+ Nuevo levantamiento</0> y haz clic en el
 #: src/vehicle/tuningLayout.ts
 msgid "Piro compensation"
 msgstr "Compensación de piruetas"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Para ver el campo de RealFlight en el mapa, abre en RealFlight el mismo aeródromo que en Campo de vuelo: la posición inicial es donde RealFlight coloca el avión, y el rumbo, hacia dónde apunta allí."
 
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"

@@ -12604,6 +12604,11 @@ msgstr "Estes parâmetros não são de um veículo conectado"
 msgid "Change image…"
 msgstr "Trocar imagem…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Personalizado"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "Encaminhar tudo"
@@ -15145,6 +15150,10 @@ msgstr "{perCell} V / célula"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, one {# tipo} other {# tipos}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "Com o RealFlight: para onde o avião do RealFlight aponta no início. O MCS gira o mundo do RealFlight para coincidir, assim o rumo e a trajetória no mapa ficam corretos."
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -15340,6 +15349,10 @@ msgstr "Taxa da roda esquerda"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "Latitude"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "Local de voo (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -16756,6 +16769,10 @@ msgstr "Nenhum mapeamento. Use <0>+ Novo mapeamento</0> e clique no mapa para ca
 msgid "Piro compensation"
 msgstr "Compensação de piro"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Para ver o campo do RealFlight no mapa, abra no RealFlight o mesmo aeródromo escolhido aqui em Local de voo: a posição inicial é onde o RealFlight coloca o avião, e o rumo, para onde ele aponta ali."
+
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"
 msgstr "Estes parâmetros foram lidos em uma conexão anterior: pressione Atualizar parâmetros primeiro"
@@ -17937,6 +17954,10 @@ msgstr "Servos e motores estão ativos (chave de segurança desligada). Clique e
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "Recarregar painel"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Locais reais dos aeródromos do RealFlight: define abaixo a posição inicial, a altitude do terreno e o rumo."
 
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."

@@ -13,6 +13,8 @@
 //!
 //! RealFlight (8, 9, Evolution) works as in Mission Planner: `--model flightaxis:<IP>` in the
 //! extra arguments makes SITL fly RealFlight's physics through its "RealFlight Link" (TCP 18083).
+//! SITL reaches it through MCS's relay (`flightaxis_relay.rs`), which turns RealFlight's world so
+//! the aircraft starts facing the heading given here, as with SITL's own physics.
 //!
 //! The installer can carry the stable simulators (`$INSTDIR\sitl\`: ArduPlane / ArduCopter /
 //! ArduRover `.exe`, the cygwin DLLs, `params\…`; fetched at build time by
@@ -250,6 +252,21 @@ fn model_arg(args: &[String]) -> Option<&str> {
     model
 }
 
+/// `args` with their (last) `-M` / `--model` set to `model`, written as `--model <model>`.
+fn with_model(args: &[String], model: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(args.len() + 2);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "-M" || a == "--model" {
+            it.next();
+        } else if !(a.starts_with("--model=") || (a.starts_with("-M") && a.len() > 2)) {
+            out.push(a.clone());
+        }
+    }
+    out.extend(["--model".to_string(), model.to_string()]);
+    out
+}
+
 /// The RealFlight PC's address when `model` is SITL's RealFlight link (`flightaxis[:IP]`).
 fn flightaxis_host(model: &str) -> Option<&str> {
     let rest = model.strip_prefix("flightaxis")?;
@@ -293,6 +310,8 @@ pub struct SitlOptions {
     pub home_lon: f64,
     /// Ground altitude AMSL; `None` = look it up in the SRTM cache (0 if missing).
     pub home_alt: Option<f64>,
+    /// Degrees true the vehicle starts facing. With RealFlight, the way RealFlight's aircraft faces at
+    /// its start: the relay turns RealFlight's world to it (`flightaxis_relay.rs`).
     pub heading: f64,
     pub speedup: u32,
     /// Reset parameters/EEPROM to defaults.
@@ -356,6 +375,8 @@ pub struct Sitl {
     /// Simulators shipped with the installer (stable channel), copied in when missing.
     bundled: Option<PathBuf>,
     child: Mutex<Option<Child>>,
+    /// Between SITL and RealFlight while SITL flies RealFlight's physics.
+    relay: Mutex<Option<crate::flightaxis_relay::Relay>>,
     #[cfg(windows)]
     job: Option<mcs_util::job::KillOnClose>,
 }
@@ -366,6 +387,7 @@ impl Sitl {
             root,
             bundled: None,
             child: Mutex::new(None),
+            relay: Mutex::new(None),
             #[cfg(windows)]
             job: mcs_util::job::KillOnClose::new(),
         }
@@ -405,6 +427,7 @@ impl Sitl {
         let mut guard = self.child.lock().unwrap();
         let status = guard.as_mut()?.try_wait().ok()??;
         *guard = None;
+        self.relay.lock().unwrap_or_else(|e| e.into_inner()).take();
         Some(format!("simulator exited ({status})"))
     }
 
@@ -413,6 +436,7 @@ impl Sitl {
             let _ = c.kill();
             let _ = c.wait();
         }
+        self.relay.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 
     /// Download what's needed and launch the simulator (replacing any running one).
@@ -537,7 +561,17 @@ impl Sitl {
         if opts.wipe {
             args.push("--wipe".into());
         }
-        args.extend(extra.iter().cloned());
+        match realflight {
+            // SITL flies RealFlight's physics through the relay, which turns RealFlight's world to
+            // start at `heading` (flightaxis_relay.rs); RealFlight's address was checked above.
+            Some(host) => {
+                let ip: std::net::IpAddr = host.parse().map_err(|_| format!("RealFlight's address \"{host}\" must be an IP address"))?;
+                let relay = crate::flightaxis_relay::Relay::start(std::net::SocketAddr::new(ip, FLIGHTAXIS_PORT), opts.heading)?;
+                args.extend(with_model(&extra, &format!("flightaxis:{}", relay.addr().ip())));
+                *self.relay.lock().unwrap_or_else(|e| e.into_inner()) = Some(relay);
+            }
+            None => args.extend(extra.iter().cloned()),
+        }
 
         let log_path = run_dir.join("sitl.log");
         let log = File::create(&log_path).map_err(|e| format!("{}: {e}", log_path.display()))?;
@@ -819,6 +853,21 @@ mod tests {
         for f in FRAMES.iter().filter(|f| preset(f.vehicle).default_frame != f.frame) {
             assert!(!vehicle_dirs.iter().any(|d| d.eq_ignore_ascii_case(f.model)), "{}", f.model);
         }
+    }
+
+    /// SITL's model replaced by the relay's, the other arguments kept in order.
+    #[test]
+    fn the_model_argument_is_replaced() {
+        let args = |s: &str| split_args(s);
+        assert_eq!(
+            with_model(&args("--uartC tcp:2 --model flightaxis:192.168.1.20"), "flightaxis:127.0.0.2"),
+            args("--uartC tcp:2 --model flightaxis:127.0.0.2")
+        );
+        assert_eq!(
+            with_model(&args("-Mplane --model=flightaxis -S"), "flightaxis:127.0.0.2"),
+            args("-S --model flightaxis:127.0.0.2")
+        );
+        assert_eq!(with_model(&args("-M flightaxis"), "x"), args("--model x"));
     }
 
     #[test]

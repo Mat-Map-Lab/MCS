@@ -12604,6 +12604,11 @@ msgstr "これらは接続中の機体のパラメータではありません"
 msgid "Change image…"
 msgstr "画像を変更…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "カスタム"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "すべて転送"
@@ -15145,6 +15150,10 @@ msgstr "{perCell} V / セル"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, other {#種類}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "RealFlight 使用時：RealFlight の機体がスタート地点で向いている方位。MCS が RealFlight の世界をそれに合わせて回転させるので、地図上の方位と航跡が正しくなります。"
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -15340,6 +15349,10 @@ msgstr "左車輪の回転レート"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "緯度"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "飛行場（RealFlight）"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -16756,6 +16769,10 @@ msgstr "サーベイはありません。<0>+ 新規サーベイ</0>を押し、
 msgid "Piro compensation"
 msgstr "ピルエット補償"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "地図で RealFlight の飛行場を見るには、ここの「飛行場」と同じ空港を RealFlight で開いてください。スタート位置は RealFlight が機体を置く場所、方位はそこで機体が向いている方向です。"
+
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"
 msgstr "これらのパラメータは以前の接続で読み込んだものです: 先に「パラメータ再読み込み」を押してください"
@@ -17937,6 +17954,10 @@ msgstr "サーボとモーターは有効です(セーフティスイッチOFF)�
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "パネルを再読み込み"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "RealFlight の空港の実世界での場所：下のスタート位置、地面高度、方位を設定します。"
 
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."

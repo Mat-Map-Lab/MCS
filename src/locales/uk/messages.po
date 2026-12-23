@@ -12604,6 +12604,11 @@ msgstr "Ці параметри не від під’єднаного апара
 msgid "Change image…"
 msgstr "Змінити зображення…"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Власне"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Forward everything"
 msgstr "Пересилати все"
@@ -15145,6 +15150,10 @@ msgstr "{perCell} V / банку"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, one {# тип} few {# типи} many {# типів} other {# типу}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "З RealFlight: куди дивиться літак RealFlight на старті. MCS повертає світ RealFlight відповідно, тож курс і трек на карті справжні."
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -15340,6 +15349,10 @@ msgstr "Швидкість лівого колеса"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Latitude"
 msgstr "Широта"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "Льотне поле (RealFlight)"
 
 #: src/panels/map/adsb.ts
 msgctxt "ADS-B icon style"
@@ -16756,6 +16769,10 @@ msgstr "Немає зйомок. Клацніть <0>+ Нова зйомка</0>
 msgid "Piro compensation"
 msgstr "Компенсація піруету"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Щоб побачити поле RealFlight на карті, відкрийте в RealFlight той самий аеродром, що й тут у «Льотне поле»: стартова позиція — місце, куди RealFlight ставить літак, курс — куди він там дивиться."
+
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"
 msgstr "Ці параметри прочитано під час попереднього з’єднання: спершу натисніть «Оновити параметри»"
@@ -17937,6 +17954,10 @@ msgstr "Серво й мотори активні (запобіжник вимк
 #: src/shell/PanelErrorBoundary.tsx
 msgid "Reload panel"
 msgstr "Перезавантажити панель"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Розташування аеродромів RealFlight у реальному світі: задає нижче стартову позицію, висоту землі та курс."
 
 #: src/shell/uiLock.tsx
 msgid "Screens and panels are locked. Click to unlock."

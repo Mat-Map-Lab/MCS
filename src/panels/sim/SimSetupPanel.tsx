@@ -215,7 +215,11 @@ export function SimSetupPanel() {
       <div className="row">
         <label
           className="field"
-          title={realFlight !== null ? t`With RealFlight, the heading comes from RealFlight's aircraft: this has no effect.` : undefined}
+          title={
+            realFlight !== null
+              ? t`With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true.`
+              : undefined
+          }
         >
           <Trans>Heading (°)</Trans>
           <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }} onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
@@ -323,7 +327,7 @@ export function SimSetupPanel() {
                 </Trans>{" "}
                 <Trans>
                   To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the
-                  aircraft. Its heading comes from RealFlight.
+                  aircraft, the heading the way it faces there.
                 </Trans>
               </span>
             )}

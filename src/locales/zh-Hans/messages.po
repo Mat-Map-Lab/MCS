@@ -4417,10 +4417,6 @@ msgstr "接收机不再收到某飞行器时会停止报告；10 s 后将以淡�
 msgid "There are {most} presets: save over one or delete one"
 msgstr "已有 {most} 个预设：请覆盖或删除一个"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr "使用 RealFlight 时，航向由 RealFlight 的飞机决定：此值不起作用。"
-
 #: src/shell/confirmStyles.ts
 msgid "RTL mode button"
 msgstr "RTL 模式按钮"
@@ -13377,10 +13373,6 @@ msgstr "速度"
 msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
 msgstr "{count, plural, other {IMU{imu}：自载具启动以来削波 # 次，最近 {seconds} 秒内 {rise}}}"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr "要在地图上看到 RealFlight 的场地，请在 RealFlight 中打开与此处“飞行场地”相同的机场：起始位置就是 RealFlight 放置飞机的位置。其航向由 RealFlight 决定。"
-
 #: src/vehicle/RadioCalibration.tsx
 msgid "Writing {done} / {total}"
 msgstr "正在写入 {done} / {total}"
@@ -15164,6 +15156,10 @@ msgstr "{perCell} V / 节"
 msgid "{shownTypes, plural, one {# type} other {# types}}"
 msgstr "{shownTypes, plural, other {# 种类型}}"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "使用 RealFlight 时：RealFlight 中飞机在起点的朝向。MCS 会相应旋转 RealFlight 的世界，使地图上的航向和航迹是真实的。"
+
 #: src/main.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 #: src/shell/App.tsx
@@ -16778,6 +16774,10 @@ msgstr "没有测绘。点击<0>+ 新建测绘</0>，然后在地图上点击区
 #: src/vehicle/tuningLayout.ts
 msgid "Piro compensation"
 msgstr "自旋补偿"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "要在地图上看到 RealFlight 的场地，请在 RealFlight 中打开与这里“飞行场地”相同的机场：起始位置是 RealFlight 放置飞机的地方，航向是飞机在那里的朝向。"
 
 #: src/vehicle/paramStore.ts
 msgid "These parameters were read on an earlier connection: press Refresh Params first"
