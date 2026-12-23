@@ -65,14 +65,15 @@ Code map: `docs/architecture.md`; commands, env vars: CONTRIBUTING.md.
 | `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
 | `mcs-hud-layout/SKILL.md` | HUD elements, AOA gauge, their editors, UI profiles |
-| `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides, Joystick panel |
+| `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides |
 | `mcs-rtk/SKILL.md` | RTK / GPS Inject, NTRIP |
-| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SETTINGS > Plugins, Plugin panel, page bridges |
+| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, page bridges |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
-| `mcs-format/SKILL.md` | formatting, pre-commit hook, `npm run format` |
+| `mcs-format/SKILL.md` | formatting, pre-commit hook |
 | `mcs-tests/SKILL.md` | tests: writing, placing, running; stress tests, latency benchmark |
 | `mcs-i18n/SKILL.md` | UI text, translations, RTL |
 | `mcs-logging/SKILL.md` | a log line (`log::…!`, `systemLogWrite`), system log, Report an issue |
 | `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
 | `drive-mcs/SKILL.md` | running MCS, driving it from a script, screenshots |
+| `mcs-docs/SKILL.md` | the website's user guide (`site/`), its pictures |
 | `mcs-skills/SKILL.md` | editing AGENTS.md or a skill |

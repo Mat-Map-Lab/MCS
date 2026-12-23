@@ -1,0 +1,128 @@
+---
+description: Open a flight log on REVIEW to graph it, see it on a map and play it back.
+---
+
+# Logs and playback
+
+The REVIEW screen opens a recorded flight: graph any value, follow the track on a map, read the
+vehicle's messages, and play the flight back as if it were live. Nothing is sent to any vehicle.
+
+![REVIEW with a log open: altitude and speed graphed, the flight path on the map, and the log's messages](./images/logs/overview.webp)
+
+## The two kinds of log
+
+|                | Telemetry log (`.tlog`)                    | Onboard log (`.bin`)                        |
+| -------------- | ------------------------------------------ | ------------------------------------------- |
+| Recorded by    | MCS, on your PC                            | The autopilot, on its SD card or memory     |
+| Holds          | What came over the radio link              | Everything the autopilot logs, at full rate |
+| Best for       | A quick look, or when the aircraft is lost | Tuning and finding out what went wrong      |
+| How you get it | It is already on your PC                   | Download it from the vehicle                |
+
+MCS also opens `.tlog` files that Mission Planner recorded.
+
+## Where telemetry logs are kept
+
+MCS records every connection by itself, in `Documents\MCS\logs`. Each connection gets its own file, named
+by the date and time it started. When you disconnect, the file moves to a folder for the vehicle's type
+and system ID, such as `FIXED_WING\1`. If no vehicle was heard, no file is kept.
+
+To change the folder or turn recording off, open SETTINGS > **General** > **Telemetry logs**. A change
+applies from the next connection. **Logs folder** on REVIEW opens the folder.
+
+## Get the onboard log
+
+ArduPilot normally starts an onboard log when you first arm. ArduPilot's page on
+[onboard logs](https://ardupilot.org/copter/docs/common-downloading-and-analyzing-data-logs-in-mission-planner.html)
+explains the parameters that control what is logged and when.
+
+1. Connect to the vehicle and disarm it. It sends logs only while disarmed. USB is much faster than a
+   telemetry radio.
+2. On REVIEW, press **Download via MAVLink…**. The newest log is at the top.
+3. Tick the logs you want and press **Download**. You can close the window while it works.
+4. Press **Review** beside a finished log to open it, or **Show file** to find it on your PC.
+
+![The window for downloading logs from the vehicle, with one log saved](./images/logs/download.webp)
+
+Downloaded logs go into the same folder as the vehicle's telemetry logs. You can also copy the `.bin`
+from the SD card yourself.
+
+## Open a log
+
+Press **Open log…** on REVIEW, or use **LOG** in the top bar on any screen. **LOG** also lists recent
+logs, shows the open log's details and closes it. One log is open at a time, and every log panel shows
+the same one.
+
+You can open a log to graph it while a vehicle is connected. To play it back, disconnect first.
+
+## Graph a flight
+
+1. In **Log Graph**, search the field list. Names, units and descriptions all work: try `altitude` or
+   `GPS.Spd`. **Fields** shows or hides the list.
+2. Click a field to plot it on the left axis. Right-click it for the right axis, which suits values of a
+   different size, such as speed beside altitude.
+3. Point at the graph to read the values at that moment. The map and the messages follow.
+
+The shaded background shows the flight mode. **Waypoints** and **Messages** turn their marks on the graph
+and the map on or off. In the legend, click **L** or **R** to move a line to the other axis, or **✕** to
+remove it.
+
+| To                 | Do this                        |
+| ------------------ | ------------------------------ |
+| Zoom               | Turn the mouse wheel           |
+| Move along the log | Hold Shift and drag            |
+| Select a stretch   | Drag                           |
+| See the whole log  | Double-click, or press **All** |
+
+With a stretch selected, **Zoom to selection** shows only that part. **Fit line** gives each value's
+minimum, maximum, mean and slope over it: a quick way to measure a climb rate or how fast the battery
+went down.
+
+![A selected stretch of the graph with a line fitted, and a table with the minimum, maximum, mean and slope](./images/logs/fit.webp)
+
+## See it on the map
+
+**Log Map** draws the track from each GPS and the position the autopilot itself estimated, along with
+the mission. Point at a track to see that moment on the graph, or click it to stay there. Turn single
+tracks off under **Layers** > **Log tracks**.
+
+![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
+
+## Read the messages
+
+**Log Messages** lists what the vehicle reported. Filter by words or by level, and click a message to go
+to its moment.
+
+An onboard log doesn't record how serious each text message was. If MCS finds the telemetry log of the
+same flight, it offers a **Link** button: press it, and the messages get their levels. **Link a .tlog…**
+or **Other .tlog…** lets you choose the file yourself.
+
+## Check the parameters
+
+**Log Parameters** shows the values the vehicle flew with. It isn't on REVIEW at first; add it from a
+panel group's **▾** menu (see [Screens, panels and windows](/guide/layout)). Tick **Not default or
+changed in flight** to see only what was set up differently, and what was changed during the flight.
+
+## Play a flight back
+
+**Log Playback** replays the log to the whole of MCS. The HUD, maps and other panels show the flight as
+it was, so you can switch to FLIGHT and watch it there. A log opened on REVIEW is loaded paused; press
+**▶ Play**.
+
+![Log Playback while a flight plays, with its buttons, position slider and bookmarks](./images/logs/playback.webp)
+
+- **Speed** goes from 0.25× to 50×.
+- Drag the slider, or click the graph, to jump to another moment. **⟲ 10 s** goes back ten seconds.
+- **Pause logic functions** is on by default, so your [logic functions](/guide/logic) don't react to the
+  recording. No commands are sent to a vehicle even if you turn it off.
+- **■ Stop** ends playback, as **DISCONNECT** does.
+
+Playback uses MCS's connection, so it can't run while a vehicle is connected.
+
+## Bookmark a moment
+
+Right-click the graph or a track on the map and choose **Add bookmark here**, or press **+ Bookmark**
+during playback. Bookmarks appear as numbers on the graph, the map and the slider; click one in
+**Log Playback** to play from there. **Play from here**, in the same right-click menu, does it without a
+bookmark.
+
+Bookmarks last only while the log is open or playing. Write down the times you want to keep.

@@ -1,0 +1,262 @@
+---
+description: Plan a mission on the map and in a table, check it against the terrain, and write it to the vehicle.
+---
+
+# Missions
+
+The MISSION screen is where you plan what the vehicle flies in Auto: takeoff, waypoints, loiters, jumps
+and landing. You can plan with no vehicle connected, save the plan to a file, and write it later.
+
+![The MISSION screen: the map with a numbered route from takeoff to landing, the mission table below it, and a graph of height above the terrain](./images/missions/overview.webp)
+
+- **Mission Map** (top): the plan drawn over the map, with the tools on the left.
+- **Mission** (bottom left): the same plan as a table. Its tabs are **Command**, **Fence**, **Rally**,
+  **Overlay**, **Survey** and **GCS**. A dot on a tab means that list has unsaved changes.
+- **Mission Graph** (bottom right): the plan from the side, against the ground.
+
+This page covers the **Command** tab. For the others, see [Fence and rally points](/guide/fence-rally),
+[Surveys](/guide/surveys) and [3D view](/guide/view-3d).
+
+## A mission from takeoff to landing
+
+This example is for a plane at Meigs Field, Chicago, where the MCS simulator starts. Start a simulated
+plane first (see [Simulator](/guide/simulator)); nothing here needs a real aircraft.
+
+1. Open **MISSION**. If a plan is already there and you don't need it, press **Clear**, then press it
+   again to confirm.
+2. Press **Use vehicle home**. Row **H** in the table takes the vehicle's home position and altitude.
+3. The **Waypoint** tool is on. Click the map once for each item: once near the runway, then around the
+   lake and back to the runway. You need 8 items.
+4. In the table, set each row's **Command** and values:
+
+   | #   | Command      | Where                                 | Alt (m) | Other values                                                |
+   | --- | ------------ | ------------------------------------- | ------- | ----------------------------------------------------------- |
+   | 1   | TAKEOFF      | No position                           | 60      | Takeoff pitch 12                                            |
+   | 2   | WAYPOINT     | 700 m north of the field              | 100     |                                                             |
+   | 3   | WAYPOINT     | 750 m farther east, over the lake     | 120     |                                                             |
+   | 4   | LOITER_TURNS | 1 km south of waypoint 3              | 120     | Turns 2, Radius 120, Exit tangent 1                         |
+   | 5   | DO_JUMP      | No position                           |         | Jump to # 2, Repeat 1: flies waypoints 2 to 4 one more time |
+   | 6   | WAYPOINT     | 1.4 km south of the field             | 80      |                                                             |
+   | 7   | WAYPOINT     | 1.1 km south, in line with the runway | 60      | The start of the approach                                   |
+   | 8   | LAND         | On the runway                         | 0       |                                                             |
+
+5. Leave **Frame** at **Rel**, so every altitude is above home.
+6. Click the **Waypoint** tool again to put it down. Drag any marker that isn't where you want it.
+7. Look at the **Angle** column for leg 7 → 8. This is the approach slope: here, about −3°. If it's
+   steep, move waypoint 7 farther out or lower it.
+8. Look at the **Mission Graph**. The route should stay above the **Clearance** line everywhere except
+   takeoff and landing.
+9. Press **⇧ Write**. The button fills as items are sent, and **Unsaved changes** goes away.
+10. Press **⇩ Read** if you want to see what the vehicle now holds.
+
+To fly it, go to **FLIGHT**, set the mode to **Auto** and arm. See
+[Actions](/guide/actions).
+
+ArduPilot's own advice on approaches and touchdown is in
+[Automatic Landing](https://ardupilot.org/plane/docs/automatic-landing.html). It suggests starting with a
+slope no steeper than 10%.
+
+## Set home
+
+Home is row **H**. Altitudes in the **Rel** frame are measured from it, so set it first. Use any of these:
+
+- Press **Use vehicle home**.
+- Pick the **Home** tool and click the map.
+- Right-click the map and choose **Set home here**.
+- Drag the home marker, or type in row **H**.
+
+When you move home on the map, its altitude becomes the ground height there, if MCS has terrain for the
+place. Home's altitude is always above sea level.
+
+::: warning
+ArduPilot sets the real home where the vehicle is when it arms, and measures relative altitudes from there
+(see [Planning a mission](https://ardupilot.org/copter/docs/common-planning-a-mission-with-waypoints-and-events.html)).
+Put the plan's home where you will arm. If the two differ in height, the terrain check is wrong by the same
+amount.
+:::
+
+## Add, move and insert waypoints
+
+| To do this                   | Do this                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| Add at the end               | With the **Waypoint** tool on, click the map                                           |
+| Insert between two waypoints | Click **⊕** in the middle of the leg. The new altitude is the average of its neighbors |
+| Insert after a certain item  | Select it, right-click the map, **Insert waypoint after selected**                     |
+| Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
+| Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |
+| Delete                       | **✕** on the row, the Delete key for everything selected, or right-click the marker    |
+| Reverse part of a route      | Select two or more rows, **Reverse**                                                   |
+| Swap two items               | Select exactly two, **Swap**                                                           |
+| Shorten a route              | Select three or more waypoints in a row, **Shortest**                                  |
+| Undo, redo                   | Ctrl+Z and Ctrl+Y, or **↶ Undo** and **↷ Redo**. Each list keeps its last 200 steps    |
+
+New waypoints get the **Default Alt** and the frame next to it. A jump keeps pointing at the same item
+when you insert, delete or reorder rows.
+
+Right-click the map for everything you can add there. Right-click a leg to lock it.
+
+![The map's right-click menu over a leg, with entries for waypoints, geofences, rally points, surveys and leg locks](./images/missions/leg-menu.webp)
+
+### Select several items
+
+- Click a marker or row. Ctrl+click adds or removes one; Shift+click takes a range; Ctrl+A takes all.
+- Click a leg to select the waypoints at both ends.
+- Use the **Box** or **Lasso** tool to select by area. Hold Ctrl to add to the selection. On the 2D map,
+  Shift+drag draws a box without picking the tool.
+
+Drag one of the selected markers to move them all.
+
+## Read the table
+
+Each column has one meaning and never changes it. **Radius** is always a radius, whichever command the
+row holds. A column shows only while some item uses it, and **–** means the command has no such value.
+
+![The mission table: one column each for radius, turns, jump target, repeat, accept radius and so on, with dashes where a command does not use a column](./images/missions/columns.webp)
+
+| Column               | Meaning                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Hold (s)             | How long to stay at the point                                                                |
+| Radius (m)           | Loiter radius. Negative flies counterclockwise                                               |
+| Turns                | Number of loiter turns                                                                       |
+| Jump to #, Repeat    | The item to jump to, and how many times. −1 repeats forever                                  |
+| Accept radius (m)    | How close counts as reaching the waypoint                                                    |
+| Pass radius (m)      | Fly past the point by this much                                                              |
+| Exit tangent         | 1 leaves the loiter where the circle points at the next waypoint, so the leg starts straight |
+| Takeoff pitch (°)    | Lowest pitch during takeoff                                                                  |
+| Abort alt (m)        | Height to climb to if a landing is aborted                                                   |
+| Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                            |
+| Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                     |
+
+- **A faint, slanted number** means the item holds 0 and the autopilot chooses. MCS shows the value it
+  will use. In the picture, 50 is the plane's own waypoint radius.
+- **A yellow badge such as +1** means the item holds that many values that no column shows. Hold the
+  pointer over it to see them. MCS keeps them and writes them back unchanged.
+- **Raw P1–P4** swaps the named columns for the four raw MAVLink parameters, so you can read or set
+  anything.
+
+![A mission table where item 3 has a yellow +1 badge next to its number](./images/missions/badge.webp)
+
+Changing a row's command clears its values. To fit a column to its content, double-click the edge of its
+header. To see positions as DMS, UTM or MGRS, change **Position** in **SETTINGS** > **General**, or
+right-click a position to copy or enter it in another format.
+
+### Change values
+
+Type in a cell, or click in it and turn the mouse wheel. Shift makes the step ten times bigger, Ctrl ten
+times smaller.
+
+To change one column in several rows at once:
+
+1. Click the cell in the first row.
+2. Ctrl+click the same column in the other rows, or Shift+click for a range.
+3. Type the value. Every marked cell gets it. The wheel instead moves each one by the same amount.
+
+![Three altitude cells in different rows, outlined together and all showing 110](./images/missions/multi-edit.webp)
+
+It undoes as one step. This works for **Command**, the parameters, **Alt** and **Frame**.
+
+## Choose what altitudes are measured from
+
+| Frame   | Altitude is                                                                 |
+| ------- | --------------------------------------------------------------------------- |
+| **Rel** | Above home. The usual choice                                                |
+| **Abs** | Above mean sea level                                                        |
+| **Ter** | Above the ground under the vehicle. It climbs and descends with the terrain |
+
+::: warning
+Changing the frame keeps the number. An altitude of 100 stays 100, but now means a different height. The
+**Frame** list in the header changes every item at once.
+:::
+
+**Ter** needs terrain following on in the vehicle, and terrain data for the area. MCS warns you if the
+vehicle's parameters say it's off. See ArduPilot's
+[Terrain Following](https://ardupilot.org/plane/docs/common-terrain-following.html).
+
+## Set legs exactly, and lock them
+
+You can type into **Dist**, **Bearing** and **Angle**. MCS moves the waypoint at the far end of the leg to
+match.
+
+Click a padlock to keep a value while you edit the rest. You can lock a position, an altitude, or a leg's
+distance, bearing or climb angle. The padlock in a header locks the whole column.
+
+![The right side of the mission table: altitude 120 locked on waypoint 3, and the bearing of leg 3 to 4 locked at 174 degrees](./images/missions/legs.webp)
+
+When a change can't be made without breaking a lock, MCS leaves the plan alone and tells you to unlock
+something. **Unlock** clears the locks on the selected rows. Locks help you plan: they're saved in the
+plan file but never sent to the vehicle.
+
+A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
+parameters to have been read.
+
+## Common commands
+
+| Command                 | What it does                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| TAKEOFF                 | Climbs to its altitude. Make it the first item. It has no position                                          |
+| WAYPOINT                | Flies to a point                                                                                            |
+| LOITER_TURNS            | Circles a number of times, then goes on                                                                     |
+| LOITER_TIME             | Circles or holds for a time. Planes use only the sign of **Radius** here, so MCS shows the number in yellow |
+| LOITER_UNLIM            | Circles or holds until you take over. Items after it aren't flown                                           |
+| DO_JUMP                 | Goes to another item a set number of times, then carries on with the next one                               |
+| DO_CHANGE_SPEED         | Changes the target speed                                                                                    |
+| RETURN_TO_LAUNCH        | Goes to home, or to a rally point if one is set                                                             |
+| LAND                    | Lands at its position                                                                                       |
+| VTOL_TAKEOFF, VTOL_LAND | Takeoff and landing for a QuadPlane                                                                         |
+
+The list depends on the vehicle type. ArduPilot explains each one in
+[Mission commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
+
+## Check the plan against the terrain
+
+MCS compares the route with ground heights and marks where it gets too low: **yellow** within the caution
+distance, **red** where it goes into the ground. The marks show in the **Alt** column, as **!** on the
+map, and on the graph. Click a mark on the map to select the waypoint.
+
+![Waypoint 3 moved over downtown at 30 m: red marks on the map, red altitude cells in the table, and red marks on the graph where the route meets the ground](./images/missions/terrain-check.webp)
+
+The caution distance is 30 m until you change **Terrain caution distance** in **SETTINGS** >
+**General**.
+
+::: warning
+The ground heights come from SRTM radar data. Towers, wires, cranes and new buildings aren't checked, and
+the heights themselves have errors. Look at the site, and keep a margin.
+:::
+
+The **Mission Graph** follows the whole route as flown, with each jump taken once. Pick what it shows from
+its list: **Height above terrain**, **Altitude and terrain**, **Climb / descent angle**,
+**Distance from home**, **Elevation angle from home** or **Turn at each waypoint**. Move the pointer along
+it to see that place on the map; click to select the nearest waypoint.
+
+## Read from and write to the vehicle
+
+**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command** and **Survey** that's the
+mission; on **Fence** and **Rally** it's that list. Write each list you changed.
+
+- Write replaces the vehicle's whole list. Writing an empty list clears it.
+- Read replaces the list on the screen. **↶ Undo** brings back what was there.
+- When MCS connects, it reads the vehicle's lists. They go into the plan only where the plan is empty, so
+  your work isn't replaced.
+
+If the vehicle is armed, **⇧ Write** turns into **ARMED: write?**. Press it again to send, or leave it
+alone to cancel.
+
+::: warning
+Writing while the vehicle flies in Auto changes the route under it. Know which item it's flying, and be
+ready to take over.
+:::
+
+You can also edit from **FLIGHT**: press **Edit plan** on the map, and **Done** when you finish.
+
+## Save and load files
+
+| Button                | What it does                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Save**, **Save as** | Saves everything in one `.mission` file: mission, fence, rally points, surveys, overlays, ground stations and locks                                  |
+| **Load**              | Opens `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and `.rally` files, and the mission inside a flight log |
+| **Export ▾**          | Saves for another program: this list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, or `.kml` for Google Earth                    |
+
+An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
+left out. Keep a `.mission` file as your original.
+
+MCS also keeps the plan between restarts, saved or not.

@@ -36,4 +36,5 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, SETTINGS > Plugins, the Plugin panel or a page's bridge |
 | [`mcs-packaging`](mcs-packaging/SKILL.md) | changes the installer, the bundled SITL, licenses, notices or the release steps |
 | [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script with the e2e driver: clicks, state, screenshots |
+| [`mcs-docs`](mcs-docs/SKILL.md) | writes or changes the website's user guide (`site/`), its pictures or the scripts that take them |
 | [`mcs-skills`](mcs-skills/SKILL.md) | edits AGENTS.md, this README or a skill: size limits, and `npm run check:agents` before pushing |
