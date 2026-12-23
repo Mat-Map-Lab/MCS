@@ -15,6 +15,7 @@ Budgets: `scripts/startup-budget.json`.
   budget. Bytes are the same on every PC.
 - `npm run analyze`: opens a tree of which file loads which, with a treemap of what is in
   each (`-- --mode web` or `demo` for the web builds). Use it to find what made `check:bundle` grow.
+  `npm run analyze:exe` does it for all of mcs.exe: Rust crates and functions, UI, data (Windows; a release build).
 - `npm run check:startup`: launches the release exe 11 times (`npx tauri build --no-bundle`
   first) and checks the timing budget: window shown, first frame (warm median, cold). Run it
   after a change to the startup path and before a release. It is machine-dependent: compare

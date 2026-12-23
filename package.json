@@ -16,6 +16,7 @@
     "check:notices": "node scripts/third-party-notices.mjs --check",
     "check:bundle": "node scripts/check-bundle.mjs",
     "analyze": "node scripts/analyze-bundle.mjs",
+    "analyze:exe": "node scripts/analyze-exe.mjs",
     "check:startup": "node scripts/startup-bench/run.mjs 11 --check",
     "check:agents": "node scripts/check-agents.mjs",
     "check:contract": "node scripts/contract.mjs",

@@ -11,59 +11,38 @@
 //   npm run analyze -- --no-open       only write the reports
 //
 // Report files, not the analyzer's own server: that one listens on every network interface.
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { build } from "vite";
-import { analyzer, renderView } from "vite-bundle-analyzer";
+import { renderView } from "vite-bundle-analyzer";
 import { bundleTree } from "./lib/bundle-tree.mjs";
-import { languageFiles, sharedFiles } from "./lib/shared-files.mjs";
+import { openReport } from "./lib/open-report.mjs";
+import { reportPage } from "./lib/report-page.mjs";
+import { buildUi, modulesOf, uiFacts } from "./lib/ui-build.mjs";
 
 const { values } = parseArgs({ options: { mode: { type: "string", default: "production" }, "no-open": { type: "boolean" } } });
 const root = path.resolve(import.meta.dirname, "..");
 const outDir = path.join(root, "node_modules", ".cache", "mcs-analyze", values.mode);
 
-let modules = [];
-await build({
-  root,
-  mode: values.mode,
-  logLevel: "warn",
-  build: { outDir, emptyOutDir: true, manifest: true },
-  plugins: [analyzer({ analyzerMode: (m) => (modules = m), summary: false })],
-});
+const modules = await buildUi({ root, mode: values.mode, outDir });
 
 function report(name, title, html, show = false) {
   const file = path.join(outDir, `${name}.html`);
   fs.writeFileSync(file, html);
   console.log(`${title}: ${file}`);
-  if (!show || values["no-open"]) return;
-  const cmd = { win32: "explorer.exe", darwin: "open" }[process.platform] ?? "xdg-open";
-  spawn(cmd, [file], { detached: true, stdio: "ignore" })
-    .on("error", () => {})
-    .unref();
+  if (show && !values["no-open"]) openReport(file);
 }
 
 const treemap = async (name, title, files) => report(name, title, await renderView(files, { title, mode: "stat" }));
 
-/** The modules of a report entry, with their minified bytes. */
-const leaves = (n, dir = "") => {
-  const name = dir ? `${dir}/${n.label}` : n.label;
-  return n.groups?.length ? n.groups.flatMap((g) => leaves(g, name)) : [[name, n.parsedSize]];
-};
-
-const modulesOf = (m) => m.source.flatMap((s) => leaves(s)).sort((a, b) => b[1] - a[1]);
-
 await treemap("stats", `MCS bundle (${values.mode})`, modules);
-const shared = sharedFiles(outDir);
-const largest = new Map(modules.map((m) => [m.filename, modulesOf(m)[0]?.[0]]));
-const both = new Set([...(shared?.files ?? []), ...(shared?.later ?? [])]);
-const languages = languageFiles(outDir);
-const treeTitle = `MCS bundle tree (${values.mode})`;
+const { shared, both, languages, largest } = uiFacts(outDir, modules);
+const title = `MCS bundle tree (${values.mode})`;
+const emptyMap = await renderView([], { title, mode: "stat" });
 report(
   "tree",
-  treeTitle,
-  bundleTree(outDir, { title: treeTitle, modules, emptyMap: await renderView([], { title: treeTitle, mode: "stat" }), largest, shared: both, languages }),
+  title,
+  reportPage({ title, ...bundleTree(outDir, { modules, largest, shared: both, languages }), find: "Find a file", modules, emptyMap }),
   true,
 );
 if (shared) {
