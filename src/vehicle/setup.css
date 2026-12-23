@@ -841,6 +841,10 @@
 .fs-tick.done {
   background: var(--warn);
 }
+.fs-fields .param-warning,
+.fs-fields .setup-field.param-danger {
+  grid-column: 1 / -1;
+}
 .fs-fields .setup-field:has(.setup-bits) {
   grid-column: 1 / -1;
   align-items: flex-start;

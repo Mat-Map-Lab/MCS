@@ -2811,6 +2811,10 @@ msgstr "מוריד את {file}…"
 msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
 msgstr "מחק את הפרמטרים השמורים של הצומת: הוא יתחיל עם ברירות המחדל לאחר הפעלה מחדש"
 
+#: src/vehicle/paramWarnings.tsx
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "לא תהיה לך שליטה בכלי הטיס לאחר חריגה מהגדר: כשהערך הזה הוא {value}, כל שינוי מצב נדחה עד שכלי הטיס חוזר לתוך הגדר. מומלץ מאוד להגדיר אותו ל-{safe}."
+
 #: src/vehicle/pidLoops.ts
 msgid "Right wheel rate"
 msgstr "קצב גלגל ימני"
