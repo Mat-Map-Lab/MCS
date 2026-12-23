@@ -115,6 +115,13 @@ describe("recovery page", () => {
     for (const k of kept) expect(localStorage.getItem(`mcs.${k}`), k).toBe("{}");
   });
 
+  it("knows the built-in screens' workspaces", async () => {
+    const { defaultScreens, workspaceIdOf } = await import("../shell/screens");
+    const { BUILT_IN_WORKSPACES } = await import("./defaultLayouts");
+    const builtIn = defaultScreens().filter((s) => s.kind === "workspace");
+    expect([...BUILT_IN_WORKSPACES].sort()).toEqual(builtIn.map((s) => workspaceIdOf(s.id)).sort());
+  });
+
   it("loads no panel, map or dock code", () => {
     const seen = new Set<string>();
     const visit = (file: string) => {
@@ -140,6 +147,8 @@ describe("recovery page", () => {
       }
     };
     visit(path.resolve("src/recovery/main.tsx"));
+    // It reads the saved screens as it loads: they may be what is broken.
+    expect(seen).not.toContain(path.resolve("src/shell/screens.ts"));
     const folders = new Set([...seen].map((f) => path.relative(path.resolve("src"), f).split(path.sep)[0]));
     expect([...folders].sort()).toEqual(["core", "recovery", "shell"]);
   });
