@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "Posição inicial <0>(ou clique com o botão direito no mapa)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "Modelo físico"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "Procurar…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "Longitude inicial"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "do cache de terreno"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "Beta"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "Latitude inicial"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,9 +80,9 @@ msgstr ""
 msgid "Download the simulator again even if it is already cached"
 msgstr "Baixar o simulador de novo mesmo que já esteja no cache"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "Pronto: o MCS está conectado ao simulador. Mude para VOO para voar."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "Posição inicial do simulador (para movê-la, clique com o botão direito no mapa ou digite-a no painel Simulador)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
@@ -95,11 +107,6 @@ msgstr "sem dados de terreno aqui: 0 {altUnit}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
 msgstr "Iniciando o simulador de {vehicle}"
-
-#: src/panels/sim/simStart.tsx
-msgctxt "map tool: place the simulator's start position"
-msgid "Sim start"
-msgstr "Início sim."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
@@ -169,6 +176,10 @@ msgid "Release"
 msgstr "Versão"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Pronto: o MCS está conectado ao simulador."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Usar o simulador baixado"
 
@@ -198,18 +209,10 @@ msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start: click the map, or drag the flag, to choose where SIMULATE starts the simulated vehicle (a running simulator uses it the next time it starts) · Esc cancels"
-msgstr "Início do simulador: clique no mapa, ou arraste a bandeira, para escolher onde SIMULAÇÃO inicia o veículo simulado (um simulador em execução usa isto na próxima vez que iniciar) · Esc cancela"
-
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "Posição inicial do simulador: arraste a bandeira, ou clique no mapa, para movê-la"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
@@ -219,6 +222,10 @@ msgstr "Versão é ignorada; os arquivos de execução ainda vêm da versão est
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "Posição inicial"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
@@ -231,10 +238,6 @@ msgstr "O RealFlight roda em tempo real"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "Início do simulador"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (the Simulator start tool, or a right-click on the map, moves it)"
-msgstr "Posição inicial do simulador (a ferramenta Início sim., ou um clique com o botão direito no mapa, a move)"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -251,10 +254,6 @@ msgstr "O modelo físico integrado do SITL para este veículo (o nome do frame n
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"
 msgstr "Última (desenvolvimento)"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(the map's Sim start tool)</0>"
-msgstr "Posição inicial <0>(ferramenta Início sim. do mapa)</0>"
 
 #: src/panels/sim/SimLogPanel.tsx
 msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."

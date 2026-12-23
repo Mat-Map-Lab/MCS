@@ -146,7 +146,7 @@ msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "Incl. circle"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Enter as {format}…"
 msgstr "Enter as {format}…"
 
@@ -487,7 +487,7 @@ msgstr "Lock position"
 msgid "The lines, then a second set at 90° to them"
 msgstr "The lines, then a second set at 90° to them"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
 msgstr "Type the position as degrees, minutes, seconds (e.g. {example})"
 
@@ -1014,7 +1014,7 @@ msgstr "Altitude frame of the survey's waypoints"
 msgid "{corners, plural, one {# corner} other {# corners}}"
 msgstr "{corners, plural, one {# corner} other {# corners}}"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "Type the position as latitude, longitude in degrees (e.g. {example})"
 
@@ -1379,7 +1379,7 @@ msgstr "Radius ({shortUnit})"
 msgid "Plan the mission (waypoints and commands)"
 msgstr "Plan the mission (waypoints and commands)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "Type the position as {format} (e.g. {example})"
 
@@ -1387,7 +1387,7 @@ msgstr "Type the position as {format} (e.g. {example})"
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
 msgstr "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "Lat, Lon"
@@ -1604,7 +1604,7 @@ msgstr "Polygon"
 msgid "Take the rally points out of the selection"
 msgstr "Take the rally points out of the selection"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Copy as {format}"
 msgstr "Copy as {format}"
 
@@ -1908,7 +1908,7 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Home"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy it in another format."
 msgstr "Right-click to enter or copy it in another format."
 
@@ -2293,7 +2293,7 @@ msgstr "Waypoint files (Mission Planner)"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 msgstr "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
 msgstr "Right-click to enter or copy the position as DMS, UTM or MGRS"
 
@@ -2390,7 +2390,7 @@ msgstr "Read fence"
 msgid "Width ({shortUnit})"
 msgstr "Width ({shortUnit})"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"
 msgid "lat, lon"
 msgstr "lat, lon"

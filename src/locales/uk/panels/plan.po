@@ -146,7 +146,7 @@ msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "Дозв. коло"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Enter as {format}…"
 msgstr "Ввести як {format}…"
 
@@ -487,7 +487,7 @@ msgstr "Заблокувати позицію"
 msgid "The lines, then a second set at 90° to them"
 msgstr "Лінії, а потім другий набір під кутом 90° до них"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
 msgstr "Введіть позицію у градусах, мінутах, секундах (напр. {example})"
 
@@ -1014,7 +1014,7 @@ msgstr "Система відліку висоти точок маршруту �
 msgid "{corners, plural, one {# corner} other {# corners}}"
 msgstr "{corners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "Введіть позицію як широту, довготу у градусах (напр. {example})"
 
@@ -1379,7 +1379,7 @@ msgstr "Радіус ({shortUnit})"
 msgid "Plan the mission (waypoints and commands)"
 msgstr "Планувати місію (точки маршруту й команди)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "Введіть позицію як {format} (напр. {example})"
 
@@ -1387,7 +1387,7 @@ msgstr "Введіть позицію як {format} (напр. {example})"
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
 msgstr "Клацніть карту, щоб додати точки в кінець цієї лінії (перетягніть точку, щоб перемістити; ⊕ на лінії вставляє точку; клацніть точку правою кнопкою, щоб видалити)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "Шир., довг."
@@ -1604,7 +1604,7 @@ msgstr "Полігон"
 msgid "Take the rally points out of the selection"
 msgstr "Вилучити точки збору з вибраного"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Copy as {format}"
 msgstr "Копіювати як {format}"
 
@@ -1908,7 +1908,7 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Дім"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy it in another format."
 msgstr "Клацніть правою кнопкою, щоб ввести або скопіювати її в іншому форматі."
 
@@ -2293,7 +2293,7 @@ msgstr "Файли точок маршруту (Mission Planner)"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 msgstr "Зберегти весь план (місію, геозону, точки збору, зйомки, оверлеї) у файл .mission"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
 msgstr "Клацніть правою кнопкою, щоб ввести або скопіювати позицію як DMS, UTM або MGRS"
 
@@ -2390,7 +2390,7 @@ msgstr "Прочитати геозону"
 msgid "Width ({shortUnit})"
 msgstr "Ширина ({shortUnit})"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"
 msgid "lat, lon"
 msgstr "шир., довг."

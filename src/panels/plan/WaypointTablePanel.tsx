@@ -14,8 +14,9 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
-import { type EditAction, editActions, editableField } from "../../shell/editMenu";
 import { MissionButtons } from "./MissionButtons";
+import { NumCell } from "./NumCell";
+import { FORMAT_LABEL, PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt } from "./PositionCells";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
@@ -24,11 +25,11 @@ import { SurveyPanel } from "./SurveyPanel";
 import { TableRow } from "./TableRow";
 import { CAM_TRIGG_DIST } from "../../mission/survey";
 import { convertSurvey, selectSurvey, updateSurvey } from "../../mission/surveyStore";
-import { PHONE, PLANNER, WEB } from "../../core/platform";
+import { PHONE, PLANNER } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
-import { type CoordFormat, formatPosition, parsePosition, positionTitle, useCoordFormat } from "../../core/coords";
+import { type CoordFormat, useCoordFormat } from "../../core/coords";
 import {
   ALT_FRAMES,
   COPTER,
@@ -70,7 +71,6 @@ import {
   editLeg,
   editPoint,
   firstSeq,
-  historyEpoch,
   hasAltitude,
   isVertex,
   legTouchesSurvey,
@@ -118,8 +118,6 @@ const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 const TABLE_MS = 50;
 const TABLE_DRAG_MS = 250;
 
-/** Mouse-wheel ticks less than this apart are one change (one undo step). */
-const WHEEL_BURST_MS = 1000;
 /** The altitude cells' mouse-wheel step (shown units), from the altitudes typed in the same frame:
  *  about 1 % of their range, as 1, 2 or 5 × a power of ten and at least 1, so a mission spanning
  *  300 m steps 2 m a tick and one spanning 3000 ft steps 20 ft. Null when there is no range (one
@@ -135,139 +133,10 @@ export function altWheelStep(values: readonly number[]): number | null {
   return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
 }
 
-/** Latitude / longitude cells: a wheel tick moves this many degrees (~1 m; Shift ~11 m). */
-const POS_WHEEL_DEG = 1e-5;
 /** Parameter columns whose wheel step grows with the value (lengths, PWM; three significant
  *  figures): a 400 m radius moves 1 m a tick, a 4 km one 10 m, a 1500 µs PWM 10. The rest (turns,
  *  seconds, degrees, item numbers) step by 1. */
 const WHEEL_SCALED_FIELDS = new Set(["radius", "acceptRadius", "passRadius", "distance", "abortAlt", "value"]);
-
-/** Text input for a number: commits on Enter/blur only if the text was actually changed. With
- *  `wheelStep`, the mouse wheel steps the value while the cell has the focus (Shift ×10,
- *  Ctrl ×0.1); otherwise the wheel scrolls the table as usual. */
-export function NumCell(props: {
-  value: number;
-  decimals: number;
-  /** False: the value was refused (shown like a bad number). `continuing`: a mouse-wheel tick
-   *  right after another, to be in the same undo step. `from`: a wheel tick's value before it (a
-   *  multi-cell edit steps every cell by the same amount); undefined when typed. */
-  onCommit: (v: number, continuing?: boolean, from?: number) => boolean | void;
-  /** Mouse-wheel step, in the shown units (with `wheelScaled`: the smallest one). */
-  wheelStep?: number;
-  /** The wheel step grows with the value: about 1 % of it (three significant figures), so a
-   *  10 km leg moves 100 m a tick and a 300 m one 1 m. For lengths, not angles. */
-  wheelScaled?: boolean;
-  /** Values wrap round at this (bearings: 360). */
-  wrap?: number;
-  validate?: (v: number) => boolean;
-  /** How the value is shown when not being edited (default: up to `decimals` decimals). */
-  format?: (v: number) => string;
-  title?: string;
-  className?: string;
-  /** One of several cells edited together: what is typed commits even when it is this cell's
-   *  value already (the others may differ). */
-  multi?: boolean;
-  /** Shown instead of the value while another cell edited together is being typed in (its text). */
-  mirror?: string | null;
-  /** The text as it is typed (null: editing ended), for the other cells edited together. */
-  onTyping?: (text: string | null) => void;
-}) {
-  const plain = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(props.decimals)).toString() : "");
-  const fmt = props.format ?? plain;
-  const [text, setText] = useState<string | null>(null);
-  const initial = useRef("");
-  const [bad, setBad] = useState(false);
-  const flash = () => {
-    setBad(true);
-    setTimeout(() => setBad(false), 1200);
-  };
-  const inputRef = useRef<HTMLInputElement>(null);
-  const propsRef = useRef(props);
-  propsRef.current = props;
-  /** The text being typed (the wheel steps from a valid draft rather than throwing it away). */
-  const textRef = useRef(text);
-  textRef.current = text;
-  /** The last value the wheel set, when, and in which history (the shown value may not have
-   *  re-rendered yet). Forgotten when the cell is typed in or focused again, or after an undo /
-   *  redo / load (historyEpoch): the next tick starts from the value shown, as a new undo step. */
-  const wheeled = useRef<{ value: number; at: number; epoch: number } | null>(null);
-  /** Something was typed since the cell was focused. */
-  const typedIn = useRef(false);
-  const hasWheel = props.wheelStep !== undefined;
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el || !hasWheel) return;
-    const onWheel = (e: WheelEvent) => {
-      const p = propsRef.current;
-      if (!p.wheelStep || el.ownerDocument.activeElement !== el || e.deltaY === 0) return;
-      e.preventDefault(); // not the table's scroll (nor, with Ctrl, the page zoom)
-      const now = performance.now();
-      const last = wheeled.current;
-      const continuing = !!last && now - last.at < WHEEL_BURST_MS && last.epoch === historyEpoch();
-      // A new edit starts from a number typed and not yet committed, else from the value shown.
-      const draft = textRef.current?.trim() ?? "";
-      const typed = draft !== "" && draft !== initial.current.trim() ? Number(draft.replace(",", ".")) : NaN;
-      const from = continuing ? last.value : Number.isFinite(typed) ? typed : p.value;
-      const base = p.wheelScaled && Math.abs(from) > 0 ? Math.max(p.wheelStep, 10 ** (Math.floor(Math.log10(Math.abs(from))) - 2)) : p.wheelStep;
-      const step = base * (e.shiftKey ? 10 : e.ctrlKey ? 0.1 : 1);
-      // To the next whole step up or down (133.4 → 134 → 135).
-      let v = e.deltaY < 0 ? (Math.floor(from / step + 1e-9) + 1) * step : (Math.ceil(from / step - 1e-9) - 1) * step;
-      v = Number(v.toFixed(10));
-      if (p.wrap) v = ((v % p.wrap) + p.wrap) % p.wrap;
-      if ((p.validate && !p.validate(v)) || p.onCommit(v, continuing, from) === false) return flash();
-      wheeled.current = { value: v, at: now, epoch: historyEpoch() };
-      const shown = Number.isFinite(v) ? Number(v.toFixed(p.decimals)).toString() : "";
-      initial.current = shown; // already committed: leaving the cell doesn't commit it again
-      typedIn.current = false;
-      setText(shown);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [hasWheel]);
-
-  const commit = () => {
-    if (text === null) return;
-    const changed = text.trim() !== initial.current.trim() || (!!props.multi && typedIn.current);
-    const n = Number(text.trim().replace(",", "."));
-    if (changed) {
-      if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
-    }
-    setText(null);
-    props.onTyping?.(null);
-  };
-
-  return (
-    <input
-      ref={inputRef}
-      className={`num ${bad ? "bad" : ""} ${props.className ?? ""}`}
-      value={text ?? props.mirror ?? fmt(props.value)}
-      title={props.title}
-      onFocus={(e) => {
-        wheeled.current = null;
-        typedIn.current = false;
-        initial.current = plain(props.value);
-        setText(initial.current);
-        e.target.select();
-      }}
-      onChange={(e) => {
-        wheeled.current = null;
-        typedIn.current = true;
-        setText(e.target.value);
-        props.onTyping?.(e.target.value);
-      }}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(null);
-          props.onTyping?.(null);
-          initial.current = "";
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-    />
-  );
-}
 
 function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: number) => void; title?: string }) {
   const known = props.choices.some((c) => c.value === props.value);
@@ -282,81 +151,6 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
     </select>
   );
 }
-
-/** A position as one text cell in `format`: the UTM / MGRS column (SYSTEM > Settings > Position),
- *  or a row being entered in a format picked from the position cells' right-click menu. Reads the
- *  text in that format only; commits on Enter / blur only if the text was changed (so a position
- *  isn't moved to the shown meter just by visiting the cell). `autoEdit`: focused when shown;
- *  `onDone` when editing ends. */
-function PosCell(props: {
-  lat: number;
-  lon: number;
-  format: CoordFormat;
-  onCommit: (lat: number, lon: number) => boolean | void;
-  autoEdit?: boolean;
-  onDone?: () => void;
-}) {
-  const shown = formatPosition(props.lat, props.lon, 7, props.format);
-  const [text, setText] = useState<string | null>(null);
-  const [bad, setBad] = useState(false);
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (props.autoEdit) ref.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const commit = () => {
-    if (text === null) return;
-    if (text.trim() !== shown) {
-      const p = parsePosition(text, props.format);
-      if (!p || props.onCommit(p.lat, p.lon) === false) {
-        setBad(true);
-        setTimeout(() => setBad(false), 1200);
-      }
-    }
-    setText(null);
-    props.onDone?.();
-  };
-  return (
-    <input
-      ref={ref}
-      className={`num ${bad ? "bad" : ""}`}
-      value={text ?? shown}
-      placeholder={POS_HINT[props.format]}
-      title={`${positionTitle(props.lat, props.lon)}\n${t`Right-click to enter or copy it in another format.`}`}
-      onFocus={(e) => {
-        setText(shown);
-        e.target.select();
-      }}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(null);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-    />
-  );
-}
-
-const POS_HINT: Record<CoordFormat, string> = {
-  get dd() {
-    return t({ message: "lat, lon", context: "position format hint: latitude, longitude" });
-  },
-  dms: `41°51'33.8"N 87°36'30.6"W`,
-  utm: "16T 449494 4634344",
-  mgrs: "16T DM 49494 34344",
-};
-const FORMAT_LABEL: Record<CoordFormat, string> = {
-  get dd() {
-    return t({ message: "Lat, Lon", context: "position format: latitude, longitude" });
-  },
-  dms: "DMS",
-  utm: "UTM",
-  mgrs: "MGRS",
-};
-const POS_FORMATS: CoordFormat[] = ["dd", "dms", "utm", "mgrs"];
 
 /** Padlock (closed when locked); drawn in the text color, so themes apply. */
 function LockIcon({ locked }: { locked: boolean }) {
@@ -469,9 +263,6 @@ function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[
   return out;
 }
 
-/** "Copy as UTM" and the like, in the position cells' menu. */
-const copyAs = (format: string) => t`Copy as ${format}`;
-
 /** The tooltip of a lockable column's header padlock. */
 function headLockTitle(attr: LockAttr, all: boolean, n: number, total: number): string {
   if (all) {
@@ -541,8 +332,7 @@ function ListTable() {
   const grid = coords !== "dd";
   const posLabel = FORMAT_LABEL[coords];
   /** Right-click menu of a row's position cells, and a row being entered in a chosen format. */
-  /** `edit`: Cut / Copy / Paste / Select all for the field right-clicked (the menu's first items). */
-  const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number; edit: EditAction[] } | null>(null);
+  const [posMenu, setPosMenu] = useState<(PositionMenuAt & { key: RowKey }) | null>(null);
   const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
   // The web planner on a phone: the toolbar shows its everyday groups (mode, files, undo / redo);
@@ -1106,22 +896,12 @@ function ListTable() {
     commit: (pos: { lat?: number; lon?: number }, record?: boolean) => boolean | void,
     wrap: (input: React.ReactNode) => React.ReactNode = (x) => x,
   ) => {
-    const cols = ["lat", "lon", "pos"].filter(show);
+    const cols = (["lat", "lon", "pos"] as const).filter(show);
     if (!cols.length) return null;
     const onContextMenu = (e: React.MouseEvent) => {
       if (!hasLoc) return;
       e.preventDefault();
-      // Desktop only, like the edit menu (main.tsx): in a browser its own menu and clipboard rules apply.
-      const field = WEB ? null : editableField(e.target);
-      const edit = field ? editActions(field) : [];
-      setPosMenu({
-        x: e.clientX,
-        y: e.clientY,
-        key,
-        lat,
-        lon,
-        edit,
-      });
+      setPosMenu({ key, ...positionMenuAt(e, lat, lon) });
     };
     if (!hasLoc)
       return cols.map((c) => (
@@ -1140,29 +920,7 @@ function ListTable() {
     }
     return cols.map((c) => (
       <td key={c} {...cell(c)} onContextMenu={onContextMenu}>
-        {wrap(
-          c === "pos" ? (
-            <PosCell lat={lat} lon={lon} format={coords} onCommit={(la, lo) => commit({ lat: la, lon: lo })} />
-          ) : c === "lat" ? (
-            <NumCell
-              value={lat}
-              decimals={7}
-              wheelStep={POS_WHEEL_DEG}
-              validate={(v) => Math.abs(v) <= 90}
-              onCommit={(v, continuing) => commit({ lat: v }, !continuing)}
-              title={t`Right-click to enter or copy the position as DMS, UTM or MGRS`}
-            />
-          ) : (
-            <NumCell
-              value={lon}
-              decimals={7}
-              wheelStep={POS_WHEEL_DEG}
-              validate={(v) => Math.abs(v) <= 180}
-              onCommit={(v, continuing) => commit({ lon: v }, !continuing)}
-              title={t`Right-click to enter or copy the position as DMS, UTM or MGRS`}
-            />
-          ),
-        )}
+        {wrap(<PositionCell part={c} lat={lat} lon={lon} format={coords} onCommit={commit} />)}
       </td>
     ));
   };
@@ -2097,65 +1855,13 @@ function ListTable() {
           </tbody>
         </table>
         {posMenu && (
-          <ContextMenu x={posMenu.x} y={posMenu.y} container={tableRef.current} className="panel-menu wp-pos-menu" onClose={() => setPosMenu(null)}>
-            {posMenu.edit.length > 0 && (
-              <>
-                {posMenu.edit.map((a) => (
-                  // No focus on mousedown: the field keeps its selection for Cut / Copy.
-                  <MenuItem
-                    key={a.label}
-                    disabled={!a.enabled}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setPosMenu(null);
-                      a.run();
-                    }}
-                  >
-                    {a.text}
-                  </MenuItem>
-                ))}
-                <hr />
-              </>
-            )}
-            <div className="menu-coords">
-              {posMenu.key === "home" ? t({ message: "Home", context: "the home position" }) : t({ message: "Position", context: "a waypoint's position" })}
-            </div>
-            {POS_FORMATS.map((f) => {
-              const example = POS_HINT[f];
-              const format = FORMAT_LABEL[f];
-              return (
-                <MenuItem
-                  key={`e${f}`}
-                  title={
-                    f === "dd"
-                      ? t`Type the position as latitude, longitude in degrees (e.g. ${example})`
-                      : f === "dms"
-                        ? t`Type the position as degrees, minutes, seconds (e.g. ${example})`
-                        : t`Type the position as ${format} (e.g. ${example})`
-                  }
-                  onClick={() => {
-                    setEditAs({ key: posMenu.key, format: f });
-                    setPosMenu(null);
-                  }}
-                >
-                  {t`Enter as ${format}…`}
-                </MenuItem>
-              );
-            })}
-            <hr />
-            {POS_FORMATS.map((f) => (
-              <MenuItem
-                key={`c${f}`}
-                title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
-                onClick={() => {
-                  void navigator.clipboard?.writeText(formatPosition(posMenu.lat, posMenu.lon, 7, f));
-                  setPosMenu(null);
-                }}
-              >
-                {copyAs(FORMAT_LABEL[f])}
-              </MenuItem>
-            ))}
-          </ContextMenu>
+          <PositionMenu
+            at={posMenu}
+            title={posMenu.key === "home" ? t({ message: "Home", context: "the home position" }) : t({ message: "Position", context: "a waypoint's position" })}
+            container={tableRef.current}
+            onEnterAs={(format) => setEditAs({ key: posMenu.key, format })}
+            onClose={() => setPosMenu(null)}
+          />
         )}
         {colMenu &&
           (() => {

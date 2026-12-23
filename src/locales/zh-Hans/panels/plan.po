@@ -146,7 +146,7 @@ msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "包含圆"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Enter as {format}…"
 msgstr "以 {format} 输入…"
 
@@ -487,7 +487,7 @@ msgstr "锁定位置"
 msgid "The lines, then a second set at 90° to them"
 msgstr "平行线，再加一组与之成 90° 的线"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
 msgstr "以度、分、秒输入位置（例如 {example}）"
 
@@ -1014,7 +1014,7 @@ msgstr "测绘航点的高度参考系"
 msgid "{corners, plural, one {# corner} other {# corners}}"
 msgstr "{corners, plural, other {# 个角点}}"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "以纬度、经度（度）输入位置（例如 {example}）"
 
@@ -1379,7 +1379,7 @@ msgstr "半径 ({shortUnit})"
 msgid "Plan the mission (waypoints and commands)"
 msgstr "规划任务（航点和命令）"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "以 {format} 输入位置（例如 {example}）"
 
@@ -1387,7 +1387,7 @@ msgstr "以 {format} 输入位置（例如 {example}）"
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
 msgstr "点击地图在此线末尾添加点（拖动点以移动；线上的 ⊕ 可插入点；右键点击点可删除）"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "纬度, 经度"
@@ -1604,7 +1604,7 @@ msgstr "多边形"
 msgid "Take the rally points out of the selection"
 msgstr "从选择中移除集结点"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Copy as {format}"
 msgstr "复制为 {format}"
 
@@ -1908,7 +1908,7 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "家"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy it in another format."
 msgstr "右键可用其他格式输入或复制。"
 
@@ -2293,7 +2293,7 @@ msgstr "航点文件（Mission Planner）"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 msgstr "将整个计划（任务、围栏、集结点、测绘、叠加层）保存为 .mission 文件"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
 msgstr "右键以 DMS、UTM 或 MGRS 格式输入或复制位置"
 
@@ -2390,7 +2390,7 @@ msgstr "读取围栏"
 msgid "Width ({shortUnit})"
 msgstr "宽度 ({shortUnit})"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"
 msgid "lat, lon"
 msgstr "纬度, 经度"

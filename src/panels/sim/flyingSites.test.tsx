@@ -19,8 +19,7 @@ describe("Flying sites", () => {
     const app = await startApp({ reply: (cmd) => (cmd === "sitl_frames" ? [] : cmd === "terrain_elevations" ? [null] : undefined) });
     const { SimSetupPanel } = await import("./SimSetupPanel");
     const { getSetting } = await import("../../core/settings");
-    const { SIM_OPTIONS_KEY } = await import("./simOptions");
-    const { setSimStart } = await import("./simStart");
+    const { SIM_OPTIONS_KEY, setSimStart } = await import("./simOptions");
     render(<SimSetupPanel />);
     const list = await screen.findByRole("combobox", { name: /Flying site/ });
     expect(list).toHaveDisplayValue("Custom");

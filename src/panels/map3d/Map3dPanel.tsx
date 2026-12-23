@@ -15,8 +15,7 @@
 // altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts); rally
 // points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
 // Flying (neither), a right-click offers the 2D Flight Map's menu (map/FlightMenu.tsx: Fly To Here,
-// measure, Jump to…) at the ground clicked, Fly To Here's target is pinned on the ground, and the
-// Simulator start tool places the start flag (sim/simStart.tsx).
+// measure, Jump to…) at the ground clicked, and Fly To Here's target is pinned on the ground.
 // In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
 // logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
 // the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
@@ -137,16 +136,7 @@ import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { PlanMenu, type PlanMenuAt } from "../plan/PlanMenu";
 import { PlanToolbar, SelectionChips, planPoints, selectInside, selectLeg, usePlanTools } from "../plan/planTools";
-import {
-  SIM_START_LAYER,
-  SimStartMenuItem,
-  type SimStartPlacing,
-  SimStartTool,
-  setSimStart,
-  useSimStartFlag,
-  useSimStartKeys,
-  useSimStartLayer,
-} from "../sim/simStart";
+import { SIM_START_LAYER, SimStartMenuItem, useSimStartFlag, useSimStartLayer } from "../sim/simStart";
 import { BookmarkTool } from "../../logReview/BookmarkTool";
 import { bookmarkMarkEl, useBookmarkMarks } from "../../logReview/bookmarkMarks";
 import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
@@ -642,7 +632,6 @@ export function Map3dView({
   view,
   hostPanel,
   onEditPlan,
-  simStart,
   link,
   editing = false,
   review = false,
@@ -655,8 +644,6 @@ export function Map3dView({
   hostPanel: string;
   /** Flying: switches the tab to Plan mode (the menu's Edit plan). */
   onEditPlan?: () => void;
-  /** Flying: the tab's Simulator start tool. */
-  simStart: SimStartPlacing;
   /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
   editing?: boolean;
   /** The tab is in Review mode: the open log's tracks, and its vehicle at the moment pointed at
@@ -694,7 +681,6 @@ export function Map3dView({
       extraView={view}
       hostPanel={hostPanel}
       onEditPlan={onEditPlan}
-      simStart={simStart}
       link={link}
       editing={editing}
       review={review}
@@ -765,7 +751,6 @@ function View3d({
   extraView,
   hostPanel = "synthVision",
   onEditPlan,
-  simStart,
   link,
   editing = false,
   review = false,
@@ -781,7 +766,6 @@ function View3d({
   extraView?: ReactNode;
   hostPanel?: string;
   onEditPlan?: () => void;
-  simStart?: SimStartPlacing;
   link?: ViewLink;
   editing?: boolean;
   review?: boolean;
@@ -943,7 +927,7 @@ function View3d({
   const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
   const missionCss = `var(--mission-${missionGroup})`;
 
-  // The simulator's start: its flag, as on the tab's 2D map (its tool is below).
+  // The simulator's start: its flag, as on the tab's 2D map.
   const simLayer = editing ? MAP_KEYS.planHidden : MAP_KEYS.flightHidden;
   const [startShown, showStart] = useSimStartLayer(simLayer);
   const flyingRef = useRef(flying);
@@ -2192,50 +2176,14 @@ function View3d({
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, flying, mapInstance]);
-  // Flying: the Simulator start tool, which moves the flag.
-  const placing = flying && (simStart?.placing ?? false);
-  const placeStart = (lat: number, lon: number) => {
-    setSimStart(lat, lon);
-    showStart(true);
-    simStart?.setPlacing(false);
-  };
-  const placeRef = useRef(placeStart);
-  placeRef.current = placeStart;
-  useSimStartKeys(mapInstance, { placing, setPlacing: (on) => simStart?.setPlacing(on) });
-  useSimStartFlag(mapInstance, layersOn && !synthetic && !review && (startShown || placing), {
-    onDrag: placing
-      ? (lat, lon) => {
-          // Let go over the sky: not a place.
-          const p = mapInstance?.project([lon, lat]);
-          if (p && mapInstance && pickGround(mapInstance, p.x, p.y)) placeStart(lat, lon);
-        }
-      : undefined,
+  useSimStartFlag(mapInstance, layersOn && !synthetic && !review && startShown, (lat, lon) => {
     // Only while there is no vehicle, and not where the flag is in view already.
-    goTo: (lat, lon) => {
-      const map = mapRef.current;
-      if (!map || hasPose) return;
-      const p = sceneRef.current?.toScreen?.([lon, lat, (map.queryTerrainElevation([lon, lat]) ?? 0) / (map.getTerrain()?.exaggeration ?? 1)]);
-      const { clientWidth: w, clientHeight: h } = map.getContainer();
-      if (!p || p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h) viewRef.current?.jump(lat, lon);
-    },
-  });
-  // The tool takes the clicks: a measurement being drawn ends (it stays), and starting one puts it back.
-  useEffect(() => {
     const map = mapRef.current;
-    if (!placing || !map) return;
-    measureRef.current?.finish();
-    clickRef.current = (x, y) => {
-      const at = pickGround(map, x, y);
-      if (at) placeRef.current(at[1], wrapLon(at[0])); // else the sky: still placing
-    };
-    return () => {
-      clickRef.current = null;
-    };
-  }, [placing, mapInstance]);
-  useEffect(() => {
-    if (measuring.measuring) simStart?.setPlacing(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measuring.measuring]);
+    if (!map || hasPose) return;
+    const p = sceneRef.current?.toScreen?.([lon, lat, (map.queryTerrainElevation([lon, lat]) ?? 0) / (map.getTerrain()?.exaggeration ?? 1)]);
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    if (!p || p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h) viewRef.current?.jump(lat, lon);
+  });
   // Flying: where Fly To Here sent each vehicle, a pin and its loiter circle on the ground.
   useEffect(() => {
     const map = mapRef.current;
@@ -3024,7 +2972,6 @@ function View3d({
               {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
               {editing && <PlanToolbar tools={tools} threeD />}
               {!review && <ClearTrackTool />}
-              {flying && simStart && <SimStartTool {...simStart} />}
             </>
           )
         }

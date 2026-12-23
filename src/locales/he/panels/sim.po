@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "מיקום התחלה <0>(או לחיצה ימנית על המפה)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "מודל פיזיקלי"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "עיון…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "קו אורך של ההתחלה"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "ממטמון פני השטח"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "בטא"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "קו רוחב של ההתחלה"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,9 +80,9 @@ msgstr "עם RealFlight, הכיוון מגיע מכלי הטיס של RealFlight
 msgid "Download the simulator again even if it is already cached"
 msgstr "הורד את הסימולטור שוב גם אם הוא כבר במטמון"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "מוכן: MCS מחובר לסימולטור. עבור למסך טיסה כדי לטוס."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "מיקום התחלת הסימולטור (כדי להזיז אותו: לחיצה ימנית על המפה, או הקלדה בחלונית סימולטור)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
@@ -95,11 +107,6 @@ msgstr "אין כאן נתוני פני שטח: 0 {altUnit}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
 msgstr "מפעיל סימולטור {vehicle}"
-
-#: src/panels/sim/simStart.tsx
-msgctxt "map tool: place the simulator's start position"
-msgid "Sim start"
-msgstr "התחלת סימ׳"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
@@ -169,6 +176,10 @@ msgid "Release"
 msgstr "גרסה"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "מוכן: MCS מחובר לסימולטור."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "שימוש בסימולטור שהורד"
 
@@ -198,18 +209,10 @@ msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "הפעלה מחדש"
 
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start: click the map, or drag the flag, to choose where SIMULATE starts the simulated vehicle (a running simulator uses it the next time it starts) · Esc cancels"
-msgstr "התחלת הסימולטור: לחץ על המפה, או גרור את הדגל, כדי לבחור היכן הדמיה מתחילה את הכלי המדומה (סימולטור פועל ישתמש בזה בפעם הבאה שיתחיל) · Esc מבטל"
-
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "מיקום ההתחלה של הסימולטור: גרור את הדגל, או לחץ על המפה, כדי להזיז אותו"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
@@ -219,6 +222,10 @@ msgstr "בחירת הגרסה אינה בתוקף; קבצי זמן הריצה ע
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "מסוק"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "מיקום התחלה"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
@@ -231,10 +238,6 @@ msgstr "RealFlight רץ בזמן אמת"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "התחלת סימולטור"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (the Simulator start tool, or a right-click on the map, moves it)"
-msgstr "מיקום התחלת הסימולטור (הכלי התחלת סימ׳, או לחיצה ימנית על המפה, מזיזים אותו)"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -251,10 +254,6 @@ msgstr "המודל הפיזיקלי המובנה של SITL לכלי זה (שם �
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"
 msgstr "אחרונה (פיתוח)"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(the map's Sim start tool)</0>"
-msgstr "מיקום התחלה <0>(הכלי התחלת סימ׳ במפה)</0>"
 
 #: src/panels/sim/SimLogPanel.tsx
 msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."

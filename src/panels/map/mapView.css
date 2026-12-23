@@ -170,17 +170,9 @@
 /* The simulator's start position (sim/simStart.tsx): a flag, not a home "H". */
 .sim-start-marker {
   color: var(--mcs-accent);
-  cursor: grab;
+  cursor: default;
   line-height: 0;
   filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);
-}
-.sim-start-marker:active {
-  cursor: grabbing;
-}
-/* Dragged only while the Flight Map's Simulator start tool is down. */
-.sim-start-marker.fixed,
-.sim-start-marker.fixed:active {
-  cursor: default;
 }
 
 /* The 3D view (the 3D button) over the 2D map, which waits hidden under it. */

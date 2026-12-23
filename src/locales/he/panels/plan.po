@@ -146,7 +146,7 @@ msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "עיגול הכללה"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Enter as {format}…"
 msgstr "הזנה כ-{format}…"
 
@@ -487,7 +487,7 @@ msgstr "נעילת מיקום"
 msgid "The lines, then a second set at 90° to them"
 msgstr "הקווים, ואז סט שני בזווית 90° אליהם"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
 msgstr "הקלד את המיקום כמעלות, דקות, שניות (לדוגמה {example})"
 
@@ -1014,7 +1014,7 @@ msgstr "מסגרת הגובה של נקודות הציון בסקר"
 msgid "{corners, plural, one {# corner} other {# corners}}"
 msgstr "{corners, plural, one {פינה אחת} two {# פינות} other {# פינות}}"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "הקלד את המיקום כקו רוחב, קו אורך במעלות (לדוגמה {example})"
 
@@ -1379,7 +1379,7 @@ msgstr "רדיוס ({shortUnit})"
 msgid "Plan the mission (waypoints and commands)"
 msgstr "תכנון המשימה (נקודות ציון ופקודות)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "הקלד את המיקום כ-{format} (לדוגמה {example})"
 
@@ -1387,7 +1387,7 @@ msgstr "הקלד את המיקום כ-{format} (לדוגמה {example})"
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
 msgstr "לחץ על המפה כדי להוסיף נקודות בסוף הקו הזה (גרור נקודה להזזה; ⊕ על הקו מוסיף נקודה; לחיצה ימנית על נקודה למחיקתה)"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "רוחב, אורך"
@@ -1604,7 +1604,7 @@ msgstr "מצולע"
 msgid "Take the rally points out of the selection"
 msgstr "הוצאת נקודות ההתכנסות מהבחירה"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Copy as {format}"
 msgstr "העתקה כ-{format}"
 
@@ -1908,7 +1908,7 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "בית"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy it in another format."
 msgstr "לחיצה ימנית כדי להזין או להעתיק אותו בפורמט אחר."
 
@@ -2293,7 +2293,7 @@ msgstr "קובצי נקודות ציון (Mission Planner)"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"
 msgstr "שמירת התוכנית כולה (משימה, גדר, נקודות התכנסות, סקרים, שכבות-על) בקובץ .mission"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
 msgstr "לחיצה ימנית להזנה או העתקה של המיקום כ-DMS, UTM או MGRS"
 
@@ -2390,7 +2390,7 @@ msgstr "קריאת גדר"
 msgid "Width ({shortUnit})"
 msgstr "רוחב ({shortUnit})"
 
-#: src/panels/plan/WaypointTablePanel.tsx
+#: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"
 msgid "lat, lon"
 msgstr "רוחב, אורך"
