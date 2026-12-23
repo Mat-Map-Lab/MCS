@@ -18,6 +18,9 @@ globalThis.ResizeObserver ??= class {
 // jsdom's Range has no layout either: text measured with a range (the waypoint table fitting its
 // columns, on a timer that may fire as a test ends) is 0 wide.
 Range.prototype.getBoundingClientRect ??= () => new DOMRect(0, 0, 0, 0);
+// Pointer events made by a test have no active pointer behind them, which jsdom's setPointerCapture
+// (31.1 and later) refuses with an exception: a drag captures nothing here.
+Element.prototype.setPointerCapture = () => {};
 
 beforeEach(() => {
   localStorage.clear();
