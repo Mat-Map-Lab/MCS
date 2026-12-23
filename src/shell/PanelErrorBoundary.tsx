@@ -4,6 +4,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { api } from "../core/api";
+import { stackFrames } from "../core/errorStack";
 
 interface Props {
   name: string;
@@ -28,8 +29,10 @@ export class PanelErrorBoundary extends Component<Props, State> {
     const what = this.props.kind === "dialog" ? `Dialog "${this.props.name}" failed` : `Panel "${this.props.name}" crashed`;
     console.error(what, error, info.componentStack);
     // Into the system log too (System Log panel), for issue reports.
+    // The component it was in, and where in the code it was thrown.
     const where = info.componentStack?.trim().split("\n")[0]?.trim();
-    api.systemLogWrite("error", `${what}: ${error.message}${where ? ` (${where})` : ""}`).catch(() => {});
+    const stack = stackFrames(error);
+    api.systemLogWrite("error", `${what}: ${error.message}${where ? ` (${where})` : ""}${stack ? ` at ${stack}` : ""}`).catch(() => {});
   }
 
   render() {

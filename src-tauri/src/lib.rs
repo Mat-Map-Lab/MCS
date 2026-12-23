@@ -18,6 +18,7 @@ mod joystick;
 mod keep_awake;
 mod logic;
 mod net;
+mod page_crash;
 mod plan;
 mod plugin_commands;
 mod plugin_services;
@@ -734,6 +735,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     no_default_context_menu(&main)?;
     #[cfg(windows)]
     no_smartscreen(&main)?;
+    #[cfg(windows)]
+    reload_after_page_crash(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
     if !background {
@@ -877,6 +880,86 @@ fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
         // An older runtime without the setting: wry's arguments still turn SmartScreen off.
         if let Err(e) = off {
             log::warn!("SmartScreen setting: {e}");
+        }
+    })
+}
+
+/// A process behind the main window's page failed (WebView2's `ProcessFailed`): logged, and a dead
+/// page renderer reloaded instead of leaving the window frozen, later and later while it keeps
+/// dying (`page_crash.rs`); the reloaded page says so (a toast). Pop-outs are
+/// closed first: their pages are driven by the main window's, which is gone (the reloaded page
+/// opens them again from the saved layout).
+#[cfg(windows)]
+fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
+    use std::sync::Mutex;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_REASON, ICoreWebView2ProcessFailedEventArgs2,
+    };
+    use windows_core::Interface;
+    let main = window.clone();
+    let backoff = Mutex::new(page_crash::ReloadBackoff::default());
+    // Raised about every 15 s while the page hangs: one line a minute.
+    let unresponsive = mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(60));
+    window.with_webview(move |webview| {
+        let main = main.clone();
+        let handler = webview2_com::ProcessFailedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+            // SAFETY: COM calls on the WebView's own thread, in its event callback.
+            unsafe { args.ProcessFailedKind(&mut kind)? };
+            let kind = kind.0;
+            // Reason and exit code: WebView2 1.0.1108+ (an older runtime: left out of the line).
+            let (reason, exit_code) = match args.cast::<ICoreWebView2ProcessFailedEventArgs2>() {
+                Ok(a) => {
+                    let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
+                    let mut code = 0;
+                    // SAFETY: as above.
+                    let reason = unsafe { a.Reason(&mut reason) }.ok().map(|_| reason.0);
+                    let code = unsafe { a.ExitCode(&mut code) }.ok().map(|_| code);
+                    (reason, code)
+                }
+                Err(_) => (None, None),
+            };
+            if kind == page_crash::kind::RENDER_PROCESS_UNRESPONSIVE && unresponsive.allow().is_none() {
+                return Ok(());
+            }
+            let dead = kind == page_crash::kind::RENDER_PROCESS_EXITED;
+            let streak = if dead {
+                backoff.lock().unwrap_or_else(|e| e.into_inner()).crash(std::time::Instant::now())
+            } else {
+                (Duration::ZERO, 0)
+            };
+            let r = page_crash::respond(kind, reason, exit_code, streak);
+            match r.level {
+                syslog::LogLevel::Error => log::error!("{}", r.text),
+                _ => log::warn!("{}", r.text),
+            }
+            if let Some(delay) = r.reload {
+                page_crash::record(page_crash::PageCrash {
+                    reason: reason.and_then(page_crash::PageCrashReason::from_webview2),
+                    in_a_row: streak.1,
+                });
+                // Not from inside the WebView2 callback (destroying a pop-out closes its WebView).
+                let main = main.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(delay);
+                    for (label, w) in main.app_handle().webview_windows() {
+                        if label.starts_with(POPOUT_PREFIX) {
+                            let _ = w.destroy();
+                        }
+                    }
+                    if let Err(e) = main.reload() {
+                        log::error!("reloading the main window's page failed: {e}");
+                    }
+                });
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let added = unsafe { webview.controller().CoreWebView2().and_then(|w| w.add_ProcessFailed(&handler, &mut token)) };
+        if let Err(e) = added {
+            log::error!("page crash handler: {e}");
         }
     })
 }
@@ -1155,6 +1238,7 @@ pub fn run() {
             startup::startup_report,
             syslog::system_log,
             syslog::system_log_write,
+            page_crash::take_page_crash,
             syslog::debug_info,
             logic::logic_state,
             logic::logic_set_rules,

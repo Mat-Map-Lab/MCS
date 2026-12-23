@@ -90,6 +90,10 @@ msgstr "Прокрутити один мотор (АПАРАТ > Тест мот
 msgid "Do Action"
 msgstr "Виконати дію"
 
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "Зв’язок з апаратом продовжував працювати. Подробиці — у системному журналі."
+
 #: src/shell/SystemView.tsx
 msgid "Logic Functions"
 msgstr "Логічні функції"
@@ -669,6 +673,16 @@ msgstr "Система {sysid}, компонент {compid}"
 msgid "Confirm window"
 msgstr "Вікно підтвердження"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "аварійно завершилося"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "примусово завершено"
+
 #: src/shell/buttonColor.ts
 msgid "Yellow (Mission)"
 msgstr "Жовтий (Місія)"
@@ -680,6 +694,11 @@ msgstr "Відкрите з’єднання перемикається одра
 #: src/shell/VehicleView.tsx
 msgid "Compass"
 msgstr "Компас"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "неочікувана помилка"
 
 #: src/shell/SetupScreen.tsx
 msgid "Find a page…"
@@ -868,6 +887,11 @@ msgstr "заблоковано"
 msgid "Copy of {currentName}"
 msgstr "Копія: {currentName}"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "не вдалося запустити"
+
 #: src/shell/VehicleView.tsx
 msgid "Radio Calibration"
 msgstr "Калібрування радіо"
@@ -915,6 +939,11 @@ msgstr "Протокол (або послідовний порт)"
 #: src/shell/ConnectionControls.tsx
 msgid "Pick a vehicle"
 msgstr "Виберіть апарат"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "не відповідає"
 
 #: src/shell/SettingsMenu.tsx
 msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
@@ -1138,6 +1167,10 @@ msgctxt "screen name"
 msgid "REVIEW"
 msgstr "АНАЛІЗ"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "Вікно MCS перестало працювати ({why}) і було перезавантажене."
+
 #: src/shell/buttonColor.ts
 msgid "Dark green (Servos Active)"
 msgstr "Темно-зелений (Серво активні)"
@@ -1313,6 +1346,11 @@ msgstr "Копіювати"
 msgid "It needs the MCS desktop app: <0>get MCS</0>"
 msgstr "Для цього потрібен настільний застосунок MCS: <0>отримати MCS</0>"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "його теку даних видалено"
+
 #: src/shell/PopoutTitleBar.tsx
 msgid "Kept on top of MCS: click to let it go behind"
 msgstr "Тримається поверх MCS: клацніть, щоб воно могло опинитися позаду"
@@ -1473,6 +1511,10 @@ msgstr "Ваші власні групи параметрів для спіль�
 msgid "settings tuning"
 msgstr "налаштування тюнінг settings tuning"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "Вікно MCS перестало працювати і було перезавантажене."
+
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "VEHICLE"
@@ -1501,6 +1543,11 @@ msgstr "Прибрати з верхнього меню; + показує йог
 #: src/shell/GroupActions.tsx
 msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
 msgstr "Відкрити в окремому вікні (перетягуйте його куди завгодно, навіть на інший монітор)"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "недостатньо пам’яті"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
@@ -1750,6 +1797,10 @@ msgstr "Прочитати всі параметри апарата, коли MC
 #: src/shell/SystemView.tsx
 msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
 msgstr "rtcm ntrip базова станція поправки кастер base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "Це сталося {n} разів поспіль: кожне перезавантаження чекає довше."
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

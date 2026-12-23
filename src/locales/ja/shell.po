@@ -90,6 +90,10 @@ msgstr "モーターを1つ回す(機体 > モーターテスト)"
 msgid "Do Action"
 msgstr "アクション実行"
 
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "機体とのリンクは動作し続けています。詳細はシステムログにあります。"
+
 #: src/shell/SystemView.tsx
 msgid "Logic Functions"
 msgstr "ロジック機能"
@@ -669,6 +673,16 @@ msgstr "システム{sysid}、コンポーネント{compid}"
 msgid "Confirm window"
 msgstr "確認ウィンドウ"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "クラッシュ"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "終了"
+
 #: src/shell/buttonColor.ts
 msgid "Yellow (Mission)"
 msgstr "黄(ミッション)"
@@ -680,6 +694,11 @@ msgstr "開いているリンクはすぐに切り替わります。SYSID_MYGCS�
 #: src/shell/VehicleView.tsx
 msgid "Compass"
 msgstr "コンパス"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "予期しないエラー"
 
 #: src/shell/SetupScreen.tsx
 msgid "Find a page…"
@@ -868,6 +887,11 @@ msgstr "ロック中"
 msgid "Copy of {currentName}"
 msgstr "{currentName}のコピー"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "起動に失敗"
+
 #: src/shell/VehicleView.tsx
 msgid "Radio Calibration"
 msgstr "ラジオキャリブレーション"
@@ -915,6 +939,11 @@ msgstr "プロトコル(またはシリアルポート)"
 #: src/shell/ConnectionControls.tsx
 msgid "Pick a vehicle"
 msgstr "機体を選択"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "応答なし"
 
 #: src/shell/SettingsMenu.tsx
 msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
@@ -1138,6 +1167,10 @@ msgctxt "screen name"
 msgid "REVIEW"
 msgstr "レビュー"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "MCS ウィンドウが動作を停止したため（{why}）、再読み込みしました。"
+
 #: src/shell/buttonColor.ts
 msgid "Dark green (Servos Active)"
 msgstr "濃い緑(サーボ有効)"
@@ -1313,6 +1346,11 @@ msgstr "コピー"
 msgid "It needs the MCS desktop app: <0>get MCS</0>"
 msgstr "MCSデスクトップアプリが必要です: <0>MCSを入手</0>"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "データフォルダーが削除された"
+
 #: src/shell/PopoutTitleBar.tsx
 msgid "Kept on top of MCS: click to let it go behind"
 msgstr "MCSより前面に表示中: クリックすると背面に回れるようになります"
@@ -1473,6 +1511,10 @@ msgstr "まとめて調整するための自作パラメータグループ"
 msgid "settings tuning"
 msgstr "settings tuning 設定 チューニング"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "MCS ウィンドウが動作を停止したため、再読み込みしました。"
+
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "VEHICLE"
@@ -1501,6 +1543,11 @@ msgstr "トップメニューから外します。「+」で再び表示でき�
 #: src/shell/GroupActions.tsx
 msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
 msgstr "独立したウィンドウにポップアウトします(別のモニターを含め、どこへでもドラッグできます)"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "メモリ不足"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
@@ -1750,6 +1797,10 @@ msgstr "MCSの接続時に、機体からすべてのパラメータを読み込
 #: src/shell/SystemView.tsx
 msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
 msgstr "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p 基準局 補正データ マウントポイント キャスター サーベイイン インジェクト"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "{n} 回連続で発生しています。再読み込みのたびに待ち時間が長くなります。"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."
