@@ -29,12 +29,13 @@ describe("the web demo's pages it can't run", () => {
       "ADS-B traffic",
       "GCS Relay",
       "RTK / GPS Inject",
+      "Video streams",
       "Online services",
       "General",
       "Profiles",
       "Plugins",
     ]);
-    for (const label of ["Buttons & Switches", "Logic Functions", "GCS Relay", "RTK / GPS Inject", "Online services", "Plugins"]) {
+    for (const label of ["Buttons & Switches", "Logic Functions", "GCS Relay", "RTK / GPS Inject", "Video streams", "Online services", "Plugins"]) {
       expect(navButton(label).disabled).toBe(true);
       expect(navButton(label).textContent).toContain("Not available in the web demo");
     }

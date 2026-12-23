@@ -213,6 +213,23 @@ async fn an_answer_that_is_no_stream_ends_it_without_naming_the_address() {
     assert!(!text(&r[0]).contains("SECRET") && !text(&r[0]).contains("rtsp:"), "{}", text(&r[0]));
 }
 
+/// The fake camera takes one connection: a second one would get nothing.
+#[tokio::test]
+async fn two_panels_share_one_connection() {
+    let cam = camera("H264", false);
+    let videos = Videos::default();
+    let url = format!("rtsp://127.0.0.1:{}/main", cam.port);
+    let (a, b) = (videos.open(source(url.clone(), "")), videos.open(source(url, "")));
+    for id in [a, b] {
+        assert_eq!(records(&videos, id, 2).await[1], (2, true, vec![0, 0, 0, 3, 0x65, 0x88, 1]));
+    }
+    videos.close(a);
+    assert!(videos.take(b).await.is_ok());
+    videos.close(b);
+    let asked = cam.run.join().unwrap();
+    assert_eq!(asked.iter().filter(|(r, _)| r.starts_with("DESCRIBE")).count(), 1, "{asked:?}");
+}
+
 #[tokio::test]
 async fn a_wrong_login_is_said_and_not_tried_again() {
     let cam = camera("H264", true);

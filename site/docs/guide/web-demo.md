@@ -43,7 +43,7 @@ A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, m
 DroneCAN, MAVFTP, flight log review, telemetry logs, spoken alerts, a joystick, the GCS relay,
 online services, video, buttons and switches, logic functions, plugins, Google and Bing maps, weather
 radar and the terrain overlay. The demo still lists them, so you can see what the desktop app has:
-**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, RTK / GPS Inject, Online services and Plugins,
+**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, RTK / GPS Inject, Video streams, Online services and Plugins,
 **VEHICLE** shows DroneCAN / UAVCAN, MAVFTP, Install Firmware, the calibration pages and Motor Test, **REVIEW**
 is in the top menu, **SETTINGS › General** names the desktop app's other settings, the add-panel
 menu lists the Log Playback, Log Graph, Log Parameters, Log Messages, Link Stats, Video, Logic Controls, Joystick and MAVLink Inspector panels, and the

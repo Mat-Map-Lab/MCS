@@ -54,10 +54,6 @@ msgid "Flight"
 msgstr "フライト"
 
 #: src/panels/registry.ts
-msgid "Synthetic Vision"
-msgstr "合成視界"
-
-#: src/panels/registry.ts
 msgid "Gyro / Accel"
 msgstr "ジャイロ / 加速度"
 

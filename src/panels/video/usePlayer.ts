@@ -5,7 +5,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { netAskStore, networkStore } from "../../core/network";
 import type { VideoEnd } from "../../core/types";
 import { type Surface, startPlayer } from "./player";
-import type { VideoSettings } from "./source";
+import { type VideoSettings, withDefaults } from "./source";
 
 export type PlayState =
   | { phase: "off" }
@@ -50,7 +50,8 @@ export function usePlayer(
   const [attempt, setAttempt] = useState(0);
   const shown = useShown(root);
   const losses = useRef(0);
-  const key = source && JSON.stringify(source);
+  // Its source only: a new name doesn't start it again.
+  const key = source && JSON.stringify(withDefaults(source));
   const again = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {

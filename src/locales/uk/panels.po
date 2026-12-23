@@ -54,10 +54,6 @@ msgid "Flight"
 msgstr "Політ"
 
 #: src/panels/registry.ts
-msgid "Synthetic Vision"
-msgstr "Синтетичний огляд"
-
-#: src/panels/registry.ts
 msgid "Gyro / Accel"
 msgstr "Гіро / аксел."
 

@@ -35,6 +35,11 @@ msgstr "高度テープ"
 msgid "No heartbeat for {seconds} s"
 msgstr "{seconds}秒間ハートビートなし"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "背景"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
 msgstr "ディスアーム中は大きく「ディスアーム中」、アーム後5秒間は「アーム中」と表示します"
@@ -150,6 +155,10 @@ msgstr "アーム可能 / 不可"
 msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
 msgstr "リンク品質%。テレメトリ無線機が報告する場合はRSSI(ローカル / リモート)も表示します"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Synthetic Vision"
+msgstr "合成視界"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
 msgstr "機体はアーム前チェックを実行していないため、ここの表示は準備完了を意味しません。"
@@ -161,6 +170,10 @@ msgstr "機首方位テープ"
 #: src/panels/hud/HudPopups.tsx
 msgid "Waiting for the vehicle's pre-arm state…"
 msgstr "機体のアーム前チェックの状態を待っています…"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Add a video stream…"
+msgstr "映像ストリームを追加…"
 
 #: src/panels/hud/drawHud.ts
 msgid "NO POSITION"
@@ -311,6 +324,10 @@ msgctxt "HUD: flight mode not known"
 msgid "Unknown"
 msgstr "不明"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Horizon"
+msgstr "水平線"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "Position (vert)"
 msgstr "位置(垂直)"
@@ -385,6 +402,10 @@ msgstr "ロール指示器"
 #: src/panels/hud/HudPopups.tsx
 msgid "Open the VEHICLE page for this"
 msgstr "該当する機体ページを開きます"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Edit video streams…"
+msgstr "映像ストリームを編集…"
 
 #: src/panels/hud/SourcePicker.tsx
 msgid "Find a source…"

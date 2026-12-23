@@ -1,6 +1,6 @@
-//! One open stream: the queue between the thread that receives it and the panel that shows it.
+//! One open stream: the queues between the thread that receives it and the panels that show it.
 //!
-//! The panel takes everything waiting in one answer, a list of records, little-endian:
+//! A panel takes everything waiting in one answer, a list of records, little-endian:
 //! `kind u8, key u8, 0 u16, length u32, time f64 (µs)`, then `length` bytes. Kinds: [`CONFIG`]
 //! (JSON, [`VideoConfig`]), [`FRAME`] (`key`: 1 when it can be decoded without those before it),
 //! [`PLAY`] (JSON, a [`WebStreamKind`] the WebView plays itself), [`END`] (JSON, [`VideoEnd`]; the
@@ -11,7 +11,7 @@
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use tokio::sync::Notify;
@@ -46,22 +46,15 @@ struct Queue {
     taken: Instant,
 }
 
-pub(crate) struct Session {
+/// One panel watching: what waits for it.
+pub(crate) struct Viewer {
     queue: Mutex<Queue>,
     arrived: Notify,
-    stopping: AtomicBool,
-    stopped: Notify,
-    /// A web stream's address, for the requests its player makes.
-    target: Mutex<Option<std::sync::Arc<Target>>>,
-    /// Run once the panel closed the stream, on a thread of its own.
-    on_stop: Mutex<Option<OnStop>>,
 }
 
-type OnStop = Box<dyn FnOnce() + Send>;
-
-impl Default for Session {
-    fn default() -> Self {
-        Session {
+impl Viewer {
+    fn new() -> Self {
+        Viewer {
             queue: Mutex::new(Queue {
                 records: VecDeque::new(),
                 skipping: false,
@@ -69,15 +62,9 @@ impl Default for Session {
                 taken: Instant::now(),
             }),
             arrived: Notify::new(),
-            stopping: AtomicBool::new(false),
-            stopped: Notify::new(),
-            target: Mutex::new(None),
-            on_stop: Mutex::new(None),
         }
     }
-}
 
-impl Session {
     fn queue(&self) -> MutexGuard<'_, Queue> {
         self.queue.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -98,33 +85,7 @@ impl Session {
         self.arrived.notify_one();
     }
 
-    pub fn config(&self, c: &VideoConfig) {
-        self.push(CONFIG, serde_json::to_vec(c).unwrap_or_default());
-    }
-
-    /// The WebView plays this one: `target` is kept for its requests.
-    pub fn play(&self, kind: WebStreamKind, target: Target) {
-        *self.target.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::sync::Arc::new(target));
-        self.push(PLAY, serde_json::to_vec(&kind).unwrap_or_default());
-    }
-
-    pub fn target(&self) -> Option<std::sync::Arc<Target>> {
-        self.target.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    pub fn end(&self, end: VideoEnd) {
-        if !self.stopping() {
-            log::info!("video: ended ({:?})", end.reason);
-        }
-        self.push(END, serde_json::to_vec(&end).unwrap_or_default());
-    }
-
-    /// Queue a frame. `alone`: every frame can be decoded alone (JPEG), so only the newest waits.
-    /// False: nobody wants more.
-    pub fn frame(&self, key: bool, alone: bool, time_us: f64, bytes: Vec<u8>) -> bool {
-        if self.stopping() || self.abandoned() {
-            return false;
-        }
+    fn frame(&self, key: bool, alone: bool, time_us: f64, bytes: Vec<u8>) {
         let mut q = self.queue();
         let waiting = q.records.iter().filter(|r| r.kind == FRAME);
         let (count, size) = waiting.fold((0, 0), |(n, b), r| (n + 1, b + r.bytes.len()));
@@ -133,7 +94,7 @@ impl Session {
             q.skipping |= !alone;
         }
         if q.skipping && !key {
-            return true;
+            return;
         }
         q.skipping = false;
         q.records.push_back(Record {
@@ -144,7 +105,6 @@ impl Session {
         });
         drop(q);
         self.arrived.notify_one();
-        true
     }
 
     pub async fn take(&self) -> Vec<u8> {
@@ -167,6 +127,111 @@ impl Session {
     pub fn abandoned(&self) -> bool {
         self.queue().taken.elapsed() > ABANDONED
     }
+}
+
+#[derive(Default)]
+struct Viewers {
+    all: Vec<Arc<Viewer>>,
+    /// The last [`CONFIG`], for one that joins later.
+    config: Option<Vec<u8>>,
+    ended: bool,
+}
+
+/// One stream being received, for every panel that watches it (one connection: some cameras take
+/// only one or two viewers).
+#[derive(Default)]
+pub(crate) struct Session {
+    viewers: Mutex<Viewers>,
+    stopping: AtomicBool,
+    stopped: Notify,
+    /// A web stream's address, for the requests its player makes.
+    target: Mutex<Option<Arc<Target>>>,
+    /// Run once the last panel closed the stream, on a thread of its own.
+    on_stop: Mutex<Option<OnStop>>,
+}
+
+type OnStop = Box<dyn FnOnce() + Send>;
+
+impl Session {
+    fn viewers(&self) -> MutexGuard<'_, Viewers> {
+        self.viewers.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// One more panel. None: it has ended, or the WebView plays it (each player then makes its own
+    /// requests, and a WebRTC server ends each separately).
+    pub fn join(&self) -> Option<Arc<Viewer>> {
+        let mut v = self.viewers();
+        if v.ended || self.stopping() || self.target().is_some() {
+            return None;
+        }
+        let viewer = Arc::new(Viewer::new());
+        if let Some(config) = &v.config {
+            viewer.push(CONFIG, config.clone());
+            // It can only begin at a key frame.
+            viewer.queue().skipping = true;
+        }
+        v.all.push(viewer.clone());
+        Some(viewer)
+    }
+
+    /// A panel closed it; the last one stops it.
+    pub fn leave(&self, viewer: &Arc<Viewer>) {
+        let mut v = self.viewers();
+        v.all.retain(|o| !Arc::ptr_eq(o, viewer));
+        let last = v.all.is_empty();
+        drop(v);
+        if last {
+            self.stop();
+        }
+    }
+
+    pub fn config(&self, c: &VideoConfig) {
+        let bytes = serde_json::to_vec(c).unwrap_or_default();
+        let mut v = self.viewers();
+        v.all.iter().for_each(|o| o.push(CONFIG, bytes.clone()));
+        v.config = Some(bytes);
+    }
+
+    /// The WebView plays this one: `target` is kept for its requests.
+    pub fn play(&self, kind: WebStreamKind, target: Target) {
+        let v = self.viewers();
+        *self.target.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(target));
+        let bytes = serde_json::to_vec(&kind).unwrap_or_default();
+        v.all.iter().for_each(|o| o.push(PLAY, bytes.clone()));
+    }
+
+    pub fn target(&self) -> Option<Arc<Target>> {
+        self.target.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn end(&self, end: VideoEnd) {
+        if !self.stopping() {
+            log::info!("video: ended ({:?})", end.reason);
+        }
+        let bytes = serde_json::to_vec(&end).unwrap_or_default();
+        let mut v = self.viewers();
+        v.ended = true;
+        v.all.iter().for_each(|o| o.push(END, bytes.clone()));
+    }
+
+    /// Queue a frame. `alone`: every frame can be decoded alone (JPEG), so only the newest waits.
+    /// False: nobody wants more.
+    pub fn frame(&self, key: bool, alone: bool, time_us: f64, bytes: Vec<u8>) -> bool {
+        if self.stopping() || self.abandoned() {
+            return false;
+        }
+        let v = self.viewers();
+        if let Some((last, others)) = v.all.split_last() {
+            others.iter().for_each(|o| o.frame(key, alone, time_us, bytes.clone()));
+            last.frame(key, alone, time_us, bytes);
+        }
+        true
+    }
+
+    /// No panel asks any more.
+    pub fn abandoned(&self) -> bool {
+        self.viewers().all.iter().all(|o| o.abandoned())
+    }
 
     pub fn stopping(&self) -> bool {
         self.stopping.load(Ordering::Relaxed)
@@ -181,15 +246,24 @@ impl Session {
         }
     }
 
-    /// What to do when the panel closes the stream (now, if it already has).
+    /// What to do when the last panel closes the stream (now, if it already has).
     pub fn on_stop(&self, f: impl FnOnce() + Send + 'static) {
-        *self.on_stop.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
+        let mut then = self.on_stop.lock().unwrap_or_else(|e| e.into_inner());
+        // Two panels that joined before it was known to be WebRTC: both sessions are ended.
+        *then = Some(match then.take() {
+            Some(before) => Box::new(move || {
+                before();
+                f();
+            }),
+            None => Box::new(f),
+        });
+        drop(then);
         if self.stopping() {
             self.stop();
         }
     }
 
-    /// Resolves when the panel closed the stream.
+    /// Resolves when the last panel closed the stream.
     pub async fn stopped(&self) {
         if !self.stopping() {
             self.stopped.notified().await;
@@ -216,6 +290,7 @@ mod tests {
     #[tokio::test]
     async fn a_panel_that_falls_behind_goes_on_from_a_key_frame() {
         let s = Session::default();
+        let v = s.join().unwrap();
         s.config(&VideoConfig {
             codec: "avc1".into(),
             description: vec![],
@@ -228,24 +303,51 @@ mod tests {
         s.frame(false, false, 0.0, vec![201]);
         s.frame(true, false, 0.0, vec![202]);
         s.frame(false, false, 0.0, vec![203]);
-        assert_eq!(read(&s.take().await), [(CONFIG, false, b'{'), (FRAME, true, 202), (FRAME, false, 203)]);
+        assert_eq!(read(&v.take().await), [(CONFIG, false, b'{'), (FRAME, true, 202), (FRAME, false, 203)]);
     }
 
     #[tokio::test]
     async fn only_the_newest_picture_waits() {
         let s = Session::default();
+        let v = s.join().unwrap();
         s.frame(true, true, 0.0, vec![1]);
         s.frame(true, true, 0.0, vec![2]);
-        assert_eq!(read(&s.take().await), [(FRAME, true, 2)]);
+        assert_eq!(read(&v.take().await), [(FRAME, true, 2)]);
     }
 
     #[tokio::test]
     async fn nothing_follows_the_end() {
         let s = Session::default();
+        let v = s.join().unwrap();
         s.end(VideoEnd::lost("first"));
         s.end(VideoEnd::lost("second"));
-        assert_eq!(read(&s.take().await).len(), 1);
+        assert_eq!(read(&v.take().await).len(), 1);
         s.stop();
         assert!(!s.frame(true, false, 0.0, vec![1]));
+    }
+
+    #[tokio::test]
+    async fn one_that_joins_later_gets_the_setup_and_begins_at_a_key_frame() {
+        let s = Session::default();
+        let first = s.join().unwrap();
+        s.config(&VideoConfig {
+            codec: "avc1".into(),
+            description: vec![],
+        });
+        s.frame(true, false, 0.0, vec![1]);
+        let second = s.join().unwrap();
+        s.frame(false, false, 0.0, vec![2]);
+        s.frame(true, false, 0.0, vec![3]);
+        assert_eq!(
+            read(&first.take().await),
+            [(CONFIG, false, b'{'), (FRAME, true, 1), (FRAME, false, 2), (FRAME, true, 3)]
+        );
+        assert_eq!(read(&second.take().await), [(CONFIG, false, b'{'), (FRAME, true, 3)]);
+        // One leaves: the other goes on. The last one stops it, and nobody joins after that.
+        s.leave(&first);
+        assert!(s.frame(false, false, 0.0, vec![4]));
+        assert_eq!(read(&second.take().await), [(FRAME, false, 4)]);
+        s.leave(&second);
+        assert!(s.stopping() && s.join().is_none());
     }
 }

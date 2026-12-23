@@ -818,6 +818,7 @@ describe("where the parameter and file pages are", () => {
       "ADS-B traffic",
       "GCS Relay",
       "RTK / GPS Inject",
+      "Video streams",
       "Online services",
       "General",
       "Profiles",

@@ -102,7 +102,9 @@ describe("every setting has a place", () => {
       "firmware.release",
       "firmware.source",
       "firmware.vehicle",
+      "hud.background",
       "hud.aoaZones.v1",
+      "hud.videoCrop",
       "hud.altSource.v1",
       "hud.horizon.v1",
       "hud.layout.v1",
@@ -234,7 +236,8 @@ describe("every setting has a place", () => {
       "units",
       "units.v2",
       "vehicle.page",
-      "video.source.v1",
+      "video.panel.v1",
+      "video.streams.v1",
       "vehicleTuning.collapsed",
       "vehicleTuning.graph.loop",
       "vehicleTuning.graph.open",
@@ -289,16 +292,39 @@ describe("every setting has a place", () => {
 });
 
 describe("export and import", () => {
-  it("a camera's login is never exported, from a copy of the panel either", async () => {
-    put("layout.flightData.v3", layout("video", "video~b2"));
-    const source = { rtsp: { url: "rtsp://10.0.0.2/main", username: "me", password: "SECRET" } };
-    put("video.source.v1", source);
-    put("video.source.v1@video~b2", source);
+  it("a camera's login is never exported; which stream a panel and a HUD show is", async () => {
+    put("layout.flightData.v3", layout("hud", "video", "video~b2"));
+    put("video.streams.v1", [{ id: "s1", name: "Nose", kind: "rtsp", rtsp: { url: "rtsp://10.0.0.2/main", username: "me", password: "SECRET" } }]);
+    put("video.panel.v1@video~b2", { stream: "s1", on: true });
+    put("hud.background", "video:s1");
     await boot();
     const text = P.profileToText(P.buildProfile("Mine", new Set(P.partChoices().map((c) => c.id))));
     expect(text).toContain("video~b2"); // the panel itself is
-    expect(text).not.toContain("video.source");
+    expect(text).not.toContain("video.streams");
     expect(text).not.toContain("SECRET");
+
+    localStorage.clear();
+    await boot();
+    expect((await importAll(JSON.parse(text))).warnings).toEqual([]);
+    expect(get("video.panel.v1@video~b2")).toEqual({ stream: "s1", on: true });
+    expect(get("hud.background")).toBe("video:s1");
+  });
+
+  it("an older MCS's Synthetic Vision panels come in as HUDs with that background", async () => {
+    await boot();
+    const settings = { "layout.flightData.v3": layout("hud", "synthVision", "synthVision~a1"), "synthVision.fog@synthVision~a1": true };
+    const plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [{ id: "screen:data", label: "FLY", screen: { id: "data", label: "FLY", kind: "workspace", builtIn: true, template: "data" }, settings }],
+    });
+    expect(plan.warnings).toEqual([]);
+    expect(get("layout.flightData.v3")).toEqual(layout("hud", "hud~synthVision-flightData", "hud~a1"));
+    expect(get("hud.background@hud~synthVision-flightData")).toBe("synthetic");
+    expect(get("hud.background@hud~a1")).toBe("synthetic");
+    expect(get("synthVision.fog@hud~a1")).toBe(true);
+    expect(get("hud.background")).toBeUndefined();
   });
 
   it("carries screens, panel settings, categories and logic functions to another computer", async () => {
@@ -784,6 +810,7 @@ describe("profiles from another version", () => {
       "layout.flightData.v3",
       "layout.flightData.hudAspect",
       "layout.flightData.introduced",
+      ...P.PANEL_SETTING_KEYS.hud,
       "quick.fields",
       "quick.columns",
       "quick.rows",

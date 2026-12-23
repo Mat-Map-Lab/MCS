@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex};
 
 use mcs_net::{NetError, Refusal};
 use serde::{Deserialize, Serialize};
-use session::Session;
+use session::{Session, Viewer};
 pub use web::{Fetched, FilePart};
 
 /// Where a stream is, and its login (empty: none, or the one in the address, `user:password@`).
@@ -177,29 +177,51 @@ impl Target {
     }
 }
 
+const CLOSED: &str = "this video stream is closed";
+
+/// A panel's open stream.
+struct Open {
+    source: VideoSource,
+    session: Arc<Session>,
+    viewer: Arc<Viewer>,
+}
+
 /// The open streams.
 #[derive(Default)]
 pub struct Videos {
-    sessions: Mutex<HashMap<u32, Arc<Session>>>,
+    open: Mutex<HashMap<u32, Open>>,
     next: AtomicU32,
 }
 
 impl Videos {
-    /// Start receiving. Returns at once: how it goes is in what [`Videos::take`] brings.
+    /// Start receiving, or watch along if another panel already receives the same source (one
+    /// connection to the camera). Returns at once: how it goes is in what [`Videos::take`] brings.
     pub fn open(&self, source: VideoSource) -> u32 {
         let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
         let session = Arc::new(Session::default());
         {
-            let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
             // Streams whose panel is gone without closing them (the page was reloaded).
-            sessions.retain(|_, s| {
-                let keep = !s.abandoned();
+            open.retain(|_, o| {
+                let keep = !o.viewer.abandoned();
                 if !keep {
-                    s.stop();
+                    o.session.leave(&o.viewer);
                 }
                 keep
             });
-            sessions.insert(id, session.clone());
+            let shared = open
+                .values()
+                .filter(|o| o.source == source)
+                .find_map(|o| Some((o.session.clone(), o.session.join()?)));
+            let alone = shared.is_none();
+            let Some((session, viewer)) = shared.or_else(|| Some((session.clone(), session.join()?))) else {
+                return id; // a new session always takes a viewer
+            };
+            let source = source.clone();
+            open.insert(id, Open { source, session, viewer });
+            if !alone {
+                return id;
+            }
         }
         let run = session.clone();
         let spawned = std::thread::Builder::new().name("video".into()).spawn(move || {
@@ -223,22 +245,29 @@ impl Videos {
     }
 
     fn get(&self, id: u32) -> Option<Arc<Session>> {
-        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned()
+        let open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        open.get(&id).map(|o| o.session.clone())
     }
 
     fn needed(&self, id: u32) -> Result<Arc<Session>, String> {
-        self.get(id).ok_or_else(|| "this video stream is closed".to_string())
+        self.get(id).ok_or_else(|| CLOSED.to_string())
     }
 
     /// What arrived since the last call, as records ([`session`]); waits up to a second for
     /// something to arrive (then: empty). A closed stream is an error.
     pub async fn take(&self, id: u32) -> Result<Vec<u8>, String> {
-        Ok(self.needed(id)?.take().await)
+        let viewer = {
+            let open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+            open.get(&id).map(|o| o.viewer.clone())
+        };
+        Ok(viewer.ok_or(CLOSED)?.take().await)
     }
 
     pub fn close(&self, id: u32) {
-        if let Some(s) = self.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
-            s.stop();
+        // Left while the list is held: nobody can join a stream that is being stopped.
+        let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(o) = open.remove(&id) {
+            o.session.leave(&o.viewer);
         }
     }
 

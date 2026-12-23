@@ -19,6 +19,7 @@ msgstr ""
 msgid "The server answered, but no video arrived."
 msgstr ""
 
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Video from {name}"
 msgstr ""
@@ -28,6 +29,10 @@ msgstr ""
 msgid "Capture devices aren't available on this computer."
 msgstr ""
 
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr ""
+
 #: src/panels/video/SourceForm.tsx
 msgid "{label} (not connected)"
 msgstr ""
@@ -35,6 +40,10 @@ msgstr ""
 #: src/panels/video/VideoPanel.tsx
 msgctxt "video"
 msgid "Live"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
 msgstr ""
 
 #: src/panels/video/SourceForm.tsx
@@ -49,11 +58,22 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#. start showing the video
-#. start showing the video
 #: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr ""
+
+#. start showing the video
+#. start showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Watch"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
 msgstr ""
 
 #: src/panels/video/player.ts
@@ -70,6 +90,10 @@ msgid "Transport"
 msgstr ""
 
 #: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
 msgid "Cancel"
 msgstr ""
 
@@ -78,7 +102,16 @@ msgid "Address"
 msgstr ""
 
 #: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
 msgid "User name (if needed)"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
 msgstr ""
 
 #: src/panels/video/SourceForm.tsx
@@ -105,8 +138,8 @@ msgstr ""
 msgid "Connecting…"
 msgstr ""
 
-#: src/panels/video/VideoPanel.tsx
-msgid "Change source"
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
 msgstr ""
 
 #: src/panels/video/player.ts
@@ -117,6 +150,15 @@ msgstr ""
 msgid "Capture device"
 msgstr ""
 
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Try again now"
 msgstr ""
@@ -166,6 +208,10 @@ msgstr ""
 #. stop showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
 msgstr ""
 
 #: src/panels/video/player.ts

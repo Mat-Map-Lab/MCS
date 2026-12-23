@@ -1,11 +1,14 @@
-// The Video panel's source form. Nothing is saved until Watch is pressed.
+// The editor of a video stream (source.ts), on SETTINGS > Video streams and in the Video panel.
+// Nothing is saved until its button is pressed.
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { RtspTransport, WebStreamKind } from "../../core/types";
-import { type VideoKind, type VideoSettings, hasSource } from "./source";
+import { ConfirmButton } from "../../shell/ConfirmButton";
+import { type VideoKind, type VideoStream, deleteStream, hasSource, saveStream, sourceName } from "./source";
+import "./video.css";
 
-const kinds = (): { id: VideoKind; label: string }[] => [
+export const videoKinds = (): { id: VideoKind; label: string }[] => [
   { id: "rtsp", label: t`RTSP camera` },
   { id: "web", label: t`Web stream` },
   { id: "device", label: t`Capture device` },
@@ -19,21 +22,30 @@ const webKinds = (): { id: WebStreamKind; label: string }[] => [
 ];
 
 interface Props {
-  settings: VideoSettings;
-  onWatch: (s: VideoSettings) => void;
+  stream: VideoStream;
+  /** It is in the list already: it can be deleted. */
+  saved: boolean;
+  /** The button that saves it. */
+  submitLabel: string;
+  /** It was saved. */
+  onSaved: (s: VideoStream) => void;
+  onDeleted?: () => void;
   onCancel?: () => void;
 }
 
-export function SourceForm({ settings, onWatch, onCancel }: Props) {
-  const [draft, setDraft] = useState(settings);
+export function SourceForm({ stream, saved, submitLabel, onSaved, onDeleted, onCancel }: Props) {
+  const [draft, setDraft] = useState(stream);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (hasSource(draft)) onWatch(draft);
+    if (!hasSource(draft)) return;
+    const s = { ...draft, name: draft.name.trim() };
+    saveStream(s);
+    onSaved(s);
   };
   return (
     <form className="video-form" onSubmit={submit}>
       <div className="mode-switch" role="group" aria-label={t`Kind of source`}>
-        {kinds().map((k) => (
+        {videoKinds().map((k) => (
           <button
             key={k.id}
             type="button"
@@ -46,14 +58,30 @@ export function SourceForm({ settings, onWatch, onCancel }: Props) {
         ))}
       </div>
       {draft.kind === "device" ? <DeviceField draft={draft} onChange={setDraft} /> : <AddressFields kind={draft.kind} draft={draft} onChange={setDraft} />}
+      <label>
+        <Trans context="a video stream's name">Name</Trans>
+        <input value={draft.name} placeholder={sourceName(draft)} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+      </label>
       <div className="video-form-buttons">
         <button type="submit" className="primary" disabled={!hasSource(draft)}>
-          <Trans comment="start showing the video">Watch</Trans>
+          {submitLabel}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel}>
             <Trans>Cancel</Trans>
           </button>
+        )}
+        {saved && (
+          <ConfirmButton
+            label={t`Delete`}
+            confirmId="delete"
+            confirmLabel={t`Delete it?`}
+            title={t`Delete this stream: the panels and HUDs that show it show none`}
+            onConfirm={() => {
+              deleteStream(stream.id);
+              onDeleted?.();
+            }}
+          />
         )}
       </div>
     </form>
@@ -61,12 +89,12 @@ export function SourceForm({ settings, onWatch, onCancel }: Props) {
 }
 
 interface FieldsProps {
-  draft: VideoSettings;
-  onChange: (s: VideoSettings) => void;
+  draft: VideoStream;
+  onChange: (s: VideoStream) => void;
 }
 
 function AddressFields({ kind, draft, onChange }: FieldsProps & { kind: "rtsp" | "web" }) {
-  const set = (over: Partial<VideoSettings["rtsp"] & VideoSettings["web"]>) => onChange({ ...draft, [kind]: { ...draft[kind], ...over } });
+  const set = (over: Partial<VideoStream["rtsp"] & VideoStream["web"]>) => onChange({ ...draft, [kind]: { ...draft[kind], ...over } });
   const { url, username, password } = draft[kind];
   return (
     <>

@@ -3,58 +3,51 @@
 import { createServer } from "node:http";
 import { flying } from "./maps.mjs";
 
-/** JPEG pictures of a view from the air, drawn in the page. */
-const drawFrames = (page) =>
+/** A JPEG picture of a view from the air, drawn in the page. */
+const drawFrame = (page) =>
   page.evaluate(() => {
     const [w, h] = [1280, 720];
     const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
     const g = c.getContext("2d");
-    return Array.from({ length: 20 }, (_, i) => {
-      const sky = g.createLinearGradient(0, 0, 0, 300);
-      sky.addColorStop(0, "#4a86c5");
-      sky.addColorStop(1, "#cfe3f2");
-      g.fillStyle = sky;
-      g.fillRect(0, 0, w, 300);
-      g.fillStyle = "#5d8a4a";
-      g.fillRect(0, 300, w, h - 300);
-      // Fields, wider the nearer they are, and a road between them.
-      for (let row = 0; row < 7; row++) {
-        const [top, bottom] = [row, row + 1].map((r) => 300 + 420 * (r / 7) ** 1.7);
-        for (let k = -8; k < 8; k++) {
-          const x = (n, y) => w / 2 + n * (60 + (y - 300) * 0.9);
-          g.fillStyle = `hsl(${70 + ((k * 37 + row * 53) & 63)} 38% ${32 + ((k * 17 + row * 29) & 15)}%)`;
-          g.beginPath();
-          g.moveTo(x(k, top), top);
-          g.lineTo(x(k + 1, top), top);
-          g.lineTo(x(k + 1, bottom), bottom);
-          g.lineTo(x(k, bottom), bottom);
-          g.fill();
-        }
+    const sky = g.createLinearGradient(0, 0, 0, 300);
+    sky.addColorStop(0, "#4a86c5");
+    sky.addColorStop(1, "#cfe3f2");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, 300);
+    g.fillStyle = "#5d8a4a";
+    g.fillRect(0, 300, w, h - 300);
+    // Fields, wider the nearer they are, and a road between them.
+    for (let row = 0; row < 7; row++) {
+      const [top, bottom] = [row, row + 1].map((r) => 300 + 420 * (r / 7) ** 1.7);
+      for (let k = -8; k < 8; k++) {
+        const x = (n, y) => w / 2 + n * (60 + (y - 300) * 0.9);
+        g.fillStyle = `hsl(${70 + ((k * 37 + row * 53) & 63)} 38% ${32 + ((k * 17 + row * 29) & 15)}%)`;
+        g.beginPath();
+        g.moveTo(x(k, top), top);
+        g.lineTo(x(k + 1, top), top);
+        g.lineTo(x(k + 1, bottom), bottom);
+        g.lineTo(x(k, bottom), bottom);
+        g.fill();
       }
-      g.fillStyle = "#8d8d88";
-      g.beginPath();
-      g.moveTo(w / 2 - 4, 300);
-      g.lineTo(w / 2 + 4, 300);
-      g.lineTo(w / 2 + 70, h);
-      g.lineTo(w / 2 - 70, h);
-      g.fill();
-      g.fillStyle = "#fff";
-      g.font = "28px sans-serif";
-      g.fillText(`CAM 1   00:00:${String(i).padStart(2, "0")}`, 24, 44);
-      return c.toDataURL("image/jpeg", 0.85).split(",")[1];
-    });
+    }
+    g.fillStyle = "#8d8d88";
+    g.beginPath();
+    g.moveTo(w / 2 - 4, 300);
+    g.lineTo(w / 2 + 4, 300);
+    g.lineTo(w / 2 + 70, h);
+    g.lineTo(w / 2 - 70, h);
+    g.fill();
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
   });
 
 export default async (t) => {
   const { mcs, page, pic, expect } = t;
-  const frames = (await drawFrames(page)).map((f) => Buffer.from(f, "base64"));
+  const frame = Buffer.from(await drawFrame(page), "base64");
   const camera = createServer((q, r) => {
     r.writeHead(200, { "Content-Type": "multipart/x-mixed-replace; boundary=frame" });
-    let i = 0;
     const timer = setInterval(() => {
-      const f = frames[i++ % frames.length];
-      r.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${f.length}\r\n\r\n`);
-      r.write(f);
+      r.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.length}\r\n\r\n`);
+      r.write(frame);
       r.write("\r\n");
     }, 100);
     q.on("close", () => clearInterval(timer));
@@ -78,6 +71,27 @@ export default async (t) => {
     // Off the picture, so the bar over it goes.
     await page.mouse.move(2, 2);
     await pic(page, "video/panel");
+
+    await mcs.settingsPage("Video streams");
+    const streams = mcs.screenContent("system").locator(".system-settings");
+    await streams.getByRole("button", { name: /^Edit / }).click();
+    await streams.getByRole("textbox", { name: "Name", exact: true }).fill("Nose camera");
+    await streams.getByRole("button", { name: "Save" }).click();
+    await streams.getByRole("button", { name: "Add a stream" }).click();
+    await streams.getByRole("textbox", { name: "Address" }).fill("rtsp://192.168.144.25:8554/main.264");
+    await streams.getByRole("textbox", { name: "Name", exact: true }).fill("Gimbal");
+    await streams.getByRole("button", { name: "Save" }).click();
+    const box = await streams.boundingBox();
+    await pic(page, "video/streams", { clip: { ...box, height: 210 } });
+
+    await mcs.screen("data");
+    await (await mcs.tabMenu("HUD")).getByRole("menuitemradio", { name: "Nose camera" }).click();
+    const hud = mcs.screenContent("data").locator(".hud-host");
+    await expect(hud.locator(".hud-video > canvas").first()).toBeVisible();
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(1000);
+    await pic(hud, "video/hud");
+    await (await mcs.tabMenu("HUD")).getByRole("menuitemradio", { name: "Horizon" }).click();
   } finally {
     camera.closeAllConnections();
     camera.close();

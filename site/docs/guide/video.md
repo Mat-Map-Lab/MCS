@@ -1,10 +1,10 @@
 ---
-description: Watch an RTSP camera, a web stream or a capture device beside the map and HUD.
+description: Watch an RTSP camera, a web stream or a capture device in a panel or behind the HUD.
 ---
 
 # Video
 
-The **Video** panel shows a camera beside your map and HUD.
+MCS shows a camera in a **Video** panel beside your map, or behind the HUD.
 
 ![The Video panel under the HUD and beside the map, showing a camera's picture](./images/video/panel.webp)
 
@@ -18,58 +18,89 @@ The **Video** panel shows a camera beside your map and HUD.
 The picture can freeze or arrive late. Keep the vehicle in sight, and watch the HUD and map.
 :::
 
-## Open the panel
+## Set up your streams
+
+You set a camera up once. After that you pick it by name wherever you want to see it.
+
+1. Open **SETTINGS › Video streams** and press **Add a stream**.
+2. Fill in the [camera](#an-rtsp-camera), [web stream](#a-web-stream) or [capture device](#a-capture-device).
+3. Give it a **Name**, such as `Nose camera`. Without one it is listed by its address.
+4. Press **Save**.
+
+![SETTINGS › Video streams, listing two cameras](./images/video/streams.webp)
+
+**Edit** changes a stream everywhere it is shown. **Delete**, in the same form, removes it.
+
+## Watch in a panel
 
 1. Press **▾** at the right end of a window's tab bar.
 2. Pick **Video**, under **Flight**.
+3. Pick the stream from the list at the top of the panel. If you have none yet, the panel shows the form for
+   your first one.
 
-For more cameras, add the panel again: each copy has its own source. To put one on another monitor, see
+For more cameras, add the panel again: each copy shows its own stream. To put one on another monitor, see
 [Put a panel in its own window](/guide/layout#put-a-panel-in-its-own-window).
 
-## Watch an RTSP camera
+## Watch behind the HUD
+
+1. Right-click the **HUD** tab.
+2. Under **Tab settings › Background**, pick the stream.
+
+![The HUD drawn over a camera's picture](./images/video/hud.webp)
+
+The picture fills the HUD, so its edges can be cut off. To see all of it, press **Crop to fill** at the top left of the
+HUD; press it again to fill the HUD. A **Video** panel always shows the whole picture. The HUD's pitch ladder shows the vehicle's attitude; it
+isn't lined up with the camera's horizon. If the video is lost, the HUD draws its own horizon again and says
+**No video**. To go back, pick **Horizon**.
+
+## An RTSP camera
 
 ![The source form: RTSP camera, with its address, transport, user name and password](./images/video/rtsp.webp)
 
 1. Pick **RTSP camera**.
 2. Type the **Address** from the camera's manual, such as `rtsp://192.168.144.25:8554/main.264`.
 3. Fill in the user name and password if the camera has them.
-4. Press **Watch**.
+4. Press **Save** (in a panel, **Watch**).
 
 If the picture falls behind, try the other **Transport**.
 
-## Watch a web stream
+## A web stream
 
 1. Pick **Web stream** and type the stream's **Address**.
 2. Leave **Kind of stream** on **Find out from the address**. If MCS can't tell, pick the kind.
-3. Press **Watch**.
+3. Press **Save** (in a panel, **Watch**).
 
 Use the address of the stream itself, not of the web page that shows it. A WebRTC address usually ends in
 `/whep`. Videos on sites such as YouTube don't play here.
 
-## Watch a capture device
+## A capture device
 
 1. Plug the device in and pick **Capture device**.
 2. If you see **Allow the camera to list devices**, press it.
-3. Pick the **Device** and press **Watch**.
+3. Pick the **Device** and press **Save** (in a panel, **Watch**).
 
 ## While you watch
 
-Point at the picture to see its buttons:
+Point at a panel's picture to see its buttons:
 
+- The list shows another stream, or adds one.
 - **Stop** ends the video. **Watch** starts it again.
-- **Change source** opens the form again.
+- **Edit** opens the stream's form.
 
 If the video is lost, MCS keeps trying to get it back. It stops about 10 seconds after you hide the panel, to save
 the link, and starts again when you come back.
 
-The panel plays no sound and doesn't record.
+An RTSP camera or MJPEG stream shown in several places is received once, so it uses the link once. HLS, WebRTC and
+video files are received again for each.
+
+MCS plays no sound and doesn't record.
 
 ## If there is no picture
 
 | It says                                             | Try                                                                         |
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
 | **The camera didn't answer in time.**               | Check the address, and that this PC is on the camera's network.             |
-| **The server refused the user name or password.**   | Press **Change source** and correct them. MCS doesn't try again by itself.  |
+| **The server refused the user name or password.**   | Press **Edit** and correct them. MCS doesn't try again by itself.           |
 | **This computer can't decode H.265 video.**         | Set the camera to H.264.                                                    |
 | **This address is a web page, not a video stream.** | Find the address of the stream itself.                                      |
 | **MCS may not use the camera.**                     | Allow it in Windows' camera privacy settings, then press **Try again now**. |
@@ -83,6 +114,6 @@ A camera on your own network plays while MCS is **Offline**, if its address is a
 [Online, offline and map data](/guide/online-offline).
 
 ::: tip Your cameras' passwords
-They are kept on this PC and are never part of an exported profile. An `rtsp://` or `http://` address isn't
+Your streams are kept on this PC and are never part of an exported profile. An `rtsp://` or `http://` address isn't
 encrypted, so don't reuse a password that matters.
 :::

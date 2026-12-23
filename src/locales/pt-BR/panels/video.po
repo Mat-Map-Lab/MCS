@@ -19,6 +19,7 @@ msgstr "O dispositivo foi desconectado."
 msgid "The server answered, but no video arrived."
 msgstr "O servidor respondeu, mas nenhum vídeo chegou."
 
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Video from {name}"
 msgstr "Vídeo de {name}"
@@ -28,6 +29,10 @@ msgstr "Vídeo de {name}"
 msgid "Capture devices aren't available on this computer."
 msgstr "Dispositivos de captura não estão disponíveis neste computador."
 
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr "Escolha uma transmissão"
+
 #: src/panels/video/SourceForm.tsx
 msgid "{label} (not connected)"
 msgstr "{label} (não conectado)"
@@ -36,6 +41,10 @@ msgstr "{label} (não conectado)"
 msgctxt "video"
 msgid "Live"
 msgstr "Ao vivo"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr "Excluir?"
 
 #: src/panels/video/SourceForm.tsx
 msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
@@ -49,12 +58,23 @@ msgstr "Tipo de transmissão"
 msgid "Password"
 msgstr "Senha"
 
-#. start showing the video
-#. start showing the video
 #: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "Excluir esta transmissão: os painéis e HUDs que a mostram ficarão sem vídeo"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr "Ferramentas de vídeo"
+
+#. start showing the video
+#. start showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Watch"
 msgstr "Assistir"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr "Escolha uma transmissão acima."
 
 #: src/panels/video/player.ts
 #: src/panels/video/SourceForm.tsx
@@ -70,6 +90,10 @@ msgid "Transport"
 msgstr "Transporte"
 
 #: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr "Excluir"
+
+#: src/panels/video/SourceForm.tsx
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -78,8 +102,17 @@ msgid "Address"
 msgstr "Endereço"
 
 #: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Nome"
+
+#: src/panels/video/SourceForm.tsx
 msgid "User name (if needed)"
 msgstr "Nome de usuário (se necessário)"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr "Editar"
 
 #: src/panels/video/SourceForm.tsx
 msgid "Find out from the address"
@@ -105,9 +138,9 @@ msgstr "Este arquivo de vídeo não pode ser reproduzido."
 msgid "Connecting…"
 msgstr "Conectando…"
 
-#: src/panels/video/VideoPanel.tsx
-msgid "Change source"
-msgstr "Mudar a fonte"
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr "Cortar para preencher"
 
 #: src/panels/video/player.ts
 msgid "The connection to the server was lost."
@@ -117,6 +150,15 @@ msgstr "A conexão com o servidor foi perdida."
 msgid "Capture device"
 msgstr "Dispositivo de captura"
 
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "Cortar para preencher: o vídeo preenche o HUD, com as bordas cortadas. Desligado: a imagem inteira."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr "Adicionar uma transmissão…"
+
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Try again now"
 msgstr "Tentar de novo agora"
@@ -167,6 +209,10 @@ msgstr "Escolha um dispositivo"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "Parar"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr "Transmissão de vídeo"
 
 #: src/panels/video/player.ts
 msgid "HLS streams can't be played on this computer."

@@ -953,6 +953,10 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr ""
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr ""
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr ""
@@ -1116,6 +1125,10 @@ msgstr ""
 
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
+msgstr ""
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
 msgstr ""
 
 #: src/system/LogicFunctions.tsx
@@ -1565,8 +1578,16 @@ msgstr ""
 msgid "No conditions yet: add one below."
 msgstr ""
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr ""
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
+msgstr ""
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
 msgstr ""
 
 #: src/system/ParamDictDialog.tsx
@@ -1688,10 +1709,6 @@ msgstr ""
 
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
-msgstr ""
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
 msgstr ""
 
 #: src/system/TerrainMemorySetting.tsx
@@ -2173,6 +2190,10 @@ msgstr ""
 msgid "Time limit"
 msgstr ""
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr ""
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2452,6 +2473,11 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr ""
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2492,6 +2518,7 @@ msgstr ""
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr ""
 
@@ -2576,12 +2603,20 @@ msgstr ""
 msgid "Google Satellite"
 msgstr ""
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr ""
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr ""
 
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
+msgstr ""
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
 msgstr ""
 
 #: src/system/KeepAwakeSetting.tsx

@@ -953,6 +953,10 @@ msgstr "FAA VFR Sectional"
 msgid "Apply"
 msgstr "Застосувати"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "Тло HUD «Синтетичний огляд»"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "Звук"
 msgid "Address"
 msgstr "Адреса"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Назва"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "Наземна станція"
@@ -1117,6 +1126,10 @@ msgstr "Оновити"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "Цього входу більше немає"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "Редагувати"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "Введіть ціле число від 1 до 255."
 msgid "No conditions yet: add one below."
 msgstr "Умов ще немає: додайте нижче."
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "Редагувати {name}"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "завантажено {date}"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "Налаштуйте камеру один раз, а потім вибирайте її за назвою: на панелі «Відео» або за HUD (клацніть правою кнопкою вкладку HUD)."
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "Не застосовується: апарат {id} не є літак�
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "Папка"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "Панель «Синтетичний огляд»"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "Висоти рельєфу"
 msgid "Time limit"
 msgstr "Обмеження часу"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "Відеопотоки"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "Відтепер надсилати з цим ID: відкрите з’
 msgid "Remove"
 msgstr "Прибрати"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "Джерело"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "Зараз не застосовується"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "Зберегти"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, one {# кнопка / перемикач} few {# кн
 msgid "Google Satellite"
 msgstr "Супутник Google"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "Додати потік"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "Почати графіки заново (наприклад, після переміщення апарата)"
@@ -2585,6 +2616,10 @@ msgstr "Почати графіки заново (наприклад, після
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "Кожне повідомлення MAVLink до апарата й від нього, як їх записує Mission Planner (кожна з програм відтворює логи іншої). Кожне з’єднання отримує власний файл, названий за часом початку, який після закриття з’єднання переміщується в папку за типом апарата й системним ID (напр. <0>QUADROTOR\\1\\</0>); з’єднання, у якому не було чути апарата, файлу не лишає. Відтворюйте їх у АНАЛІЗ > Відтворення логу. Діє з наступного з’єднання."
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "Тип джерела"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"

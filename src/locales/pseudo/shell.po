@@ -523,6 +523,11 @@ msgstr ""
 msgid "Not asked again until MCS closes"
 msgstr ""
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
+msgstr ""
+
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr ""
@@ -593,6 +598,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr ""
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
@@ -1283,6 +1292,10 @@ msgstr ""
 
 #: src/shell/ColorPicker.tsx
 msgid "Button color"
+msgstr ""
+
+#: src/shell/SystemView.tsx
+msgid "Video streams"
 msgstr ""
 
 #: src/shell/App.tsx

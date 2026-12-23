@@ -19,6 +19,7 @@ msgstr "ההתקן נותק."
 msgid "The server answered, but no video arrived."
 msgstr "השרת ענה, אך לא הגיע וידאו."
 
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Video from {name}"
 msgstr "וידאו מ-{name}"
@@ -28,6 +29,10 @@ msgstr "וידאו מ-{name}"
 msgid "Capture devices aren't available on this computer."
 msgstr "התקני לכידה אינם זמינים במחשב זה."
 
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr "בחירת שידור"
+
 #: src/panels/video/SourceForm.tsx
 msgid "{label} (not connected)"
 msgstr "{label} (לא מחובר)"
@@ -36,6 +41,10 @@ msgstr "{label} (לא מחובר)"
 msgctxt "video"
 msgid "Live"
 msgstr "שידור חי"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr "למחוק?"
 
 #: src/panels/video/SourceForm.tsx
 msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
@@ -49,12 +58,23 @@ msgstr "סוג השידור"
 msgid "Password"
 msgstr "סיסמה"
 
-#. start showing the video
-#. start showing the video
 #: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "מחיקת השידור: החלוניות וה-HUD שמציגים אותו לא יציגו וידאו"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr "כלי וידאו"
+
+#. start showing the video
+#. start showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Watch"
 msgstr "צפייה"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr "יש לבחור שידור למעלה."
 
 #: src/panels/video/player.ts
 #: src/panels/video/SourceForm.tsx
@@ -70,6 +90,10 @@ msgid "Transport"
 msgstr "תעבורה"
 
 #: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/panels/video/SourceForm.tsx
 msgid "Cancel"
 msgstr "ביטול"
 
@@ -78,8 +102,17 @@ msgid "Address"
 msgstr "כתובת"
 
 #: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "שם"
+
+#: src/panels/video/SourceForm.tsx
 msgid "User name (if needed)"
 msgstr "שם משתמש (אם נדרש)"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr "עריכה"
 
 #: src/panels/video/SourceForm.tsx
 msgid "Find out from the address"
@@ -105,9 +138,9 @@ msgstr "לא ניתן לנגן קובץ וידאו זה."
 msgid "Connecting…"
 msgstr "מתחבר…"
 
-#: src/panels/video/VideoPanel.tsx
-msgid "Change source"
-msgstr "החלפת מקור"
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr "חיתוך למילוי"
 
 #: src/panels/video/player.ts
 msgid "The connection to the server was lost."
@@ -117,6 +150,15 @@ msgstr "החיבור לשרת אבד."
 msgid "Capture device"
 msgstr "התקן לכידה"
 
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "חיתוך למילוי: הווידאו ממלא את ה-HUD ושוליו נחתכים. כבוי: התמונה המלאה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr "הוספת שידור…"
+
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Try again now"
 msgstr "ניסיון חוזר עכשיו"
@@ -167,6 +209,10 @@ msgstr "בחרו התקן"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "עצירה"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr "שידור וידאו"
 
 #: src/panels/video/player.ts
 msgid "HLS streams can't be played on this computer."

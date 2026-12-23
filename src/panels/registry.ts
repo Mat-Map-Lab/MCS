@@ -15,6 +15,7 @@ import { lazyRetry } from "../core/lazyRetry";
 import { DEMO, PLANNER } from "../core/platform";
 import { notInDemoPanel } from "../shell/NotInDemo";
 import { HudPanel } from "./hud/HudPanel";
+import { HudTabSettings } from "./hud/HudTabSettings";
 import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
@@ -144,7 +145,6 @@ const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPan
 const VibePanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.VibePanel));
 // One map (map/MapView.tsx): each Map tab opens in its own mode (map/mapModes.ts).
 const MapPanel = lazyModule(() => import("./map/MapView").then((m) => m.MapPanel));
-const SyntheticVisionPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.SyntheticVisionPanel));
 const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
 const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
 const TlogPanel = lazyModule(() => import("./tlog/TlogPanel").then((m) => m.TlogPanel));
@@ -170,6 +170,8 @@ const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((
 export const MODULES: PanelDef[] = (
   [
     // ---- native to DATA
+    // Over its horizon, Synthetic Vision (the 3D terrain ahead, issue #204) or a video stream: each
+    // tab's own setting (hud/hudBackground.ts).
     {
       id: "hud",
       get title() {
@@ -178,7 +180,9 @@ export const MODULES: PanelDef[] = (
       component: HudPanel,
       home: "data",
       renderer: "always",
+      multi: true,
       resizePriority: "low",
+      tabSettings: HudTabSettings,
     },
     // The map, one tab per mode it opens in: Flight Map, Mission Map (edit the plan), Start
     // Position, Log Map (map/mapModes.ts); the tab's settings change it.
@@ -195,18 +199,6 @@ export const MODULES: PanelDef[] = (
       map: true,
       variants: mapVariants,
       tabSettings: MapTabSettings,
-    },
-    // The 3D terrain from the cockpit with the HUD over it (issue #204).
-    {
-      id: "synthVision",
-      get title() {
-        return t`Synthetic Vision`;
-      },
-      component: SyntheticVisionPanel,
-      home: "data",
-      renderer: "always",
-      multi: true,
-      resizePriority: "high",
     },
     {
       id: "quick",
@@ -282,7 +274,7 @@ export const MODULES: PanelDef[] = (
             popoutSize: "content",
           } satisfies PanelDef,
         ]),
-    // An RTSP camera, a web stream or a capture device; each copy its own. Desktop only: a browser
+    // One of the user's video streams (SETTINGS > Video streams); each copy its own. Desktop only: a browser
     // can't reach a camera's RTSP, nor other servers' streams.
     ...(PLANNER
       ? []

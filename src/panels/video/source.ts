@@ -1,9 +1,16 @@
-// The Video panel's source: an RTSP camera, a web stream or a capture device. What the user typed
-// for each kind is kept, so switching kinds loses nothing. Each copy of the panel has its own.
+// The user's video streams: RTSP cameras, web streams and capture devices, each with a name, one list
+// for MCS (SETTINGS > Video streams). The Video panels and the HUD's background pick one from it.
+// What the user typed for each kind is kept, so switching kinds loses nothing. Loaded at startup
+// with the HUD's tab settings: keep it small.
+import { useMemo } from "react";
+import { newCopyId } from "../instances";
+import { getSetting, setSetting, useSetting } from "../../core/settings";
 import type { RtspTransport, VideoAddress, VideoSource, WebStreamKind } from "../../core/types";
 
 /** Never in a UI profile (profiles/profile.ts): logins, and this PC's devices. */
-export const VIDEO_SOURCE_KEY = "video.source.v1";
+export const VIDEO_STREAMS_KEY = "video.streams.v1";
+/** One Video panel's stream (per copy). */
+export const VIDEO_PANEL_KEY = "video.panel.v1";
 
 export type VideoKind = "rtsp" | "web" | "device";
 
@@ -14,9 +21,21 @@ export interface VideoSettings {
   web: VideoAddress & { stream: WebStreamKind | null };
   /** `label`: shown while the device isn't plugged in. */
   device: { id: string; label: string };
-  /** Watching: the panel plays the source whenever it is shown. */
+}
+
+export interface VideoStream extends VideoSettings {
+  id: string;
+  /** Empty: named after its source (streamName). */
+  name: string;
+}
+
+export interface VideoPanelSettings {
+  /** The stream's id; "" or one not in the list: none chosen. */
+  stream: string;
+  /** Watching: the panel plays it whenever it is shown. */
   on: boolean;
 }
+export const VIDEO_PANEL_DEFAULT: VideoPanelSettings = { stream: "", on: false };
 
 const NO_ADDRESS: VideoAddress = { url: "", username: "", password: "" };
 
@@ -25,7 +44,6 @@ export const VIDEO_DEFAULT: VideoSettings = {
   rtsp: { ...NO_ADDRESS, transport: "tcp" },
   web: { ...NO_ADDRESS, stream: null },
   device: { id: "", label: "" },
-  on: false,
 };
 
 /** Saved settings with every field present. */
@@ -36,8 +54,35 @@ export function withDefaults(s: Partial<VideoSettings> | null | undefined): Vide
     rtsp: { ...d.rtsp, ...s?.rtsp },
     web: { ...d.web, ...s?.web },
     device: { ...d.device, ...s?.device },
-    on: s?.on ?? d.on,
   };
+}
+
+const cleanStreams = (raw: unknown): VideoStream[] =>
+  (Array.isArray(raw) ? (raw as Partial<VideoStream>[]) : [])
+    .filter((s) => typeof s?.id === "string")
+    .map((s) => ({ ...withDefaults(s), id: s.id!, name: typeof s.name === "string" ? s.name : "" }));
+
+export const videoStreams = () => cleanStreams(getSetting<unknown>(VIDEO_STREAMS_KEY, []));
+
+export function useVideoStreams(): VideoStream[] {
+  const [raw] = useSetting<unknown>(VIDEO_STREAMS_KEY, NONE);
+  return useMemo(() => cleanStreams(raw), [raw]);
+}
+const NONE: VideoStream[] = [];
+
+export const newStream = (): VideoStream => ({ ...VIDEO_DEFAULT, id: newCopyId("stream"), name: "" });
+
+/** Adds the stream, or puts it in the place of the one with its id. */
+export function saveStream(s: VideoStream) {
+  const all = videoStreams();
+  setSetting(VIDEO_STREAMS_KEY, all.some((o) => o.id === s.id) ? all.map((o) => (o.id === s.id ? s : o)) : [...all, s]);
+}
+
+export function deleteStream(id: string) {
+  setSetting(
+    VIDEO_STREAMS_KEY,
+    videoStreams().filter((s) => s.id !== id),
+  );
 }
 
 /** An address as typed, with its scheme: `192.168.1.5:8554/main` is one too. */
@@ -57,7 +102,9 @@ export function toOpen(s: VideoSettings): VideoSource | null {
   return s.kind === "rtsp" ? { kind: "rtsp", address, transport: s.rtsp.transport } : { kind: "web", address, stream: s.web.stream };
 }
 
-/** The source's name on the panel: never its login, nor what follows the path (it can hold a key). */
+export const streamName = (s: VideoStream) => s.name.trim() || sourceName(s);
+
+/** The source's address, or its device's name: never its login, nor what follows the path (it can hold a key). */
 export function sourceName(s: VideoSettings): string {
   if (s.kind === "device") return s.device.label;
   try {

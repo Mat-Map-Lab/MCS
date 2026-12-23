@@ -243,9 +243,10 @@ export default async (t) => {
     await pic(map, "maps/3d");
     await button("3D").click();
 
-    await (await mcs.windowMenu("Flight Map")).getByText("Synthetic Vision").click();
+    await (await mcs.tabMenu("HUD")).getByRole("menuitemradio", { name: "Synthetic Vision" }).click();
     await page.waitForTimeout(12_000);
-    await pic(page, "maps/synthetic-vision", await clipOf(mcs, "Synthetic Vision"));
+    await pic(page, "maps/synthetic-vision", await clipOf(mcs, "HUD"));
+    await (await mcs.tabMenu("HUD")).getByRole("menuitemradio", { name: "Horizon" }).click();
   } finally {
     stopTraffic();
   }

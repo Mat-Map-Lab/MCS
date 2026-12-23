@@ -19,6 +19,7 @@ msgstr "Пристрій від’єднано."
 msgid "The server answered, but no video arrived."
 msgstr "Сервер відповів, але відео не надійшло."
 
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Video from {name}"
 msgstr "Відео з {name}"
@@ -28,6 +29,10 @@ msgstr "Відео з {name}"
 msgid "Capture devices aren't available on this computer."
 msgstr "Пристрої захоплення недоступні на цьому комп’ютері."
 
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr "Виберіть потік"
+
 #: src/panels/video/SourceForm.tsx
 msgid "{label} (not connected)"
 msgstr "{label} (не під’єднано)"
@@ -36,6 +41,10 @@ msgstr "{label} (не під’єднано)"
 msgctxt "video"
 msgid "Live"
 msgstr "Наживо"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr "Видалити?"
 
 #: src/panels/video/SourceForm.tsx
 msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
@@ -49,12 +58,23 @@ msgstr "Тип потоку"
 msgid "Password"
 msgstr "Пароль"
 
-#. start showing the video
-#. start showing the video
 #: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "Видалити цей потік: панелі та HUD, що його показують, залишаться без відео"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr "Інструменти відео"
+
+#. start showing the video
+#. start showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Watch"
 msgstr "Дивитися"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr "Виберіть потік угорі."
 
 #: src/panels/video/player.ts
 #: src/panels/video/SourceForm.tsx
@@ -70,6 +90,10 @@ msgid "Transport"
 msgstr "Транспорт"
 
 #: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/panels/video/SourceForm.tsx
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -78,8 +102,17 @@ msgid "Address"
 msgstr "Адреса"
 
 #: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Назва"
+
+#: src/panels/video/SourceForm.tsx
 msgid "User name (if needed)"
 msgstr "Ім’я користувача (якщо потрібно)"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr "Редагувати"
 
 #: src/panels/video/SourceForm.tsx
 msgid "Find out from the address"
@@ -105,9 +138,9 @@ msgstr "Цей відеофайл неможливо відтворити."
 msgid "Connecting…"
 msgstr "З’єднання…"
 
-#: src/panels/video/VideoPanel.tsx
-msgid "Change source"
-msgstr "Змінити джерело"
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr "Обрізати до заповнення"
 
 #: src/panels/video/player.ts
 msgid "The connection to the server was lost."
@@ -117,6 +150,15 @@ msgstr "З’єднання із сервером втрачено."
 msgid "Capture device"
 msgstr "Пристрій захоплення"
 
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "Обрізати до заповнення: відео заповнює HUD, краї обрізано. Вимкнено: усе зображення."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr "Додати потік…"
+
+#: src/panels/video/HudVideo.tsx
 #: src/panels/video/VideoPanel.tsx
 msgid "Try again now"
 msgstr "Спробувати зараз"
@@ -167,6 +209,10 @@ msgstr "Виберіть пристрій"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "Зупинити"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr "Відеопотік"
 
 #: src/panels/video/player.ts
 msgid "HLS streams can't be played on this computer."

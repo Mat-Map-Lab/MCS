@@ -523,6 +523,11 @@ msgstr "Schließt die Verbindung zum Fahrzeug. VERBINDEN und das Beenden einer L
 msgid "Not asked again until MCS closes"
 msgstr "Keine weitere Nachfrage, bis MCS geschlossen wird"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
+msgstr "rtsp kamera webcam hdmi aufnahme hls mjpeg webrtc fpv gimbal"
+
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "Panel hinzufügen"
@@ -594,6 +599,10 @@ msgstr "Anwenden"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "Alle Motoren nacheinander drehen (FAHRZEUG > Motortest)"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
+msgstr "Kameras, Webstreams und Aufnahmegeräte für das Video-Panel und das HUD"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1284,6 +1293,10 @@ msgstr "Mission neu starten"
 #: src/shell/ColorPicker.tsx
 msgid "Button color"
 msgstr "Button-Farbe"
+
+#: src/shell/SystemView.tsx
+msgid "Video streams"
+msgstr "Videostreams"
 
 #: src/shell/App.tsx
 #: src/shell/SystemView.tsx

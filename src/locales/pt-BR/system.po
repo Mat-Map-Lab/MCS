@@ -953,6 +953,10 @@ msgstr "FAA VFR Sectional"
 msgid "Apply"
 msgstr "Aplicar"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "O fundo Visão sintética do HUD"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "Som"
 msgid "Address"
 msgstr "Endereço"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Nome"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "Estação de solo"
@@ -1117,6 +1126,10 @@ msgstr "Atualizar"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "Esta entrada não existe mais"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "Editar"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "Use um número inteiro de 1 a 255."
 msgid "No conditions yet: add one below."
 msgstr "Nenhuma condição ainda: adicione uma abaixo."
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "Editar {name}"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "baixado em {date}"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "Configure uma câmera uma vez e depois escolha-a pelo nome: em um painel Vídeo ou atrás do HUD (clique com o botão direito na aba do HUD)."
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "Não se aplica: o veículo {id} não é de asa fixa"
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "Pasta"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "O painel Visão sintética"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "Alturas do terreno"
 msgid "Time limit"
 msgstr "Limite de tempo"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "Transmissões de vídeo"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "Enviar com este ID a partir de agora: o link aberto muda na hora"
 msgid "Remove"
 msgstr "Remover"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "Fonte"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "Não se aplica agora"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "Salvar"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, one {# botão / chave} other {# botões / chaves}}"
 msgid "Google Satellite"
 msgstr "Google Satélite"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "Adicionar uma transmissão"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "Recomeçar os gráficos (após mover o veículo, por exemplo)"
@@ -2585,6 +2616,10 @@ msgstr "Recomeçar os gráficos (após mover o veículo, por exemplo)"
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "Todas as mensagens MAVLink de e para o veículo, como o Mission Planner as grava (cada programa reproduz os logs do outro). Cada conexão tem um arquivo próprio, nomeado pelo horário de início e arquivado por tipo de veículo e system id (p. ex. <0>QUADROTOR\\1\\</0>) quando a conexão fecha; uma conexão que não ouviu nenhum veículo não deixa arquivo. Reproduza-os em ANÁLISE > Reprodução do log. Vale a partir da próxima conexão."
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "Tipo de fonte"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"

@@ -32,6 +32,7 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
+import { foldSynthVision } from "../panels/hud/hudBackground";
 import { type ScreenEntry, defaultScreens, screenLabel, screensStore, withoutMergedScreens, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
@@ -454,7 +455,12 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
-  synthVision: [
+  // Which of this PC's streams it shows (the streams themselves are never in a profile).
+  video: ["video.panel.v1"],
+  // Each HUD's background, and Synthetic Vision's own settings.
+  hud: [
+    "hud.background",
+    "hud.videoCrop",
     "synthVision.exaggeration",
     "synthVision.fog",
     "synthVision.ground",
@@ -507,8 +513,8 @@ export const NOT_IN_PROFILES = [
   "relay.config.v1",
   // RTK / GPS Inject's source: this PC's COM port, and an NTRIP account with its password.
   "rtk.settings.v1",
-  // The Video panel's source: a camera's login, or this PC's capture device.
-  "video.source.v1",
+  // The video streams: cameras' logins, this PC's capture devices.
+  "video.streams.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
   // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.
@@ -707,7 +713,9 @@ export function parseProfile(text: string | unknown): Profile {
   if (!d || d.format !== PROFILE_FORMAT || !Array.isArray(d.parts)) throw new Error(t`this isn't an MCS UI profile`);
   const parts = d.parts
     .filter((p): p is ProfilePart => !!p && typeof p.id === "string")
-    .map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }));
+    .map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }))
+    // An older MCS's Synthetic Vision panels.
+    .map((p) => (isObj(p.settings) ? { ...p, settings: foldSynthVision(p.settings) } : p));
   return {
     format: PROFILE_FORMAT,
     version: Number(d.version) || 1,

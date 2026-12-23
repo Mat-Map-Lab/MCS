@@ -10,6 +10,17 @@ saved at once and show on every HUD in MCS. What the HUD tells you in flight is 
 
 ![The HUD editor: the HUD in the middle, the elements of its left, center and right thirds listed around it](./images/hud/overview.webp)
 
+## Choose what is behind it
+
+Right-click a **HUD** tab. Under **Tab settings › Background**, pick:
+
+- **Horizon**: sky and ground.
+- **Synthetic Vision**: the [3D terrain ahead](/guide/maps#synthetic-vision).
+- One of your [video streams](/guide/video#watch-behind-the-hud), by name. **Add a video stream…** opens the page where
+  you set them up. After the first one it says **Edit video streams…**.
+
+Each HUD has its own background. **Add another HUD** in the same menu gives you a second one.
+
 ## Set up the preview
 
 - **Preview**: **Sample data** shows every element with example values. **Live vehicle** shows the

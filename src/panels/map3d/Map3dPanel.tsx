@@ -21,7 +21,7 @@
 // the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
 // right-click offers Play from here and Add bookmark here (logReview/BookmarkMenu.tsx); the log's
 // bookmarks are numbered marks (right-click: Remove), and the Bookmark tool bookmarks a click.
-// Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
+// Synthetic Vision (issue #204) is the same view as a HUD's background (hud/HudPanel.tsx): Cockpit with the HUD only.
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -695,11 +695,11 @@ const TERRAIN_LAYERS = ["grid", "contours"];
 const NO_TRACK = ["trail"];
 const NO_ITEMS: MissionItem[] = [];
 
-/** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
- *  its own, apart from the Map's 3D view: no cameras, one Layers button where the Tools are (no
+/** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a HUD panel's
+ *  background (hud/hudBackground.ts), apart from the Map's 3D view: no cameras, one Layers button where the Tools are (no
  *  Clear track), its own settings, the flight track off at first, the attribution folded into its
  *  ⓘ button (still there: a flight display without the clutter). */
-export function SyntheticVisionPanel() {
+export function SyntheticVision({ hostPanel }: { hostPanel: string }) {
   const settings: View3dSettings = {
     exag: usePanelSetting<number>("synthVision.exaggeration", 1),
     fog: usePanelSetting<boolean>("synthVision.fog", false),
@@ -710,7 +710,7 @@ export function SyntheticVisionPanel() {
     overlayKey: usePanelKey("synthVision.overlay"),
     terrainView: "synthVision",
   };
-  return <View3d settings={settings} camera="cockpit" showHud synthetic />;
+  return <View3d settings={settings} camera="cockpit" showHud synthetic hostPanel={hostPanel} />;
 }
 
 /** How often the ground under the pointer is looked up (each reads the drawn terrain back). */
@@ -753,7 +753,7 @@ function View3d({
   synthetic = false,
   extraTools,
   extraView,
-  hostPanel = "synthVision",
+  hostPanel,
   onEditPlan,
   link,
   editing = false,
@@ -768,7 +768,7 @@ function View3d({
   synthetic?: boolean;
   extraTools?: ReactNode;
   extraView?: ReactNode;
-  hostPanel?: string;
+  hostPanel: string;
   onEditPlan?: () => void;
   link?: ViewLink;
   editing?: boolean;

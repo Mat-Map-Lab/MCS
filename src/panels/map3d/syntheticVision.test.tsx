@@ -1,4 +1,4 @@
-// Synthetic Vision (issue #204): a panel of its own, apart from the Map's 3D view, with one
+// Synthetic Vision (issue #204): a HUD background, apart from the Map's 3D view, with one
 // Layers button top left (MapControls' layersInTools) in place of Clear track and the cameras.
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -7,11 +7,10 @@ import { MODULES } from "../registry";
 import { PANEL_SETTING_KEYS } from "../../profiles/profile";
 
 describe("Synthetic Vision", () => {
-  it("is its own module with its own settings, not the Map's 3D view's", () => {
-    const sv = MODULES.find((m) => m.id === "synthVision");
-    expect(sv?.title).toBe("Synthetic Vision");
+  it("is part of the HUD, with its own settings, not the Map's 3D view's", () => {
+    expect(MODULES.find((m) => m.id === "synthVision")).toBeUndefined();
     expect(MODULES.find((m) => m.id === "map3d")).toBeUndefined();
-    const keys = PANEL_SETTING_KEYS.synthVision;
+    const keys = PANEL_SETTING_KEYS.hud;
     expect(keys).toContain("synthVision.hidden");
     expect(keys.filter((k) => PANEL_SETTING_KEYS.omniMap.includes(k))).toEqual([]);
   });

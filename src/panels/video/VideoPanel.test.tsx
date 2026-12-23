@@ -1,4 +1,4 @@
-// Component test: the Video panel. A source is filled in and opened in Rust; what Rust says shows
+// Component test: the Video panel and the streams it shares with the HUD. A source is filled in and opened in Rust; what Rust says shows
 // on the panel, and a loss is tried again while a refused login is not; a hidden panel stops.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,7 +77,7 @@ describe("Video panel", () => {
       { kind: "rtsp", address: { url: "rtsp://192.168.144.25:8554/main", username: "me", password: "pw" }, transport: "tcp" },
     ]);
     expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-    expect(screen.getByText("192.168.144.25:8554/main")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Video stream" })).toHaveDisplayValue("192.168.144.25:8554/main");
 
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     await pass(0);
@@ -181,11 +181,42 @@ describe("Video panel", () => {
     expect(opened()[0].args.source).toMatchObject({ kind: "web", stream: null, address: { url: "https://cams.example/live?key=SECRET" } });
     expect(document.body.textContent).not.toContain("SECRET");
 
-    fireEvent.click(screen.getByRole("button", { name: "Change source" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Kind of stream" }), { target: { value: "hls" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await pass(0);
     expect(opened()).toHaveLength(1);
+  });
+
+  it("picks from the shared list; a new name doesn't start the stream again, deleting it stops it", async () => {
+    const { VIDEO_STREAMS_KEY, saveStream, withDefaults } = await import("./source");
+    const { getSetting } = await import("../../core/settings");
+    const stream = (id: string, name: string) => ({
+      ...withDefaults({ rtsp: { url: `10.0.0.2/${id}`, username: "", password: "", transport: "tcp" } }),
+      id,
+      name,
+    });
+    saveStream(stream("a", "Nose"));
+    saveStream(stream("b", ""));
+    await open();
+    const picker = screen.getByRole("combobox", { name: "Video stream" });
+    expect([...picker.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Choose a stream", "Nose", "10.0.0.2/b", "Add a stream…"]);
+    fireEvent.change(picker, { target: { value: "a" } });
+    await pass(0);
+    expect(opened()).toHaveLength(1);
+    act(() => saveStream(stream("a", "Tail")));
+    await pass(1000);
+    expect(picker).toHaveDisplayValue("Tail");
+    expect(opened()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const del = screen.getByRole("button", { name: "Delete" });
+    fireEvent.click(del);
+    fireEvent.click(del); // "Delete it?"
+    await pass(0);
+    expect(getSetting<{ id: string }[]>(VIDEO_STREAMS_KEY, []).map((s) => s.id)).toEqual(["b"]);
+    expect(closed()).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Choose a stream above.");
   });
 
   it("lists capture devices, and names one that isn't connected", async () => {
@@ -208,7 +239,7 @@ describe("Video panel", () => {
       devices.length = 0;
       act(() => void track.dispatchEvent(new Event("ended")));
       expect(screen.getByRole("status")).toHaveTextContent("The device was disconnected.");
-      fireEvent.click(screen.getByRole("button", { name: "Change source" }));
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
       await pass(0);
       expect(screen.getByRole("combobox", { name: "Device" })).toHaveDisplayValue("HDMI Grabber (not connected)");
     } finally {
