@@ -1,0 +1,1230 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Type"
+msgstr "種類"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: no data here"
+msgstr "地形: ここにはデータがありません"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's rally points (MISSION, the Mission panel)"
+msgstr "プランのラリーポイント(ミッション画面のミッションパネル)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "矢印"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Locked: {locked}"
+msgstr "ロック中: {locked}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "More than 500 m below sea level here, so sea: shown as sea level."
+msgstr "ここは海面下500 mより低いため海とみなし、海面として表示します。"
+
+#. barometric altitude
+#: src/panels/map/adsb.ts
+msgid "{alt} baro"
+msgstr "{alt} 気圧"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "{direction}°から"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (Mapzen Terrain Tiles, above mean sea level; can differ from the desktop app's SRTM terrain)."
+msgstr "マウス位置の地面の標高(Mapzen Terrain Tiles、平均海面基準。デスクトップアプリのSRTM地形とは異なる場合があります)。"
+
+#: src/panels/map/adsb.ts
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "軽量、小型、高機動の航空機"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Glider"
+msgstr "グライダー"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "マップ"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "包含ポリゴン{polygon}、角{corner}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Target bearing"
+msgstr "目標方位"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map"
+msgstr "フライトマップ"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Heading"
+msgstr "機首方位"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "zoom in for terrain"
+msgstr "拡大すると地形を表示"
+
+#: src/panels/map/adsb.ts
+msgid "Balloons and airships"
+msgstr "気球と飛行船"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "オープンデータ(Sentinel-2、USGS)"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "機首方位"
+
+#: src/panels/map/baseMap.tsx
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ 注意: VFR航空図は本日で期限切れです"
+
+#: src/panels/map/CursorReadout.tsx
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "地面{elevation}"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "中央"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "緊急事態"
+
+#: src/panels/map/adsb.ts
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "大型、後方乱気流の大きい大型機、重量機"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Finish measuring"
+msgstr "計測を終了"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "障害物"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "小型"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, and the log's tracks and vehicle at their altitudes"
+msgstr "3D: 地形と、ログの飛行経路と機体をそれぞれの高度で表示"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); MISSION > GCS edits it"
+msgstr "{name}: 地上局(アンテナLOS)。「ミッション > GCS」で編集します"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "不明"
+
+#: src/panels/map/baseMap.tsx
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "航空図のタイルはまだ表示されていません。米国上空でレベル8以上に拡大してください"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion circle (drag to move)"
+msgstr "包含円(ドラッグで移動)"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "サーベイの角{corner}: ドラッグで移動、右クリックでメニュー"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: back to the 2D map"
+msgstr "3D: 2Dマップに戻る"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "シミュレーション"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "downloading…"
+msgstr "ダウンロード中…"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "表示範囲の最も低い地点(紫)から最も高い地点(赤)まで地面を色分けし、陰影を付けます。SRTM地形データを使用します(ズームレベル9以上。不足する地形はオンライン中にダウンロード)。地形とのクリアランス判断には使わないでください。"
+
+#: src/panels/map/FlightMode.tsx
+msgid "On this map"
+msgstr "このマップ"
+
+#: src/panels/map/adsb.ts
+msgid "The transponder doesn't say what it is"
+msgstr "トランスポンダーが種類を示していません"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pause the loop"
+msgstr "ループを一時停止"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign"
+msgstr "コールサイン"
+
+#: src/panels/map/baseMap.tsx
+#: src/panels/map/MapControls.tsx
+msgid "Base map"
+msgstr "ベースマップ"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "軽量"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "宇宙機"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Radar: looking for the latest frame…"
+msgstr "レーダー: 最新フレームを探しています…"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear the flight track (on every map)"
+msgstr "飛行経路をクリア(すべてのマップ)"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "選択中の機体から読み込んだジオフェンス"
+
+#: src/panels/map/overlaySetting.ts
+msgid "For situational awareness only, not a weather briefing."
+msgstr "状況把握専用です。気象ブリーフィングではありません。"
+
+#: src/panels/map/adsb.ts
+msgid "Unmanned aircraft"
+msgstr "無人航空機"
+
+#: src/panels/map/overlaySetting.ts
+msgid "IEM Radar"
+msgstr "IEMレーダー"
+
+#: src/panels/map/FlyTo.tsx
+msgid "frame {frame}"
+msgstr "基準{frame}"
+
+#: src/panels/map/FlyTo.tsx
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "飛行"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map overlay"
+msgstr "マップオーバーレイ"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Plugin drawings"
+msgstr "プラグインの描画"
+
+#: src/panels/map/baseMap.tsx
+msgid "Opacity"
+msgstr "不透明度"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "なし"
+
+#: src/panels/map/adsb.ts
+msgid "Ground vehicles, obstacles, space"
+msgstr "地上車両、障害物、宇宙機"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here"
+msgstr "ここへ飛行"
+
+#: src/panels/map/adsb.ts
+msgid "Drones (UAV)"
+msgstr "ドローン(UAV)"
+
+#: src/panels/map/listLayers.ts
+msgid "Rally points"
+msgstr "ラリーポイント"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's geofence (MISSION, the Mission panel)"
+msgstr "プランのジオフェンス(ミッション画面のミッションパネル)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Helicopter"
+msgstr "ヘリコプター"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "compass: north"
+msgid "N"
+msgstr "北"
+
+#: src/panels/map/baseMap.tsx
+msgid "{late, plural, one {⚠ Caution: VFR chart is # day out of date} other {⚠ Caution: VFR chart is # days out of date}}"
+msgstr "{late, plural, other {⚠ 注意: VFR航空図は期限を#日過ぎています}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt"
+msgstr "相対高度"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Track length"
+msgstr "飛行経路の長さ"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Callsign"
+msgstr "コールサイン"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level)."
+msgstr "マウス位置の地面の標高(AWS Terrain Tiles: Mapzen。USGS、NOAAなどの機関のデータ。平均海面基準)。"
+
+#: src/panels/map/FlightMode.tsx
+#: src/panels/map/ListsLegend.tsx
+msgid "On vehicle"
+msgstr "機体側"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "パラシュート"
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle isn't connected"
+msgstr "機体が接続されていません"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source}"
+msgstr "マップの取得元: {source}"
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off by your organization's policy"
+msgstr "組織のポリシーでダウンロードがオフです"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Fence return point"
+msgstr "フェンス帰還地点"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "追い風{along}、左からの横風{across}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay opacity"
+msgstr "オーバーレイの不透明度"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "点"
+
+#: src/panels/map/JumpTo.tsx
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "移動"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "オーバーレイ"
+
+#: src/panels/map/mapTypes.ts
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/panels/map/FlyTo.tsx
+#: src/panels/map/JumpTo.tsx
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "マップの取得元: {source}(このベースマップではこれのみ)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers"
+msgstr "レイヤー"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "position"
+msgstr "位置"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical down {vertical}"
+msgstr "下降気流{vertical}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "高機動"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "除外ポリゴン{polygon}、角{corner}"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited"
+msgstr "フライトマップ: 機体、飛行経路、ミッション、トラフィックを表示します。マップ上のものは編集できません"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Sent: {what}, Guided"
+msgstr "送信しました: {what}、Guided"
+
+#: src/panels/map/MapView.tsx
+msgid "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+msgstr "⚠ 機体はアーム中です: プランを編集しています。「書き込み」で機体に送信されます。"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Coordinates"
+msgstr "座標"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NOAA Radar"
+msgstr "NOAAレーダー"
+
+#: src/panels/map/mapModes.ts
+msgid "Simulator Start"
+msgstr "シミュレーター開始位置"
+
+#: src/panels/map/baseMap.tsx
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "版{edition}、{validTo}まで有効。現行版: {current}。"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "選択中の機体から読み込んだミッション、ジオフェンス、ラリーポイント"
+
+#. track length: number of points
+#: src/panels/map/TrackControls.tsx
+msgid "{count} pts"
+msgstr "{count}点"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "取得元"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "The terrain server has no land tile for this square."
+msgstr "地形サーバーに、この区画の陸地タイルはありません。"
+
+#: src/panels/map/listLayers.ts
+msgid "Plan differs from vehicle"
+msgstr "プランと機体の内容が異なります"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Guidedに切り替え、選んだ高度でここへ飛行し、その場で待機します"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; MISSION > GCS edits it"
+msgstr "{name}: 地上局(アンテナLOS)、確認対象外。「ミッション > GCS」で編集します"
+
+#: src/panels/map/FlightMode.tsx
+msgid "System {sysid}"
+msgstr "システム{sysid}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium)."
+msgstr "このタイルをAWS Terrain Tilesからデータフォルダー(terrarium)にダウンロードしています。"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "frame {frameId}"
+msgstr "基準{frameId}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ 注意: 最新のレーダーフレームは{age}前のものです"
+
+#: src/panels/map/measure.ts
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "合計{distance}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data"
+msgstr "地形データなし"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map"
+msgstr "ミッションマップ: プラン(ミッション、ジオフェンス、ラリーポイント、サーベイ)をマップ上で編集します"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Not a position MCS reads."
+msgstr "MCSが読み取れる位置ではありません。"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ レーダー: オフライン、読み込み済みのフレームなし"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Overlays"
+msgstr "オーバーレイ"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
+msgstr "3D: 地形と、機体、飛行経路、ミッションをそれぞれの高度で表示"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "無線故障"
+
+#: src/panels/map/overlaySetting.ts
+msgid "Your tile server: {url}"
+msgstr "自分のタイルサーバー: {url}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical up {vertical}"
+msgstr "上昇気流{vertical}"
+
+#: src/panels/map/TrackControls.tsx
+msgid "How many points the flight track keeps, on every map; the oldest go first"
+msgstr "飛行経路に残す点の数(すべてのマップ共通)。古いものから消えます"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Zoom in to download it."
+msgstr "拡大するとダウンロードします。"
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart: zoom in to see it"
+msgstr "VFR航空図: 拡大すると表示されます"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
+msgstr "Iowa Environmental MesonetによるNEXRADレーダーの米国本土合成画像、5分ごとに1フレーム。"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: サーバーが要求を拒否しています。{min}分後に再試行します"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Home (system {sysid})"
+msgstr "ホーム(システム{sysid})"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "無風"
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "VFR航空図 {edition}、{validToShort}まで有効"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "{direction}°からの風、{windSpeed}(オートパイロットの推定)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "最新フレーム: {name}、{time}時点(現地時刻{local})。"
+
+#: src/panels/map/adsb.ts
+msgid "{alt} GNSS"
+msgstr "{alt} GNSS"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Clear measurement"
+msgstr "計測を消去"
+
+#: src/panels/map/FlightMode.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "ミッション画面で読み込んだオーバーレイファイル(オーバーレイ)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers: the base map, an overlay, and what this map draws"
+msgstr "レイヤー: ベースマップ、オーバーレイ、このマップに描くもの"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: 最新フレームを探しています…"
+
+#: src/panels/map/adsb.ts
+msgid "Last heard"
+msgstr "最終受信"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); drag to move it"
+msgstr "{name}: 地上局(アンテナLOS)。ドラッグで移動"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map"
+msgstr "ミッションマップ"
+
+#: src/panels/map/MapView.tsx
+msgctxt "button: stop editing the plan"
+msgid "Done"
+msgstr "完了"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear track"
+msgstr "経路をクリア"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's mission (MISSION, the Mission panel)"
+msgstr "プランのミッション(ミッション画面のミッションパネル)"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Cancel measuring"
+msgstr "計測をキャンセル"
+
+#: src/panels/map/loopOverlay.ts
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "サーバーが「要求が多すぎます」と応答したため、MCSは数分間アクセスを控えます。読み込み済みのフレームは表示されます。"
+
+#: src/panels/map/MapControls.tsx
+msgid "Map view"
+msgstr "マップの表示"
+
+#: src/panels/map/baseMap.tsx
+msgid "Go online to load the current edition."
+msgstr "現行版を読み込むにはオンラインにしてください。"
+
+#: src/panels/map/MapView.tsx
+msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
+msgstr "プランを編集: このマップをプランモードに切り替え、ミッション、ジオフェンス、ラリーポイントを変更します(「完了」で戻ります)"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; drag to move it"
+msgstr "{name}: 地上局(アンテナLOS)、確認対象外。ドラッグで移動"
+
+#: src/panels/map/cachedOnly.ts
+msgid "no connection: the network seems down"
+msgstr "接続なし: ネットワークが切れているようです"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Mission legend"
+msgstr "ミッションの凡例"
+
+#: src/panels/map/baseMap.tsx
+msgid "Loop frame"
+msgstr "ループのフレーム"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Now: {nowText} {u} ({altFrame})."
+msgstr "現在: {nowText} {u}({altFrame})。"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: zoom in to level {level}"
+msgstr "地形: レベル{level}まで拡大してください"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder. Zoom in to download it."
+msgstr "地形データフォルダーにありません。拡大するとダウンロードします。"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude"
+msgstr "高度"
+
+#: src/panels/map/cachedOnly.ts
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCSはオフラインです(上部のネットワークボタン)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here."
+msgstr "ここにはデータがありません。"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "ドローン(UAV)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: サービスが要求を拒否しています。{min}分後に再試行します"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here (a gap in the tile, or an unreadable file)."
+msgstr "ここにはデータがありません(タイルの欠損、または読み取れないファイル)。"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "向かい風{along}、右からの横風{across}"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt…"
+msgstr "高度を指定してここへ飛行…"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "ハイブリッド"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "大型"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to"
+msgstr "座標へ移動"
+
+#: src/panels/map/baseMap.tsx
+msgid "{count, plural, one {Play the last # frame of {name}} other {Play the last # frames of {name}}}"
+msgstr "{count, plural, other {{name}の直近#フレームを再生}}"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Measure distance from here"
+msgstr "ここから距離を計測"
+
+#: src/panels/map/MapView.tsx
+msgid "Back to Flight mode"
+msgstr "フライトモードに戻る"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: 最新フレームは{age}前のものです"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "FAAのVFRセクショナル航空図(米国のみ。ズームレベル8以上)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "「ここへ飛行」は、現在はArduPilotの機体でのみ使えます"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "向かい風{along}、左からの横風{across}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Center on the selected vehicle"
+msgstr "選択中の機体を中央に表示"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Speed"
+msgstr "速度"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line ahead of each vehicle along its heading"
+msgstr "各機体の前方に機首方位の線を描きます"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source"
+msgstr "マップの取得元"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "作業車両(地上)"
+
+#: src/panels/map/baseMap.tsx
+msgid "{names}: cached only"
+msgstr "{names}: キャッシュのみ"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Where the vehicles have flown (Clear track empties it)"
+msgstr "機体が飛行した経路(「経路をクリア」で消去)"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "マップを座標へ移動します(十進度、度分秒、UTM、MGRS)"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Insert a waypoint before {before} (click, or drag to place)"
+msgstr "{before}の前にウェイポイントを挿入(クリック、またはドラッグして配置)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL(海)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt"
+msgstr "高度を指定してここへ飛行"
+
+#: src/panels/map/baseMap.tsx
+msgid "Your tile servers"
+msgstr "自分のタイルサーバー"
+
+#: src/panels/map/adsb.ts
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "地上の緊急車両と作業車両、固定障害物、宇宙機"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "downloading terrain…"
+msgstr "地形をダウンロード中…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "飛行経路"
+
+#: src/panels/map/MapView.tsx
+msgid "Editing the plan"
+msgstr "プランを編集中"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest radar frame is {age} old"
+msgstr "最新のレーダーフレームは{age}前のものです"
+
+#: src/panels/map/baseMap.tsx
+msgid "Play the loop"
+msgstr "ループを再生"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly here? Click again"
+msgstr "ここへ飛行しますか? もう一度クリック"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "飛行機"
+
+#: src/panels/map/listLayers.ts
+msgid "Geofence"
+msgstr "ジオフェンス"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude frame"
+msgstr "高度基準"
+
+#: src/panels/map/adsb.ts
+msgid "Airliners and heavy"
+msgstr "旅客機と重量機"
+
+#: src/panels/map/FlightMode.tsx
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "マップの権限を持つプラグインが描くもの(設定 > プラグイン)"
+
+#: src/panels/map/FlightMode.tsx
+msgid "ADS-B traffic"
+msgstr "ADS-Bトラフィック"
+
+#: src/panels/map/baseMap.tsx
+msgid "No frames yet"
+msgstr "フレームはまだありません"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "編集中のプラン(ミッション画面のミッションパネル)。「書き込み」で機体に送信します"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "重量機"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Starts as the Waypoints tab's altitude frame"
+msgstr "初期値はウェイポイントタブの高度基準です"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "選択中の機体から読み込んだラリーポイント"
+
+#: src/panels/map/baseMap.tsx
+msgid "How see-through {overlay} is"
+msgstr "{overlay}の透け具合"
+
+#: src/panels/map/adsb.ts
+msgid "Lighter than air"
+msgstr "軽航空機"
+
+#: src/panels/map/baseMap.tsx
+msgid "No overlay"
+msgstr "オーバーレイなし"
+
+#: src/panels/map/adsb.ts
+msgid "By aircraft type"
+msgstr "航空機の種類別"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "セクショナル"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "計測を終了し、線をマップに残します(またはダブルクリック / Enter)"
+
+#: src/panels/map/MapView.tsx
+msgid "Edit plan"
+msgstr "プランを編集"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Offline: go online for newer frames."
+msgstr "オフライン: 新しいフレームを得るにはオンラインにしてください。"
+
+#: src/panels/map/baseMap.tsx
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name}、{time}時点(最新フレーム)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Guidedに切り替え、現在の高度でここへ飛行し、その場で待機します"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "最新フレーム: レーダー、{time}時点(現地時刻{local})。"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "クリックで点を追加、ダブルクリックかEnterで終了、Escでキャンセル"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving."
+msgstr "地形の色分け: 表示範囲の最低地点から最高地点まで(SRTM、平均海面基準)。マップの動きが止まるとスケールが変わります。"
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "機体はGuidedに切り替わり、ここへ飛行してその場で待機します。"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Drag to change the radius"
+msgstr "ドラッグで半径を変更"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "衛星"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Go online to load it."
+msgstr "読み込むにはオンラインにしてください。"
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "ダウンロードがオフです(設定 > オンラインサービス)"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
+msgstr "3D: 地形の上で、ミッションのウェイポイントをそれぞれの高度で編集"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <0>{example}</0>."
+msgstr "十進度、度分秒、UTM、MGRS。例: <0>{example}</0>。"
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights, parachutes"
+msgstr "グライダー、超軽量動力機、パラシュート"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr "National Weather Serviceの品質管理済みレーダー(MRMS)。米国本土、アラスカ、ハワイ、カリブ海、グアム、6〜8分ごとに1フレーム。"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, other {#時間}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B transponder code"
+msgid "Squawk"
+msgstr "スコーク"
+
+#: src/panels/map/FlyTo.tsx
+msgid "{what} failed: {error}"
+msgstr "{what}に失敗しました: {error}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: オフライン、読み込み済みのフレームなし"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layers: the mission plan being edited"
+msgid "Plan"
+msgstr "プラン"
+
+#: src/panels/map/listLayers.ts
+msgid "Mission"
+msgstr "ミッション"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "機体のADS-B受信機による航空機。すべてのフライトマップに表示(詳細は「設定 > ADS-Bトラフィック」)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data (offline)"
+msgstr "地形データなし(オフライン)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Type an altitude"
+msgstr "高度を入力してください"
+
+#: src/panels/map/baseMap.tsx
+msgid "{loopName} loop"
+msgstr "{loopName}のループ"
+
+#: src/panels/map/MapControls.tsx
+msgid "Map tools"
+msgstr "マップツール"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map"
+msgstr "ログマップ"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Couldn't download this terrain tile (offline, or the network failed; tried again after a minute)."
+msgstr "この地形タイルをダウンロードできませんでした(オフライン、またはネットワーク障害。1分後に再試行します)。"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map in the web demo)"
+msgstr "マップの取得元: {source}(Webデモでは、このベースマップはこれのみ)"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "追い風{along}、右からの横風{across}"
+
+#: src/panels/map/adsb.ts
+msgid "{age} s ago"
+msgstr "{age}秒前"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to…"
+msgstr "座標へ移動…"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame})"
+msgstr "Guided目標(システム{sysid}): {position}、高度{alt} m({frame})"
+
+#: src/panels/map/adsb.ts
+msgid "Light and small aircraft"
+msgstr "軽量機と小型機"
+
+#: src/panels/map/mapTypes.ts
+msgid "Street map"
+msgstr "道路地図"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Remove the measurement (Esc)"
+msgstr "計測を消去します(Esc)"
+
+#: src/panels/map/adsb.ts
+msgid "Rotorcraft"
+msgstr "回転翼機"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "altitude"
+msgstr "高度"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
+msgstr "マウス位置の地面の標高(SRTM地形、平均海面基準)。"
+
+#: src/panels/map/mapModes.ts
+msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
+msgstr "シミュレーター開始位置: シミュレーション機が開始する場所(シミュレーション画面)"
+
+#: src/panels/map/cachedOnly.ts
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "「ミラーのみ」の設定で、ミラーがありません(設定 > オンラインサービス)"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Rally point {n}"
+msgstr "ラリーポイント{n}"
+
+#: src/panels/map/pluginOverlay.ts
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name}({pluginTitle}): ドラッグで移動"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "後方乱気流の大きい大型機"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: downloading…"
+msgstr "地形: ダウンロード中…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "追従"
+
+#: src/panels/map/adsb.ts
+msgid "Unknown type"
+msgstr "種類不明"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's mission, as read from it"
+msgstr "選択中の機体から読み込んだミッション"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "その他"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{min, plural, one {# minute} other {# minutes}}"
+msgstr "{min, plural, other {#分}}"
+
+#: src/panels/map/baseMap.tsx
+msgid "{overlay} opacity"
+msgstr "{overlay}の不透明度"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay: {overlayTitle}"
+msgstr "オーバーレイ: {overlayTitle}"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph"
+msgstr "ログマップ: 開いているログの飛行経路(GPSとEKF)、ミッション、メッセージを、ロググラフで指した時点で表示します"
+
+#: src/panels/map/listLayers.ts
+msgid "Plan matches vehicle"
+msgstr "プランと機体の内容が一致しています"
+
+#: src/panels/map/ListsLegend.tsx
+msgctxt "map legend: the mission plan being edited"
+msgid "Plan"
+msgstr "プラン"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), {group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s)."
+msgstr "地形データフォルダーになく、現在ダウンロードもできません: MCSがオフライン(上部のネットワークボタン)、{group}がオフまたは回答待ち(設定 > オンラインサービス)、またはネットワーク障害(30秒後に再試行)です。"
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a corner here (click, or drag to place)"
+msgstr "ここに角を挿入(クリック、またはドラッグして配置)"
+
+#: src/panels/map/groundMarks.ts
+msgid "Item {item}: {why}"
+msgstr "項目{item}: {why}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "It fills a gap in the chosen terrain (SETTINGS > General > Map and terrain data)."
+msgstr "選択した地形の欠損を補っています(設定 > 一般 > マップと地形データ)。"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly to {position} at {altText} ({altFrame})"
+msgstr "{position}へ高度{altText}({altFrame})で飛行"
+
+#: src/panels/map/FlyTo.tsx
+msgid "No vehicle selected"
+msgstr "機体が選択されていません"
+
+#: src/panels/map/MapTabSettings.tsx
+msgid "Map type"
+msgstr "マップの種類"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "ハイジャック"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "追従: 選択中の機体を中央に保ちます(マップをドラッグすると解除)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "このマップに地形の色分け、航空図、気象レーダー、または自分のオーバーレイサーバーを重ねます"
+
+#: src/panels/map/baseMap.tsx
+msgid "{minsAgo, plural, one {{name} as of {time}, # minute before the latest frame} other {{name} as of {time}, # minutes before the latest frame}}"
+msgstr "{minsAgo, plural, other {{name}、{time}時点、最新フレームの#分前}}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line toward the waypoint each armed vehicle is flying to"
+msgstr "アーム中の各機体から、向かっているウェイポイントへの線"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "緊急車両(地上)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Only what is already in the cache is shown for:"
+msgstr "次はキャッシュ済みのものだけを表示しています:"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion circle (drag to move)"
+msgstr "除外円(ドラッグで移動)"
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "グライダー、超軽量動力機 / ハンググライダー / パラグライダー、スカイダイバー"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "超軽量動力機"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pick an overlay first"
+msgstr "先にオーバーレイを選んでください"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "気球 / 飛行船"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign and altitude"
+msgstr "コールサインと高度"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame}); loiter radius {loiter} m"
+msgstr "Guided目標(システム{sysid}): {position}、高度{alt} m({frame})、旋回半径{loiter} m"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this 1° square from terrain.ardupilot.org into the terrain data folder."
+msgstr "この1°四方をterrain.ardupilot.orgから地形データフォルダーにダウンロードしています。"
+
+#: src/panels/map/baseMap.tsx
+msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
+msgstr "ズームレベル(Mission PlannerやMPDataFetcherと同じ数え方)"
+
+#: src/panels/map/adsb.ts
+msgid "Helicopters"
+msgstr "ヘリコプター"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "地形"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "地形図"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: from the vehicle"
+msgid "Distance"
+msgstr "距離"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude, short"
+msgid "Alt"
+msgstr "高度"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed"
+msgstr "垂直速度"

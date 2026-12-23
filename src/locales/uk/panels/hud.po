@@ -1,0 +1,493 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Air / ground speed"
+msgstr "Повітряна / шляхова швидкість"
+
+#: src/panels/hud/terrainNote.ts
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "Завантажується рельєф для {areaNames}; щойно він надійде, MCS надішле його на апарат."
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}.} other {The vehicle lacks # terrain blocks and holds {loaded}.}}"
+msgstr "{pending, plural, one {Апарату бракує # блока рельєфу, має: {loaded}.} few {Апарату бракує # блоків рельєфу, має: {loaded}.} many {Апарату бракує # блоків рельєфу, має: {loaded}.} other {Апарату бракує # блока рельєфу, має: {loaded}.}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-check"
+msgstr "Перевірити ще раз"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "GPS glitching"
+msgstr "Збої GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude tape"
+msgstr "Шкала висоти"
+
+#: src/panels/hud/drawHud.ts
+msgid "No heartbeat for {seconds} s"
+msgstr "Немає heartbeat {seconds} s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "Великий напис ДИЗАРМЛЕНО, коли апарат дизармлено; ЗААРМЛЕНО протягом 5 s після армінгу"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "GPS status"
+msgstr "Стан GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "Значок акумулятора, напруга, струм і залишок у %"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (absolute)"
+msgstr "Вертикальна позиція (абсолютна)"
+
+#: src/panels/hud/userItems.ts
+msgid "Main readouts"
+msgstr "Основні показники"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Clock"
+msgstr "Годинник"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AS and GS readouts"
+msgstr "Показники AS і GS"
+
+#: src/panels/hud/drawHud.ts
+msgid "LINK LOST"
+msgstr "ЗВ’ЯЗОК ВТРАЧЕНО"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "Немає даних від апарата: невідомо, чи готовий він до армінгу."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "ARMED"
+msgstr "ЗААРМЛЕНО"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named values"
+msgstr "Іменовані значення"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (above ground)"
+msgstr "Вертикальна позиція (над землею)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight mode"
+msgstr "Режим польоту"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "Немає GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "PreArm: example status message"
+msgstr "PreArm: приклад повідомлення про стан"
+
+#: src/panels/hud/terrainNote.ts
+msgid "The terrain data has no height in {areaNames}."
+msgstr "У даних рельєфу немає висоти для {areaNames}."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Speed tape"
+msgstr "Шкала швидкості"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (relative)"
+msgstr "Горизонтальна позиція (відносна)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "Червона рамка без 3D-фіксації, інакше тип фіксації і кількість супутників"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Not Ready to Arm"
+msgstr "Не готово до армінгу"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Немає фіксації"
+
+#: src/panels/hud/drawHud.ts
+msgid "Position lost: attitude only"
+msgstr "Позицію втрачено: лише просторове положення"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "EKF"
+msgstr "EKF"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "Яку повітряну швидкість використовує регулятор швидкості / висоти ArduPlane (TECS): AIR = датчик повітряної швидкості, SYN = синтетична (шляхова швидкість мінус вітер, TECS_SYNAIRSPEED; бурштиновий, коли встановлений датчик не використовується), NO SRC = жодної (газ із THR_CRUISE). Яку повітряну швидкість показує шкала швидкості, задають у «Шкала швидкості». Для інших апаратів приховано"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "DISARMED"
+msgstr "ДИЗАРМЛЕНО"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready / Not Ready to Arm"
+msgstr "Готово / Не готово до армінгу"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "Якість зв’язку у %, а також RSSI радіо (місцеве/віддалене), якщо радіомодем телеметрії його повідомляє"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "Апарат не виконує перевірок перед армінгом, тож ніщо тут не свідчить про його готовність."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Heading tape"
+msgstr "Шкала курсу"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "Очікування стану готовності апарата до армінгу…"
+
+#: src/panels/hud/drawHud.ts
+msgid "NO POSITION"
+msgstr "НЕМАЄ ПОЗИЦІЇ"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Clipping"
+msgstr "Кліпінг"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value"
+msgstr "Іменоване значення"
+
+#: src/panels/hud/horizonStyle.ts
+msgid "Please choose a .png or .jpg image"
+msgstr "Виберіть зображення .png або .jpg"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Compass"
+msgstr "Компас"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (relative)"
+msgstr "Прогнозована горизонтальна позиція (відносна)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "Висота над домашньою точкою, над рівнем моря (MSL) або над рельєфом (AGL), як вибрано в «Шкала висоти»; зелена смуга на зовнішньому краю = висота, до якої летить автопілот (вигляд — у «Шкала висоти»)"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Terrain alt"
+msgstr "Висота рельєфу"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Nothing matches."
+msgstr "Нічого не знайдено."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "Текст активних логічних функцій (НАЛАШТУВАННЯ > Логічні функції), один під одним від верху рамки"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vibration data received from the vehicle yet."
+msgstr "Даних про вібрацію від апарата ще не отримано."
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "Він має всі блоки, які запитував. Щоб пройти цю перевірку, автопілоту також потрібні власна позиція й домашня точка (фіксація GPS)."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Logic function text"
+msgstr "Текст логічних функцій"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "VIBE"
+msgstr "VIBE"
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "Він ще не має рельєфу під своєю позицією: він його запитає."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Angle of attack"
+msgstr "Кут атаки"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (horiz)"
+msgstr "Позиція (гориз.)"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "Нижче 30 — добре, вище 60 — проблема. Лічильники кліпінгу рахують від запуску апарата й мають лишатися на 0; +N за {recentSeconds} s означає, що в цього IMU кліпінг триває зараз."
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Constant position mode"
+msgstr "Режим сталої позиції"
+
+#: src/panels/hud/hudWidgets.ts
+#: src/panels/hud/userItems.ts
+msgid "New item"
+msgstr "Новий елемент"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source"
+msgstr "Знайти джерело"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "Останнє повідомлення апарата, на кілька секунд"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (absolute)"
+msgstr "Горизонтальна позиція (абсолютна)"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "Значення, яке апарат надсилає за назвою (NAMED_VALUE_FLOAT, наприклад, зі скрипту Lua). Введіть його назву точно; ті, що надійшли від моменту під’єднання, є в списку вище"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "Червоне коло з крилами там, куди апарат справді рухається (знесення й кут набору), узгоджене з горизонтом; тримайте його в центрі. Приховано нижче 1 m/s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Distance to the current waypoint > its number"
+msgstr "Відстань до поточної точки маршруту > її номер"
+
+#: src/panels/hud/HudPopups.tsx
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "Виправити ›"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Climb rate bar"
+msgstr "Смуга вертикальної швидкості"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (absolute)"
+msgstr "Прогнозована горизонтальна позиція (абсолютна)"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Статична"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "+{rise} in {seconds} s"
+msgstr "+{rise} за {seconds} s"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
+msgstr "{count, plural, one {IMU{imu}: кліпінг # раз від запуску апарата, {rise} за останні {seconds} s} few {IMU{imu}: кліпінг # рази від запуску апарата, {rise} за останні {seconds} s} many {IMU{imu}: кліпінг # разів від запуску апарата, {rise} за останні {seconds} s} other {IMU{imu}: кліпінг # раза від запуску апарата, {rise} за останні {seconds} s}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle is armed."
+msgstr "Апарат заармлено."
+
+#: src/panels/hud/drawHud.ts
+msgid "NO VEHICLE"
+msgstr "НЕМАЄ АПАРАТА"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (vert)"
+msgstr "Позиція (верт.)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Your own text and value"
+msgstr "Ваш власний текст і значення"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "Рівень вібрації (пороги 30 / 60 m/s²); клацніть, щоб побачити подробиці"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical velocity"
+msgstr "Вертикальна швидкість"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}; MCS has sent {sent}.} other {The vehicle lacks # terrain blocks and holds {loaded}; MCS has sent {sent}.}}"
+msgstr "{pending, plural, one {Апарату бракує # блока рельєфу, має: {loaded}; MCS надіслала: {sent}.} few {Апарату бракує # блоків рельєфу, має: {loaded}; MCS надіслала: {sent}.} many {Апарату бракує # блоків рельєфу, має: {loaded}; MCS надіслала: {sent}.} other {Апарату бракує # блока рельєфу, має: {loaded}; MCS надіслала: {sent}.}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "Перевірки перед армінгом не пройдено. Очікування причин від апарата…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "EKF not initialized"
+msgstr "EKF не ініціалізовано"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Ask the autopilot to run its checks now"
+msgstr "Попросити автопілот виконати перевірки зараз"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery"
+msgstr "Акумулятор"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Local time; while a log plays, the time in the log"
+msgstr "Місцевий час; під час відтворення логу — час у лозі"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Velocity"
+msgstr "Швидкість"
+
+#: src/panels/hud/SourcePicker.tsx
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "Використати"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D-фіксація"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value…"
+msgstr "Іменоване значення…"
+
+#: src/panels/hud/terrainNote.ts
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS не може надіслати рельєф для {areaNames}: його немає в папці рельєфу, і MCS не може його завантажити (MCS офлайн, рельєф ArduPilot вимкнено в НАЛАШТУВАННЯ > Онлайн-сервіси або немає інтернету)."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Roll indicator"
+msgstr "Індикатор крену"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Open the VEHICLE page for this"
+msgstr "Відкрити відповідну сторінку екрана АПАРАТ"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source…"
+msgstr "Знайти джерело…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "All pre-arm checks pass."
+msgstr "Усі перевірки перед армінгом пройдено."
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vehicle connected."
+msgstr "Немає під’єднаного апарата."
+
+#: src/panels/hud/horizonStyle.ts
+msgid "That file isn't a readable image"
+msgstr "Цей файл не є придатним для читання зображенням"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Telemetry link"
+msgstr "Канал телеметрії"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready to Arm"
+msgstr "Готово до армінгу"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "Поки відкрито, перевіряє знову кожні {recheckSeconds} s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Waypoint"
+msgstr "Точка маршруту"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal velocity"
+msgstr "Горизонтальна швидкість"
+
+#: src/panels/hud/userItems.ts
+msgctxt "sample value of a text source"
+msgid "Text"
+msgstr "Текст"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "Повітряна (літаки) або шляхова швидкість. Яка саме повітряна швидкість (автопілота, повідомлена чи синтетична), її кольори на внутрішньому краю та маркер цілі на зовнішньому — усе це задають у «Шкала швидкості». Тьмяне число — швидкість, яку автопілот не використовує для польоту"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Estimator health (worst variance); click for details"
+msgstr "Стан оцінювача (найгірша дисперсія); клацніть, щоб побачити подробиці"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Compass heading along the top"
+msgstr "Курс за компасом уздовж верхнього краю"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Status message"
+msgstr "Повідомлення про стан"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No EKF status received from the vehicle yet."
+msgstr "Стану EKF від апарата ще не отримано."
+
+#: src/panels/hud/drawHud.ts
+msgid "Connect using the controls at the top right"
+msgstr "Під’єднайтеся за допомогою елементів угорі праворуч"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D-фіксація"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Armed state"
+msgstr "Стан армінгу"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Bank angle arc with a fixed pointer"
+msgstr "Дуга кута крену з нерухомим покажчиком"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "Коли апарат дизармлено: червоне «Не готово до армінгу», доки перевірки перед армінгом не пройдено, зелене «Готово до армінгу», щойно їх пройдено; приховано, коли заармлено. Клацніть, щоб побачити причини"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight path marker"
+msgstr "Маркер вектора швидкості"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "Вертикальна швидкість, повна шкала ±5 m/s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "Індикатор AOA: синя / зелена / жовта / червона зони (кути задають у «Індикатор кута атаки» нижче); показано, коли апарат надсилає AOA"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Attitude"
+msgstr "Просторове положення"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Current mode name"
+msgstr "Назва поточного режиму"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed source"
+msgstr "Джерело повітряної швидкості"

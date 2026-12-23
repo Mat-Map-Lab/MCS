@@ -58,6 +58,7 @@ const handlers: Handlers = {
   set_data_dir: () => ({ dir: "", defaultDir: "", exists: false, mapLayers: [], terrainTiles: null, terrariumTiles: null }),
   // The web planner always reads the Terrain Tiles (terrain.ts): the desktop app's choice is ignored.
   set_terrain_settings: () => undefined,
+  set_terrain_memory: () => undefined,
   move_cursor_by: () => undefined,
 
   // The app around PLAN.

@@ -1,0 +1,17 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/plugins/pluginStore.ts
+msgid "Done in {seconds} s"
+msgstr "已完成，用时 {seconds} s"
+
+#: src/plugins/pluginStore.ts
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "正在启动"

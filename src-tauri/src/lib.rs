@@ -409,6 +409,14 @@ async fn set_terrain_settings(state: State<'_, AppState>, settings: TerrainSetti
     Ok(())
 }
 
+/// How much memory (MB) loaded SRTM squares may take (SETTINGS > General > Map and terrain data;
+/// the UI sends the saved choice as it starts).
+#[tauri::command]
+async fn set_terrain_memory(state: State<'_, AppState>, megabytes: u32) -> Result<(), String> {
+    state.terrain.srtm().set_cache_limit((megabytes as usize).saturating_mul(1 << 20));
+    Ok(())
+}
+
 // ------------------------------------------------------------------ events to the UI
 
 /// An event the UI listens to. Every event is declared once, in `ui_events!` below (name =>
@@ -1148,6 +1156,7 @@ pub fn run() {
             plan::fly_to,
             set_data_dir,
             set_terrain_settings,
+            set_terrain_memory,
             sim::sitl_start,
             sim::sitl_stop,
             sim::sitl_status,

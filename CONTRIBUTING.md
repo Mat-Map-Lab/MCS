@@ -32,7 +32,7 @@ npm test                               # UI tests (Vitest)
 npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
 npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
 npm run format                         # format the files you changed (rustfmt, Prettier)
-npm run i18n:extract                   # after changing UI text: update src/locales/*/messages.po
+npm run i18n:extract                   # after changing UI text: update src/locales/*/**/*.po
 npm run i18n:missing                   # the messages each language still needs translated
 # cargo
 cargo test --workspace                 # every crate (what CI runs)
@@ -128,8 +128,9 @@ the link; commands go UI → Tauri command → `Hub` → link.
      the user chose (SETTINGS > Confirmations).
    - The Actions tab is arranged only on SETTINGS > Actions tab, never on the tab itself.
    - Anything that changes the layout respects the layout lock; colors come from the theme.
-   - Every text the UI shows is translatable (Lingui `t` / `<Trans>`) and translated in each
-     language's catalog (`npm run check:i18n`); the layout works right to left (Hebrew).
+   - Every text the UI shows is translatable (Lingui `t` / `<Trans>`) and in the catalogs
+     (`npm run i18n:extract`); the layout works right to left (Hebrew). Translate it if you know
+     the language: until someone does, it is shown in English, and a release waits for it.
 7. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
    on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads
    or writes ask first while the vehicle is armed. Logic functions ask before sending a command

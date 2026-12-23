@@ -65,7 +65,11 @@ function watch(page: Page, problems: string[]) {
     if (/net::ERR_BLOCKED_BY_CLIENT/.test(text)) return;
     // Chromium's note that a resize took more than one frame; nothing failed (App.tsx doesn't log it either).
     if (/ResizeObserver loop/.test(text)) return;
-    problems.push(`Console error: ${text}`);
+    // The app's own tile protocol says 404 for "no tile here": offline (the portable zip starts so),
+    // no imagery, terrain not downloaded yet (tile_response in src-tauri/src/lib.rs).
+    const { url } = m.location();
+    if (/status of 404/.test(text) && /^(http:\/\/mcstile\.localhost|mcstile:\/\/localhost)\//.test(url)) return;
+    problems.push(`Console error: ${text}${url ? ` (${url})` : ""}`);
   });
 }
 
@@ -117,12 +121,17 @@ export const test = base.extend<Fixtures & McsOptions>({
 
   tiles: async ({ mcs, target, webTiles }, use) => {
     if (target !== "app") return use({ requests: () => webTiles.count });
+    // Offline, MCS asks no tile server, not even one on this PC. Mirrors only: the user's own tile
+    // servers and nothing outside.
+    const offline = await mcs.isOffline();
+    if (offline) await mcs.setNetwork("Mirrors only");
     const server = await startTileServer();
     // A name of its own (the port): MCS keeps tiles on disk by server, and a reset keeps them.
     const name = `E2E tiles ${new URL(server.template.replace(/\{\w\}/g, "0")).port}`;
     await mcs.addTileServer(name, server.template);
     await mcs.setMapSource("data", name);
     await use(server);
+    if (offline) await mcs.setNetwork("Offline");
     await server.close();
   },
 

@@ -1,0 +1,105 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Read the report before you send it: logs can hold file paths (with your user name) and connection details. Nothing is sent until you submit it on GitHub."
+msgstr "发送前请先阅读报告：日志可能包含文件路径（含你的用户名）和连接详情。在 GitHub 上提交之前不会发送任何内容。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Write a summary first"
+msgstr "请先填写摘要"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "New issue on {repo}"
+msgstr "在 {repo} 上新建 issue"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "1. Connect to …"
+msgstr "1. 连接到…"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "(none)"
+msgstr "（无）"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "What happened"
+msgstr "发生了什么"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Could not copy."
+msgstr "无法复制。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "End of crash.log"
+msgstr "crash.log 末尾"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Summary"
+msgstr "摘要"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Open on GitHub"
+msgstr "在 GitHub 上打开"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Could not open the browser."
+msgstr "无法打开浏览器。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Opened GitHub; the full report is on the clipboard: paste it in the description."
+msgstr "已打开 GitHub；完整报告已复制到剪贴板：请粘贴到描述中。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgctxt "issue report"
+msgid "Report"
+msgstr "报告"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "最后 {REPORT_LINES} 行系统日志"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Steps to reproduce"
+msgstr "重现步骤"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Report an issue"
+msgstr "报告问题"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Copy report"
+msgstr "复制报告"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Report copied."
+msgstr "报告已复制。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "What you expected, and what MCS did instead"
+msgstr "你期望的结果，以及 MCS 实际的行为"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Opened GitHub in your browser: check the report there and submit it."
+msgstr "已在浏览器中打开 GitHub：请在那里检查报告并提交。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "The report is too long for a link and could not be copied: use Copy report, then paste it on GitHub."
+msgstr "报告太长，无法放入链接，且无法复制：请使用“复制报告”，然后粘贴到 GitHub。"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "2. Click …"
+msgstr "2. 点击…"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "One line: what went wrong"
+msgstr "一句话：出了什么问题"
+
+#: src/debug/ReportIssueDialog.tsx
+msgid "Close"
+msgstr "关闭"
