@@ -11,6 +11,11 @@ msgstr ""
 msgid "Waypoint {itemNumber}"
 msgstr "Waypoint {itemNumber}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area"
+msgid "Center"
+msgstr "Centro"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Concluir este polígono (Esc); o próximo clique inicia um novo"
@@ -100,6 +105,7 @@ msgid "Swap the two selected rows"
 msgstr "Trocar as duas linhas selecionadas"
 
 #: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "Escolher"
@@ -157,7 +163,7 @@ msgstr "Remover todos os itens dos pontos de rally (Desfazer os traz de volta)"
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "Bloquear o ângulo de subida a partir do waypoint anterior"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "{name} position"
 msgstr "Posição de {name}"
 
@@ -260,6 +266,11 @@ msgstr "Sobreposição"
 msgid "Unlock the selected rows"
 msgstr "Desbloquear as linhas selecionadas"
 
+#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "Círculo de mapeamento: clique no centro e depois arraste a borda ou digite o raio; um clique em uma área a seleciona"
+
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
 msgstr "{tooSmall, plural, one {# polígono tem menos de 3 vértices} other {# polígonos têm menos de 3 vértices}}"
@@ -292,6 +303,10 @@ msgstr "Desfazer (Ctrl+Z): as edições do mapeamento e os waypoints dele voltam
 msgid "Lock the position"
 msgstr "Bloquear a posição"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Place the center with a click on the MISSION map or a 3D map's terrain"
+msgstr "Posicione o centro com um clique no mapa da MISSÃO ou no terreno de um mapa 3D"
+
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -321,6 +336,10 @@ msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "Laço"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey polygon"
+msgstr "Polígono de mapeamento"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "Mostrar os itens da cerca selecionados no painel Missão"
@@ -345,6 +364,10 @@ msgstr "Área"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{passes, plural, one {<0>#</0> ring} other {<1>#</1> rings}}"
 msgstr "{passes, plural, one {<0>#</0> anel} other {<1>#</1> anéis}}"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Distância do centro até a borda (ou arraste a alça na borda leste do círculo). Roda do mouse com o campo em foco: ajusta em passos (Shift ×10, Ctrl ×0.1)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "{text}; altitude or terrain not known for part of the path"
@@ -456,6 +479,10 @@ msgstr "Inverter"
 msgid "Camera every ({shortUnit})"
 msgstr "Câmera a cada ({shortUnit})"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
+msgstr "Clique no mapa da MISSÃO ou no terreno de um mapa 3D para posicionar o centro (Esc cancela)"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "Formas da cerca, seleção por retângulo e por laço"
@@ -490,6 +517,15 @@ msgid "Plan the geofence: inclusion / exclusion polygons and circles, return poi
 msgstr "Planejar a geocerca: polígonos e círculos de inclusão / exclusão, ponto de retorno"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "Círculo"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Distância entre curvas do mesmo lado (pelo menos {MIN_SPACING} m). Roda do mouse com o campo em foco: ajusta em passos (Shift ×10, Ctrl ×0.1)"
+
+#: src/panels/plan/SurveyPanel.tsx
 msgid "Add corners"
 msgstr "Adicionar vértices"
 
@@ -506,6 +542,12 @@ msgstr "GCS"
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Trecho"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "Zigue-zague"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "For <0>SYS {sysid} · {firmware}</0>"
@@ -555,6 +597,11 @@ msgstr "Verificado no mapa em 3D do MCS (Visada da antena)"
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion circle"
 msgstr "Transformar em círculo de inclusão"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Círc. mapeam."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
@@ -633,6 +680,10 @@ msgstr "Definir o home como a posição home do veículo (ou clique com o botão
 #: src/panels/plan/PlanMode.tsx
 msgid ", "
 msgstr ", "
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "Trechos diagonais de um lado ao outro, com um waypoint por curva"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -730,6 +781,12 @@ msgstr "Iniciar uma área de mapeamento: clique no mapa para cada vértice e dep
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
 msgstr "O trajeto da missão, a cerca e os pontos de rally, para ver no Google Earth (no solo: sem altitudes)"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "Setor"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude of every survey waypoint"
 msgstr "Altitude de todos os waypoints do mapeamento"
@@ -773,10 +830,6 @@ msgctxt "map button: zoom to fit"
 msgid "Fit"
 msgstr "Enquadrar"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"
-msgstr "Ferramenta de área de mapeamento: clique no mapa para cada vértice e depois em Concluir; um clique em uma área a seleciona"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle ({n} of {total} locked)"
 msgstr "Bloquear todos os ângulos de subida ({n} de {total} bloqueados)"
@@ -788,6 +841,15 @@ msgstr "{selRows} selecionadas"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every altitude is locked: click to unlock them all"
 msgstr "Todas as altitudes estão bloqueadas: clique para desbloquear todas"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "Passagens pelo centro (3 = a busca por setores padrão: nove trechos com curvas de 120° em uma área redonda)"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "Curvas"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
@@ -966,6 +1028,10 @@ msgstr "Esta lista (missão) como .waypoints…"
 msgid "Load file…"
 msgstr "Carregar arquivo…"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "Sentido em torno do centro, como visto no mapa (horário = curvas à direita, o padrão)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Drag to resize · double-click to fit the content"
 msgstr "Arraste para redimensionar · clique duplo para ajustar ao conteúdo"
@@ -992,7 +1058,7 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "Trajeto"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "A posição da antena, em qualquer formato que o MCS leia (graus decimais, graus-minutos-segundos, UTM, MGRS); Enter a define"
 
@@ -1007,11 +1073,6 @@ msgstr "Anéis concêntricos"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Inside to outside"
 msgstr "De dentro para fora"
-
-#: src/panels/plan/PlanMode.tsx
-msgctxt "map tool"
-msgid "Survey area"
-msgstr "Área de mapeamento"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
@@ -1165,6 +1226,10 @@ msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "Limpar"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Radius ({shortUnit})"
+msgstr "Raio ({shortUnit})"
+
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Plan the mission (waypoints and commands)"
 msgstr "Planejar a missão (waypoints e comandos)"
@@ -1177,6 +1242,15 @@ msgstr "Digite a posição como {format} (p. ex. {example})"
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "Lat, Lon"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "Pular linhas"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "No surveys. <0>+ Survey polygon</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern, spacing and altitude."
+msgstr "Nenhum mapeamento. Use <0>+ Polígono de mapeamento</0> e clique no mapa para cada vértice da área, ou comece de um polígono da cerca ou KML. Com 3 vértices ele entra na missão; escolha um traçado (linhas, hachura cruzada ou anéis), espaçamento e altitude."
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
@@ -1332,6 +1406,10 @@ msgstr "{hint} (P{slot}). 0: mostra {source}"
 msgid "Save as"
 msgstr "Salvar como"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "O centro, em qualquer formato que o MCS leia (graus decimais, graus-minutos-segundos, UTM, MGRS); Enter o define"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where no ground station sees the path clearly"
 msgstr "Onde nenhuma estação de solo vê o trajeto livre"
@@ -1424,9 +1502,19 @@ msgstr "Carregando lista de comandos…"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "O que os plugins com a permissão de mapa desenham (CONFIGURAÇÕES > Plugins)"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "Espiral"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "{name} color"
 msgstr "Cor de {name}"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "Cada trecho termina a esta distância para dentro do limite (0 = sobre ele)"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
@@ -1448,6 +1536,15 @@ msgstr "Conecte um veículo para ler a cerca dele"
 msgid "Use {name}"
 msgstr "Usar {name}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "Passagens"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
+msgstr "Áreas de mapeamento: desenhe uma área no mapa (ou comece de um polígono da cerca ou KML) e cubra-a com um traçado de waypoints"
+
 #. placeholder {0}: overlapped.length
 #: src/panels/plan/GcsPanel.tsx
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
@@ -1460,6 +1557,10 @@ msgstr "Mostrar os pontos de rally selecionados no painel Missão"
 #: src/panels/plan/PlanMode.tsx
 msgid "Delete this corner"
 msgstr "Excluir este vértice"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "Busca por setores: passagens pelo centro da área em ângulos iguais, começando e terminando nele"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Reset column widths"
@@ -1537,10 +1638,6 @@ msgstr "Concêntrico"
 msgid "Finish area"
 msgstr "Concluir área"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "No surveys. <0>+ New survey</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude."
-msgstr "Nenhum mapeamento. Use <0>+ Novo mapeamento</0> e clique no mapa para cada vértice da área, ou comece de um polígono da cerca ou KML. Com 3 vértices ele entra na missão; escolha um traçado (linhas, hachura cruzada ou anéis), espaçamento e altitude."
-
 #: src/panels/plan/PlanMode.tsx
 msgid "Lock altitude"
 msgstr "Bloquear altitude"
@@ -1594,6 +1691,10 @@ msgstr "Tipo"
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "Ponto de retorno da cerca (o ArduPlane voa para cá após uma violação): clique para posicioná-lo / movê-lo"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "Direção em que os trechos cruzam a área, em graus verdadeiros (0 = norte / sul, 90 = leste / oeste); cada trecho se inclina em relação a ela para chegar à próxima curva. Roda do mouse com o campo em foco: ajusta em passos"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1665,6 +1766,10 @@ msgstr "{0, plural, one {# vértice} other {# vértices}}"
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "Clique no mapa para adicionar vértices no fim desta área (arraste um vértice para movê-lo; ⊕ em uma borda insere um; clique com o botão direito em um vértice para excluí-lo)"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle"
+msgstr "Círculo de mapeamento"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "The antenna's height above the ground"
 msgstr "A altura da antena acima do solo"
@@ -1694,10 +1799,6 @@ msgstr "Não é possível comparar estas referências de altitude"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "No fence or KML overlay polygons to start from"
 msgstr "Nenhum polígono da cerca ou de sobreposição KML para começar"
-
-#: src/panels/plan/PlanModeSwitch.tsx
-msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with lines, a crosshatch or rings of waypoints"
-msgstr "Áreas de mapeamento: desenhe uma área no mapa (ou comece de um polígono da cerca ou KML) e cubra-a com linhas, hachura cruzada ou anéis de waypoints"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Set home to work out its slope."
@@ -1735,6 +1836,10 @@ msgstr "Linhas"
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "Exclusão"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey circle here"
+msgstr "Círculo de mapeamento aqui"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan (.plan)…"
@@ -1872,6 +1977,10 @@ msgstr "{how}: sem dados de terreno aqui, então a inclinação dele é desconhe
 msgid "Remove this overlay from the maps"
 msgstr "Remover esta sobreposição dos mapas"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "Um trajeto contínuo que gira para dentro a partir do limite (ou para fora até ele), sem fechar cada anel"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Take these out of the selection"
 msgstr "Tirar estes da seleção"
@@ -1910,6 +2019,10 @@ msgstr "Em nenhum ponto do trajeto"
 msgid "In the mission"
 msgstr "Na missão"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "Direção do primeiro trecho a partir do centro, em graus verdadeiros; para uma segunda busca na mesma área, gire-a 30°. Roda do mouse com o campo em foco: ajusta em passos"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points)"
 msgstr "Enviar estes pontos de rally ao veículo (substitui os pontos de rally dele)"
@@ -1917,6 +2030,11 @@ msgstr "Enviar estes pontos de rally ao veículo (substitui os pontos de rally d
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
 msgstr "Ocultar as outras ferramentas da missão"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Políg. mapeam."
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Delete {name}"
@@ -1959,10 +2077,18 @@ msgstr "O mais perto do waypoint anterior (ou do home)"
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Altitude dada a novos waypoints e comandos. Os existentes não são alterados."
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "Polígono de mapeamento: clique no mapa para cada vértice e depois em Concluir; um clique em uma área a seleciona"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey rings"
 msgid "Rings"
 msgstr "Anéis"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "Linhas puladas entre uma passagem e a próxima, para curvas mais abertas; elas são voadas depois (0 = em ordem, até {MAX_SKIP}). Uma área com poucas linhas pula quantas puder"
 
 #: src/panels/plan/PlanMode.tsx
 msgctxt "fence tool: inclusion polygon"
@@ -2002,10 +2128,6 @@ msgstr "Ler cerca"
 #: src/panels/plan/PlanMode.tsx
 msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
 msgstr "{drawingCorners, plural, one {# vértice} other {# vértices}}"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "New survey"
-msgstr "Novo mapeamento"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "position format hint: latitude, longitude"

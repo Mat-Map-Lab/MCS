@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
-import type { LatLonPair } from "./survey";
+import { distanceM } from "../core/fields";
+import { type LatLonPair, surveyHandles } from "./survey";
 
 type PS = typeof import("./planStore");
 type SS = typeof import("./surveyStore");
@@ -378,6 +379,92 @@ describe("a survey in the mission", () => {
     const id = ss.newSurvey(SQUARE.slice(0, 2));
     ss.updateSurvey(id, { settings: { spacing: 80 } });
     expect(ps.planStore.get().dirty).toBe(false);
+  });
+});
+
+describe("a sector search round a point", () => {
+  const center = () => survey(1).circle!;
+  /** The survey's rows (the plan has other waypoints too). */
+  const rows = () => items().filter((i) => i.survey !== undefined);
+
+  it("starts where the map is clicked, as one undo step, and the pick ends", () => {
+    ps.setPlanMode("survey");
+    ss.surveyPickStore.set("new");
+    ss.placeSurveyCenter(LAT0, LON0);
+    expect(ss.surveyPickStore.get()).toBeNull();
+    const v = ss.getSurveys()[0];
+    expect(v.circle).toEqual({ lat: LAT0, lon: LON0, radius: 250 });
+    expect(v.settings.pattern).toBe("sector");
+    // Center, six spoke ends, center: every end on the edge.
+    expect(rows()).toHaveLength(8);
+    for (const i of [0, 7]) expect(distanceM(rows()[i].x, rows()[i].y, LAT0, LON0)).toBeLessThan(0.1);
+    for (const it of rows().slice(1, 7)) expect(Math.abs(distanceM(it.x, it.y, LAT0, LON0) - 250)).toBeLessThan(1.5);
+    ps.undo("mission");
+    expect(ss.getSurveys()).toHaveLength(0);
+    expect(rows()).toHaveLength(0);
+  });
+
+  it("follows its center and radius, typed, picked or dragged, never by its outline's corners", () => {
+    ss.newCircleSurvey(LAT0, LON0);
+    ss.updateSurvey(1, { circle: { radius: 400 } });
+    expect(Math.abs(distanceM(rows()[1].x, rows()[1].y, LAT0, LON0) - 400)).toBeLessThan(2);
+    const [, edge] = surveyHandles(survey(1));
+    ss.moveCorner(1, 1, ...edge);
+    expect(center().radius).toBe(400);
+    ss.moveCorner(1, 1, ...pt(0, -150));
+    expect(center()).toEqual({ lat: LAT0, lon: LON0, radius: 150 });
+    const [lat, lon] = pt(500, 500);
+    ss.moveCorner(1, 0, lat, lon);
+    expect(center()).toEqual({ lat, lon, radius: 150 });
+    ps.setPlanMode("survey");
+    ss.surveyPickStore.set(1);
+    ss.placeSurveyCenter(LAT0, LON0);
+    expect(center()).toEqual({ lat: LAT0, lon: LON0, radius: 150 });
+    const before = survey(1);
+    ss.addCorner(1, lat, lon);
+    ss.removeCorner(1, 0);
+    expect(survey(1).area).toEqual(before.area);
+    // Any pattern covers it.
+    ss.updateSurvey(1, { settings: { pattern: "lines" } });
+    expect(rows().length).toBeGreaterThan(10);
+  });
+
+  it("dragged with a short path: the mission follows; with a long one, only a draft until it is let go", () => {
+    const id = ss.newCircleSurvey(LAT0, LON0);
+    ps.checkpoint("mission");
+    ss.dragHandle(id, 1, ...pt(300, 0));
+    expect(center().radius).toBe(300);
+    expect(ss.surveyDraftStore.get()).toBeNull();
+    ss.dropHandle();
+    ss.updateSurvey(id, { settings: { pattern: "spiral", spacing: 5 } });
+    const before = items();
+    expect(before.length).toBeGreaterThan(150);
+    ps.checkpoint("mission");
+    ss.dragHandle(id, 1, ...pt(320, 0));
+    ss.dragHandle(id, 1, ...pt(350, 0));
+    expect(items()).toBe(before);
+    expect(center().radius).toBe(300);
+    expect(ss.shownSurveys(ss.getSurveys())[0].circle!.radius).toBe(350);
+    ss.dropHandle();
+    expect(ss.surveyDraftStore.get()).toBeNull();
+    expect(center().radius).toBe(350);
+    expect(items()).not.toBe(before);
+    ps.undo("mission");
+    expect(center().radius).toBe(300);
+  });
+
+  it("picks one thing at a time, and leaving Survey mode or deleting the survey ends a pick", () => {
+    ps.setPlanMode("survey");
+    const id = ss.newCircleSurvey(LAT0, LON0);
+    ss.surveyDrawingStore.set(id);
+    ss.surveyPickStore.set("new");
+    expect(ss.surveyDrawingStore.get()).toBeNull();
+    ps.setPlanMode("mission");
+    expect(ss.surveyPickStore.get()).toBeNull();
+    ps.setPlanMode("survey");
+    ss.surveyPickStore.set(id);
+    ss.removeSurvey(id);
+    expect(ss.surveyPickStore.get()).toBeNull();
   });
 });
 

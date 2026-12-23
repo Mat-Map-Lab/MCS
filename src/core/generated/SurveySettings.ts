@@ -8,11 +8,12 @@ import type { SurveyPattern } from "./SurveyPattern";
  */
 export type SurveySettings = { pattern: SurveyPattern, 
 /**
- * Distance between lines / rings (m).
+ * Distance between lines / rings (m); zigzag: between turns on the same side.
  */
 spacing: number, 
 /**
- * Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90.
+ * Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90;
+ * zigzag legs run diagonally across it. Sector: the first leg out from the center.
  */
 angle: number, 
 /**
@@ -27,7 +28,16 @@ margin: number,
  * Where lines start: "auto" (next to the waypoint before the survey) or a corner of the
  * grid, 0-3. The type is enforced by the `survey_start_*` tests.
  */
-start: "auto" | 0 | 1 | 2 | 3, rings: RingOrder, turn: RingTurn, 
+start: "auto" | 0 | 1 | 2 | 3, 
+/**
+ * Lines and crosshatch: lines skipped between one pass and the next, for wider turns (flown
+ * later); 0 = flown in order.
+ */
+skip: number, 
+/**
+ * Sector search: passes through the center, an odd number (3 = the standard three triangles).
+ */
+sectors: number, rings: RingOrder, turn: RingTurn, 
 /**
  * Waypoint altitude (m) in `frame`.
  */

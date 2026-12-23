@@ -11,6 +11,11 @@ msgstr ""
 msgid "Waypoint {itemNumber}"
 msgstr "Точка маршруту {itemNumber}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area"
+msgid "Center"
+msgstr "Центр"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
@@ -100,6 +105,7 @@ msgid "Swap the two selected rows"
 msgstr "Поміняти місцями два вибрані рядки"
 
 #: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "Вибрати"
@@ -157,7 +163,7 @@ msgstr "Прибрати всі точки збору («Скасувати ді
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "Заблокувати кут набору від попередньої точки маршруту"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "{name} position"
 msgstr "{name}: позиція"
 
@@ -260,6 +266,11 @@ msgstr "Оверлей"
 msgid "Unlock the selected rows"
 msgstr "Розблокувати вибрані рядки"
 
+#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "Коло зйомки: клацніть його центр, потім перетягніть край або введіть радіус; клацання на ділянці вибирає її"
+
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
 msgstr "{tooSmall, plural, one {# полігон має менше ніж 3 кути} few {# полігони мають менше ніж 3 кути} many {# полігонів мають менше ніж 3 кути} other {# полігона мають менше ніж 3 кути}}"
@@ -292,6 +303,10 @@ msgstr "Скасувати дію (Ctrl+Z): зміни зйомки та її т
 msgid "Lock the position"
 msgstr "Заблокувати позицію"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Place the center with a click on the MISSION map or a 3D map's terrain"
+msgstr "Розмістити центр клацанням на карті екрана МІСІЯ або на рельєфі 3D-карти"
+
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -321,6 +336,10 @@ msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "Ласо"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey polygon"
+msgstr "Полігон зйомки"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "Показати вибрані елементи геозони на панелі «Місія»"
@@ -345,6 +364,10 @@ msgstr "Ділянка"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{passes, plural, one {<0>#</0> ring} other {<1>#</1> rings}}"
 msgstr "{passes, plural, one {<0>#</0> кільце} few {<1>#</1> кільця} many {<1>#</1> кілець} other {<1>#</1> кільця}}"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань від центру до краю (або перетягніть маркер на східному краю кола). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "{text}; altitude or terrain not known for part of the path"
@@ -456,6 +479,10 @@ msgstr "Навпаки"
 msgid "Camera every ({shortUnit})"
 msgstr "Камера кожні ({shortUnit})"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
+msgstr "Клацніть карту екрана МІСІЯ або рельєф 3D-карти, щоб розмістити центр (Esc — скасувати)"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "Фігури геозони, вибір рамкою та ласо"
@@ -490,6 +517,15 @@ msgid "Plan the geofence: inclusion / exclusion polygons and circles, return poi
 msgstr "Планувати геозону: дозволені / заборонені полігони й кола, точка повернення"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "Коло"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань між поворотами з одного боку (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+#: src/panels/plan/SurveyPanel.tsx
 msgid "Add corners"
 msgstr "Додати кути"
 
@@ -506,6 +542,12 @@ msgstr "GCS"
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Відрізок"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "Зигзаг"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "For <0>SYS {sysid} · {firmware}</0>"
@@ -555,6 +597,11 @@ msgstr "Перевіряється на карті MCS у 3D (видимість
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion circle"
 msgstr "Зробити дозволеним колом"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Коло зйомки"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
@@ -633,6 +680,10 @@ msgstr "Задати домашню точку за домашньою точк�
 #: src/panels/plan/PlanMode.tsx
 msgid ", "
 msgstr ", "
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "Діагональні відрізки від краю до краю, по одній точці маршруту на поворот"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -730,6 +781,12 @@ msgstr "Почати ділянку зйомки: клацніть карту д
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
 msgstr "Шлях місії, геозона й точки збору для перегляду в Google Earth (на землі: без висот)"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "Сектор"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude of every survey waypoint"
 msgstr "Висота кожної точки маршруту зйомки"
@@ -773,10 +830,6 @@ msgctxt "map button: zoom to fit"
 msgid "Fit"
 msgstr "Умістити"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"
-msgstr "Інструмент ділянки зйомки: клацніть карту для кожного кута, потім «Завершити»; клацання на ділянці вибирає її"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle ({n} of {total} locked)"
 msgstr "Заблокувати всі кути набору (заблоковано {n} з {total})"
@@ -788,6 +841,15 @@ msgstr "вибрано: {selRows}"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every altitude is locked: click to unlock them all"
 msgstr "Усі висоти заблоковано: клацніть, щоб розблокувати всі"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "Проходи через центр (3 = стандартний секторний пошук: дев'ять відрізків із поворотами на 120° над круглою ділянкою)"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "Повороти"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
@@ -966,6 +1028,10 @@ msgstr "Цей список (місія) як .waypoints…"
 msgid "Load file…"
 msgstr "Завантажити файл…"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "Напрямок обходу навколо центру, як видно на карті (за годинниковою стрілкою = повороти праворуч, стандарт)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Drag to resize · double-click to fit the content"
 msgstr "Перетягніть, щоб змінити ширину · клацніть двічі, щоб підігнати за вмістом"
@@ -992,7 +1058,7 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "Шлях"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "Позиція антени в будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає її"
 
@@ -1007,11 +1073,6 @@ msgstr "Концентричні кільця"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Inside to outside"
 msgstr "Зсередини назовні"
-
-#: src/panels/plan/PlanMode.tsx
-msgctxt "map tool"
-msgid "Survey area"
-msgstr "Ділянка зйомки"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
@@ -1165,6 +1226,10 @@ msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "Очистити"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Radius ({shortUnit})"
+msgstr "Радіус ({shortUnit})"
+
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Plan the mission (waypoints and commands)"
 msgstr "Планувати місію (точки маршруту й команди)"
@@ -1177,6 +1242,15 @@ msgstr "Введіть позицію як {format} (напр. {example})"
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "Шир., довг."
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "Пропуск ліній"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "No surveys. <0>+ Survey polygon</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern, spacing and altitude."
+msgstr "Немає зйомок. Клацніть <0>+ Полігон зйомки</0>, а потім карту для кожного кута ділянки або почніть із полігона геозони чи KML. Щойно ділянка має 3 кути, вона входить до місії; виберіть схему (лінії, перехресна сітка або кільця), інтервал і висоту."
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
@@ -1332,6 +1406,10 @@ msgstr "{hint} (P{slot}). 0: показує {source}"
 msgid "Save as"
 msgstr "Зберегти як"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Центр у будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає його"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where no ground station sees the path clearly"
 msgstr "Де жодна наземна станція не бачить шлях чітко"
@@ -1424,9 +1502,19 @@ msgstr "Завантаження списку команд…"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "Те, що малюють плагіни з дозволом на карту (НАЛАШТУВАННЯ > Плагіни)"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "Спіраль"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "{name} color"
 msgstr "{name}: колір"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "Кожен відрізок закінчується на такій відстані всередині межі (0 = на ній)"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
@@ -1448,6 +1536,15 @@ msgstr "Під’єднайте апарат, щоб прочитати його
 msgid "Use {name}"
 msgstr "Використовувати {name}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "Проходи"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
+msgstr "Ділянки зйомки: намалюйте ділянку на карті (або почніть із полігона геозони чи KML) і вкрийте її схемою з точок маршруту"
+
 #. placeholder {0}: overlapped.length
 #: src/panels/plan/GcsPanel.tsx
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
@@ -1460,6 +1557,10 @@ msgstr "Показати вибрані точки збору на панелі 
 #: src/panels/plan/PlanMode.tsx
 msgid "Delete this corner"
 msgstr "Видалити цей кут"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "Секторний пошук: проходи через центр ділянки під рівними кутами, з початком і кінцем у ньому"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Reset column widths"
@@ -1537,10 +1638,6 @@ msgstr "Концентрична"
 msgid "Finish area"
 msgstr "Завершити ділянку"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "No surveys. <0>+ New survey</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude."
-msgstr "Немає зйомок. Клацніть <0>+ Нова зйомка</0>, а потім карту для кожного кута ділянки або почніть із полігона геозони чи KML. Щойно ділянка має 3 кути, вона входить до місії; виберіть схему (лінії, перехресна сітка або кільця), інтервал і висоту."
-
 #: src/panels/plan/PlanMode.tsx
 msgid "Lock altitude"
 msgstr "Заблокувати висоту"
@@ -1594,6 +1691,10 @@ msgstr "Тип"
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити / перемістити"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "Напрямок, у якому відрізки перетинають ділянку, істинні градуси (0 = північ / південь, 90 = схід / захід); кожен відрізок відхиляється від нього, щоб дійти до наступного повороту. Коліщатко миші, коли поле активне: змінює крок за кроком"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1665,6 +1766,10 @@ msgstr "{0, plural, one {# кут} few {# кути} many {# кутів} other {#
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "Клацніть карту, щоб додати кути в кінець цієї ділянки (перетягніть кут, щоб перемістити; ⊕ на краю вставляє кут; клацніть кут правою кнопкою, щоб видалити)"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle"
+msgstr "Коло зйомки"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "The antenna's height above the ground"
 msgstr "Висота антени над землею"
@@ -1694,10 +1799,6 @@ msgstr "Ці системи відліку висоти не можна порі
 #: src/panels/plan/SurveyPanel.tsx
 msgid "No fence or KML overlay polygons to start from"
 msgstr "Немає полігонів геозони чи оверлеїв KML, з яких можна почати"
-
-#: src/panels/plan/PlanModeSwitch.tsx
-msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with lines, a crosshatch or rings of waypoints"
-msgstr "Ділянки зйомки: намалюйте ділянку на карті (або почніть із полігона геозони чи KML) і вкрийте її лініями, перехресною сіткою або кільцями точок маршруту"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Set home to work out its slope."
@@ -1735,6 +1836,10 @@ msgstr "Лінії"
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "Заборона"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey circle here"
+msgstr "Коло зйомки тут"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan (.plan)…"
@@ -1872,6 +1977,10 @@ msgstr "{how}: тут немає даних рельєфу, тому нахил 
 msgid "Remove this overlay from the maps"
 msgstr "Прибрати цей оверлей із карт"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "Один неперервний шлях, що закручується від межі всередину (або назовні до неї), не замикаючи кожне кільце"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Take these out of the selection"
 msgstr "Вилучити їх із вибраного"
@@ -1910,6 +2019,10 @@ msgstr "Ніде на шляху"
 msgid "In the mission"
 msgstr "У місії"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "Напрямок першого відрізка від центру, істинні градуси; для другого пошуку на тій самій ділянці поверніть його на 30°. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points)"
 msgstr "Записати ці точки збору на апарат (замінює його точки збору)"
@@ -1917,6 +2030,11 @@ msgstr "Записати ці точки збору на апарат (замі�
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
 msgstr "Сховати інші інструменти місії"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Полігон зйомки"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Delete {name}"
@@ -1959,10 +2077,18 @@ msgstr "Найближчий до попередньої точки маршру
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Висота, яку отримують нові точки маршруту й команди. Наявні не змінюються."
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "Полігон зйомки: клацніть карту для кожного кута, потім «Завершити»; клацання на ділянці вибирає її"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey rings"
 msgid "Rings"
 msgstr "Кільця"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"
 
 #: src/panels/plan/PlanMode.tsx
 msgctxt "fence tool: inclusion polygon"
@@ -2002,10 +2128,6 @@ msgstr "Прочитати геозону"
 #: src/panels/plan/PlanMode.tsx
 msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
 msgstr "{drawingCorners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "New survey"
-msgstr "Нова зйомка"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "position format hint: latitude, longitude"

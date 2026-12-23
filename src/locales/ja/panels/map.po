@@ -260,6 +260,10 @@ msgstr "なし"
 msgid "Ground vehicles, obstacles, space"
 msgstr "地上車両、障害物、宇宙機"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "サーベイの中心: ドラッグで移動"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "ここへ飛行"
@@ -900,6 +904,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "機体はGuidedに切り替わり、ここへ飛行してその場で待機します。"
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "ドラッグで半径を変更"
 

@@ -95,12 +95,49 @@ describe("Survey mode of the Mission panel", () => {
     act(() => void ss.newSurvey(SQUARE));
     await waitFor(() => expect(field(container, "Angle")).toBeTruthy());
     expect(field(container, "Start").querySelectorAll("option")).toHaveLength(5); // nearest + 4 corners
+    fireEvent.click(screen.getByRole("radio", { name: "Zigzag" }));
+    expect(ss.getSurveys()[0].settings.pattern).toBe("zigzag");
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Zigzag" }).getAttribute("aria-checked")).toBe("true"));
+    expect(field(container, "Angle")).toBeTruthy();
+    expect(field(container, "Start").querySelectorAll("option")).toHaveLength(5);
     fireEvent.click(screen.getByRole("radio", { name: "Concentric" }));
     const labels = () => [...container.querySelectorAll(".survey-form > label")].map((l) => l.textContent);
     await waitFor(() => expect(labels()).toContain("Rings"));
     expect(labels().some((l) => l?.startsWith("Angle") || l?.startsWith("Overshoot"))).toBe(false);
     fireEvent.change(field(container, "Rings"), { target: { value: "outward" } });
     expect(ss.getSurveys()[0].settings.rings).toBe("outward");
+    fireEvent.click(screen.getByRole("radio", { name: "Spiral" }));
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Spiral" }).getAttribute("aria-checked")).toBe("true"));
+    expect(labels()).toContain("Rings");
+    fireEvent.click(screen.getByRole("radio", { name: "Sector" }));
+    await waitFor(() => expect(labels()).toContain("Passes"));
+    expect(labels()).toContain("Turns");
+    expect(labels().some((l) => /^(Rings|Spacing|Overshoot|Start|Skip)/.test(l ?? ""))).toBe(false);
+    fireEvent.change(field(container, "Passes"), { target: { value: "5" } });
+    expect(ss.getSurveys()[0].settings.sectors).toBe(5);
+    fireEvent.click(screen.getByRole("radio", { name: "Lines" }));
+    await waitFor(() => expect(labels()).toContain("Skip lines"));
+    type(field(container, "Skip lines"), "2");
+    expect(ss.getSurveys()[0].settings.skip).toBe(2);
+  });
+
+  it("edits a sector search round a point by its center and radius", async () => {
+    const { container } = await renderPanel();
+    const button = screen.getByRole("button", { name: /Survey circle/ });
+    fireEvent.click(button);
+    expect(ss.surveyPickStore.get()).toBe("new");
+    act(() => ss.placeSurveyCenter(LAT0, LON0));
+    await waitFor(() => expect(field(container, "Radius")).toBeTruthy());
+    expect(screen.getByRole("radio", { name: "Sector" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Add corners/ })).toBeNull();
+    type(field(container, "Radius"), "500");
+    expect(ss.getSurveys()[0].circle!.radius).toBe(500);
+    type(field(container, "Radius"), "0");
+    expect(ss.getSurveys()[0].circle!.radius).toBe(500);
+    type(field(container, "Center"), "41.9, -87.5");
+    expect(ss.getSurveys()[0].circle).toEqual({ lat: 41.9, lon: -87.5, radius: 500 });
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    expect(ss.surveyPickStore.get()).toBe(ss.getSurveys()[0].id);
   });
 
   it("deletes a survey with its waypoints from its ✕ in the list; undo brings both back", async () => {

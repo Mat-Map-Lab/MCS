@@ -82,7 +82,22 @@ import {
   type PlanItem,
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
-import { addCorner, getSurvey, moveCorner, newSurvey, selectSurvey, surveyDrawingStore, surveySelStore } from "../../mission/surveyStore";
+import { surveyHandles } from "../../mission/survey";
+import {
+  addCorner,
+  getSurvey,
+  dragHandle,
+  dropHandle,
+  newCircleSurvey,
+  newSurvey,
+  placeSurveyCenter,
+  selectSurvey,
+  shownSurveys,
+  surveyDraftStore,
+  surveyDrawingStore,
+  surveyPickStore,
+  surveySelStore,
+} from "../../mission/surveyStore";
 import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
@@ -106,6 +121,7 @@ import {
   IconRally,
   IconReturn,
   IconSurvey,
+  IconSurveyCircle,
   IconWaypoint,
   LayerToggle,
   LayersSection,
@@ -234,7 +250,7 @@ const CLICK_PX = 5;
 const ALT_M_PER_PX = 1;
 
 /** Editing: what a click on the terrain adds. */
-type Tool3d = "waypoint" | "rally" | "survey" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
+type Tool3d = "waypoint" | "rally" | "survey" | "surveyCircle" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
 const IconExclusion = () => <IconPolygon crossed />;
 const IconExclCircle = () => <IconCircle crossed />;
 const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
@@ -261,11 +277,23 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
   {
     id: "survey",
     get label() {
-      return t`Survey area`;
+      return t`Survey polygon`;
     },
     icon: IconSurvey,
+    cls: "survey",
     get title() {
-      return t`Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
+      return t`Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
+    },
+  },
+  {
+    id: "surveyCircle",
+    get label() {
+      return t`Survey circle`;
+    },
+    icon: IconSurveyCircle,
+    cls: "survey",
+    get title() {
+      return t`Survey circle: click its center on the terrain, then drag its edge or type the radius`;
     },
   },
   {
@@ -335,7 +363,8 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
 ];
 
 /** The list a tool adds to (the Mission panel shows it). */
-const toolMode = (t: Tool3d): PlanMode => (t === "waypoint" ? "mission" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence");
+const toolMode = (t: Tool3d): PlanMode =>
+  t === "waypoint" ? "mission" : t === "surveyCircle" ? "survey" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence";
 
 /** Editing: what a click on the terrain adds there, as on the 2D map: a waypoint after the
  *  selected one; a corner of the fence polygon being drawn (`poly`: its id, kept by the view; the
@@ -346,6 +375,7 @@ function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | n
   if (tool === "waypoint") addItem(newWaypoint(lat, lon), false, "mission");
   else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
   else if (tool === "gcs") addGcsPoint(lat, lon);
+  else if (tool === "surveyCircle") newCircleSurvey(lat, lon);
   else if (tool === "survey") {
     const d = surveyDrawingStore.get();
     if (d !== null && getSurvey(d)) addCorner(d, lat, lon);
@@ -368,7 +398,7 @@ function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | n
 const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
 
 /** What a handle on the ground edits (areaShown): a fence item (by its index in the fence list) or
- *  a survey area's corner. */
+ *  a survey area's corner (a circle's center or edge: surveyHandles). */
 type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number };
 
 /** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
@@ -861,11 +891,13 @@ function View3d({
   const losShown = losSetting?.[0] ?? false;
   /** The plan's ground stations and radio (PLAN > GCS). */
   const gcs = useStore(gcsStore);
-  /** Pick on map (PLAN > GCS): the next click on the terrain places that ground station (the
+  /** Pick on map (PLAN > GCS, Survey): the next click on the terrain places that ground station or survey center (the
    *  Synthetic Vision view has no Antenna LOS: it doesn't pick). */
-  const picking = useStore(gcsPickStore) !== null && !synthetic;
+  const gcsPicking = useStore(gcsPickStore) !== null;
+  const surveyPicking = useStore(surveyPickStore) !== null;
+  const picking = (gcsPicking || surveyPicking) && !synthetic;
   const pickRef = useRef<((lat: number, lon: number) => void) | null>(null);
-  pickRef.current = picking ? placePicked : null;
+  pickRef.current = picking ? (gcsPicking ? placePicked : placeSurveyCenter) : null;
   /** The antennas' markers (as the stations are listed), placed every frame. */
   const antennaEls = useRef<(HTMLDivElement | null)[]>([]);
   /** The obstructed stretches' time labels (Antenna LOS), then the overlaps' and the loiters' too
@@ -960,7 +992,9 @@ function View3d({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, drawing, surveyDrawing]);
   const fenceState = useStore(fenceStore);
-  const planSurveys = useStore(planStore).surveys;
+  const planned = useStore(planStore).surveys;
+  const surveyDraft = useStore(surveyDraftStore);
+  const planSurveys = useMemo(() => planned && shownSurveys(planned, surveyDraft), [planned, surveyDraft]);
   const surveySel = useStore(surveySelStore);
   const drawingCorners = drawing === null ? 0 : fenceState.items.filter((it) => it.poly === drawing).length;
   const surveyCorners = surveyDrawing === null ? 0 : (getSurvey(surveyDrawing)?.area.length ?? 0);
@@ -1899,24 +1933,28 @@ function View3d({
       if (src.kind === "survey") {
         selectSurvey(src.id);
         if (planModeStore.get() !== "survey") setPlanMode("survey");
-        const corner = getSurvey(src.id)?.area[src.i];
+        const handle = () => {
+          const v = getSurvey(src.id);
+          return v && surveyHandles(shownSurveys([v])[0])[src.i];
+        };
+        const corner = handle();
         if (!corner) return;
         return go(e, {
           now: () => {
-            const c = getSurvey(src.id)?.area[src.i];
+            const c = handle();
             return c ? [c[1], c[0]] : null;
           },
           alt: groundAt(corner[1], corner[0]),
           // One undo step (the survey's rows in the mission are made again as it moves).
           move: (lat, lon, first) => {
             if (first) checkpoint("mission");
-            moveCorner(src.id, src.i, lat, lon, { record: false });
+            dragHandle(src.id, src.i, lat, lon);
             return true;
           },
           liftBase: () => 0,
           lift: false,
           liftText: () => "",
-          end: () => {},
+          end: dropHandle,
         });
       }
       const uid = fenceStore.get().items[src.index]?.uid;
@@ -2031,7 +2069,14 @@ function View3d({
       for (const v of poly.vertices) push(v.lon, v.lat, "", `fence-vertex${poly.inclusion ? "" : " excl"}`, { kind: "fence", index: v.index });
     for (const c of shapes.circles) push(c.lon, c.lat, "", `fence-center${c.inclusion ? "" : " excl"}`, { kind: "fence", index: c.index });
     if (shapes.returnPoint) push(shapes.returnPoint.lon, shapes.returnPoint.lat, "R", "fence-return", { kind: "fence", index: shapes.returnPoint.index });
-    for (const v of planSurveys ?? []) v.area.forEach(([lat, lon], i) => push(lon, lat, "", "survey-corner", { kind: "survey", id: v.id, i }));
+    for (const v of planSurveys ?? [])
+      surveyHandles(v).forEach(([lat, lon], i) =>
+        push(lon, lat, "", !v.circle ? "survey-corner" : i === 0 ? "survey-corner survey-center" : "survey-corner survey-radius", {
+          kind: "survey",
+          id: v.id,
+          i,
+        }),
+      );
     return out;
   }, [editing, fenceState.items, planSurveys]);
   const areaRef = useRef(areaShown);
@@ -2489,7 +2534,9 @@ function View3d({
     el.style.cursor = "crosshair";
     const win = el.ownerDocument.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") gcsPickStore.set(null);
+      if (e.key !== "Escape") return;
+      gcsPickStore.set(null);
+      surveyPickStore.set(null);
     };
     win.addEventListener("keydown", onKey);
     return () => {
@@ -2510,7 +2557,9 @@ function View3d({
           ? t`Terrain downloading…`
           : null
     : picking
-      ? t`Click the terrain to place the ground station (MISSION > GCS) · Esc cancels`
+      ? gcsPicking
+        ? t`Click the terrain to place the ground station (MISSION > GCS) · Esc cancels`
+        : t`Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels`
       : !hasPose && !planning
         ? synthetic
           ? null

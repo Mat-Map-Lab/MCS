@@ -100,6 +100,7 @@ import {
   IconRally,
   IconReturn,
   IconSurvey,
+  IconSurveyCircle,
   IconWaypoint,
   LayersSection,
   MapControls,
@@ -127,12 +128,18 @@ import {
   getSurvey,
   getSurveys,
   inMission,
-  moveCorner,
+  dragHandle,
+  dropHandle,
+  newCircleSurvey,
   newSurvey,
   pathOf,
+  placeSurveyCenter,
   removeCorner,
   selectSurvey,
+  shownSurveys,
+  surveyDraftStore,
   surveyDrawingStore,
+  surveyPickStore,
   surveySelStore,
 } from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
@@ -163,11 +170,12 @@ interface Menu {
 /** What a click on the map adds with a fence tool. */
 type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 /** The add tool picked (setting plan.tool; null: none, a click adds nothing). */
-type AddTool = "waypoint" | "rally" | "survey" | "gcs" | FenceTool;
+type AddTool = "waypoint" | "rally" | "survey" | "surveyCircle" | "gcs" | FenceTool;
 const FENCE_TOOL_IDS: readonly string[] = ["polyIn", "polyOut", "circleIn", "circleOut", "return"];
 const isFenceTool = (t: AddTool | null): t is FenceTool => t !== null && FENCE_TOOL_IDS.includes(t);
 /** The list a tool adds to, shown in the Mission panel when it is picked. */
-const toolMode = (t: AddTool): PlanMode => (t === "waypoint" ? "mission" : t === "rally" ? "rally" : t === "survey" ? "survey" : t === "gcs" ? "gcs" : "fence");
+const toolMode = (t: AddTool): PlanMode =>
+  t === "waypoint" ? "mission" : t === "rally" ? "rally" : t === "survey" || t === "surveyCircle" ? "survey" : t === "gcs" ? "gcs" : "fence";
 /** The tool before every tool was on the map (settings plan.clickAdds, plan.fenceTool, read once):
  *  the one the list shown then had, if Click adds was on. */
 const OLD_CLICK_ADDS = "plan.clickAdds";
@@ -240,7 +248,7 @@ const FENCE_TOOLS: { id: FenceTool; label: string; icon: ReactNode; title: strin
 ];
 
 /** The tools that add to the mission, the rally points and the survey areas. */
-const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string }[] = [
+const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; cls?: string }[] = [
   {
     id: "waypoint",
     get label() {
@@ -264,11 +272,23 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string }[
   {
     id: "survey",
     get label() {
-      return t({ message: "Survey area", context: "map tool" });
+      return t({ message: "Survey polygon", context: "map tool" });
     },
     icon: <IconSurvey />,
+    cls: "survey",
     get title() {
-      return t`Survey area tool: click the map for each corner, then Finish; a click on an area selects it`;
+      return t`Survey polygon: click the map for each corner, then Finish; a click on an area selects it`;
+    },
+  },
+  {
+    id: "surveyCircle",
+    get label() {
+      return t({ message: "Survey circle", context: "map tool" });
+    },
+    icon: <IconSurveyCircle />,
+    cls: "survey",
+    get title() {
+      return t`Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it`;
     },
   },
   {
@@ -491,27 +511,31 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
 
   // The select tools: crosshair cursor while one is picked; Esc puts it down.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);
-  // Pick on map (PLAN > GCS): the next click places the ground station; a crosshair meanwhile, Esc
+  // Pick on map (PLAN > GCS, Survey): the next click places the ground station or a survey's center; a crosshair meanwhile, Esc
   // cancels. The tools that take clicks are put down first (a measurement drawn stays), so the
   // click reaches the pick.
   const gcsPicking = useStore(gcsPickStore);
+  const surveyPicking = useStore(surveyPickStore);
+  const picking = gcsPicking !== null || surveyPicking !== null;
   useEffect(() => {
     const m = mapRef.current;
-    if (gcsPicking === null || !m) return;
+    if (!picking || !m) return;
     measureRef.current?.finish();
     setAreaTool(null);
     const el = m.getCanvasContainer();
     el.style.cursor = "crosshair";
     const win = el.ownerDocument.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") gcsPickStore.set(null);
+      if (e.key !== "Escape") return;
+      gcsPickStore.set(null);
+      surveyPickStore.set(null);
     };
     win.addEventListener("keydown", onKey);
     return () => {
       el.style.cursor = "";
       win.removeEventListener("keydown", onKey);
     };
-  }, [gcsPicking, map]);
+  }, [picking, map]);
   useEffect(() => {
     if (areaTool === null) return;
     const win = containerRef.current?.ownerDocument.defaultView ?? window;
@@ -662,7 +686,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           selectSurvey(id);
           return checkpoint("mission");
         }
-        moveCorner(id, i, lat, wrapLon(lon), { record: false });
+        dragHandle(id, i, lat, wrapLon(lon));
+        if (phase === "end") dropHandle();
       },
       onInsert: (id, after, lat, lon) => {
         setMenu(null);
@@ -675,10 +700,12 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     });
     const redrawSurveys = () => {
       const s = planStore.get();
-      const surveys = s.surveys ?? [];
-      // Previews: surveys not in the mission (one in it is drawn as the mission's path).
+      const draft = surveyDraftStore.get();
+      const surveys = shownSurveys(s.surveys ?? [], draft);
+      // Previews: surveys not in the mission (one in it is drawn as the mission's path), and one
+      // dragged ahead of it.
       const paths = new Map<number, LatLonPair[]>();
-      for (const v of surveys) if (!inMission(v.id, s.items)) paths.set(v.id, pathOf(v, s).points);
+      for (const v of surveys) if (v === draft || !inMission(v.id, s.items)) paths.set(v.id, pathOf(v, s).points);
       surveyOverlay.update(surveys, surveySelStore.get(), paths);
     };
 
@@ -708,7 +735,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     // ---- box / lasso select: the points of every list inside the outline drawn.
     const area = new AreaSelect(m, {
       tool: () => live.current.areaTool,
-      enabled: () => !measure.measuring && gcsPickStore.get() === null,
+      enabled: () => !measure.measuring && gcsPickStore.get() === null && surveyPickStore.get() === null,
       onSelect: (outline, add) => {
         if (!outline.length) {
           if (!add) selectAcross({}); // a click with the tool: clear the selection
@@ -763,6 +790,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       planStore.subscribe(redrawMission),
       planStore.subscribe(redrawSurveys),
       surveySelStore.subscribe(redrawSurveys),
+      surveyDraftStore.subscribe(redrawSurveys),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
@@ -792,6 +820,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         if (onMarker(e) || measure.measuring) return;
         // Pick on map (PLAN > GCS): the ground station goes here, whatever the tool (a leg too).
         if (gcsPickStore.get() !== null) return placePicked(e.lngLat.lat, wrapLon(e.lngLat.lng));
+        // So does a survey's center (PLAN > Survey).
+        if (surveyPickStore.get() !== null) return placeSurveyCenter(e.lngLat.lat, wrapLon(e.lngLat.lng));
         // A click on a leg selects its two waypoints (home isn't a row to select), as in the table.
         const leg = legUnder(e);
         if (leg !== null) {
@@ -811,7 +841,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         const t = live.current.tool;
         // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
         // tool) or, with the survey tool, a new one is started.
-        if (surveyDrawingStore.get() !== null || t === "survey") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
+        if (surveyDrawingStore.get() !== null || t === "survey" || t === "surveyCircle") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
         // So does a fence polygon (one started from the right-click menu too, whatever the tool).
         if (live.current.drawing !== null) {
           if (planModeStore.get() !== "fence") setPlanMode("fence");
@@ -924,6 +954,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       measure.remove();
       measureRef.current = null;
       rallyOverlay.remove();
+      surveyDraftStore.set(null);
       surveyOverlay.remove();
       pluginOverlay.remove();
       gcsOverlay.remove();
@@ -960,6 +991,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     const drawingId = surveyDrawingStore.get();
     if (drawingId !== null && getSurvey(drawingId)) return addCorner(drawingId, lat, lon);
     if (under !== null) return selectSurvey(under);
+    if (live.current.tool === "surveyCircle") return void newCircleSurvey(lat, lon);
     if (live.current.tool !== "survey") return;
     surveyDrawingStore.set(newSurvey([[lat, lon]]));
   }
@@ -1099,6 +1131,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                     key={a.id}
                     icon={a.icon}
                     label={a.label}
+                    className={a.cls}
                     active={on}
                     title={`${a.title}. ${t`Click again to put it down.`}`}
                     onClick={() => pickAddTool(on ? null : a.id)}
@@ -1321,6 +1354,9 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
               </MenuItem>
               <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>
                 <Trans>Start a survey area here</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("survey", () => newCircleSurvey(menu.lat, menu.lon))}>
+                <Trans>Survey circle here</Trans>
               </MenuItem>
               <hr />
             </>

@@ -1,10 +1,21 @@
-// Survey patterns: lines, crosshatch and concentric rings over a polygon, and the mission items.
+// Survey patterns: lines, crosshatch, zigzag, rings, spiral and sector search over a polygon, and the mission items.
 import { beforeEach, describe, expect, it } from "vitest";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
 import { bearingDeg } from "./geo";
-import { type LatLonPair, type SurveySettings, areaM2, defaultSettings, insetPolygon, longestEdgeAngle, startCornerNames, surveyPath } from "./survey";
+import {
+  type LatLonPair,
+  type SurveySettings,
+  areaM2,
+  circleArea,
+  defaultSettings,
+  insetPolygon,
+  lineOrder,
+  longestEdgeAngle,
+  startCornerNames,
+  surveyPath,
+} from "./survey";
 
 // Meigs Field.
 const LAT0 = 41.8586;
@@ -90,6 +101,44 @@ describe("crosshatch", () => {
   });
 });
 
+describe("zigzag", () => {
+  it("crosses the area on diagonal legs, turning on each side every `spacing`", () => {
+    const p = surveyPath(SQUARE, settings({ pattern: "zigzag" }));
+    expect(p.problem).toBeNull();
+    // 200 m across, a turn every 25 m: 9 turns, 8 legs.
+    expect(p.points).toHaveLength(9);
+    expect(p.passes).toBe(8);
+    const xy = p.points.map(en);
+    for (let k = 1; k < 9; k++) {
+      near(Math.abs(xy[k][0] - xy[k - 1][0]), 25);
+      near(Math.abs(xy[k][1] - xy[k - 1][1]), 200);
+      if (k > 1) near(Math.abs(xy[k][0] - xy[k - 2][0]), 50);
+    }
+  });
+
+  it("keeps the overshoot and margin, and starts at the corner chosen", () => {
+    const s = settings({ pattern: "zigzag", overshoot: 20, margin: 25 });
+    const xy = surveyPath(SQUARE, s).points.map(en);
+    near(Math.min(...xy.map((q) => q[1])), -20);
+    near(Math.max(...xy.map((q) => q[1])), 220);
+    near(Math.min(...xy.map((q) => q[0])), 25);
+    near(Math.max(...xy.map((q) => q[0])), 175);
+    const names = startCornerNames(SQUARE, s);
+    for (let c = 0 as 0 | 1 | 2 | 3; c < 4; c++) {
+      const [e, n] = en(surveyPath(SQUARE, { ...s, start: c }).points[0]);
+      expect(names[c]).toBe(`${n > 100 ? "N" : "S"}${e > 100 ? "E" : "W"}`);
+    }
+  });
+
+  it("flies an area too narrow to turn in along its one line", () => {
+    const strip = [pt(0, 0), pt(20, 0), pt(20, 200), pt(0, 200)];
+    const p = surveyPath(strip, settings({ pattern: "zigzag" }));
+    expect(p.passes).toBe(1);
+    expect(p.points).toHaveLength(2);
+    near(distanceM(...p.points[0], ...p.points[1]), 200);
+  });
+});
+
 describe("concentric", () => {
   it("flies closed rings from the boundary in, spacing apart", () => {
     const p = surveyPath(SQUARE, settings({ pattern: "concentric" }));
@@ -119,12 +168,231 @@ describe("concentric", () => {
 
   it("insets a concave area, dropping edges that shrink away", () => {
     // An L: the short arm (40 m wide) is gone after a 25 m inset; the rest stays a simple polygon.
-    const l: [number, number][] = [[0, 0], [200, 0], [200, 40], [40, 40], [40, 200], [0, 200]];
+    const l: [number, number][] = [
+      [0, 0],
+      [200, 0],
+      [200, 40],
+      [40, 40],
+      [40, 200],
+      [0, 200],
+    ];
     const r = insetPolygon(l, 10)!;
     expect(r).toHaveLength(6);
     expect(r[0][0]).toBeCloseTo(10);
     expect(r[0][1]).toBeCloseTo(10);
     expect(insetPolygon(l, 25)).toBeNull();
+  });
+});
+
+describe("skipping lines", () => {
+  it("flies every line once from the first, each turn wider than the lines skipped", () => {
+    expect(lineOrder(5, 0)).toEqual([0, 1, 2, 3, 4]);
+    expect(lineOrder(7, 2)).toEqual([0, 4, 1, 5, 2, 6, 3]);
+    for (let n = 1; n <= 80; n++) {
+      for (let skip = 0; skip <= 8; skip++) {
+        const o = lineOrder(n, skip);
+        expect([...o].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i));
+        expect(o[0]).toBe(0);
+        const turns = o.slice(1).map((x, i) => Math.abs(x - o[i]));
+        const want = Math.max(1, Math.min(skip + 1, Math.floor((n - 1) / 2)));
+        expect(Math.min(...turns, Infinity), `${n} lines, skip ${skip}: ${o}`).toBeGreaterThanOrEqual(want);
+      }
+    }
+  });
+
+  it("flies the same lines back and forth, in lines and crosshatch", () => {
+    for (const pattern of ["lines", "crosshatch"] as const) {
+      const plain = surveyPath(SQUARE, settings({ pattern, spacing: 25 }));
+      const p = surveyPath(SQUARE, settings({ pattern, spacing: 25, skip: 2 }));
+      expect(p.passes).toBe(plain.passes);
+      const xy = p.points.slice(0, 18).map(en);
+      for (let k = 1; k < 9; k++) {
+        near(xy[2 * k][1], xy[2 * k - 1][1]);
+        expect(Math.abs(xy[2 * k][0] - xy[2 * k - 1][0])).toBeGreaterThan(74);
+      }
+      const key = (q: LatLonPair) =>
+        en(q)
+          .map((c) => Math.round(c) + 0)
+          .join();
+      expect(p.points.map(key).sort()).toEqual(plain.points.map(key).sort());
+    }
+  });
+});
+
+/** Distance from `q` to the path. */
+const toPath = (q: [number, number], xy: [number, number][]) => {
+  let best = Infinity;
+  for (let i = 1; i < xy.length; i++) {
+    const [ax, ay] = xy[i - 1];
+    const [dx, dy] = [xy[i][0] - ax, xy[i][1] - ay];
+    const k = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / Math.max(1e-9, dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(q[0] - ax - k * dx, q[1] - ay - k * dy));
+  }
+  return best;
+};
+
+describe("spiral", () => {
+  const circle = { lat: LAT0, lon: LON0, radius: 200 };
+  const round = (s: Partial<SurveySettings>, from: LatLonPair | null = null) =>
+    surveyPath(circleArea(circle), settings({ pattern: "spiral", spacing: 30, ...s }), from, circle).points.map(en);
+
+  it("over a circle: the radius shrinks evenly with the angle, one spacing each time round", () => {
+    for (const turn of ["cw", "ccw"] as const) {
+      const xy = round({ turn }, pt(500, 0));
+      near(xy[0][0], 200); // starts on the edge, on the side it comes from
+      near(xy[0][1], 0);
+      let flown = 0;
+      for (let i = 1; i < xy.length; i++) {
+        const [a, b] = [xy[i - 1], xy[i]];
+        const step = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+        expect(Math.sign(step)).toBe(turn === "ccw" ? 1 : -1);
+        flown += Math.abs(step);
+        near(Math.hypot(...b), 200 - (30 * flown) / (2 * Math.PI), 0.6);
+      }
+      near(Math.hypot(...xy[xy.length - 1]), 7.5, 0.1);
+      // Few waypoints: at most 24 a turn.
+      expect(xy.length).toBeLessThan(140);
+    }
+  });
+
+  it("outward: from the middle to the edge, round the way chosen", () => {
+    for (const turn of ["cw", "ccw"] as const) {
+      const xy = round({ turn, rings: "outward" });
+      expect(Math.hypot(...xy[0])).toBeLessThan(8);
+      near(Math.hypot(...xy[xy.length - 1]), 200);
+      const [a, b] = xy.slice(-2);
+      expect(Math.sign(a[0] * b[1] - a[1] * b[0])).toBe(turn === "ccw" ? 1 : -1);
+    }
+  });
+
+  it("over a square: parallel to the sides, each pass one spacing inside the last, no diagonal step", () => {
+    const xy = surveyPath(SQUARE, settings({ pattern: "spiral", spacing: 40, turn: "ccw" }), pt(-10, -10)).points.map(en);
+    near(xy[0][0], 0);
+    near(xy[0][1], 0);
+    const depth: number[][] = [[], [], [], []];
+    for (let i = 1; i < xy.length; i++) {
+      const [dx, dy] = [xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]];
+      expect(Math.min(Math.abs(dx), Math.abs(dy))).toBeLessThan(0.01);
+      const side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
+      expect(side).toBe((i - 1) % 4);
+      depth[side].push([xy[i][1], 200 - xy[i][0], 200 - xy[i][1], xy[i][0]][side]);
+    }
+    depth.forEach((d, side) => d.forEach((x, k) => near(x, 40 * k + 10 * side, 0.1)));
+  });
+
+  it("covers the area: nothing is farther from the path than the gap allows", () => {
+    const hex = Array.from({ length: 6 }, (_, i) => pt(200 * Math.sin((i * Math.PI) / 3), 200 * Math.cos((i * Math.PI) / 3)));
+    const areas: [LatLonPair[], typeof circle | undefined, (e: number, n: number) => number][] = [
+      [circleArea(circle), circle, (e, n) => 200 - Math.hypot(e, n)],
+      [SQUARE, undefined, (e, n) => Math.min(e, n, 200 - e, 200 - n)],
+      [
+        hex,
+        undefined,
+        (e, n) => 173.2 - Math.max(...[30, 90, 150].map((a) => Math.abs(e * Math.sin((a * Math.PI) / 180) + n * Math.cos((a * Math.PI) / 180)))),
+      ],
+    ];
+    for (const [area, round, inside] of areas) {
+      for (const rings of ["inward", "outward"] as const) {
+        const xy = surveyPath(area, settings({ pattern: "spiral", spacing: 30, rings }), pt(0, -400), round).points.map(en);
+        for (let e = -200; e <= 200; e += 9) {
+          for (let n = -200; n <= 200; n += 9) {
+            const d = inside(e, n);
+            if (d < 0) continue;
+            // Half a gap between passes; at the edge up to a whole one, where the spiral leaves it.
+            expect(toPath([e, n], xy), `${e},${n}`).toBeLessThan(d < 30 ? 31 : 18);
+          }
+        }
+      }
+    }
+  });
+
+  it("stays inside irregular areas as corners drop out, with no repeated point", () => {
+    const areas = [
+      [pt(0, 0), pt(300, 0), pt(320, 40), pt(150, 260)],
+      [pt(0, 0), pt(300, 0), pt(300, 15), pt(290, 200), pt(0, 180), pt(-10, 90)],
+      [pt(0, 0), pt(400, 0), pt(400, 150), pt(150, 150), pt(150, 400), pt(0, 400)],
+    ];
+    for (const area of areas) {
+      const poly = area.map(en);
+      const outside = ([x, y]: [number, number]) => {
+        let inside = false;
+        let edge = Infinity;
+        poly.forEach(([ax, ay], i) => {
+          const [bx, by] = poly[(i + 1) % poly.length];
+          if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+          const k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+          edge = Math.min(edge, Math.hypot(x - ax - k * (bx - ax), y - ay - k * (by - ay)));
+        });
+        return inside ? 0 : edge;
+      };
+      for (const turn of ["cw", "ccw"] as const) {
+        for (const start of area) {
+          const xy = surveyPath(area, settings({ pattern: "spiral", spacing: 12, turn }), start).points.map(en);
+          expect(xy.length).toBeGreaterThan(12);
+          for (let i = 1; i < xy.length; i++) {
+            expect(Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1])).toBeGreaterThan(0.01);
+            for (let k = 0; k <= 10; k++) {
+              const q: [number, number] = [xy[i - 1][0] + ((xy[i][0] - xy[i - 1][0]) * k) / 10, xy[i - 1][1] + ((xy[i][1] - xy[i - 1][1]) * k) / 10];
+              expect(outside(q)).toBeLessThan(0.1);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("circles", () => {
+  it("flies rings with few waypoints, evenly spaced, each closed", () => {
+    const circle = { lat: LAT0, lon: LON0, radius: 250 };
+    const p = surveyPath(circleArea(circle), settings({ pattern: "concentric", spacing: 50 }), null, circle);
+    expect(p.passes).toBe(5);
+    expect(p.points.length).toBeLessThanOrEqual(100);
+    const r = [...new Set(p.points.map((q) => Math.round(Math.hypot(...en(q)))))];
+    expect(r).toEqual([250, 200, 150, 100, 50]);
+  });
+
+  it("flies a sector search to the circle itself at any angle", () => {
+    const circle = { lat: LAT0, lon: LON0, radius: 250 };
+    const p = surveyPath(circleArea(circle), settings({ pattern: "sector", angle: 7, sectors: 7 }), null, circle);
+    for (const q of p.points.slice(1, -1)) near(Math.hypot(...en(q)), 250, 0.05);
+  });
+});
+
+describe("sector search", () => {
+  const CIRCLE = Array.from({ length: 72 }, (_, i) => pt(200 * Math.sin((i * Math.PI) / 36), 200 * Math.cos((i * Math.PI) / 36)));
+
+  it("flies the standard pattern over a round area: 120° right turns, from the center and back", () => {
+    const p = surveyPath(CIRCLE, settings({ pattern: "sector", angle: 40, spacing: 0 }));
+    expect(p.passes).toBe(3);
+    expect(p.points).toHaveLength(8); // nine legs, the two straight through the center as one each
+    near(Math.hypot(...en(p.points[0])), 0);
+    near(Math.hypot(...en(p.points[7])), 0);
+    const brg = p.points.slice(1).map((b, i) => bearingDeg(...p.points[i], ...b));
+    near(brg[0], 40);
+    for (let i = 1; i < brg.length; i++) near((brg[i] - brg[i - 1] + 360) % 360, 120);
+    [200, 200, 400, 200, 400, 200, 200].forEach((d, i) => near(distanceM(...p.points[i], ...p.points[i + 1]), d, 2));
+  });
+
+  it("flies every spoke once for each number of passes, the way round chosen, inside the margin", () => {
+    for (const sectors of [3, 5, 7, 9, 15]) {
+      for (const turn of ["cw", "ccw"] as const) {
+        const xy = surveyPath(CIRCLE, settings({ pattern: "sector", sectors, turn, margin: 20 }))
+          .points.map(en)
+          .slice(1, -1);
+        expect(xy).toHaveLength(2 * sectors);
+        const step = 180 / sectors;
+        expect(new Set(xy.map(([e, n]) => Math.round(((Math.atan2(e, n) * 180) / Math.PI + 360) / step) % (2 * sectors))).size).toBe(2 * sectors);
+        for (const q of xy) near(Math.hypot(...q), 180, 1);
+        expect(Math.sign(xy[1][0])).toBe(turn === "cw" ? 1 : -1);
+      }
+    }
+  });
+
+  it("says why there is no path", () => {
+    const u = [pt(0, 0), pt(300, 0), pt(300, 300), pt(280, 300), pt(280, 20), pt(20, 20), pt(20, 300), pt(0, 300)];
+    expect(surveyPath(u, settings({ pattern: "sector" })).problem).toMatch(/center is outside/);
+    expect(surveyPath(CIRCLE, settings({ pattern: "sector", margin: 300 })).problem).toMatch(/margin/);
   });
 });
 
@@ -154,12 +422,31 @@ describe("mission items", () => {
       fields: [],
       commands: [
         { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },
-        { id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-          params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }] },
+        {
+          id: 206,
+          name: "DO_SET_CAM_TRIGG_DIST",
+          description: "",
+          kind: "mission",
+          vehicles: ALL,
+          hasLocation: false,
+          hasAlt: false,
+          params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }],
+        },
       ],
     });
   });
-  const wp = (lat: number, lon: number): MissionItem => ({ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z: 100, autocontinue: true });
+  const wp = (lat: number, lon: number): MissionItem => ({
+    command: 16,
+    frame: 3,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: lat,
+    y: lon,
+    z: 100,
+    autocontinue: true,
+  });
 
   // After startApp, from the fresh modules it loaded (the catalog it filled in).
   it("makes waypoints at the survey altitude and frame", async () => {
@@ -182,7 +469,12 @@ describe("mission items", () => {
 describe("edge cases", () => {
   it("surveys an area across the antimeridian as the small area it is", () => {
     const k = M * Math.cos((60 * Math.PI) / 180);
-    const area: LatLonPair[] = [[60, 179.999], [60, -179.999], [60 + 200 / M, -179.999], [60 + 200 / M, 179.999]];
+    const area: LatLonPair[] = [
+      [60, 179.999],
+      [60, -179.999],
+      [60 + 200 / M, -179.999],
+      [60 + 200 / M, 179.999],
+    ];
     const p = surveyPath(area, settings({ spacing: 20 }));
     expect(p.problem).toBeNull();
     // About 111 m wide at 60° N: 6 lines, every point in -180..180 and within the area.
@@ -193,14 +485,29 @@ describe("edge cases", () => {
   it("stops the rings where an inset only touches itself (the area would split)", () => {
     // 300 × 100 with a 20 m wide notch from the top down to 20 m above the bottom: inset by 10 m,
     // the notch's floor lies on the bottom edge's inset.
-    const notch: [number, number][] = [[0, 0], [300, 0], [300, 100], [160, 100], [160, 20], [140, 20], [140, 100], [0, 100]];
+    const notch: [number, number][] = [
+      [0, 0],
+      [300, 0],
+      [300, 100],
+      [160, 100],
+      [160, 20],
+      [140, 20],
+      [140, 100],
+      [0, 100],
+    ];
     expect(insetPolygon(notch, 5)).not.toBeNull();
     expect(insetPolygon(notch, 10)).toBeNull();
   });
 
   it("stops the rings where an inset would reach outside the area once edges drop out", () => {
     // From review: dropping two short edges left a triangle reaching ~54 m past the area's top.
-    let poly: [number, number][] = [[42, 5], [-79, -19], [-66, -73], [32, -20], [26, -9]];
+    let poly: [number, number][] = [
+      [42, 5],
+      [-79, -19],
+      [-66, -73],
+      [32, -20],
+      [26, -9],
+    ];
     const area2 = poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0);
     if (area2 < 0) poly = [...poly].reverse();
     expect(insetPolygon(poly, 40)).toBeNull();

@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "Шлях місії вибраного апарата на її висотах"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr "Полігон зйомки"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "На цій карті"
 
@@ -119,10 +123,6 @@ msgstr "Облітати домашню точку"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
 msgstr "Рельєф невідомий"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "Ділянка зйомки: клацніть рельєф для кожного кута, потім «Завершити» (або Esc); перетягніть кут, щоб змінити її"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr "Перекрито рельєфом"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "Клацніть рельєф, щоб розмістити центр зйомки (МІСІЯ > Зйомка) · Esc — скасувати"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "Точка маршруту: клацніть рельєф, щоб додати точку після вибраної (перетягніть маркер, щоб перемістити над землею, Shift+перетягування — змінити висоту)"
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr "Карта"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "Ділянка зйомки"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "Обліт"
@@ -405,12 +405,24 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "Немає наземної станції, від якої перевіряти: домашня точка ще невідома, і жодної не розміщено"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "Коло зйомки: клацніть його центр на рельєфі, потім перетягніть край або введіть радіус"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "Обліт: Перетягування: поворот · Права кнопка або Shift+перетягування: зсув · Коліщатко: масштаб · Подвійне клацання: обліт цієї точки · Home: назад до апарата (якщо його немає — до домашньої точки)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "Перебільшення"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr "Коло зйомки"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "Полігон зйомки: клацніть рельєф для кожного кута, потім «Завершити» (або Esc); перетягніть кут, щоб змінити його"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"

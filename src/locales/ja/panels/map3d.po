@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "選択中の機体のミッション経路(それぞれの高度で表示)"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr "サーベイ多角形"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "このマップ"
 
@@ -119,10 +123,6 @@ msgstr "ホームを周回"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
 msgstr "地形不明"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "サーベイ範囲: 地形をクリックして角を置き、「終了」(またはEsc)。角をドラッグすると変更できます"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr "地形で遮断"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "地形をクリックしてサーベイの中心を配置します(ミッション > サーベイ) · Escでキャンセル"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "ウェイポイント: 地形をクリックして、選択中のものの後に追加します(マーカーのドラッグで水平に移動、Shift+ドラッグで高度を変更)"
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr "マップ"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "サーベイ範囲"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "周回"
@@ -405,12 +405,24 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "確認の基点となる地上局がありません: ホームがまだ不明で、配置もされていません"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "サーベイ円: 地形上で中心をクリックし、縁をドラッグするか半径を入力します"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "周回: ドラッグ: 回転 · 右ドラッグまたはShift+ドラッグ: 移動 · ホイール: 拡大縮小 · ダブルクリック: その地点を周回 · Home: 機体に戻る(機体がなければホーム)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "高さの強調"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr "サーベイ円"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "サーベイ多角形: 地形をクリックして角を置き、「終了」(またはEsc)。角をドラッグすると変更できます"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"

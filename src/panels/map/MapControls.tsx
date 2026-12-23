@@ -474,6 +474,13 @@ export const IconSurvey = () => (
     <path d="M5 5v10M8 4v11.5M11 4.5v11M14 8v5" strokeWidth="1" />
   </Svg>
 );
+/** Add a circular survey area: a circle with its lines. */
+export const IconSurveyCircle = () => (
+  <Svg>
+    <circle cx="9" cy="9" r="6.5" />
+    <path d="M5.5 3.8v10.4M9 2.5v13M12.5 3.8v10.4" strokeWidth="1" />
+  </Svg>
+);
 /** A fence polygon (crossed out: exclusion). */
 export const IconPolygon = ({ crossed }: { crossed?: boolean }) => (
   <Svg>

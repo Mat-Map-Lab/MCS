@@ -260,6 +260,10 @@ msgstr "Немає"
 msgid "Ground vehicles, obstacles, space"
 msgstr "Наземний транспорт, перешкоди, космос"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "Центр зйомки: перетягніть, щоб перемістити"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "Летіти сюди"
@@ -900,6 +904,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "Апарат переходить у Guided, летить сюди й утримує тут позицію."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "Перетягніть, щоб змінити радіус"
 

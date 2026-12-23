@@ -260,6 +260,10 @@ msgstr "None"
 msgid "Ground vehicles, obstacles, space"
 msgstr "Ground vehicles, obstacles, space"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "Survey center: drag to move"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "Fly To Here"
@@ -900,6 +904,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "The vehicle switches to Guided, flies here and holds here."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "Drag to change the radius"
 

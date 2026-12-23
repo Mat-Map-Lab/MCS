@@ -127,6 +127,8 @@
         "overshoot": 0.0,
         "margin": 0.0,
         "start": 2,
+        "skip": 0,
+        "sectors": 3,
         "rings": "inward",
         "turn": "cw",
         "alt": 100.0,

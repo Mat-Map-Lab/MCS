@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr ""
 
@@ -118,10 +122,6 @@ msgstr ""
 
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr ""
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr ""
@@ -405,11 +405,23 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr ""
 
 #: src/panels/map3d/antennaLos.ts

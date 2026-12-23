@@ -182,8 +182,25 @@ pub struct Survey {
     pub name: String,
     /// The area's corners as [lat, lon] in degrees, in order (not closed: the last joins the first).
     pub area: Vec<[f64; 2]>,
+    /// The area is a circle, edited by its center and radius: `area` is its outline, made from
+    /// them (a reader that doesn't know circles has the outline).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub circle: Option<SurveyCircle>,
     #[serde(default)]
     pub settings: SurveySettings,
+}
+
+/// A survey area given as a point and a radius.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct SurveyCircle {
+    /// Degrees.
+    pub lat: f64,
+    pub lon: f64,
+    /// Meters.
+    pub radius: f64,
 }
 
 /// How a survey covers its area (the UI's mission/survey.ts makes the path from these).
@@ -192,9 +209,10 @@ pub struct Survey {
 #[serde(rename_all = "camelCase", default)]
 pub struct SurveySettings {
     pub pattern: SurveyPattern,
-    /// Distance between lines / rings (m).
+    /// Distance between lines / rings (m); zigzag: between turns on the same side.
     pub spacing: f64,
-    /// Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90.
+    /// Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90;
+    /// zigzag legs run diagonally across it. Sector: the first leg out from the center.
     pub angle: f64,
     /// Lines go on past the area's edge by this much at each end (m), to turn outside it.
     pub overshoot: f64,
@@ -204,6 +222,11 @@ pub struct SurveySettings {
     /// grid, 0-3. The type is enforced by the `survey_start_*` tests.
     #[cfg_attr(feature = "ts", ts(type = "\"auto\" | 0 | 1 | 2 | 3"))]
     pub start: SurveyStart,
+    /// Lines and crosshatch: lines skipped between one pass and the next, for wider turns (flown
+    /// later); 0 = flown in order.
+    pub skip: u32,
+    /// Sector search: passes through the center, an odd number (3 = the standard three triangles).
+    pub sectors: u32,
     pub rings: RingOrder,
     pub turn: RingTurn,
     /// Waypoint altitude (m) in `frame`.
@@ -224,6 +247,8 @@ impl Default for SurveySettings {
             overshoot: 0.0,
             margin: 0.0,
             start: SurveyStart::Auto,
+            skip: 0,
+            sectors: 3,
             rings: RingOrder::Inward,
             turn: RingTurn::Cw,
             alt: 100.0,
@@ -242,11 +267,17 @@ pub enum SurveyPattern {
     Lines,
     /// Lines, then lines at 90°.
     Crosshatch,
+    /// Diagonal legs from side to side, one waypoint per turn (a sawtooth).
+    Zigzag,
     /// Rings inside the boundary.
     Concentric,
+    /// One continuous path winding in from the boundary (or out to it), no closed rings.
+    Spiral,
+    /// Passes through the area's center at even angles, joined along its edge (sector search).
+    Sector,
 }
 
-/// Concentric rings: flown from the boundary in, or from the middle out.
+/// Concentric rings and spiral: flown from the boundary in, or from the middle out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
@@ -256,7 +287,7 @@ pub enum RingOrder {
     Outward,
 }
 
-/// Direction around each ring, as seen on the map.
+/// Direction around each ring (or around the center, for a sector search), as seen on the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
@@ -474,6 +505,7 @@ mod tests {
                 id: 1,
                 name: "Survey 1".into(),
                 area: vec![[-35.36, 149.16], [-35.361, 149.16], [-35.361, 149.161]],
+                circle: None,
                 settings: SurveySettings {
                     pattern: SurveyPattern::Concentric,
                     start: SurveyStart::Corner(2),
@@ -538,6 +570,25 @@ mod tests {
     }
 
     #[test]
+    fn a_survey_saved_before_skip_and_sectors_opens_with_their_defaults() {
+        let text = include_str!("../tests/fixtures/v1.mission").replace("\r\n", "\n");
+        let old = text.replace("        \"skip\": 0,\n        \"sectors\": 3,\n", "");
+        assert_ne!(old, text);
+        assert_eq!(parse(&old).unwrap(), sample());
+    }
+
+    #[test]
+    fn a_circular_survey_keeps_its_center_and_radius() {
+        let mut plan = sample();
+        plan.surveys[0].circle = Some(SurveyCircle {
+            lat: -35.36,
+            lon: 149.16,
+            radius: 250.0,
+        });
+        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+    }
+
+    #[test]
     fn waypoints_survive_a_trip_through_a_mission_file() {
         let text = "QGC WPL 110\n\
             0\t1\t0\t16\t0\t0\t0\t0\t-35.363262\t149.165237\t584.000000\t1\n\
@@ -574,6 +625,21 @@ mod tests {
         assert_eq!(parse("QGC WPL 110\n").unwrap_err().split(':').next(), Some("not a .mission file"));
         assert_eq!(parse("{\"fileType\":\"Plan\"}").unwrap_err(), "not a .mission file");
         assert_eq!(parse("[1,2]").unwrap_err(), "not a .mission file");
+    }
+
+    #[test]
+    fn survey_patterns_are_stored_by_name() {
+        for (p, name) in [
+            (SurveyPattern::Lines, "\"lines\""),
+            (SurveyPattern::Crosshatch, "\"crosshatch\""),
+            (SurveyPattern::Zigzag, "\"zigzag\""),
+            (SurveyPattern::Concentric, "\"concentric\""),
+            (SurveyPattern::Spiral, "\"spiral\""),
+            (SurveyPattern::Sector, "\"sector\""),
+        ] {
+            assert_eq!(serde_json::to_string(&p).unwrap(), name);
+            assert_eq!(serde_json::from_str::<SurveyPattern>(name).unwrap(), p);
+        }
     }
 
     #[test]

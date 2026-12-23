@@ -190,6 +190,26 @@
 :is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable:active {
   cursor: grabbing;
 }
+/* The survey tools in the survey areas' color, as the fence tools are in theirs (styles.css). */
+.map-tools .map-tool.survey .map-tool-icon {
+  color: var(--survey);
+}
+.map-tools .map-tool.survey.active {
+  background: color-mix(in srgb, var(--survey) 35%, #000);
+  border-color: var(--survey);
+}
+.map-tools .map-tool.survey.active .map-tool-icon {
+  color: #fff;
+}
+/* A circular survey area's handles: its center, and the point on its edge that sets the radius. */
+.survey-corner:is(.survey-center, .survey-radius) {
+  border-radius: 50%;
+}
+.survey-corner.survey-radius {
+  cursor: ew-resize;
+  background: var(--survey);
+  border-color: #fff;
+}
 /* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
    Their style layers are hidden by MapLibre. */
 /* The mission lists: by group (panels/map/layerGroups.ts: lg-vehicle / lg-plan on each marker). */

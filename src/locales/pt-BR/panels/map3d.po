@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "O trajeto da missão do veículo selecionado, em suas altitudes"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr "Políg. mapeam."
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "Neste mapa"
 
@@ -119,10 +123,6 @@ msgstr "Orbitar o home"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
 msgstr "Terreno desconhecido"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "Área de mapeamento: clique no terreno para cada vértice e depois em Concluir (ou Esc); arraste um vértice para alterá-la"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr "Bloqueado pelo terreno"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "Clique no terreno para posicionar o centro do mapeamento (MISSÃO > Mapeamento) · Esc cancela"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "Waypoint: clique no terreno para adicionar um após o selecionado (arraste um marcador para movê-lo sobre o solo, Shift+arrastar para mudar a altitude)"
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr "Mapa"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "Área de mapeamento"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "Órbita"
@@ -405,12 +405,24 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "Nenhuma estação de solo de onde verificar: o home ainda não é conhecido e nenhuma foi posicionada"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "Círculo de mapeamento: clique no centro sobre o terreno e depois arraste a borda ou digite o raio"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "Órbita: Arrastar: girar · Arrastar com o botão direito ou Shift+arrastar: mover · Roda: zoom · Clique duplo: orbitar esse ponto · Home: voltar ao veículo (sem nenhum: ao home)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "Exagero"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr "Círc. mapeam."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "Polígono de mapeamento: clique no terreno para cada vértice e depois em Concluir (ou Esc); arraste um vértice para alterá-lo"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"

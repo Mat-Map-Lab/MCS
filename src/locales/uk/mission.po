@@ -601,6 +601,10 @@ msgid "on its southeast side"
 msgstr "з південно-східного боку"
 
 #: src/mission/survey.ts
+msgid "The area's center is outside it: draw an area that surrounds its center"
+msgstr "Центр ділянки лежить поза нею: намалюйте ділянку, що оточує свій центр"
+
+#: src/mission/survey.ts
 msgctxt "compass point"
 msgid "NE"
 msgstr "ПнСх"

@@ -1,6 +1,6 @@
 // Survey mode of the Mission panel (PLAN and the DATA screen): the survey areas, and the one editor
-// for a survey's settings. Each survey covers its area with lines, a crosshatch or concentric
-// rings of waypoints (mission/survey.ts). In the mission it is one block of rows, one row in the
+// for a survey's settings. Each survey covers its area with a pattern of waypoints: lines,
+// a crosshatch, a zigzag, rings, a spiral or a sector search (mission/survey.ts). In the mission it is one block of rows, one row in the
 // Mission table: every change here makes its rows again where the block is, and Decompose on that
 // row leaves them as plain rows (mission/surveyStore.ts). The area is drawn and edited on
 // the PLAN map.
@@ -13,7 +13,21 @@ import { type Units, convert, toSI, useUnits } from "../../core/units";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { overlayStore } from "../../mission/overlays";
 import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore } from "../../mission/planStore";
-import { type SurveyPattern, type SurveySettings, type Survey, MIN_SPACING, areaM2, longestEdgeAngle, startCornerNames } from "../../mission/survey";
+import {
+  type SurveyPattern,
+  type SurveySettings,
+  type Survey,
+  MAX_RADIUS,
+  MAX_SKIP,
+  MIN_RADIUS,
+  MIN_SPACING,
+  SECTOR_PASSES,
+  areaM2,
+  isGrid,
+  isRings,
+  longestEdgeAngle,
+  startCornerNames,
+} from "../../mission/survey";
 import {
   fenceAreas,
   getSurvey,
@@ -23,11 +37,16 @@ import {
   pathOf,
   removeSurvey,
   selectSurvey,
+  shownSurveys,
+  surveyDraftStore,
   surveyDrawingStore,
+  surveyPickStore,
   surveyRows,
   surveySelStore,
   updateSurvey,
 } from "../../mission/surveyStore";
+import { gcsPickStore } from "../../mission/gcsEdit";
+import { PositionInput } from "./PositionInput";
 import { formatTotal } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { NumCell } from "./WaypointTablePanel";
@@ -52,6 +71,15 @@ const PATTERNS: { id: SurveyPattern; label: string; title: string }[] = [
     },
   },
   {
+    id: "zigzag",
+    get label() {
+      return t({ message: "Zigzag", context: "survey pattern" });
+    },
+    get title() {
+      return t`Diagonal legs from side to side, with one waypoint per turn`;
+    },
+  },
+  {
     id: "concentric",
     get label() {
       return t({ message: "Concentric", context: "survey pattern" });
@@ -60,13 +88,39 @@ const PATTERNS: { id: SurveyPattern; label: string; title: string }[] = [
       return t`Rings inside the boundary, each \`spacing\` inside the last`;
     },
   },
+  {
+    id: "spiral",
+    get label() {
+      return t({ message: "Spiral", context: "survey pattern" });
+    },
+    get title() {
+      return t`One continuous path winding in from the boundary (or out to it), without closing each ring`;
+    },
+  },
+  {
+    id: "sector",
+    get label() {
+      return t({ message: "Sector", context: "survey pattern" });
+    },
+    get title() {
+      return t`Sector search: passes through the area's center at even angles, starting and ending there`;
+    },
+  },
 ];
+
+/** Start or cancel a pick (one pick at a time: a ground station's ends). */
+const togglePick = (target: number | "new") => {
+  gcsPickStore.set(null);
+  surveyPickStore.set(surveyPickStore.get() === target ? null : target);
+};
 
 export function SurveyPanel() {
   const plan = useThrottledStore(planStore, 50);
-  const surveys = plan.surveys ?? [];
+  const draft = useThrottledStore(surveyDraftStore, 50);
+  const surveys = shownSurveys(plan.surveys ?? [], draft);
   const selId = useStore(surveySelStore);
   const sel = surveys.find((v) => v.id === selId) ?? null;
+  const picking = useStore(surveyPickStore);
   const history = useStore(historyStore);
   const fence = useStore(fenceStore);
   const overlays = useStore(overlayStore);
@@ -89,7 +143,19 @@ export function SurveyPanel() {
         <PlanModeSwitch />
         <span className="toolbar-sep" />
         <button onClick={startDrawing} title={t`Start a survey area: click the map for each corner, then Finish (or Esc)`}>
-          + <Trans>New survey</Trans>
+          + <Trans>Survey polygon</Trans>
+        </button>
+        <button
+          className={picking === "new" ? "active" : undefined}
+          aria-pressed={picking === "new"}
+          onClick={() => togglePick("new")}
+          title={
+            picking === "new"
+              ? t`Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)`
+              : t`Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it`
+          }
+        >
+          + <Trans>Survey circle</Trans>
         </button>
         <select
           value=""
@@ -152,8 +218,8 @@ export function SurveyPanel() {
         ) : (
           <div className="panel-empty">
             <Trans>
-              No surveys. <b>+ New survey</b> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is
-              in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude.
+              No surveys. <b>+ Survey polygon</b> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it
+              is in the mission; pick a pattern, spacing and altitude.
             </Trans>
           </div>
         )}
@@ -163,7 +229,7 @@ export function SurveyPanel() {
 }
 
 /** A length field in the units chosen on SYSTEM > Settings (SI stored); the wheel steps it while focused. */
-function LengthField(props: { value: number; units: Units; onCommit: (si: number, continuing?: boolean) => void; title: string; min?: number }) {
+function LengthField(props: { value: number; units: Units; onCommit: (si: number, continuing?: boolean) => void; title: string; min?: number; max?: number }) {
   const { units } = props;
   return (
     <NumCell
@@ -173,7 +239,7 @@ function LengthField(props: { value: number; units: Units; onCommit: (si: number
       wheelStep={1}
       wheelScaled
       title={props.title}
-      validate={(v) => v >= (props.min ?? 0)}
+      validate={(v) => v >= (props.min ?? 0) && v <= (props.max ?? Infinity)}
       onCommit={(v, c) => props.onCommit(toSI("short", v, units), c)}
     />
   );
@@ -184,9 +250,13 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const units = useUnits();
   const plan = useThrottledStore(planStore, 50);
   const drawing = useStore(surveyDrawingStore);
+  const picking = useStore(surveyPickStore) === v.id;
   const s = v.settings;
   const set = (patch: Partial<SurveySettings>, continuing?: boolean) => updateSurvey(v.id, { settings: patch }, { record: !continuing });
-  const lines = s.pattern !== "concentric";
+  const lines = isGrid(s.pattern);
+  const rings = isRings(s.pattern);
+  const sector = s.pattern === "sector";
+  const zigzag = s.pattern === "zigzag";
   const path = useMemo(() => pathOf(v, plan), [v, plan]);
   const corners = useMemo(() => startCornerNames(v.area, s), [v.area, s]);
   const { at, rows } = surveyRows(v.id, plan.items);
@@ -217,28 +287,70 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           <Trans context="survey area">Area</Trans>
         </label>
         <span>
-          {plural(v.area.length, { one: "# corner", other: "# corners" })}
+          {v.circle ? t({ message: "Circle", context: "survey area shape" }) : plural(v.area.length, { one: "# corner", other: "# corners" })}
           {v.area.length >= 3 && <span className="muted"> · {areaText}</span>}{" "}
-          <button
-            className={drawing === v.id ? "active" : ""}
-            onClick={() => surveyDrawingStore.set(drawing === v.id ? null : v.id)}
-            title={
-              drawing === v.id
-                ? t`Stop adding corners (Esc)`
-                : t`Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)`
-            }
-          >
-            <span className="size-stack">
-              <span>{drawing === v.id ? t`Finish corners` : t`Add corners`}</span>
-              <span className="size-hidden" aria-hidden>
-                {t`Finish corners`}
+          {!v.circle && (
+            <button
+              className={drawing === v.id ? "active" : ""}
+              onClick={() => surveyDrawingStore.set(drawing === v.id ? null : v.id)}
+              title={
+                drawing === v.id
+                  ? t`Stop adding corners (Esc)`
+                  : t`Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)`
+              }
+            >
+              <span className="size-stack">
+                <span>{drawing === v.id ? t`Finish corners` : t`Add corners`}</span>
+                <span className="size-hidden" aria-hidden>
+                  {t`Finish corners`}
+                </span>
+                <span className="size-hidden" aria-hidden>
+                  {t`Add corners`}
+                </span>
               </span>
-              <span className="size-hidden" aria-hidden>
-                {t`Add corners`}
-              </span>
-            </span>
-          </button>
+            </button>
+          )}
         </span>
+
+        {v.circle && (
+          <>
+            <label>
+              <Trans context="survey area">Center</Trans>
+            </label>
+            <span>
+              <PositionInput
+                name={v.name}
+                at={v.circle}
+                title={t`The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it`}
+                onSet={(lat, lon) => updateSurvey(v.id, { circle: { lat, lon } })}
+              />{" "}
+              <button
+                className={picking ? "active" : undefined}
+                aria-pressed={picking}
+                onClick={() => togglePick(v.id)}
+                title={
+                  picking
+                    ? t`Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)`
+                    : t`Place the center with a click on the MISSION map or a 3D map's terrain`
+                }
+              >
+                <Trans context="button: pick a position on the map">Pick</Trans>
+              </button>
+            </span>
+
+            <label>
+              <Trans>Radius ({shortUnit})</Trans>
+            </label>
+            <LengthField
+              value={v.circle.radius}
+              units={units}
+              min={convert("short", MIN_RADIUS, units)}
+              max={convert("short", MAX_RADIUS, units)}
+              onCommit={(si, c) => updateSurvey(v.id, { circle: { radius: si } }, { record: !c })}
+              title={t`Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`}
+            />
+          </>
+        )}
 
         <label>
           <Trans context="survey pattern">Pattern</Trans>
@@ -258,22 +370,64 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           ))}
         </div>
 
-        <label>
-          <Trans>Spacing ({shortUnit})</Trans>
-        </label>
-        <LengthField
-          value={s.spacing}
-          units={units}
-          min={convert("short", MIN_SPACING, units)}
-          onCommit={(si, c) => set({ spacing: si }, c)}
-          title={
-            lines
-              ? t`Distance between lines (at least ${MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`
-              : t`Distance between rings (at least ${MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`
-          }
-        />
+        {!sector && (
+          <>
+            <label>
+              <Trans>Spacing ({shortUnit})</Trans>
+            </label>
+            <LengthField
+              value={s.spacing}
+              units={units}
+              min={convert("short", MIN_SPACING, units)}
+              onCommit={(si, c) => set({ spacing: si }, c)}
+              title={
+                zigzag
+                  ? t`Distance between turns on the same side (at least ${MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`
+                  : lines
+                    ? t`Distance between lines (at least ${MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`
+                    : t`Distance between rings (at least ${MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`
+              }
+            />
+          </>
+        )}
 
-        {lines && (
+        {(s.pattern === "lines" || s.pattern === "crosshatch") && (
+          <>
+            <label>
+              <Trans context="survey lines skipped between passes">Skip lines</Trans>
+            </label>
+            <NumCell
+              className="survey-num"
+              value={s.skip}
+              decimals={0}
+              wheelStep={1}
+              validate={(n) => n >= 0 && n <= MAX_SKIP}
+              onCommit={(n, c) => set({ skip: Math.round(n) }, c)}
+              title={t`Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to ${MAX_SKIP}). An area with few lines skips as many as it can`}
+            />
+          </>
+        )}
+
+        {sector && (
+          <>
+            <label>
+              <Trans context="survey sector search">Passes</Trans>
+            </label>
+            <select
+              value={s.sectors}
+              onChange={(e) => set({ sectors: Number(e.target.value) })}
+              title={t`Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)`}
+            >
+              {SECTOR_PASSES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+
+        {!rings && (
           <>
             <label>
               <Trans context="direction of the survey lines">Angle (°)</Trans>
@@ -286,17 +440,29 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 wheelStep={1}
                 wrap={360}
                 onCommit={(a, c) => set({ angle: ((a % 360) + 360) % 360 }, c)}
-                title={t`Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it`}
+                title={
+                  sector
+                    ? t`Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it`
+                    : zigzag
+                      ? t`Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it`
+                      : t`Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it`
+                }
               />{" "}
-              <button
-                disabled={longest === null}
-                onClick={() => longest !== null && set({ angle: longest })}
-                title={t`Lines along the area's longest edge: usually the fewest turns`}
-              >
-                <Trans>Along longest edge</Trans>
-              </button>
+              {lines && !v.circle && (
+                <button
+                  disabled={longest === null}
+                  onClick={() => longest !== null && set({ angle: longest })}
+                  title={t`Lines along the area's longest edge: usually the fewest turns`}
+                >
+                  <Trans>Along longest edge</Trans>
+                </button>
+              )}
             </span>
+          </>
+        )}
 
+        {lines && (
+          <>
             <label>
               <Trans>Overshoot ({shortUnit})</Trans>
             </label>
@@ -316,7 +482,13 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           value={s.margin}
           units={units}
           onCommit={(si, c) => set({ margin: si }, c)}
-          title={lines ? t`The first line is this far inside the boundary (0 = on it)` : t`The first ring is this far inside the boundary (0 = on it)`}
+          title={
+            sector
+              ? t`Each leg ends this far inside the boundary (0 = on it)`
+              : lines
+                ? t`The first line is this far inside the boundary (0 = on it)`
+                : t`The first ring is this far inside the boundary (0 = on it)`
+          }
         />
 
         {lines ? (
@@ -339,22 +511,28 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         ) : (
           <>
-            <label>
-              <Trans context="survey rings">Rings</Trans>
-            </label>
+            <label>{rings ? <Trans context="survey rings">Rings</Trans> : <Trans context="survey sector search: which way round">Turns</Trans>}</label>
             <span>
-              <select
-                value={s.rings}
-                onChange={(e) => set({ rings: e.target.value as SurveySettings["rings"] })}
-                title={t`Fly the rings from the boundary in, or from the middle out`}
-              >
-                <option value="inward">{t`Outside to inside`}</option>
-                <option value="outward">{t`Inside to outside`}</option>
-              </select>{" "}
+              {rings && (
+                <>
+                  <select
+                    value={s.rings}
+                    onChange={(e) => set({ rings: e.target.value as SurveySettings["rings"] })}
+                    title={t`Fly the rings from the boundary in, or from the middle out`}
+                  >
+                    <option value="inward">{t`Outside to inside`}</option>
+                    <option value="outward">{t`Inside to outside`}</option>
+                  </select>{" "}
+                </>
+              )}
               <select
                 value={s.turn}
                 onChange={(e) => set({ turn: e.target.value as SurveySettings["turn"] })}
-                title={t`Direction around each ring, as seen on the map`}
+                title={
+                  rings
+                    ? t`Direction around each ring, as seen on the map`
+                    : t`Direction around the center, as seen on the map (clockwise = right turns, the standard)`
+                }
               >
                 <option value="cw">{t`Clockwise`}</option>
                 <option value="ccw">{t`Counterclockwise`}</option>
@@ -433,7 +611,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               )}
             </span>
             <span>
-              {lines ? (
+              {!rings ? (
                 <Plural
                   value={passes}
                   one={

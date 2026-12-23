@@ -260,6 +260,10 @@ msgstr "ללא"
 msgid "Ground vehicles, obstacles, space"
 msgstr "כלי קרקע, מכשולים, חלל"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "מרכז הסקר: גרור להזזה"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "טוס לכאן"
@@ -900,6 +904,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "הכלי עובר ל-Guided, טס לכאן ומחזיק כאן."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "גרור כדי לשנות את הרדיוס"
 

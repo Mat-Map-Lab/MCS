@@ -11,6 +11,11 @@ msgstr ""
 msgid "Waypoint {itemNumber}"
 msgstr "航点 {itemNumber}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area"
+msgid "Center"
+msgstr "中心"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "完成此多边形（Esc）；下一次点击开始新的多边形"
@@ -100,6 +105,7 @@ msgid "Swap the two selected rows"
 msgstr "交换所选的两行"
 
 #: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "选取"
@@ -157,7 +163,7 @@ msgstr "移除集结点中的所有项（撤销可恢复）"
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "锁定从前一航点开始的爬升角"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "{name} position"
 msgstr "{name} 位置"
 
@@ -260,6 +266,11 @@ msgstr "叠加层"
 msgid "Unlock the selected rows"
 msgstr "解锁所选行"
 
+#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "测绘圆：点击其中心，然后拖动边缘或输入半径；点击区域可选中它"
+
 #: src/panels/plan/MissionStatus.tsx
 msgid "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# polygons have fewer than 3 corners}}"
 msgstr "{tooSmall, plural, other {# 个多边形少于 3 个角点}}"
@@ -292,6 +303,10 @@ msgstr "撤销（Ctrl+Z）：测绘编辑与其航点一起撤销"
 msgid "Lock the position"
 msgstr "锁定位置"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Place the center with a click on the MISSION map or a 3D map's terrain"
+msgstr "在任务地图或 3D 地图的地形上点击以放置中心"
+
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -321,6 +336,10 @@ msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "套索"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey polygon"
+msgstr "测绘多边形"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "在任务面板中显示所选围栏项"
@@ -345,6 +364,10 @@ msgstr "面积"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{passes, plural, one {<0>#</0> ring} other {<1>#</1> rings}}"
 msgstr "{passes, plural, other {<1>#</1> 圈}}"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "从中心到边缘的距离（或拖动圆东侧边缘的控制点）。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "{text}; altitude or terrain not known for part of the path"
@@ -456,6 +479,10 @@ msgstr "反转"
 msgid "Camera every ({shortUnit})"
 msgstr "相机间隔（{shortUnit}）"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
+msgstr "点击任务地图或 3D 地图的地形以放置其中心（Esc 取消）"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "围栏形状、框选和套索选择"
@@ -490,6 +517,15 @@ msgid "Plan the geofence: inclusion / exclusion polygons and circles, return poi
 msgstr "规划电子围栏：包含 / 排除多边形和圆、返回点"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "圆形"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "同侧转弯点之间的距离（至少 {MIN_SPACING} m）。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
+
+#: src/panels/plan/SurveyPanel.tsx
 msgid "Add corners"
 msgstr "添加角点"
 
@@ -506,6 +542,12 @@ msgstr "GCS"
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "航段"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "锯齿形"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "For <0>SYS {sysid} · {firmware}</0>"
@@ -555,6 +597,11 @@ msgstr "在 MCS 的 3D 地图上检查（天线视线）"
 #: src/panels/plan/PlanMode.tsx
 msgid "Make it an inclusion circle"
 msgstr "改为包含圆"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "测绘圆"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
@@ -633,6 +680,10 @@ msgstr "将家设为载具的返航点（或右键地图：在此设为家）"
 #: src/panels/plan/PlanMode.tsx
 msgid ", "
 msgstr "、"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "在两侧之间往返的斜向航段，每个转弯处一个航点"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
@@ -730,6 +781,12 @@ msgstr "开始测绘区域：点击地图添加每个角点，然后点完成（
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
 msgstr "任务路径、围栏和集结点，用于在 Google Earth 中查看（贴地：无高度）"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "扇形"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude of every survey waypoint"
 msgstr "所有测绘航点的高度"
@@ -773,10 +830,6 @@ msgctxt "map button: zoom to fit"
 msgid "Fit"
 msgstr "适应"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"
-msgstr "测绘区域工具：点击地图添加每个角点，然后点完成；点击区域可选中它"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle ({n} of {total} locked)"
 msgstr "锁定所有爬升角（已锁定 {n}/{total}）"
@@ -788,6 +841,15 @@ msgstr "已选 {selRows}"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every altitude is locked: click to unlock them all"
 msgstr "所有高度均已锁定：点击全部解锁"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "穿过中心的次数（3 = 标准扇形搜索：在圆形区域上飞行九个航段，每次转弯 120°）"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "转弯"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
@@ -966,6 +1028,10 @@ msgstr "此列表（任务）为 .waypoints…"
 msgid "Load file…"
 msgstr "加载文件…"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "地图上所见的绕中心方向（顺时针 = 右转，标准方式）"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Drag to resize · double-click to fit the content"
 msgstr "拖动调整大小 · 双击适应内容"
@@ -992,7 +1058,7 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "路径"
 
-#: src/panels/plan/GcsPanel.tsx
+#: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "天线位置，可用 MCS 能识别的任意格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设置"
 
@@ -1007,11 +1073,6 @@ msgstr "同心环"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Inside to outside"
 msgstr "由内向外"
-
-#: src/panels/plan/PlanMode.tsx
-msgctxt "map tool"
-msgid "Survey area"
-msgstr "测绘区域"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
@@ -1165,6 +1226,10 @@ msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "清除"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Radius ({shortUnit})"
+msgstr "半径 ({shortUnit})"
+
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Plan the mission (waypoints and commands)"
 msgstr "规划任务（航点和命令）"
@@ -1177,6 +1242,15 @@ msgstr "以 {format} 输入位置（例如 {example}）"
 msgctxt "position format: latitude, longitude"
 msgid "Lat, Lon"
 msgstr "纬度, 经度"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "跳过线数"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "No surveys. <0>+ Survey polygon</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern, spacing and altitude."
+msgstr "没有测绘。点击<0>+ 测绘多边形</0>，然后在地图上点击区域的每个角点，或从围栏或 KML 多边形开始。有 3 个角点后即加入任务；选择图案（平行线、交叉网格或环）、间距和高度。"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
@@ -1332,6 +1406,10 @@ msgstr "{hint}（P{slot}）。0：显示 {source}"
 msgid "Save as"
 msgstr "另存为"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "中心位置，可用 MCS 能识别的任意格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设置"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where no ground station sees the path clearly"
 msgstr "没有地面站能清晰看到路径的地方"
@@ -1424,9 +1502,19 @@ msgstr "正在加载命令列表…"
 msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
 msgstr "具有地图权限的插件所绘制的内容（设置 > 插件）"
 
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "螺旋"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "{name} color"
 msgstr "{name} 颜色"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "每个航段在边界内这一距离处结束（0 = 在边界上）"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
@@ -1448,6 +1536,15 @@ msgstr "连接载具以读取其围栏"
 msgid "Use {name}"
 msgstr "使用 {name}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "穿越次数"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
+msgstr "测绘区域：在地图上绘制区域（或从围栏或 KML 多边形开始），并用航点图案覆盖"
+
 #. placeholder {0}: overlapped.length
 #: src/panels/plan/GcsPanel.tsx
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
@@ -1460,6 +1557,10 @@ msgstr "在任务面板中显示所选集结点"
 #: src/panels/plan/PlanMode.tsx
 msgid "Delete this corner"
 msgstr "删除此角点"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "扇形搜索：以相等的角度间隔多次穿过区域中心，并在中心开始和结束"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Reset column widths"
@@ -1537,10 +1638,6 @@ msgstr "同心环"
 msgid "Finish area"
 msgstr "完成区域"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "No surveys. <0>+ New survey</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude."
-msgstr "没有测绘。点击<0>+ 新建测绘</0>，然后在地图上点击区域的每个角点，或从围栏或 KML 多边形开始。有 3 个角点后即加入任务；选择图案（平行线、交叉网格或环）、间距和高度。"
-
 #: src/panels/plan/PlanMode.tsx
 msgid "Lock altitude"
 msgstr "锁定高度"
@@ -1594,6 +1691,10 @@ msgstr "类型"
 #: src/panels/plan/PlanMode.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "围栏返回点（ArduPlane 越界后飞往此处）：点击以放置 / 移动"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "航段穿越区域的方向，真北度数（0 = 南北向，90 = 东西向）；每个航段会偏离该方向以到达下一个转弯点。获得焦点时滚动鼠标滚轮可步进调整"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1665,6 +1766,10 @@ msgstr "{0, plural, other {# 个角点}}"
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "点击地图在此区域末尾添加角点（拖动角点以移动；边上的 ⊕ 可插入角点；右键角点以删除）"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Survey circle"
+msgstr "测绘圆"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "The antenna's height above the ground"
 msgstr "天线离地高度"
@@ -1694,10 +1799,6 @@ msgstr "无法比较这些高度参考系"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "No fence or KML overlay polygons to start from"
 msgstr "没有可作为起点的围栏或 KML 叠加层多边形"
-
-#: src/panels/plan/PlanModeSwitch.tsx
-msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with lines, a crosshatch or rings of waypoints"
-msgstr "测绘区域：在地图上绘制区域（或从围栏或 KML 多边形开始），并用平行线、交叉网格或环形航点覆盖"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Set home to work out its slope."
@@ -1735,6 +1836,10 @@ msgstr "平行线"
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "排除"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey circle here"
+msgstr "在此处添加测绘圆"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan (.plan)…"
@@ -1872,6 +1977,10 @@ msgstr "{how}：此处无地形数据，坡度未知。"
 msgid "Remove this overlay from the maps"
 msgstr "从地图中移除此叠加层"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "从边界向内盘旋（或向外盘旋至边界）的一条连续路径，各圈不闭合"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Take these out of the selection"
 msgstr "从选择中移除这些"
@@ -1910,6 +2019,10 @@ msgstr "路径上无此情况"
 msgid "In the mission"
 msgstr "在任务中"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "从中心出发的第一个航段的方向，真北度数；对同一区域进行第二次搜索时，将其转动 30°。获得焦点时滚动鼠标滚轮可步进调整"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Upload these rally points to the vehicle (replaces its rally points)"
 msgstr "将这些集结点上传到载具（替换其集结点）"
@@ -1917,6 +2030,11 @@ msgstr "将这些集结点上传到载具（替换其集结点）"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Hide the other mission tools"
 msgstr "隐藏其他任务工具"
+
+#: src/panels/plan/PlanMode.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "测绘多边形"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Delete {name}"
@@ -1959,10 +2077,18 @@ msgstr "最接近其前一个航点（或家）"
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新航点和命令使用的高度。现有的不会更改。"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "测绘多边形：点击地图添加每个角点，然后点完成；点击区域可选中它"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey rings"
 msgid "Rings"
 msgstr "圈数"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "相邻两次飞行之间跳过的线数，使转弯更宽；跳过的线稍后飞行（0 = 按顺序，最多 {MAX_SKIP}）。线较少的区域会尽可能多地跳过"
 
 #: src/panels/plan/PlanMode.tsx
 msgctxt "fence tool: inclusion polygon"
@@ -2002,10 +2128,6 @@ msgstr "读取围栏"
 #: src/panels/plan/PlanMode.tsx
 msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
 msgstr "{drawingCorners, plural, other {# 个角点}}"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "New survey"
-msgstr "新建测绘"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "position format hint: latitude, longitude"

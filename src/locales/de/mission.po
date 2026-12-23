@@ -601,6 +601,10 @@ msgid "on its southeast side"
 msgstr "auf der Südostseite"
 
 #: src/mission/survey.ts
+msgid "The area's center is outside it: draw an area that surrounds its center"
+msgstr "Die Mitte des Gebiets liegt außerhalb: Zeichnen Sie ein Gebiet, das seine Mitte umschließt"
+
+#: src/mission/survey.ts
 msgctxt "compass point"
 msgid "NE"
 msgstr "NO"

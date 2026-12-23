@@ -254,6 +254,7 @@ export type { StartupMark } from "./StartupMark";
 export type { StatusText } from "./StatusText";
 export type { StopReason } from "./StopReason";
 export type { Survey } from "./Survey";
+export type { SurveyCircle } from "./SurveyCircle";
 export type { SurveyInSettings } from "./SurveyInSettings";
 export type { SurveyInStatus } from "./SurveyInStatus";
 export type { SurveyPattern } from "./SurveyPattern";

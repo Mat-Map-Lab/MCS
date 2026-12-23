@@ -1391,7 +1391,13 @@ function ListTable() {
         ? t({ message: "Lines", context: "survey pattern" })
         : st.pattern === "crosshatch"
           ? t({ message: "Crosshatch", context: "survey pattern" })
-          : t`Concentric rings`;
+          : st.pattern === "zigzag"
+            ? t({ message: "Zigzag", context: "survey pattern" })
+            : st.pattern === "spiral"
+              ? t({ message: "Spiral", context: "survey pattern" })
+              : st.pattern === "sector"
+                ? t({ message: "Sector", context: "survey pattern" })
+                : t`Concentric rings`;
     const firstItem = i + 1;
     const lastItem = last + 1;
     const surveyName = v?.name ?? t({ message: "Survey", context: "a survey in the mission" });

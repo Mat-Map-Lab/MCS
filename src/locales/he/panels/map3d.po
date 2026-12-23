@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "מסלול המשימה של הכלי הנבחר, בגבהים שלו"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr "מצולע סקר"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "במפה זו"
 
@@ -119,10 +123,6 @@ msgstr "הקפת הבית"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
 msgstr "פני השטח לא ידועים"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "אזור סקר: לחץ על פני השטח לכל פינה, ואז סיום (או Esc); גרור פינה כדי לשנות אותה"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr "חסום על ידי פני השטח"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "לחץ על פני השטח כדי להציב את מרכז הסקר (משימה > סקר) · Esc לביטול"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "נקודת ציון: לחץ על פני השטח כדי להוסיף אחרי הנבחרת (גרור סמן להזזה מעל הקרקע, Shift+גרירה לשינוי הגובה)"
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr "מפה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "אזור סקר"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "הקפה"
@@ -405,12 +405,24 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "אין תחנת קרקע לבדוק ממנה: הבית עדיין לא ידוע ולא הוצבה אף אחת"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "עיגול סקר: לחץ על מרכזו על פני השטח, ואז גרור את שפתו או הקלד את הרדיוס"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "הקפה: גרירה: סיבוב · גרירה ימנית או Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הקפת הנקודה · Home: חזרה לכלי (אם אין: לבית)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "הגזמה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr "עיגול סקר"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "מצולע סקר: לחץ על פני השטח לכל פינה, ואז סיום (או Esc); גרור פינה כדי לשנות אותה"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"

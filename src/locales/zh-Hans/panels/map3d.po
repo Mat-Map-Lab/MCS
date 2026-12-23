@@ -61,6 +61,10 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "所选载具的任务路径，按其高度显示"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon"
+msgstr "测绘多边形"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "在此地图上"
 
@@ -119,10 +123,6 @@ msgstr "环绕家"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain not known"
 msgstr "地形未知"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "测绘区域：点击地形添加每个角点，然后点完成（或 Esc）；拖动角点以修改"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
@@ -268,6 +268,10 @@ msgid "Terrain blocked"
 msgstr "被地形遮挡"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "点击地形放置测绘中心（任务 > 测绘）· Esc 取消"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
 msgstr "航点：点击地形在所选航点之后添加（拖动标记沿地面移动，Shift+拖动以改变高度）"
 
@@ -354,10 +358,6 @@ msgid "Map"
 msgstr "地图"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "测绘区域"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "环绕"
@@ -405,12 +405,24 @@ msgid "No ground station to check from: home isn't known yet and none is placed"
 msgstr "没有可用于检查的地面站：家的位置尚未知且未放置地面站"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
+msgstr "测绘圆：在地形上点击其中心，然后拖动边缘或输入半径"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
 msgstr "环绕：拖动：旋转 · 右键拖动或 Shift 拖动：平移 · 滚轮：缩放 · 双击：环绕该点 · Home：回到载具（无载具时：回到家）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Exaggeration"
 msgstr "夸大"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey circle"
+msgstr "测绘圆"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "测绘多边形：点击地形添加每个角点，然后点完成（或 Esc）；拖动角点以修改"
 
 #: src/panels/map3d/antennaLos.ts
 msgctxt "line of sight: nothing in the way"
