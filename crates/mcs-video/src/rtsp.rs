@@ -198,5 +198,12 @@ mod tests {
         for odd in ["", "TCP, interleaved channel ids 0-1", "a -> b:1-2"] {
             assert!(check_udp_peer("127.0.0.1", odd).is_err(), "{odd}");
         }
+        // Another machine: only where the gate lets a camera be.
+        let elsewhere = |ip: &str| check_udp_peer("127.0.0.1", &format!("127.0.0.1:4000-4001(me) -> {ip}:5000-5001"));
+        mcs_net::set_state(mcs_net::NetworkState::Off).unwrap();
+        let (public, private) = (elsewhere("203.0.113.5"), elsewhere("192.168.1.9"));
+        mcs_net::set_state(mcs_net::NetworkState::Online).unwrap();
+        assert_eq!(public.unwrap_err().reason, crate::VideoEndReason::NotAllowed);
+        assert!(private.is_ok());
     }
 }
