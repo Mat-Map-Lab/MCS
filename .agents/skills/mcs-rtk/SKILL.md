@@ -14,7 +14,8 @@ position saved and used again; an NTRIP caster; TCP or UDP.
   CRC-24Q, UBX), `ubx.rs`, `ntrip.rs`, `nmea.rs`, `geo.rs`, `rtcm.rs`. Each module cites its source.
 - App: `src-tauri/src/rtk.rs` (commands; the sink is `Hub::send_rtcm`, the caster's position the
   first vehicle with one). UI: `src/system/RtkInject.tsx`, `src/core/rtk.ts`; the Vehicle GPS
-  plots (fix-type scatter and timeline, from telemetry, theme status colors): `GpsPlot.tsx`, `gpsTrack.ts`.
+  plots (fix-type scatter and timeline, from telemetry, theme status colors): `GpsPlot.tsx`, `gpsTrack.ts`;
+  the base's survey fixes (UBX-NAV-PVT, `RtkStatus.baseFix`) in the same scatter: `BasePlot.tsx`.
 
 ## Rules
 - Protocol details come from documents, cited in the code: the u-blox F9 HPG Interface Description
@@ -25,6 +26,9 @@ position saved and used again; an NTRIP caster; TCP or UDP.
   (`too_long`), never cut. The base is set to MSM4, which fits.
 - One u-blox path for M8 and F9: CFG-TMODE3 and the 3-byte CFG-MSG (rate on the port it arrives
   on). A NAK (a message the receiver lacks) is counted, not an error.
+- A survey-in that ends goes to time mode and stops averaging (Integration Manual 3.1.5.5.1). It
+  starts again only as off, then (after the TMODE3 ACK and a second, `survey_step`) on, on connect
+  too; a base still reporting its finished survey-in afterwards is `survey_in_error`, not hidden.
 - NTRIP goes through the gate: `mcs_net::connect_tcp`, service `NtripCasters` (`mcs-network`).
   Serial, TCP and UDP sources are links, like the vehicle's. MCS sends an Ntrip 1.0 request
   and reads 1.0 ("ICY 200 OK") or 2.0 (HTTP, chunked) answers.
@@ -37,6 +41,6 @@ position saved and used again; an NTRIP caster; TCP or UDP.
 ## Tests
 `cargo test -p mcs-rtk` (framing, UBX, GGA, base64 / chunked vectors; `tests/loopback.rs`: fake
 casters and a fake TCP base on 127.0.0.1); `rtk_corrections_reach_the_vehicle` in
-`src-tauri/src/ipc_tests.rs`; `src/system/RtkInject.test.tsx`, `GpsPlot.test.tsx`, `src/core/rtk.test.ts`.
+`src-tauri/src/ipc_tests.rs`; `src/system/RtkInject.test.tsx`, `GpsPlot.test.tsx`, `BasePlot.test.tsx`, `src/core/rtk.test.ts`.
 No hardware: `cargo run -p mcs-rtk --example fake_base` (from the repository root) streams RTCM on
 127.0.0.1:2101, as TCP or as an NTRIP caster with mountpoints (`MCS_FAKE_BASE_PORT` moves it).

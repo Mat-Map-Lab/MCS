@@ -26,6 +26,11 @@ msgctxt "compass point"
 msgid "E"
 msgstr "E"
 
+#. placeholder {0}: fix.satellites
+#: src/system/BasePlot.tsx
+msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
+msgstr "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
+
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
 msgstr "{notSent, plural, one {# not sent} other {# not sent}}"
@@ -1029,6 +1034,10 @@ msgstr "nothing"
 msgid "Caster"
 msgstr "Caster"
 
+#: src/system/BasePlot.tsx
+msgid "No fixes from the base yet."
+msgstr "No fixes from the base yet."
+
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
 msgstr "{dir} doesn't exist."
@@ -1301,6 +1310,11 @@ msgstr "none (direct)"
 msgid "Keep these colors under a name, to pick them again later"
 msgstr "Keep these colors under a name, to pick them again later"
 
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "Accuracy ({accuracyUnit})"
+
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
 msgid "New"
@@ -1309,11 +1323,6 @@ msgstr "New"
 #: src/system/LogicFunctions.tsx
 msgid "Remove this action"
 msgstr "Remove this action"
-
-#: src/system/RtkInject.tsx
-msgctxt "survey-in: the position's accuracy"
-msgid "Accuracy"
-msgstr "Accuracy"
 
 #: src/system/TerrainSourceSetting.tsx
 msgid "Vehicle terrain data"
@@ -1412,13 +1421,13 @@ msgctxt "between two values"
 msgid "and"
 msgstr "and"
 
+#: src/system/BasePlot.tsx
+msgid "Base position fixes"
+msgstr "Base position fixes"
+
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
 msgstr "Vehicle {id}"
-
-#: src/system/RtkInject.tsx
-msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
-msgstr "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
 
 #: src/system/RtkInject.tsx
 msgid "RTK / GPS Inject"
@@ -1557,6 +1566,10 @@ msgstr "I understand, turn on"
 #: src/system/ParamDictDialog.tsx
 msgid "Add these to this PC:"
 msgstr "Add these to this PC:"
+
+#: src/system/RtkInject.tsx
+msgid "Starting the survey-in…"
+msgstr "Starting the survey-in…"
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2590,6 +2603,11 @@ msgstr "Every MAVLink message to and from the vehicle, as Mission Planner record
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
 msgstr "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
 
+#. placeholder {0}: props.status.surveyInError
+#: src/system/RtkInject.tsx
+msgid "The survey-in didn't start: {0}"
+msgstr "The survey-in didn't start: {0}"
+
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
 msgstr "A plugin you add is turned on: only add programs you trust"
@@ -2986,6 +3004,10 @@ msgstr "Vehicle telemetry"
 #: src/system/GcsRelay.tsx
 msgid "same as MCS"
 msgstr "same as MCS"
+
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
