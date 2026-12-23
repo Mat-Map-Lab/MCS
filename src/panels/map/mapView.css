@@ -42,7 +42,7 @@
   }
 }
 
-/* Plan mode: every tool at once (plan/PlanMode.tsx), two columns of groups (Add, Fence, Select),
+/* Plan mode: every tool at once (plan/PlanMode.tsx; the 3D map editing the plan), two columns of groups (Add, Survey, Fence, Select),
    each group under a line, so the column stays short. */
 .map-tools.plan-tools {
   width: 124px;
@@ -57,6 +57,12 @@
 .map-tools.plan-tools > .drawing-status + .tool-group {
   border-top: 1px solid var(--border);
   padding-top: 3px;
+}
+/* The odd tool out (the 5th) is centered under the pairs, as wide as the others. */
+.map-tools.plan-tools > .tool-group > .map-tool:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 1px);
 }
 /* A selection across lists: one chip per list (its count; ✕ drops it from the selection). */
 .selection-chips {
@@ -161,20 +167,12 @@
   color: var(--text-muted);
 }
 
-/* The simulator's start position (sim/SimMode.tsx): a flag, not a home "H". */
+/* The simulator's start position (sim/simStart.tsx): a flag, not a home "H". */
 .sim-start-marker {
   color: var(--mcs-accent);
-  cursor: grab;
+  cursor: default;
   line-height: 0;
   filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);
-}
-.sim-start-marker:active {
-  cursor: grabbing;
-}
-/* On the Flight and Plan maps (the "Simulator start" layer): moved only from the menu. */
-.sim-start-marker.fixed,
-.sim-start-marker.fixed:active {
-  cursor: default;
 }
 
 /* The 3D view (the 3D button) over the 2D map, which waits hidden under it. */
@@ -189,6 +187,27 @@
 }
 :is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable:active {
   cursor: grabbing;
+}
+/* The survey tools in the survey areas' color, as the fence tools are in theirs (styles.css). */
+.map-tools .map-tool.survey .map-tool-icon {
+  color: var(--survey);
+}
+.map-tools .map-tool.survey.active {
+  background: #59381a;
+  background: color-mix(in srgb, var(--survey) 35%, #000);
+  border-color: var(--survey);
+}
+.map-tools .map-tool.survey.active .map-tool-icon {
+  color: #fff;
+}
+/* A circular survey area's handles: its center, and the point on its edge that sets the radius. */
+.survey-corner:is(.survey-center, .survey-radius) {
+  border-radius: 50%;
+}
+.survey-corner.survey-radius {
+  cursor: ew-resize;
+  background: var(--survey);
+  border-color: #fff;
 }
 /* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
    Their style layers are hidden by MapLibre. */

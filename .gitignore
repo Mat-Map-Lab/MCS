@@ -16,6 +16,7 @@ __pycache__/
 
 # Logs
 logs
+!site/docs/guide/images/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*

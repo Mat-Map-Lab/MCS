@@ -1,0 +1,1237 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Type"
+msgstr "סוג"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: no data here"
+msgstr "פני שטח: אין נתונים כאן"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's rally points (MISSION, the Mission panel)"
+msgstr "נקודות ההתכנסות של התוכנית (משימה, חלונית המשימה)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "חץ"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Locked: {locked}"
+msgstr "נעול: {locked}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "More than 500 m below sea level here, so sea: shown as sea level."
+msgstr "יותר מ-500 m מתחת לפני הים כאן, ולכן ים: מוצג כגובה פני הים."
+
+#. barometric altitude
+#: src/panels/map/adsb.ts
+msgid "{alt} baro"
+msgstr "{alt} ברומטרי"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "מ-{direction}°"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (Mapzen Terrain Tiles, above mean sea level; can differ from the desktop app's SRTM terrain)."
+msgstr "גובה הקרקע מתחת לעכבר (Mapzen Terrain Tiles, מעל פני הים הממוצעים; עשוי להיות שונה מנתוני פני השטח SRTM של אפליקציית שולחן העבודה)."
+
+#: src/panels/map/adsb.ts
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "כלי טיס קלים, קטנים ובעלי תמרון גבוה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Glider"
+msgstr "דאון"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "מפה"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "פוליגון הכללה {polygon}, פינה {corner}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Target bearing"
+msgstr "כיוון ליעד"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map"
+msgstr "מפת טיסה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Heading"
+msgstr "כיוון"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "zoom in for terrain"
+msgstr "התקרב לנתוני פני שטח"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "הוסף נקודה כאן (לחץ, או גרור כדי למקם)"
+
+#: src/panels/map/adsb.ts
+msgid "Balloons and airships"
+msgstr "כדורים פורחים וספינות אוויר"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "פתוח (Sentinel-2, USGS)"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "כיוון"
+
+#: src/panels/map/baseMap.tsx
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ זהירות: תוקף מפת ה-VFR פג היום"
+
+#: src/panels/map/CursorReadout.tsx
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "קרקע {elevation}"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "מרכוז"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "חירום"
+
+#: src/panels/map/adsb.ts
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "כלי טיס גדולים, גדולים עם מערבולת חזקה וכבדים"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Finish measuring"
+msgstr "סיום מדידה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "מכשול"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "קטן"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, and the log's tracks and vehicle at their altitudes"
+msgstr "3D: פני השטח, ומסלולי היומן והכלי בגבהים שלהם"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); MISSION > GCS edits it"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה); משימה > GCS עורך אותה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "לא ידוע"
+
+#: src/panels/map/baseMap.tsx
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "עדיין לא מוצגים אריחי מפה: התקרב לרמה 8 או קרוב יותר מעל ארה״ב"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion circle (drag to move)"
+msgstr "מעגל הכללה (גרור כדי להזיז)"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "פינת סקר {corner}: גרור להזזה, לחיצה ימנית לתפריט"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: back to the 2D map"
+msgstr "3D: חזרה למפה הדו-ממדית"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "מדומה"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "downloading…"
+msgstr "מוריד…"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "פני הקרקע צבועים מהנקודה הנמוכה (סגול) לגבוהה (אדום) בתצוגה, עם הצללת תבליט, מנתוני פני השטח של SRTM (רמת זום 9 ומעלה; פני שטח חסרים יורדים במצב מקוון). לא לבדיקת מרווח מפני שטח."
+
+#: src/panels/map/FlightMode.tsx
+msgid "On this map"
+msgstr "במפה זו"
+
+#: src/panels/map/adsb.ts
+msgid "The transponder doesn't say what it is"
+msgstr "המשדר אינו מציין מה הוא"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pause the loop"
+msgstr "השהיית הלולאה"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign"
+msgstr "אות קריאה"
+
+#: src/panels/map/baseMap.tsx
+#: src/panels/map/MapControls.tsx
+msgid "Base map"
+msgstr "מפת בסיס"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "קל"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "כלי חלל"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Radar: looking for the latest frame…"
+msgstr "מכ״ם: מחפש את התמונה האחרונה…"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear the flight track (on every map)"
+msgstr "ניקוי מסלול הטיסה (בכל המפות)"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "הגדר הגאוגרפית של הכלי הנבחר, כפי שנקראה ממנו"
+
+#: src/panels/map/overlaySetting.ts
+msgid "For situational awareness only, not a weather briefing."
+msgstr "למודעות מצבית בלבד, לא תדריך מזג אוויר."
+
+#: src/panels/map/adsb.ts
+msgid "Unmanned aircraft"
+msgstr "כלי טיס בלתי מאויש"
+
+#: src/panels/map/overlaySetting.ts
+msgid "IEM Radar"
+msgstr "מכ״ם IEM"
+
+#: src/panels/map/FlyTo.tsx
+msgid "frame {frame}"
+msgstr "מסגרת {frame}"
+
+#: src/panels/map/FlyTo.tsx
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "טוס"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map overlay"
+msgstr "שכבת-על למפה"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Plugin drawings"
+msgstr "ציורי תוספים"
+
+#: src/panels/map/baseMap.tsx
+msgid "Opacity"
+msgstr "אטימות"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "ללא"
+
+#: src/panels/map/adsb.ts
+msgid "Ground vehicles, obstacles, space"
+msgstr "כלי קרקע, מכשולים, חלל"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "מרכז הסקר: גרור להזזה"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here"
+msgstr "טוס לכאן"
+
+#: src/panels/map/adsb.ts
+msgid "Drones (UAV)"
+msgstr "רחפנים (UAV)"
+
+#: src/panels/map/listLayers.ts
+msgid "Rally points"
+msgstr "נקודות התכנסות"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's geofence (MISSION, the Mission panel)"
+msgstr "הגדר הגאוגרפית של התוכנית (משימה, חלונית המשימה)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Helicopter"
+msgstr "מסוק"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "compass: north"
+msgid "N"
+msgstr "צ"
+
+#: src/panels/map/baseMap.tsx
+msgid "{late, plural, one {⚠ Caution: VFR chart is # day out of date} other {⚠ Caution: VFR chart is # days out of date}}"
+msgstr "{late, plural, one {⚠ זהירות: מפת ה-VFR אינה עדכנית ב-# יום} other {⚠ זהירות: מפת ה-VFR אינה עדכנית ב-# ימים}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt"
+msgstr "גובה יחסי"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Track length"
+msgstr "אורך המסלול"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Callsign"
+msgstr "אות קריאה"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level)."
+msgstr "גובה הקרקע מתחת לעכבר (AWS Terrain Tiles: Mapzen, מנתוני USGS, NOAA וסוכנויות אחרות; מעל פני הים הממוצעים)."
+
+#: src/panels/map/FlightMode.tsx
+#: src/panels/map/ListsLegend.tsx
+msgid "On vehicle"
+msgstr "בכלי"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "מצנח"
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle isn't connected"
+msgstr "הכלי אינו מחובר"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source}"
+msgstr "מקור מפה: {source}"
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off by your organization's policy"
+msgstr "ההורדות כבויות לפי מדיניות הארגון שלך"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Fence return point"
+msgstr "נקודת חזרה של הגדר"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "רוח גב {along}, רוח צד {across} משמאל"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay opacity"
+msgstr "אטימות שכבת-העל"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "נקודה"
+
+#: src/panels/map/JumpTo.tsx
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "מעבר"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "שכבת-על"
+
+#: src/panels/map/mapTypes.ts
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/panels/map/FlyTo.tsx
+#: src/panels/map/JumpTo.tsx
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "מקור מפה: {source} (היחיד עבור מפת בסיס זו)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers"
+msgstr "שכבות"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "position"
+msgstr "מיקום"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical down {vertical}"
+msgstr "אנכית מטה {vertical}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "בעל תמרון גבוה"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "פוליגון החרגה {polygon}, פינה {corner}"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited"
+msgstr "מפת טיסה: הכלים, המסלול שלהם, המשימה והתעבורה; לא ניתן לערוך דבר במפה"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Sent: {what}, Guided"
+msgstr "נשלח: {what}, Guided"
+
+#: src/panels/map/MapView.tsx
+msgid "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+msgstr "⚠ הכלי חמוש: אתה עורך את התוכנית. כתיבה שולחת אותה לכלי."
+
+#: src/panels/map/JumpTo.tsx
+msgid "Coordinates"
+msgstr "קואורדינטות"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NOAA Radar"
+msgstr "מכ״ם NOAA"
+
+#: src/panels/map/baseMap.tsx
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "מהדורה {edition}, בתוקף עד {validTo}. המהדורה הנוכחית: {current}."
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "המשימה, הגדר הגאוגרפית ונקודות ההתכנסות כפי שנקראו מהכלי הנבחר"
+
+#. track length: number of points
+#: src/panels/map/TrackControls.tsx
+msgid "{count} pts"
+msgstr "{count} נק׳"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "מקור"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "The terrain server has no land tile for this square."
+msgstr "לשרת פני השטח אין אריח יבשה עבור ריבוע זה."
+
+#: src/panels/map/listLayers.ts
+msgid "Plan differs from vehicle"
+msgstr "התוכנית שונה מהכלי"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "מעבר ל-Guided וטיסה לכאן בגובה שתבחר, ואז החזקה כאן"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; MISSION > GCS edits it"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה), לא מסומנת; משימה > GCS עורך אותה"
+
+#: src/panels/map/FlightMode.tsx
+msgid "System {sysid}"
+msgstr "מערכת {sysid}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium)."
+msgstr "מוריד אריח זה מ-AWS Terrain Tiles לתיקיית הנתונים (terrarium)."
+
+#: src/panels/map/guidedOverlay.ts
+msgid "frame {frameId}"
+msgstr "מסגרת {frameId}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ זהירות: תמונת המכ״ם האחרונה בת {age}"
+
+#: src/panels/map/measure.ts
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "סה״כ {distance}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data"
+msgstr "אין נתוני פני שטח"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map"
+msgstr "מפת משימה: עריכת התוכנית (משימה, גדר גאוגרפית, נקודות התכנסות, סקרים) במפה"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Not a position MCS reads."
+msgstr "לא מיקום ש-MCS קורא."
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ מכ״ם: לא מקוון, לא נטענו תמונות"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Overlays"
+msgstr "שכבות-על"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
+msgstr "3D: פני השטח, הכלי, המסלול והמשימה שלו בגבהים שלהם"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "תקלת קשר"
+
+#: src/panels/map/overlaySetting.ts
+msgid "Your tile server: {url}"
+msgstr "שרת האריחים שלך: {url}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical up {vertical}"
+msgstr "אנכית מעלה {vertical}"
+
+#: src/panels/map/TrackControls.tsx
+msgid "How many points the flight track keeps, on every map; the oldest go first"
+msgstr "כמה נקודות נשמרות במסלול הטיסה, בכל המפות; הישנות נמחקות ראשונות"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Zoom in to download it."
+msgstr "התקרב כדי להוריד אותו."
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart: zoom in to see it"
+msgstr "מפת VFR: התקרב כדי לראות אותה"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
+msgstr "פסיפס מכ״ם NEXRAD של ארה״ב היבשתית מאת Iowa Environmental Mesonet, תמונה כל 5 דקות."
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: השרת מסרב לבקשות, ניסיון חוזר בעוד {min} min"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Home (system {sysid})"
+msgstr "בית (מערכת {sysid})"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "שקט"
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "מפת VFR {edition}, בתוקף עד {validToShort}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "רוח מ-{direction}° במהירות {windSpeed} (הערכת הטייס האוטומטי)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "תמונה אחרונה: {name} נכון ל-{time} ({local} שעון מקומי)."
+
+#: src/panels/map/adsb.ts
+msgid "{alt} GNSS"
+msgstr "{alt} GNSS"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Clear measurement"
+msgstr "ניקוי מדידה"
+
+#: src/panels/map/FlightMode.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "קובצי שכבות-העל שנטענו במסך המשימה (שכבת-על)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers: the base map, an overlay, and what this map draws"
+msgstr "שכבות: מפת הבסיס, שכבת-על, ומה שמפה זו מציירת"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: מחפש את התמונה האחרונה…"
+
+#: src/panels/map/adsb.ts
+msgid "Last heard"
+msgstr "נשמע לאחרונה"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); drag to move it"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה); גרור כדי להזיז אותה"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map"
+msgstr "מפת משימה"
+
+#: src/panels/map/MapView.tsx
+msgctxt "button: stop editing the plan"
+msgid "Done"
+msgstr "סיום"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear track"
+msgstr "ניקוי מסלול"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's mission (MISSION, the Mission panel)"
+msgstr "המשימה של התוכנית (משימה, חלונית המשימה)"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Cancel measuring"
+msgstr "ביטול מדידה"
+
+#: src/panels/map/loopOverlay.ts
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "הוא השיב \"יותר מדי בקשות\": MCS מניח לו לכמה דקות. תמונות שכבר נטענו עדיין מוצגות."
+
+#: src/panels/map/MapControls.tsx
+msgid "Map view"
+msgstr "תצוגת מפה"
+
+#: src/panels/map/baseMap.tsx
+msgid "Go online to load the current edition."
+msgstr "עבור למצב מקוון כדי לטעון את המהדורה הנוכחית."
+
+#: src/panels/map/FlightMenu.tsx
+#: src/panels/map/MapView.tsx
+msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
+msgstr "עריכת תוכנית: העברת מפה זו למצב תוכנית כדי לשנות את המשימה, הגדר הגאוגרפית ונקודות ההתכנסות (סיום מחזיר)"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; drag to move it"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה), לא מסומנת; גרור כדי להזיז אותה"
+
+#: src/panels/map/cachedOnly.ts
+msgid "no connection: the network seems down"
+msgstr "אין חיבור: נראה שהרשת מושבתת"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Mission legend"
+msgstr "מקרא משימה"
+
+#: src/panels/map/baseMap.tsx
+msgid "Loop frame"
+msgstr "תמונה בלולאה"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Now: {nowText} {u} ({altFrame})."
+msgstr "כעת: {nowText} {u} ({altFrame})."
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: zoom in to level {level}"
+msgstr "פני שטח: התקרב לרמת זום {level}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder. Zoom in to download it."
+msgstr "לא נמצא בתיקיית נתוני פני השטח. התקרב כדי להוריד אותו."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude"
+msgstr "גובה"
+
+#: src/panels/map/cachedOnly.ts
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCS לא מקוון (לחצן הרשת למעלה)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here."
+msgstr "אין נתונים כאן."
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "רחפן (UAV)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: השירות מסרב לבקשות, ניסיון חוזר בעוד {min} min"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here (a gap in the tile, or an unreadable file)."
+msgstr "אין נתונים כאן (פער באריח, או קובץ שאינו קריא)."
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "רוח פנים {along}, רוח צד {across} מימין"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt…"
+msgstr "טוס לכאן בגובה…"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "היברידית"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "גדול"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to"
+msgstr "קפיצה אל"
+
+#: src/panels/map/baseMap.tsx
+msgid "{count, plural, one {Play the last # frame of {name}} other {Play the last # frames of {name}}}"
+msgstr "{count, plural, one {הפעלת # התמונה האחרונה של {name}} other {הפעלת # התמונות האחרונות של {name}}}"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Measure distance from here"
+msgstr "מדידת מרחק מכאן"
+
+#: src/panels/map/MapView.tsx
+msgid "Back to Flight mode"
+msgstr "חזרה למצב טיסה"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: התמונה האחרונה בת {age}"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "מפת VFR Sectional של ה-FAA (ארה״ב בלבד; רמת זום 8 ומעלה)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "טוס לכאן עובד כרגע עם כלי ArduPilot בלבד"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "רוח פנים {along}, רוח צד {across} משמאל"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Center on the selected vehicle"
+msgstr "מרכוז על הכלי הנבחר"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Speed"
+msgstr "מהירות"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line ahead of each vehicle along its heading"
+msgstr "קו לפני כל כלי לאורך הכיוון שלו"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source"
+msgstr "מקור מפה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "רכב שירות (קרקעי)"
+
+#: src/panels/map/baseMap.tsx
+msgid "{names}: cached only"
+msgstr "{names}: מהמטמון בלבד"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Where the vehicles have flown (Clear track empties it)"
+msgstr "היכן שהכלים טסו (ניקוי מסלול מרוקן אותו)"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "הזזת המפה לקואורדינטות (מעלות עשרוניות, מעלות-דקות-שניות, UTM או MGRS)"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Insert a waypoint before {before} (click, or drag to place)"
+msgstr "הוספת נקודת ציון לפני {before} (לחיצה, או גרירה למיקום)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL (ים)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt"
+msgstr "טוס לכאן בגובה"
+
+#: src/panels/map/baseMap.tsx
+msgid "Your tile servers"
+msgstr "שרתי האריחים שלך"
+
+#: src/panels/map/adsb.ts
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "רכבי חירום ושירות קרקעיים, מכשולים קבועים, כלי חלל"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "downloading terrain…"
+msgstr "מוריד נתוני פני שטח…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "מסלול"
+
+#: src/panels/map/MapView.tsx
+msgid "Editing the plan"
+msgstr "עורך את התוכנית"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest radar frame is {age} old"
+msgstr "תמונת המכ״ם האחרונה בת {age}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Play the loop"
+msgstr "הפעלת הלולאה"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly here? Click again"
+msgstr "לטוס לכאן? לחץ שוב"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "מטוס"
+
+#: src/panels/map/listLayers.ts
+msgid "Geofence"
+msgstr "גדר גאוגרפית"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude frame"
+msgstr "מסגרת גובה"
+
+#: src/panels/map/adsb.ts
+msgid "Airliners and heavy"
+msgstr "מטוסי נוסעים וכבדים"
+
+#: src/panels/map/FlightMode.tsx
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "מה שתוספים עם הרשאת מפה מציירים (הגדרות > תוספים)"
+
+#: src/panels/map/FlightMode.tsx
+msgid "ADS-B traffic"
+msgstr "תעבורת ADS-B"
+
+#: src/panels/map/baseMap.tsx
+msgid "No frames yet"
+msgstr "אין עדיין תמונות"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "התוכנית הנערכת (משימה, חלונית המשימה); כתיבה שולחת אותה לכלי"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "כבד"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Starts as the Waypoints tab's altitude frame"
+msgstr "מתחיל כמסגרת הגובה של לשונית נקודות הציון"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "נקודות ההתכנסות של הכלי הנבחר, כפי שנקראו ממנו"
+
+#: src/panels/map/baseMap.tsx
+msgid "How see-through {overlay} is"
+msgstr "עד כמה {overlay} שקופה"
+
+#: src/panels/map/adsb.ts
+msgid "Lighter than air"
+msgstr "קל מאוויר"
+
+#: src/panels/map/baseMap.tsx
+msgid "No overlay"
+msgstr "ללא שכבת-על"
+
+#: src/panels/map/adsb.ts
+msgid "By aircraft type"
+msgstr "לפי סוג כלי הטיס"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "Sectional"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "עצירת המדידה והשארת הקו במפה (או לחיצה כפולה / Enter)"
+
+#: src/panels/map/FlightMenu.tsx
+#: src/panels/map/MapView.tsx
+msgid "Edit plan"
+msgstr "עריכת תוכנית"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Offline: go online for newer frames."
+msgstr "לא מקוון: עבור למצב מקוון לתמונות חדשות יותר."
+
+#: src/panels/map/baseMap.tsx
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name} נכון ל-{time} (התמונה האחרונה)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "מעבר ל-Guided וטיסה לכאן בגובה הנוכחי, ואז החזקה כאן"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "תמונה אחרונה: מכ״ם נכון ל-{time} ({local} שעון מקומי)."
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "לחץ כדי להוסיף נקודות; לחיצה כפולה או Enter לסיום, Esc לביטול"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving."
+msgstr "צבעי פני השטח: מהקרקע הנמוכה ביותר לגבוהה ביותר בתצוגה (SRTM, מעל פני הים הממוצעים). הסקאלה משתנה כשהמפה מפסיקה לזוז."
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "הכלי עובר ל-Guided, טס לכאן ומחזיק כאן."
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Drag to change the radius"
+msgstr "גרור כדי לשנות את הרדיוס"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "לוויין"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Go online to load it."
+msgstr "עבור למצב מקוון כדי לטעון אותה."
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "ההורדות כבויות (הגדרות > שירותים מקוונים)"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
+msgstr "3D: עריכת נקודות הציון של המשימה מעל פני השטח, בגבהים שלהן"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <0>{example}</0>."
+msgstr "מעלות עשרוניות, מעלות-דקות-שניות, UTM או MGRS, למשל <0>{example}</0>."
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights, parachutes"
+msgstr "דאונים, קלים במיוחד, מצנחים"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr "מכ״ם מבוקר האיכות (MRMS) של שירות מזג האוויר הלאומי לארה״ב היבשתית, אלסקה, הוואי, הקריביים וגואם, תמונה כל 6-8 דקות."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "נקודה {corner} של קו הסקר: גרור להזזה, לחץ לחיצה ימנית לתפריט"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, one {# שעה} other {# שעות}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B transponder code"
+msgid "Squawk"
+msgstr "Squawk"
+
+#: src/panels/map/FlyTo.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} נכשל: {error}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: לא מקוון, לא נטענו תמונות"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layers: the mission plan being edited"
+msgid "Plan"
+msgstr "תוכנית"
+
+#: src/panels/map/listLayers.ts
+msgid "Mission"
+msgstr "משימה"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "כלי טיס ממקלטי ה-ADS-B של הכלים, בכל מפת טיסה (עוד בהגדרות > תעבורת ADS-B)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data (offline)"
+msgstr "אין נתוני פני שטח (לא מקוון)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Type an altitude"
+msgstr "הקלד גובה"
+
+#: src/panels/map/baseMap.tsx
+msgid "{loopName} loop"
+msgstr "לולאת {loopName}"
+
+#: src/panels/map/MapControls.tsx
+msgid "Map tools"
+msgstr "כלי מפה"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map"
+msgstr "מפת יומן"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Couldn't download this terrain tile (offline, or the network failed; tried again after a minute)."
+msgstr "לא ניתן היה להוריד אריח פני שטח זה (לא מקוון, או שהרשת נכשלה; ניסיון חוזר לאחר דקה)."
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map in the web demo)"
+msgstr "מקור מפה: {source} (היחיד עבור מפת בסיס זו בהדגמת הרשת)"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "רוח גב {along}, רוח צד {across} מימין"
+
+#: src/panels/map/adsb.ts
+msgid "{age} s ago"
+msgstr "לפני {age} s"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to…"
+msgstr "קפיצה אל…"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame})"
+msgstr "יעד Guided (מערכת {sysid}): {position} בגובה {alt} m ({frame})"
+
+#: src/panels/map/adsb.ts
+msgid "Light and small aircraft"
+msgstr "כלי טיס קלים וקטנים"
+
+#: src/panels/map/mapTypes.ts
+msgid "Street map"
+msgstr "מפת רחובות"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Remove the measurement (Esc)"
+msgstr "הסרת המדידה (Esc)"
+
+#: src/panels/map/adsb.ts
+msgid "Rotorcraft"
+msgstr "כלי טיס בעלי רוטור"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "altitude"
+msgstr "גובה"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
+msgstr "גובה הקרקע מתחת לעכבר (נתוני פני שטח SRTM, מעל פני הים הממוצעים)."
+
+#: src/panels/map/cachedOnly.ts
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "מראות בלבד, ואין לו מראה (הגדרות > שירותים מקוונים)"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Rally point {n}"
+msgstr "נקודת התכנסות {n}"
+
+#: src/panels/map/pluginOverlay.ts
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name} ({pluginTitle}): גרור להזזה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "גדול עם מערבולת חזקה"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: downloading…"
+msgstr "פני שטח: מוריד…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "מעקב"
+
+#: src/panels/map/adsb.ts
+msgid "Unknown type"
+msgstr "סוג לא ידוע"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's mission, as read from it"
+msgstr "המשימה של הכלי הנבחר, כפי שנקראה ממנו"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "אחר"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{min, plural, one {# minute} other {# minutes}}"
+msgstr "{min, plural, one {# דקה} other {# דקות}}"
+
+#: src/panels/map/baseMap.tsx
+msgid "{overlay} opacity"
+msgstr "אטימות {overlay}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay: {overlayTitle}"
+msgstr "שכבת-על: {overlayTitle}"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph"
+msgstr "מפת יומן: נתיבי הטיסה של היומן הפתוח (GPS ו-EKF), המשימה וההודעות שלו, ברגע שמצביעים עליו בגרף היומן"
+
+#: src/panels/map/listLayers.ts
+msgid "Plan matches vehicle"
+msgstr "התוכנית תואמת לכלי"
+
+#: src/panels/map/ListsLegend.tsx
+msgctxt "map legend: the mission plan being edited"
+msgid "Plan"
+msgstr "תוכנית"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), {group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s)."
+msgstr "לא נמצא בתיקיית נתוני פני השטח, ולא ניתן להוריד אותו כעת: MCS לא מקוון (לחצן הרשת למעלה), {group} כבוי או ממתין לתשובתך (הגדרות > שירותים מקוונים), או שהרשת נכשלה (ניסיון חוזר לאחר 30 s)."
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a corner here (click, or drag to place)"
+msgstr "הוספת פינה כאן (לחץ, או גרור כדי למקם)"
+
+#: src/panels/map/groundMarks.ts
+msgid "Item {item}: {why}"
+msgstr "פריט {item}: {why}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "It fills a gap in the chosen terrain (SETTINGS > General > Map and terrain data)."
+msgstr "הוא ממלא פער בנתוני פני השטח שנבחרו (הגדרות > כללי > נתוני מפה ופני שטח)."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly to {position} at {altText} ({altFrame})"
+msgstr "טיסה אל {position} בגובה {altText} ({altFrame})"
+
+#: src/panels/map/FlyTo.tsx
+msgid "No vehicle selected"
+msgstr "לא נבחר כלי"
+
+#: src/panels/map/MapTabSettings.tsx
+msgid "Map type"
+msgstr "סוג מפה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "חטיפה"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "מעקב: שמירת הכלי הנבחר במרכז (גרירת המפה מפסיקה זאת)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "הנחת צבעי פני שטח, מפת תעופה, מכ״ם מזג אוויר או אחד משרתי שכבות-העל שלך מעל מפה זו"
+
+#: src/panels/map/baseMap.tsx
+msgid "{minsAgo, plural, one {{name} as of {time}, # minute before the latest frame} other {{name} as of {time}, # minutes before the latest frame}}"
+msgstr "{minsAgo, plural, one {{name} נכון ל-{time}, # דקה לפני התמונה האחרונה} other {{name} נכון ל-{time}, # דקות לפני התמונה האחרונה}}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line toward the waypoint each armed vehicle is flying to"
+msgstr "קו לעבר נקודת הציון שאליה טס כל כלי חמוש"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "רכב חירום (קרקעי)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Only what is already in the cache is shown for:"
+msgstr "רק מה שכבר נמצא במטמון מוצג עבור:"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion circle (drag to move)"
+msgstr "מעגל החרגה (גרור כדי להזיז)"
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "דאונים, קלים במיוחד / גלשני תלייה / מצנחי רחיפה, צנחנים"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "קל במיוחד"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pick an overlay first"
+msgstr "בחר קודם שכבת-על"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "כדור פורח / ספינת אוויר"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign and altitude"
+msgstr "אות קריאה וגובה"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame}); loiter radius {loiter} m"
+msgstr "יעד Guided (מערכת {sysid}): {position} בגובה {alt} m ({frame}); רדיוס שיוט {loiter} m"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this 1° square from terrain.ardupilot.org into the terrain data folder."
+msgstr "מוריד ריבוע זה של 1° מ-terrain.ardupilot.org לתיקיית נתוני פני השטח."
+
+#: src/panels/map/baseMap.tsx
+msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
+msgstr "רמת זום (כפי ש-Mission Planner ו-MPDataFetcher סופרים אותה)"
+
+#: src/panels/map/adsb.ts
+msgid "Helicopters"
+msgstr "מסוקים"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "פני שטח"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "טופוגרפית"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: from the vehicle"
+msgid "Distance"
+msgstr "מרחק"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude, short"
+msgid "Alt"
+msgstr "גובה"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed"
+msgstr "מ. אנכית"

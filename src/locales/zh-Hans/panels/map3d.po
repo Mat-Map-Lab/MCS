@@ -1,0 +1,453 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "地形表面覆盖：按高程着色，或地图（2D 地图的底图）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "目标方位"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "载具前方沿其航向的线"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlap {amount}"
+msgstr "重叠 {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "航向"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle: showing the plan"
+msgstr "无载具：显示计划"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title}（需要载具位置）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: the vehicle's flown track"
+msgid "Track"
+msgstr "轨迹"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Radius {radius}"
+msgstr "半径 {radius}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes"
+msgstr "所选载具的任务路径，按其高度显示"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "On this map"
+msgstr "在此地图上"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fog"
+msgstr "雾"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Expected path"
+msgstr "预期路径"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours"
+msgstr "等高线"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "每 200 m 在地面上画一条线（每 1 km 加粗），在缺少特征的地方显示其高度和坡度"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "参考系 {frameId}"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates."
+msgstr "此载具的参数中没有巡航空速或 TECS 爬升和下沉率。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
+msgstr "叠加文件（任务 > 叠加层），显示在地面和对应高度"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "In line of sight: {names}"
+msgstr "视线内：{names}"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "No ground station yet: home isn't known and none is placed (MISSION > GCS)"
+msgstr "尚无地面站：家的位置未知且未放置地面站（任务 > GCS）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+msgstr "所选载具的任务路径，按其高度显示（无载具时：计划的路径）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home"
+msgstr "环绕家"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain not known"
+msgstr "地形未知"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Haze toward the horizon"
+msgstr "朝地平线的雾霭"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "根据飞行器参数估算其将如何飞行任务：空速、转弯（L1 导航、坡度限制）、爬升和下降（TECS）。这是假设性能，不是可依赖的预测：假定静风，且飞行器能达到参数所要求的性能。大坡度转弯中的爬升可能比显示的稍慢。不要用它判断地形或障碍物净空。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "载具解锁时，指向其正在飞往的航点的线"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waiting for the vehicle's position"
+msgstr "等待载具位置"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan differs from vehicle"
+msgstr "计划与载具不一致"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Fresnel zone obstructed"
+msgstr "菲涅耳区受阻"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "任务的地面检查，与 2D 地图和任务表中相同：航段或盘旋圆距地面小于地形警戒距离（系统 > 设置 > 任务规划）处，路径上显示黄色 !；进入地面处显示红色 !。指向它查看原因。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoints"
+msgstr "航点"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "适应"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Blocked {amount}"
+msgstr "遮挡 {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layers section"
+msgid "Terrain"
+msgstr "地形"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlays"
+msgstr "叠加层"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Geometric line of sight"
+msgstr "几何视线"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "Only for ArduPlane aircraft."
+msgstr "仅适用于 ArduPlane 飞行器。"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+msgstr "来自计划中地面站（任务 > GCS）的视线，按其中任一地面站的最佳视线显示：任务路径上有两个或以上地面站清晰可见处为紫色（可在此窗口内交接链路），一个地面站可见处为绿色，菲涅耳区受阻处为黄色，被地形遮挡处为红色。将鼠标悬停在路径上可查看该处每个地面站的视线。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "地面"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+msgstr "点击地形放置地面站（任务 > GCS）· Esc 取消"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz，第一菲涅耳区的 60%"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "载具周围 {radius} 内有 {unknownPct}% 没有地形数据"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
+msgstr "路径中有 {length} 被两个或以上地面站清晰看到（部分时间巡航速度未知）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown (Clear track empties it)"
+msgstr "载具飞过的地方（“清除轨迹”可清空）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting the vehicle"
+msgstr "正在环绕载具"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle and no home in the plan: set home on the Mission Map"
+msgstr "无载具且计划中没有家：请在任务地图上设置家"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "计划中还没有家：请用“家”工具设置"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain warnings"
+msgstr "地形警告"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "没有地面站能清晰看到载具：路径中有 {length} 的菲涅耳区受阻：以 {speed} 约需 {time}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "How much taller the terrain is drawn than it is"
+msgstr "地形绘制时的高度夸大倍数"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle"
+msgstr "环绕载具"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain blocked"
+msgstr "被地形遮挡"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "点击地形放置测绘中心（任务 > 测绘）· Esc 取消"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "路径中有 {length} 的菲涅耳区受阻：以 {speed} 约需 {time}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "第 {item} 项：{radius} 的圆比此飞行器的转弯半径更小：在静风中以 {speed} 和 {bank}° 坡度限制约为 {least}。它可能一直在旁边盘旋而无法继续执行任务，无论其后的预期路径如何显示。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "航点处的编号标记，每个都有一条连到地面的线"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "没有地面站能清晰看到载具：路径中有 {length} 的菲涅耳区受阻（部分时间巡航速度未知）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "家周围 {radius} 内有 {unknownPct}% 没有地形数据"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "No parameters loaded: read them first (VEHICLE > Refresh Params)."
+msgstr "未加载参数：请先读取（载具 > 刷新参数）。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}：地面站天线（天线视线；任务 > GCS）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station in clear line of sight"
+msgstr "没有地面站处于清晰视线内"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "驾驶舱：从载具向前看"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "驾驶舱"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Antenna LOS"
+msgstr "天线视线"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Home)"
+msgstr "重新环绕载具（Home）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt}（{altFrame}）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "路径中有 {length} 的菲涅耳区受阻（部分时间巡航速度未知）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "所选载具在地面上的电子围栏：包含区域为绿色，排除区域为红色"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path: about {time} at {speed} to hand the link over"
+msgstr "路径中有 {length} 被两个或以上地面站清晰看到：以 {speed} 约有 {time} 可交接链路"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Elevation colors"
+msgstr "高程着色"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown"
+msgstr "载具飞过的地方"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No positions in this log"
+msgstr "此日志中没有位置"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "地图"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、地面站）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "环绕"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "重新环绕载具（环绕相机）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "围栏"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
+msgstr "所选载具在地面上的电子围栏（无载具时：计划的围栏）：包含区域为绿色，排除区域为红色"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station to check from: home isn't known yet and none is placed"
+msgstr "没有可用于检查的地面站：家的位置尚未知且未放置地面站"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "环绕：拖动：旋转 · 右键拖动或 Shift 拖动：平移 · 滚轮：缩放 · 双击：环绕该点 · Home：回到载具（无载具时：回到家）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Exaggeration"
+msgstr "夸大"
+
+#: src/panels/map3d/antennaLos.ts
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "通畅"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "路径中有 {length} 的视线被地形遮挡：以 {speed} 约需 {time}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "未打开日志：用顶栏的日志打开"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours ({contourStep})"
+msgstr "等高线（{contourStep}）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Antenna {height} above the ground"
+msgstr "天线离地 {height}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting home"
+msgstr "正在环绕家"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Chase: behind and above the vehicle"
+msgstr "跟随：在载具后上方"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz，第一菲涅耳区的 30%"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Custom Fresnel zone"
+msgstr "自定义菲涅耳区"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain downloading…"
+msgstr "地形下载中…"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fresnel {amount}"
+msgstr "菲涅耳 {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Too tight: min ~{least}"
+msgstr "过小：最小约 {least}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "等高线，每第 5 条加粗；间隔随载具周围地面自动调整"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡：以 {speed} 约需 {time}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan matches vehicle"
+msgstr "计划与载具一致"
+
+#: src/panels/map3d/groundMarks3d.ts
+msgid "Item {item}: {why}"
+msgstr "第 {item} 项：{why}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Draw the HUD over the cockpit view"
+msgstr "在驾驶舱视图上绘制 HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "任务"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "跟随"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "网格"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Not checked"
+msgstr "未检查"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "此处周围 {radius} 范围内有 {unknownPct}% 没有地形数据"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home again (Home)"
+msgstr "重新环绕家（Home）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "视图上的 HUD（驾驶舱相机）"

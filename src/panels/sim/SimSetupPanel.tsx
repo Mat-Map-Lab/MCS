@@ -1,8 +1,8 @@
 // SIMULATE "Simulator" panel: start ArduPilot SITL (bundled with the installer, else downloaded
-// on first use, like Mission Planner; or the user's own program) at the home position picked on
-// the Simulator Start map, with optional extra command-line arguments, then connect to it
+// on first use, like Mission Planner; or the user's own program) at the start position typed here
+// or set from a map's right-click menu, with optional extra command-line arguments, then connect to it
 // automatically. Its messages go to the Simulator Log panel.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -13,12 +13,14 @@ import { useStore } from "../../core/store";
 import { logMessage } from "../../core/telemetry";
 import type { SitlChannel, SitlFrame, SitlFrameInfo } from "../../core/types";
 import { convert, unit, useUnits } from "../../core/units";
-import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
+import { type CoordFormat, useCoordFormat } from "../../core/coords";
 import { UnitInput } from "../../shell/UnitInput";
 import { sitlLog, sitlStore } from "../../sim/sitlStore";
 import { vehicleSvg } from "../map/vehicleIcon";
+import { PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt, positionParts } from "../plan/PositionCells";
 import { FLYING_SITES, siteOf, siteStart } from "./flyingSites";
-import { CHANNELS, VEHICLES, realFlightHost, useSimOptions, withRealFlight } from "./simOptions";
+import { CHANNELS, VEHICLES, getSimOptions, realFlightHost, setSimStart, useSimOptions, withRealFlight } from "./simOptions";
+import "./simSetup.css";
 import { WEB } from "../../core/platform";
 
 // The physics models never change while MCS runs: asked once, shared by every copy of the panel.
@@ -47,6 +49,63 @@ function terrainPlaceholder(height: string): string {
   return t`${height} (terrain)`;
 }
 
+/** Where the simulator starts, entered as positions are in the mission table (PositionCells.tsx). A
+ *  new place takes its ground altitude from terrain, as when set on a map. */
+function StartPosition({ lat, lon, disabled }: { lat: number; lon: number; disabled: boolean }) {
+  const format = useCoordFormat();
+  const box = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<PositionMenuAt | null>(null);
+  /** Being entered in a format chosen from the right-click menu. */
+  const [editAs, setEditAs] = useState<CoordFormat | null>(null);
+  const commit = (pos: { lat?: number; lon?: number }) => {
+    const now = getSimOptions();
+    setSimStart(pos.lat ?? now.homeLat, pos.lon ?? now.homeLon);
+  };
+  const title = t`Start position`;
+  return (
+    <div className="field sim-start">
+      <Trans>
+        Start position <span className="muted">(or right-click the map)</span>
+      </Trans>
+      <div
+        ref={box}
+        className="row"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu(positionMenuAt(e, lat, lon));
+        }}
+      >
+        {editAs ? (
+          <PosCell
+            lat={lat}
+            lon={lon}
+            format={editAs}
+            autoEdit
+            label={title}
+            disabled={disabled}
+            onCommit={(la, lo) => commit({ lat: la, lon: lo })}
+            onDone={() => setEditAs(null)}
+          />
+        ) : (
+          positionParts(format).map((part) => (
+            <PositionCell
+              key={part}
+              part={part}
+              lat={lat}
+              lon={lon}
+              format={format}
+              label={part === "lat" ? t`Start latitude` : part === "lon" ? t`Start longitude` : title}
+              disabled={disabled}
+              onCommit={commit}
+            />
+          ))
+        )}
+      </div>
+      {menu && <PositionMenu at={menu} title={title} container={box.current} disabled={disabled} onEnterAs={setEditAs} onClose={() => setMenu(null)} />}
+    </div>
+  );
+}
+
 export function SimSetupPanel() {
   const [opts, set] = useSimOptions();
   const allFrames = useFrames();
@@ -57,7 +116,6 @@ export function SimSetupPanel() {
   const realFlight = realFlightHost(opts.extraArgs ?? "");
   const site = siteOf(opts);
   const units = useUnits();
-  const coords = useCoordFormat();
   const altUnit = unit("alt", units).label;
   const [update, setUpdate] = useState(false);
   const [ground, setGround] = useState<number | null | undefined>(undefined);
@@ -89,7 +147,7 @@ export function SimSetupPanel() {
         extraArgs: opts.extraArgs ?? "",
         update,
       });
-      sitlLog(t`Ready: MCS is connected to the simulator. Switch to FLIGHT to fly.`, { starting: false });
+      sitlLog(t`Ready: MCS is connected to the simulator.`, { starting: false });
       setUpdate(false);
     } catch (e) {
       const error = String(e);
@@ -203,14 +261,7 @@ export function SimSetupPanel() {
         </select>
       </label>
 
-      <div className="field">
-        <Trans>
-          Start position <span className="muted">(click the Simulator Start map)</span>
-        </Trans>
-        <div className="mono" title={positionTitle(opts.homeLat, opts.homeLon, 6)}>
-          {formatPosition(opts.homeLat, opts.homeLon, 6, coords)}
-        </div>
-      </div>
+      <StartPosition lat={opts.homeLat} lon={opts.homeLon} disabled={busy} />
       <label className="field">
         <Trans>Ground altitude ({altUnit} AMSL)</Trans>
         <div className="row">
@@ -399,22 +450,24 @@ export function SimSetupPanel() {
         </div>
       )}
 
-      <div className="row sim-buttons">
-        <button className="primary big" disabled={busy} onClick={start}>
-          {sitl.running ? t({ message: "Restart", context: "restart the simulator" }) : t({ message: "Start", context: "start the simulator" })}
-        </button>
-        <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>
-          <Trans context="stop the simulator">Stop</Trans>
-        </button>
-      </div>
-      {sitl.progress !== null && busy && (
-        <div className="progress">
-          <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
-          <span>
-            {sitl.message} {Math.round(sitl.progress * 100)}%
-          </span>
+      <div className="sim-footer">
+        <div className="row sim-buttons">
+          <button className="primary big" disabled={busy} onClick={start}>
+            {sitl.running ? t({ message: "Restart", context: "restart the simulator" }) : t({ message: "Start", context: "start the simulator" })}
+          </button>
+          <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>
+            <Trans context="stop the simulator">Stop</Trans>
+          </button>
         </div>
-      )}
+        {sitl.progress !== null && busy && (
+          <div className="progress">
+            <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
+            <span>
+              {sitl.message} {Math.round(sitl.progress * 100)}%
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

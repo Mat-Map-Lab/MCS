@@ -1,0 +1,453 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "מה מכסה את פני השטח: צבעים לפי גובה, או מפה (מפות הבסיס של המפות הדו-ממדיות)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "כיוון ליעד"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "קו לפני הכלי לאורך הכיוון שלו"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlap {amount}"
+msgstr "חפיפה {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "כיוון"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle: showing the plan"
+msgstr "אין כלי: מוצגת התוכנית"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title} (דורש מיקום של כלי)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: the vehicle's flown track"
+msgid "Track"
+msgstr "מסלול"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Radius {radius}"
+msgstr "רדיוס {radius}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes"
+msgstr "מסלול המשימה של הכלי הנבחר, בגבהים שלו"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "On this map"
+msgstr "במפה זו"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fog"
+msgstr "ערפל"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Expected path"
+msgstr "מסלול צפוי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours"
+msgstr "קווי גובה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "קווים על הקרקע כל 200 m (כל 1 km מודגש), להצגת הגובה והשיפוע היכן שהקרקע חסרת מאפיינים"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "מסגרת {frameId}"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates."
+msgstr "בפרמטרים של כלי זה אין מהירות אוויר לשיוט או קצבי טיפוס וירידה של TECS."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
+msgstr "קובצי שכבת-העל (משימה > שכבת-על), על הקרקע ובגובה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "In line of sight: {names}"
+msgstr "בקו ראייה: {names}"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "No ground station yet: home isn't known and none is placed (MISSION > GCS)"
+msgstr "אין עדיין תחנת קרקע: הבית לא ידוע ולא הוצבה אף אחת (משימה > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+msgstr "מסלול המשימה של הכלי הנבחר, בגבהים שלו (ללא כלי: של התוכנית)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home"
+msgstr "הקפת הבית"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain not known"
+msgstr "פני השטח לא ידועים"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Haze toward the horizon"
+msgstr "אובך לכיוון האופק"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "הערכה של מה שכלי הטיס יטוס מהמשימה, לפי הפרמטרים שלו: מהירות אוויר, פניות (ניווט L1, מגבלת הטיה), טיפוסים וירידות (TECS). ביצועים היפותטיים, לא תחזית שאפשר לסמוך עליה: אוויר שקט, וכלי טיס שמשיג את מה שהפרמטרים שלו מבקשים. טיפוס בפניות חדות עשוי להימשך מעט יותר מהמוצג. אין להשתמש בזה להערכת מרווח מפני שטח או ממכשולים."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "קו לעבר נקודת הציון שאליה הכלי טס, כל עוד הוא חמוש"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waiting for the vehicle's position"
+msgstr "ממתין למיקום הכלי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan differs from vehicle"
+msgstr "התוכנית שונה מהכלי"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Fresnel zone obstructed"
+msgstr "אזור פרנל חסום"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "בדיקת הקרקע של המשימה, כמו במפות הדו-ממדיות ובטבלת המשימה: ! צהוב על המסלול היכן שקטע או מעגל שיוט מתקרב לקרקע יותר ממרחק הזהירות מפני שטח (מערכת > הגדרות > תכנון משימה), ! אדום היכן שהוא חודר אליה. הצבע על אחד כדי לראות למה."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoints"
+msgstr "נקודות ציון"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "התאמה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Blocked {amount}"
+msgstr "חסום {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layers section"
+msgid "Terrain"
+msgstr "פני שטח"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlays"
+msgstr "שכבות-על"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Geometric line of sight"
+msgstr "קו ראייה גאומטרי"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "Only for ArduPlane aircraft."
+msgstr "רק לכלי טיס ArduPlane."
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+msgstr "קו ראייה מתחנות הקרקע של התוכנית (משימה > GCS), לפי הקו הטוב ביותר של אחת מהן: מסלול המשימה סגול היכן ששתיים או יותר רואות אותו בבירור (חלון להעברת הקישור), ירוק היכן שאחת רואה, צהוב היכן שאזור פרנל חסום, אדום היכן שפני השטח חוסמים. רחף מעל המסלול כדי לראות את הקו של כל תחנת קרקע שם."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "קרקע"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+msgstr "לחץ על פני השטח כדי להציב את תחנת הקרקע (משימה > GCS) · Esc לביטול"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60% מאזור פרנל הראשון"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-{radius} סביב הכלי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
+msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבירור לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown (Clear track empties it)"
+msgstr "היכן שהכלי טס (ניקוי מסלול מרוקן אותו)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting the vehicle"
+msgstr "מקיף את הכלי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle and no home in the plan: set home on the Mission Map"
+msgstr "אין כלי ואין בית בתוכנית: הגדר בית במפת המשימה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "עדיין אין בית בתוכנית: קבע אותו בכלי הבית"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain warnings"
+msgstr "אזהרות פני שטח"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: אזור פרנל חסום לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "How much taller the terrain is drawn than it is"
+msgstr "פי כמה פני השטח מצוירים גבוהים מהמציאות"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle"
+msgstr "הקפת הכלי"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain blocked"
+msgstr "חסום על ידי פני השטח"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "לחץ על פני השטח כדי להציב את מרכז הסקר (משימה > סקר) · Esc לביטול"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "אזור פרנל חסום לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "פריט {item}: עיגול ברדיוס {radius} הדוק יותר מיכולת הפנייה של כלי טיס זה: כ-{least} במהירות {speed} ובמגבלת הטיה של {bank}°, באוויר שקט. הוא עלול להמשיך להקיף לצדו ולעולם לא להמשיך במשימה, לא משנה מה המסלול הצפוי מראה אחריו."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "סמנים ממוספרים בנקודות הציון, כל אחד על קו עד הקרקע"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: אזור פרנל חסום לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "אין נתוני פני שטח עבור {unknownPct}% מ-{radius} סביב הבית"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "No parameters loaded: read them first (VEHICLE > Refresh Params)."
+msgstr "לא נטענו פרמטרים: קרא אותם קודם (כלי > רענון פרמטרים)."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: אנטנה של תחנת קרקע (קו ראייה לאנטנה; משימה > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station in clear line of sight"
+msgstr "אין תחנת קרקע בקו ראייה פנוי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "תא טייס: מהכלי, במבט קדימה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "תא טייס"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Antenna LOS"
+msgstr "קו ראייה לאנטנה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Home)"
+msgstr "הקפת הכלי שוב (Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt} ({altFrame})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "אזור פרנל חסום לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "הגדר הגאוגרפית של הכלי הנבחר על הקרקע: אזורי הכללה בירוק, אזורי החרגה באדום"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path: about {time} at {speed} to hand the link over"
+msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבירור לאורך {length} מהמסלול: כ-{time} במהירות {speed} להעברת הקישור"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Elevation colors"
+msgstr "צבעי גובה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown"
+msgstr "היכן שהכלי טס"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No positions in this log"
+msgstr "אין מיקומים ביומן זה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "מפה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גדר גאוגרפית, נקודות התכנסות, אזורי סקר, תחנות קרקע)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "הקפה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "הקפת הכלי שוב (מצלמת הקפה)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "גדר"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
+msgstr "הגדר הגאוגרפית של הכלי הנבחר על הקרקע (ללא כלי: של התוכנית): אזורי הכללה בירוק, אזורי החרגה באדום"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station to check from: home isn't known yet and none is placed"
+msgstr "אין תחנת קרקע לבדוק ממנה: הבית עדיין לא ידוע ולא הוצבה אף אחת"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "הקפה: גרירה: סיבוב · גרירה ימנית או Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הקפת הנקודה · Home: חזרה לכלי (אם אין: לבית)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Exaggeration"
+msgstr "הגזמה"
+
+#: src/panels/map3d/antennaLos.ts
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "פנוי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "אין יומן פתוח: יומן בסרגל העליון פותח אחד"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours ({contourStep})"
+msgstr "קווי גובה ({contourStep})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Antenna {height} above the ground"
+msgstr "אנטנה {height} מעל הקרקע"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting home"
+msgstr "מקיף את הבית"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Chase: behind and above the vehicle"
+msgstr "מעקב: מאחורי הכלי ומעליו"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30% מאזור פרנל הראשון"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Custom Fresnel zone"
+msgstr "אזור פרנל מותאם אישית"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain downloading…"
+msgstr "מוריד פני שטח…"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fresnel {amount}"
+msgstr "פרנל {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Too tight: min ~{least}"
+msgstr "הדוק מדי: מינימום ~{least}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "קווים של גובה קרקע שווה, כל חמישי מודגש; המרווח מותאם לקרקע סביב הכלי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan matches vehicle"
+msgstr "התוכנית תואמת לכלי"
+
+#: src/panels/map3d/groundMarks3d.ts
+msgid "Item {item}: {why}"
+msgstr "פריט {item}: {why}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Draw the HUD over the cockpit view"
+msgstr "ציור ה-HUD מעל תצוגת תא הטייס"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "משימה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "מעקב"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "רשת"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Not checked"
+msgstr "לא נבדק"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "אין נתוני שטח עבור {unknownPct}% מתוך {radius} סביב המקום הזה"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home again (Home)"
+msgstr "הקפת הבית שוב (Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "ה-HUD מעל התצוגה (מצלמת תא טייס)"

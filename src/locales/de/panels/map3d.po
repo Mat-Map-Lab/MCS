@@ -1,0 +1,453 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "Was das Gelände bedeckt: Farben nach Höhe oder eine Karte (die Grundkarten der 2D-Karten)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "Zielpeilung"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "Eine Linie vor dem Fahrzeug entlang seines Steuerkurses"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlap {amount}"
+msgstr "Überlappung {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Steuerkurs"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle: showing the plan"
+msgstr "Kein Fahrzeug: Der Plan wird angezeigt"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title} (benötigt die Position eines Fahrzeugs)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: the vehicle's flown track"
+msgid "Track"
+msgstr "Spur"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Radius {radius}"
+msgstr "Radius {radius}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes"
+msgstr "Der Missionspfad des ausgewählten Fahrzeugs in seinen Höhen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "On this map"
+msgstr "Auf dieser Karte"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fog"
+msgstr "Nebel"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Expected path"
+msgstr "Erwarteter Pfad"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours"
+msgstr "Höhenlinien"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "Linien auf dem Boden alle 200 m (jeden 1 km eine kräftigere), um Höhe und Neigung zu zeigen, wo er strukturlos ist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "Bezug {frameId}"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates."
+msgstr "Die Parameter dieses Fahrzeugs enthalten keine Reise-Airspeed oder keine TECS-Steig- und Sinkraten."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
+msgstr "Die Overlay-Dateien (MISSION > Overlay), auf dem Boden und in der Höhe"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "In line of sight: {names}"
+msgstr "In Sichtlinie: {names}"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "No ground station yet: home isn't known and none is placed (MISSION > GCS)"
+msgstr "Noch keine Bodenstation: Home ist nicht bekannt und es ist keine platziert (MISSION > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+msgstr "Der Missionspfad des ausgewählten Fahrzeugs in seinen Höhen (ohne Fahrzeug: der des Plans)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home"
+msgstr "Home umkreisen"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain not known"
+msgstr "Gelände nicht bekannt"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Haze toward the horizon"
+msgstr "Dunst zum Horizont hin"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "Keine Bodenstation sieht das Fahrzeug frei: Gelände blockiert die Sichtlinie auf {length} des Pfads (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "Eine Schätzung, was das Flugzeug von der Mission fliegen wird, aus seinen Parametern: Airspeed, Kurven (L1-Navigation, Querneigungsgrenze), Steig- und Sinkflüge (TECS). Hypothetische Leistung, keine verlässliche Vorhersage: ruhige Luft und ein Flugzeug, das erreicht, was seine Parameter verlangen. Steigflüge in steilen Kurven können etwas länger dauern als gezeigt. Nicht zur Beurteilung der Gelände- oder Hindernisfreiheit verwenden."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "Eine Linie zu dem Wegpunkt, den das Fahrzeug anfliegt, solange es scharf ist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waiting for the vehicle's position"
+msgstr "Warten auf die Position des Fahrzeugs"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan differs from vehicle"
+msgstr "Plan weicht vom Fahrzeug ab"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Fresnel zone obstructed"
+msgstr "Fresnelzone beeinträchtigt"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "Die Bodenprüfung der Mission, wie auf den 2D-Karten und in der Missionstabelle: ein gelbes ! auf dem Pfad, wo ein Abschnitt oder Loiter-Kreis dem Boden näher kommt als der Warnabstand zum Gelände (EINSTELLUNGEN > Allgemein > Missionsplanung), ein rotes !, wo er in den Boden führt. Für den Grund mit der Maus darauf zeigen."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoints"
+msgstr "Wegpunkte"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "Einpassen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Blocked {amount}"
+msgstr "Blockiert {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layers section"
+msgid "Terrain"
+msgstr "Gelände"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlays"
+msgstr "Overlays"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Geometric line of sight"
+msgstr "Geometrische Sichtlinie"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "Only for ArduPlane aircraft."
+msgstr "Nur für ArduPlane-Flugzeuge."
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+msgstr "Sichtlinie von den Bodenstationen des Plans (MISSION > GCS), nach der besten Linie, die eine davon hat: der Missionspfad violett, wo zwei oder mehr ihn frei sehen (ein Fenster zur Übergabe der Verbindung), grün, wo eine ihn frei sieht, gelb, wo die Fresnelzone beeinträchtigt ist, rot, wo Gelände ihn blockiert. Zeigen Sie mit der Maus auf den Pfad, um dort die Linie jeder Bodenstation zu sehen."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "Boden"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+msgstr "Auf das Gelände klicken, um die Bodenstation zu platzieren (MISSION > GCS) · Esc bricht ab"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60 % der ersten Fresnelzone"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "Kein Gelände für {unknownPct} % von {radius} rund um das Fahrzeug"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
+msgstr "Zwei oder mehr Bodenstationen sehen das Fahrzeug frei auf {length} des Pfads (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown (Clear track empties it)"
+msgstr "Wo das Fahrzeug geflogen ist („Spur löschen“ leert sie)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting the vehicle"
+msgstr "Fahrzeug wird umkreist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle and no home in the plan: set home on the Mission Map"
+msgstr "Kein Fahrzeug und kein Home im Plan: Setzen Sie Home auf der Missionskarte"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "Noch kein Home im Plan: mit dem Home-Werkzeug setzen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain warnings"
+msgstr "Geländewarnungen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "Keine Bodenstation sieht das Fahrzeug frei: Die Fresnelzone ist auf {length} des Pfads beeinträchtigt: etwa {time} bei {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "How much taller the terrain is drawn than it is"
+msgstr "Wie viel höher das Gelände gezeichnet wird, als es ist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle"
+msgstr "Fahrzeug umkreisen"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain blocked"
+msgstr "Durch Gelände blockiert"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "Auf das Gelände klicken, um die Mitte der Vermessung zu platzieren (MISSION > Vermessung) · Esc bricht ab"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "Die Fresnelzone ist auf {length} des Pfads beeinträchtigt: etwa {time} bei {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "Element {item}: Ein Kreis mit {radius} ist enger, als dieses Flugzeug kurven kann: etwa {least} bei {speed} und seiner Querneigungsgrenze von {bank}°, in ruhiger Luft. Es kreist möglicherweise endlos daneben und setzt die Mission nie fort, egal was der erwartete Pfad danach zeigt."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "Nummerierte Marker an den Wegpunkten, jeder auf einer Linie bis zum Boden"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "Keine Bodenstation sieht das Fahrzeug frei: Die Fresnelzone ist auf {length} des Pfads beeinträchtigt (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "Kein Gelände für {unknownPct} % von {radius} rund um Home"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "No parameters loaded: read them first (VEHICLE > Refresh Params)."
+msgstr "Keine Parameter geladen: Lesen Sie sie zuerst (FAHRZEUG > Parameter neu lesen)."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: Antenne einer Bodenstation (Antennen-LOS; MISSION > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station in clear line of sight"
+msgstr "Keine Bodenstation in freier Sichtlinie"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "Cockpit: vom Fahrzeug aus, Blick nach vorn"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "Cockpit"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Antenna LOS"
+msgstr "Antennen-LOS"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Home)"
+msgstr "Das Fahrzeug wieder umkreisen (Pos1)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt} ({altFrame})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "Die Fresnelzone ist auf {length} des Pfads beeinträchtigt (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "Der Geofence des ausgewählten Fahrzeugs auf dem Boden: Einschlussgebiete grün, Ausschlussgebiete rot"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path: about {time} at {speed} to hand the link over"
+msgstr "Zwei oder mehr Bodenstationen sehen das Fahrzeug frei auf {length} des Pfads: etwa {time} bei {speed}, um die Verbindung zu übergeben"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Elevation colors"
+msgstr "Höhenfarben"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown"
+msgstr "Wo das Fahrzeug geflogen ist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No positions in this log"
+msgstr "Keine Positionen in diesem Log"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "Karte"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "Einpassen: so zoomen, dass der ganze Plan sichtbar ist (Mission, Geofence, Rally-Punkte, Vermessungsgebiete, Bodenstationen)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "Umkreisen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "Das Fahrzeug wieder umkreisen (Kamera „Umkreisen“)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "Geofence"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
+msgstr "Der Geofence des ausgewählten Fahrzeugs auf dem Boden (ohne Fahrzeug: der des Plans): Einschlussgebiete grün, Ausschlussgebiete rot"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station to check from: home isn't known yet and none is placed"
+msgstr "Keine Bodenstation, von der aus geprüft werden kann: Home ist noch nicht bekannt und es ist keine platziert"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "Umkreisen: Ziehen: drehen · Ziehen mit rechter Taste oder Umschalt: verschieben · Mausrad: zoomen · Doppelklick: diesen Punkt umkreisen · Pos1: zurück zum Fahrzeug (ohne Fahrzeug: zu Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Exaggeration"
+msgstr "Überhöhung"
+
+#: src/panels/map3d/antennaLos.ts
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "Frei"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "Gelände blockiert die Sichtlinie auf {length} des Pfads: etwa {time} bei {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "Kein Log geöffnet: LOG in der oberen Leiste öffnet eines"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours ({contourStep})"
+msgstr "Höhenlinien ({contourStep})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Antenna {height} above the ground"
+msgstr "Antenne {height} über dem Boden"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting home"
+msgstr "Home wird umkreist"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Chase: behind and above the vehicle"
+msgstr "Verfolgung: hinter und über dem Fahrzeug"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "Gelände blockiert die Sichtlinie auf {length} des Pfads (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30 % der ersten Fresnelzone"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Custom Fresnel zone"
+msgstr "Eigene Fresnelzone"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain downloading…"
+msgstr "Gelände wird heruntergeladen…"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fresnel {amount}"
+msgstr "Fresnel {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Too tight: min ~{least}"
+msgstr "Zu eng: min. ~{least}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "Linien gleicher Bodenhöhe, jede 5. kräftiger; der Abstand richtet sich nach dem Boden rund um das Fahrzeug"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "Keine Bodenstation sieht das Fahrzeug frei: Gelände blockiert die Sichtlinie auf {length} des Pfads: etwa {time} bei {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan matches vehicle"
+msgstr "Plan stimmt mit Fahrzeug überein"
+
+#: src/panels/map3d/groundMarks3d.ts
+msgid "Item {item}: {why}"
+msgstr "Element {item}: {why}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Draw the HUD over the cockpit view"
+msgstr "Das HUD über die Cockpit-Ansicht zeichnen"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "Mission"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "Verfolgung"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "Raster"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Not checked"
+msgstr "Nicht geprüft"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "Kein Gelände für {unknownPct} % der {radius} um diesen Ort"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home again (Home)"
+msgstr "Home wieder umkreisen (Pos1)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "Das HUD über der Ansicht (Kamera „Cockpit“)"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Point3, Scene3d, behindCamera, dashPattern, dashed, invert4, rayAtHeight } from "./scene3d";
+import { MAX_DASH_PERIODS, type Point3, Scene3d, behindCamera, dashPattern, dashed, invert4, rayAtHeight } from "./scene3d";
 import { project } from "./waypoints3d";
 
 // Points: x east, y south, z up (height from sea level); the camera at x = y = 0, height 100.
@@ -109,6 +109,21 @@ describe("the lines", () => {
   });
 });
 
+describe("the vehicle's heading and target-bearing lines", () => {
+  it("are drawn while switched on, and never in the cockpit", () => {
+    const { s, draw } = scene();
+    s.pose = { lon: -87.6, lat: 41.86, alt: 300, roll: 0, pitch: 0, yaw: 90 };
+    const reds = () => draw().colors.filter((c) => c[0] === 1 && c[1] === 0x20 / 255).length;
+    const oranges = () => draw().colors.filter((c) => c[0] === 1 && c[1] === 0x9a / 255).length;
+    expect([reds(), oranges()]).toEqual([0, 0]);
+    s.navHeading = true;
+    s.navTarget = 0;
+    expect([reds(), oranges()]).toEqual([2, 2]); // before the terrain, then behind it
+    s.showVehicle = false;
+    expect([reds(), oranges()]).toEqual([0, 0]);
+  });
+});
+
 // Dragging a waypoint in 3D: the line of sight through the pointer, where it is at the waypoint's height.
 describe("rayAtHeight", () => {
   // A camera at height 10 looking straight down (perspective: 90° field of view, near 1, far 100).
@@ -168,5 +183,26 @@ describe("dashPattern", () => {
     expect(a.map(meters)).toEqual([[0, 30]]);
     expect(b.map(meters)).toEqual([[30, 60]]);
     expect(gap.map(meters)).toEqual([[60, 80]]);
+  });
+
+  // A home left about 3,000 km away (Pennsylvania) from a first waypoint in Arizona, drawn zoomed in
+  // on the field: dashes of 0.35 m would be millions of pieces, past what an array holds.
+  it("stretches the pattern on a leg thousands of km long", () => {
+    const leg: Point3[] = [
+      [-76.6776, 39.8785, 300],
+      [-111.5888, 33.4431, 600],
+    ];
+    const [a, b] = dashPattern([leg], [0.35, 0.35]);
+    expect(a.length + b.length).toBeLessThanOrEqual(2 * MAX_DASH_PERIODS + 2);
+    expect(a.length).toBeGreaterThan(MAX_DASH_PERIODS / 2);
+    // The whole leg is still covered, from end to end.
+    expect(a[0][0]).toEqual(leg[0]);
+    const ends = [...a, ...b].map((l) => l.at(-1)!);
+    expect(ends.some((p) => Math.abs(p[0] - leg[1][0]) < 1e-9 && Math.abs(p[1] - leg[1][1]) < 1e-9)).toBe(true);
+  });
+
+  it("gives the lines whole for a pattern of no length", () => {
+    const [a] = dashPattern([[east(0), east(80)]], [0, 0]);
+    expect(a.map(meters)).toEqual([[0, 80]]);
   });
 });

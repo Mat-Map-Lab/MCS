@@ -84,6 +84,54 @@ const PARAMS: [string, number, number, number][] = [
   ["WP_RADIUS", 40, INT16, 90],
 ];
 
+/** The demo plane's OSD: two screens of [item, column, row, shown] (a part of ArduPilot's list). */
+const OSD_ITEMS: [string, number, number, boolean, string][] = [
+  ["ALTITUDE", 23, 8, true, "Enables display of altitude AGL"],
+  ["BAT_VOLT", 24, 1, true, "Displays main battery voltage"],
+  ["RSSI", 23, 0, true, "Displays RC signal strength"],
+  ["CURRENT", 25, 2, true, "Displays main battery current"],
+  ["BATUSED", 22, 3, true, "Displays primary battery mAh consumed"],
+  ["SATS", 1, 3, true, "Displays number of acquired satellites"],
+  ["FLTMODE", 2, 8, true, "Displays flight mode"],
+  ["MESSAGE", 2, 6, true, "Displays Mavlink messages"],
+  ["GSPEED", 2, 14, true, "Displays GPS ground speed"],
+  ["HORIZON", 14, 8, true, "Displays artificial horizon"],
+  ["HOME", 14, 1, true, "Displays distance and relative direction to HOME"],
+  ["HEADING", 13, 2, false, "Displays heading"],
+  ["THROTTLE", 24, 11, true, "Displays actual throttle percentage being sent to motor(s)"],
+  ["COMPASS", 15, 3, true, "Enables display of compass rose"],
+  ["WIND", 2, 12, false, "Displays wind speed and relative direction"],
+  ["ASPEED", 2, 13, false, "Displays airspeed value being used by TECS (fused value)"],
+  ["VSPEED", 24, 9, true, "Displays climb rate"],
+  ["GPSLAT", 1, 1, false, "Displays GPS latitude"],
+  ["GPSLONG", 1, 2, false, "Displays GPS longitude"],
+  ["FLTIME", 23, 10, false, "Displays total flight time"],
+  ["STATS", 1, 4, false, "Displays flight stats"],
+];
+const OSD_SCREENS = [1, 2];
+PARAMS.push(
+  ["OSD_TYPE", 1, INT8, 0],
+  ["OSD_UNITS", 0, INT8, 0],
+  ["OSD_FONT", 0, INT8, 0],
+  ["OSD_OPTIONS", 1, INT32, 1],
+  ["OSD_CHAN", 0, INT8, 0],
+  ["OSD_SW_METHOD", 0, INT8, 0],
+  ["OSD_W_BATVOLT", 14, FLOAT, 10],
+  ["OSD_W_RSSI", 30, INT8, 30],
+  ["OSD_W_NSAT", 9, INT8, 9],
+  ...OSD_SCREENS.flatMap((s): [string, number, number, number][] => [
+    [`OSD${s}_ENABLE`, 1, INT8, s === 1 ? 1 : 0],
+    [`OSD${s}_CHAN_MIN`, 900, INT16, 900],
+    [`OSD${s}_CHAN_MAX`, 2100, INT16, 2100],
+    ...OSD_ITEMS.flatMap(([id, x, y, on]): [string, number, number, number][] => [
+      [`OSD${s}_${id}_EN`, on && s === 1 ? 1 : 0, INT8, on && s === 1 ? 1 : 0],
+      [`OSD${s}_${id}_X`, x, INT8, x],
+      [`OSD${s}_${id}_Y`, y, INT8, y],
+    ]),
+  ]),
+);
+PARAMS.sort(([a], [b]) => (a < b ? -1 : 1));
+
 /** The values now (the demo plane reads them as it flies: WP_LOITER_RAD, RTL_ALTITUDE…). */
 const values = new Map(PARAMS.map(([n, v]) => [n, v]));
 
@@ -306,5 +354,47 @@ export const META: MetaSet = {
     TKOFF_ALT: meta("Takeoff mode altitude", "Altitude above home that TAKEOFF mode climbs to.", "m", { range: [0, 200] }),
     WP_LOITER_RAD: meta("Waypoint loiter radius", "Radius of loiter circles; negative circles counter-clockwise.", "m", { range: [-32767, 32767] }),
     WP_RADIUS: meta("Waypoint radius", "How close the plane has to get to a waypoint before moving on.", "m", { range: [1, 32767] }),
+    ...osdMeta(),
   },
 };
+
+/** The OSD's docs, in ArduPilot's words where the page shows them. */
+function osdMeta(): Record<string, ParamMeta> {
+  const onOff: [number, string][] = [
+    [0, "Disabled"],
+    [1, "Enabled"],
+  ];
+  const out: Record<string, ParamMeta> = {
+    OSD_TYPE: meta("OSD type", "The kind of on-screen display.", "", {
+      rebootRequired: true,
+      values: [
+        [0, "None"],
+        [1, "MAX7456"],
+        [3, "MSP"],
+        [5, "MSP_DISPLAYPORT"],
+      ],
+    }),
+    OSD_UNITS: meta("Display Units", "Sets the units to use in displaying items", "", {
+      values: [
+        [0, "Metric"],
+        [1, "Imperial"],
+        [2, "SI"],
+        [3, "Aviation"],
+      ],
+    }),
+    OSD_OPTIONS: meta("OSD Options", "This sets options that change the display", "", {
+      bitmask: [
+        [0, "UseDecimalPack"],
+        [1, "InvertedWindArrow"],
+        [4, "DisableCrosshair"],
+      ],
+    }),
+    OSD_W_BATVOLT: meta("BAT_VOLT warn level", "Set level at which BAT_VOLT item will flash", "V", { range: [0, 100] }),
+    OSD_W_NSAT: meta("NSAT warn level", "Set level at which NSAT item will flash", "", { range: [1, 30] }),
+  };
+  for (const s of OSD_SCREENS) {
+    out[`OSD${s}_ENABLE`] = meta("Enable screen", "Enable this screen", "", { values: onOff });
+    for (const [id, , , , description] of OSD_ITEMS) out[`OSD${s}_${id}_EN`] = meta(`${id}_EN`, description, "", { values: onOff });
+  }
+  return out;
+}

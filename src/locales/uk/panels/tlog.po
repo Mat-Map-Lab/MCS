@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "playback speed"
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "Закладка"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "Закладка {n} ({at}): відтворити звідси"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "Зупинити"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Playback speed (1× = as recorded)"
+msgstr "Швидкість відтворення (1× = як записано)"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "Логічні функції не реагують на записаний політ (жодних запитань, надсилань, звуків чи текстів на HUD від них). Зніміть позначку, щоб побачити, як вони працюють на лозі, наче наживо; команди апарату все одно ніколи не надсилаються."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmarks"
+msgstr "Закладки"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove this bookmark"
+msgstr "Прибрати цю закладку"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "Припинити відтворення цього логу (як і ВІД’ЄДНАТИ)"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "The HUD glides between the logged values of the attitude (horizon, heading) and the flight path marker, instead of stepping at each one. Untick to see each value as logged."
+msgstr "HUD плавно переходить між записаними значеннями просторового положення (горизонт, курс) і маркера вектора швидкості, а не стрибає на кожному. Зніміть позначку, щоб бачити кожне значення так, як його записано."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play from bookmark {n} ({at})"
+msgstr "Відтворити із закладки {n} ({at})"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change the speed: {error}"
+msgstr "Не вдалося змінити швидкість: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start of the log"
+msgstr "Назад на початок логу"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause"
+msgstr "Призупинити"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Drag to move in the log"
+msgstr "Перетягніть, щоб переміститися в лозі"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n}"
+msgstr "Закладка {n}"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Position in the log"
+msgstr "Позиція в лозі"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "Кінець логу. «Відтворити» починає його спочатку; перетягніть повзунок, щоб побачити інший момент."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start"
+msgstr "Назад на початок"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause logic functions"
+msgstr "Призупинити логічні функції"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not play {name}: {error}"
+msgstr "Не вдалося відтворити {name}: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Position / length of the log"
+msgstr "Позиція / тривалість логу"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not move in the log: {error}"
+msgstr "Не вдалося переміститися в лозі: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play"
+msgstr "Відтворити"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change it: {error}"
+msgstr "Не вдалося змінити: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not play / pause: {error}"
+msgstr "Не вдалося відтворити / призупинити: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "{SKIP_BACK_S, plural, one {Back # second} other {Back # seconds}}"
+msgstr "{SKIP_BACK_S, plural, one {Назад на # секунду} few {Назад на # секунди} many {Назад на # секунд} other {Назад на # секунди}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "Поставити закладку на показаному моменті, щоб повернутися до нього (зберігається, доки цей лог відкрито на АНАЛІЗ або відтворюється)"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "{count, plural, one {recorded {when} · {messages} message} other {recorded {when} · {messages} messages}}"
+msgstr "{count, plural, one {записано {when} · {messages} повідомлення} few {записано {when} · {messages} повідомлення} many {записано {when} · {messages} повідомлень} other {записано {when} · {messages} повідомлення}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Smooth playback"
+msgstr "Плавне відтворення"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play again from the start"
+msgstr "Відтворити знову з початку"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove bookmark {n}"
+msgstr "Прибрати закладку {n}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not stop: {error}"
+msgstr "Не вдалося зупинити: {error}"

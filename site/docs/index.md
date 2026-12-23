@@ -28,19 +28,27 @@ hero:
       link: https://github.com/Mat-Map-Lab/MCS
 
 features:
-  - title: DATA
+  - title: FLIGHT
     details: HUD, map with the vehicle's mission, Quick / Actions / Messages / Status tabs, multiple vehicles over serial, UDP or TCP.
-  - title: PLAN
-    details: Mission, fence and rally editor with read and write to the vehicle and .waypoints files. Open map sources by default. Also in your browser, no install.
-    link: /guide/web-planner
+    link: /guide/flight
+  - title: MISSION
+    details: Mission, fence and rally editor with read and write to the vehicle. Opens Mission Planner and QGroundControl plans. Also in your browser, no install.
+    link: /guide/missions
+  - title: REVIEW
+    details: Flight logs (.bin and .tlog) with graphs, the flight path, parameters and messages.
+    link: /guide/logs
   - title: VEHICLE
-    details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups and the vehicle's files (MAVFTP).
+    details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups, firmware and the vehicle's files (MAVFTP).
+    link: /guide/calibration
   - title: SETTINGS
-    details: The program. Your own buttons and switches, logic functions, HUD and Actions tab editors, plugins and settings.
-  - title: SIMULATION
+    details: The program. Your own buttons and switches, logic functions, HUD and Actions tab editors, plugins, profiles and online services.
+    link: /guide/settings
+  - title: SIMULATE
     details: Runs ArduPilot's simulator (SITL) and connects to it, bundled in the Windows installer.
+    link: /guide/simulator
   - title: Your own screens
     details: Build screens from any of the panels, and extend MCS with plugins.
+    link: /guide/layout
   - title: Never crash, never block
     details: Vehicle links run in Rust, isolated from the UI. A panel that fails is contained; the rest keeps running.
 ---

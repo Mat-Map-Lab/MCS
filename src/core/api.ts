@@ -379,6 +379,8 @@ export const api = {
   systemLog: (after?: number) => call("system_log", { after: after ?? null }),
   /** Add a line from the UI to the system log (panel crashes, uncaught errors). */
   systemLogWrite: (level: LogLevel, text: string) => call("system_log_write", { level, text }),
+  /** The crash the main window's page was reloaded after, once (page_crash.rs). */
+  takePageCrash: () => call("take_page_crash"),
   debugInfo: () => call("debug_info"),
   /** The extra value sources telemetry carries from now on (VehicleState.sources; generated/sources.ts). */
   watchSources: (ids: string[]) => call("watch_sources", { ids }),

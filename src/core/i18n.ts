@@ -2,8 +2,8 @@
 // .agents/skills/mcs-i18n/SKILL.md).
 //
 // The English text stays in the code as each message's default, so English needs no catalog; another
-// language's catalog (src/locales/<locale>/messages.po, compiled by @lingui/vite-plugin) loads with
-// import() before the first render (main.tsx) and when the language is changed. The whole UI is
+// language's catalogs (src/locales/<locale>/**/*.po, compiled by @lingui/vite-plugin; its index.ts
+// makes them one chunk) load with import() before the first render (main.tsx) and when the language is changed. The whole UI is
 // drawn again on a change (main.tsx keys the root on the locale), so text from `t` in plain
 // functions changes too, in the main window and every pop-out.
 //
@@ -75,28 +75,32 @@ i18n.setMessagesCompiler((message: string) => {
 i18n.loadAndActivate({ locale: "en", messages: {} });
 applyDirection(document, "en");
 
+/** A language's catalogs as one. A message in several of them has one translation (check:i18n). */
+const merged = (language: { catalogs: Record<string, Record<string, unknown>> }): Record<string, unknown> =>
+  Object.assign({}, ...Object.values(language.catalogs));
+
 async function loadCatalog(locale: Locale): Promise<Record<string, unknown>> {
   switch (locale) {
     case "en":
       return {};
     case "es":
-      return (await import("../locales/es/messages.po")).messages;
+      return merged(await import("../locales/es"));
     case "he":
-      return (await import("../locales/he/messages.po")).messages;
+      return merged(await import("../locales/he"));
     case "zh-Hans":
-      return (await import("../locales/zh-Hans/messages.po")).messages;
+      return merged(await import("../locales/zh-Hans"));
     case "pt-BR":
-      return (await import("../locales/pt-BR/messages.po")).messages;
+      return merged(await import("../locales/pt-BR"));
     case "uk":
-      return (await import("../locales/uk/messages.po")).messages;
+      return merged(await import("../locales/uk"));
     case "ja":
-      return (await import("../locales/ja/messages.po")).messages;
+      return merged(await import("../locales/ja"));
     case "de":
-      return (await import("../locales/de/messages.po")).messages;
+      return merged(await import("../locales/de"));
     case "pseudo":
       // Dev only: the check keeps the 0.5 MB catalog out of the shipped build.
       if (!import.meta.env.DEV) return {};
-      return (await import("../locales/pseudo/messages.po")).messages;
+      return merged(await import("../locales/pseudo"));
   }
 }
 

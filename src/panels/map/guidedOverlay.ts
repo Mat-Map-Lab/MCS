@@ -2,6 +2,7 @@
 // when the vehicle's loiter radius is known (WP_LOITER_RAD on planes, LOIT_RADIUS on rovers,
 // from its parameter list), a dashed green circle of that radius around it: where it will circle,
 // with chevrons showing which way a plane flies it.
+// In the Flight Map's 3D view too, on the ground there (`under`: below the 3D drawing).
 // Shown while the vehicle stays in Guided (guidedTarget.ts).
 import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
@@ -40,7 +41,11 @@ export class GuidedTargetOverlay {
   private ready = false;
   private unsubs: (() => void)[];
 
-  constructor(private map: MlMap) {
+  /** `under`: the layer its circles are drawn below (default: on top). */
+  constructor(
+    private map: MlMap,
+    under?: string,
+  ) {
     this.unsubs = [guidedTargetStore.subscribe(() => this.draw()), paramStore.subscribe(() => this.draw()), subscribeCoordFormat(() => this.draw())];
     this.unsubs.push(
       onStyleReady(map, () => {
@@ -54,6 +59,7 @@ export class GuidedTargetOverlay {
           });
         }
         addLoiterChevrons(map, { id: `${SOURCE}-dir`, source: SOURCE, color: GUIDED_COLOR, filter: ["has", "direction"] });
+        if (under && map.getLayer(under)) for (const l of [SOURCE, `${SOURCE}-dir`]) map.moveLayer(l, under);
         this.ready = true;
         this.draw();
       }),

@@ -1,0 +1,696 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pt-BR\n"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "NW"
+msgstr "NO"
+
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "Desenhe pelo menos 2 pontos"
+
+#: src/mission/planStore.ts
+msgid "That conflicts with the locked values: unlock one of them first."
+msgstr "Isso conflita com os valores bloqueados: desbloqueie um deles primeiro."
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "E"
+msgstr "L"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points written to vehicle: {what}"
+msgstr "Pontos de rally gravados no veículo: {what}"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points read from vehicle: {what}"
+msgstr "Pontos de rally lidos do veículo: {what}"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence read from vehicle: {what}"
+msgstr "Cerca lida do veículo: {what}"
+
+#: src/mission/fence.ts
+msgid "{inCircles, plural, one {# inclusion circle} other {# inclusion circles}}"
+msgstr "{inCircles, plural, one {# círculo de inclusão} other {# círculos de inclusão}}"
+
+#: src/mission/groundCheck.ts
+msgid "Flown above home"
+msgstr "Voando acima do home"
+
+#. placeholder {0}: p.fence.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# fence item} other {# fence items}}"
+msgstr "{0, plural, one {# item da cerca} other {# itens da cerca}}"
+
+#: src/mission/groundCheck.ts
+msgid "The vehicle's rally points aren't read yet: it may return to one of them instead of home."
+msgstr "Os pontos de rally do veículo ainda não foram lidos: ele pode retornar a um deles em vez do home."
+
+#: src/mission/kmlImport.ts
+msgid "{holes, plural, one {# hole made an exclusion zone} other {# holes made exclusion zones}}"
+msgstr "{holes, plural, one {# buraco virou zona de exclusão} other {# buracos viraram zonas de exclusão}}"
+
+#. Ground check: the first of several places the path goes into the ground
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (first) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} entra em {surface} {place} (primeiro) (torres e fios não são verificados); {depth} abaixo no ponto mais fundo. Eleve os waypoints."
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
+msgstr "Mais íngreme do que este veículo consegue voar: uma subida de {angle}°, limite {limit}° ({source}). Afaste os waypoints ou mude as altitudes."
+
+#: src/mission/surveyStore.ts
+msgid "Fence exclusion polygon {number} ({corners} corners)"
+msgstr "Polígono de exclusão da cerca {number} ({corners} vértices)"
+
+#: src/mission/kmlImport.ts
+msgid "Load as overlay"
+msgstr "Carregar como sobreposição"
+
+#: src/mission/kmlImport.ts
+msgid "{polygons, plural, one {Fence: the vehicle must stay inside this polygon} other {Fence: the vehicle must stay inside these # polygons}}"
+msgstr "{polygons, plural, one {Cerca: o veículo deve ficar dentro deste polígono} other {Cerca: o veículo deve ficar dentro destes # polígonos}}"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "Ter"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "SE"
+msgstr "SE"
+
+#: src/mission/groundCheck.ts
+msgid "on its south side"
+msgstr "no lado sul dele"
+
+#: src/mission/overlays.ts
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "nada"
+
+#. placeholder {0}: m.items.length
+#: src/mission/vehicleMission.ts
+msgid "{0, plural, one {# item} other {# items}}"
+msgstr "{0, plural, one {# item} other {# itens}}"
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read the mission of vehicle {sysid} from the log: {error}"
+msgstr "Não foi possível ler a missão do veículo {sysid} no log: {error}"
+
+#. placeholder {0}: p.rally.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# rally item} other {# rally items}}"
+msgstr "{0, plural, one {# item de rally} other {# itens de rally}}"
+
+#: src/mission/terrainOff.ts
+msgid "Terrain following is off on this plane (TERRAIN_ENABLE = 0): it won't arm with Terrain waypoints (\"terrain disabled\") unless its PARAMETERS arming check is off, and then flies their altitudes above home in a straight line. Set TERRAIN_ENABLE to 1, or give these waypoints Absolute or Relative altitudes."
+msgstr "O seguimento de terreno está desligado neste avião (TERRAIN_ENABLE = 0): ele não arma com waypoints em Terreno (\"terrain disabled\"), a menos que a verificação de armamento PARAMETERS esteja desligada, e nesse caso voa as altitudes deles acima do home, em linha reta. Defina TERRAIN_ENABLE como 1 ou dê a esses waypoints altitudes Absolutas ou Relativas."
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read rally points from vehicle {sysid}: {error}"
+msgstr "Não foi possível ler os pontos de rally do veículo {sysid}: {error}"
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read mission from vehicle {sysid}: {error}"
+msgstr "Não foi possível ler a missão do veículo {sysid}: {error}"
+
+#: src/mission/fence.ts
+msgid "{exCircles, plural, one {# exclusion circle} other {# exclusion circles}}"
+msgstr "{exCircles, plural, one {# círculo de exclusão} other {# círculos de exclusão}}"
+
+#: src/mission/overlays.ts
+msgid "{points, plural, one {# point} other {# points}}"
+msgstr "{points, plural, one {# ponto} other {# pontos}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "Rally"
+
+#: src/mission/groundCheck.ts
+msgid "the SRTM surface (ground, buildings or trees)"
+msgstr "a superfície SRTM (solo, construções ou árvores)"
+
+#: src/mission/catalog.ts
+msgid "Rover / Boat"
+msgstr "Rover / Barco"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence from the telemetry log: {what}"
+msgstr "Cerca do log de telemetria: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground."
+msgstr "O MCS não tem dados de terreno ao redor deste círculo de loiter, ou de onde se chega a ele (offline, ou não há para esta área), então não consegue verificar todo ele em relação ao solo."
+
+#: src/mission/vehicleMission.ts
+msgid "Mission from the telemetry log: {what}"
+msgstr "Missão do log de telemetria: {what}"
+
+#: src/mission/fallbacks.ts
+msgid "{name}'s default ({fallback}), assumed until the vehicle's is read"
+msgstr "padrão de {name} ({fallback}), presumido até o do veículo ser lido"
+
+#: src/mission/vehicleMission.ts
+msgid "Mission written to vehicle: {what}"
+msgstr "Missão gravada no veículo: {what}"
+
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "A deriva deve ser mais lenta que a velocidade de busca"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "Rel"
+
+#: src/mission/kmlImport.ts
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/mission/planStore.ts
+msgid "Already the shortest order for these rows"
+msgstr "Já é a ordem mais curta para estas linhas"
+
+#: src/mission/groundCheck.ts
+msgid "the leg to this waypoint"
+msgstr "o trecho até este waypoint"
+
+#: src/mission/planAutosave.ts
+msgid "not an MCS plan"
+msgstr "não é um plano do MCS"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly where it follows the ground: a {angle}° climb over {window}, limit {limit}° ({source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it."
+msgstr "Mais íngreme do que este veículo consegue voar onde segue o solo: uma subida de {angle}° ao longo de {window}, limite {limit}° ({source}). Desvie o trecho da encosta ou dê ao waypoint uma altitude Absoluta que passe acima dela."
+
+#: src/mission/spline.ts
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "O copter para aqui: a referência de altitude muda entre Terreno e outra, e o ArduCopter não consegue voar uma spline através dessa mudança. Para passar direto, use Terreno dos dois lados, ou Absoluta / Relativa em ambos."
+
+#. Separator between the items of a list
+#. Separator between the items of a list
+#. Separator between the items of a list
+#: src/mission/fence.ts
+#: src/mission/overlays.ts
+#: src/mission/planFile.ts
+msgid ", "
+msgstr ", "
+
+#: src/mission/survey.ts
+msgid "Spacing must be at least {MIN_SPACING} m"
+msgstr "O espaçamento precisa ser de pelo menos {MIN_SPACING} m"
+
+#: src/mission/kmlImport.ts
+msgid "Draw it on the maps as fixed lines, for reference only (not sent to the vehicle)"
+msgstr "Desenhar nos mapas como linhas fixas, só para referência (não enviado ao veículo)"
+
+#: src/mission/groundCheck.ts
+msgid "the return home"
+msgstr "o retorno ao home"
+
+#: src/mission/groundCheck.ts
+msgid "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
+msgstr "o terreno (Mapzen Terrain Tiles: solo nu em algumas regiões, como os EUA, então construções e árvores podem não estar incluídos)"
+
+#: src/mission/planFile.ts
+msgid "Exported the mission to {path}"
+msgstr "Missão exportada para {path}"
+
+#. placeholder {0}: p.overlays.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# overlay} other {# overlays}}"
+msgstr "{0, plural, one {# sobreposição} other {# sobreposições}}"
+
+#: src/mission/groundCheck.ts
+msgid "on its southwest side"
+msgstr "no lado sudoeste dele"
+
+#. Ground check: a later one of several places the path goes into the ground
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} entra em {surface} {place} (e de novo, {number} de {total}) (torres e fios não são verificados); {depth} abaixo no ponto mais fundo. Eleve os waypoints."
+
+#. placeholder {0}: m.items.length
+#: src/mission/vehicleMission.ts
+msgid "{0, plural, one {# point} other {# points}}"
+msgstr "{0, plural, one {# ponto} other {# pontos}}"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "S"
+msgstr "S"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly: a {angle}° descent, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
+msgstr "Mais íngreme do que este veículo consegue voar: uma descida de {angle}°, limite {limit}° ({source}). Afaste os waypoints ou mude as altitudes."
+
+#: src/mission/planFile.ts
+msgid "Exported the fence to {path}"
+msgstr "Cerca exportada para {path}"
+
+#: src/mission/fence.ts
+msgid "return point"
+msgstr "ponto de retorno"
+
+#: src/mission/terrainOff.ts
+msgid "Terrain following is off on this copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): at a Terrain waypoint it triggers its terrain failsafe (\"Failsafe: Terrain data missing\") and returns home (RTL) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these waypoints Absolute or Relative altitudes."
+msgstr "O seguimento de terreno está desligado neste copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): em um waypoint em Terreno ele aciona o failsafe de terreno (\"Failsafe: Terrain data missing\") e retorna ao home (RTL) ou pousa. Ligue TERRAIN_ENABLE ou um telêmetro, ou dê a esses waypoints altitudes Absolutas ou Relativas."
+
+#: src/mission/kmlImport.ts
+msgid "{skipped, plural, one {# line/point shape left out (load as an overlay to see them)} other {# line/point shapes left out (load as an overlay to see them)}}"
+msgstr "{skipped, plural, one {# forma de linha/ponto omitida (carregue como sobreposição para vê-la)} other {# formas de linha/ponto omitidas (carregue como sobreposição para vê-las)}}"
+
+#: src/mission/kmlImport.ts
+msgid "the file has no polygons to use as fence zones"
+msgstr "o arquivo não tem polígonos para usar como zonas da cerca"
+
+#: src/mission/groundCheck.ts
+msgid "Loitering"
+msgstr "Em loiter"
+
+#: src/mission/planAutosave.ts
+msgid "{path} couldn't be opened: {error}"
+msgstr "Não foi possível abrir {path}: {error}"
+
+#: src/mission/planStore.ts
+msgid "Shortest order: the path is {percent}% shorter"
+msgstr "Ordem mais curta: o trajeto ficou {percent}% menor"
+
+#: src/mission/vehicleMission.ts
+msgid "Mission read from vehicle: {what}"
+msgstr "Missão lida do veículo: {what}"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly where it follows the ground: a {angle}° descent over {window}, limit {limit}° ({source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it."
+msgstr "Mais íngreme do que este veículo consegue voar onde segue o solo: uma descida de {angle}° ao longo de {window}, limite {limit}° ({source}). Desvie o trecho da encosta ou dê ao waypoint uma altitude Absoluta que passe acima dela."
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "Abs"
+
+#: src/mission/kmlImport.ts
+msgid "{file}: loaded as a map overlay ({described})"
+msgstr "{file}: carregado como sobreposição do mapa ({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "Mais de {MAX_POINTS} waypoints até o fim da linha: aumente a velocidade da deriva ou a largura"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "Relativa"
+
+#: src/mission/extraLines.ts
+msgid "DO_JUMP (item {row}): back to item {targetRow}, forever"
+msgstr "DO_JUMP (item {row}): de volta ao item {targetRow}, para sempre"
+
+#: src/mission/groundCheck.ts
+msgid "on its east side"
+msgstr "no lado leste dele"
+
+#. placeholder {0}: j.repeat
+#: src/mission/extraLines.ts
+msgid "{0, plural, one {DO_JUMP (item {row}): back to item {targetRow}, # time} other {DO_JUMP (item {row}): back to item {targetRow}, # times}}"
+msgstr "{0, plural, one {DO_JUMP (item {row}): de volta ao item {targetRow}, # vez} other {DO_JUMP (item {row}): de volta ao item {targetRow}, # vezes}}"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "Absoluta (AMSL)"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence written to vehicle: {what}"
+msgstr "Cerca gravada no veículo: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "(Its radius is ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)"
+msgstr "(O raio é o WP_LOITER_RAD padrão do ArduPlane, {radius}, até o do veículo ser lido.)"
+
+#: src/mission/kmlImport.ts
+msgid "No polygons in this file"
+msgstr "Nenhum polígono neste arquivo"
+
+#. Ground check. {flown}: how it is flown (e.g. 'Flown straight'); {leg}: which leg (e.g. 'the leg to this waypoint'); {surface}: the terrain data; {place}: where along it
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} comes within {distance} of {surface} {place} (towers and wires aren't checked)."
+msgstr "{flown}, {leg} passa a {distance} de {surface} {place} (torres e fios não são verificados)."
+
+#: src/mission/groundCheck.ts
+msgid "on its northeast side"
+msgstr "no lado nordeste dele"
+
+#: src/mission/planAutosave.ts
+msgid "The plan couldn't be kept for the next run: {error}"
+msgstr "Não foi possível guardar o plano para a próxima execução: {error}"
+
+#: src/mission/fallbacks.ts
+msgid "ArduPlane's default abort altitude (no takeoff in this mission; a takeoff earlier in the flight is used instead)"
+msgstr "altitude de arremetida padrão do ArduPlane (sem decolagem nesta missão; se houve uma decolagem antes no voo, a dela é usada)"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "Terreno"
+
+#: src/mission/kmlImport.ts
+msgid "{polygons, plural, one {Fence: the vehicle must stay out of this polygon} other {Fence: the vehicle must stay out of these # polygons}}"
+msgstr "{polygons, plural, one {Cerca: o veículo deve ficar fora deste polígono} other {Cerca: o veículo deve ficar fora destes # polígonos}}"
+
+#. A vertical-rate parameter at an airspeed parameter, e.g. TECS_CLMB_MAX at AIRSPEED_CRUISE
+#: src/mission/pitchLimits.ts
+msgid "{rateName} at {speedName}"
+msgstr "{rateName} a {speedName}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "fence"
+msgstr "cerca"
+
+#: src/mission/planStore.ts
+msgid "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked."
+msgstr "Um trecho com uma ponta em Terreno segue o solo, então o ângulo de subida dele não pode ser definido nem bloqueado."
+
+#: src/mission/catalog.ts
+msgid "Copter / Heli"
+msgstr "Copter / Heli"
+
+#. placeholder {0}: p.surveys.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# survey} other {# surveys}}"
+msgstr "{0, plural, one {# mapeamento} other {# mapeamentos}}"
+
+#: src/mission/survey.ts
+msgid "Nothing fits inside the area: lower the edge margin"
+msgstr "Nada cabe dentro da área: diminua a margem da borda"
+
+#. placeholder {0}: dropped.length
+#: src/mission/planStore.ts
+msgid "{0, plural, one {A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked row {rows}.} other {A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked rows {rows}.}}"
+msgstr "{0, plural, one {Os waypoints de um mapeamento são gerados das configurações dele, então os trechos que entram e saem dele não podem ser bloqueados: linha {rows} desbloqueada.} other {Os waypoints de um mapeamento são gerados das configurações dele, então os trechos que entram e saem dele não podem ser bloqueados: linhas {rows} desbloqueadas.}}"
+
+#: src/mission/fence.ts
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "vazia"
+
+#: src/mission/extraLines.ts
+msgid "RETURN_TO_LAUNCH (item {row}): back to home."
+msgstr "RETURN_TO_LAUNCH (item {row}): de volta ao home."
+
+#: src/mission/groundCheck.ts
+msgid "(Where it meets the loiter circle assumes ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)"
+msgstr "(O ponto em que encontra o círculo de loiter presume o WP_LOITER_RAD padrão do ArduPlane, {radius}, até o do veículo ser lido.)"
+
+#: src/mission/groundCheck.ts
+msgid "the jump from the waypoint before it to its target"
+msgstr "o salto do waypoint anterior até o alvo dele"
+
+#: src/mission/groundCheck.ts
+msgctxt "a loiter circle"
+msgid "the circle"
+msgstr "o círculo"
+
+#: src/mission/planFile.ts
+msgid "Exported for Mission Planner: {files}"
+msgstr "Exportado para o Mission Planner: {files}"
+
+#: src/mission/overlays.ts
+msgid "{polygons, plural, one {# polygon} other {# polygons}}"
+msgstr "{polygons, plural, one {# polígono} other {# polígonos}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "rally points"
+msgstr "pontos de rally"
+
+#: src/mission/extraLines.ts
+msgid "RETURN_TO_LAUNCH (item {row}): back to rally point {rally}."
+msgstr "RETURN_TO_LAUNCH (item {row}): de volta ao ponto de rally {rally}."
+
+#: src/mission/overlays.ts
+msgid "{lines, plural, one {# line} other {# lines}}"
+msgstr "{lines, plural, one {# linha} other {# linhas}}"
+
+#: src/mission/planStore.ts
+msgid "Can't compare these altitude frames without home: set home first."
+msgstr "Não é possível comparar estas referências de altitude sem o home: defina o home primeiro."
+
+#: src/mission/fallbacks.ts
+msgid "ArduPlane's default takeoff pitch"
+msgstr "pitch de decolagem padrão do ArduPlane"
+
+#: src/mission/kmlImport.ts
+msgid "{zones, plural, one {added # inclusion zone to the fence ({corners} corners)} other {added # inclusion zones to the fence ({corners} corners)}}"
+msgstr "{zones, plural, one {# zona de inclusão adicionada à cerca ({corners} vértices)} other {# zonas de inclusão adicionadas à cerca ({corners} vértices)}}"
+
+#. Two terrain datasets: the first one, and the second where the first has no data
+#: src/mission/groundCheck.ts
+msgid "{primary}, or where that has none {secondary}"
+msgstr "{primary} ou, onde não houver, {secondary}"
+
+#: src/mission/planAutosave.ts
+msgid "The file MCS was started with couldn't be opened: {error}"
+msgstr "Não foi possível abrir o arquivo com que o MCS foi iniciado: {error}"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints: widen the spacing"
+msgstr "Mais de {MAX_POINTS} waypoints: aumente o espaçamento"
+
+#: src/mission/kmlImport.ts
+msgid "Load KML"
+msgstr "Carregar KML"
+
+#. placeholder {0}: p.mission.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# mission item} other {# mission items}}"
+msgstr "{0, plural, one {# item da missão} other {# itens da missão}}"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "N"
+msgstr "N"
+
+#: src/mission/kmlImport.ts
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth (KML / KMZ)"
+
+#. placeholder {0}: dropped.length
+#: src/mission/planStore.ts
+msgid "{0, plural, one {A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on row {rows}.} other {A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on rows {rows}.}}"
+msgstr "{0, plural, one {Um trecho com uma ponta em Terreno segue o solo, então o ângulo de subida dele não pode ser definido nem bloqueado: ângulo de subida desbloqueado na linha {rows}.} other {Um trecho com uma ponta em Terreno segue o solo, então o ângulo de subida dele não pode ser definido nem bloqueado: ângulo de subida desbloqueado nas linhas {rows}.}}"
+
+#: src/mission/kmlImport.ts
+msgid "Load as exclusion zone"
+msgstr "Carregar como zona de exclusão"
+
+#: src/mission/planAutosave.ts
+msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
+msgstr "As áreas de mapeamento, as sobreposições do mapa e as estações de solo da Visada da antena que um MCS mais antigo guardava nas configurações foram salvas em {where}: abra-o para usá-las."
+
+#. Ground check, as 'comes within': {depth} is how far below the ground the path goes
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} entra em {surface} {place} (torres e fios não são verificados); {depth} abaixo no ponto mais fundo. Eleve os waypoints."
+
+#. Where on a mission leg: a distance from its start
+#: src/mission/groundCheck.ts
+msgid "{distance} along it"
+msgstr "a {distance} do início"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "W"
+msgstr "O"
+
+#: src/mission/planFile.ts
+msgid "Ground stations (Antenna LOS) aren't in .waypoints files."
+msgstr "As estações de solo (Visada da antena) não vão nos arquivos .waypoints."
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read fence from vehicle {sysid}: {error}"
+msgstr "Não foi possível ler a cerca do veículo {sysid}: {error}"
+
+#: src/mission/groundCheck.ts
+msgid "on its west side"
+msgstr "no lado oeste dele"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "Cerca"
+
+#: src/mission/planFile.ts
+msgid "Exported the rally points to {path}"
+msgstr "Pontos de rally exportados para {path}"
+
+#: src/mission/fence.ts
+msgid "{inPolys, plural, one {# inclusion polygon} other {# inclusion polygons}}"
+msgstr "{inPolys, plural, one {# polígono de inclusão} other {# polígonos de inclusão}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "Comando"
+
+#: src/mission/surveyStore.ts
+msgid "polygon {number}"
+msgstr "polígono {number}"
+
+#: src/mission/planFile.ts
+msgid "Opened {path}: {what}"
+msgstr "Aberto {path}: {what}"
+
+#: src/mission/survey.ts
+msgid "The area has no size"
+msgstr "A área não tem tamanho"
+
+#: src/mission/gcsEdit.ts
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "Home"
+
+#: src/mission/planFile.ts
+msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
+msgstr "Plano salvo em {path}: {what} (outro plano foi aberto desde então)"
+
+#: src/mission/planFile.ts
+msgid "Exported the plan to {path}"
+msgstr "Plano exportado para {path}"
+
+#: src/mission/groundCheck.ts
+msgid "the loiter circle"
+msgstr "o círculo de loiter"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "SW"
+msgstr "SO"
+
+#: src/mission/survey.ts
+msgid "Draw at least 3 corners"
+msgstr "Desenhe pelo menos 3 vértices"
+
+#: src/mission/catalog.ts
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+#: src/mission/groundCheck.ts
+msgid "on its northwest side"
+msgstr "no lado noroeste dele"
+
+#: src/mission/groundCheck.ts
+msgid "Flown straight"
+msgstr "Voando em linha reta"
+
+#: src/mission/surveyStore.ts
+msgid "Fence inclusion polygon {number} ({corners} corners)"
+msgstr "Polígono de inclusão da cerca {number} ({corners} vértices)"
+
+#: src/mission/catalog.ts
+msgctxt "vehicle type: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/mission/planAutosave.ts
+msgid "The plan from the last run couldn't be read: {error}"
+msgstr "Não foi possível ler o plano da última execução: {error}"
+
+#: src/mission/groundCheck.ts
+msgid "on its southeast side"
+msgstr "no lado sudeste dele"
+
+#: src/mission/survey.ts
+msgid "The area's center is outside it: draw an area that surrounds its center"
+msgstr "O centro da área está fora dela: desenhe uma área que envolva seu centro"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "NE"
+msgstr "NE"
+
+#: src/mission/fallbacks.ts
+msgid "the vehicle's {name} ({current})"
+msgstr "{name} do veículo ({current})"
+
+#: src/mission/kmlImport.ts
+msgid "Load as inclusion zone"
+msgstr "Carregar como zona de inclusão"
+
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "Os dois primeiros trechos não cabem na área: reduza o espaçamento ou a margem da borda"
+
+#: src/mission/planAutosave.ts
+msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
+msgstr "Não foi possível salvar em um arquivo próprio as áreas de mapeamento, as sobreposições do mapa e as estações de solo da Visada da antena que um MCS mais antigo guardava nas configurações ({error}); elas ficam nas configurações para a próxima execução."
+
+#: src/mission/planFile.ts
+msgid "Saved the plan to {path}: {what}"
+msgstr "Plano salvo em {path}: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "the return to rally point {rally}"
+msgstr "o retorno ao ponto de rally {rally}"
+
+#: src/mission/kmlImport.ts
+msgid "{file} has no polygons, lines or points"
+msgstr "{file} não tem polígonos, linhas nem pontos"
+
+#: src/mission/groundCheck.ts
+msgid "on its north side"
+msgstr "no lado norte dele"
+
+#: src/mission/kmlImport.ts
+msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
+msgstr "{zones, plural, one {# zona de exclusão adicionada à cerca ({corners} vértices)} other {# zonas de exclusão adicionadas à cerca ({corners} vértices)}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "linha {number}"
+
+#: src/mission/planFile.ts
+msgid "Imported {path}: {what}"
+msgstr "Importado {path}: {what}"
+
+#: src/mission/fallbacks.ts
+msgid "the altitude of the TAKEOFF before it (row {row}), above home"
+msgstr "a altitude do TAKEOFF anterior (linha {row}), acima do home"
+
+#: src/mission/fence.ts
+msgid "{exPolys, plural, one {# exclusion polygon} other {# exclusion polygons}}"
+msgstr "{exPolys, plural, one {# polígono de exclusão} other {# polígonos de exclusão}}"
+
+#. {leg}: which leg (e.g. 'the leg to this waypoint')
+#: src/mission/groundCheck.ts
+msgid "MCS has no terrain data along {leg} (offline, or none for this area), so it can't check it against the ground."
+msgstr "O MCS não tem dados de terreno ao longo de: {leg} (offline, ou não há para esta área), então não consegue verificar em relação ao solo."
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "mission"
+msgstr "missão"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points from the telemetry log: {what}"
+msgstr "Pontos de rally do log de telemetria: {what}"
+
+#: src/mission/planStore.ts
+msgid "This row has no leg there."
+msgstr "Esta linha não tem trecho aí."
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "Defina a velocidade de busca: dela depende até onde o centro derivou"

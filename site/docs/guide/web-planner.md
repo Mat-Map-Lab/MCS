@@ -1,20 +1,26 @@
+---
+description: Plan missions, fences and rally points in your browser, with nothing to install.
+---
+
 # Web planner
 
 <!-- prettier-ignore -->
 Plan missions, geofences and rally points in your browser, with nothing to install:
 **[open the web planner](../plan/){target="_self"}**.
 
-It is MCS's own PLAN screen, the same code as the latest release of the desktop app, with the same waypoint table,
+It is MCS's own MISSION screen, the same code as the latest release of the desktop app, with the same waypoint table,
 map editing, locks, undo and files. What it can't do is talk to a vehicle: to read or write a
 plan, or to fly it, use the [desktop app](/download).
 
 ## What it does
 
 - **Missions, fences and rally points:** click the map to add items, drag them, and edit them
-  in the table. Columns have fixed meanings, as in the desktop app.
-- **Files:** **Load** opens a `.waypoints` file (Mission Planner's format). **Save** writes one;
-  in Chrome and Edge you pick where, and in other browsers it is downloaded. Files move freely
-  between the web planner, MCS and Mission Planner.
+  in the table. Columns have fixed meanings, as in the desktop app. See [Missions](/guide/missions) and
+  [Fence and rally points](/guide/fence-rally).
+- **Files:** **Save** keeps the whole plan (mission, fence and rally points) in a `.mission` file, MCS's
+  own format. In Chrome and Edge you pick where; in other browsers it is downloaded. **Load** opens
+  `.mission` files, Mission Planner's `.waypoints` files and QGroundControl's `.plan` files.
+  **Export** writes files for other programs.
 - **Load KML:** a `.kml` or `.kmz` from Google Earth as an inclusion or exclusion zone, or as a
   map overlay.
 - **Maps:** the open sources (Sentinel-2 and USGS imagery, OpenStreetMap, USGS topo, the FAA VFR
@@ -22,13 +28,13 @@ plan, or to fly it, use the [desktop app](/download).
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) data set.
 - **Units and theme:** **SETTINGS › General**, as in the desktop app.
 
-Your plan and settings stay in this browser: nothing is sent anywhere. Save the plan to a file
+Your plan and settings stay in this browser. The map and terrain providers see which areas you look at. Save the plan to a file
 to keep it or to move it to another computer.
 
 ## What needs the desktop app
 
-Reading from and writing to a vehicle, the DATA, VEHICLE and SIMULATION screens, parameters,
-Google and Bing maps, weather radar, the terrain overlay, your own tile servers and plugins.
+Reading from and writing to a vehicle, the FLIGHT, REVIEW, SIMULATE and VEHICLE screens, parameters,
+Google and Bing maps, weather radar, the terrain overlay, your own tile servers and [plugins](/guide/plugins).
 
 ## Run it yourself
 
@@ -44,5 +50,7 @@ and their license texts.
 
 ## Plan in the browser, fly with MCS
 
-1. Plan in the web planner and **Save** the `.waypoints` file.
-2. In MCS, open **PLAN**, **Load file**, connect, and **Write** it to the vehicle.
+1. Plan in the web planner and **Save** the `.mission` file.
+2. In MCS, open **MISSION** and **Load** the file.
+3. [Connect](/guide/connections) and **Write** the mission to the vehicle. Fence and rally points are written
+   separately, each from its own list.

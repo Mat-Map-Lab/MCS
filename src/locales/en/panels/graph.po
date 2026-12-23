@@ -1,0 +1,272 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "Jump (item {jumpItem}) to {target}"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: climb angle"
+msgid "Angle"
+msgstr "Angle"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb / descent angle"
+msgstr "Climb / descent angle"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(jump, item {item})"
+msgstr "(jump, item {item})"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Set home to draw the mission along its route."
+msgstr "Set home to draw the mission along its route."
+
+#: src/panels/graph/graphs.ts
+msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
+msgstr "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
+
+#: src/panels/graph/graphs.ts
+msgid "How sharply the route turns at each waypoint (+ right, − left)"
+msgstr "How sharply the route turns at each waypoint (+ right, − left)"
+
+#: src/panels/graph/graphs.ts
+msgid "Seen from home's ground (an antenna on a mast sees a little less)."
+msgstr "Seen from home's ground (an antenna on a mast sees a little less)."
+
+#: src/panels/graph/graphs.ts
+msgid "The path's slope along the route, against the plane's pitch limits (once its parameters are read)"
+msgstr "The path's slope along the route, against the plane's pitch limits (once its parameters are read)"
+
+#: src/panels/graph/graphs.ts
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Turn at each waypoint"
+msgstr "Turn at each waypoint"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "waypoint"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(loiter circle)"
+msgstr "(loiter circle)"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb limit ({source})"
+msgstr "Climb limit ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the horizon the vehicle is, seen from home: where a ground antenna points"
+msgstr "How high above the horizon the vehicle is, seen from home: where a ground antenna points"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> right"
+msgstr "<0>{angle}</0> right"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM."
+msgstr "Above mean sea level; ground from SRTM."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Add waypoints to the mission to draw it."
+msgstr "Add waypoints to the mission to draw it."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}, once round"
+msgstr "Loiter {item}, once round"
+
+#: src/panels/graph/graphs.ts
+msgid "Above terrain"
+msgstr "Above terrain"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight on"
+msgstr "Straight on"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+
+#: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
+msgstr "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "graph label: home (one letter)"
+msgid "H"
+msgstr "H"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Waypoint {n}"
+msgstr "Waypoint {n}"
+
+#: src/panels/graph/graphs.ts
+msgid "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here."
+msgstr "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}"
+msgstr "Loiter {item}"
+
+#: src/panels/graph/graphs.ts
+msgid "Limits show for a plane once its parameters are read."
+msgstr "Limits show for a plane once its parameters are read."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump {target}"
+msgstr "Jump {target}"
+
+#: src/panels/graph/graphs.ts
+msgid "Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs."
+msgstr "Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Survey"
+msgstr "Survey"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+
+#: src/panels/graph/graphs.ts
+msgid "The change of heading between the legs in and out of each waypoint."
+msgstr "The change of heading between the legs in and out of each waypoint."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Altitude {alt} AMSL"
+msgstr "Altitude {alt} AMSL"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "No turns: the route needs a waypoint between two others."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: elevation angle from home"
+msgid "Elevation"
+msgstr "Elevation"
+
+#: src/panels/graph/graphs.ts
+msgid "From home"
+msgstr "From home"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight-line distance over the ground."
+msgstr "Straight-line distance over the ground."
+
+#: src/panels/graph/graphs.ts
+msgid "Elevation angle from home"
+msgstr "Elevation angle from home"
+
+#: src/panels/graph/graphs.ts
+msgid "Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."
+msgstr "Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No terrain data for part of the route (offline?)"
+msgstr "No terrain data for part of the route (offline?)"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: items {first}–{last}"
+
+#: src/panels/graph/graphs.ts
+msgid "Horizon"
+msgstr "Horizon"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Mission graph"
+msgstr "Mission graph"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{legIn} in, {legOut} out"
+msgstr "{legIn} in, {legOut} out"
+
+#: src/panels/graph/graphs.ts
+msgid "Distance from home"
+msgstr "Distance from home"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Looking up terrain…"
+msgstr "Looking up terrain…"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> straight on"
+msgstr "<0>{angle}</0> straight on"
+
+#: src/panels/graph/graphs.ts
+msgid "The altitude flown (above mean sea level) over the ground below it"
+msgstr "The altitude flown (above mean sea level) over the ground below it"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Item {item}: {text}"
+msgstr "Item {item}: {text}"
+
+#: src/panels/graph/graphs.ts
+msgid "Clearance"
+msgstr "Clearance"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: zero climb angle"
+msgid "Level"
+msgstr "Level"
+
+#: src/panels/graph/graphs.ts
+msgid "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+msgstr "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+
+#: src/panels/graph/graphs.ts
+msgid "Altitude and terrain"
+msgstr "Altitude and terrain"
+
+#: src/panels/graph/graphs.ts
+msgid "Height above terrain"
+msgstr "Height above terrain"
+
+#: src/panels/graph/graphs.ts
+msgid "How far the vehicle is from home along the route: radio and visual range"
+msgstr "How far the vehicle is from home along the route: radio and visual range"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
+msgstr "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the altitude flown"
+msgid "Flown"
+msgstr "Flown"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the terrain"
+msgid "Ground"
+msgstr "Ground"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> left"
+msgstr "<0>{angle}</0> left"
+
+#: src/panels/graph/graphs.ts
+msgid "Terrain"
+msgstr "Terrain"
+
+#: src/panels/graph/graphs.ts
+msgid "Descent limit ({source})"
+msgstr "Descent limit ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close"
+msgstr "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close"

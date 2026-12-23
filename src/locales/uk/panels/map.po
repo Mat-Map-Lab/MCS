@@ -1,0 +1,1237 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Type"
+msgstr "Тип"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: no data here"
+msgstr "Рельєф: тут немає даних"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's rally points (MISSION, the Mission panel)"
+msgstr "Точки збору плану (МІСІЯ, панель «Місія»)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "Стрілка"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Locked: {locked}"
+msgstr "Заблоковано: {locked}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "More than 500 m below sea level here, so sea: shown as sea level."
+msgstr "Тут більше ніж на 500 m нижче рівня моря, тобто море: показано як рівень моря."
+
+#. barometric altitude
+#: src/panels/map/adsb.ts
+msgid "{alt} baro"
+msgstr "{alt} баро"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "з {direction}°"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (Mapzen Terrain Tiles, above mean sea level; can differ from the desktop app's SRTM terrain)."
+msgstr "Висота землі під вказівником миші (Mapzen Terrain Tiles, над середнім рівнем моря; може відрізнятися від рельєфу SRTM настільного застосунку)."
+
+#: src/panels/map/adsb.ts
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "Легкі, малі й високоманеврені судна"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Glider"
+msgstr "Планер"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "Карта"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "Дозволений полігон {polygon}, кут {corner}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Target bearing"
+msgstr "Пеленг на ціль"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map"
+msgstr "Карта польоту"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Heading"
+msgstr "Курс"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "zoom in for terrain"
+msgstr "наблизьте, щоб побачити рельєф"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Вставити точку тут (клацніть або перетягніть, щоб розмістити)"
+
+#: src/panels/map/adsb.ts
+msgid "Balloons and airships"
+msgstr "Аеростати й дирижаблі"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "Відкриті (Sentinel-2, USGS)"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Курс"
+
+#: src/panels/map/baseMap.tsx
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ Увага: термін дії карти VFR закінчився сьогодні"
+
+#: src/panels/map/CursorReadout.tsx
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "Земля {elevation}"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "Центр"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "аварійна ситуація"
+
+#: src/panels/map/adsb.ts
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "Великі судна, великі з сильним вихровим слідом і важкі"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Finish measuring"
+msgstr "Завершити вимірювання"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "Перешкода"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "Мале"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, and the log's tracks and vehicle at their altitudes"
+msgstr "3D: рельєф, треки логу й апарат на їхніх висотах"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); MISSION > GCS edits it"
+msgstr "{name}: наземна станція (видимість антен); змінити можна в МІСІЯ > GCS"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: src/panels/map/baseMap.tsx
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "Тайли карти ще не показано: наблизьте до рівня 8 або більше над США"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion circle (drag to move)"
+msgstr "Дозволене коло (перетягніть, щоб перемістити)"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "Кут зйомки {corner}: перетягніть, щоб перемістити, клацніть правою кнопкою, щоб відкрити меню"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: back to the 2D map"
+msgstr "3D: назад до 2D-карти"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "Симульоване"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "downloading…"
+msgstr "завантаження…"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "Земля, забарвлена від найнижчої (фіолетовий) до найвищої (червоний) точки в полі зору, з тінями рельєфу, за даними SRTM (рівень масштабу 9 і ближче; відсутній рельєф завантажується в режимі «Онлайн»). Не для оцінювання запасу висоти над рельєфом."
+
+#: src/panels/map/FlightMode.tsx
+msgid "On this map"
+msgstr "На цій карті"
+
+#: src/panels/map/adsb.ts
+msgid "The transponder doesn't say what it is"
+msgstr "Відповідач не повідомляє, що це"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pause the loop"
+msgstr "Призупинити анімацію"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign"
+msgstr "Позивний"
+
+#: src/panels/map/baseMap.tsx
+#: src/panels/map/MapControls.tsx
+msgid "Base map"
+msgstr "Базова карта"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "Легке"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "Космічний апарат"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Radar: looking for the latest frame…"
+msgstr "Радар: пошук останнього кадру…"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear the flight track (on every map)"
+msgstr "Очистити трек польоту (на всіх картах)"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "Геозона вибраного апарата, прочитана з нього"
+
+#: src/panels/map/overlaySetting.ts
+msgid "For situational awareness only, not a weather briefing."
+msgstr "Лише для загального розуміння обстановки, не метеорологічний інструктаж."
+
+#: src/panels/map/adsb.ts
+msgid "Unmanned aircraft"
+msgstr "Безпілотні судна"
+
+#: src/panels/map/overlaySetting.ts
+msgid "IEM Radar"
+msgstr "Радар IEM"
+
+#: src/panels/map/FlyTo.tsx
+msgid "frame {frame}"
+msgstr "система відліку {frame}"
+
+#: src/panels/map/FlyTo.tsx
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "Летіти"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map overlay"
+msgstr "Оверлей карти"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Plugin drawings"
+msgstr "Малюнки плагінів"
+
+#: src/panels/map/baseMap.tsx
+msgid "Opacity"
+msgstr "Непрозорість"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "Немає"
+
+#: src/panels/map/adsb.ts
+msgid "Ground vehicles, obstacles, space"
+msgstr "Наземний транспорт, перешкоди, космос"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "Центр зйомки: перетягніть, щоб перемістити"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here"
+msgstr "Летіти сюди"
+
+#: src/panels/map/adsb.ts
+msgid "Drones (UAV)"
+msgstr "Дрони (БпЛА)"
+
+#: src/panels/map/listLayers.ts
+msgid "Rally points"
+msgstr "Точки збору"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's geofence (MISSION, the Mission panel)"
+msgstr "Геозона плану (МІСІЯ, панель «Місія»)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Helicopter"
+msgstr "Гелікоптер"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "compass: north"
+msgid "N"
+msgstr "Пн"
+
+#: src/panels/map/baseMap.tsx
+msgid "{late, plural, one {⚠ Caution: VFR chart is # day out of date} other {⚠ Caution: VFR chart is # days out of date}}"
+msgstr "{late, plural, one {⚠ Увага: карта VFR застаріла на # день} few {⚠ Увага: карта VFR застаріла на # дні} many {⚠ Увага: карта VFR застаріла на # днів} other {⚠ Увага: карта VFR застаріла на # дня}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt"
+msgstr "Відн. вис."
+
+#: src/panels/map/TrackControls.tsx
+msgid "Track length"
+msgstr "Довжина треку"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Callsign"
+msgstr "Позивний"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level)."
+msgstr "Висота землі під вказівником миші (AWS Terrain Tiles: Mapzen, за даними USGS, NOAA та інших установ; над середнім рівнем моря)."
+
+#: src/panels/map/FlightMode.tsx
+#: src/panels/map/ListsLegend.tsx
+msgid "On vehicle"
+msgstr "В апараті"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "Парашут"
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle isn't connected"
+msgstr "Апарат не під’єднано"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source}"
+msgstr "Джерело карти: {source}"
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off by your organization's policy"
+msgstr "завантаження вимкнено політикою вашої організації"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Fence return point"
+msgstr "Точка повернення геозони"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "Попутний вітер {along}, боковий {across} зліва"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay opacity"
+msgstr "Непрозорість оверлею"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "Крапка"
+
+#: src/panels/map/JumpTo.tsx
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "Перейти"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "Оверлей"
+
+#: src/panels/map/mapTypes.ts
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/panels/map/FlyTo.tsx
+#: src/panels/map/JumpTo.tsx
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "Джерело карти: {source} (єдине для цієї базової карти)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers"
+msgstr "Шари"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "position"
+msgstr "позиція"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical down {vertical}"
+msgstr "Вертикальний униз {vertical}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "Високоманеврене"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "Заборонений полігон {polygon}, кут {corner}"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited"
+msgstr "Карта польоту: апарати, їхні треки, місія й рух; на карті нічого не можна змінити"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Sent: {what}, Guided"
+msgstr "Надіслано: {what}, Guided"
+
+#: src/panels/map/MapView.tsx
+msgid "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+msgstr "⚠ Апарат заармлено: ви редагуєте план. «Записати» надсилає його на апарат."
+
+#: src/panels/map/JumpTo.tsx
+msgid "Coordinates"
+msgstr "Координати"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NOAA Radar"
+msgstr "Радар NOAA"
+
+#: src/panels/map/baseMap.tsx
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "Видання {edition}, чинне до {validTo}. Поточне видання: {current}."
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "Місія, геозона й точки збору, прочитані з вибраного апарата"
+
+#. track length: number of points
+#: src/panels/map/TrackControls.tsx
+msgid "{count} pts"
+msgstr "{count} тчк."
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "Джерело"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "The terrain server has no land tile for this square."
+msgstr "Сервер рельєфу не має тайла суходолу для цього квадрата."
+
+#: src/panels/map/listLayers.ts
+msgid "Plan differs from vehicle"
+msgstr "План відрізняється від апарата"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Перейти в Guided, прилетіти сюди на вибраній вами висоті й утримувати позицію"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; MISSION > GCS edits it"
+msgstr "{name}: наземна станція (видимість антен), не перевіряється; змінити можна в МІСІЯ > GCS"
+
+#: src/panels/map/FlightMode.tsx
+msgid "System {sysid}"
+msgstr "Система {sysid}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium)."
+msgstr "Цей тайл завантажується з AWS Terrain Tiles у папку даних (terrarium)."
+
+#: src/panels/map/guidedOverlay.ts
+msgid "frame {frameId}"
+msgstr "система відліку {frameId}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ Увага: вік останнього кадру радара — {age}"
+
+#: src/panels/map/measure.ts
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "Разом {distance}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data"
+msgstr "немає даних рельєфу"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map"
+msgstr "Карта місії: редагування плану (місія, геозона, точки збору, зйомки) на карті"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Not a position MCS reads."
+msgstr "MCS не розпізнає цю позицію."
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ Радар: офлайн, кадрів не завантажено"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Overlays"
+msgstr "Оверлеї"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
+msgstr "3D: рельєф, апарат, його трек і місія на їхніх висотах"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "відмова радіозв’язку"
+
+#: src/panels/map/overlaySetting.ts
+msgid "Your tile server: {url}"
+msgstr "Ваш сервер тайлів: {url}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical up {vertical}"
+msgstr "Вертикальний угору {vertical}"
+
+#: src/panels/map/TrackControls.tsx
+msgid "How many points the flight track keeps, on every map; the oldest go first"
+msgstr "Скільки точок зберігає трек польоту на всіх картах; найстаріші зникають першими"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Zoom in to download it."
+msgstr "Наблизьте, щоб завантажити його."
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart: zoom in to see it"
+msgstr "Карта VFR: наблизьте, щоб побачити її"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
+msgstr "Радарна мозаїка NEXRAD континентальної частини США від Iowa Environmental Mesonet, кадр кожні 5 хвилин."
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: сервер відхиляє запити, нова спроба через {min} min"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Home (system {sysid})"
+msgstr "Домашня точка (система {sysid})"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "Штиль"
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "Карта VFR {edition}, чинна до {validToShort}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "Вітер із {direction}°, {windSpeed} (оцінка автопілота)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "Останній кадр: {name} станом на {time} ({local} місцевого часу)."
+
+#: src/panels/map/adsb.ts
+msgid "{alt} GNSS"
+msgstr "{alt} GNSS"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Clear measurement"
+msgstr "Очистити вимірювання"
+
+#: src/panels/map/FlightMode.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "Файли оверлеїв, завантажені на екрані МІСІЯ («Оверлей»)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers: the base map, an overlay, and what this map draws"
+msgstr "Шари: базова карта, оверлей і те, що малює ця карта"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: пошук останнього кадру…"
+
+#: src/panels/map/adsb.ts
+msgid "Last heard"
+msgstr "Востаннє чути"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); drag to move it"
+msgstr "{name}: наземна станція (видимість антен); перетягніть, щоб перемістити"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map"
+msgstr "Карта місії"
+
+#: src/panels/map/MapView.tsx
+msgctxt "button: stop editing the plan"
+msgid "Done"
+msgstr "Готово"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear track"
+msgstr "Очистити трек"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's mission (MISSION, the Mission panel)"
+msgstr "Місія плану (МІСІЯ, панель «Місія»)"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Cancel measuring"
+msgstr "Скасувати вимірювання"
+
+#: src/panels/map/loopOverlay.ts
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "Сервер відповів «too many requests»: MCS не звертатиметься до нього кілька хвилин. Уже завантажені кадри показано й далі."
+
+#: src/panels/map/MapControls.tsx
+msgid "Map view"
+msgstr "Вигляд карти"
+
+#: src/panels/map/baseMap.tsx
+msgid "Go online to load the current edition."
+msgstr "Перейдіть в онлайн, щоб завантажити поточне видання."
+
+#: src/panels/map/FlightMenu.tsx
+#: src/panels/map/MapView.tsx
+msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
+msgstr "Редагувати план: перемкнути цю карту в режим плану, щоб змінити місію, геозону й точки збору («Готово» повертає назад)"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; drag to move it"
+msgstr "{name}: наземна станція (видимість антен), не перевіряється; перетягніть, щоб перемістити"
+
+#: src/panels/map/cachedOnly.ts
+msgid "no connection: the network seems down"
+msgstr "немає з’єднання: схоже, мережа не працює"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Mission legend"
+msgstr "Легенда місії"
+
+#: src/panels/map/baseMap.tsx
+msgid "Loop frame"
+msgstr "Кадр анімації"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Now: {nowText} {u} ({altFrame})."
+msgstr "Зараз: {nowText} {u} ({altFrame})."
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: zoom in to level {level}"
+msgstr "Рельєф: наблизьте до рівня {level}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder. Zoom in to download it."
+msgstr "Немає в папці даних рельєфу. Наблизьте, щоб завантажити."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude"
+msgstr "Висота"
+
+#: src/panels/map/cachedOnly.ts
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCS офлайн (кнопка мережі вгорі)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here."
+msgstr "Тут немає даних."
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "Дрон (БпЛА)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: сервіс відхиляє запити, нова спроба через {min} min"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here (a gap in the tile, or an unreadable file)."
+msgstr "Тут немає даних (прогалина в тайлі або непридатний для читання файл)."
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "Зустрічний вітер {along}, боковий {across} справа"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt…"
+msgstr "Летіти сюди на висоті…"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "Гібридна"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "Велике"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to"
+msgstr "Перейти до"
+
+#: src/panels/map/baseMap.tsx
+msgid "{count, plural, one {Play the last # frame of {name}} other {Play the last # frames of {name}}}"
+msgstr "{count, plural, one {Відтворити останній # кадр {name}} few {Відтворити останні # кадри {name}} many {Відтворити останні # кадрів {name}} other {Відтворити останні # кадру {name}}}"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Measure distance from here"
+msgstr "Виміряти відстань звідси"
+
+#: src/panels/map/MapView.tsx
+msgid "Back to Flight mode"
+msgstr "Назад до режиму польоту"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: вік останнього кадру — {age}"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "Карта FAA VFR Sectional (лише США; рівень масштабу 8 і ближче)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "«Летіти сюди» поки працює лише з апаратами ArduPilot"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "Зустрічний вітер {along}, боковий {across} зліва"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Center on the selected vehicle"
+msgstr "Центрувати на вибраному апараті"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line ahead of each vehicle along its heading"
+msgstr "Лінія перед кожним апаратом у напрямку його курсу"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source"
+msgstr "Джерело карти"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "Службовий транспорт (наземний)"
+
+#: src/panels/map/baseMap.tsx
+msgid "{names}: cached only"
+msgstr "{names}: лише з кешу"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Where the vehicles have flown (Clear track empties it)"
+msgstr "Де пролетіли апарати («Очистити трек» стирає)"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "Перемістити карту до координат (десяткові градуси, градуси-мінути-секунди, UTM або MGRS)"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Insert a waypoint before {before} (click, or drag to place)"
+msgstr "Вставити точку маршруту перед {before} (клацніть або перетягніть на місце)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL (море)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt"
+msgstr "Летіти сюди на висоті"
+
+#: src/panels/map/baseMap.tsx
+msgid "Your tile servers"
+msgstr "Ваші сервери тайлів"
+
+#: src/panels/map/adsb.ts
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "Аварійний і службовий наземний транспорт, нерухомі перешкоди, космічні апарати"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "downloading terrain…"
+msgstr "завантаження рельєфу…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "Трек"
+
+#: src/panels/map/MapView.tsx
+msgid "Editing the plan"
+msgstr "Редагування плану"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest radar frame is {age} old"
+msgstr "Вік останнього кадру радара — {age}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Play the loop"
+msgstr "Відтворити анімацію"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly here? Click again"
+msgstr "Летіти сюди? Клацніть ще раз"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "Літак"
+
+#: src/panels/map/listLayers.ts
+msgid "Geofence"
+msgstr "Геозона"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude frame"
+msgstr "Система відліку висоти"
+
+#: src/panels/map/adsb.ts
+msgid "Airliners and heavy"
+msgstr "Авіалайнери й важкі судна"
+
+#: src/panels/map/FlightMode.tsx
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "Те, що малюють плагіни з дозволом на карту (НАЛАШТУВАННЯ > Плагіни)"
+
+#: src/panels/map/FlightMode.tsx
+msgid "ADS-B traffic"
+msgstr "Рух ADS-B"
+
+#: src/panels/map/baseMap.tsx
+msgid "No frames yet"
+msgstr "Кадрів ще немає"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "План, який редагується (МІСІЯ, панель «Місія»); «Записати» надсилає його на апарат"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "Важке"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Starts as the Waypoints tab's altitude frame"
+msgstr "Спершу — система відліку висоти з вкладки «Точки маршруту»"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "Точки збору вибраного апарата, прочитані з нього"
+
+#: src/panels/map/baseMap.tsx
+msgid "How see-through {overlay} is"
+msgstr "Наскільки прозорий оверлей: {overlay}"
+
+#: src/panels/map/adsb.ts
+msgid "Lighter than air"
+msgstr "Легші за повітря"
+
+#: src/panels/map/baseMap.tsx
+msgid "No overlay"
+msgstr "Без оверлею"
+
+#: src/panels/map/adsb.ts
+msgid "By aircraft type"
+msgstr "За типом судна"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "Sectional"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "Припинити вимірювання й залишити лінію на карті (або подвійне клацання / Enter)"
+
+#: src/panels/map/FlightMenu.tsx
+#: src/panels/map/MapView.tsx
+msgid "Edit plan"
+msgstr "Змінити план"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Offline: go online for newer frames."
+msgstr "Офлайн: перейдіть в онлайн, щоб отримати новіші кадри."
+
+#: src/panels/map/baseMap.tsx
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name} станом на {time} (останній кадр)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Перейти в Guided, прилетіти сюди на поточній висоті й утримувати позицію"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "Останній кадр: радар станом на {time} ({local} місцевого часу)."
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "Клацайте, щоб додати точки; подвійне клацання або Enter — завершити, Esc — скасувати"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving."
+msgstr "Кольори рельєфу: від найнижчої до найвищої землі в полі зору (SRTM, над середнім рівнем моря). Шкала змінюється, коли карта перестає рухатися."
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "Апарат переходить у Guided, летить сюди й утримує тут позицію."
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Drag to change the radius"
+msgstr "Перетягніть, щоб змінити радіус"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "Супутник"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Go online to load it."
+msgstr "Перейдіть в онлайн, щоб завантажити."
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "завантаження вимкнено (НАЛАШТУВАННЯ > Онлайн-сервіси)"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
+msgstr "3D: редагування точок маршруту місії над рельєфом, на їхніх висотах"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <0>{example}</0>."
+msgstr "Десяткові градуси, градуси-мінути-секунди, UTM або MGRS, напр. <0>{example}</0>."
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights, parachutes"
+msgstr "Планери, надлегкі судна, парашути"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr "Радар із контролем якості Національної метеослужби США (MRMS): континентальна частина США, Аляска, Гаваї, Кариби й Гуам, кадр кожні 6-8 хвилин."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Точка {corner} лінії зйомки: перетягніть, щоб перемістити, клацніть правою кнопкою для меню"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, one {# година} few {# години} many {# годин} other {# години}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B transponder code"
+msgid "Squawk"
+msgstr "Код відповідача"
+
+#: src/panels/map/FlyTo.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} — не вдалося: {error}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: офлайн, кадрів не завантажено"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layers: the mission plan being edited"
+msgid "Plan"
+msgstr "План"
+
+#: src/panels/map/listLayers.ts
+msgid "Mission"
+msgstr "Місія"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "Повітряні судна з ADS-B-приймачів апаратів, на кожній карті польоту (докладніше — НАЛАШТУВАННЯ > Рух ADS-B)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data (offline)"
+msgstr "немає даних рельєфу (офлайн)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Type an altitude"
+msgstr "Введіть висоту"
+
+#: src/panels/map/baseMap.tsx
+msgid "{loopName} loop"
+msgstr "Анімація: {loopName}"
+
+#: src/panels/map/MapControls.tsx
+msgid "Map tools"
+msgstr "Інструменти карти"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map"
+msgstr "Карта логу"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Couldn't download this terrain tile (offline, or the network failed; tried again after a minute)."
+msgstr "Не вдалося завантажити цей тайл рельєфу (офлайн або збій мережі; повторна спроба через хвилину)."
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map in the web demo)"
+msgstr "Джерело карти: {source} (єдине для цієї базової карти у вебдемо)"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "Попутний вітер {along}, боковий {across} справа"
+
+#: src/panels/map/adsb.ts
+msgid "{age} s ago"
+msgstr "{age} s тому"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to…"
+msgstr "Перейти до…"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame})"
+msgstr "Ціль Guided (система {sysid}): {position} на {alt} m ({frame})"
+
+#: src/panels/map/adsb.ts
+msgid "Light and small aircraft"
+msgstr "Легкі й малі судна"
+
+#: src/panels/map/mapTypes.ts
+msgid "Street map"
+msgstr "Карта вулиць"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Remove the measurement (Esc)"
+msgstr "Прибрати вимірювання (Esc)"
+
+#: src/panels/map/adsb.ts
+msgid "Rotorcraft"
+msgstr "Гвинтокрилі"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "altitude"
+msgstr "висота"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
+msgstr "Висота землі під вказівником миші (рельєф SRTM, над середнім рівнем моря)."
+
+#: src/panels/map/cachedOnly.ts
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "вибрано «Лише дзеркала», а дзеркала немає (НАЛАШТУВАННЯ > Онлайн-сервіси)"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Rally point {n}"
+msgstr "Точка збору {n}"
+
+#: src/panels/map/pluginOverlay.ts
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name} ({pluginTitle}): перетягніть, щоб перемістити"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "Велике з сильним вихровим слідом"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: downloading…"
+msgstr "Рельєф: завантаження…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "Стежити"
+
+#: src/panels/map/adsb.ts
+msgid "Unknown type"
+msgstr "Невідомий тип"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's mission, as read from it"
+msgstr "Місія вибраного апарата, прочитана з нього"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "Інша"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{min, plural, one {# minute} other {# minutes}}"
+msgstr "{min, plural, one {# хвилина} few {# хвилини} many {# хвилин} other {# хвилини}}"
+
+#: src/panels/map/baseMap.tsx
+msgid "{overlay} opacity"
+msgstr "Непрозорість: {overlay}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay: {overlayTitle}"
+msgstr "Оверлей: {overlayTitle}"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph"
+msgstr "Карта логу: траєкторії польоту з відкритого логу (GPS і EKF), його місія й повідомлення на момент, на який вказано на графіку логу"
+
+#: src/panels/map/listLayers.ts
+msgid "Plan matches vehicle"
+msgstr "План збігається з апаратом"
+
+#: src/panels/map/ListsLegend.tsx
+msgctxt "map legend: the mission plan being edited"
+msgid "Plan"
+msgstr "План"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), {group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s)."
+msgstr "Немає в папці даних рельєфу, і завантажити зараз не можна: MCS офлайн (кнопка мережі вгорі), «{group}» вимкнено або очікує вашої відповіді (НАЛАШТУВАННЯ > Онлайн-сервіси) або стався збій мережі (повторна спроба через 30 s)."
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a corner here (click, or drag to place)"
+msgstr "Вставити тут кут (клацніть або перетягніть на місце)"
+
+#: src/panels/map/groundMarks.ts
+msgid "Item {item}: {why}"
+msgstr "Елемент {item}: {why}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "It fills a gap in the chosen terrain (SETTINGS > General > Map and terrain data)."
+msgstr "Він заповнює прогалину у вибраному рельєфі (НАЛАШТУВАННЯ > Загальні > Дані карти й рельєфу)."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly to {position} at {altText} ({altFrame})"
+msgstr "Летіти до {position} на {altText} ({altFrame})"
+
+#: src/panels/map/FlyTo.tsx
+msgid "No vehicle selected"
+msgstr "Апарат не вибрано"
+
+#: src/panels/map/MapTabSettings.tsx
+msgid "Map type"
+msgstr "Тип карти"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "захоплення"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "Стежити: тримати вибраний апарат у центрі (перетягування карти припиняє це)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "Накласти на цю карту кольори рельєфу, навігаційну карту, метеорадар або один із ваших серверів оверлеїв"
+
+#: src/panels/map/baseMap.tsx
+msgid "{minsAgo, plural, one {{name} as of {time}, # minute before the latest frame} other {{name} as of {time}, # minutes before the latest frame}}"
+msgstr "{minsAgo, plural, one {{name} станом на {time}, за # хвилину до останнього кадру} few {{name} станом на {time}, за # хвилини до останнього кадру} many {{name} станом на {time}, за # хвилин до останнього кадру} other {{name} станом на {time}, за # хвилини до останнього кадру}}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line toward the waypoint each armed vehicle is flying to"
+msgstr "Лінія до точки маршруту, до якої летить кожен заармлений апарат"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "Аварійний транспорт (наземний)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Only what is already in the cache is shown for:"
+msgstr "Лише те, що вже є в кеші, показано для:"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion circle (drag to move)"
+msgstr "Заборонене коло (перетягніть, щоб перемістити)"
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "Планери, надлегкі судна / дельтаплани / параплани, парашутисти"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "Надлегке"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pick an overlay first"
+msgstr "Спершу виберіть оверлей"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "Аеростат / дирижабль"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign and altitude"
+msgstr "Позивний і висота"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame}); loiter radius {loiter} m"
+msgstr "Ціль Guided (система {sysid}): {position} на {alt} m ({frame}); радіус барражування {loiter} m"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this 1° square from terrain.ardupilot.org into the terrain data folder."
+msgstr "Цей квадрат 1° завантажується з terrain.ardupilot.org у папку даних рельєфу."
+
+#: src/panels/map/baseMap.tsx
+msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
+msgstr "Рівень масштабу (за відліком Mission Planner і MPDataFetcher)"
+
+#: src/panels/map/adsb.ts
+msgid "Helicopters"
+msgstr "Гелікоптери"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "Рельєф"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "Топографічна"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: from the vehicle"
+msgid "Distance"
+msgstr "Відстань"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude, short"
+msgid "Alt"
+msgstr "Вис."
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed"
+msgstr "Верт. шв."

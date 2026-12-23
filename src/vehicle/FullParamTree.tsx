@@ -34,6 +34,7 @@ import {
 } from "./paramStore";
 import { type TreeNode, buildTree } from "./paramTree";
 import { FAV_KEY, addToGroup, groupIndexOf, groupKey, groupLabel, removeFromGroup, renameGroup, useParamGroups } from "./paramGroups";
+import { ParamWarning, editedParamWarning } from "./paramWarnings";
 import { ContextMenu, MenuItem } from "../shell/ContextMenu";
 
 /**
@@ -691,7 +692,13 @@ function ParamRow(props: {
   const integer = isIntegerParam(p) || !!meta?.values.length || !!meta?.bitmask.length;
   const outOfRange = !!meta?.range && (value < meta.range[0] || value > meta.range[1]);
   const nonDefault = p.default !== null && Math.abs(p.value - p.default) > 1e-6;
-  const cls = ["param-row", props.selected ? "selected" : "", pending !== undefined ? "pending" : "", outOfRange ? "out-of-range" : ""].join(" ");
+  const cls = [
+    "param-row",
+    props.selected ? "selected" : "",
+    pending !== undefined ? "pending" : "",
+    outOfRange ? "out-of-range" : "",
+    editedParamWarning(p.name, p.value, value) ? "param-danger" : "",
+  ].join(" ");
   return (
     <div className={cls} style={{ top: props.top }} onMouseDown={props.onSelect} onContextMenu={props.onContextMenu}>
       <span className="col-name" title={meta?.displayName || p.name}>
@@ -947,6 +954,7 @@ export function ParamDetail(props: { param: Param | undefined; meta: ParamMeta |
       ) : (
         <p className="muted">{props.docs ? undocumentedText(props.docs) : t`No description available.`}</p>
       )}
+      <ParamWarning text={editedParamWarning(param.name, param.value, value)} />
       {facts.length > 0 && <div className="detail-facts">{facts.join(" · ")}</div>}
       {meta?.bitmask.length ? (
         <div className="bitmask-grid">

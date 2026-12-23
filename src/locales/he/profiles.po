@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/profiles/profile.ts
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr "רשתות הלחצנים: ראשית והתבניות לסוגי כלים אחרים, האריחים והנעילה שלהן; האפשרות הסתר בשימוש של בנק הלחצנים; מסגרת הגובה"
+
+#: src/profiles/profile.ts
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr "{label}: ההגדרה \"{k}\" אינה קיימת בגרסה זו; הושמטה."
+
+#: src/profiles/profile.ts
+msgid "(unnamed)"
+msgstr "(ללא שם)"
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "מפת בסיס ומקור לכל סוג, מקוון, שכבת-העל (מפת VFR sectional או מכ״ם), שרתי האריחים שלך, אורך מסלול הטיסה, מקור פני השטח (SRTM או Terrain Tiles), רדיוס פני השטח של תצוגות התלת-ממד"
+
+#: src/profiles/profile.ts
+msgid "Screen list"
+msgstr "רשימת מסכים"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "מסכים"
+
+#: src/profiles/presets.ts
+msgid "Preset"
+msgstr "תבנית"
+
+#: src/profiles/profile.ts
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr "סדר, שמות וסמלים של המסכים; מסכים מובנים מוסתרים"
+
+#: src/profiles/profile.ts
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr "האם מפת הטיסה מציגה כלי טיס של ADS-B; הסמלים, ההתראות, הטווח, הגובה והסוגים שלהם"
+
+#: src/profiles/profile.ts
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr "יציאה, קצב באוד, מארח ויציאות UDP / TCP שנעשה בהם שימוש לאחרונה, יציאת SLCAN של DroneCAN וממשק ה-multicast (יציאות COM שונות בין מחשבים); מזהה המערכת של MAVLink של GCS זה (לכל תחנת קרקע יש משלה)"
+
+#: src/profiles/profile.ts
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr "מילוני הפרמטרים במחשב זה (הגדרות > שירותים מקוונים), לכל גרסה; כ-300 KB כל אחד"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # button not in this version ({items}) left out.} other {{label}: # buttons not in this version ({items}) left out.}}"
+msgstr "{n, plural, one {{label}: לחצן # שאינו קיים בגרסה זו ({items}) הושמט.} other {{label}: # לחצנים שאינם קיימים בגרסה זו ({items}) הושמטו.}}"
+
+#: src/profiles/profile.ts
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr "איך כל לחצן מסוכן מבקש אישור (הגדרות > אישורים)"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על פריסת ההתחלה שלו."
+
+#: src/profiles/profile.ts
+msgid "Colors in use and your saved themes"
+msgstr "הצבעים שבשימוש וערכות הנושא ששמרת"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על הפריסה הנוכחית שלו."
+
+#: src/profiles/profile.ts
+msgid "Mission planning"
+msgstr "תכנון משימה"
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary: {error}"
+msgstr "מילון פרמטרים: {error}"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr "\"{label}\" אינו קיים בגרסה זו של MCS, ולכן הושמט."
+
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "מיקומי תחנת בסיס שנשמרו אחרי survey-in (SETTINGS > RTK / GPS Inject): הם שייכים למקומות שבהם עמד הבסיס"
+
+#: src/profiles/profile.ts
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr "הדמיה: כלי, מיקום התחלה, האצה, בנייה מותאמת, ארגומנטים נוספים"
+
+#. placeholder {0}: unknownKeys.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # setting this version doesn't have ({keys}) left out.} other {{name}: # settings this version doesn't have ({keys}) left out.}}"
+msgstr "{0, plural, one {{name}: הגדרה # שאין בגרסה זו ({keys}) הושמטה.} other {{name}: # הגדרות שאין בגרסה זו ({keys}) הושמטו.}}"
+
+#: src/profiles/profile.ts
+msgid "Theme"
+msgstr "ערכת נושא"
+
+#: src/profiles/profile.ts
+msgid "Map settings"
+msgstr "הגדרות מפה"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile"
+msgstr "זהו אינו פרופיל ממשק של MCS"
+
+#: src/profiles/profile.ts
+msgid "Map and terrain data folder"
+msgstr "תיקיית נתוני מפה ופני שטח"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
+msgstr "{n, plural, one {{label}: אריח פעולות # שאינו קיים בגרסה זו ({items}) הושמט.} other {{label}: # אריחי פעולות שאינם קיימים בגרסה זו ({items}) הושמטו.}}"
+
+#: src/profiles/presets.ts
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr "כבר יש {max} תבניות: שמור על אחת מהן, או מחק אחת קודם"
+
+#: src/profiles/profile.ts
+msgid "A folder on this PC: the other PC may not have it"
+msgstr "תיקייה במחשב זה: ייתכן שאינה קיימת במחשב האחר"
+
+#: src/profiles/profile.ts
+msgid "MCS defaults"
+msgstr "ברירות המחדל של MCS"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups and favorites"
+msgstr "קבוצות פרמטרים ומועדפים"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
+msgstr "מרחק האזהרה מפני השטח שלפיו טבלת המשימה וגרף המשימה מסמנים מקטעים; כלי ההוספה של המפה"
+
+#: src/profiles/profile.ts
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr "קבוצות פרמטרים, מועדפים, רוחב העץ; אפשרויות דפי הכלי (צעדי חצים לסרוו, מצב מקלות, שמירה אוטומטית של מצפן, המשך אוטומטי בכיול מד תאוצה, מספר תאים בסוללה, סוג חיבור DroneCAN ובדיקות עדכונים; כוונון: רכיבי PID נוספים, גלגול ועלרוד יחד, מקטעים מקופלים, הלולאה, החלון והקצב של הגרף החי)"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # panel not in this version ({panels}) is left out of it.} other {{name}: # panels not in this version ({panels}) are left out of it.}}"
+msgstr "{0, plural, one {{name}: חלונית # שאינה קיימת בגרסה זו ({panels}) הושמטה ממנו.} other {{name}: # חלוניות שאינן קיימות בגרסה זו ({panels}) הושמטו ממנו.}}"
+
+#: src/profiles/profile.ts
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr "רכיבי HUD, אזורי AOA, מהירות האוויר והצבעים של סרגל המהירות, סמני יעד, סגנון אופק, תבניות HUD"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
+msgstr "משיכת פרמטרים בהתחברות; התחברות מחדש אוטומטית אחרי שקישור טורי נופל; נעילת פריסה; השארת Windows ער בזמן חיבור; התראות קוליות והקול; הקלטת יומני טלמטריה; פונקציות לוגיות מושהות בזמן ניגון; ניגון חלק"
+
+#: src/profiles/profile.ts
+msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
+msgstr "{added, plural, one {{a}: מילון # חדש או עדכני יותר} other {{a}: # מילונים חדשים או עדכניים יותר}}"
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # HUD element not in this version ({items}) left out.} other {{label}: # HUD elements not in this version ({items}) left out.}}"
+msgstr "{n, plural, one {{label}: רכיב HUD # שאינו קיים בגרסה זו ({items}) הושמט.} other {{label}: # רכיבי HUD שאינם קיימים בגרסה זו ({items}) הושמטו.}}"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על הפריסה הנוכחית שלו."
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary (for offline use)"
+msgstr "מילון פרמטרים (לשימוש לא מקוון)"
+
+#: src/profiles/profile.ts
+msgid "Simulator options"
+msgstr "אפשרויות סימולטור"
+
+#: src/profiles/profile.ts
+msgid "Joystick"
+msgstr "ג'ויסטיק"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr "{label}: \"{key}\" נשמר בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; שלך נשמר."
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without it.} other {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without them.}}"
+msgstr "{0, plural, one {הפונקציה הלוגית \"{name}\" משתמשת ב-{what}, שאינו קיים בגרסה זו: היא מיובאת כבויה, בלעדיו.} other {הפונקציה הלוגית \"{name}\" משתמשת ב-{what}, שאינם קיימים בגרסה זו: היא מיובאת כבויה, בלעדיהם.}}"
+
+#: src/profiles/profile.ts
+msgid "panels, layout, Quick fields, table columns…"
+msgstr "חלוניות, פריסה, שדות מהיר, עמודות טבלה…"
+
+#: src/profiles/profile.ts
+msgid "Other system settings"
+msgstr "הגדרות מערכת אחרות"
+
+#: src/profiles/profile.ts
+msgid "Actions tab"
+msgstr "לשונית הפעולות"
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr "{label}: \"{key}\" נשמר בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; שלך נשמר."
+
+#: src/profiles/presets.ts
+msgid "there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset"
+msgstr "אין מספיק מקום לשמור תבנית זו (תמונת רקע של HUD תופסת הרבה); ייצא אותה לקובץ במקום זאת, או מחק תבנית"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile: it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile: they show as \"Deleted button\".}}"
+msgstr "{0, plural, one {{tab}: לחצן / מתג # שעליה אינו בפרופיל זה: הוא מוצג כ\"לחצן שנמחק\".} other {{tab}: # לחצנים / מתגים שעליה אינם בפרופיל זה: הם מוצגים כ\"לחצן שנמחק\".}}"
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name} has {what}, not in this version: it comes in without it.} other {{name} has {what}, not in this version: it comes in without them.}}"
+msgstr "{0, plural, one {ל-{name} יש {what}, שאינו קיים בגרסה זו: הוא מיובא בלעדיו.} other {ל-{name} יש {what}, שאינם קיימים בגרסה זו: הוא מיובא בלעדיהם.}}"
+
+#: src/profiles/profile.ts
+msgid "Telemetry log folder"
+msgstr "תיקיית יומני טלמטריה"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "פריסה ומראה"
+
+#: src/profiles/profile.ts
+msgid "Units"
+msgstr "יחידות"
+
+#: src/profiles/profile.ts
+msgid "ADS-B traffic"
+msgstr "תעבורת ADS-B"
+
+#: src/profiles/profile.ts
+msgid "Logic functions"
+msgstr "פונקציות לוגיות"
+
+#: src/profiles/profile.ts
+msgid "Confirmations"
+msgstr "אישורים"
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr "זהו אינו פרופיל ממשק של MCS (לא JSON)"
+
+#: src/profiles/profile.ts
+msgid "{screen} screen"
+msgstr "מסך {screen}"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
+msgstr "{0, plural, one {{tab}: לחצן / מתג # ({names}) מגיע עם \"{logic}\": סמן גם אותה, אחרת הוא יוצג כ\"לחצן שנמחק\".} other {{tab}: # לחצנים / מתגים ({names}) מגיעים עם \"{logic}\": סמן גם אותה, אחרת הם יוצגו כ\"לחצן שנמחק\".}}"
+
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr "מיקומי בסיס RTK"
+
+#: src/profiles/profile.ts
+msgid "{q} in \"{id}\""
+msgstr "{q} ב-\"{id}\""
+
+#: src/profiles/profile.ts
+msgid "Profile"
+msgstr "פרופיל"
+
+#: src/profiles/profile.ts
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr "המסך שלך: חלוניות, פריסה, שדות מהיר, עמודות טבלה…"
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "מחשב זה"
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr "\"{label}\" אינו קיים בגרסה זו של MCS (הוא נוצר על ידי MCS {madeBy}), ולכן הושמט."
+
+#: src/profiles/profile.ts
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr "הגדרות הג'ויסטיק / בקר המשחק (צירים בכל התקן, היפוך, expo, שטח מת, לחצנים) לכל סוג כלי"
+
+#. placeholder {0}: notHere.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped.} other {Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped.}}"
+msgstr "{0, plural, one {רשימת מסכים: {names} אינו כאן (לא נבחר, או אינו קיים בגרסה זו), ולכן דולג.} other {רשימת מסכים: {names} אינם כאן (לא נבחרו, או אינם קיימים בגרסה זו), ולכן דולגו.}}"
+
+#. placeholder {0}: bad.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{label}: {units} isn't in this version; yours is kept.} other {{label}: {units} aren't in this version; yours are kept.}}"
+msgstr "{0, plural, one {{label}: {units} אינה קיימת בגרסה זו; שלך נשמרת.} other {{label}: {units} אינן קיימות בגרסה זו; שלך נשמרות.}}"
+
+#: src/profiles/profile.ts
+msgid "Connection fields"
+msgstr "שדות חיבור"
+
+#: src/profiles/profile.ts
+msgid "HUD layout"
+msgstr "פריסת HUD"
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על פריסת ההתחלה שלו."
+
+#: src/profiles/profile.ts
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr "בחירה בין מטרי לאימפריאלי לכל גודל; פורמט מיקום (מעלות, UTM, MGRS)"
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\".}}"
+msgstr "{0, plural, one {{tab}: לחצן / מתג # שעליה אינו בפרופיל זה (נוצר ללא \"{logic}\"): הוא מוצג כ\"לחצן שנמחק\".} other {{tab}: # לחצנים / מתגים שעליה אינם בפרופיל זה (נוצר ללא \"{logic}\"): הם מוצגים כ\"לחצן שנמחק\".}}"
+
+#: src/profiles/profile.ts
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr "כל הפונקציות הלוגיות והלחצנים / המתגים שלהן (מחליף את אלה שכאן)"

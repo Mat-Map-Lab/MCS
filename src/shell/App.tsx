@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
+import { logThrottle, skippedNote, stackFrames } from "../core/errorStack";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
@@ -35,6 +36,7 @@ import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 import { afterStartup, reportFirstFrame, startupMark } from "../core/startup";
 import { missingFeatures, oldWebViewWarning, webviewVersion } from "../core/webviewSupport";
 import { toast } from "./toast";
+import { showPageCrashNote } from "./pageCrashNote";
 
 refuseFileDrops(window);
 
@@ -63,6 +65,9 @@ afterStartup(() => {
   if (warning) toast(warning, { severity: "warn", ms: 30000 });
 });
 
+/** A reload after the page's renderer died (page_crash.rs): told once the first screen is up. */
+afterStartup(() => void showPageCrashNote());
+
 /** Back on SETTINGS > Profiles after the reload that applied a profile, with what came in and
  *  what didn't (here, not in SystemView: that isn't loaded until SETTINGS is shown). */
 function useAppliedProfileNote() {
@@ -85,14 +90,22 @@ function useAppliedProfileNote() {
   }, []);
 }
 
-/** Errors nothing caught, into the system log (System Log panel, issue reports). */
+/** Errors nothing caught, into the system log (System Log panel, issue reports), with where they
+ *  were thrown (the stack's first frames); the same error at most every 10 s. */
 function useUncaughtErrorLog() {
   useEffect(() => {
-    const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
+    const allow = logThrottle(10_000);
+    const write = (what: string, message: string, error: unknown, at = "") => {
+      const skipped = allow(what + message);
+      if (skipped === null) return;
+      const stack = stackFrames(error);
+      api.systemLogWrite("error", `${what}: ${message}${stack ? ` at ${stack}` : at}${skippedNote(skipped)}`).catch(() => {});
+    };
     const onError = (e: ErrorEvent) =>
       // Chromium reports a resize that took more than one frame as an error; nothing failed.
-      !/^ResizeObserver loop/.test(e.message) && write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
-    const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
+      !/^ResizeObserver loop/.test(e.message) && write("Uncaught", e.message, e.error, e.filename ? ` (${e.filename}:${e.lineno})` : "");
+    const onRejection = (e: PromiseRejectionEvent) =>
+      write("Unhandled promise rejection", e.reason instanceof Error ? e.reason.message : String(e.reason), e.reason);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
     return () => {

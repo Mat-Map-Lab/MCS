@@ -4,7 +4,8 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadMission } from "../../mission/planStore";
-import { NumCell, altWheelStep } from "./WaypointTablePanel";
+import { NumCell } from "./NumCell";
+import { altWheelStep } from "./WaypointTablePanel";
 
 /** The clock NumCell reads to tell a burst of ticks (< 1 s apart) from a new edit: set by each test. */
 let now = 0;
@@ -131,5 +132,20 @@ describe("altWheelStep: the altitude cells' step follows the mission's altitude 
     expect(altWheelStep([])).toBeNull();
     expect(altWheelStep([300])).toBeNull();
     expect(altWheelStep([300, 300])).toBeNull();
+  });
+});
+
+describe("NumCell: the keyboard", () => {
+  it("Enter commits what was typed; Escape drops it", () => {
+    const { input, onCommit } = setup();
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "250" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input.value).toBe("100");
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "250" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(250);
   });
 });

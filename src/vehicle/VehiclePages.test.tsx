@@ -2,6 +2,7 @@
 // the right calibration commands, follow the calibration the vehicle reports, and write the
 // parameters a calibration produces.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { type ReactElement, createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { MagCal, Param, ParamMeta, VehicleState } from "../core/types";
 import { startApp, vehicle, type App } from "../test/harness";
@@ -21,7 +22,7 @@ async function start(params: Record<string, number>, v: VehicleState, meta: Reco
     reply: (cmd, a) => {
       if (cmd === "param_set") return setReply(a.value as number);
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
-      if (cmd === "param_meta") return { source: "test", params: meta };
+      if (cmd === "param_meta") return { source: "test", docsMatch: "exact", params: meta };
       if (cmd === "param_set") return a.value;
       if (cmd === "setup_command") return setupReply();
       return undefined;
@@ -547,6 +548,81 @@ describe("Failsafes page", () => {
     );
   });
 
+  // Issue #246: bit 0 refuses every mode change after a breach until back inside the fence.
+  describe("FENCE_OPTIONS bit 0 warning", () => {
+    const optionBits = {
+      FENCE_OPTIONS: {
+        ...values([]),
+        bitmask: [
+          [0, "Disable mode change following fence action until fence breach is cleared"],
+          [1, "Allow union of inclusion areas"],
+        ],
+      },
+    } as Record<string, ParamMeta>;
+    const plane = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduPlane", ...over });
+    const warning = () => screen.queryByText(/You will not have control of the aircraft after a fence breach/);
+    const pages: Record<string, () => Promise<ReactElement>> = {
+      Failsafes: async () => createElement((await import("./Failsafes")).Failsafes),
+      "Full Parameter Tree": async () => createElement((await import("./FullParamTree")).FullParamTree),
+      "Param Groups": async () => {
+        (await import("./paramGroups")).addToGroup(0, "FENCE_OPTIONS");
+        return createElement((await import("./ParamGroupsPanel")).ParamGroupsPanel);
+      },
+    };
+    /** Open the page and, in the two lists, select the parameter (its details show below them). */
+    const open = async (page: string) => {
+      Element.prototype.scrollTo ??= () => {}; // jsdom has none
+      const shown = render(await pages[page]());
+      if (page !== "Failsafes") {
+        await waitFor(() => expect(document.querySelector(".col-name")).toBeInTheDocument());
+        fireEvent.mouseDown(screen.getByText("FENCE_OPTIONS", { selector: ".col-name" }));
+      } else await screen.findByLabelText("FENCE_OPTIONS");
+      return shown;
+    };
+
+    it.each(Object.keys(pages))("%s: written out and marked red while bit 0 is set, naming the value to use instead", async (page) => {
+      await start({ ...params, FENCE_OPTIONS: 1 }, plane());
+      const first = await open(page);
+      expect(warning()).toHaveTextContent("with this set to 1");
+      expect(warning()).toHaveTextContent("Setting it to 0 is strongly recommended");
+      expect(document.querySelector(".param-danger")).toBeInTheDocument();
+      first.unmount();
+
+      await start({ ...params, FENCE_OPTIONS: 3 }, plane());
+      const second = await open(page);
+      expect(warning()).toHaveTextContent("Setting it to 2 is strongly recommended"); // the other option is kept
+      second.unmount();
+
+      await start({ ...params, FENCE_OPTIONS: 2 }, plane());
+      await open(page);
+      expect(warning()).not.toBeInTheDocument();
+      expect(document.querySelector(".param-danger")).not.toBeInTheDocument();
+    });
+
+    it("not on Rover, which ignores the bit", async () => {
+      await start({ ...params, FENCE_OPTIONS: 1 }, vehicle({ firmware: "ArduRover", vehicleClass: "rover" }));
+      await open("Failsafes");
+      expect(warning()).not.toBeInTheDocument();
+    });
+
+    it("goes once the vehicle has taken the bit's check box off", async () => {
+      await start({ ...params, FENCE_OPTIONS: 1 }, plane(), optionBits);
+      await open("Failsafes");
+      expect(warning()).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole("group", { name: "FENCE_OPTIONS" })).getByLabelText(/Disable mode change/));
+      await waitFor(() => expect(writes()).toEqual([["FENCE_OPTIONS", 0]]));
+      await waitFor(() => expect(warning()).not.toBeInTheDocument());
+    });
+
+    it("stays on a safe edit not yet written", async () => {
+      const ps = await start({ ...params, FENCE_OPTIONS: 1 }, plane());
+      await open("Full Parameter Tree");
+      act(() => ps.setPending("FENCE_OPTIONS", 0));
+      await waitFor(() => expect(screen.getByText("Undo")).toBeInTheDocument());
+      expect(warning()).toBeInTheDocument();
+    });
+  });
+
   it("a write is not sent when another parameter list was loaded while asking", async () => {
     const ps = await start(params, live({ armed: true }), meta);
     const { writeSetupParam } = await import("./setupParams");
@@ -608,6 +684,7 @@ describe("where the parameter and file pages are", () => {
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
+      "OSD",
       "Tuning",
       "Motor Test",
       "Full Parameter Tree",

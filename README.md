@@ -49,8 +49,11 @@ cargo run -p mcs-vehicle --example sim_vehicle
 
 ## Planning missions (PLAN)
 
+- **Home** (map toolbar): click the map to put the plan's home there, on the ground.
 - **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
   move them; **right-click** for add / insert / set home / delete / clear.
+- **3D** (top right) edits the same plan over the terrain, with the same tools, Fit and right-click
+  menu. There a waypoint goes after the selected one, and **Shift+drag** changes a marker's altitude.
 - The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
   Jump to #, Repeat, Option… A column shows only while some row's command uses it (Yaw,
   Accept radius, Throttle, Servo channel… appear with the commands that have them); one that
@@ -88,8 +91,9 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
 
 ## Simulator (SIMULATE)
 
-Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
-choose the start position, press **Start**. The installer includes the current stable ArduPlane,
+Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, choose the
+start position (type it, or right-click the map > **Set simulator start here**), press **Start**, then
+fly from the same screen: HUD, Actions, Mission, Joystick and Messages beside the map. The installer includes the current stable ArduPlane,
 ArduCopter and ArduRover simulators, so Plane, QuadPlane, Copter, Rover and Boat start without
 internet. Heli, Beta and Latest are downloaded from ArduPilot (about 15 MB) on their first start.
 Simulators are kept in `%LOCALAPPDATA%\MCS\sitl`; later starts work offline.

@@ -224,6 +224,48 @@ fn hub_discovers_vehicle_and_sends_commands() {
 
 /// The connection bar's vehicle list: every component on the link but ground stations, named by
 /// its heartbeat type (else its component id), and parameters written to the one picked.
+/// Force has two values: ArduPilot up to 4.5 skips the arming checks only for 2989 and the
+/// disarming checks only for 21196; PX4 knows only 21196.
+#[test]
+fn force_arm_sends_the_value_the_firmware_takes() {
+    let hub = Hub::new(|_| {});
+    let vehicle = fake_vehicle(listen(&hub));
+    for (sysid, autopilot, firmware, force_arm) in [
+        (7, apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, Firmware::ArduPlane, 2989.0),
+        (8, apm::MavAutopilot::MAV_AUTOPILOT_PX4, Firmware::Px4, 21196.0),
+    ] {
+        let h = MavHeader {
+            system_id: sysid.into(),
+            component_id: 1,
+            sequence: 0,
+        };
+        let heartbeat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+            autopilot,
+            base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            mavlink_version: 3,
+            ..Default::default()
+        });
+        assert!(wait_for(Duration::from_secs(3), || {
+            let _ = vehicle.send(&h, &heartbeat);
+            hub.firmware_of(sysid) == firmware
+        }));
+        for (arm, force, expected) in [(true, true, force_arm), (false, true, 21196.0), (true, false, 0.0), (false, false, 0.0)] {
+            hub.arm(sysid, arm, force).unwrap();
+            let mut sent = None;
+            assert!(wait_for(Duration::from_secs(3), || {
+                if let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() {
+                    if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM && c.target_system == sysid {
+                        sent = Some((c.param1, c.param2));
+                    }
+                }
+                sent.is_some()
+            }));
+            assert_eq!(sent, Some((if arm { 1.0 } else { 0.0 }, expected)), "{firmware:?} arm {arm} force {force}");
+        }
+    }
+}
+
 #[test]
 fn hub_lists_components_and_targets_their_parameters() {
     let hub = Arc::new(Hub::new(|_| {}));
