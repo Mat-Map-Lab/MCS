@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/joystick/padActions.ts
+msgid "Reboot Vehicle"
+msgstr "機体を再起動"
+
+#: src/joystick/checks.ts
+msgid "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else."
+msgstr "操縦入力フェイルセーフがオフです(FS_PILOT_INPUT 0)。MCSが送信を止めると、スラスターは停止しますが、機体はそれ以外何もしません。"
+
+#: src/joystick/joystick.ts
+msgid "the game controller was unplugged"
+msgstr "ゲームコントローラーが取り外されました"
+
+#: src/joystick/checks.ts
+msgid "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0."
+msgstr "機体はRCオーバーライドを無視します: RC_OVERRIDE_TIMEが0です。"
+
+#: src/joystick/padActions.ts
+msgid "(unnamed)"
+msgstr "(名前なし)"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+msgstr "機体が{modeParam}(フライトモードチャンネル)を送ってこなかったため、スティックがそのチャンネルを使っていないか確認できません。もう一度試してください"
+
+#: src/joystick/padActions.ts
+msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
+msgstr "{name}: 実行しませんでした。ジョイスティックは選択中の機体ではなく機体{active}を操縦しています"
+
+#: src/joystick/padActions.ts
+msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{label}: 実行しませんでした。機体がディスアーム中のときだけ使えます(設定 › 確認方法)"
+
+#: src/joystick/padActions.ts
+msgid "Servos active (safety off)"
+msgstr "サーボ有効(セーフティOFF)"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体は警告のみ行います(FS_PILOT_INPUT)。"
+
+#: src/joystick/joystick.ts
+msgid "Lateral (y)"
+msgstr "横(y)"
+
+#: src/joystick/padActions.ts
+msgid "{label}: not done, the joystick is off or drives another vehicle now"
+msgstr "{label}: 実行しませんでした。ジョイスティックがオフか、別の機体を操縦しています"
+
+#: src/joystick/padActions.ts
+msgid "Safe the servos?"
+msgstr "サーボを無効にしますか?"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/joystick/padActions.ts
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ディスアーム"
+
+#: src/joystick/checks.ts
+msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
+msgstr "機体はRCオーバーライドを無視します: RC_OPTIONSの「Ignore MAVLink Overrides」(ビット1)が有効です。"
+
+#: src/joystick/joystick.ts
+msgid "the setup changed"
+msgstr "設定が変更されました"
+
+#: src/joystick/joystick.ts
+msgid "Yaw (r)"
+msgstr "ヨー(r)"
+
+#: src/joystick/padActions.ts
+msgid "{firmware} has no such mode"
+msgstr "{firmware}にそのモードはありません"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体は動作{fs}を行います(FS_PILOT_INPUT)。"
+
+#: src/joystick/joystick.ts
+msgid "Joystick setup isn't valid: {error}"
+msgstr "ジョイスティックの設定が無効です: {error}"
+
+#: src/joystick/padActions.ts
+msgid "{name}: not done, {a}"
+msgstr "{name}: 実行しませんでした。{a}"
+
+#: src/joystick/padActions.ts
+msgid "Make servos live?"
+msgstr "サーボを有効にしますか?"
+
+#: src/joystick/padActions.ts
+msgid "Servos safed (safety on)"
+msgstr "サーボ無効(セーフティON)"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体はディスアームします(FS_PILOT_INPUT)。"
+
+#: src/joystick/joystick.ts
+msgid "the setup changed while MCS read the parameters: try again"
+msgstr "MCSがパラメータを読み込んでいる間に設定が変更されました。もう一度試してください"
+
+#: src/joystick/joystick.ts
+msgid "MCS's joystick loop failed"
+msgstr "MCSのジョイスティック処理が停止しました"
+
+#: src/joystick/padActions.ts
+msgid "{firmware} has no {name} mode"
+msgstr "{firmware}に{name}モードはありません"
+
+#: src/joystick/padActions.ts
+msgctxt "action"
+msgid "Disarm"
+msgstr "ディスアーム"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {reason} ({detail})"
+msgstr "ジョイスティックオフ: {reason}({detail})"
+
+#: src/joystick/joystick.ts
+msgid "no vehicle connected"
+msgstr "機体が接続されていません"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off, {why}"
+msgstr "ジョイスティックオフ、{why}"
+
+#: src/joystick/checks.ts
+msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+msgstr "MCSが送信を止めると、機体は{time}秒後にRC送信機の操作に戻ります(RC_OVERRIDE_TIME)。可能なときは、MCSがただちにチャンネルを返します。"
+
+#: src/joystick/padActions.ts
+msgid "Make servos live"
+msgstr "サーボを有効にする"
+
+#: src/joystick/padActions.ts
+msgid "{confirmLabel} Keep holding {name} for {seconds} s"
+msgstr "{confirmLabel} {name}をあと{seconds}秒押し続けてください"
+
+#: src/joystick/checks.ts
+msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
+msgstr "RC_OVERRIDE_TIMEが-1のため、オーバーライドはタイムアウトしません。リンクが切れると、復帰するまで機体は最後のスティック位置を保持します。"
+
+#: src/joystick/padActions.ts
+msgid "no mission read from the vehicle"
+msgstr "機体からミッションを読み込んでいません"
+
+#: src/joystick/joystick.ts
+msgid "Joystick on: {devices} drives the vehicle"
+msgstr "ジョイスティックオン: {devices}で機体を操縦します"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Copter"
+
+#: src/joystick/joystick.ts
+msgid "Joystick on: {devices} drive the vehicle"
+msgstr "ジョイスティックオン: {devices}で機体を操縦します"
+
+#: src/joystick/joystick.ts
+msgid "MCS can't drive {firmware} with a joystick yet"
+msgstr "MCSはまだ{firmware}をジョイスティックで操縦できません"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Rover / Boat"
+msgstr "ローバー / ボート"
+
+#: src/joystick/padActions.ts
+msgid "{confirmLabel} Press {name} again"
+msgstr "{confirmLabel} {name}をもう一度押してください"
+
+#: src/joystick/joystick.ts
+msgid "the joystick setup isn't loaded yet"
+msgstr "ジョイスティックの設定がまだ読み込まれていません"
+
+#: src/joystick/padActions.ts
+msgid "{name} let go: cancelled"
+msgstr "{name}を離しました: キャンセル"
+
+#: src/joystick/checks.ts
+msgid "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID)."
+msgstr "機体は地上局{vehicleGcs}({gcsParam})からのスティック入力だけを受け付けます。MCSは{gcsId}です(設定 > 一般 > このGCSのID)。"
+
+#: src/joystick/joystick.ts
+msgid "Forward (x)"
+msgstr "前進(x)"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle link was lost"
+msgstr "機体とのリンクが失われました"
+
+#: src/joystick/joystick.ts
+msgid "turned off by a joystick button"
+msgstr "ジョイスティックのボタンでオフにしました"
+
+#: src/joystick/joystick.ts
+msgid "the game controller"
+msgstr "ゲームコントローラー"
+
+#: src/joystick/padActions.ts
+msgid "Restart Mission"
+msgstr "ミッションを最初から"
+
+#: src/joystick/padActions.ts
+msgctxt "action"
+msgid "Arm"
+msgstr "アーム"
+
+#: src/joystick/padActions.ts
+msgid "a joystick button can't press that button"
+msgstr "ジョイスティックのボタンではそのボタンを押せません"
+
+#: src/joystick/padActions.ts
+msgid "already at the last item"
+msgstr "すでに最後の項目です"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {why}"
+msgstr "ジョイスティックオフ: {why}"
+
+#: src/joystick/joystick.ts
+msgid "turned off"
+msgstr "オフにしました"
+
+#: src/joystick/padActions.ts
+msgid "Disarm?"
+msgstr "ディスアームしますか?"
+
+#: src/joystick/padActions.ts
+msgctxt "a button that sets this flight mode"
+msgid "Mode {mode}"
+msgstr "モード{mode}"
+
+#: src/joystick/padActions.ts
+msgid "Set current to {n} - {command}?"
+msgstr "現在の項目を{n} - {command}にしますか?"
+
+#: src/joystick/checks.ts
+msgid "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead."
+msgstr "チャンネル{modeCh}はフライトモードチャンネル({modeParam})です。ジョイスティックの割り当てから外し、代わりにモードボタンを使ってください。"
+
+#: src/joystick/joystick.ts
+msgid "Vertical (z)"
+msgstr "上下(z)"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {reason}"
+msgstr "ジョイスティックオフ: {reason}"
+
+#: src/joystick/joystick.ts
+msgid "another vehicle is selected now: confirm again"
+msgstr "別の機体が選択されています。もう一度確認してください"
+
+#: src/joystick/padActions.ts
+msgid "Restart from 1?"
+msgstr "1からやり直しますか?"
+
+#: src/joystick/padActions.ts
+msgid "Deleted button"
+msgstr "削除されたボタン"
+
+#: src/joystick/padActions.ts
+msgid "Reboot now?"
+msgstr "今すぐ再起動しますか?"
+
+#: src/joystick/padActions.ts
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "アーム"
+
+#: src/joystick/padActions.ts
+msgid "Arm?"
+msgstr "アームしますか?"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "飛行機"
+
+#: src/joystick/padActions.ts
+msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "このボタン / スイッチは削除されています(設定 > ボタンとスイッチ)"
+
+#: src/joystick/padActions.ts
+msgid "the vehicle doesn't report a safety switch"
+msgstr "機体がセーフティスイッチの状態を報告していません"
+
+#: src/joystick/padActions.ts
+msgid "Set mode {modeName}"
+msgstr "モードを{modeName}に変更"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle changed while MCS read its parameters"
+msgstr "MCSがパラメータを読み込んでいる間に機体が変わりました"
+
+#: src/joystick/padActions.ts
+msgid "Safe the servos"
+msgstr "サーボを無効にする"
+
+#: src/joystick/padActions.ts
+msgid "Set current to {n} - {command}"
+msgstr "現在の項目を{n} - {command}に変更"
+
+#: src/joystick/joystick.ts
+msgid "Xbox-style gamepad {n}"
+msgstr "Xbox型ゲームパッド{n}"
+
+#: src/joystick/padActions.ts
+msgid "already at the first item"
+msgstr "すでに最初の項目です"

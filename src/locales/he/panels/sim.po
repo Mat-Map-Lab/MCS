@@ -1,0 +1,260 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Physics model"
+msgstr "מודל פיזיקלי"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Browse…"
+msgstr "עיון…"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "stop the simulator"
+msgid "Stop"
+msgstr "עצירה"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "from terrain cache"
+msgstr "ממטמון פני השטח"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot release channel"
+msgid "Beta"
+msgstr "בטא"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "All files"
+msgstr "כל הקבצים"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Failed: {error}"
+msgstr "נכשל: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the downloaded simulator again"
+msgstr "שימוש חוזר בסימולטור שהורד"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+msgstr "עם RealFlight, כלי הטיס של RealFlight מספק את הפיזיקה; הבחירה הזו עדיין קובעת את פרמטרי ברירת המחדל."
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Boat"
+msgstr "סירה"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr "עם RealFlight, הכיוון מגיע מכלי הטיס של RealFlight: לערך הזה אין השפעה."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Download the simulator again even if it is already cached"
+msgstr "הורד את הסימולטור שוב גם אם הוא כבר במטמון"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
+msgstr "מוכן: MCS מחובר לסימולטור. עבור למסך טיסה כדי לטוס."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
+msgstr "RealFlight בכתובת {realFlight}. RealFlight 8: גרסה 8.00.055 ומעלה (הקישור תמיד פעיל). RealFlight 9: הפעל את RealFlight Link ב-Settings > Physics; Evolution: Esc > Settings > Physics > Quality. הגדר את שתי האפשרויות \"Pause Sim…\" ל-No. אחרי התחלה, אפס את כלי הטיס ב-RealFlight (מקש רווח), ואז טען את קובץ ה-.parm של הדגם בכלי > עץ פרמטרים מלא."
+
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map to move it)"
+msgstr "מיקום התחלת הסימולטור (לחיצה ימנית על המפה כדי להזיז אותו)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Extra arguments <0>(optional)</0>"
+msgstr "ארגומנטים נוספים <0>(אופציונלי)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Browse failed: {error}"
+msgstr "העיון נכשל: {error}"
+
+#: src/panels/sim/simOptions.ts
+msgid "Stable (latest release)"
+msgstr "יציבה (הגרסה האחרונה)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "no terrain data here: 0 {altUnit}"
+msgstr "אין כאן נתוני פני שטח: 0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Starting {vehicle} simulator"
+msgstr "מפעיל סימולטור {vehicle}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
+msgstr "לדוגמה --serial1 udpclient:127.0.0.1:14560"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "{height} (terrain)"
+msgstr "{height} (פני שטח)"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "ההפעלה הראשונה משתמשת בסימולטור שהגיע עם MCS (גרסה יציבה של Plane, Copter, Rover) או מורידה אותו (כ-15 MB) מ-firmware.ardupilot.org. הפעלות הבאות עובדות במצב לא מקוון."
+
+#: src/panels/sim/simStart.tsx
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "המקום שבו הדמיה מתחילה את הכלי המדומה (לחיצה ימנית על המפה: הגדרת התחלת הסימולטור כאן)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+msgstr "הטס עם הפיזיקה של RealFlight (RealFlight 8.00.055 ומעלה, 9 או Evolution, עם RealFlight Link פעיל): מוסיף --model flightaxis:127.0.0.1. עבור RealFlight במחשב אחר, שנה את 127.0.0.1 לכתובת ה-IP שלו."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Could not list the physics models: {error}"
+msgstr "לא ניתן להציג את המודלים הפיזיקליים: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Custom SITL program <0>(optional)</0>"
+msgstr "תוכנית SITL מותאמת <0>(אופציונלי)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(click the Simulator Start map)</0>"
+msgstr "מיקום התחלה <0>(לחץ על מפת התחלת הסימולטור)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Ground altitude ({altUnit} AMSL)"
+msgstr "גובה הקרקע ({altUnit} AMSL)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Reset parameters"
+msgstr "איפוס פרמטרים"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "start the simulator"
+msgid "Start"
+msgstr "התחלה"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "מותאם אישית"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL failed: {error}"
+msgstr "SITL נכשל: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Reset the simulated vehicle's parameters to defaults"
+msgstr "אפס את פרמטרי הכלי המדומה לברירות המחדל"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr "כדי לראות במפה את השדה של RealFlight, פתחו ב-RealFlight את אותו שדה תעופה שנבחר כאן באתר הטיסה: מיקום ההתחלה הוא המקום שבו RealFlight מציב את כלי הטיס. הכיוון שלו מגיע מ-RealFlight."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Heading (°)"
+msgstr "כיוון (°)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "ArduPilot release channel"
+msgid "Release"
+msgstr "גרסה"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the downloaded simulator"
+msgstr "שימוש בסימולטור שהורד"
+
+#: src/panels/sim/simStart.tsx
+msgid "Set simulator start here"
+msgstr "הגדרת התחלת הסימולטור כאן"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+msgstr "נוסף לסוף שורת הפקודה של הסימולטור, כמו 'Extra command line' של Mission Planner. השתמש במירכאות כפולות סביב ערכים עם רווחים."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+msgstr "הרץ בניית SITL משלך (קובץ .exe של Windows, או .elf של ArduPilot) במקום זו שהורדה. לחצני הכלי עדיין בוחרים את הדגם ואת פרמטרי ברירת המחדל."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr "אתר טיסה (RealFlight)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "ground altitude typed by the user"
+msgid "manual"
+msgstr "ידני"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "restart the simulator"
+msgid "Restart"
+msgstr "הפעלה מחדש"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+#: src/panels/sim/SimMode.tsx
+msgid "Simulator start position: drag the flag, or click the map, to move it"
+msgstr "מיקום ההתחלה של הסימולטור: גרור את הדגל, או לחץ על המפה, כדי להזיז אותו"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Release is ignored; runtime files still come from the stable release."
+msgstr "בחירת הגרסה אינה בתוקף; קבצי זמן הריצה עדיין מגיעים מהגרסה היציבה."
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type: helicopter"
+msgid "Heli"
+msgstr "מסוק"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "המקומות האמיתיים של שדות התעופה של RealFlight: קובע למטה את מיקום ההתחלה, גובה הקרקע והכיוון."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight runs in real time"
+msgstr "RealFlight רץ בזמן אמת"
+
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start"
+msgstr "התחלת סימולטור"
+
+#: src/panels/sim/simStart.tsx
+msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+msgstr "התחל את הכלי המדומה כאן (הדמיה; סימולטור פועל ישתמש בזה בפעם הבאה שיתחיל)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Speed-up"
+msgstr "האצה"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr "המודל הפיזיקלי המובנה של SITL לכלי זה (שם המסגרת של ArduPilot בסוגריים). כל מודל שומר את הפרמטרים שלו."
+
+#: src/panels/sim/simOptions.ts
+msgid "Latest (development)"
+msgstr "אחרונה (פיתוח)"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."
+msgstr "הדגמת הרשת מדמה את המטוס שלה בדפדפן זה: התחלה מציבה אותו בנקודת ההתחלה, על הקרקע ולא חמוש."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Re-download simulator"
+msgstr "הורדה מחדש של הסימולטור"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL program"
+msgstr "תוכנית SITL"

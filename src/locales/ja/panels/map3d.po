@@ -1,0 +1,539 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "このポリゴンを終了します(Esc)。次のクリックで新しいポリゴンを始めます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "地形の表面に表示するもの: 標高の色分け、またはマップ(2Dマップのベースマップ)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlap {amount}"
+msgstr "重複{amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "各メッセージの時点の機体位置に点を表示します(ロググラフに表示中のレベル)。点を指すと内容が読めます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle: showing the plan"
+msgstr "機体なし: プランを表示中"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "ラリーポイント: 地形をクリックして追加します(ドラッグで移動、Shift+ドラッグで高度を変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title}(機体の位置が必要)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: the vehicle's flown track"
+msgid "Track"
+msgstr "飛行経路"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{title}. Click again to put the tool down."
+msgstr "{title}。もう一度クリックするとツールを終了します。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置または移動"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Radius {radius}"
+msgstr "半径{radius}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes"
+msgstr "選択中の機体のミッション経路(それぞれの高度で表示)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "On this map"
+msgstr "このマップ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The log's {track} track, at its altitudes (as logged)"
+msgstr "ログの{track}の飛行経路(記録された高度で表示)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fog"
+msgstr "霧"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Expected path"
+msgstr "予想経路"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours"
+msgstr "等高線"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "地面に200 mごとの線を描き(1 kmごとは太線)、特徴のない場所でも高さと傾斜が分かるようにします"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Frame {frameId}"
+msgstr "基準{frameId}"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "This vehicle's parameters have no cruise airspeed or TECS climb and sink rates."
+msgstr "この機体のパラメータに、巡航対気速度またはTECSの上昇率・沈下率がありません。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
+msgstr "オーバーレイファイル(ミッション > オーバーレイ)を、地面とそれぞれの高度に表示"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Excl. circle"
+msgstr "除外円"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "In line of sight: {names}"
+msgstr "見通し内: {names}"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "No ground station yet: home isn't known and none is placed (MISSION > GCS)"
+msgstr "地上局がまだありません: ホームが不明で、配置もされていません(ミッション > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+msgstr "選択中の機体のミッション経路(それぞれの高度で表示。機体がない場合はプランの経路)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home"
+msgstr "ホームを周回"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain not known"
+msgstr "地形不明"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "サーベイ範囲: 地形をクリックして角を置き、「終了」(またはEsc)。角をドラッグすると変更できます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Haze toward the horizon"
+msgstr "地平線に向かうかすみ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "どの地上局からも機体が良好に見えません: 経路の{length}で地形が見通しを遮っています(巡航速度が不明のため時間は出せません)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "機体のパラメータから推定した、ミッションの飛行経路です: 対気速度、旋回(L1ナビゲーション、バンク制限)、上昇と降下(TECS)。仮定の性能であり、当てにできる予測ではありません: 無風で、機体がパラメータどおりの性能を出す場合です。急旋回中の上昇は表示より少し長くかかることがあります。地形や障害物とのクリアランス判断には使わないでください。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "機体が入ってはならない円: 中心をクリックします(Shift+ドラッグで半径を変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: 地形をクリックして、アンテナLOS用の地上局を配置します(ドラッグで移動、Shift+ドラッグでアンテナ高を変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waiting for the vehicle's position"
+msgstr "機体の位置を待っています"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan differs from vehicle"
+msgstr "プランと機体の内容が異なります"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Fresnel zone obstructed"
+msgstr "フレネルゾーンに障害物あり"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "ミッションの地面チェックです(2Dマップやミッション表と同じ)。区間や旋回円が地形の注意距離(設定 > 一般 > ミッション計画)以内に地面へ近づく場所に黄色の「!」、地面にぶつかる場所に赤い「!」を経路上に表示します。指すと理由が表示されます。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoints"
+msgstr "ウェイポイント"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "機体が入ってはならないポリゴン: 地形をクリックして角を置き、「終了」(またはEsc)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Blocked {amount}"
+msgstr "遮断{amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
+msgstr "ミッションのウェイポイントに番号付きマーカーを表示し、それぞれ地面まで線を下ろします"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layers section"
+msgid "Terrain"
+msgstr "地形"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Overlays"
+msgstr "オーバーレイ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, other {角#個}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence polygon"
+msgid "Exclusion"
+msgstr "除外"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Geometric line of sight"
+msgstr "幾何学的な見通し"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "Only for ArduPlane aircraft."
+msgstr "ArduPlaneの機体専用です。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "このサーベイ範囲を終了します(Esc)。角をドラッグすると変更できます"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
+msgstr "プランの地上局(ミッション > GCS)からの見通しです。最も良い見通しで色分けします: 2つ以上から良好に見える経路は紫(リンクを引き継げる区間)、1つからなら緑、フレネルゾーンに障害物があれば黄、地形に遮られれば赤。経路にマウスを重ねると、その位置への各地上局からの線が見えます。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish"
+msgstr "終了"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "地表"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+msgstr "地形をクリックして地上局を配置します(ミッション > GCS) · Escでキャンセル"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz、第1フレネルゾーンの60%"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around the vehicle"
+msgstr "機体の周囲{radius}のうち{unknownPct}%の地形がありません"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path (no cruise speed known for a time)"
+msgstr "経路の{length}で、2つ以上の地上局から機体が良好に見えます(巡航速度が不明のため時間は出せません)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown (Clear track empties it)"
+msgstr "機体が飛行した経路(「経路をクリア」で消去)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting the vehicle"
+msgstr "機体を周回中"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No vehicle and no home in the plan: set home on the Mission Map"
+msgstr "機体がなく、プランにホームもありません。ミッションマップでホームを設定してください"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain warnings"
+msgstr "地形の警告"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "どの地上局からも機体が良好に見えません: 経路の{length}でフレネルゾーンに障害物があります({speed}で約{time})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "How much taller the terrain is drawn than it is"
+msgstr "地形の高さを実際より強調する倍率"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle"
+msgstr "機体を周回"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Terrain blocked"
+msgstr "地形で遮断"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "ウェイポイント: 地形をクリックして、選択中のものの後に追加します(マーカーのドラッグで水平に移動、Shift+ドラッグで高度を変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
+msgstr "経路の{length}でフレネルゾーンに障害物があります({speed}で約{time})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "項目{item}: 半径{radius}の円は、この機体が旋回できる半径より小さすぎます({speed}、バンク制限{bank}°、無風で約{least})。予想経路がその先をどう示していても、円の横を回り続けてミッションが先に進まないおそれがあります。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "ウェイポイントに番号付きマーカーを表示し、それぞれ地面まで線を下ろします"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "どの地上局からも機体が良好に見えません: 経路の{length}でフレネルゾーンに障害物があります(巡航速度が不明のため時間は出せません)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around home"
+msgstr "ホームの周囲{radius}のうち{unknownPct}%の地形がありません"
+
+#: src/panels/map3d/expectedPath.ts
+msgid "No parameters loaded: read them first (VEHICLE > Refresh Params)."
+msgstr "パラメータが読み込まれていません。先に読み込んでください(機体 > パラメータ再読み込み)。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: 地上局のアンテナ(アンテナLOS、ミッション > GCS)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station in clear line of sight"
+msgstr "良好な見通しの地上局がありません"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "コックピット: 機体から前方を見ます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "コックピット"
+
+#: src/panels/map3d/AntennaLosSection.tsx
+msgid "Antenna LOS"
+msgstr "アンテナLOS"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Home)"
+msgstr "再び機体を周回(Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{alt} ({altFrame})"
+msgstr "{alt}({altFrame})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The Fresnel zone is obstructed for {length} of the path (no cruise speed known for a time)"
+msgstr "経路の{length}でフレネルゾーンに障害物があります(巡航速度が不明のため時間は出せません)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "選択中の機体のジオフェンスを地面に表示: 包含範囲は緑、除外範囲は赤"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Two or more ground stations see the vehicle clearly for {length} of the path: about {time} at {speed} to hand the link over"
+msgstr "経路の{length}で、2つ以上の地上局から機体が良好に見えます。リンクの引き継ぎに使える時間は{speed}で約{time}です"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Elevation colors"
+msgstr "標高の色分け"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Where the vehicle has flown"
+msgstr "機体が飛行した経路"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No positions in this log"
+msgstr "このログに位置情報はありません"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "マップ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey area"
+msgstr "サーベイ範囲"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "周回"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "メッセージ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, other {角#個(3個以上必要)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "再び機体を周回(周回カメラ)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "フェンス"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
+msgstr "選択中の機体のジオフェンスを地面に表示(機体がない場合はプランのもの): 包含範囲は緑、除外範囲は赤"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it in the Mission panel"
+msgstr "プランにホームがまだありません。ミッションパネルで設定してください"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Rally point"
+msgstr "ラリーポイント"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "機体がとどまるべき円: 中心をクリックします(半径は「円の半径」のデフォルト。中心をShift+ドラッグで変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
+msgstr "ログのミッション(機体が保存したもの、.tlogでは最後に送信されたもの)をそれぞれの高度で表示。ロググラフと2Dのログマップにも表示します"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station to check from: home isn't known yet and none is placed"
+msgstr "確認の基点となる地上局がありません: ホームがまだ不明で、配置もされていません"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "周回: ドラッグ: 回転 · 右ドラッグまたはShift+ドラッグ: 移動 · ホイール: 拡大縮小 · ダブルクリック: その地点を周回 · Home: 機体に戻る(機体がなければホーム)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Exaggeration"
+msgstr "高さの強調"
+
+#: src/panels/map3d/antennaLos.ts
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "良好"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "経路の{length}で地形が見通しを遮っています({speed}で約{time})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "開いているログはありません。トップバーの「ログ」から開きます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Contours ({contourStep})"
+msgstr "等高線({contourStep})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Antenna {height} above the ground"
+msgstr "アンテナの地上高{height}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbiting home"
+msgstr "ホームを周回中"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Chase: behind and above the vehicle"
+msgstr "追跡: 機体の後ろ上方から見ます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Waypoint"
+msgstr "ウェイポイント"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence return point"
+msgid "Return"
+msgstr "帰還地点"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
+msgstr "経路の{length}で地形が見通しを遮っています(巡航速度が不明のため時間は出せません)"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz、第1フレネルゾーンの30%"
+
+#: src/panels/map3d/antennaLos.ts
+msgid "Custom Fresnel zone"
+msgstr "カスタムのフレネルゾーン"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Terrain downloading…"
+msgstr "地形をダウンロード中…"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "GCS"
+msgstr "GCS"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fresnel {amount}"
+msgstr "フレネル{amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Too tight: min ~{least}"
+msgstr "小さすぎます: 最小 約{least}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Incl. circle"
+msgstr "包含円"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "同じ標高を結ぶ線で、5本ごとに太線になります。間隔は機体周辺の地形に応じて変わります"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
+msgstr "どの地上局からも機体が良好に見えません: 経路の{length}で地形が見通しを遮っています({speed}で約{time})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Plan matches vehicle"
+msgstr "プランと機体の内容が一致しています"
+
+#: src/panels/map3d/groundMarks3d.ts
+msgid "Item {item}: {why}"
+msgstr "項目{item}: {why}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map tool: fence polygon"
+msgid "Inclusion"
+msgstr "包含"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Draw the HUD over the cockpit view"
+msgstr "コックピット表示の上にHUDを描きます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "ミッション"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "機体がとどまるべきポリゴン: 地形をクリックして角を置き、「終了」(またはEsc)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "追跡"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "グリッド"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Not checked"
+msgstr "未確認"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Orbit home again (Home)"
+msgstr "再びホームを周回(Home)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "表示の上に重ねるHUD(コックピットカメラ)"

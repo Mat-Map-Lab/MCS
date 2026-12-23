@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "{name}: press Run to make its page."
+msgstr "{name}: натисніть «Запустити», щоб створити його сторінку."
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "The plugin \"{chosen}\" isn't in SETTINGS > Plugins any more."
+msgstr "Плагіна «{chosen}» уже немає в НАЛАШТУВАННЯ > Плагіни."
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "Run {name} (on the mission when it reads one)"
+msgstr "Запустити {name} (для місії, якщо плагін її читає)"
+
+#: src/panels/plugin/PluginPanel.tsx
+msgctxt "run a plugin"
+msgid "Run"
+msgstr "Запустити"
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "{name} is turned off or has a problem: see SETTINGS > Plugins."
+msgstr "{name}: вимкнено або є проблема, див. НАЛАШТУВАННЯ > Плагіни."
+
+#: src/panels/plugin/PluginPanel.tsx
+msgid "No plugin with a page is turned on. Add one, or turn one on, in SETTINGS > Plugins."
+msgstr "Немає ввімкнених плагінів зі сторінкою. Додайте або ввімкніть плагін у НАЛАШТУВАННЯ > Плагіни."

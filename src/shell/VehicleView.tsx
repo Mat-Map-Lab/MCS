@@ -34,6 +34,7 @@ const EscCalibration = lazyRetry(() => import("../vehicle/EscCalibration").then(
 const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), loading).component;
 const MotorTest = lazyRetry(() => import("../vehicle/MotorTest").then((m) => m.MotorTest), loading).component;
 const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), loading).component;
+const OsdSetup = lazyRetry(() => import("../vehicle/OsdSetup").then((m) => m.OsdSetup), loading).component;
 const Tuning = lazyRetry(() => import("../vehicle/Tuning").then((m) => m.Tuning), loading).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), loading).component;
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), loading).component;
@@ -118,6 +119,13 @@ const groups = (): SetupGroup[] => [
         description: t`Monitor type, sensor scaling and calibration, failsafes`,
         keywords: t({ message: "voltage current power", comment: "search words for Find (not shown)" }),
         page: () => <BatteryMonitor />,
+      },
+      {
+        id: "osd",
+        label: "OSD",
+        description: t`On-screen display over the FPV video: what each screen shows and where`,
+        keywords: t({ message: "goggles overlay msp displayport dji walksnail hdzero max7456", comment: "search words for Find (not shown)" }),
+        page: () => <OsdSetup />,
       },
     ],
   },

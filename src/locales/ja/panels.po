@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "ミッション"
+
+#: src/panels/registry.ts
+msgid "Link Stats"
+msgstr "リンク統計"
+
+#: src/panels/registry.ts
+msgid "Log Playback"
+msgstr "ログ再生"
+
+#: src/panels/registry.ts
+msgid "Logic Controls"
+msgstr "ロジック操作"
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Actions"
+msgstr "アクション"
+
+#: src/panels/registry.ts
+msgid "Vibration (m/s²)"
+msgstr "振動(m/s²)"
+
+#: src/panels/registry.ts
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "シミュレーション"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "フライト"
+
+#: src/panels/registry.ts
+msgid "Synthetic Vision"
+msgstr "合成視界"
+
+#: src/panels/registry.ts
+msgid "Gyro / Accel"
+msgstr "ジャイロ / 加速度"
+
+#: src/panels/registry.ts
+msgid "PID Tuning"
+msgstr "PIDチューニング"
+
+#: src/panels/registry.ts
+msgid "Parameters"
+msgstr "パラメータ"
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Messages"
+msgstr "メッセージ"
+
+#: src/panels/registry.ts
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "ミッション"
+
+#: src/panels/registry.ts
+msgid "Param Groups"
+msgstr "パラメータグループ"
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "プラグイン"
+
+#: src/panels/registry.ts
+msgid "Log Graph"
+msgstr "ロググラフ"
+
+#: src/panels/registry.ts
+msgid "Joystick"
+msgstr "ジョイスティック"
+
+#: src/panels/registry.ts
+msgid "System Log"
+msgstr "システムログ"
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Map"
+msgstr "マップ"
+
+#: src/panels/registry.ts
+msgid "MAVLink Inspector"
+msgstr "MAVLinkインスペクター"
+
+#: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "シミュレーター"
+
+#: src/panels/registry.ts
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "クイック"
+
+#: src/panels/registry.ts
+msgid "Log Messages"
+msgstr "ログメッセージ"
+
+#: src/panels/registry.ts
+msgid "EKF status"
+msgstr "EKFステータス"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Review"
+msgstr "レビュー"
+
+#: src/panels/registry.ts
+msgid "Data Graph"
+msgstr "データグラフ"
+
+#: src/panels/registry.ts
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "ステータス"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Settings"
+msgstr "設定"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Vehicle"
+msgstr "機体"
+
+#: src/panels/registry.ts
+msgid "Simulator Log"
+msgstr "シミュレーターログ"
+
+#: src/panels/registry.ts
+msgid "Mission Graph"
+msgstr "ミッショングラフ"
+
+#: src/panels/registry.ts
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "デバッグ"
+
+#: src/panels/registry.ts
+msgid "Log Parameters"
+msgstr "ログパラメータ"
+
+#: src/panels/registry.ts
+msgid "PID Graph"
+msgstr "PIDグラフ"
+
+#: src/panels/registry.ts
+msgid "Pre-arm checks"
+msgstr "アーム前チェック"

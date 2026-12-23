@@ -67,6 +67,7 @@ describe("the web demo's pages it can't run", () => {
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
+      "OSD",
       "Tuning",
       "Motor Test",
       "Full Parameter Tree",

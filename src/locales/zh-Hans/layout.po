@@ -1,0 +1,1565 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "临界迎角：达到及超过时为红色（仪表标题也会变红）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Other speeds (m/s)"
+msgstr "其他速度（m/s）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Always this mode: {firmware}"
+msgstr "始终使用此模式：{firmware}"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drop to remove it from the grid"
+msgstr "拖放到此处以从网格中移除"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "拖动时，将元素与 HUD 中心（地平线）、边缘、其他元素以及其他元素的镜像位置对齐。按住 Alt 可自由拖动。"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Asks only when it sends something to the vehicle"
+msgstr "仅在向载具发送内容时询问"
+
+#: src/layout/HudPresets.tsx
+msgid "Presets"
+msgstr "预设"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "无"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Loaded: {loaded}."
+msgstr "已加载：{loaded}。"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "载具的 ADS-B 接收机收到的飞行器（ArduPilot：已设置 ADSB_TYPE，以 SRn_ADSB 速率发送），绘制在飞行地图上并朝向其航向。将鼠标悬停在其上可查看详情。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "文字"
+
+#: src/layout/TapesEditor.tsx
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "这些速度没有按失速、最小、最大依次递增，因此缺少部分色带。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version}."
+msgstr "由 MCS {version} 创建。"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Back to the default colors"
+msgstr "恢复默认颜色"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude tape"
+msgstr "高度带"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select no parts"
+msgid "None"
+msgstr "无"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Used for"
+msgstr "用于"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Blue below"
+msgstr "低于为蓝色"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply these parts:"
+msgstr "应用这些部分："
+
+#: src/layout/TapesEditor.tsx
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "地速减去飞控的风速估计，由 MCS 按 ArduPilot 计算合成空速的方式算出（接近但不完全相同）。在有风速估计之前显示“---”；飞控未使用它飞行时变暗。"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Closer than"
+msgstr "近于"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# dictionary; adds the ones this PC lacks} other {# dictionaries; adds the ones this PC lacks}}"
+msgstr "{n, plural, other {# 个字典；添加本机缺少的}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "删除此项（隐藏可保留以备后用）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Bar width"
+msgstr "条宽"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load…"
+msgstr "加载…"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Background image"
+msgstr "背景图片"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Turn on?"
+msgstr "开启？"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "“{name}”挡住了位置：请先移动或移除它。"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed"
+msgstr "仅在解锁时询问"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename"
+msgstr "重命名"
+
+#: src/layout/actionsBank.ts
+#: src/layout/ConfirmationsEditor.tsx
+msgid "(unnamed)"
+msgstr "（未命名）"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Within ± of the vehicle"
+msgstr "与载具相差 ± 以内"
+
+#: src/layout/HorizonEditor.tsx
+msgid "The image is shown, but it's too large to keep after a restart. Try a smaller or JPG image."
+msgstr "图片已显示，但太大，重启后无法保留。请尝试更小的图片或 JPG 图片。"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target style"
+msgstr "高度目标样式"
+
+#: src/layout/AdsbEditor.tsx
+msgid "horizontally"
+msgstr "水平"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "（其他预设未勾选的所有载具类型）"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon (AHI)"
+msgstr "地平仪（AHI）"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "上下中心，占 HUD 的百分比（50 = 居中）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target bar"
+msgstr "显示高度目标条"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "A new preset, starting as a copy of this one"
+msgstr "新预设，初始为此预设的副本"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup"
+msgstr "导出当前设置"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete it?"
+msgstr "删除？"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
+msgstr "相对于返航点的高度，按飞控报告的值。仅显示单位，与以前相同。"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "屏幕"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Remove image"
+msgstr "移除图片"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Nothing here: drag an element over."
+msgstr "此处为空：请拖入元素。"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "no distance limit"
+msgid "off"
+msgstr "关"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How each risky button asks before it acts. <0>Click twice</0>: click, then click again within 3 s. <1>Click, then hold</1>: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <2>Confirm window</2>: a window asks Confirm or Cancel. <3>No confirmation</3>: runs on the first click. <4>Allow while armed</4>: unchecked buttons work only while the vehicle is disarmed. <5>Ask only while armed</5> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "每个有风险的按钮在执行前如何询问。<0>点击两次</0>：点击，然后在 3 s 内再次点击。<1>点击并按住</1>：点击，然后按住设定的时间；提前松开即取消，因此双击或故障的鼠标按键无法触发它。<2>确认窗口</2>：弹出窗口询问确认或取消。<3>无需确认</3>：第一次点击即执行。<4>解锁时允许</4>：未勾选的按钮仅在载具上锁时可用。<5>仅在解锁时询问</5>（断开）：勾选后，上锁时第一次点击即执行。你自己的按钮和开关（设置 › 按钮和开关）在末尾；其确认方式随它们一起保存。"
+
+#: src/layout/TapesEditor.tsx
+msgid "Minimum speed from"
+msgstr "最小速度来源"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Name"
+msgstr "名称"
+
+#: src/layout/TapesEditor.tsx
+msgid "(the minimum is used)"
+msgstr "（使用最小值）"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "解锁时允许：未勾选时，该按钮仅在载具上锁时可用"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "点击图块可选择其选项或移除它。从按钮库拖动按钮即可添加（或双击：它会放入第一个空位）。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "将你选择的部分恢复为 MCS 的出厂状态：内置屏幕及其布局、HUD、动作标签页、确认方式、主题、单位、地图和其他设置。你自己的屏幕、逻辑功能、已保存的预设、瓦片服务器、参数组和“此计算机”设置不会更改。"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red: enter a number of degrees."
+msgstr "红色：请输入度数。"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow: enter a number of degrees."
+msgstr "黄色：请输入度数。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "竖长"
+
+#: src/layout/AdsbEditor.tsx
+msgid "({n} now)"
+msgstr "（当前 {n} 架）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "相对于载具下方地面的高度，来自载具自身的地形数据库（ArduPilot TERRAIN_ENABLE）。单位后显示“AGL”；载具在该处未报告地形高度时显示“---”；其地形报告暂停超过 3 s 时显示为黄色（其最后发送的高度）。目标条显示仍需爬升或下降的高度。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "将当前设置（你选择的部分）保存到文件"
+
+#. placeholder {0}: w * h
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{0, plural, one {{w} × {h} cell, column {column}, row {row}} other {{w} × {h} cells, column {column}, row {row}}}"
+msgstr "{0, plural, other {{w} × {h} 格，第 {column} 列，第 {row} 行}}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show"
+msgstr "显示"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "红色（{red}°）必须高于黄色（{yellow}°）。"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Show or hide ADS-B aircraft on every Flight Map"
+msgstr "在所有飞行地图上显示或隐藏 ADS-B 飞行器"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Align"
+msgstr "对齐"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Not saved: the gauge still uses {uses}°"
+msgstr "未保存：仪表仍使用 {uses}°"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show marker"
+msgstr "显示标记"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "V 形"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import from file…"
+msgstr "从文件导入…"
+
+#: src/layout/HudLayoutEditor.tsx
+#: src/layout/TapesEditor.tsx
+msgid "Width"
+msgstr "宽度"
+
+#: src/layout/TapesEditor.tsx
+msgid "Speed tape"
+msgstr "速度带"
+
+#: src/layout/AdsbEditor.tsx
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "接收机不再收到某飞行器时会停止报告；10 s 后将以淡色绘制"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "There are {most} presets: save over one or delete one"
+msgstr "已有 {most} 个预设：请覆盖或删除一个"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "按钮在 MCS 中的外观：可在此试用其确认方式（不会执行任何操作）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors width"
+msgstr "空速色带宽度"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "模式"
+
+#: src/layout/UserItemEditor.tsx
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "该项显示的文字。数值跟在其后，或放在你写 {mark} 的位置"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "“匹配飞行 HUD”以飞行屏幕上 HUD 的确切尺寸预览（所见即所得）；其他形状用于检查布局如何适应"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Left"
+msgstr "左"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name} (switch)"
+msgstr "{name}（开关）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from"
+msgstr "绿色起始"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Sample data"
+msgstr "示例数据"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "低于此速度为红色，从此速度到最小值为黄色。为 0 或缺失时：低于最小值为红色，因为此时 ArduPilot 将最小值用作失速速度"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profile \"{name}\" applied"
+msgstr "已应用配置文件“{name}”"
+
+#: src/layout/presetStore.ts
+msgid "Default (system)"
+msgstr "默认（系统）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Import failed: {why}"
+msgstr "导入失败：{why}"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Choose the value this item shows"
+msgstr "选择此项显示的值"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Below the green angle"
+msgstr "低于绿色角度"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save current setup as preset…"
+msgstr "将当前设置保存为预设…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "添加一行你自己的文字，其中包含实时值：载具的任何读数、传感器、电池、舵机…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "中心"
+
+#: src/layout/AdsbEditor.tsx
+msgid "No aircraft heard now."
+msgstr "当前未收到飞行器。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "屏幕和面板已锁定（点击顶栏中的 🔓 解锁）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green: enter a number of degrees."
+msgstr "绿色：请输入度数。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export failed: {why}"
+msgstr "导出失败：{why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed parameters"
+msgstr "空速参数"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show bar"
+msgstr "显示条"
+
+#: src/layout/HudPresets.tsx
+msgid "{activeName} (modified)"
+msgstr "{activeName}（已修改）"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Size"
+msgstr "大小"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete"
+msgstr "删除"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "light aircraft"
+msgid "Light"
+msgstr "轻型"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drone"
+msgstr "无人机"
+
+#: src/layout/TapesEditor.tsx
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "内侧边缘的色带（固定翼和 VTOL）。每个限值可以是载具参数，也可以是你输入的速度。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Grid"
+msgstr "网格"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "预设“{name}”已导出到 {path}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "未报告高度的飞行器始终显示。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "左右中心，占 HUD 的百分比（50 = 居中）"
+
+#: src/layout/AdsbEditor.tsx
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "选中的载具没有位置：在有位置之前，距离和相对高度不进行筛选。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Every button is on the grid."
+msgstr "所有按钮都已在网格上。"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmation"
+msgstr "确认方式"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "No presets yet."
+msgstr "尚无预设。"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "失速"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "居中"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD"
+msgstr "匹配飞行 HUD"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "New preset"
+msgstr "新预设"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show altitude target marker"
+msgstr "显示高度目标标记"
+
+#: src/layout/actionsBank.ts
+msgid "Quick mode {n}"
+msgstr "快捷模式 {n}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "{heard, plural, one {# aircraft heard now, {shownNow} shown with these choices.} other {# aircraft heard now, {shownNow} shown with these choices.}}"
+msgstr "{heard, plural, other {当前收到 # 架飞行器，按这些选项显示 {shownNow} 架。}}"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# thing could not be imported:} other {# things could not be imported:}}"
+msgstr "{n, plural, other {# 项无法导入：}}"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "How long to hold"
+msgstr "按住时长"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Your text"
+msgstr "你的文字"
+
+#: src/layout/actionsBank.ts
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "该载具类型的快捷模式 {n}（可在图块选项中改选固定模式）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS reloads its window to apply the profile; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "MCS 会重新加载窗口以应用配置文件；已连接的载具保持连接。未勾选的部分保持不变；配置文件中没有的屏幕会被保留。比配置文件更新的设置（由旧版 MCS 创建）在此保留其当前值。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "拖动以移动（Alt：不吸附）· 滚轮调整大小 · 方向键微调（Shift ×10）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "恢复为 Mission Planner 的角度（0°、15.6°、25°）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "can't be imported"
+msgstr "无法导入"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Left side"
+msgstr "左侧"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save as preset"
+msgstr "另存为预设"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "HUD 中间三分之一的元素；其设置显示在右栏"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export…"
+msgstr "导出…"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the horizon line (up-down)"
+msgstr "在地平线上居中（上下）"
+
+#: src/layout/TapesEditor.tsx
+msgid "(not set)"
+msgstr "（未设置）"
+
+#: src/layout/HorizonEditor.tsx
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "用于替代颜色的 .png 或 .jpg：其中线为地平线（上方为天空，下方为地面）。它随载具横滚和俯仰；俯仰刻度和所有 HUD 元素绘制在其上方。"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above maximum"
+msgstr "高于最大值为黄色"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Which aircraft"
+msgstr "哪些飞行器"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "当前在 {ownerName}：勾选会将其移到此处"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "{mainName} 不能删除：它用于其他预设未包含的所有载具类型"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "left third of the HUD"
+msgstr "HUD 左三分之一"
+
+#: src/layout/TapesEditor.tsx
+msgid "Reported airspeed"
+msgstr "报告的空速"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (horizon)"
+msgstr "天空（地平线处）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Export current setup…"
+msgstr "导出当前设置…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green, minimum to maximum"
+msgstr "绿色，最小到最大"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed shown"
+msgstr "显示的空速"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the selected vehicle's altitude"
+msgstr "选中载具高度的"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Default colors"
+msgstr "默认颜色"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (bottom)"
+msgstr "地面（底部）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "取消勾选：{label} 回到 {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Balloon"
+msgstr "气球"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "select all parts"
+msgid "All"
+msgstr "全部"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "added as a new screen"
+msgstr "已添加为新屏幕"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "right third of the HUD"
+msgstr "HUD 右三分之一"
+
+#: src/layout/HudPresets.tsx
+msgid "Overwrite?"
+msgstr "覆盖？"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Preset \"{saved}\" saved"
+msgstr "预设“{saved}”已保存"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Back to the default: {defaultMode}"
+msgstr "恢复默认：{defaultMode}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow, stall to minimum"
+msgstr "黄色，失速到最小"
+
+#: src/layout/TapesEditor.tsx
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL、AIRSPEED_MIN 和 AIRSPEED_MAX，显示所有色带，默认宽度"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "No safety check"
+msgstr "无安全检查"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Display on Flight Map"
+msgstr "在飞行地图上显示"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply this preset (you choose which parts)"
+msgstr "应用此预设（你选择应用哪些部分）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Presets on this computer"
+msgstr "此计算机上的预设"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "此标签页中有风险的按钮在执行前如何询问。MCS 中所有会询问的按钮都在“设置 › 确认”中。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Rows"
+msgstr "行"
+
+#: src/layout/HudPresets.tsx
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "用当前布局替换 {name}（保存于 {saved}）"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Airliner"
+msgstr "客机"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "no grid"
+msgid "Off"
+msgstr "关"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "内置 · 屏幕、布局、HUD、主题、设置均为 MCS 出厂状态"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target bar width"
+msgstr "空速目标条宽度"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "仅在解锁时询问：勾选后，该按钮仅在载具解锁时询问，上锁时第一次点击即执行"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Button"
+msgstr "按钮"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Delete failed: {why}"
+msgstr "删除失败：{why}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Live vehicle"
+msgstr "实时载具"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS defaults"
+msgstr "MCS 默认值"
+
+#: src/layout/TapesEditor.tsx
+msgid "Absolute (MSL)"
+msgstr "绝对（MSL）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "（除非勾选，否则不包含：它们可能不适合另一台电脑）"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "设置"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "配置文件就是你的 MCS 设置：屏幕及其面板、HUD、动作标签页、确认方式、主题、单位、逻辑功能、参数组等。可将其保存为此计算机上的预设，或导出为文件在另一台计算机上使用。你可以选择保存和加载哪些部分。由更新或更旧版本 MCS 创建的配置文件会加载此版本支持的内容，并列出无法加载的部分。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "方形"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "The screen's panels and layout, and the panels' own settings"
+msgstr "屏幕的面板和布局，以及面板自身的设置"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Runs on the first click"
+msgstr "第一次点击即执行"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Made by MCS {version} on {when}."
+msgstr "由 MCS {version} 于 {when} 创建。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save these parts:"
+msgstr "保存这些部分："
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "刻线"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Red from"
+msgstr "红色起始"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "匹配飞行 HUD（请先打开一次飞行屏幕）"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "以警报颜色绘制：在选中载具两个距离范围内的飞行器，以及应答码为 7500、7600 或 7700 的任何飞行器。"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of the vehicle"
+msgstr "载具的"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Columns"
+msgstr "列"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Upload image…"
+msgstr "上传图片…"
+
+#: src/layout/TapesEditor.tsx
+msgid "Green from this speed up to the maximum"
+msgstr "从此速度到最大值为绿色"
+
+#: src/layout/AdsbEditor.tsx
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = 约等于载具自身图标的大小"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "预设"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Also show"
+msgstr "同时显示"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "preset \"{name}\""
+msgstr "预设“{name}”"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/UserItemEditor.tsx
+msgid "Color"
+msgstr "颜色"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller or larger with it, so there is never a scroll bar."
+msgstr "动作标签页是一个图块网格，只能在此处排列。每个预设都是一个独立的网格，自动用于其上勾选的载具类型；{mainName} 用于其他所有类型。更改会直接保存到显示的预设中。将按钮从按钮库拖到空单元格即可添加，拖动图块可移动它，拖动其角可让它跨越更多单元格；它只能放在空单元格上。将图块拖回按钮库即可移除。在标签页上，网格始终适应面板大小：图块及其文字会随之缩放，因此永远不会出现滚动条。"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "文字变长或变短时哪一端保持不动"
+
+#: src/layout/TapesEditor.tsx
+msgid "Marker size"
+msgstr "标记大小"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "{name}?"
+msgstr "{name}？"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset HUD"
+msgstr "重置 HUD"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Sky (top)"
+msgstr "天空（顶部）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed colors"
+msgstr "默认空速颜色"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "加载配置文件（你选择应用哪些部分）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "no vehicle type"
+msgstr "无载具类型"
+
+#: src/layout/AdsbEditor.tsx
+msgid "above sea level"
+msgstr "海平面以上"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "拖到网格上，或双击添加"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then click again within 3 s"
+msgstr "点击，然后在 3 s 内再次点击"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "MCS UI profile"
+msgstr "MCS 界面配置文件"
+
+#: src/layout/AdsbEditor.tsx
+msgid "not heard"
+msgstr "未收到"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "冻结所有预设：在解锁前，不能移动、调整大小、添加或移除图块，也不能更改预设"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "A window asks: Confirm or Cancel"
+msgstr "弹出窗口询问：确认或取消"
+
+#: src/layout/HudPresets.tsx
+msgid "Custom layout (not saved)"
+msgstr "自定义布局（未保存）"
+
+#: src/layout/HudPresets.tsx
+msgid "Save the current layout as {name}"
+msgstr "将当前布局保存为 {name}"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Your buttons & switches"
+msgstr "你的按钮和开关"
+
+#: src/layout/UserItemEditor.tsx
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "数值跟在文字后，或放在你写 {mark} 的位置。"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "尚未向载具发送任何内容，因此不询问"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "在 HUD 的垂直中线上居中（左右）"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Altitude"
+msgstr "高度"
+
+#: src/layout/TapesEditor.tsx
+msgid "Relative (above home)"
+msgstr "相对（返航点以上）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save preset"
+msgstr "保存预设"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(on the grid: click to select it)"
+msgstr "（在网格上：点击以选中）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target style"
+msgstr "空速目标样式"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Change image…"
+msgstr "更换图片…"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icons"
+msgstr "图标"
+
+#: src/layout/TapesEditor.tsx
+msgid "Maximum speed from"
+msgstr "最大速度来源"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Reset element"
+msgstr "重置元素"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Show the unit"
+msgstr "显示单位"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "点击，然后按住设定的时间（松开即取消）；双击无法触发"
+
+#: src/layout/TapesEditor.tsx
+msgid "Synthetic estimate"
+msgstr "合成估计"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default altitude target marker"
+msgstr "默认高度目标标记"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset shown below (and changed)"
+msgstr "下方显示（并更改）的预设"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "将所有元素恢复到默认位置和大小；你自己的项目会被隐藏，而不是删除"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed colors"
+msgstr "空速颜色"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save the current setup as a new preset"
+msgstr "将当前设置保存为新预设"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "AOA 仪表上每种颜色的起始位置。默认值来自 Mission Planner（绿色 0°、黄色 15.6°、红色 25°）。"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "All to defaults"
+msgstr "全部恢复默认"
+
+#: src/layout/AdsbEditor.tsx
+msgid "and within ±"
+msgstr "且在 ± 以内"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove tile"
+msgstr "移除图块"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "any altitude"
+msgid "Any"
+msgstr "任意"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Hide after"
+msgstr "隐藏时间"
+
+#: src/layout/HudPresets.tsx
+msgid "(empty)"
+msgstr "（空）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "从此角度到黄色为绿色；低于此角度为蓝色"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace with the default?"
+msgstr "替换为默认？"
+
+#: src/layout/UserItemEditor.tsx
+msgid "None (text only)"
+msgstr "无（仅文字）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Red below stall"
+msgstr "低于失速为红色"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "自动"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over…"
+msgstr "覆盖…"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "所有 MCS 按钮恢复默认（你自己的按钮和开关保持其设置）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Rename failed: {why}"
+msgstr "重命名失败：{why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Stall speed from"
+msgstr "失速速度来源"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{parts, plural, one {# part} other {# parts}}"
+msgstr "{parts, plural, other {# 个部分}}"
+
+#. placeholder {0}: full.parts.length
+#: src/layout/ProfilesEditor.tsx
+msgid "{0, plural, one {Exported # part to {path}} other {Exported # parts to {path}}}"
+msgstr "{0, plural, other {已将 # 个部分导出到 {path}}}"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "相对于平均海平面的高度，按飞控报告的值。单位后显示“MSL”。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "快捷模式按钮显示该载具类型的常用模式（Plane：Auto、Loiter、RTL…；Copter：Auto、Loiter、RTL、AltHold…）。载具没有该模式时，单元格保持空白。如需始终为同一模式的按钮，请添加快捷模式按钮并在其选项中选择模式。"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "a HUD item's text"
+msgid "Text"
+msgstr "文本"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save over \"{overName}\""
+msgstr "覆盖“{overName}”"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current mission item"
+msgstr "当前任务项"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "无"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "{n, plural, one {# function; replaces yours} other {# functions; replaces yours}}"
+msgstr "{n, plural, other {# 个功能；替换你的}}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Helicopter"
+msgstr "直升机"
+
+#: src/layout/HudPresets.tsx
+msgid "The current layout isn't saved in a preset and will be replaced.\n"
+"\n"
+"Load {name} anyway?"
+msgstr "当前布局未保存为预设，将被替换。\n"
+"\n"
+"仍要加载 {name}？"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Actions tab"
+msgstr "动作标签页"
+
+#: src/layout/TapesEditor.tsx
+msgid "Not read from a vehicle"
+msgstr "未从载具读取"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Default angles"
+msgstr "默认角度"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Position"
+msgstr "位置"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Saving failed: {why}"
+msgstr "保存失败：{why}"
+
+#: src/layout/TapesEditor.tsx
+msgid "(default)"
+msgstr "（默认）"
+
+#: src/layout/TapesEditor.tsx
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "自动切换到飞控使用的空速：传感器（AIR）、合成估计（SYN；由 MCS 在未使用的传感器仍在报告时算出），或在飞控不使用任何空速飞行时显示变暗的报告空速（NO SRC）。PX4 及其他：报告的空速。"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "a profile preset"
+msgid "Preset"
+msgstr "预设"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Height"
+msgstr "高度"
+
+#: src/layout/HudPresets.tsx
+msgid "Save as"
+msgstr "另存为"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Remove it?"
+msgstr "移除？"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Ground (horizon)"
+msgstr "地面（地平线处）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Lock grid"
+msgstr "锁定网格"
+
+#: src/layout/TapesEditor.tsx
+msgid "Autopilot's airspeed"
+msgstr "飞控的空速"
+
+#: src/layout/TapesEditor.tsx
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "飞控发送的空速（VFR_HUD）：只要有传感器工作就是传感器读数，即使飞控已不再使用该传感器。飞控未使用它飞行时变暗。"
+
+#: src/layout/actionsBank.ts
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "你的开关（设置 > 按钮和开关）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}：拖动以移动，或拖到按钮库以移除"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "布局和外观"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "hold time"
+msgid "Hold"
+msgstr "按住"
+
+#: src/layout/UserItemEditor.tsx
+msgid "Decimals"
+msgstr "小数位"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "这些单元格已被占用：图块只能放在空单元格上。"
+
+#: src/layout/AdsbEditor.tsx
+msgid "ADS-B traffic"
+msgstr "ADS-B 交通"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "至"
+
+#: src/layout/ActionsLayoutEditor.tsx
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Confirmations"
+msgstr "确认"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target marker"
+msgstr "显示空速目标标记"
+
+#: src/layout/TapesEditor.tsx
+msgid "Show airspeed target bar"
+msgstr "显示空速目标条"
+
+#: src/layout/actionsBank.ts
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "你的按钮（设置 > 按钮和开关）"
+
+#: src/layout/AdsbEditor.tsx
+#: src/layout/HudLayoutEditor.tsx
+msgid "Preview"
+msgstr "预览"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Replace this preset's grid with the built-in one"
+msgstr "用内置网格替换此预设的网格"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Only within"
+msgstr "仅限范围内"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "最小"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The preset's name"
+msgstr "预设名称"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "最大"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Hide used"
+msgstr "隐藏已用"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Right"
+msgstr "右对齐"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Add user item"
+msgstr "添加用户项"
+
+#: src/layout/TapesEditor.tsx
+msgid "Airspeed target marker size"
+msgstr "空速目标标记大小"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alerts"
+msgstr "警报"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon line"
+msgstr "地平线"
+
+#: src/layout/TapesEditor.tsx
+msgid "Above terrain (AGL)"
+msgstr "离地高度（AGL）"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Files"
+msgstr "文件"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Snap"
+msgstr "吸附"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Drag to change the size"
+msgstr "拖动以调整大小"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Replace this preset with the current setup"
+msgstr "用当前设置替换此预设"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from"
+msgstr "黄色起始"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try it"
+msgstr "试用"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Glider"
+msgstr "滑翔机"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "默认"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Hold time"
+msgstr "按住时长"
+
+#: src/layout/TapesEditor.tsx
+msgctxt "target marker"
+msgid "Marker"
+msgstr "标记"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Not in this version of MCS"
+msgstr "此版本 MCS 中没有"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target marker size"
+msgstr "高度目标标记大小"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "{name} (grid locked)"
+msgstr "{name}（网格已锁定）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "没有空单元格：请添加一行或一列，或移除一个图块。"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Load profile from {source}"
+msgstr "从 {source} 加载配置文件"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Grid locked"
+msgstr "网格已锁定"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "其颜色表示载具状态，因此无法更改。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "网格已锁定。取消勾选“锁定网格”即可更改。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "(grid locked)"
+msgstr "（网格已锁定）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow from this angle up to red"
+msgstr "从此角度到红色为黄色"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "The current flight mode"
+msgstr "当前飞行模式"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "删除 {name}；其载具类型回到 {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert color"
+msgstr "警报颜色"
+
+#: src/layout/HorizonEditor.tsx
+msgid "Horizon background"
+msgstr "地平仪背景"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Double-click to rename"
+msgstr "双击重命名"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "快捷 {n}（{plane} / {copter}）"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Preset name"
+msgstr "预设名称"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "text alignment"
+msgid "Center"
+msgstr "居中"
+
+#: src/layout/AdsbEditor.tsx
+msgid "of its altitude"
+msgstr "其高度的"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "My MCS setup"
+msgstr "我的 MCS 设置"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Hide"
+msgstr "隐藏"
+
+#: src/layout/HudPresets.tsx
+msgid "Load HUD preset"
+msgstr "加载 HUD 预设"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude target bar width"
+msgstr "高度目标条宽度"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "On the Actions tab now"
+msgstr "当前在动作标签页上"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Profiles"
+msgstr "配置文件"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Default grid"
+msgstr "默认网格"
+
+#: src/layout/HudPresets.tsx
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "加载已保存的 HUD 布局。默认（系统）为内置布局。"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "匹配飞行 HUD（{hudW}×{hudH}）"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Try this confirmation (does nothing)"
+msgstr "试用此确认方式（不执行任何操作）"
+
+#: src/layout/ProfilesEditor.tsx
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "此计算机"
+
+#: src/layout/TapesEditor.tsx
+msgid "Enter a speed"
+msgstr "输入速度"
+
+#: src/layout/TapesEditor.tsx
+msgid "Default airspeed target marker"
+msgstr "默认空速目标标记"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Save this preset to a file"
+msgstr "将此预设保存到文件"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Shape"
+msgstr "形状"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "uses {uses}°"
+msgstr "使用 {uses}°"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Types"
+msgstr "类型"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Apply and reload"
+msgstr "应用并重新加载"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Icon"
+msgstr "图标"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Delete preset"
+msgstr "删除预设"
+
+#: src/layout/presetStore.ts
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "预设 {id}"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Right side"
+msgstr "右侧"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "There can be {most} presets at most"
+msgstr "最多只能有 {most} 个预设"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "介于"
+
+#: src/layout/TapesEditor.tsx
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "以默认 HUD 尺寸下的 px 计；随速度带缩放"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "replaces your {screen} screen"
+msgstr "替换你的 {screen} 屏幕"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Every choice on this page back to its default"
+msgstr "将本页所有选项恢复默认"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Now on {mainName}"
+msgstr "当前在 {mainName}"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Measured from the selected vehicle"
+msgstr "从选中载具量起"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "显示将 HUD 等分的网格（中线始终显示）。开启“吸附”后，元素也会吸附到网格。"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Quick mode (follows the vehicle type)"
+msgstr "快捷模式（跟随载具类型）"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "黄色（{yellow}°）必须高于绿色（{green}°）。"
+
+#: src/layout/TapesEditor.tsx
+msgid "Target marker"
+msgstr "目标标记"
+
+#: src/layout/AoaZonesEditor.tsx
+msgid "Angle of attack gauge"
+msgstr "迎角仪表"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Leave out the buttons already on the grid"
+msgstr "不显示已在网格上的按钮"
+
+#: src/layout/ProfilesEditor.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/layout/TapesEditor.tsx
+msgid "Altitude shown"
+msgstr "显示的高度"
+
+#: src/layout/AdsbEditor.tsx
+msgid "the lower one is higher: nothing is shown"
+msgstr "下限高于上限：不显示任何内容"
+
+#: src/layout/HudLayoutEditor.tsx
+msgid "Delete item"
+msgstr "删除项目"
+
+#: src/layout/AdsbEditor.tsx
+msgid "Alert"
+msgstr "警报"
+
+#: src/layout/ActionsLayoutEditor.tsx
+msgid "Button bank"
+msgstr "按钮库"
+
+#: src/layout/TapesEditor.tsx
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "飞控正在飞向的目标：从当前值开始的绿色条，以及目标处的标记。"
+
+#: src/layout/UserItemEditor.tsx
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "来源"
+
+#: src/layout/ConfirmationsEditor.tsx
+msgid "Allow while armed"
+msgstr "解锁时允许"
+
+#: src/layout/AdsbEditor.tsx
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "标签"
+
+#: src/layout/TapesEditor.tsx
+msgid "Yellow above this speed"
+msgstr "高于此速度为黄色"

@@ -1,0 +1,609 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection"
+msgstr "Зняти виділення"
+
+#: src/logReview/reviewStore.ts
+msgid "Could not load {name} for playback: {error}"
+msgstr "Не вдалося завантажити {name} для відтворення: {error}"
+
+#: src/logReview/LogReview.tsx
+msgid "Take it off the graph"
+msgstr "Прибрати з графіка"
+
+#: src/logReview/LogReview.tsx
+msgid "Filter messages"
+msgstr "Фільтрувати повідомлення"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), never started in this log"
+msgstr "{name} (місія в збереженому вигляді), у цьому лозі не починався"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry logs (.tlog)"
+msgstr "Логи телеметрії (.tlog)"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Description"
+msgstr "Опис"
+
+#: src/logReview/LogParams.tsx
+msgid "This log recorded no parameters."
+msgstr "У цьому лозі немає параметрів."
+
+#: src/logReview/LogGraph.tsx
+msgid "Zoom to selection"
+msgstr "Наблизити до виділення"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "Поставити закладку на цьому моменті, щоб пізніше відтворити з нього (зберігається, доки цей лог відкрито або відтворюється)"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>: бортовий лог, який апарат записує на SD-картку (отримайте його через «Зберегти на ПК через MAVLink») або який створив симулятор. Усі поля, з повною частотою."
+
+#: src/logReview/reviewStore.ts
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+#: src/logReview/LogReview.tsx
+msgid "Unlink"
+msgstr "Відв’язати"
+
+#: src/logReview/LogParams.tsx
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "Фільтр"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry log"
+msgstr "Лог телеметрії"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "Макс."
+
+#: src/logReview/LogReview.tsx
+msgid "Opening {opening}…"
+msgstr "Відкривається {opening}…"
+
+#: src/logReview/LogFields.tsx
+msgid "Search fields"
+msgstr "Шукати поля"
+
+#: src/logReview/LogReview.tsx
+msgid "Show the whole log"
+msgstr "Показати весь лог"
+
+#: src/logReview/LogGraph.tsx
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "Наскільки точна лінія: 1 — усі відліки лежать на ній"
+
+#: src/logReview/reviewStore.ts
+msgid "{item} reached"
+msgstr "{item}: досягнуто"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "Типове"
+
+#: src/logReview/LogReview.tsx
+msgid "Close the log (every log panel shows the one open)"
+msgstr "Закрити лог (усі панелі логу показують відкритий)"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "Логи не записуються (НАЛАШТУВАННЯ > Загальні)"
+
+#: src/logReview/LogReview.tsx
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "Файл .bin записує серйозність своїх помилок (ERR) і подій (EV), але не текстових повідомлень: вони вважаються інформаційними, доки не прив’язано .tlog того самого польоту."
+
+#. a message level and how many messages have it
+#: src/logReview/LogReview.tsx
+msgid "{level} ({count})"
+msgstr "{level} ({count})"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Info"
+msgstr "Інформація"
+
+#: src/logReview/LogReview.tsx
+msgid "Remove {id}"
+msgstr "Прибрати {id}"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "<0>.tlog</0>: лог телеметрії, який MCS записує для кожного з’єднання, у {dir}. Те, що отримала наземна станція, із серйозністю кожного повідомлення."
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "Недавні"
+
+#: src/logReview/LogReview.tsx
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "Більшості повідомлень цього логу немає в тому .tlog: можливо, це інший політ"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Right-click a track or a message dot: its moment"
+msgstr "Клацніть трек або крапку повідомлення правою кнопкою: їхній момент"
+
+#: src/logReview/LogReview.tsx
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "Повідомлення"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "Назва"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording this connection"
+msgstr "Це з’єднання не записується"
+
+#: src/logReview/LogReview.tsx
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "Виберіть лог телеметрії (.tlog) того самого польоту: серйозність його повідомлень перейде на повідомлення цього логу"
+
+#: src/logReview/PlaybackGraph.tsx
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "Показати або сховати поля логу: клацніть поле, щоб побудувати його (ліва вісь), правою кнопкою — для правої осі"
+
+#: src/logReview/LogReview.tsx
+msgid "On the right axis: click for the left"
+msgstr "На правій осі: клацніть для лівої"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: right axis"
+msgid "R"
+msgstr "П"
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
+msgstr "Елементи місії, коли їх почато (.bin) або досягнуто (.tlog), на графіку, а місія — на карті"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name} (місія в збереженому вигляді), почато о {timeList}"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Units"
+msgstr "Одиниці"
+
+#: src/logReview/LogReview.tsx
+msgid "Zoom out"
+msgstr "Віддалити"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "Відтворити лог із цього моменту: усі панелі показують записаний політ. Недоступно, коли апарат під’єднано."
+
+#: src/logReview/bookmarkMarks.ts
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "Закладка {n} ({time}): клацніть, щоб показати; клацніть правою кнопкою, щоб відтворити з неї або прибрати"
+
+#. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
+#: src/logReview/reviewStore.ts
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+#: src/logReview/LogReview.tsx
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "Фільтр"
+
+#: src/logReview/LogReview.tsx
+msgid "few matched"
+msgstr "мало збігів"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Add bookmark here"
+msgstr "Додати закладку тут"
+
+#: src/logReview/LogParams.tsx
+msgid "Not default or changed in flight"
+msgstr "Нетипові або змінені в польоті"
+
+#: src/logReview/LogReview.tsx
+msgid "Linking…"
+msgstr "Прив’язування…"
+
+#: src/logReview/LogReview.tsx
+msgid "On the left axis: click for the right"
+msgstr "На лівій осі: клацніть для правої"
+
+#: src/logReview/LogReview.tsx
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
+
+#: src/logReview/LogStart.tsx
+msgid "A log is recorded while a vehicle is connected"
+msgstr "Лог записується, поки апарат під’єднано"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "Відкрийте лог польоту, щоб побудувати графіки, відтворити його й побачити траєкторію, параметри та повідомлення. HUD, карти й інші панелі показують політ таким, яким він був; на жоден апарат нічого не надсилається."
+
+#: src/logReview/reviewStore.ts
+msgid "{item} started"
+msgstr "{item}: почато"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored)"
+msgstr "{name} (місія в збереженому вигляді)"
+
+#: src/logReview/LogReview.tsx
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "Коли почався лог (за часом GPS), часовий пояс цього ПК"
+
+#: src/logReview/LogReview.tsx
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "Записувався {overlap} цього польоту. Серйозність його повідомлень (помилка, попередження, інформація) перейде на повідомлення цього логу."
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Warning"
+msgstr "Попередження"
+
+#: src/logReview/LogStart.tsx
+msgid "Recording {name}"
+msgstr "Записується {name}"
+
+#. event: e.g. WP 3 WAYPOINT reached; time: when in the log
+#: src/logReview/ReviewMode.tsx
+msgid "{event} at {time}"
+msgstr "{event} о {time}"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Error"
+msgstr "Помилка"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name} (місія в збереженому вигляді), досягнуто о {timeList}"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play the log: {error}"
+msgstr "Не вдалося відтворити лог: {error}"
+
+#: src/logReview/LogParams.tsx
+msgid "Filter parameters"
+msgstr "Фільтрувати параметри"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass"
+msgstr "На якому проході поставити закладку"
+
+#: src/logReview/LogFields.tsx
+msgid "Click: left axis · right-click: right axis"
+msgstr "Клацання: ліва вісь · права кнопка: права вісь"
+
+#: src/logReview/LogParams.tsx
+msgid "(was {first})"
+msgstr "(було {first})"
+
+#: src/logReview/LogReview.tsx
+msgid "Close log"
+msgstr "Закрити лог"
+
+#: src/logReview/LogStart.tsx
+msgid "Forget {name}"
+msgstr "Забути {name}"
+
+#: src/logReview/LogFields.tsx
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "Назви, одиниці й призначення кожного поля; помилки й скорочення допустимі"
+
+#: src/logReview/LogStart.tsx
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "Не вдалося відкрити папку логів (можливо, там ще немає записаних логів?)"
+
+#: src/logReview/LogParams.tsx
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} з {totalCount}"
+
+#: src/logReview/LogReview.tsx
+msgid "Link a .tlog…"
+msgstr "Прив’язати .tlog…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "Поле"
+
+#: src/logReview/LogReview.tsx
+msgid "Looking for this flight's .tlog…"
+msgstr "Пошук .tlog цього польоту…"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play from here"
+msgstr "Відтворити звідси"
+
+#: src/logReview/LogStart.tsx
+msgid "Show the logs folder: {dir}"
+msgstr "Показати папку логів: {dir}"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "Нахил (/s)"
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgid "Open log…"
+msgstr "Відкрити лог…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "Середнє"
+
+#: src/logReview/LogReview.tsx
+msgid "Other .tlog…"
+msgstr "Інший .tlog…"
+
+#: src/logReview/LogStart.tsx
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "Відкрили .bin? Прив’яжіть .tlog того самого польоту, щоб його повідомлення мали серйозність: MCS сама шукає його."
+
+#: src/logReview/LogFields.tsx
+msgid "Click for the left axis, right-click for the right"
+msgstr "Клацніть для лівої осі, правою кнопкою — для правої"
+
+#: src/logReview/LogGraph.tsx
+msgid "Selection ({selLength})"
+msgstr "Виділення ({selLength})"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Log tracks"
+msgstr "Треки логу"
+
+#: src/logReview/LogStart.tsx
+msgid "Logs folder"
+msgstr "Папка логів"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Відкрити .bin (бортовий лог) або .tlog (лог телеметрії, записаний MCS чи Mission Planner): побудувати графіки й відтворити; усі панелі показують записаний політ"
+
+#: src/logReview/PlaybackGraph.tsx
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "Поля"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Click: each time in turn"
+msgstr "Клацання: кожен момент по черзі"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play {name}: {error}"
+msgstr "Не вдалося відтворити {name}: {error}"
+
+#: src/logReview/messageDots.tsx
+msgid "and {more} more"
+msgstr "і ще {more}"
+
+#: src/logReview/LogReview.tsx
+msgid "A .tlog recorded during this flight"
+msgstr ".tlog, записаний під час цього польоту"
+
+#: src/logReview/LogReview.tsx
+msgid "Show twice as much"
+msgstr "Показати вдвічі більше"
+
+#: src/logReview/LogReview.tsx
+msgid "No log open."
+msgstr "Лог не відкрито."
+
+#: src/logReview/LogReview.tsx
+msgid "Waypoints ({eventCount})"
+msgstr "Точки маршруту ({eventCount})"
+
+#: src/logReview/BookmarkTool.tsx
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "Закладка: клацніть трек або крапку повідомлення, щоб поставити закладку на їхньому моменті (де трек проходить кілька разів, виберіть прохід). Клацніть ще раз, щоб відкласти інструмент."
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit line"
+msgstr "Провести лінію"
+
+#: src/logReview/ReviewMode.tsx
+msgctxt "mission home position"
+msgid "Home"
+msgstr "Дім"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "Мін."
+
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Відкрити .bin (бортовий лог) або .tlog (лог телеметрії, записаний MCS)"
+
+#: src/logReview/ReviewMode.tsx
+msgid "No positions in this log"
+msgstr "У цьому лозі немає позицій"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection (or click the graph)"
+msgstr "Зняти виділення (або клацніть графік)"
+
+#: src/logReview/LogGraph.tsx
+msgid "Show only the stretch selected"
+msgstr "Показати лише виділений відрізок"
+
+#: src/logReview/LogReview.tsx
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "Пошкоджені або обрізані дані у файлі пропущено"
+
+#: src/logReview/LogReview.tsx
+msgid "No messages."
+msgstr "Немає повідомлень."
+
+#: src/logReview/LogStart.tsx
+msgid "Take it off this list (the file stays)"
+msgstr "Прибрати з цього списку (файл залишиться)"
+
+#: src/logReview/LogReview.tsx
+msgid "Message severities from {path}"
+msgstr "Серйозність повідомлень з {path}"
+
+#: src/logReview/LogReview.tsx
+msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Клацання: відтворити звідти · Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
+
+#: src/logReview/LogReview.tsx
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "Усе"
+
+#: src/logReview/LogGraph.tsx
+msgid "Log graph"
+msgstr "Графік логу"
+
+#: src/logReview/LogReview.tsx
+msgid "The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)"
+msgstr "Повідомлення апарата на графіку й карті (показувані рівні вибирають на панелі «Повідомлення»)"
+
+#: src/logReview/timeline.ts
+msgid "Could not move in the log: {error}"
+msgstr "Не вдалося переміститися в лозі: {error}"
+
+#: src/logReview/BookmarkTool.tsx
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "Закладка"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "На початку"
+
+#: src/logReview/LogReview.tsx
+msgid "{skipped} bytes skipped"
+msgstr "пропущено байтів: {skipped}"
+
+#: src/logReview/LogParams.tsx
+msgid "Changed during the log"
+msgstr "Змінено протягом логу"
+
+#: src/logReview/LogStart.tsx
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "Апарат під’єднано: лог відкриється для графіків, а відтворити його можна буде після від’єднання."
+
+#: src/logReview/LogGraph.tsx
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "Клацніть поле ліворуч, щоб побудувати його на лівій осі, правою кнопкою — на правій."
+
+#: src/logReview/ReviewMode.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "Лог не відкрито: його відкриває ЛОГ на верхній панелі"
+
+#: src/logReview/LogGraph.tsx
+msgid "no samples"
+msgstr "немає відліків"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Value"
+msgstr "Значення"
+
+#: src/logReview/LogFields.tsx
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "Пошук (GPS.Alt, altitude, elevator…)"
+
+#. placeholder {0}: m.count
+#: src/logReview/LogFields.tsx
+msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
+msgstr "{0, plural, one {{messages} повідомлення} few {{messages} повідомлення} many {{messages} повідомлень} other {{messages} повідомлення}}"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{n, plural, one {{count} point} other {{count} points}}"
+msgstr "{n, plural, one {{count} точка} few {{count} точки} many {{count} точок} other {{count} точки}}"
+
+#: src/logReview/LogReview.tsx
+msgid "No .tlog of this flight found"
+msgstr "Не знайдено .tlog цього польоту"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Remove bookmark {bookmarkN}"
+msgstr "Прибрати закладку {bookmarkN}"
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "Провести пряму через кожне побудоване поле в межах виділення (метод найменших квадратів): мін., макс., середнє, нахил"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass?"
+msgstr "На якому проході поставити закладку?"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "Закладка {bookmarkN}, {bookmarkTime}"
+
+#: src/logReview/LogStart.tsx
+msgid "Reading…"
+msgstr "Читання…"
+
+#: src/logReview/LogReview.tsx
+msgid "Link {bestName}"
+msgstr "Прив’язати {bestName}"
+
+#: src/logReview/LogFields.tsx
+msgid "No field matches."
+msgstr "Немає відповідних полів."
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column"
+msgid "Samples"
+msgstr "Відліки"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: left axis"
+msgid "L"
+msgstr "Л"
+
+#: src/logReview/LogReview.tsx
+msgid "Severities from <0>{name}</0> ({matched} of {total} messages)"
+msgstr "Серйозність із <0>{name}</0> (повідомлень: {matched} з {total})"
+
+#: src/logReview/LogGraph.tsx
+msgid "min <0>{min}</0> · max <1>{max}</1> · mean <2>{mean}</2>"
+msgstr "мін. <0>{min}</0> · макс. <1>{max}</1> · середнє <2>{mean}</2>"
+
+#: src/logReview/LogParams.tsx
+msgid "Parameter groups"
+msgstr "Групи параметрів"
+
+#: src/logReview/LogReview.tsx
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "Повернути власну серйозність цього логу (лише його помилки й події)"
+
+#: src/logReview/LogReview.tsx
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "Прив’язати лог телеметрії (.tlog) того самого польоту"
+
+#: src/logReview/LogReview.tsx
+msgid "DataFlash log"
+msgstr "Лог DataFlash"

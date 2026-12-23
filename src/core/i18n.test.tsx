@@ -33,4 +33,12 @@ describe("language", () => {
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("he");
   });
+
+  it("loads every folder's catalog", async () => {
+    const { catalogs } = await import("../locales/es");
+    // Panels have a catalog each; the other folders of src/ one.
+    expect(Object.keys(catalogs)).toEqual(expect.arrayContaining(["./panels/plan.po", "./panels/map.po", "./vehicle.po", "./system.po"]));
+    await act(() => activateLocale("es"));
+    for (const messages of Object.values(catalogs)) expect(i18n.messages).toMatchObject(messages);
+  });
 });

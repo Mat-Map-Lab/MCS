@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not open the folder"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgctxt "message id column"
+msgid "ID"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Filter by name or id…"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Info"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Comp {compid}"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{component} (comp {compid})"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not copy"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "System {sysid}"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hiddenGcs, plural, one {# ground station component hidden} other {# ground station components hidden}}"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No fields"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Copy"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Filter…"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Debug"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "GCS traffic"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lowest level shown: it and everything more serious"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Bandwidth"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{shownTypes, plural, one {# type} other {# types}}"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Warning"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Collapse all"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "MCS (sent)"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Nothing logged yet."
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Show file"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{count} received · last {age}"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hours} h ago"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Error"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Trace"
+msgstr ""
+
+#. placeholder {0}: shown.length
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "{0, plural, one {Copied # line} other {Copied # lines}}"
+msgstr ""
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "No lines match."
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{secs} s ago"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Message"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{mins} min ago"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Close every open message"
+msgstr ""
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No messages match."
+msgstr ""

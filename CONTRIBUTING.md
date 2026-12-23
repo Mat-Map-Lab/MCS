@@ -32,7 +32,7 @@ npm test                               # UI tests (Vitest)
 npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
 npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
 npm run format                         # format the files you changed (rustfmt, Prettier)
-npm run i18n:extract                   # after changing UI text: update src/locales/*/messages.po
+npm run i18n:extract                   # after changing UI text: update src/locales/*/**/*.po
 npm run i18n:missing                   # the messages each language still needs translated
 # cargo
 cargo test --workspace                 # every crate (what CI runs)

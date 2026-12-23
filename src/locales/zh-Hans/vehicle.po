@@ -1,0 +1,6883 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "没有 RC 通道参数（RC1_MIN …）。"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "复制"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "以 0.05 为步长增大阻尼，直到尾部摆动，然后减半。仅在调好阻尼后再调节侧滑积分器。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch trim"
+msgstr "俯仰配平"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Offsets"
+msgstr "偏移"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Reverse channel {ch}"
+msgstr "反向通道 {ch}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "电机仍按字母测试：A 是从机头起顺时针方向的第一个电机。"
+
+#: src/vehicle/osd.ts
+msgid "Resting cell voltage"
+msgstr "单节静置电压"
+
+#: src/vehicle/ftpStore.ts
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM：打包的参数"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to the CAN bus"
+msgstr "连接到 CAN 总线"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Read this folder again (F5)"
+msgstr "重新读取此文件夹（F5）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Decel max"
+msgstr "最大减速度"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "{platform}, version {version}, board id {boardId}: <0>{url}</0>"
+msgstr "{platform}，版本 {version}，板 ID {boardId}：<0>{url}</0>"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No EKF status reported"
+msgstr "未报告 EKF 状态"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose bootloader file…"
+msgstr "选择引导程序文件…"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Second OSD"
+msgstr "第二 OSD"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Save the shown values to a .param file"
+msgstr "将显示的值保存到 .param 文件"
+
+#: src/vehicle/Failsafes.tsx
+msgid "No radio or GCS failsafe is on"
+msgstr "未开启遥控或 GCS 失控保护"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start calibrating every compass"
+msgstr "开始校准所有罗盘"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "校准所有加速度计：飞控会依次要求六个姿态。在每个姿态保持载具静止，然后点击“完成”（或让其自动继续）。请在飞控已安装到载具上时进行。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "waiting for a client"
+msgstr "等待客户端"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for a DSMX transmitter"
+msgstr "DSMX 遥控器对频模式"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reading parameters…"
+msgstr "正在读取参数…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Not heard for more than 3 s"
+msgstr "超过 3 秒未收到"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "SLCAN (serial)"
+msgstr "SLCAN（串口）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "已设置电调校准（ESC_CALIBRATION = {pending}）：自动驾驶仪下次启动时运行。"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim slider of output {n}"
+msgstr "输出 {n} 的微调滑块"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "minimum value"
+msgid "Min"
+msgstr "最小"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Current pin"
+msgstr "电流引脚"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "{total} 个参数中有 {failed} 个未写入：请查看上方错误。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Return altitude"
+msgstr "返航高度"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Max of output {n}"
+msgstr "输出 {n} 的最大值"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Warning"
+msgstr "警告"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "列表来自 ArduPilot（firmware.ardupilot.org，每天最多读取一次）。文件会在操作飞控板之前下载完成，且只有飞控板报告的板 ID 相同时才会写入。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate level"
+msgstr "校准水平"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Disconnect"
+msgstr "断开"
+
+#: src/vehicle/compass.ts
+msgctxt "compass calibration status"
+msgid "Done"
+msgstr "完成"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "从 A 开始依次测试每个电机，每个 {duration} s（飞控一次只转动一个电机）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC"
+msgstr "无 RC"
+
+#: src/vehicle/paramStore.ts
+msgid "{source}'s copy"
+msgstr "{source} 的副本"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "测量陀螺仪偏移：保持载具静止"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "开发版（最新）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acceleration limit"
+msgstr "加速度限制"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Saved {label}'s parameters"
+msgstr "已保存 {label} 的参数"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch max"
+msgstr "最大俯仰"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download logs from the vehicle"
+msgstr "从载具下载日志"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "将所有高亮的更改写入载具（包括在此分组之外所做的更改）"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: already runs {file}"
+msgstr "节点 {node}：已在运行 {file}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "关闭。选择监测器类型进行设置；其设置会在重启并刷新参数后出现。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle type…"
+msgstr "载具类型…"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Delete # item} other {Delete # items}}"
+msgstr "{selCount, plural, other {删除 # 项}}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "飞控收不到地面站心跳时（仅在曾收到过心跳之后）。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename the selected file or folder (F2)"
+msgstr "重命名所选文件或文件夹（F2）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "none for this component"
+msgstr "此组件没有"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "更新中"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Could not look for boards in DFU mode."
+msgstr "无法查找处于 DFU 模式的飞控板。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "拟合的 RMS，越低越好；飞控的限值为 {limit}（COMPASS_CAL_FIT）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sideslip gain"
+msgstr "侧滑增益"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Warn only"
+msgstr "仅警告"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Attitude and input shaping"
+msgstr "姿态与输入整形"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "select all"
+msgid "All"
+msgstr "全选"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name}… {done} of {total}"
+msgstr "正在读取 {name}… {done} / {total}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin all in sequence"
+msgstr "依次转动全部"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Read {name}"
+msgstr "读取 {name}"
+
+#: src/vehicle/Failsafes.tsx
+msgid "■ Pause"
+msgstr "■ 暂停"
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "油门"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Interface IP (default)"
+msgstr "接口 IP（默认）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{wrote, plural, one {{label}: wrote # parameter and saved it} other {{label}: wrote # parameters and saved them}}"
+msgstr "{wrote, plural, other {{label}：已写入 # 个参数并保存}}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}。选择其他轴会将其与当前使用该轴的通道互换（RCMAP_*，重启后生效）。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · 摇杆回中"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derate factor"
+msgstr "降额系数"
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "ArduPilot 未发布 {version} 的参数字典；这是同一系列中最接近的已发布版本。在此期间新增的参数没有说明。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "正在校验：比较飞控板闪存与文件…"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "校准成功但未自动保存时使用"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Options"
+msgstr "选项"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "将显示的值保存到 .param 文件（不含文本参数）"
+
+#. placeholder {0}: pending.size
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {Write # parameter to {label}} other {Write # parameters to {label}}}"
+msgstr "{0, plural, other {向 {label} 写入 # 个参数}}"
+
+#: src/vehicle/pidLoops.ts
+msgid "Roll rate"
+msgstr "横滚速率"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Release"
+msgstr "发布版"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Positions"
+msgstr "姿态"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {id}"
+msgstr "节点 {id}"
+
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "串口"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch min"
+msgstr "最小俯仰"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{pickedName} is picked: Refresh Params reads its parameters"
+msgstr "已选择 {pickedName}：“刷新参数”将读取其参数"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "延迟"
+
+#. placeholder {0}: r.files
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
+msgstr "{0, plural, other {已上传 # 个文件（{size}）}}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reboot required"
+msgstr "需要重启"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The node whose parameters are shown"
+msgstr "显示其参数的节点"
+
+#: src/vehicle/setupKit.tsx
+msgid "Read-only, from the parameters ({source})."
+msgstr "只读，来自参数（{source}）。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "停止更新（节点保留旧固件，或停留在引导程序中）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "将油门杆推到最大，然后接上电池。电调响两到三声，电机不转。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Ask the vehicle for its logs again"
+msgstr "重新向载具请求日志"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM：中位 / 静止位置"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "New folder {name}"
+msgstr "新建文件夹 {name}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{what}: cancelled"
+msgstr "{what}：已取消"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "正在将飞控重启进入引导程序…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node with its latest published firmware"
+msgstr "用最新发布的固件更新所选节点"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "battery monitors"
+msgstr "电池监测器"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node…"
+msgstr "节点…"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "校准"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Scale {scale}"
+msgstr "比例 {scale}"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "显示"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Open"
+msgstr "打开"
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "仅在自动降落的着陆阶段发送。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "复制到屏幕 {to} 已停止：已写入 {done} / {total} 项设置"
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle up → PWM goes up"
+msgstr "油门推高 → PWM 增大"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derivative gain"
+msgstr "微分增益"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "正常"
+
+#: src/vehicle/osd.ts
+msgid "Screen on disarming"
+msgstr "上锁时的屏幕"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "设置了地面转向时，在地面上的转向（起飞和降落滑跑、滑行）。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical jerk"
+msgstr "垂直加加速度"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "正在上传 {name}（第 {index} 个，共 {count} 个）… {done} / {total}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "From a file"
+msgstr "来自文件"
+
+#: src/vehicle/paramStore.ts
+msgid "loading / not available"
+msgstr "加载中 / 不可用"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Filter (Hz)"
+msgstr "滤波器（Hz）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stats"
+msgstr "统计"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board list not available"
+msgstr "飞控板列表不可用"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Above {LARGE_OFFSET} mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "超过 {LARGE_OFFSET} mG：此罗盘附近是否有金属、磁铁或通电导线？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Accel filter"
+msgstr "加速度滤波器"
+
+#. placeholder {0}: r.saved.length
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "{0, plural, one {Downloaded # log} other {Downloaded # logs}}"
+msgstr "{0, plural, other {已下载 # 个日志}}"
+
+#: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Compass {n}"
+msgstr "罗盘 {n}"
+
+#: src/vehicle/sensorIds.ts
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip}，位于 {bus} 总线 {busNumber}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter speed gain"
+msgstr "盘旋速度增益"
+
+#: src/vehicle/setupKit.tsx
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "请先上锁：飞控在解锁状态下拒绝重启"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC channels reported"
+msgstr "未报告 RC 通道"
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source}（最接近载具的版本）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "启用某项功能后出现了新参数。载具已解锁：现在重新读取所有参数吗？"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Listing {path}…"
+msgstr "正在列出 {path}…"
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}：通道 {ch} 无信号"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Not on this vehicle: {missingList}"
+msgstr "此载具上没有：{missingList}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "保持载具完全静止。ArduPilot 每次启动时也会执行此操作（INS_GYR_CAL）。"
+
+#: src/vehicle/setupKit.tsx
+msgid "{name}: Vehicle not connected"
+msgstr "{name}：载具未连接"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename"
+msgstr "重命名"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "每个监测器的低电量和严重电量阈值，以及载具在各阈值下的动作（与电池监测器中的设置相同）。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "▶ Rehearse lost link"
+msgstr "▶ 演练链路丢失"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "不在 {docs} 参数字典中：该参数可能来自更新或更旧的固件、板卡专用驱动或 Lua 脚本。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro r/p time const"
+msgstr "Acro 横滚/俯仰时间常数"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Circle radius"
+msgstr "圆半径"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart the selected node"
+msgstr "重启所选节点"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Close the view"
+msgstr "关闭查看"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "停止（ArduPlane 4.5 及更早版本无法停止正在进行的测试：到达持续时间后自行结束）"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Defaults"
+msgstr "默认值"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane：先短时、后长时（GCS 失控保护仅使用长时阶段）。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Vehicle"
+msgstr "载具"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Use this compass for navigation"
+msgstr "将此罗盘用于导航"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board in DFU mode: {dfuProduct}."
+msgstr "处于 DFU 模式的飞控板：{dfuProduct}。"
+
+#: src/vehicle/osd.ts
+msgid "Horizontal offset"
+msgstr "水平偏移"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload into {folder}"
+msgstr "上传到 {folder}"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "current value"
+msgid "Current"
+msgstr "当前值"
+
+#. placeholder {0}: r.changed
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {# value differs and is ready to write (highlighted).} other {# values differ and are ready to write (highlighted).}}"
+msgstr "{0, plural, other {# 个值不同，已准备好写入（高亮显示）。}}"
+
+#: src/vehicle/accelCal.ts
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "水平"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "飞控板"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Nodes"
+msgstr "节点"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Field now"
+msgstr "当前磁场"
+
+#: src/vehicle/Preflight.tsx
+msgid "setup checks"
+msgstr "设置检查"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed roll gain ×"
+msgstr "着地横滚增益 ×"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "参数已提交到飞控的永久存储。"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Min must be below Max"
+msgstr "最小值必须低于最大值"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Confidence {confidence}"
+msgstr "置信度 {confidence}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw damper"
+msgstr "偏航阻尼"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Waiting…"
+msgstr "等待中…"
+
+#: src/vehicle/MotorTest.tsx
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}：{error}。测试可能已开始：请注意电机并使用停止"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "log date"
+msgid "unknown"
+msgstr "未知"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr "{files, plural, other {# 个文件}}"
+
+#: src/vehicle/Failsafes.tsx
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "这些参数不属于已连接的载具：无实时检查。"
+
+#: src/vehicle/ftpStore.ts
+msgid "a reserved name on Windows"
+msgstr "Windows 保留名称"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Select a parameter to see its description and options."
+msgstr "选择一个参数以查看其说明和选项。"
+
+#: src/vehicle/setupStatus.ts
+msgid "Large offsets"
+msgstr "偏移量过大"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed pitch gain ×"
+msgstr "着地俯仰增益 ×"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Hide the messages shown so far"
+msgstr "隐藏目前已显示的消息"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integrator gain"
+msgstr "积分增益"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "选项"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Min of output {n}"
+msgstr "输出 {n} 的最小值"
+
+#: src/vehicle/Preflight.tsx
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "未检查设置：这些参数并非从已连接的载具读取。刷新参数可读取。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose a bootloader file first"
+msgstr "请先选择引导程序文件"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Motors and thrust"
+msgstr "VTOL 电机与推力"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Load a .param file: its values become changes to write"
+msgstr "加载 .param 文件：其中的值将成为待写入的更改"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Crash check"
+msgstr "坠毁检测"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The install failed."
+msgstr "安装失败。"
+
+#: src/vehicle/accelCal.ts
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "将载具机头朝下立起（机头垂直向下）。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "已采样的球面区域：{filled} / 80（每个方格代表载具周围的一个方向）"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "<0>{selName}</0>: column {column}, row {row}"
+msgstr "<0>{selName}</0>：第 {column} 列，第 {row} 行"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "select none"
+msgid "None"
+msgstr "全不选"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "当前磁场强度（地磁场约 250-650 mG）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{rxErrors} bad"
+msgstr "{rxErrors} 个错误"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "node id"
+msgid "ID"
+msgstr "ID"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader for"
+msgstr "引导程序适用于"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "刹车"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "The PID loop graphed"
+msgstr "绘图的 PID 回路"
+
+#: src/vehicle/MotorTest.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Connect a vehicle first"
+msgstr "请先连接载具"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete it?"
+msgstr "删除？"
+
+#: src/vehicle/paramStore.ts
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "本机和服务器上都没有 {version} 的参数字典（开发版没有），因此显示最新版本。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Review"
+msgstr "回放"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake accel"
+msgstr "刹车加速度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "遥控器未校准：此时 ArduCopter 会跳过电调校准。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "先学习巡航速度。速度：P（最重要），然后 I（低于 P），D 可保持 0，FF 保持 0。转向速率：先调 FF（最重要），然后 P 约为 FF 的 20 %，I 约等于 P，两者都低于 FF；D 通常为 0。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "停止。芯片的 DFU 模式是内置的：可以重新安装。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "使用\"油门杆\"时：将油门杆推到最大。"
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "将载具左侧朝下放置（左翼 / 左侧机臂朝下）。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle boost"
+msgstr "角度补偿"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "节点记录的消息（debug.LogMessage）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle slew rate"
+msgstr "油门变化率"
+
+#: src/vehicle/ftpStore.ts
+#: src/vehicle/paramStore.ts
+msgid "{name}: {error}"
+msgstr "{name}：{error}"
+
+#: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/EscCalibration.tsx
+msgid "Cancel calibration"
+msgstr "取消校准"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "载具只认 GCS {id} 的心跳（{name}）；MCS 以 {ours} 发送"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Keep the amounts as they were (Esc)"
+msgstr "保持原有数值（Esc）"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "围栏类型"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pressure above"
+msgstr "压力高于"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Protocol"
+msgstr "协议"
+
+#: src/vehicle/setupKit.tsx
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ 重启飞控"
+
+#: src/vehicle/osd.ts
+msgid "Screen on failsafe"
+msgstr "失控保护时的屏幕"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "你的参数组（右键单击参数将其添加）。双击可重命名。"
+
+#: src/vehicle/PidStream.tsx
+msgid "PID loops streamed"
+msgstr "以数据流发送的 PID 回路"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll rate"
+msgstr "Acro 横滚速率"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "compasses"
+msgstr "罗盘"
+
+#: src/vehicle/Failsafes.tsx
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "此载具的参数列表中没有失控保护参数。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch limit up"
+msgstr "俯仰上限（抬头）"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "监测器类型、传感器比例和校准"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not connected (values may be stale)"
+msgstr "未连接（值可能已过时）"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Not this vehicle's parameters"
+msgstr "不是此载具的参数"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Sensor"
+msgstr "传感器"
+
+#: src/vehicle/sensorIds.ts
+msgid "Airspeed {n}"
+msgstr "空速计 {n}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Favorite"
+msgstr "收藏"
+
+#: src/vehicle/Tuning.tsx
+msgid "Hide the live graph"
+msgstr "隐藏实时图表"
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "偏航"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Motors and thrust"
+msgstr "电机与推力"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Read-only"
+msgstr "只读"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick a message on the left to see its fields."
+msgstr "在左侧选择一条消息以查看其字段。"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "No groups: press ＋ New group."
+msgstr "没有分组：请按 ＋ 新建分组。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Gyros"
+msgstr "校准陀螺仪"
+
+#: src/vehicle/sensorIds.ts
+msgid "Gyro {n}"
+msgstr "陀螺仪 {n}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "{frameName} motor layout"
+msgstr "{frameName} 电机布局"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll/pitch expo"
+msgstr "Acro 横滚/俯仰曲线"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "Name"
+msgstr "名称"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart"
+msgstr "重启"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No file chosen"
+msgstr "未选择文件"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "GCS failsafe"
+msgstr "GCS 失控保护"
+
+#: src/vehicle/DroneCan.tsx
+msgid "not on node"
+msgstr "节点上没有"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No GCS heartbeat"
+msgstr "无 GCS 心跳"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical accel"
+msgstr "垂直加速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw target slew rate"
+msgstr "偏航目标变化率"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS joystick on: sticks sent"
+msgstr "MCS 摇杆开启：正在发送摇杆量"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "位置误差到速度、速度到加速度，以及（垂直）加速度到油门。调好横滚和俯仰后通常只需少量调节。保持垂直加速度 P : I 为 1 : 2。"
+
+#: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated"
+msgstr "未校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch rate max down"
+msgstr "最大低头俯仰速率"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "盘旋"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "飞行模式开关（在上方“飞行模式”中设置）"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "button: cancel editing the arrow steps"
+msgid "Cancel"
+msgstr "取消"
+
+#: src/vehicle/ftpStore.ts
+#: src/vehicle/paramStore.ts
+msgid "No vehicle"
+msgstr "无载具"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read every parameter of the node"
+msgstr "读取节点的所有参数"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ARMED"
+msgstr "已解锁"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sink max"
+msgstr "最大下沉率"
+
+#: src/vehicle/osd.ts
+msgid "Sidebar height"
+msgstr "侧边栏高度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sail angles, heel and tacking."
+msgstr "帆角、横倾与迎风换舷。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Save calibration"
+msgstr "保存校准"
+
+#: src/vehicle/DroneCan.tsx
+msgid "id {id}"
+msgstr "ID {id}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "mAh the vehicle counted"
+msgstr "载具统计的 mAh"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "运行中"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "适配器的串口速率（USB 适配器会忽略）"
+
+#. placeholder {0}: r.files
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Downloaded # file ({size})} other {Downloaded # files ({size})}}"
+msgstr "{0, plural, other {已下载 # 个文件（{size}）}}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "反向"
+
+#: src/vehicle/sensorIds.ts
+msgid "DroneCAN node {node}, {chip}"
+msgstr "DroneCAN 节点 {node}，{chip}"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "节点 {node}：正在从 {file} 更新，{pct}%（{sent} / {total}）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "button: cancel radio calibration"
+msgid "Cancel"
+msgstr "取消"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "模式"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No joystick input from the GCS"
+msgstr "没有来自 GCS 的摇杆输入"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Continue by itself when in position and still"
+msgstr "到位且静止时自动继续"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "帆"
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "横滚"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Thrust expo"
+msgstr "推力曲线"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Could not list the logs: {error}"
+msgstr "无法列出日志：{error}"
+
+#: src/vehicle/setupKit.tsx
+msgid "Vehicle messages"
+msgstr "载具消息"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed max"
+msgstr "最大空速"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screen preview"
+msgstr "OSD 屏幕预览"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{count} selected"
+msgstr "已选 {count} 项"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin maximum"
+msgstr "最大旋转值"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "帆船"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off?"
+msgstr "已拆桨？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Climb speed"
+msgstr "爬升速度"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The autopilot now forwards everything"
+msgstr "飞控现在转发所有消息"
+
+#: src/vehicle/compass.ts
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "失败：方向错误（COMPASS_ORIENT 似乎有误）"
+
+#: src/vehicle/MotorTest.tsx
+msgid "{letter} (Motor {n})"
+msgstr "{letter}（电机 {n}）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sink min"
+msgstr "最小下沉率"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "写入高亮的更改（ENABLE 参数最后写入），然后保存到节点的闪存"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Autopilot USB, CAN1"
+msgstr "飞控 USB，CAN1"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Min altitude"
+msgstr "最低高度"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "View {name}"
+msgstr "查看 {name}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Ground station (GCS)"
+msgstr "地面站（GCS）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "摇杆 1-4：通道对应的轴（RCMAP_*；选择后会互换两个通道）。其他：通道的功能（RCn_OPTION）"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Connect a vehicle to see its servo outputs."
+msgstr "连接载具以查看其舵机输出。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle min"
+msgstr "最小油门"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn: <0>↻ clockwise</0> <1>↺ counter-clockwise</1>."
+msgstr "从上方俯视，机头朝上。每个电机显示其测试字母和输出（电机 n = SERVOx_FUNCTION 为“Motor n”的输出），以及其螺旋桨必须的旋转方向：<0>↻ 顺时针</0> <1>↺ 逆时针</1>。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name}… {done}"
+msgstr "正在上传 {name}… {done}"
+
+#: src/vehicle/ftpStore.ts
+msgid "No / or \\ in a name"
+msgstr "名称中不能包含 / 或 \\"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "关闭校准（Q_ESC_CAL 恢复为 0）。自动驾驶仪每次启动时也会这样做。"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "期望"
+
+#: src/vehicle/pidLoops.ts
+msgid "Throttle (speed)"
+msgstr "油门（速度）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint speed"
+msgstr "航点速度"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Take the air pressure now as the ground's"
+msgstr "将当前气压设为地面气压"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Function of output {n}"
+msgstr "输出 {n} 的功能"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Vehicle's GCS id"
+msgstr "载具的 GCS ID"
+
+#: src/vehicle/tuningLayout.ts
+msgid "D-term filter (Hz)"
+msgstr "D 项滤波器（Hz）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw expo"
+msgstr "Acro 偏航曲线"
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (vehicle version unknown)"
+msgstr "{source}（载具版本未知）"
+
+#: src/vehicle/Failsafes.tsx
+msgid "lost at T+0"
+msgstr "T+0 时丢失"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "已选 {chosenCount} 项，{chosenSize}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload files here…"
+msgstr "上传文件到此处…"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Arrow step {n}"
+msgstr "箭头步长 {n}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Inspector"
+msgstr "检查器"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Device ID"
+msgstr "设备 ID"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {id}"
+msgstr "日志 {id}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise throttle"
+msgstr "巡航油门"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "等待飞控恢复为 MAVLink…"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save a successful result without Accept"
+msgstr "无需“接受”即保存成功的结果"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{paramCount, plural, one {# parameter of {label}} other {# parameters of {label}}}"
+msgstr "{paramCount, plural, other {{label} 的 # 个参数}}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "Rover / Boat"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Undo"
+msgstr "撤销"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Disarm first: this writes many parameters"
+msgstr "请先上锁：此操作会写入许多参数"
+
+#: src/vehicle/PidStream.tsx
+msgid "Restore ({old})"
+msgstr "恢复（{old}）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC Calibration"
+msgstr "电调校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal accel"
+msgstr "水平加速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sensor filters"
+msgstr "传感器滤波器"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Learn hover thrust"
+msgstr "学习悬停推力"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer"
+msgstr "加速度计"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pilot input lost"
+msgstr "飞手输入丢失"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Hover thrust"
+msgstr "悬停推力"
+
+#: src/vehicle/pidLoops.ts
+msgid "Pitch rate"
+msgstr "俯仰速率"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical remaining"
+msgstr "严重剩余量"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration is above 0 and at most {maxDuration} s on a QuadPlane"
+msgstr "在 QuadPlane 上持续时间须大于 0 且不超过 {maxDuration} s"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "接收机与遥控器失联，或油门通道低于接收机设定发送的失控保护值。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Not in this position yet"
+msgstr "尚未到达此姿态"
+
+#: src/vehicle/accelCal.ts
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "将载具机尾朝下立起（机头垂直向上）。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board in DFU mode: {dfuProduct} (and {dfuMore} more: unplug all but one)."
+msgstr "处于 DFU 模式的飞控板：{dfuProduct}（另有 {dfuMore} 块：只保留一块，其余拔掉）。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The vehicle is armed: disarm it first."
+msgstr "载具已解锁：请先上锁。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the chip…"
+msgstr "正在检查芯片…"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter bank limit"
+msgstr "盘旋倾斜限制"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint navigation"
+msgstr "航点导航"
+
+#: src/vehicle/Preflight.tsx
+msgid "Vibration (m/s²)"
+msgstr "振动（m/s²）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: below {volts} V"
+msgstr "严重：低于 {volts} V"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "not found at the last boot"
+msgstr "上次启动时未找到"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node"
+msgstr "节点"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch time constant"
+msgstr "俯仰时间常数"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Guessed from the voltage: type the real count"
+msgstr "根据电压推测：请输入实际节数"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Hold still: the autopilot is measuring…"
+msgstr "保持静止：飞控正在测量…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Search message types…"
+msgstr "搜索消息类型…"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch limit down"
+msgstr "俯仰下限（低头）"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "{loopName} P, I, D and feed-forward over time"
+msgstr "{loopName} 的 P、I、D 和前馈随时间变化"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label} has no parameters"
+msgstr "{label} 没有参数"
+
+#: src/vehicle/setupKit.tsx
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what} 适用于 ArduPilot 载具。在 PX4 上请使用 QGroundControl 的 Sensors / Radio / Power 页面，或“载具 › 完整参数树”。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll, pitch and yaw rate"
+msgstr "横滚、俯仰和偏航速率"
+
+#. a parameter group the user hasn't renamed
+#: src/vehicle/paramGroups.ts
+msgid "Group {n}"
+msgstr "分组 {n}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Continues by itself once in position and still for {holdSeconds} s."
+msgstr "到位并静止 {holdSeconds} 秒后自动继续。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not available for PX4"
+msgstr "不适用于 PX4"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "将每个 CAN 帧记录到日志文件夹中的 .can 文件（SLCAN 文本行）"
+
+#: src/vehicle/Tuning.tsx
+#: src/vehicle/TuningPanels.tsx
+msgid "No tuning parameters in this vehicle's list."
+msgstr "此载具的参数列表中没有调参参数。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "One position only: for vehicles too large to turn over"
+msgstr "仅一个姿态：适用于太大无法翻转的载具"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: shown or not"
+msgid "Show"
+msgstr "显示"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Nothing heard yet."
+msgstr "尚未收到任何内容。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save to file: {error}"
+msgstr "保存到文件：{error}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "到节点 {ptNode} 的 GPS 隧道，位于 127.0.0.1:{ptPort}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSMX"
+msgstr "对频 DSMX"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot angle"
+msgstr "原地转向角度"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: below {volts} V or {left} mAh left"
+msgstr "严重：低于 {volts} V 或剩余 {left} mAh"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "在“数据流”下勾选 {name}，让载具发送它。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "对地磁场而言异常：有干扰，或罗盘有问题"
+
+#: src/vehicle/pidLoops.ts
+msgid "Velocity north"
+msgstr "北向速度"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "飞艇"
+
+#: src/vehicle/setupKit.tsx
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "重启飞控（链路会中断几秒钟）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Cell count (for the per-cell voltages)"
+msgstr "电池节数（用于计算单节电压）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "MCS 自身在总线上的节点 ID（1-127）：请选择未被任何设备使用的 ID"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "{loopName} desired and achieved over time"
+msgstr "{loopName} 的期望值与实际值随时间变化"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "功能"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Higher priority (reboot to apply)"
+msgstr "提高优先级（重启后生效）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Bus counters the nodes report"
+msgstr "节点报告的总线计数"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Radio Calibration ›"
+msgstr "遥控器校准 ›"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Fitness {fitness}"
+msgstr "拟合度 {fitness}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Dead reckon for"
+msgstr "航位推算时长"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle gain boost"
+msgstr "油门增益提升"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "检查每个电机的转向是否与示意图一致。位置不对：调换其输出，或在“舵机输出”中设置输出功能。转向不对：调换其三根线中的任意两根（或在电调设置中反向）。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{readCount, plural, one {Reading {label}… # parameter} other {Reading {label}… # parameters}}"
+msgstr "{readCount, plural, other {正在读取 {label}… # 个参数}}"
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}：行程仅 {travel} µs（遥控器端点或比率低于 100 %？）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "完成：{name} 已写入、校验并启动（{port}）。请重新连接载具。"
+
+#: src/vehicle/Preflight.tsx
+msgid "Ready to arm"
+msgstr "可解锁"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "实际"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder above (Backspace)"
+msgstr "上级文件夹（Backspace）"
+
+#: src/vehicle/ftpStore.ts
+msgid "{name}: not empty"
+msgstr "{name}：不为空"
+
+#: src/vehicle/sensorIds.ts
+msgid "SITL (simulated)"
+msgstr "SITL（模拟）"
+
+#: src/vehicle/paramStore.ts
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "选项和范围可能与载具上的不同。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Onboard calibration"
+msgstr "机载校准"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "从 {pickedName} 读取所有参数（在右上角载具列表中选择）"
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Ground steering"
+msgstr "地面转向"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "离线"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "将飞控的 USB 端口切换为 SLCAN 并连接（该端口上的 MAVLink 将停止，直到断开）"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "关：微调滑块只移动微调值。开启后最小值和最大值会在其两侧保持相同距离"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: off (outputs live)"
+msgstr "安全开关：关闭（输出有效）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "此载具上没有（{count}）：{names}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the bus counters."
+msgstr "连接后查看总线计数。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Search name or description…"
+msgstr "搜索名称或说明…"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose the board"
+msgstr "选择飞控板"
+
+#: src/vehicle/paramStore.ts
+#: src/vehicle/setupParams.ts
+msgid "Vehicle not connected"
+msgstr "载具未连接"
+
+#: src/vehicle/pidLoops.ts
+msgid "Pitch (balance bot)"
+msgstr "俯仰（平衡车）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low action"
+msgstr "低电量动作"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "1 (true)"
+msgstr "1（真）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Read the parameters to see the compasses."
+msgstr "读取参数以查看罗盘。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "先调好横滚和俯仰。NAVL1_PERIOD 越小转弯越急；如果转弯后飞机左右摆动，将其增大 1 或 2。保持 NAVL1_DAMPING 高于约 0.6。WP_RADIUS 的初始值可取飞机的转弯半径。"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Current offset"
+msgstr "电流偏移"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ 上级"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "接受"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Firmware update"
+msgstr "固件更新"
+
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated: IMU {list}"
+msgstr "未校准：IMU {list}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "Auto、Guided 和 RTL 下的速度、加速度和转角。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "缓慢推高油门，检查电机是否跟随，然后上锁。"
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent in every mode but MANUAL."
+msgstr "除 MANUAL 外的所有模式下发送。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Position controller"
+msgstr "VTOL 位置控制器"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart it?"
+msgstr "重启它？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix max"
+msgstr "最大油门混合"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "适用于太大无法转动的载具：将载具对准已知的真航向（非磁航向），输入该值并点击。使用 GPS 位置处的预期磁场，因此需要 3D 定位。不如转动载具校准彻底。"
+
+#: src/vehicle/paramStore.ts
+msgid "Vehicle {sysid} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE)."
+msgstr "载具 {sysid} 已解锁：将在其上锁后读取参数（或在载具屏幕上按“刷新参数”）。"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "开：拖动微调滑块时也会将最小值和最大值设置在微调值两侧相同距离处（当前最小 … 最大跨度的一半）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery Monitor"
+msgstr "电池监测器"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Multicast CAN1 (SITL)"
+msgstr "组播 CAN1（SITL）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose a firmware file first"
+msgstr "请先选择固件文件"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Max altitude"
+msgstr "最高高度"
+
+#: src/vehicle/setupParams.ts
+msgid "Set {name} to {value}?"
+msgstr "将 {name} 设为 {value}？"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Chip"
+msgstr "芯片"
+
+#: src/vehicle/tuningLayout.ts
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "TECS 工作的限制范围：调节 TECS 之前请先设置。AIRSPEED_MAX 至少比 AIRSPEED_MIN 高 50 %；AIRSPEED_MIN 应使其能以倾斜限制转弯而不失速。"
+
+#: src/vehicle/sensorIds.ts
+msgid "DroneCAN node {node}"
+msgstr "DroneCAN 节点 {node}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "恢复为载具的值（{vehicleValue}）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}：参数已擦除；重启后恢复默认值"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed filter"
+msgstr "速度滤波器"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{remaining} % left"
+msgstr "剩余 {remaining} %"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Battery voltage max"
+msgstr "最大电池电压"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Save the parameters to a file first"
+msgstr "请先将参数保存到文件"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Go to its settings"
+msgstr "转到其设置"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "从载具删除所选项（文件夹须为空）"
+
+#: src/vehicle/EscCalibration.tsx
+#: src/vehicle/tuningLayout.ts
+msgid "Spin when armed"
+msgstr "解锁时旋转"
+
+#: src/vehicle/sensorIds.ts
+msgid "bus type {busType}"
+msgstr "总线类型 {busType}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint radius max"
+msgstr "航点半径最大值"
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "实时"
+
+#: src/vehicle/paramStore.ts
+msgid "Parameter dictionary: {error}"
+msgstr "参数字典：{error}"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
+msgid "Reset to defaults"
+msgstr "重置为默认值"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "选项"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal position"
+msgstr "水平位置"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Now"
+msgstr "当前"
+
+#: src/vehicle/tuningLayout.ts
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "AUTOTUNE 调参的内容和力度。QuadPlane：现推荐使用 QUICKTUNE 而非 QAUTOTUNE。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "radio channels"
+msgstr "遥控通道"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage pin"
+msgstr "电压引脚"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Turns on by itself ({autoLabel})."
+msgstr "自动开启（{autoLabel}）。"
+
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Size"
+msgstr "大小"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal jerk"
+msgstr "水平加加速度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "DISARMED"
+msgstr "已上锁"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Time constant"
+msgstr "时间常数"
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS：飞行日志"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "此载具的列表中没有 OSD 参数（OSD_TYPE）：其固件编译时未包含 OSD 支持。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix manual"
+msgstr "手动油门混合"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Progress"
+msgstr "进度"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Long after"
+msgstr "长时延迟"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Folder name"
+msgstr "文件夹名称"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "正在读取 {name}（第 {index} 个，共 {count} 个）… {done} / {total}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ 写入（{pendingCount}）"
+
+#: src/vehicle/sensorIds.ts
+msgid "Priority {priority}: not found at the last boot"
+msgstr "优先级 {priority}：上次启动时未找到"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim of output {n}"
+msgstr "输出 {n} 的微调值"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw (Acro)"
+msgstr "偏航（Acro）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle error to rate gain"
+msgstr "角度误差到角速率增益"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "选择一个节点（或在“节点”标签页中双击）。"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "速度"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete {selCount}?"
+msgstr "删除 {selCount} 项？"
+
+#: src/vehicle/paramStore.ts
+msgid "Could not read parameters from the log: {error}"
+msgstr "无法从日志读取参数：{error}"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download via MAVLink…"
+msgstr "通过 MAVLink 下载…"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "the firmware"
+msgstr "固件"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update failed"
+msgstr "节点 {node}：更新失败"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed weight"
+msgstr "速度权重"
+
+#: src/vehicle/pidLoops.ts
+msgid "VTOL vertical acceleration"
+msgstr "VTOL 垂直加速度"
+
+#: src/vehicle/Tuning.tsx
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "在对称多旋翼上，写入横滚增益时也会写入相同的俯仰增益（反之亦然）。ArduPilot 仅在机架对称时同时调节横滚和俯仰。"
+
+#: src/vehicle/Preflight.tsx
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "设置"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "True heading"
+msgstr "真航向"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "此载具没有列出可发送数据流的 PID 回路（GCS_PID_MASK）。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No signal"
+msgstr "无信号"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Outside the fence"
+msgstr "在围栏外"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "按下“加载固件”时 MCS 会自动查找飞控板：无需选择端口。在此之前或之后插入其 USB 线均可。运行 ArduPilot 或 PX4 的飞控板会被重启进入引导程序（仅在上锁时）；已处于引导程序的飞控板将直接使用。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "将本机文件复制到此文件夹（每个文件由载具的 CRC32 校验）"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "CRC32 of {name}"
+msgstr "{name} 的 CRC32"
+
+#: src/vehicle/paramStore.ts
+msgid "parameter list"
+msgstr "参数列表"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off? Set it?"
+msgstr "已拆桨？确认设置？"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: below {volts} V or {left} mAh left"
+msgstr "低：低于 {volts} V 或剩余 {left} mAh"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Add to {group}"
+msgstr "添加到 {group}"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机直接跟随油门杆，没有增稳。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Refresh to read its parameters."
+msgstr "刷新以读取其参数。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafes"
+msgstr "失控保护"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "此文件参数字典所用的载具类型"
+
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "未知"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC, or throttle below {value} µs"
+msgstr "无 RC，或油门低于 {value} µs"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}：已写入 {wrote} / {total}。未写入：{notWritten}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Show only names containing this"
+msgstr "仅显示包含此内容的名称"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{label} up"
+msgstr "{label} 增大"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "将固件发送到节点：在其重启前节点将停止工作"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Your favorite parameters (★)"
+msgstr "你收藏的参数（★）"
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Steering rate"
+msgstr "转向速率"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gain scaling speed"
+msgstr "增益缩放速度"
+
+#: src/vehicle/HardwareId.tsx
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "参数中没有传感器 ID（COMPASS_DEV_ID、INS_ACC_ID、BARO1_DEVID…）。"
+
+#: src/vehicle/osd.ts
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "字体"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MAVLink options"
+msgstr "MAVLink 选项"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "部分输出通过 DroneCAN 发送（CAN_Dn_UC_ESC_BM）：这些电调无需校准。"
+
+#: src/vehicle/ftpStore.ts
+msgid "Type a name"
+msgstr "请输入名称"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Approach sink max"
+msgstr "进近最大下沉率"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update cancelled"
+msgstr "节点 {node}：更新已取消"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Needs a live reading."
+msgstr "需要实时读数。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stopping…"
+msgstr "正在停止…"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Inside the fence"
+msgstr "在围栏内"
+
+#: src/vehicle/setupKit.tsx
+msgid "Messages from the vehicle"
+msgstr "来自载具的消息"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Corner accel"
+msgstr "转弯加速度"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical voltage"
+msgstr "严重电压"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "失控保护"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "电调校准已开启（Q_ESC_CAL = {set}）：请勿飞行。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "拆下螺旋桨。仅给自动驾驶仪供电（USB），不给电调供电：断开电池。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "开始"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Discard group changes"
+msgstr "放弃分组更改"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "{shown} (not a listed option)"
+msgstr "{shown}（不在选项列表中）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "点击开始，然后缓慢地将载具转过所有方向（每一侧朝下、机头朝上和朝下、反复旋转），直到每个进度条填满。请远离金属、汽车和电线。结果由飞控判定。"
+
+#: src/vehicle/compass.ts
+msgid "Collecting (step 1)"
+msgstr "采集中（第 1 步）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix min"
+msgstr "油门混合最小值"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Address"
+msgstr "地址"
+
+#. EKF failsafe stage: variances high for 1 second
+#: src/vehicle/failsafeFlow.ts
+msgid "for 1 s"
+msgstr "持续 1 秒"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Hardware ids copied (tab-separated)"
+msgstr "已复制硬件 ID（制表符分隔）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "the bootloader"
+msgstr "引导程序"
+
+#: src/vehicle/paramStore.ts
+msgid "(no name)"
+msgstr "（无名称）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "顺序"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "保存到飞控的永久存储（ArduPilot 每次写入时已自动保存）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derivative feed-forward gain"
+msgstr "微分前馈增益"
+
+#: src/vehicle/sensorIds.ts
+msgid "{chip} on {bus} bus {busNumber}, address {address}"
+msgstr "{chip}，位于 {bus} 总线 {busNumber}，地址 {address}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Drag to resize · double-click to fit the names"
+msgstr "拖动以调整大小 · 双击以适应名称宽度"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Temperature above"
+msgstr "温度高于"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading the firmware…"
+msgstr "正在下载固件…"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "电机测试适用于多旋翼和 QuadPlane：此固定翼没有 VTOL 电机（Q_ENABLE 为 0）。“舵机输出”中可查看其输出。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-center 通过 TCP 127.0.0.1:5792 与此节点的 GPS 通信（Here3+ / Here4，tunnel.Targetted）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the board on {port}…"
+msgstr "正在检查 {port} 上的飞控板…"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Other sensors"
+msgstr "其他传感器"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Delete"
+msgstr "删除"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No published beta firmware for node {node}"
+msgstr "节点 {node} 没有已发布的测试版固件"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "偏航"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Download # file…} other {Download # files…}}"
+msgstr "{selCount, plural, other {下载 # 个文件…}}"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Read the parameters to see the OSD settings."
+msgstr "读取参数以查看 OSD 设置。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "请先上锁：载具仅在上锁时发送日志"
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw rate"
+msgstr "偏航速率"
+
+#: src/vehicle/Tuning.tsx
+msgid "Read the parameters to see the tuning."
+msgstr "读取参数以查看调参。"
+
+#: src/vehicle/paramStore.ts
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "载具尚未报告其固件版本，因此显示最新字典。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete it? Click again"
+msgstr "删除？再次点击"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for {holdSeconds} s"
+msgstr "载具在要求的姿态保持静止 {holdSeconds} 秒后自动发送“done”"
+
+#: src/vehicle/paramStore.ts
+msgid "file {file}"
+msgstr "文件 {file}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Rate controllers (roll, pitch, yaw)"
+msgstr "VTOL 角速率控制器（横滚、俯仰、偏航）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{release} (beta)"
+msgstr "{release}（测试版）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{port} (not present)"
+msgstr "{port}（不存在）"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "＋ New group"
+msgstr "＋ 新建分组"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Load a .param file (its values become changes to write)"
+msgstr "加载 .param 文件（其中的值将成为待写入的更改）"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Connect a vehicle to see its files."
+msgstr "连接载具以查看其文件。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "正在写入 {writtenSoFar} / {writeTotal}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Throttle and yaw on the left stick"
+msgstr "油门和偏航在左摇杆"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "坠毁和振动检测、失控保护选项，以及（Sub）漏水、压力和温度。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No published firmware for node {node}"
+msgstr "节点 {node} 没有已发布的固件"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{name} to {value}"
+msgstr "将 {name} 设为 {value}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Reading {label}…"
+msgstr "正在读取 {label}…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read every parameter of {label}"
+msgstr "读取 {label} 的所有参数"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration"
+msgstr "电调校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward gain"
+msgstr "前馈增益"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "选项"
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "将载具右侧朝下放置（右翼 / 右侧机臂朝下）。"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "清空"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log text"
+msgid "Text"
+msgstr "文本"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Write the highlighted changes to the vehicle"
+msgstr "将高亮的更改写入载具"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 1：在 QSTABILIZE 中解锁时，电机跟随油门杆"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart node {node}"
+msgstr "重启节点 {node}"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "正在向载具请求日志…（存储卡满时需要几秒钟）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Read the parameters to see the channels."
+msgstr "读取参数以查看通道。"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "读取参数（载具 > 调参）以查看调参。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "设置飞控认定的水平姿态（AHRS_TRIM）。将载具摆成水平飞行时的姿态（固定翼为巡航迎角，多旋翼为水平），保持静止，然后点击。"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Read all parameters from the vehicle"
+msgstr "从载具读取全部参数"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "校准偏移（COMPASS_OFS*），毫高斯"
+
+#: src/vehicle/accelCal.ts
+msgid "Left side"
+msgstr "左侧"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSM2"
+msgstr "DSM2 对频"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "command being sent: stop the motor test"
+msgid "Stop"
+msgstr "停止"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Leave the CAN bus"
+msgstr "离开 CAN 总线"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "载具越过围栏：高度、以家为圆心的圆，或在“任务 › 围栏”中上传的多边形。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "将 ESC_CALIBRATION 恢复为 0：下次为正常启动"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Flight modes"
+msgstr "飞行模式"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "此参数列表中没有舵机输出（SERVO1_FUNCTION …）。"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "PID Tuning"
+msgstr "PID 调参"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw in turns"
+msgstr "转弯时偏航"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilot 在固件更新后会保留参数，但新的主版本可能会更改部分参数。"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Parameters"
+msgstr "参数"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Parameter dictionary: {dictionary}"
+msgstr "参数字典：{dictionary}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low voltage"
+msgstr "低电压"
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "本机上没有 ArduPilot 的参数字典，也无法下载；当前显示的是 Mission Planner 的副本（可能对应其他版本）。“设置 > 在线服务 > 参数字典”可下载供离线使用。"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "监测器"
+
+#. failsafe stage: starts this long after the link was lost
+#: src/vehicle/failsafeFlow.ts
+msgid "after {time}"
+msgstr "{time} 后"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Spektrum bind"
+msgstr "Spektrum 对频"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafe flow"
+msgstr "失控保护流程"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Nothing received yet for {name}."
+msgstr "尚未收到 {name} 的数据。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading the bootloader…"
+msgstr "正在下载引导程序…"
+
+#: src/vehicle/ftpStore.ts
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS：固件文件"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS：注入 RTCM（TCP 5791）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Min speed"
+msgstr "最小速度"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafe setup"
+msgstr "失控保护设置"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Highest PWM the output sends (µs)"
+msgstr "输出发送的最高 PWM（µs）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "This file has an external flash image: not supported yet"
+msgstr "此文件包含外部闪存镜像：暂不支持"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "总线上的每条消息（已解码）；可绘制字段曲线"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Takeoff integrator"
+msgstr "起飞积分器"
+
+#: src/vehicle/paramStore.ts
+msgid "latest ArduPilot"
+msgstr "最新 ArduPilot"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "ESC shown"
+msgstr "显示的电调"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Sort by size"
+msgstr "按大小排序"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "其他设备（数传电台、摇杆、GPS）只会被监听，从不向其发送任何内容；USB 串口适配器上的端口（如数传电台的）从不会被重启：其另一端的载具可能在很远的地方。"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "button: stop the motor test"
+msgid "Stop"
+msgstr "停止"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "接上电池（不接 USB）。如有安全开关，按住直到指示灯常亮。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "reading…"
+msgstr "读取中…"
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "将载具正面朝上水平放在平坦表面上。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Play a lost link at {SPEED}× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "以 {SPEED}× 速度演练链路丢失：观察遥控和 GCS 失控保护何时执行哪种动作"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "正在回读：比较芯片闪存与文件… {pct}%"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle P"
+msgstr "角度 P"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "New offsets (milligauss)"
+msgstr "新偏移（毫高斯）"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "读取参数（载具 > 调参）以绘制 PID 回路曲线。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw rate"
+msgstr "Acro 偏航角速率"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware list not available"
+msgstr "固件列表不可用"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "已连接的 ArduPilot 会用其固件重写引导程序（几秒钟）。写入期间断电会导致飞控板需要进入 DFU 模式（见下文）。"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "value in the file"
+msgid "File"
+msgstr "文件"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Create a folder here"
+msgstr "在此处新建文件夹"
+
+#: src/vehicle/paramStore.ts
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "{source} 的副本，而非载具的 {version}"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "立即"
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "油门微调值 {trim} 不在最低位（油门是否在最低？）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the board…"
+msgstr "正在检查飞控板…"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Reverse output {n}"
+msgstr "反向输出 {n}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "请先读取此载具的参数（刷新参数）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{what}: {error}"
+msgstr "{what}：{error}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "电机测试适用于 ArduPilot 多旋翼和 QuadPlane。在 PX4 上请使用 QGroundControl 的 Actuators 页面。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Take {param} out of {group}"
+msgstr "将 {param} 移出 {group}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Lower priority (reboot to apply)"
+msgstr "降低优先级（重启后生效）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Move compass {n} up"
+msgstr "上移罗盘 {n}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "How MCS reaches the CAN bus"
+msgstr "MCS 连接 CAN 总线的方式"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Copy the messages as text"
+msgstr "以文本形式复制消息"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery Monitor ›"
+msgstr "电池监测器 ›"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "最大"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "前"
+
+#: src/vehicle/Tuning.tsx
+msgid "Tuning sections"
+msgstr "调参分区"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass"
+msgstr "罗盘"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake delay"
+msgstr "刹车延迟"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect DroneCAN"
+msgstr "连接 DroneCAN"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: on (press it)"
+msgstr "安全开关：开启（请按下）"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilot 会一直等待每个姿态，且无法中止：要放弃校准，请重启飞控。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "最小"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Interface"
+msgstr "接口"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Find firmware"
+msgstr "查找固件"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward ticked only"
+msgstr "仅转发勾选项"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "显示的文件夹或载具已改变：未执行任何操作"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low remaining"
+msgstr "低剩余量"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "正在读取 {name}（第 {index} 个，共 {count} 个）… {done}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery {n} <0>({p}_)</0>"
+msgstr "电池 {n} <0>（{p}_）</0>"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "加加速度"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reboot the autopilot for these to take effect:\n"
+"{reboot}"
+msgstr "重启飞控后以下参数才会生效：\n"
+"{reboot}"
+
+#: src/vehicle/Preflight.tsx
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "电池"
+
+#: src/vehicle/radioCal.ts
+msgid "Yaw stick right → PWM goes up"
+msgstr "偏航摇杆向右 → PWM 增大"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {first}"
+msgstr "下载 {first}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Simple accel calibration"
+msgstr "简易加速度计校准"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Already set"
+msgstr "已设置"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "初始化中"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete?"
+msgstr "删除？"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Outside {min} … {max}"
+msgstr "超出 {min} … {max}"
+
+#: src/vehicle/osd.ts
+msgid "Cell voltage"
+msgstr "单节电压"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "在之前的连接中读取：请刷新参数（值可能已过时）"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "总线"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed min"
+msgstr "最小空速"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Download"
+msgstr "下载"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader file: {error}"
+msgstr "引导程序文件：{error}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint radius"
+msgstr "航点半径"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibrate every compass from this heading"
+msgstr "根据此航向校准所有罗盘"
+
+#: src/vehicle/osd.ts
+msgid "Link SNR"
+msgstr "链路信噪比"
+
+#: src/vehicle/DroneCan.tsx
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCAN 已连接：{description}"
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "ArduPilot 发布版 {release} 的参数字典，即载具运行的固件。"
+
+#: src/vehicle/radioCal.ts
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "俯仰摇杆向前（远离你）→ PWM 减小"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "接受"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "view a file"
+msgid "View"
+msgstr "查看"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update bootloader"
+msgstr "更新引导程序"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed and throttle"
+msgstr "空速与油门"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "转向"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "节点 {node}：正在请求其从 {file} 更新…"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "No tuning sections"
+msgstr "没有调参分区"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overwrite?"
+msgstr "覆盖？"
+
+#: src/vehicle/Preflight.tsx
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "未检查设置：请连接这些参数所属的载具。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "将所选项复制到本机（文件夹含全部内容）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "连接载具以读取其参数，或从文件加载以离线查看。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "QuadPlane VTOL motors"
+msgstr "QuadPlane VTOL 电机"
+
+#: src/vehicle/DroneCan.tsx
+msgid "MCS is node {localNode}"
+msgstr "MCS 为节点 {localNode}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read and edit the selected node's parameters"
+msgstr "读取和编辑所选节点的参数"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Save to file"
+msgstr "保存到文件"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy"
+msgstr "复制"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "No compass in the parameter list."
+msgstr "参数列表中没有罗盘。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading {file}…"
+msgstr "正在下载 {file}…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "擦除节点已保存的参数：重启后使用默认值"
+
+#: src/vehicle/pidLoops.ts
+msgid "Right wheel rate"
+msgstr "右轮速率"
+
+#: src/vehicle/paramStore.ts
+msgid "{name} is read-only"
+msgstr "{name} 为只读"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Needs a 3D GPS fix"
+msgstr "需要 3D GPS 定位"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ 写入参数（{pendingCount}）"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "载具发送的原始值（PID_TUNING）。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Rover motors: by hand"
+msgstr "Rover 电机：手动"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery monitor setup"
+msgstr "电池监测器设置"
+
+#: src/vehicle/osd.ts
+msgid "Battery voltage"
+msgstr "电池电压"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "8 通道 DSMX 对频模式（MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "为请求节点 ID 的设备分配 ID（动态节点 ID 分配）。若飞控已在执行此操作则保持关闭（飞控在其自身 CAN 总线上会执行）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect the autopilot first (top bar)"
+msgstr "请先连接飞控（顶部栏）"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name}… {done} of {total}"
+msgstr "正在上传 {name}… {done} / {total}"
+
+#: src/vehicle/paramStore.ts
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param} 不在此载具的参数列表中（请先读取参数）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Erase them?"
+msgstr "清除它们？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle filter"
+msgstr "油门滤波"
+
+#: src/vehicle/tuningLayout.ts
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "Loiter 如何响应摇杆：速度、加速度、倾斜和刹车。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "演练：遥控和 GCS 链路在 T+0 时丢失。高亮：载具此时会执行的操作（已解锁且在飞行中）。"
+
+#: src/vehicle/sensorIds.ts
+msgid "Hex"
+msgstr "十六进制"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Font (DisplayPort)"
+msgstr "字体（DisplayPort）"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Give screen {to} the same items at the same positions"
+msgstr "让屏幕 {to} 在相同位置显示相同项目"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Arm only above"
+msgstr "仅高于此值时允许解锁"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "适用于没有引导程序或引导程序已损坏的飞控板。按住飞控板的 BOOT 按钮（或短接其 BOOT0 焊盘）的同时插入 USB 线：芯片会启动自带的 DFU 模式（“STM32 BOOTLOADER”，内置于芯片中，因此总可以重来）。MCS 会将引导程序写入闪存起始处，回读并比较后再启动飞控板。"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "未知"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load it?"
+msgstr "加载？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "在首次调参飞行前设置：未线性化的推力曲线无法调好。没有推力台数据时，expo 不要设置高于 0.75。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "现在切勿在接着电池时重启自动驾驶仪：电机可能以全油门运转。如果校准已完成，刷新参数后该参数会显示为 0。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Units: {units}"
+msgstr "单位：{units}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Writing… keep the board powered."
+msgstr "正在写入… 请保持飞控板供电。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Short action"
+msgstr "短时动作"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Error filter (Hz)"
+msgstr "误差滤波（Hz）"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "请先读取此载具的参数（刷新参数）：机架类型来自参数"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "载具已解锁。仍要读取全部参数吗？"
+
+#: src/vehicle/MotorTest.tsx
+msgid "frame"
+msgstr "机架"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader"
+msgstr "引导程序"
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "关闭"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise airspeed"
+msgstr "巡航空速"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "俯仰"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilot 未发布稳定版的 {vehicleLabel} 固件：请选择其他版本。"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "丢弃此分组参数中未写入的更改"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "罗盘"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Sort by name"
+msgstr "按名称排序"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "not calibrated"
+msgstr "未校准"
+
+#: src/vehicle/pidLoops.ts
+msgid "Sail heel"
+msgstr "帆横倾"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Saved"
+msgstr "已保存"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Find an item…"
+msgstr "查找项目…"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "IMU {n}: not calibrated"
+msgstr "IMU {n}：未校准"
+
+#: src/vehicle/MotorTest.tsx
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "电机测试会真实转动电机，即使载具放在工作台上，并且会忽略解锁检查。"
+
+#: src/vehicle/osd.ts
+msgid "Screen on arming"
+msgstr "解锁时的屏幕"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot rate"
+msgstr "原地转向角速率"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "反向"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "(edit below)"
+msgstr "（在下方编辑）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Start recording"
+msgstr "开始记录"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete \"{name}\"?"
+msgstr "删除“{name}”？"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "围栏"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "项目"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{dirs, plural, one {# folder} other {# folders}}"
+msgstr "{dirs, plural, other {# 个文件夹}}"
+
+#: src/vehicle/motorLayout.ts
+msgid "Test C moves the tail servo, not a motor."
+msgstr "测试 C 驱动的是尾舵机，而非电机。"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "维护"
+
+#: src/vehicle/DroneCan.tsx
+msgid "not on this node: {unknown}"
+msgstr "此节点上没有：{unknown}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Radio Calibration"
+msgstr "遥控器校准"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "parameter with no value"
+msgid "(empty)"
+msgstr "（空）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the bus."
+msgstr "连接后查看总线。"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane（含 QuadPlane）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "只有 ArduPilot 会更新自己的引导程序"
+
+#: src/vehicle/MotorTest.tsx
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "载具已解锁（电机测试也会将其解锁）：请停止，或先上锁"
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "电池"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll compensation"
+msgstr "横滚补偿"
+
+#: src/vehicle/osd.ts
+msgid "Resting voltage"
+msgstr "静置电压"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "此输出类型用于无法校准的电调：请改为在舵机输出页设置每个输出的最小值和最大值。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect"
+msgstr "连接"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update it?"
+msgstr "更新？"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Stop speed"
+msgstr "停止速度"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{label} down"
+msgstr "{label} 减小"
+
+#: src/vehicle/paramStore.ts
+msgid "Downloaded {fileDate}."
+msgstr "下载于 {fileDate}。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "正在等待处于 DFU 模式的飞控板：按住其 BOOT 按钮的同时插入 USB 线…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN：飞控转发哪些消息"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "将表格复制为制表符分隔的文本，用于论坛帖子或电子表格"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "测试版"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "安装在飞控外部（例如在 GPS 模块中）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: {left} mAh left"
+msgstr "低：剩余 {left} mAh"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "读取参数以查看此载具的电调如何校准。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {frameName}"
+msgstr "机架：{frameName}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Radio lost"
+msgstr "遥控信号丢失"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}；载具已解除其 GCS 失控保护"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{vertical} / {horizontal} stick"
+msgstr "{vertical} / {horizontal} 摇杆"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Write this channel's new range and trim"
+msgstr "写入此通道的新范围和微调值"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Commit Params"
+msgstr "提交参数"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "log with no data"
+msgid "empty"
+msgstr "空"
+
+#: src/vehicle/Preflight.tsx
+msgid "Nothing to check in these parameters."
+msgstr "这些参数中没有需要检查的内容。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "not moved: unchanged"
+msgstr "未移动：未更改"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Navigation (L1)"
+msgstr "导航（L1）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle in turns"
+msgstr "转弯时油门"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "“{name}”为空：在任一参数列表中右键单击参数，然后选择“添加到 {name}”。"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params (8888)"
+msgstr "⇪ 写入参数（8888）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Steering angle P"
+msgstr "转向角 P"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "电机测试适用于 ArduPilot 多旋翼和 QuadPlane。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD setup"
+msgstr "OSD 设置"
+
+#: src/vehicle/setupKit.tsx
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "重启"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{count} selected, {size}"
+msgstr "已选 {count} 项，{size}"
+
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated (defaults)"
+msgstr "未校准（默认值）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode: {mode}"
+msgstr "模式：{mode}"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: updated from {file}"
+msgstr "节点 {node}：已从 {file} 更新"
+
+#. placeholder {0}: nodes.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {# node} other {# nodes}}"
+msgstr "{0, plural, other {# 个节点}}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 2：在 QSTABILIZE 中解锁时，电机全油门运转"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "载具未提供（虚拟文件）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "id {devId}"
+msgstr "ID {devId}"
+
+#: src/vehicle/Preflight.tsx
+msgid "No battery data received from the vehicle yet."
+msgstr "尚未从载具收到电池数据。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware: {error}"
+msgstr "加载固件：{error}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "载具只认 GCS {id} 的心跳（{name}）；MCS 以 {ours} 发送。载具报告其 GCS 失控保护已开启"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "这些电机使用数字协议 DShot：其电调无需校准。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copied {text}"
+msgstr "已复制 {text}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Writing {writeDone} / {writeTotal}"
+msgstr "正在写入 {writeDone} / {writeTotal}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Internal temperature"
+msgstr "内部温度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "断开电池，然后正常上电并刷新参数：ESC_CALIBRATION 已恢复为 0。"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
+msgstr "拖动以设置微调值（{BAR_MIN} … {BAR_MAX} µs，即位置条的刻度）；松开时写入"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose file…"
+msgstr "选择文件…"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "罗盘 {compass}，速度 {velocity}，位置 {position}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download with folder contents…"
+msgstr "下载（含文件夹内容）…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Search names…"
+msgstr "搜索名称…"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "写入已勾选通道的 RCn_MIN、RCn_TRIM 和 RCn_MAX"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "横滚"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Vehicle {targetSysid}"
+msgstr "载具 {targetSysid}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw time const"
+msgstr "Acro 偏航时间常数"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "载具计算的所选文件 CRC32（用于与副本比对）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not in the {dictionary} dictionary"
+msgstr "不在 {dictionary} 字典中"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Throttle and roll on the right stick"
+msgstr "油门和横滚在右摇杆"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Multicast CAN2 (SITL)"
+msgstr "组播 CAN2（SITL）"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "仅在通过 MAVFTP 读取时才知道默认值（ArduPilot）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "快速将油门杆拉到零。电调发出提示音：行程已学习。"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "位置"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save automatically when done"
+msgstr "完成后自动保存"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update node {pickNode} ({pickName}) with <0>{pickLabel}</0>?"
+msgstr "用 <0>{pickLabel}</0> 更新节点 {pickNode}（{pickName}）？"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "从载具删除（文件夹须为空）"
+
+#. VEHICLE page list: how many setup pages or checks need a look
+#: src/vehicle/prearmFixes.ts
+msgid "{n} to check"
+msgstr "{n} 项待检查"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Rename \"{name}\""
+msgstr "重命名“{name}”"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Edit the four amounts"
+msgstr "编辑四个数值"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Seconds since the link was lost"
+msgstr "链路丢失后的秒数"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr "此屏幕已是默认布局"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete group"
+msgstr "删除分组"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "钳形表 / 功率计当前读数，负载电流至少 {MIN_AMPS} A（监测器显示 {monitorAmps} A）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "切换到 QSTABILIZE，关闭安全开关并解锁。"
+
+#: src/vehicle/setupKit.tsx
+msgid "{count, plural, one {<0>Reboot needed:</0> {reasons} takes effect after the autopilot restarts.} other {<1>Reboot needed:</1> {reasons} take effect after the autopilot restarts.}}"
+msgstr "{count, plural, other {<1>需要重启：</1>{reasons} 在飞控重启后生效。}}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Proportional gain"
+msgstr "比例增益"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The filter is for MAVLink CAN connections."
+msgstr "过滤器用于 MAVLink CAN 连接。"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "hardware version"
+msgid "HW"
+msgstr "硬件"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "导航"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter radius"
+msgstr "盘旋半径"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "反向此输入（RCn_REVERSED）"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "{position} done"
+msgstr "{position}已完成"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "这些参数中没有可校准的电调：没有输出设为油门或电机功能。"
+
+#. placeholder {0}: filter.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {Filter on: # type} other {Filter on: # types}}"
+msgstr "{0, plural, other {过滤器开启：# 种类型}}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "无"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No board in DFU mode now: MCS waits for one after you press Install bootloader."
+msgstr "当前没有处于 DFU 模式的飞控板：按下“安装引导程序”后 MCS 会等待。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "{volts} V now"
+msgstr "当前 {volts} V"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Level (board orientation)"
+msgstr "水平（飞控板方向）"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "⇧ Upload…"
+msgstr "⇧ 上传…"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "自动调参"
+
+#: src/vehicle/Tuning.tsx
+msgid "Open every section"
+msgstr "展开所有分区"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "frame class not known"
+msgid "unknown"
+msgstr "未知"
+
+#. placeholder {0}: items.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Copied # path} other {Copied # paths}}"
+msgstr "{0, plural, other {已复制 # 个路径}}"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim must be between Min and Max"
+msgstr "微调值必须在最小值和最大值之间"
+
+#: src/vehicle/sensorIds.ts
+msgid "Note"
+msgstr "备注"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compasses (in priority order)"
+msgstr "罗盘（按优先级排序）"
+
+#: src/vehicle/sensorIds.ts
+msgid "Priority {priority}"
+msgstr "优先级 {priority}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Loiter"
+msgstr "VTOL 盘旋"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Transmitter mode"
+msgstr "遥控器模式"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Back to {defaults}"
+msgstr "恢复为 {defaults}"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "update firmware"
+msgid "Update"
+msgstr "更新"
+
+#: src/vehicle/setupKit.tsx
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}：{error}（你对 {newer} 的较新更改也未发送：请重新设置）"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Add an empty group and name it"
+msgstr "添加一个空分组并命名"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle limit slew"
+msgstr "油门限制变化率"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}：飞控已开始对频模式，但尚未确认（{answer}）。对频遥控器前请检查接收机。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "载具写入此日志时没有 GPS 时间"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "油门为电机输出范围的百分比：从低值开始（5 %），仅当电机不转时再调高。到达持续时间后飞控会自行停止每项测试。"
+
+#: src/vehicle/ftpStore.ts
+msgid "{remote}: {bad}"
+msgstr "{remote}：{bad}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Lean angle max"
+msgstr "最大倾斜角"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD type"
+msgstr "OSD 类型"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Read the parameters to see the sensors."
+msgstr "读取参数以查看传感器。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle to pitch"
+msgstr "油门到俯仰"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "大型载具校准（根据已知航向）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "完成：{name} 已写入、回读并匹配。拔下飞控板，不按 BOOT 重新插入，然后使用上方的“加载固件”。"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "微调"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed and steering rate"
+msgstr "速度与转向角速率"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle limit time const"
+msgstr "角度限制时间常数"
+
+#: src/vehicle/setupKit.tsx
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name} 不在此载具的参数列表中"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "越界时"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "节数"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "擦除芯片闪存起始处并写入此引导程序，回读并比较"
+
+#. placeholder {0}: r.skipped
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {# already there, kept} other {# already there, kept}}"
+msgstr "{0, plural, other {# 个已存在，已保留}}"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "onboard log"
+msgid "Log"
+msgstr "日志"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed and height (TECS)"
+msgstr "速度与高度（TECS）"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate gyros"
+msgstr "校准陀螺仪"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Terrain data lost"
+msgstr "地形数据丢失"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Show in its folder: {saved}"
+msgstr "在文件夹中显示：{saved}"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Each amount must be a whole number, 1 … {MAX_STEP}"
+msgstr "每个数值必须为整数，1 … {MAX_STEP}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle can't compute a CRC32"
+msgstr "载具无法计算 CRC32"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Port…"
+msgstr "端口…"
+
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "先调好速度和转向。PSC_VEL_I 设为 0，然后设为 P 的 20 %；逐步增大 PSC_VEL_P，直到转弯跟踪良好且直线段不振荡；PSC_VEL_D 最多为 P 的 10 %。PSC_POS_P 保持 0.2，PSC_VEL_FF 保持 0，PSC_VEL_IMAX 保持 1。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "An ArduPilot <0>.apj</0> or PX4 <1>.px4</1> file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "为此飞控板构建的 ArduPilot <0>.apj</0> 或 PX4 <1>.px4</1> 文件。擦除任何内容之前，MCS 会检查文件是否适用于所连接的飞控板以及能否放入其闪存。"
+
+#: src/vehicle/osd.ts
+msgid "Battery cells"
+msgstr "电池节数"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "此屏幕的项目尚未出现在参数列表中：请使用 刷新参数。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "尚未读取参数。如需保留副本，请在加载固件前读取参数（完整参数树）并保存。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Channels"
+msgstr "通道"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Commit to flash"
+msgstr "提交到闪存"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Only this GCS"
+msgstr "仅此 GCS"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Descent speed"
+msgstr "下降速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integrator limit"
+msgstr "积分限幅"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
+msgstr "OSD 已关闭，飞控隐藏了其他设置。设置方法：选择类型，重启飞控，然后使用 刷新参数。串口上的 OSD（MSP、DisplayPort） 还需要设置该端口的 SERIALn_PROTOCOL。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Increment: {increment}"
+msgstr "增量：{increment}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy paths"
+msgstr "复制路径"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot's for the board"
+msgstr "ArduPilot 为该飞控板发布的"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn radius"
+msgstr "转弯半径"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration"
+msgstr "持续时间"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "直升机"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "过滤器"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Writing shortly…"
+msgstr "即将写入…"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy folder path"
+msgstr "复制文件夹路径"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {from} copied to screen {to}"
+msgstr "屏幕 {from} 已复制到屏幕 {to}"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "健康状态"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Vendor"
+msgstr "厂商"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name}… {done}"
+msgstr "正在读取 {name}… {done}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal speed"
+msgstr "水平速度"
+
+#: src/vehicle/Tuning.tsx
+msgid "Roll and pitch together"
+msgstr "横滚和俯仰联动"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD type field"
+msgid "Type"
+msgstr "类型"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "软件 CRC"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Servo Output"
+msgstr "舵机输出"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "reading too small to calibrate from"
+msgstr "读数太小，无法用于校准"
+
+#: src/vehicle/setupStatus.ts
+msgid "Monitor off"
+msgstr "监测关闭"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "日志 {log}（第 {index} 个，共 {count} 个）：{size} 的 {pct}%"
+
+#. placeholder {0}: rows.length
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {Compare Params: # difference} other {Compare Params: # differences}}"
+msgstr "{0, plural, other {比较参数：# 处差异}}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Empty folder"
+msgstr "空文件夹"
+
+#: src/vehicle/ftpStore.ts
+msgid "Not a name"
+msgstr "不是有效名称"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "载具上的文件夹：输入后按 Enter"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Start the six-position calibration"
+msgstr "开始六面校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Max rate"
+msgstr "最大角速率"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin {letter}? Props off?"
+msgstr "转动 {letter}？螺旋桨已拆下？"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown up to (switch PWM)"
+msgstr "显示上限（开关 PWM）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "擦除飞控板固件并写入此文件的固件：完成前飞控板无法使用"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The last 100 messages, newest first"
+msgstr "最近 100 条消息，最新的在前"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "稳定版"
+
+#: src/vehicle/setupParams.ts
+msgid "{value} is outside {low} … {high}."
+msgstr "{value} 超出 {low} … {high}。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Next motor…"
+msgstr "下一个电机…"
+
+#. placeholder {0}: sources.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Upload # file} other {Upload # files}}"
+msgstr "{0, plural, other {上传 # 个文件}}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Waypoint navigation"
+msgstr "VTOL 航点导航"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Outside the screen: not drawn"
+msgstr "超出屏幕：不绘制"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot."
+msgstr "此方法无需在此设置：由油门杆完成。电调必须与自动驾驶仪分开供电。"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Only parameters with unwritten changes"
+msgstr "仅显示有未写入更改的参数"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Balance (pitch)"
+msgstr "平衡（俯仰）"
+
+#: src/vehicle/pidLoops.ts
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "其控制器在自主模式（Auto、Guided、RTL、SmartRTL）下运行。"
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source}（最接近载具的 {version}）"
+
+#: src/vehicle/paramStore.ts
+msgid "These parameters aren't from a connected vehicle"
+msgstr "这些参数并非来自已连接的载具"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward everything"
+msgstr "转发全部"
+
+#: src/vehicle/paramTree.ts
+msgctxt "all parameters"
+msgid "All"
+msgstr "全部"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: {error}"
+msgstr "{label}：{error}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Orientation"
+msgstr "方向"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle (forward motor): by hand"
+msgstr "油门（前推电机）：手动"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "油门"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "重置屏幕 {screen} 已停止：已写入 {done} / {total} 项设置"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Save these amounts (Enter)"
+msgstr "保存这些数值（Enter）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Calibrate Radio"
+msgstr "校准遥控器"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ArduPilot 没有直升机的电调校准：请按电调说明书操作。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Accel max"
+msgstr "最大加速度"
+
+#: src/vehicle/DroneCan.tsx
+msgid "allocating node ids"
+msgstr "正在分配节点 ID"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick the serial port"
+msgstr "选择串口"
+
+#. placeholder {0}: take.size
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {Take # value from file} other {Take # values from file}}"
+msgstr "{0, plural, other {从文件取用 # 个值}}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Writing… {pct}%"
+msgstr "正在写入… {pct}%"
+
+#: src/vehicle/Preflight.tsx
+msgid "Open {label}"
+msgstr "打开{label}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "停止此传输（及本批其余传输）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward speed"
+msgstr "前馈速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw slew rate"
+msgstr "偏航变化率"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM minimum"
+msgstr "PWM 最小值"
+
+#: src/vehicle/paramStore.ts
+msgid "the vehicle kept {name} = {got}"
+msgstr "载具保留了 {name} = {got}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "另外找到但未使用（ArduPilot 最多使用三个）：{unusedList}。可在“载具 › 完整参数树”中修改优先级（COMPASS_PRIOn_ID）将其上移。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Max accel"
+msgstr "最大加速度"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Graph this field"
+msgstr "绘制此字段曲线"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "电调发出一段音调和两声提示（已学习全油门）。几秒后响起与电池节数相同的提示音和一声长音：完成。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pilot steering"
+msgstr "飞手转向"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC for"
+msgstr "无 RC 持续"
+
+#: src/vehicle/compass.ts
+msgid "Not started"
+msgstr "未开始"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update (latest published)"
+msgstr "更新（最新发布版）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane：仅长时阶段（{action}）。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "no signal"
+msgstr "无信号"
+
+#: src/vehicle/Failsafes.tsx
+msgid "still flying as before…"
+msgstr "仍按原样飞行…"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "位置"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor test section heading"
+msgid "Test"
+msgstr "测试"
+
+#: src/vehicle/sensorIds.ts
+msgid "sensor {sensor}"
+msgstr "传感器 {sensor}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Switch to SLCAN?"
+msgstr "切换到 SLCAN？"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Date"
+msgstr "日期"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "罗盘与速度方差，或位置与其中之一的方差，达到 {threshold} 或以上（无光流时仅速度达到 {velocityAlone}）"
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (matches the vehicle)"
+msgstr "{source}（与载具一致）"
+
+#: src/vehicle/pidLoops.ts
+msgid "{when} In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "{when} 在 VTOL 模式下，这些是 QuadPlane 的速率 PID（Q_A_RAT_*），按发送值显示。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "根据载具姿态估计：仅供参考，飞控会自行检查"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download"
+msgstr "下载"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "方向 {oldOrientation} → {newOrientation}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No nodes heard yet."
+msgstr "尚未发现任何节点。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "TECS landing"
+msgstr "TECS 降落"
+
+#: src/vehicle/Tuning.tsx
+msgid "Live response"
+msgstr "实时响应"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Set {param} = {value}"
+msgstr "设置 {param} = {value}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {className}, type {type}"
+msgstr "机架：{className}，类型 {type}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Amps per volt"
+msgstr "每伏安培数"
+
+#: src/vehicle/DroneCan.tsx
+msgid "from {node} · {count} heard"
+msgstr "来自 {node} · 已收到 {count} 条"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Default: {defaultValue}"
+msgstr "默认值：{defaultValue}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration (6 positions)"
+msgstr "加速度计校准（6 个姿态）"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "速度"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "OSD 设置尚未出现在参数列表中：请重启飞控，然后使用 刷新参数。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Writing {done} / {total}"
+msgstr "正在写入 {done} / {total}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update the autopilot's bootloader"
+msgstr "更新飞控的引导程序"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "已连接的 ArduPilot 会写入其固件内置的引导程序；在其响应之前请保持供电"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Every node on the bus"
+msgstr "总线上的所有节点"
+
+#: src/vehicle/paramStore.ts
+msgid "{component} is no longer on the link"
+msgstr "{component} 已不在链路上"
+
+#: src/vehicle/paramStore.ts
+msgid "No vehicle connected"
+msgstr "未连接载具"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploaded {name} (checked)"
+msgstr "已上传 {name}（已校验）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin minimum"
+msgstr "最小旋转值"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "没有电池监测器参数（BATT_MONITOR）。"
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts：Lua 脚本"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "maximum value"
+msgid "Max"
+msgstr "最大"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Nothing happens"
+msgstr "无任何动作"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copy layout to"
+msgstr "复制布局到"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "☆ Add to favorites"
+msgstr "☆ 添加到收藏"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "输出 {n} 通过 DroneCAN 发送：其电调无需校准。"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: downloading {file}…"
+msgstr "节点 {node}：正在下载 {file}…"
+
+#: src/vehicle/sensorIds.ts
+msgctxt "no sensor"
+msgid "none"
+msgstr "无"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS joystick off: no sticks from MCS"
+msgstr "MCS 摇杆关闭：MCS 不发送摇杆量"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: not reported"
+msgstr "安全开关：未报告"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Description"
+msgstr "说明"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gyro filter"
+msgstr "陀螺仪滤波"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Fence breach"
+msgstr "围栏越界"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll time constant"
+msgstr "横滚时间常数"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save the result"
+msgstr "保存结果"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "仍不装螺旋桨，在电机测试中检查所有电机是否在相同油门下启动。"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Calibrate from a measurement"
+msgstr "根据测量值校准"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{now} V now"
+msgstr "当前 {now} V"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "正在查找飞控板：请插入其 USB 线…"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename {from}"
+msgstr "重命名 {from}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Starting the bootloader…"
+msgstr "正在启动引导程序…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node id"
+msgstr "节点 ID"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload {name}"
+msgstr "上传 {name}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Stall airspeed"
+msgstr "失速空速"
+
+#: src/vehicle/osd.ts
+msgid "Vertical offset"
+msgstr "垂直偏移"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Bank limit"
+msgstr "坡度限制"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Enabled, but no fence type is ticked."
+msgstr "已启用，但未勾选任何围栏类型。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No filter: everything is forwarded"
+msgstr "无过滤器：转发全部消息"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "software version"
+msgid "SW"
+msgstr "软件"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle max"
+msgstr "油门最大值"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "将两个摇杆沿边缘绕满整圈，并将每个开关和旋钮拨到两端，重复几次。范围会显示在下方。"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "This vehicle has no PID loops to stream (no GCS_PID_MASK)."
+msgstr "此载具没有可发送数据流的 PID 回路（无 GCS_PID_MASK）。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "将节点参数保存到其闪存（“写入”也会执行此操作）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "飞行后：充电器为此电池充回的 mAh，与载具统计的 mAh 对比"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Filter: {error}"
+msgstr "过滤器：{error}"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "无 RC 输入：遥控器是否已开启、接收机是否已对频？"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "⇩ Download…"
+msgstr "⇩ 下载…"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Compare: {error}"
+msgstr "比较：{error}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy path"
+msgstr "复制路径"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Simple Accel Cal"
+msgstr "简易加速度计校准"
+
+#: src/vehicle/prearmFixes.ts
+msgid "Pre-arm checks not run"
+msgstr "未运行解锁前检查"
+
+#: src/vehicle/DroneCan.tsx
+msgid "CAN adapter"
+msgstr "CAN 适配器"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Go to…"
+msgstr "转到…"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "vehicle {sysid} via {source}"
+msgstr "载具 {sysid}，经由 {source}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "当前：横滚 {roll}°，俯仰 {pitch}°"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Values at {moment}"
+msgstr "{moment} 时的值"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rudder mix"
+msgstr "方向舵混合"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "用于接在飞控 SPKT / DSM 端口上的 Spektrum 卫星接收机：将其置于对频模式，然后按常规用相同协议对频遥控器。"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Load from file"
+msgstr "从文件加载"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S：{lowest} V（3.0 V/节）至 {highest} V（4.35 V/节）"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Downloaded {name}"
+msgstr "已下载 {name}"
+
+#: src/vehicle/Tuning.tsx
+msgid "Expand all"
+msgstr "全部展开"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn lateral g max"
+msgstr "转弯最大横向 g"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "角度到角速率增益、AUTOTUNE 设置的加速度和角速率限制，以及摇杆输入的平滑方式（手感）。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "载具 {waitingFor} 已解锁：将在其上锁后读取参数（刷新参数可立即读取）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake jerk"
+msgstr "刹车加加速度"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Published by ArduPilot"
+msgstr "由 ArduPilot 发布"
+
+#: src/vehicle/DroneCan.tsx
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "发送到 TCP 127.0.0.1:5791 的 RTCM 差分数据将转发给总线上的 GPS（Here3）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "载具已解锁，且 MAVLink CAN 与其共用链路。仍要{what}吗？"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, counter-clockwise"
+msgstr "电机 {n}，测试 {letter}，逆时针"
+
+#: src/vehicle/Tuning.tsx
+msgid "tuning"
+msgstr "调参"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "未连接：请选择 MCS 连接 CAN 总线的方式，然后点击“连接”。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "{action} at T+{at} s"
+msgstr "T+{at} 秒时{action}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Set up another battery monitor"
+msgstr "设置另一个电池监测器"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr "屏幕 {screen} 已重置为默认布局"
+
+#: src/vehicle/MotorTest.tsx
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "没有此机架的示意图（{clsParam} {clsValue}，{typeParam} {typeValue}）。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin all? Props off?"
+msgstr "转动全部？已拆桨？"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "日志"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Attitude and limits"
+msgstr "姿态与限制"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "{shownCount} shown"
+msgstr "显示 {shownCount} 项"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "CRC32 of {name}: {value}"
+msgstr "{name} 的 CRC32：{value}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "输出 {n} 使用 DShot：其电调无需校准。"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Lowest PWM the output sends (µs)"
+msgstr "输出发送的最低 PWM（µs）"
+
+#: src/vehicle/paramStore.ts
+msgid "The vehicle or its parameters changed: not written"
+msgstr "载具或其参数已变化：未写入"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical velocity"
+msgstr "垂直速度"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Only parameters that differ from the firmware default"
+msgstr "仅显示与固件默认值不同的参数"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "电压表当前测得的电池两端电压（监测器显示 {monitorVolts} V）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle damping"
+msgstr "油门阻尼"
+
+#: src/vehicle/tuningLayout.ts
+msgid "L1 period"
+msgstr "L1 周期"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "模拟 NTSC 画面只显示虚线以上的行；PAL 显示全部 16 行。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "IMU {n}: calibrated"
+msgstr "IMU {n}：已校准"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware source"
+msgstr "固件来源"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Copter motors: all ESCs at once"
+msgstr "Copter 电机：所有电调同时校准"
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS passthrough"
+msgstr "GPS 透传"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Range: {min} … {max}"
+msgstr "范围：{min} … {max}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "将 ACRO_TURN_RATE 设为约等于载具的最大转弯角速率，ATC_STR_RAT_MAX 设为相同值。将加速度限制设为载具实际能达到的值。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{n, plural, one {Write # parameter?} other {Write # parameters?}}"
+msgstr "{n, plural, other {写入 # 个参数？}}"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "选项"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "加载固件：选择文件期间连接或参数列表发生了变化。未保存或加载任何内容：请重新开始。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Open on REVIEW: {saved}"
+msgstr "在回放中打开：{saved}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Add to favorites"
+msgstr "添加到收藏"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery monitor: sensor settings"
+msgid "Sensor"
+msgstr "传感器"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log level"
+msgid "Level"
+msgstr "级别"
+
+#: src/vehicle/Failsafes.tsx
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "每种失控保护的触发条件，以及载具随后的动作。虚线通道表示空白：不会发生任何动作。点击某个失控保护可转到其设置。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Target filter (Hz)"
+msgstr "目标滤波（Hz）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll/pitch rate"
+msgstr "Acro 横滚/俯仰角速率"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{component} via {source}"
+msgstr "{component}，经由 {source}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "★ Remove from favorites"
+msgstr "★ 从收藏中移除"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "将油门杆拉到零并上锁。电调再次发出提示音：完成。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{what}: {text}"
+msgstr "{what}：{text}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "检查 DroneCAN 固件更新：{error}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy the text"
+msgstr "复制文本"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilot 未发布开发版的 {vehicleLabel} 固件：请选择其他版本。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node with its latest published beta"
+msgstr "用最新发布的测试版更新所选节点"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test {letter}"
+msgstr "电机测试 {letter}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate barometer"
+msgstr "校准气压计"
+
+#: src/vehicle/pidLoops.ts
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "降落"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "此监测器的设置尚未出现在参数列表中：请重启飞控，然后刷新参数。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM maximum"
+msgstr "PWM 最大值"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "载具已解锁。仍要重新读取全部参数吗？"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: below {volts} V"
+msgstr "低：低于 {volts} V"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "删除分组“{name}”（其中的参数及其值不会改变）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Enter the heading, 0 to 359°"
+msgstr "输入航向，0 到 359°"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erasing the start of the chip's flash…"
+msgstr "正在擦除芯片闪存起始处…"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Parameter file"
+msgstr "参数文件"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn decel max"
+msgstr "转弯最大减速度"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Calibration"
+msgstr "校准"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / 节"
+
+#: src/vehicle/sensorIds.ts
+msgid "type {type}"
+msgstr "类型 {type}"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update failed: {message}"
+msgstr "节点 {node}：更新失败：{message}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Monitors that are off: pick one to set it up"
+msgstr "已关闭的监测器：选择一个进行设置"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spinning {spinningLabel}…"
+msgstr "正在转动 {spinningLabel}…"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "错误"
+
+#: src/vehicle/vehicleLogs.ts
+msgid "Log {id}: {error}"
+msgstr "日志 {id}：{error}"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Copy table"
+msgstr "复制表格"
+
+#: src/vehicle/osd.ts
+msgid "Switch channel"
+msgstr "切换通道"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{cells}S (guess)"
+msgstr "{cells}S（推测）"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "No output reported"
+msgstr "未报告输出"
+
+#: src/vehicle/PidStream.tsx
+msgid "Put GCS_PID_MASK back to {old}, the value it had before you changed it here"
+msgstr "将 GCS_PID_MASK 恢复为 {old}，即你在此处更改前的值"
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD screen tab: this screen is off"
+msgid "(off)"
+msgstr "（关）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reading parameters… {loadPercent}%"
+msgstr "正在读取参数… {loadPercent}%"
+
+#: src/vehicle/pidLoops.ts
+msgid "Left wheel rate"
+msgstr "左轮速率"
+
+#: src/vehicle/setupKit.tsx
+msgid "None yet."
+msgstr "暂无。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "记录每个摇杆和开关的最低和最高 PWM，然后记录各自的中位。请拆下螺旋桨：电机可能会响应摇杆。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Geofence"
+msgstr "电子围栏"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Hover roll trim"
+msgstr "悬停横滚配平"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Debug log"
+msgstr "调试日志"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "让屏幕 {screen} 在默认位置显示默认项目；其他设置保持不变"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "飞控未更新其引导程序：{error}。其消息中说明了原因。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "适用于太大无法翻转的载具：载具水平，仅一个姿态（精度较低）。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw damper and turn coordination"
+msgstr "偏航阻尼与转弯协调"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "View as text"
+msgstr "以文本查看"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "正在写入载具：流程图显示载具的值，直到其确认新值。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Could not show {path}"
+msgstr "无法显示 {path}"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "整数，1 … {MAX_STEP}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Long action"
+msgstr "长时动作"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Disarm the vehicle first"
+msgstr "请先将载具上锁"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Baro"
+msgstr "校准气压计"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCS 会将已连接的飞控重启进入引导程序、断开连接，然后通过同一根 USB 线加载固件。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Read the parameters to see the frame."
+msgstr "读取参数以查看机架。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "class {cls}"
+msgstr "类别 {cls}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle failsafe"
+msgstr "油门失控保护"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate feed-forward"
+msgstr "角速率前馈"
+
+#: src/vehicle/PidStream.tsx
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "数据流"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "尚无节点发送 dronecan.protocol.CanStats 或 Stats（ArduPilot 外设每隔几秒发送一次）。"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "停止未确认：载具仍报告已解锁。请再次按停止。"
+
+#: src/vehicle/Tuning.tsx
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "将所有分区折叠为标题：展开你正在调节的分区"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install a bootloader through DFU mode"
+msgstr "通过 DFU 模式安装引导程序"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pack voltage or capacity runs low"
+msgstr "电池组电压或容量过低"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibrate from heading"
+msgstr "根据航向校准"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Use this screen"
+msgstr "使用此屏幕"
+
+#: src/vehicle/Preflight.tsx
+msgid "Read the parameters to check the setup."
+msgstr "读取参数以检查设置。"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/osd.ts
+msgid "Units"
+msgstr "单位"
+
+#: src/vehicle/paramStore.ts
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v} 超出 {min} … {max}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick"
+msgstr "油门杆"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "未知"
+
+#: src/vehicle/paramStore.ts
+msgid "A write is already running"
+msgstr "已有写入正在进行"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate accelerometers"
+msgstr "校准加速度计"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader source"
+msgstr "引导程序来源"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward every frame"
+msgstr "转发每一帧"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "如果电调无法校准：让输出适配电调"
+
+#: src/vehicle/Tuning.tsx
+msgid "Collapse all"
+msgstr "全部折叠"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "替换载具上 {folder} 中的 {names}？"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "⟳ Refresh Params"
+msgstr "⟳ 刷新参数"
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "严重"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Nothing received yet for {name}. {when}"
+msgstr "尚未收到 {name} 的数据。{when}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "未选择文件（飞控板的 _bl.bin）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint speed min"
+msgstr "航点最小速度"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}：接收机已处于对频模式。请立即对频遥控器。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart it? Click again"
+msgstr "要重启吗？再点击一次"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start compass calibration"
+msgstr "开始罗盘校准"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download…"
+msgstr "下载…"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "拖动项目，或点击后使用方向键（Shift：每次 5 格）。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "无 RC，或油门高于 {value} µs（反向）"
+
+#: src/vehicle/Failsafes.tsx
+msgid "failsafes"
+msgstr "失控保护"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Autopilot USB, CAN2"
+msgstr "飞控 USB，CAN2"
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS：u-center 隧道（TCP 5792）"
+
+#. placeholder {0}: r.edits.size
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {# value differs and is ready to write (highlighted)} other {# values differ and are ready to write (highlighted)}}"
+msgstr "{0, plural, other {# 个值不同，已准备好写入（高亮显示）}}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update from file…"
+msgstr "从文件更新…"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Return to"
+msgstr "返回至"
+
+#: src/vehicle/sensorIds.ts
+msgid "Barometer {n}"
+msgstr "气压计 {n}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "飞机达到所要求坡度和俯仰的速度、其角速率限制，以及导航和 TECS 遵守的坡度和俯仰限制。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Remove all propellers before calibrating ESCs."
+msgstr "校准电调前请拆下所有螺旋桨。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Read this vehicle's parameters first"
+msgstr "请先读取此载具的参数"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "动作"
+
+#: src/vehicle/prearmFixes.ts
+msgid "Pre-arm checks pass"
+msgstr "解锁前检查通过"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机全油门运转。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware file: {error}"
+msgstr "固件文件：{error}"
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "加速度"
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "油门最低值 {lo} µs 未高于油门失控保护值 {fsThrottle} µs + 10：怠速时将触发失控保护"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Each cell (the monitor measures them)"
+msgstr "每节电池（由监测器测量）"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Input now"
+msgstr "当前输入"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Spin min"
+msgstr "最小旋转"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Dead reckoning action"
+msgstr "航位推算动作"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Height demand filter"
+msgstr "高度需求滤波"
+
+#: src/vehicle/setupStatus.ts
+msgid "Compasses off"
+msgstr "罗盘已关闭"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test (all in sequence)"
+msgstr "电机测试（全部依次）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Copy name"
+msgstr "复制名称"
+
+#: src/vehicle/accelCal.ts
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "将载具翻转过来（背面朝下）。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install bootloader"
+msgstr "安装引导程序"
+
+#: src/vehicle/DroneCan.tsx
+msgid "A node's parameters"
+msgstr "节点参数"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "完成：{name} 已写入、校验并启动。请重新连接载具。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro trainer"
+msgstr "Acro 教练模式"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Radio calibration"
+msgstr "遥控器校准"
+
+#: src/vehicle/osd.ts
+msgid "Link quality"
+msgstr "链路质量"
+
+#: src/vehicle/Preflight.tsx
+msgid "EKF status"
+msgstr "EKF 状态"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Text resolution (DisplayPort)"
+msgstr "文本分辨率（DisplayPort）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "位置估计变得不可信：其方差持续高于阈值。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Input time constant"
+msgstr "输入时间常数"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "以文本显示所选文件（最多 {viewMaxKb} KB）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "No messages."
+msgstr "无消息。"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Loop graphed"
+msgstr "绘图回路"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSM8"
+msgstr "DSM8 对频"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Crosstrack integrator"
+msgstr "横向偏差积分器"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not on vehicle"
+msgstr "载具上没有"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Battery voltage min"
+msgstr "电池最低电压"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "accelerometers"
+msgstr "加速度计"
+
+#: src/vehicle/HardwareId.tsx
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "来自飞控的设备 ID 参数（只读）。地址为 I2C 地址，在 DroneCAN 上则为节点 ID。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "GCS lost"
+msgstr "GCS 丢失"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "on channel"
+msgstr "位于通道"
+
+#: src/vehicle/compass.ts
+msgid "Collecting (step 2)"
+msgstr "采集中（第 2 步）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw rate controller"
+msgstr "偏航角速率控制器"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop the motor test now"
+msgstr "立即停止电机测试"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "0 (false)"
+msgstr "0（假）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "拟合度"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Read the parameters to see the battery monitors."
+msgstr "读取参数以查看电池监测器。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Delete # item? Click again} other {Delete # items? Click again}}"
+msgstr "{selCount, plural, other {删除 # 项？再次点击}}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "id {id}, with node {peer}"
+msgstr "ID {id}，与节点 {peer}"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Compare Params"
+msgstr "比较参数"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "每次点击 ▲ ▼、滚轮一格或按 Up / Down 键，值改变 {m} µs"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Cancelled."
+msgstr "已取消。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "L1 damping"
+msgstr "L1 阻尼"
+
+#: src/vehicle/osd.ts
+msgid "Message time"
+msgstr "消息显示时间"
+
+#: src/vehicle/tuningLayout.ts
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "内环。ArduPilot 的顺序：设置电机和滤波器，实现稳定悬停，设置陷波滤波器，手动调横滚和俯仰（增大 D 直到振荡再回退，然后调 P，I 等于 P），然后 AUTOTUNE，最后输入整形。请在地面上修改数值。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Save the parameters before loading firmware"
+msgstr "加载固件前请先保存参数"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "attempt {attempt}"
+msgstr "第 {attempt} 次尝试"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {log}: {pct}% of {size}"
+msgstr "日志 {log}：{size} 的 {pct}%"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Not connected"
+msgstr "未连接"
+
+#: src/vehicle/ftpStore.ts
+msgid "The folder shown changed: nothing was deleted"
+msgstr "显示的文件夹已改变：未删除任何内容"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Downloading log {id}: {pct}%"
+msgstr "正在下载日志 {id}：{pct}%"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Firmware file"
+msgstr "固件文件"
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: the vehicle kept {got}"
+msgstr "{name}：载具保留了 {got}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Piro compensation"
+msgstr "自旋补偿"
+
+#: src/vehicle/paramStore.ts
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "这些参数是在之前的连接中读取的：请先按刷新参数"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "用 .bin 或 .apj 文件更新所选节点"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgctxt "default value"
+msgid "Default"
+msgstr "默认值"
+
+#: src/vehicle/compass.ts
+msgid "Waiting to start"
+msgstr "等待开始"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "微调"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Filter names…"
+msgstr "筛选名称…"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{count, plural, one {Calibrated # channel ({list}).} other {Calibrated # channels ({list}).}}"
+msgstr "{count, plural, other {已校准 # 个通道（{list}）。}}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Error notch filter index"
+msgstr "误差陷波滤波器索引"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Detected and reported only: no failsafe action."
+msgstr "仅检测并报告：不执行失控保护动作。"
+
+#: src/vehicle/Tuning.tsx
+msgid "Show the live graph"
+msgstr "显示实时图表"
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}：微调值 {trim} 远离中位（摇杆是否居中？）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate limit"
+msgstr "角速率限制"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "正在启动… 等待飞控要求第一个姿态。"
+
+#: src/vehicle/osd.ts
+msgid "Warning levels (the item blinks)"
+msgstr "警告阈值（项目闪烁）"
+
+#: src/vehicle/paramStore.ts
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}，而非载具的 {version}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCS 在 {seconds} 秒前收到载具消息"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Reading parameters… {progress}"
+msgstr "正在读取参数… {progress}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{fileText}, {folderText}"
+msgstr "{fileText}，{folderText}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro turn rate"
+msgstr "Acro 转弯角速率"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Arrow step"
+msgstr "箭头步长"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Right-click a node for more"
+msgstr "右键单击节点查看更多操作"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "先调俯仰环：TECS 无法弥补它。如果高度振荡，以 1 为步长增大 TECS_TIME_CONST（不超过 10），然后以 0.1 为步长增大 TECS_PTCH_DAMP。将 TECS_CLMB_MAX 设为实测最佳爬升率的约 80 %。"
+
+#: src/vehicle/OsdSetup.tsx
+#: src/vehicle/setupParams.ts
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "当前显示的是另一个载具或参数列表：未写入"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Find beta firmware"
+msgstr "查找测试版固件"
+
+#. accelerometer position picture: the vehicle's left side
+#: src/vehicle/AccelCalibration.tsx
+msgid "L"
+msgstr "左"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin {motor}"
+msgstr "转动 {motor}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "透传位于 127.0.0.1:{tcpPort}：将 u-center（TCP 客户端）指向此处"
+
+#: src/vehicle/DroneCan.tsx
+msgid "⇪ Write"
+msgstr "⇪ 写入"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "EKF (position estimate)"
+msgstr "EKF（位置估计）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Only parameters that differ from the node's default"
+msgstr "仅显示与节点默认值不同的参数"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "No parameters read yet: Refresh Params."
+msgstr "尚未读取参数：请刷新参数。"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "电池 1 没有监测器：电池失控保护无法工作。请在电池监测器中进行设置。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "停止。擦除前，飞控板保留其固件；擦除后，飞控板会停留在引导程序中直至刷写完成。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stable versions (reading…)"
+msgstr "稳定版本（读取中…）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw time constant"
+msgstr "偏航时间常数"
+
+#: src/vehicle/DroneCan.tsx
+msgid "client connected"
+msgstr "客户端已连接"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Remove all propellers before testing motors."
+msgstr "测试电机前请拆下所有螺旋桨。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro pitch rate"
+msgstr "Acro 俯仰角速率"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Level"
+msgstr "校准水平"
+
+#: src/vehicle/AccelCalibration.tsx
+#: src/vehicle/CompassCalibration.tsx
+msgid "Offsets {offsets}"
+msgstr "偏移 {offsets}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "+ New folder"
+msgstr "+ 新建文件夹"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Show file"
+msgstr "显示文件"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "裕量"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind now?"
+msgstr "立即对频？"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Recent ({count})"
+msgstr "最近（{count}）"
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: the link dropped"
+msgstr "{name}：链路中断"
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Parameter"
+msgstr "参数"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Downloaded {name} ({size})"
+msgstr "已下载 {name}（{size}）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Remove from favorites"
+msgstr "从收藏中移除"
+
+#: src/vehicle/DroneCan.tsx
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "RTCM 注入位于 127.0.0.1:{ptPort}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "（横滚 {roll}°，俯仰 {pitch}°）"
+
+#: src/vehicle/setupStatus.ts
+msgid "Monitor on"
+msgstr "监测开启"
+
+#: src/vehicle/DroneCan.tsx
+msgid "DNA server"
+msgstr "DNA 服务器"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Edit arrow steps"
+msgstr "编辑箭头步长"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "输入 {toBus} B，输出 {fromBus} B"
+
+#: src/vehicle/PidStream.tsx
+msgid "PID streaming"
+msgstr "PID 数据流"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Spin max"
+msgstr "最大旋转"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC settings"
+msgstr "电调设置"
+
+#: src/vehicle/ftpStore.ts
+msgid "/ (root)"
+msgstr "/（根目录）"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Modified"
+msgstr "已修改"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, clockwise"
+msgstr "电机 {n}，测试 {letter}，顺时针"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery {n} ({prefix}_)"
+msgstr "电池 {n}（{prefix}_）"
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent only in VTOL modes."
+msgstr "仅在 VTOL 模式下发送。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Uptime"
+msgstr "运行时间"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integral gain"
+msgstr "积分增益"
+
+#: src/vehicle/accelCal.ts
+msgid "Nose down"
+msgstr "机头朝下"
+
+#: src/vehicle/DroneCan.tsx
+msgid "asking…"
+msgstr "正在请求…"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No groups (Param Groups → ＋ New group)"
+msgstr "没有分组（参数组 → ＋ 新建分组）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "这些电机设为有刷：没有可校准的电调行程。"
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "no bits set"
+msgid "none"
+msgstr "无"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed (throttle)"
+msgstr "速度（油门）"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "放弃"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Measured current"
+msgstr "实测电流"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "拆下螺旋桨，断开电池：自动驾驶仪仅由 USB 供电。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Output type"
+msgstr "输出类型"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibrated"
+msgstr "已校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Climb max"
+msgstr "最大爬升"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test stopped"
+msgstr "电机测试已停止"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{mah} mAh used<0> of {capacity}</0>"
+msgstr "已用 {mah} mAh<0> / {capacity}</0>"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Channel {ch} stick"
+msgstr "通道 {ch} 摇杆"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params"
+msgstr "⇪ 写入参数"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node {node} (gone)"
+msgstr "节点 {node}（已离线）"
+
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Connect to the vehicle first"
+msgstr "请先连接载具"
+
+#. accelerometer position picture: the vehicle's right side
+#: src/vehicle/AccelCalibration.tsx
+msgid "R"
+msgstr "右"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {className}"
+msgstr "机架：{className}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Starting the new firmware…"
+msgstr "正在启动新固件…"
+
+#: src/vehicle/setupParams.ts
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "已设置电调校准：此次重启可能使电机全油门运转。请先在 载具 > 电调校准 中取消"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "载具在该次飞行中统计的 mAh（取自当前读数，或根据日志 / OSD 输入）"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration is above 0 and at most {maxDuration} s"
+msgstr "持续时间须大于 0 且不超过 {maxDuration} s"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Other failsafes"
+msgstr "其他失控保护"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr "仅限 MSP OSD：此 OSD 类型不绘制"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart this node"
+msgstr "重启此节点"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No GCS for"
+msgstr "无 GCS 持续"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Large vehicle calibration"
+msgstr "大型载具校准"
+
+#: src/vehicle/osd.ts
+msgid "Switching screens"
+msgstr "切换屏幕"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibration left on"
+msgstr "校准仍开启"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "尚未读取参数（在“载具 > 完整参数树”中刷新参数，或连接载具）。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "board id {boardId}"
+msgstr "板 ID {boardId}"
+
+#. failsafes: how many are on
+#: src/vehicle/failsafeFlow.ts
+msgid "{count} on"
+msgstr "{count} 项开启"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name}（节点保留了 {keptValue}）"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {what}"
+msgstr "下载 {what}"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "此监测器无读数（是否已连接？设置后是否已重启？）。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{paramCount, plural, one {# parameter} other {# parameters}}"
+msgstr "{paramCount, plural, other {# 个参数}}"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "载具报告其 GCS 失控保护已开启：“{message}”"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Forget all unwritten changes"
+msgstr "放弃所有未写入的更改"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "全油门"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass calibration"
+msgstr "罗盘校准"
+
+#: src/vehicle/paramStore.ts
+msgid "telemetry log"
+msgstr "遥测日志"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "引导程序负责通过 USB 加载固件。ArduPilot 固件自带一份引导程序；很少需要更新（新的飞控板功能，或 ArduPilot 发布说明要求的修复）。"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage used"
+msgstr "使用的电压"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {what} into…"
+msgstr "将 {what} 下载到…"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install it?"
+msgstr "安装？"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Unique id"
+msgstr "唯一 ID"
+
+#: src/vehicle/MotorTest.tsx
+#: src/vehicle/setupKit.tsx
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "载具未连接（无心跳）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop the passthrough"
+msgstr "停止透传"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "None of this group's parameters are on this vehicle."
+msgstr "此分组的参数都不在此载具上。"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No description available."
+msgstr "暂无说明。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Disconnect DroneCAN"
+msgstr "断开 DroneCAN"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn accel max"
+msgstr "转弯最大加速度"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "ArduPilot 载具具有的文件夹（没有 SD 卡的载具缺少 SD 卡上的文件夹）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Measured voltage"
+msgstr "实测电压"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Write Params"
+msgstr "写入参数"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "重置气压计的地面气压（此处高度为 0）。请为飞控板遮挡风和阳光。"
+
+#: src/vehicle/pidLoops.ts
+msgid "Velocity east"
+msgstr "东向速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "RTL speed"
+msgstr "RTL 速度"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Internal pressure"
+msgstr "内部压力"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node {node} restarting"
+msgstr "节点 {node} 正在重启"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Radio (RC)"
+msgstr "遥控（RC）"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Double-click to rename"
+msgstr "双击重命名"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "天线跟踪器"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "bit {bit} ({value})"
+msgstr "位 {bit}（{value}）"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Refresh Params"
+msgstr "刷新参数"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Target notch filter index"
+msgstr "目标陷波滤波器索引"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · 将所有控制拨到两端"
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupParams.ts
+msgid "The vehicle is ARMED."
+msgstr "载具已解锁。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Overshoot"
+msgstr "超调"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Position controller"
+msgstr "位置控制器"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "正在擦除旧固件（最多 30 s）…"
+
+#: src/vehicle/failsafeFlow.ts
+#: src/vehicle/Preflight.tsx
+msgid "Battery {n}"
+msgstr "电池 {n}"
+
+#: src/vehicle/osd.ts
+msgid "Height above terrain"
+msgstr "离地高度"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Equidistant"
+msgstr "等距"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off"
+msgstr "关闭校准"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "EKF bad"
+msgstr "EKF 异常"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate again"
+msgstr "重新校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "PD sum maximum"
+msgstr "PD 和最大值"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "这些参数并非在本次连接中从已连接的载具读取（{source}）：仅显示，不写入。刷新参数可读取。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "将输出的最小值提高到刚好低于电机启动点（约低 20 µs），然后在满油门杆时，将最大值设在电机达到最高转速处。可反转电调和有刷电调通常行程固定：按其设置最小值和最大值，中位设在电机停止处。这些设置与舵机输出页相同。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "近似预览：位置与 OSD 一致，但文字为示例，OSD 的符号和字体看起来不同。变暗的项目超出了屏幕边缘。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD settings"
+msgstr "OSD 设置"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Reading ArduPilot's firmware list…"
+msgstr "正在读取 ArduPilot 固件列表…"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder above"
+msgstr "上级文件夹"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration successful."
+msgstr "加速度计校准成功。"
+
+#: src/vehicle/radioCal.ts
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name}（通道 {ch}）未移动"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal velocity"
+msgstr "水平速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sideslip integrator"
+msgstr "侧滑积分器"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "此屏幕已关闭，飞控隐藏了其项目。请启用后使用 刷新参数。"
+
+#: src/vehicle/HardwareId.tsx
+msgid "sensors"
+msgstr "传感器"
+
+#. placeholder {0}: r.failed.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {# failed:\n"
+"{failed}} other {# failed:\n"
+"{failed}}}"
+msgstr "{0, plural, other {# 个失败：\n"
+"{failed}}}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass heading now: {headingNow}° · no 3D fix"
+msgstr "当前罗盘航向：{headingNow}° · 无 3D 定位"
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "节点 {node}：映像已发送，等待其重启…"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derate speed"
+msgstr "降额速度"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Terrain margin"
+msgstr "地形余量"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Sensors found at the last boot"
+msgstr "上次启动时找到的传感器"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Writing 888 / 888"
+msgstr "正在写入 888 / 888"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "以 {throttle} % 转动电机 {letter}，持续 {duration} s"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "⟳ Refresh"
+msgstr "⟳ 刷新"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "模式 {m}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "校准会向电机发送全油门。未进入校准的电调会让电机全速旋转。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll rate max"
+msgstr "最大横滚角速率"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Read the parameters to see the failsafes."
+msgstr "读取参数以查看失控保护。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Accel"
+msgstr "校准加速度计"
+
+#: src/vehicle/compass.ts
+msgid "Failed: field strength far from expected here"
+msgstr "失败：磁场强度与此处预期相差太大"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot delay"
+msgstr "原地转向延迟"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Throttle is 0 to 100 %"
+msgstr "油门为 0 至 100 %"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr "与 {others} 重叠"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Slew rate limit"
+msgstr "变化率限制"
+
+#: src/vehicle/radioCal.ts
+msgid "Roll stick right → PWM goes up"
+msgstr "横滚摇杆向右 → PWM 增大"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Non-default"
+msgstr "非默认值"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "载具已解锁。仍要{what}？运行期间它会占用遥测链路。"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Compare with a .param file and pick values to take"
+msgstr "与 .param 文件比较并选择要采用的值"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "外置"
+
+#: src/vehicle/setupKit.tsx
+msgid "Reboot now?"
+msgstr "立即重启？"
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "加载"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, either way"
+msgstr "电机 {n}，测试 {letter}，任意方向"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Mode switch"
+msgstr "模式开关"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "将横滚、俯仰和偏航回中，油门拉到最低，开关拨到正常位置。然后保存。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connection changed: waiting for the vehicle"
+msgstr "连接已变化：正在等待载具"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw expo"
+msgstr "偏航 expo"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Save arrow steps"
+msgstr "保存箭头步长"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install bootloader: {error}"
+msgstr "安装引导程序：{error}"
+
+#. placeholder {0}: ids.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {The autopilot now forwards # message type} other {The autopilot now forwards # message types}}"
+msgstr "{0, plural, other {飞控现在转发 # 种消息类型}}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrate at next start"
+msgstr "下次启动时校准"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}，步长 {step}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Move compass {n} down"
+msgstr "下移罗盘 {n}"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "使用"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{value} (not a listed option)"
+msgstr "{value}（不在选项列表中）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter type"
+msgstr "盘旋类型"
+
+#: src/vehicle/Tuning.tsx
+msgid "on the graph"
+msgstr "显示在图表上"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "漏水"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servo Output ›"
+msgstr "舵机输出 ›"
+
+#: src/vehicle/paramStore.ts
+msgid "Could not read parameters from vehicle {sysid}: {error}"
+msgstr "无法从载具 {sysid} 读取参数：{error}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilot 未发布版本 {chosenVersion} 的 {vehicleLabel} 固件：请选择其他版本。"
+
+#: src/vehicle/sensorIds.ts
+msgid "Accelerometer {n}"
+msgstr "加速度计 {n}"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Select all"
+msgstr "全选"
+
+#: src/vehicle/Tuning.tsx
+#: src/vehicle/TuningPanels.tsx
+msgid "Tuning"
+msgstr "调参"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery {n} <0>({prefix}_)</0>"
+msgstr "电池 {n} <0>（{prefix}_）</0>"
+
+#: src/vehicle/tuningLayout.ts
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "在增稳模式和 Acro 中，摇杆如何映射为角速率和爬升速度（输入整形）。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "校准失败：请查看下方消息，然后重试（在每个姿态保持载具静止）。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Height filter"
+msgstr "高度滤波"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "陀螺仪和加速度计低通滤波器：螺旋桨越小，陀螺仪滤波可设得越高。角速率滤波（FLTT、FLTD）从陀螺仪滤波的一半开始。"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Changes are written to the vehicle straight away."
+msgstr "更改会立即写入载具。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screens"
+msgstr "OSD 屏幕"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Synthetic airspeed"
+msgstr "合成空速"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Check for updates"
+msgstr "检查更新"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "角速率控制器（横滚、俯仰、偏航）"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Value"
+msgstr "值"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "仅转发勾选的消息类型（及服务调用），以节省链路带宽"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Action on breach"
+msgstr "越界动作"
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: another parameter list was loaded meanwhile"
+msgstr "{name}：期间加载了另一个参数列表"
+
+#: src/vehicle/Tuning.tsx
+msgid "ArduPilot docs ↗"
+msgstr "ArduPilot 文档 ↗"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch rate max up"
+msgstr "最大上仰角速率"
+
+#: src/vehicle/compass.ts
+msgid "Failed: scaling out of range"
+msgstr "失败：比例超出范围"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Take the attitude now as level"
+msgstr "将当前姿态设为水平"
+
+#: src/vehicle/Preflight.tsx
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "打开 ›"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No fence status reported"
+msgstr "未报告围栏状态"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "保存在日志文件夹中此载具自己的文件夹内。下载期间可以关闭此窗口。"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware"
+msgstr "固件"
+
+#: src/vehicle/DroneCan.tsx
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "CAN 适配器，或将飞控自身的 USB 端口切换为其某条 CAN 总线上的 SLCAN（在 DroneCAN 断开前，该端口上的 MAVLink 将停止）"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage multiplier"
+msgstr "电压倍率"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose the board…"
+msgstr "选择飞控板…"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader board"
+msgstr "引导程序飞控板"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {name}"
+msgstr "下载 {name}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Load from file: {error}"
+msgstr "从文件加载：{error}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 0"
+msgstr "将 Q_ESC_CAL 设为 0"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "将 ESC_CALIBRATION 设为 3；自动驾驶仪断电再上电时运行校准"
+
+#: src/vehicle/ftpStore.ts
+msgid "not a name a file on this PC can have"
+msgstr "不是本机上的有效文件名"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop graphing"
+msgstr "停止绘图"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "✓ In position: hold it still"
+msgstr "✓ 已到位：保持静止"
+
+#: src/vehicle/motorLayout.ts
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "同一位置的两个电机为共轴对（上下排列）。"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pilot feel"
+msgstr "飞手手感"
+
+#: src/vehicle/setupKit.tsx
+msgid "Connect a vehicle to see its {what}."
+msgstr "连接载具以查看其{what}。"
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "期望值和实际值单位为 {unit}；P、I、D 和 FF 为载具发送的原始值（PID_TUNING）。"
+
+#: src/vehicle/accelCal.ts
+msgid "Right side"
+msgstr "右侧"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{pwm} µs: Min and Max move with it (Equidistant)"
+msgstr "{pwm} µs：最小值和最大值随之移动（等距）"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Favorites"
+msgstr "收藏"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No reading"
+msgstr "无读数"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "摇杆"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "{summary} (board id {boardId})"
+msgstr "{summary}（板 ID {boardId}）"
+
+#: src/vehicle/HardwareId.tsx
+msgid "node {node}"
+msgstr "节点 {node}"
+
+#: src/vehicle/Tuning.tsx
+msgid "Open this section"
+msgstr "展开此分区"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass {n} progress"
+msgstr "罗盘 {n} 进度"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle {pickedSysid} is picked: Refresh Params reads its parameters"
+msgstr "已选中载具 {pickedSysid}：刷新参数将读取其参数"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Cell count"
+msgstr "电池节数"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical action"
+msgstr "严重电量动作"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "…the vehicle counted"
+msgstr "…载具统计的"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "No logs on the vehicle."
+msgstr "载具上没有日志。"
+
+#: src/vehicle/PidStream.tsx
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "仅显示：这些参数并非从已连接的载具读取"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Couldn't copy to the clipboard"
+msgstr "无法复制到剪贴板"
+
+#: src/vehicle/osd.ts
+msgid "Satellites"
+msgstr "卫星"
+
+#: src/vehicle/Tuning.tsx
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "在 PID 表格中同时显示 D_FF、PDMX、陷波滤波器索引和 ILMI"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch damping"
+msgstr "俯仰阻尼"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "容量"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Only favorites (★)"
+msgstr "仅显示收藏（★）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "自动降落进近和拉平阶段的 TECS。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Time (s)"
+msgstr "时间（s）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "用下方按钮之一开启校准：\"油门杆\"（由您移动摇杆）或\"全油门\"（解锁发送全油门，上锁发送零）。"
+
+#: src/vehicle/PidStream.tsx
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK：载具为其发送 PID_TUNING 的回路"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "为每个节点查找更新的已发布固件（ArduPilot 固件列表，每天下载一次）"
+
+#: src/vehicle/osd.ts
+msgid "Switch method"
+msgstr "切换方式"
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: cancel compass calibration"
+msgid "Cancel"
+msgstr "取消"
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Refresh Params failed: {error}"
+msgstr "刷新参数失败：{error}"
+
+#: src/vehicle/pidLoops.ts
+msgid "Vertical acceleration"
+msgstr "垂直加速度"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Trim roll"
+msgstr "横滚微调"
+
+#: src/vehicle/accelCal.ts
+msgid "Upside down"
+msgstr "倒置"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Motor Test ›"
+msgstr "电机测试 ›"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Short after"
+msgstr "短时延迟"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "大于 {viewMaxKb} KB：请下载"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log source"
+msgid "Source"
+msgstr "来源"
+
+#: src/vehicle/DroneCan.tsx
+msgid "last {seconds} s"
+msgstr "最近 {seconds} 秒"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "最大"
+
+#: src/vehicle/ftpStore.ts
+msgid "{speed} · {left} left"
+msgstr "{speed} · 剩余 {left}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "From a .bin file"
+msgstr "来自 .bin 文件"
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Upload"
+msgstr "上传"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "The file matches the shown values."
+msgstr "文件与显示的值一致。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Trim pitch"
+msgstr "俯仰微调"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "按\"下次启动时校准\"。它只将 ESC_CALIBRATION 设为 3：此时不会有任何动作。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update beta"
+msgstr "更新测试版"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "同时拔下 USB，使自动驾驶仪断电。"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Next: center the sticks"
+msgstr "下一步：摇杆回中"
+
+#: src/vehicle/DroneCan.tsx
+msgid "logging to {logName}"
+msgstr "正在记录到 {logName}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected."
+msgstr "拆下螺旋桨。用 USB 给自动驾驶仪供电，断开电池（电调电源）。"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Done: vehicle is {lower}"
+msgstr "完成：载具已{lower}"
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "firmware update available"
+msgid "Update"
+msgstr "可更新"
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: written, but another parameter list was loaded meanwhile"
+msgstr "{name}：已写入，但期间加载了另一个参数列表"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "✓ In position and still"
+msgstr "✓ 已到位且静止"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION 为 9（关闭，油门杆高位启动时也不校准）。校准后它会变为 0：如需关闭，请之后重新设为 9。"
+
+#: src/vehicle/HardwareId.tsx
+msgid "Hardware ID"
+msgstr "硬件 ID"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The update failed."
+msgstr "更新失败。"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibrates at next start"
+msgstr "下次启动时校准"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise speed"
+msgstr "巡航速度"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop"
+msgstr "停止"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Compare"
+msgstr "比较"
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "自动启用"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stable versions"
+msgstr "稳定版本"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "No names match the filter."
+msgstr "没有名称匹配筛选条件。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle below"
+msgstr "油门低于"
+
+#: src/vehicle/ftpStore.ts
+msgid "@SYS: system reports"
+msgstr "@SYS：系统报告"
+
+#: src/vehicle/accelCal.ts
+msgid "Nose up"
+msgstr "机头朝上"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No parameters match."
+msgstr "没有匹配的参数。"
+
+#: src/vehicle/DroneCan.tsx
+msgid "saving to flash ({error})"
+msgstr "保存到闪存（{error}）"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Not downloaded:\n"
+"{failed}"
+msgstr "未下载：\n"
+"{failed}"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "CAN 适配器或飞控的串口"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Vibration failsafe"
+msgstr "振动失控保护"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "舵机输出适用于 ArduPilot 载具。PX4 使用其自己的执行器参数（PWM_MAIN_…、PWM_AUX_…）分配输出：请参见“载具 › 完整参数树”。"
+
+#: src/vehicle/Tuning.tsx
+msgid "ArduPilot's guide: {doc}"
+msgstr "ArduPilot 指南：{doc}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed, turn rate and acceleration"
+msgstr "速度、转弯角速率和加速度"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Set {list}?"
+msgstr "设置 {list}？"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Drag trim"
+msgstr "拖动微调"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical position"
+msgstr "垂直位置"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL, turn the safety switch off and arm."
+msgstr "切换到 MANUAL，关闭安全开关并解锁。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware"
+msgstr "加载固件"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "前馈承担大部分工作：先设 FF，然后 I 等于 FF，再增大 P 直到超调后回退，最后小步调整 D。推荐使用 AUTOTUNE。调参后修改 SCALING_SPEED 需要重新调参。"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilot 未发布测试版的 {vehicleLabel} 固件：请选择其他版本。"
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Tuning section"
+msgstr "调参分区"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Battery monitor"
+msgstr "电池监测器"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "✓ In {group}: remove"
+msgstr "✓ 在 {group} 中：移除"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Reading {label}'s parameters: {error}"
+msgstr "读取 {label} 的参数：{error}"
+
+#: src/vehicle/osd.ts
+msgid "Sidebar spacing"
+msgstr "侧边栏间距"
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: parameters saved to flash"
+msgstr "{label}：参数已保存到闪存"
+
+#: src/vehicle/setupKit.tsx
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "请先上锁：飞控仅在上锁时校准"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {n}"
+msgstr "屏幕 {n}"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "飞控的引导程序已是最新（刚刚写入，或原本就是最新）。"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Attitude and input shaping"
+msgstr "VTOL 姿态与输入整形"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "油门（通道 {ch}）{pwm} µs"
+
+#: src/vehicle/Failsafes.tsx
+msgid "Back to the live view"
+msgstr "返回实时视图"
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not written:\n"
+"{failed}"
+msgstr "未写入：\n"
+"{failed}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane：每个电机最多 {MAX_DURATION_PLANE} s，一个序列最多 {PLANE_MAX_SEQUENCE} 个电机。ArduPlane 4.5 及更早版本在测试进行中拒绝停止：请保持持续时间较短。"
+
+#: src/vehicle/compass.ts
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "失败：拟合太差（有干扰，或转动不够）"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Close graph"
+msgstr "关闭图表"
+
+#: src/vehicle/setupKit.tsx
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}：正在等待载具…"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass heading now: {headingNow}°"
+msgstr "当前罗盘航向：{headingNow}°"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration"
+msgstr "加速度计校准"
+
+#: src/vehicle/Tuning.tsx
+msgid "Live response: {loopLabel}"
+msgstr "实时响应：{loopLabel}"
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "{number} / 6: {position}"
+msgstr "{number} / 6：{position}"
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "At most {maxGroups} groups"
+msgstr "最多 {maxGroups} 个分组"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "正在上传 {name}（第 {index} 个，共 {count} 个）… {done}"
+
+#: src/vehicle/tuningLayout.ts
+msgid "I-term leak minimum"
+msgstr "I 项泄漏最小值"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Charger put back"
+msgstr "充电器充回"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "仅校准由 PWM（普通、OneShot、OneShot125）驱动的电调；DShot 和 CAN 电调无需校准。请先校准遥控器。各电调提示音不同：如说明书另有说明，请以其为准。"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Fix orientation"
+msgstr "修正方向"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{mah} mAh used"
+msgstr "已用 {mah} mAh"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch feed-forward"
+msgstr "俯仰前馈"
+
+#: src/vehicle/pidLoops.ts
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "偏航速率控制器仅在开启 YAW_RATE_ENABLE 且处于 ACRO 时运行。"
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain：地形数据"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "（包含外部闪存镜像：MCS 暂无法加载）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Off: {list}"
+msgstr "关闭：{list}"
+
+#: src/vehicle/compass.ts
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "失败"
+
+#: src/vehicle/DroneCan.tsx
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "用于加入组播组的网络接口 IPv4 地址（留空：使用默认接口）"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "接上电池，等待表示已学习全油门的提示音。"
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Not deleted:\n"
+"{list}"
+msgstr "未删除：\n"
+"{list}"
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "最小"
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "通道"
+
+#: src/vehicle/MotorTest.tsx
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "测试正在进行：请停止或等待其结束"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Min wheel angle"
+msgstr "最小轮转角"
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the nodes on the bus."
+msgstr "连接后查看总线上的节点。"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Variance above"
+msgstr "方差高于"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "+ Another battery monitor…"
+msgstr "+ 另一个电池监测器…"
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "通过 MAVLink 连接下载载具的机载日志（比 MAVFTP 快数倍）"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Flare height"
+msgstr "拉平高度"
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{volts} V/cell"
+msgstr "{volts} V/节"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed yaw gain ×"
+msgstr "着地偏航增益 ×"
+
+#: src/vehicle/Tuning.tsx
+msgid "Fold this section to its title"
+msgstr "将此分区折叠为标题"
+
+#: src/vehicle/Tuning.tsx
+msgid "More PID terms"
+msgstr "更多 PID 项"
+
+#: src/vehicle/ServoOutput.tsx
+msgid "PWM at the center / neutral position (µs)"
+msgstr "中位 / 中立位置的 PWM（µs）"
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware update state: {error}"
+msgstr "固件更新状态：{error}"
+
+#: src/vehicle/compass.ts
+msgid "Failed: offsets too large (interference)"
+msgstr "失败：偏移过大（有干扰）"
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: {left} mAh left"
+msgstr "严重：剩余 {left} mAh"
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Not connected."
+msgstr "未连接。"
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown from (switch PWM)"
+msgstr "显示下限（开关 PWM）"
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Not saved yet: Accept"
+msgstr "尚未保存：请点“接受”"
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "俯仰"
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn rate max"
+msgstr "最大转弯角速率"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "DSM2 遥控器对频模式"
