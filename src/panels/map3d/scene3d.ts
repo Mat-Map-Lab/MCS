@@ -633,19 +633,39 @@ export function dashed(polylines: Point3[][], len: number): Point3[][] {
   return dashPattern(polylines, [len, len])[0];
 }
 
+/** At most this many repeats of a dash pattern in one cut. Dashes are sized for the screen (under a
+ *  meter zoomed in), so a leg thousands of km long (a home left on another continent) would be cut
+ *  into millions of pieces: more vertices than a JavaScript array holds ("Invalid array length"),
+ *  and the page runs out of memory. Past this the pattern is stretched to fit. */
+export const MAX_DASH_PERIODS = 20_000;
+
+const M_PER_DEG = 111_320;
+
+/** Length in m of the segment from a to b, in 3D. */
+function segmentLength(a: Point3, b: Point3): number {
+  const k = Math.cos((a[1] * Math.PI) / 180);
+  return Math.hypot((b[0] - a[0]) * M_PER_DEG * k, (b[1] - a[1]) * M_PER_DEG, b[2] - a[2]);
+}
+
 /** `polylines` cut by a repeating pattern of lengths (m, along the line in 3D): the pieces of
- *  each part of it, the first part's at [0] (a part drawn as a gap is left out by its caller). */
-export function dashPattern(polylines: Point3[][], lens: readonly number[]): Point3[][][] {
-  const out: Point3[][][] = lens.map(() => []);
-  const M_PER_DEG = 111_320;
+ *  each part of it, the first part's at [0] (a part drawn as a gap is left out by its caller).
+ *  At most MAX_DASH_PERIODS repeats: longer lines get a pattern stretched to fit. */
+export function dashPattern(polylines: Point3[][], pattern: readonly number[]): Point3[][][] {
+  const out: Point3[][][] = pattern.map(() => []);
+  let total = 0;
+  for (const pts of polylines) for (let i = 0; i + 1 < pts.length; i++) total += segmentLength(pts[i], pts[i + 1]);
+  const period = pattern.reduce((s, x) => s + x, 0);
+  // Not a usable pattern (zero, NaN): the lines whole, as one part.
+  if (!(period > 0) || !Number.isFinite(total)) return pattern.map((_, i) => (i === 0 ? polylines.filter((l) => l.length > 1) : []));
+  const stretch = Math.max(1, total / period / MAX_DASH_PERIODS);
+  const lens = pattern.map((x) => x * stretch);
   for (const pts of polylines) {
     let part = 0;
     let left = lens[0]; // m to the end of this part
     let piece: Point3[] = [pts[0]];
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i], pts[i + 1]];
-      const k = Math.cos((a[1] * Math.PI) / 180);
-      const d = Math.hypot((b[0] - a[0]) * M_PER_DEG * k, (b[1] - a[1]) * M_PER_DEG, b[2] - a[2]);
+      const d = segmentLength(a, b);
       let at = 0; // m along this segment
       // Strictly: a part ending at the line's end leaves no empty piece after it.
       while (d - at > left) {
