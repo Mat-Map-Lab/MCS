@@ -40,6 +40,7 @@ iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 input, button { font: inherit; padding: 3px 10px; }
 input { width: min(320px, 60vw); }
 ul { margin: 0; padding-left: 14px; list-style: none; border-left: 1px solid var(--line); }
+section section { margin-left: 4px; padding-left: 14px; border-left: 1px solid var(--line); }
 li { padding-left: 6px; }
 li:not(:has(> details)) { padding-left: 21px; }
 summary { cursor: pointer; }
