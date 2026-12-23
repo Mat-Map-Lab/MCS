@@ -37,9 +37,9 @@ pub async fn video_close(videos: State<'_, VideoApp>, id: u32) -> Result<(), Str
 /// A playlist or a piece of an HLS stream (bytes `first` to `last`, both included), after its
 /// head (`Fetched::into_bytes`).
 #[tauri::command]
-pub async fn video_fetch(videos: State<'_, VideoApp>, id: u32, url: String, first: Option<u32>, last: Option<u32>) -> Result<Response, String> {
+pub async fn video_fetch(videos: State<'_, VideoApp>, id: u32, url: String, first: Option<u64>, last: Option<u64>) -> Result<Response, String> {
     let videos = videos.0.clone();
-    let fetched = blocking(move || videos.fetch(id, &url, first.map(u64::from), last.map(u64::from))).await?;
+    let fetched = blocking(move || videos.fetch(id, &url, first, last)).await?;
     Ok(Response::new(fetched.into_bytes()))
 }
 

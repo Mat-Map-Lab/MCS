@@ -4,4 +4,8 @@ export type VideoFetchHead = {
 /**
  * Where it came from after redirects: a playlist's addresses are relative to it.
  */
-url: string, };
+url: string, 
+/**
+ * From the request to the start of the answer, in ms (the player estimates the link's speed).
+ */
+firstMs: number, };

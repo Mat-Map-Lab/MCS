@@ -414,7 +414,28 @@ pub fn host_of(url: &str) -> Option<String> {
     (!host.is_empty()).then(|| host.to_string())
 }
 
-fn is_loopback(host: &str) -> bool {
+/// Do two `http(s)://` addresses share scheme, host and port? What a password given for one may be
+/// sent to (never from https on to http).
+pub fn same_origin(a: &str, b: &str) -> bool {
+    let origin = |url: &str| {
+        let https = url.trim().get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://"));
+        let authority = authority_of(url)?;
+        let port = match authority.rsplit_once(':').filter(|(_, p)| !p.contains(']')) {
+            Some((_, p)) if !p.is_empty() => p.parse().ok()?,
+            _ => {
+                if https {
+                    443u16
+                } else {
+                    80
+                }
+            }
+        };
+        Some((https, host_of(url)?, port))
+    };
+    origin(a).is_some_and(|o| origin(b) == Some(o))
+}
+
+pub(crate) fn is_loopback(host: &str) -> bool {
     host == "localhost" || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 

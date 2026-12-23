@@ -289,6 +289,18 @@ describe("every setting has a place", () => {
 });
 
 describe("export and import", () => {
+  it("a camera's login is never exported, from a copy of the panel either", async () => {
+    put("layout.flightData.v3", layout("video", "video~b2"));
+    const source = { rtsp: { url: "rtsp://10.0.0.2/main", username: "me", password: "SECRET" } };
+    put("video.source.v1", source);
+    put("video.source.v1@video~b2", source);
+    await boot();
+    const text = P.profileToText(P.buildProfile("Mine", new Set(P.partChoices().map((c) => c.id))));
+    expect(text).toContain("video~b2"); // the panel itself is
+    expect(text).not.toContain("video.source");
+    expect(text).not.toContain("SECRET");
+  });
+
   it("carries screens, panel settings, categories and logic functions to another computer", async () => {
     put("hud.layout.v1", { roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
     put("units.v2", { speed: "kts", alt: "ft" });

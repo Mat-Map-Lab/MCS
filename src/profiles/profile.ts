@@ -577,7 +577,7 @@ function saved(keys: string[]): Record<string, unknown> {
 function panelSettings(layout: unknown, all: string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const id of panelIds(layout)) {
-    if (isCopy(id)) Object.assign(out, saved(all.filter((k) => k.endsWith(`@${id}`))));
+    if (isCopy(id)) Object.assign(out, saved(all.filter((k) => k.endsWith(`@${id}`) && !NOT_IN_PROFILES.includes(k.slice(0, -id.length - 1)))));
     else Object.assign(out, saved(PANEL_SETTING_KEYS[moduleOf(id)] ?? []));
   }
   return out;

@@ -21,6 +21,8 @@ let shown = true;
 let app: App;
 /** What each stream opened says; undefined: nothing yet. */
 let answers: (VideoEnd | undefined)[];
+/** video_take's answers instead, one after another. */
+let takes: ArrayBuffer[] | null;
 
 const opened = () => app.commands().filter((c) => c.cmd === "video_open");
 const closed = () => app.commands().filter((c) => c.cmd === "video_close");
@@ -44,13 +46,16 @@ beforeEach(async () => {
   vi.useFakeTimers();
   shown = true;
   answers = [];
+  takes = null;
   vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => (shown ? [{}] : []) as unknown as DOMRectList);
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   app = await startApp({
     reply: (cmd, args) => {
       if (cmd === "video_open") return opened().length;
+      if (cmd === "video_whep") throw "The server refused the user name or password.";
       if (cmd !== "video_take") return undefined;
+      if (takes) return new Promise((done) => setTimeout(() => done(takes?.shift() ?? new ArrayBuffer(0)), 100));
       const end = answers[(args.id as number) - 1];
       return new Promise((done) => setTimeout(() => done(end ? record(4, end) : new ArrayBuffer(0)), end ? 0 : 1000));
     },
@@ -108,6 +113,35 @@ describe("Video panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
     await pass(0);
     expect(opened()).toHaveLength(2);
+  });
+
+  it.each([
+    ["a refused WebRTC login waits for the user, though the request fails before Rust's reason arrives", "login", 1],
+    ["a WebRTC request that fails for no known reason is tried again", null, 2],
+  ])("%s", async (_, reason, times) => {
+    class Peer extends EventTarget {
+      iceGatheringState = "complete";
+      localDescription = { sdp: "offer" };
+      addTransceiver() {}
+      close() {}
+      createOffer = async () => ({});
+      setLocalDescription = async () => {};
+    }
+    vi.stubGlobal("RTCPeerConnection", Peer);
+    try {
+      takes = [record(3, "webrtc"), new ArrayBuffer(0)];
+      if (reason) takes.push(record(4, { reason, message: "The server refused the user name or password." }));
+      await open();
+      fireEvent.click(screen.getByRole("button", { name: "Web stream" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Address" }), { target: { value: "http://10.0.0.2/cam/whep" } });
+      fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+      await pass(1000);
+      expect(screen.getByRole("status")).toHaveTextContent("The server refused the user name or password.");
+      await pass(700);
+      expect(opened()).toHaveLength(times);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("what isn't allowed now is opened once MCS is online, not in a loop before", async () => {

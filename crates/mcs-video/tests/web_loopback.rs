@@ -146,6 +146,49 @@ async fn a_file_is_played_in_parts() {
     assert!(next(&videos, id).await[0].contains("\"unsupported\""));
 }
 
+/// Lines without end, never a picture: closing the panel lets go of the connection.
+#[tokio::test(flavor = "multi_thread")]
+async fn closing_ends_a_stream_that_never_sends_a_picture() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/v", listener.local_addr().unwrap());
+    let (tx, left) = mpsc::channel();
+    let (tx_started, started) = mpsc::channel();
+    std::thread::spawn(move || {
+        let (mut sock, _) = listener.accept().unwrap();
+        let _ = BufReader::new(sock.try_clone().unwrap()).read_line(&mut String::new());
+        let _ = write!(sock, "HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace;boundary=f\r\n\r\n");
+        let _ = tx_started.send(());
+        while sock.write_all(b"junk\r\n").is_ok() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let _ = tx.send(());
+    });
+    let videos = Videos::default();
+    let id = videos.open(web(url, None));
+    started.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+    assert!(next(&videos, id).await[0].starts_with("1:"));
+    videos.close(id);
+    left.recv_timeout(std::time::Duration::from_secs(5)).expect("still connected");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_whep_session_on_another_server_is_ended_without_the_login() {
+    let (second, asked) = server(|first| match first {
+        f if f.starts_with("POST") => (201, "Location: 7\r\nContent-Length: 3\r\n".into(), b"v=0".to_vec()),
+        _ => (200, String::new(), Vec::new()),
+    });
+    let (first, _) = server(move |_| (307, format!("Location: {second}/new/whep\r\n"), Vec::new()));
+    let videos = Videos::default();
+    let id = videos.open(web(format!("{first}/old/whep"), None));
+    assert_eq!(next(&videos, id).await, ["3:\"webrtc\""]);
+    assert_eq!(videos.whep(id, "offer").unwrap(), "v=0");
+    videos.close(id);
+    let wait = std::time::Duration::from_secs(5);
+    let (post, delete) = (asked.recv_timeout(wait).unwrap(), asked.recv_timeout(wait).unwrap());
+    assert!(delete.starts_with("DELETE /new/7 "), "{delete}");
+    assert!(!format!("{post}{delete}").to_lowercase().contains("authorization"), "{post}{delete}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_whep_session_is_ended_when_the_panel_closes_it() {
     let (base, asked) = server(|first| match first {

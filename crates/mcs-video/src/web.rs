@@ -4,7 +4,7 @@
 use std::io::{BufReader, Read};
 use std::time::Instant;
 
-use mcs_net::{Download, NetError, Service, host_of};
+use mcs_net::{Download, NetError, Service, host_of, same_origin};
 use serde::Serialize;
 
 use crate::mjpeg::Parts;
@@ -21,8 +21,24 @@ fn get(target: &Target, url: &str) -> mcs_net::Request {
     let r = mcs_net::get(SERVICE, url);
     // The login is for the server it was given for, not for others a playlist names.
     match target.login() {
-        Some((user, password)) if mcs_net::authority_of(url) == mcs_net::authority_of(target.url.as_str()) => r.login(user, password),
+        Some((user, password)) if same_origin(url, target.url.as_str()) => r.login(user, password),
         _ => r,
+    }
+}
+
+/// An answer's body that fails once nobody wants it: a server that keeps sending can't hold on to
+/// the thread and the connection.
+struct Wanted<'a, R> {
+    session: &'a Session,
+    body: R,
+}
+
+impl<R: Read> Read for Wanted<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.session.stopping() || self.session.abandoned() {
+            return Err(std::io::Error::other("the stream was closed"));
+        }
+        self.body.read(buf)
     }
 }
 
@@ -98,7 +114,8 @@ fn not_video(content_type: &str) -> VideoEnd {
 
 fn receive_mjpeg(session: &Session, answer: Download) -> Result<(), VideoEnd> {
     let content_type = answer.content_type;
-    let mut parts = Parts::new(&content_type, BufReader::with_capacity(64 << 10, answer.body)).ok_or_else(|| not_video(&content_type))?;
+    let body = Wanted { session, body: answer.body };
+    let mut parts = Parts::new(&content_type, BufReader::with_capacity(64 << 10, body)).ok_or_else(|| not_video(&content_type))?;
     session.config(&VideoConfig {
         codec: "jpeg".into(),
         description: Vec::new(),
@@ -138,12 +155,14 @@ pub struct Fetched {
     pub bytes: Vec<u8>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoFetchHead {
     /// Where it came from after redirects: a playlist's addresses are relative to it.
     pub url: String,
+    /// From the request to the start of the answer, in ms (the player estimates the link's speed).
+    pub first_ms: f64,
 }
 
 impl Fetched {
@@ -169,12 +188,18 @@ pub(crate) fn fetch(session: &Session, url: &str, first: Option<u64>, last: Opti
         return Err("the playlist names an address on this computer".into());
     }
     let mut request = get(&target, url);
+    if !is_this_pc(target.url.as_str()) {
+        request = request.not_this_pc();
+    }
     if first.is_some() || last.is_some() {
         request = request.range(first.unwrap_or(0), last);
     }
+    let asked = Instant::now();
     let answer = request.stream().map_err(|e| failed(session, e))?;
+    let first_ms = asked.elapsed().as_secs_f64() * 1e3;
     let mut bytes = Vec::new();
-    let read = answer.body.take(MAX_PIECE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    let body = Wanted { session, body: answer.body };
+    let read = body.take(MAX_PIECE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     if read as u64 > MAX_PIECE {
         return Err("a piece of the stream is too large".into());
     }
@@ -184,7 +209,7 @@ pub(crate) fn fetch(session: &Session, url: &str, first: Option<u64>, last: Opti
         bytes = bytes.get(first as usize..end).unwrap_or_default().to_vec();
     }
     Ok(Fetched {
-        head: VideoFetchHead { url: answer.url },
+        head: VideoFetchHead { url: answer.url, first_ms },
         bytes,
     })
 }
@@ -197,9 +222,11 @@ pub(crate) fn whep(session: &Session, offer: &str) -> Result<String, String> {
     mcs_net::check_stream(SERVICE, url).map_err(|e| failed(session, e))?;
     let posted = mcs_net::post(SERVICE, url, "application/sdp", offer, target.login()).map_err(|e| failed(session, e))?;
     // Ended when the panel closes the stream: some servers count viewers.
-    if let Some(at) = posted.location.filter(|l| mcs_net::authority_of(l) == mcs_net::authority_of(url)) {
+    if let Some(at) = posted.location.filter(|l| same_origin(l, &posted.url)) {
         session.on_stop(move || {
-            let _ = mcs_net::delete(SERVICE, &at, target.login());
+            // The offer may have been sent on to another server: the login isn't for that one.
+            let login = target.login().filter(|_| same_origin(&at, target.url.as_str()));
+            let _ = mcs_net::delete(SERVICE, &at, login);
         });
     }
     Ok(posted.body)
@@ -226,7 +253,8 @@ pub(crate) fn file_part(session: &Session, range: Option<&str>) -> Result<FilePa
         .map_err(|e| failed(session, e))?;
     let content_range = answer.content_range.ok_or("the server sent the whole file")?;
     let mut bytes = Vec::new();
-    answer.body.take(FILE_PART).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    let body = Wanted { session, body: answer.body };
+    body.take(FILE_PART).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     Ok(FilePart {
         content_type: answer.content_type,
         content_range,

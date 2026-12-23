@@ -34,6 +34,8 @@ export function startPlayer(settings: VideoSettings, view: PlayerView, events: P
   const cleanups: (() => void)[] = [];
   let over = false;
   let playing = false;
+  /** Why a stream the WebView plays failed, until Rust's own reason had time to arrive. */
+  let failure: string | null = null;
 
   const stop = () => {
     if (over) return;
@@ -91,13 +93,16 @@ export function startPlayer(settings: VideoSettings, view: PlayerView, events: P
     const frames = new FramePlayer(canvas, () => shown("canvas"), end);
     onStop(() => frames.close());
     while (!over) {
+      const why = failure;
       for (const r of readRecords(await api.videoTake(id))) {
         if (over) return;
         if (r.kind === "config") await frames.configure(r.config);
         else if (r.kind === "frame") await frames.frame(r);
         else if (r.kind === "end") end(r.end);
-        else void page(r.stream, id).catch(failed);
+        else void page(r.stream, id).catch((e) => (failure ??= e instanceof Error ? e.message : String(e)));
       }
+      // Asked once more since it failed, and Rust has no better reason (a refused login).
+      if (why !== null) lost(why);
     }
   }
 
@@ -123,7 +128,7 @@ export function startPlayer(settings: VideoSettings, view: PlayerView, events: P
         return;
       }
       const why = data.response?.text || data.details;
-      lost(t`The stream stopped: ${why}`);
+      failure ??= t`The stream stopped: ${why}`;
     });
     watchVideo("video");
     // The login stays in Rust, which adds it to the requests.

@@ -27,7 +27,7 @@ pub use backoff::{NO_CONNECTION_PAUSE, REFUSED_BACKOFF, clear_no_connection, no_
 pub use config::{AskAnswer, GroupSetting, Managed, NetworkState, Policy};
 pub use metered::metered;
 pub use proxy::ProxySource;
-pub use services::{SERVICES, Service, ServiceGroup, ServiceInfo, Timeouts, authority_of, host_of};
+pub use services::{SERVICES, Service, ServiceGroup, ServiceInfo, Timeouts, authority_of, host_of, same_origin};
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
@@ -56,6 +56,33 @@ pub fn user_agent() -> String {
     format!("MCS/{version} (ground control station; +https://github.com/Mat-Map-Lab/MCS)")
 }
 
+/// The agent for addresses someone else chose ([`Request::not_this_pc`]).
+static OUTSIDE_AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+
+/// Looks names up as usual, but one that leads to this PC isn't found (a server on this PC is
+/// asked by its own name, `localhost` or 127.0.0.1). The addresses checked are those connected to.
+#[derive(Debug, Default)]
+struct NotThisPc(ureq::unversioned::resolver::DefaultResolver);
+
+impl ureq::unversioned::resolver::Resolver for NotThisPc {
+    fn resolve(
+        &self,
+        uri: &ureq::http::Uri,
+        config: &ureq::config::Config,
+        timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let found = self.0.resolve(uri, config, timeout)?;
+        let named = uri.host().is_some_and(|h| services::is_loopback(h.trim_matches(['[', ']'])));
+        if !named && found.iter().any(|a| a.ip().to_canonical().is_loopback() || a.ip().is_unspecified()) {
+            return Err(ureq::Error::Io(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "the server's name leads to this computer",
+            )));
+        }
+        Ok(found)
+    }
+}
+
 fn agent() -> &'static ureq::Agent {
     // Error statuses come back as answers, so their Retry-After can be read. The proxy is chosen
     // per request (proxy.rs).
@@ -67,16 +94,24 @@ fn agent() -> &'static ureq::Agent {
     // macOS may ask the certificate's authority about revocation or fetch a missing root, with
     // their own networking. Their certificate settings govern that, not the policy (README,
     // "Online and offline"). Nothing is checked while a request is refused: no connection is made.
-    AGENT.get_or_init(|| {
-        let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-        ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .max_redirects(0)
-            .proxy(None)
-            .tls_config(tls)
-            .build()
-            .into()
+    AGENT.get_or_init(|| agent_config().into())
+}
+
+fn outside_agent() -> &'static ureq::Agent {
+    OUTSIDE_AGENT.get_or_init(|| {
+        let connector = ureq::unversioned::transport::DefaultConnector::default();
+        ureq::Agent::with_parts(agent_config(), connector, NotThisPc::default())
     })
+}
+
+fn agent_config() -> ureq::config::Config {
+    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
+    ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .proxy(None)
+        .tls_config(tls)
+        .build()
 }
 
 /// Why the gate didn't send a request. Its text is for the user (errors reach the UI).
@@ -508,12 +543,13 @@ pub fn get(service: Service, url: impl Into<String>) -> Request {
         limit: DEFAULT_LIMIT,
         key: None,
         headers: Vec::new(),
+        not_this_pc: false,
     }
 }
 
 /// Is there something at `url`? A HEAD request for `service`.
 pub fn exists(service: Service, url: &str) -> Result<(), NetError> {
-    send(service, url, None, &Method::Head, &[]).map(drop)
+    send(service, url, None, &Method::Head, &[], false).map(drop)
 }
 
 /// Would a request for `service` to `url` be held back now? Asks the user like a request would
@@ -561,26 +597,29 @@ pub struct Posted {
     pub body: String,
     /// Its `Location`, absolute.
     pub location: Option<String>,
+    /// Where it came from, after any redirects.
+    pub url: String,
 }
 
 /// POST `body` to `url` (WebRTC's WHEP: an SDP offer, answered with one). `login`: HTTP Basic.
 pub fn post(service: Service, url: &str, content_type: &str, body: &str, login: Option<(&str, &str)>) -> Result<Posted, NetError> {
     let mut headers = vec![("Content-Type", content_type.to_string())];
     headers.extend(login.map(|(u, p)| ("Authorization", basic_auth(u, p))));
-    let mut resp = send(service, url, None, &Method::Post(body), &headers)?;
+    let mut resp = send(service, url, None, &Method::Post(body), &headers, false)?;
+    let url = answered_by(&resp, url);
     let location = resp
         .headers()
         .get("location")
         .and_then(|v| v.to_str().ok())
-        .and_then(|l| resolve_location(url, l));
+        .and_then(|l| resolve_location(&url, l));
     let body = resp.body_mut().with_config().limit(1 << 20).lossy_utf8(true).read_to_string()?;
-    Ok(Posted { body, location })
+    Ok(Posted { body, location, url })
 }
 
 /// DELETE `url` (ends a WHEP session). `login`: HTTP Basic.
 pub fn delete(service: Service, url: &str, login: Option<(&str, &str)>) -> Result<(), NetError> {
     let headers: Vec<_> = login.map(|(u, p)| ("Authorization", basic_auth(u, p))).into_iter().collect();
-    send(service, url, None, &Method::Delete, &headers).map(drop)
+    send(service, url, None, &Method::Delete, &headers, false).map(drop)
 }
 
 /// An HTTP Basic `Authorization` value (RFC 7617).
@@ -665,6 +704,7 @@ pub struct Request {
     limit: u64,
     key: Option<String>,
     headers: Vec<(&'static str, String)>,
+    not_this_pc: bool,
 }
 
 /// A download under way: its length if the server said, and its body.
@@ -682,6 +722,10 @@ pub struct Download {
 /// The address an answer came from, after any redirects.
 #[derive(Clone)]
 struct AnsweredBy(String);
+
+fn answered_by(resp: &ureq::http::Response<ureq::Body>, asked: &str) -> String {
+    resp.extensions().get::<AnsweredBy>().map_or_else(|| asked.to_string(), |a| a.0.clone())
+}
 
 impl Request {
     /// What a refusal by the server holds back (default: the server, host and port): e.g. one
@@ -704,6 +748,13 @@ impl Request {
         self
     }
 
+    /// The address was chosen by someone else (a server's playlist): fail if its name leads to
+    /// this PC, also after a redirect.
+    pub fn not_this_pc(mut self) -> Self {
+        self.not_this_pc = true;
+        self
+    }
+
     /// Read at most this many bytes (more is an error).
     pub fn limit(mut self, bytes: u64) -> Self {
         self.limit = bytes;
@@ -711,12 +762,12 @@ impl Request {
     }
 
     pub fn bytes(self) -> Result<Vec<u8>, NetError> {
-        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
+        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         resp.body_mut().with_config().limit(self.limit).read_to_vec().map_err(|e| self.failed(e))
     }
 
     pub fn text(self) -> Result<String, NetError> {
-        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
+        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         resp.body_mut()
             .with_config()
             .limit(self.limit)
@@ -727,14 +778,14 @@ impl Request {
 
     /// The body as it arrives (large downloads with progress). No limit: the caller stops reading.
     pub fn stream(self) -> Result<Download, NetError> {
-        let resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
+        let resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         let len = resp.body().content_length();
         let header = |name: &str| resp.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
         Ok(Download {
             len,
             content_type: header("content-type").unwrap_or_default(),
             content_range: header("content-range"),
-            url: resp.extensions().get::<AnsweredBy>().map_or_else(|| self.url.clone(), |a| a.0.clone()),
+            url: answered_by(&resp, &self.url),
             body: Box::new(resp.into_body().into_with_config().limit(u64::MAX).reader()),
         })
     }
@@ -758,6 +809,7 @@ fn send(
     key: Option<&str>,
     method: &Method,
     headers: &[(&'static str, String)],
+    not_this_pc: bool,
 ) -> Result<ureq::http::Response<ureq::Body>, NetError> {
     let refused = |r: Refusal| {
         count(service, |s| s.refused += 1);
@@ -776,7 +828,8 @@ fn send(
     let ua = user_agent();
     let policy_proxy = config::policy_proxy();
     let mut target = target;
-    let first_server = authority_of(&target);
+    let first = target.clone();
+    let agent = if not_this_pc { outside_agent() } else { agent() };
     for hop in 0..=MAX_REDIRECTS {
         let Some(authority) = authority_of(&target) else {
             return Err(NetError::BadUrl);
@@ -806,7 +859,7 @@ fn send(
                     .header("User-Agent", &ua);
                 for (name, value) in headers {
                     // A password is for the server it was given for, not one it redirects to.
-                    if *name != "Authorization" || authority_of(&target) == first_server {
+                    if *name != "Authorization" || same_origin(&target, &first) {
                         request = request.header(*name, value);
                     }
                 }
@@ -814,10 +867,10 @@ fn send(
             }};
         }
         let result = match method {
-            Method::Get => prepared!(agent().get(&target)).call(),
-            Method::Head => prepared!(agent().head(&target)).call(),
-            Method::Delete => prepared!(agent().delete(&target)).call(),
-            Method::Post(body) => prepared!(agent().post(&target)).send(*body),
+            Method::Get => prepared!(agent.get(&target)).call(),
+            Method::Head => prepared!(agent.head(&target)).call(),
+            Method::Delete => prepared!(agent.delete(&target)).call(),
+            Method::Post(body) => prepared!(agent.post(&target)).send(*body),
         };
         let mut resp = result.map_err(|e| {
             count(service, |s| s.failed += 1);
@@ -969,6 +1022,44 @@ mod tests {
         assert_eq!(p.body, "v=0");
         assert_eq!(p.location.unwrap(), url.replace("/x", "/session/1"));
         assert!(server.join().unwrap()[0].starts_with("POST /x"));
+    }
+
+    #[test]
+    fn a_posts_location_is_relative_to_the_server_that_answered() {
+        let (second, _) = serve_with(201, "Location: 7\r\n".into(), "v=0");
+        let (first, _) = serve_with(307, format!("Location: {second}\r\n"), "");
+        let p = post(Service::VideoStreams, &first, "application/sdp", "offer", None).unwrap();
+        assert_eq!((p.location.unwrap(), p.url), (second.replace("/x", "/7"), second));
+    }
+
+    #[test]
+    fn a_password_stays_with_its_scheme_host_and_port() {
+        for (a, b) in [("https://cam.example/a", "HTTPS://Cam.Example:443/b"), ("http://[::1]/a", "http://[::1]:80/")] {
+            assert!(same_origin(a, b), "{a} {b}");
+        }
+        for (a, b) in [
+            ("https://cam.example/a", "http://cam.example/a"),
+            ("http://cam.example:81/", "http://cam.example/"),
+            ("http://cam.example/", "http://other.example/"),
+            ("cam", "cam"),
+        ] {
+            assert!(!same_origin(a, b), "{a} {b}");
+        }
+    }
+
+    #[test]
+    fn a_name_that_leads_to_this_pc_is_refused_unless_it_says_so() {
+        use ureq::unversioned::resolver::Resolver;
+        use ureq::unversioned::transport::NextTimeout;
+        let resolve = |url: &str| {
+            let timeout = NextTimeout::default();
+            NotThisPc::default().resolve(&url.parse().unwrap(), &agent_config(), timeout)
+        };
+        assert!(resolve("http://localhost:1/").is_ok());
+        assert!(resolve("http://127.0.0.1:1/").is_ok());
+        // Another way to write 127.0.0.1, which the name check doesn't know (no DNS is asked).
+        assert!(resolve("http://[::ffff:127.0.0.1]:1/").is_err());
+        assert!(resolve("http://0.0.0.0:1/").is_err());
     }
 
     /// One-shot HTTP server on 127.0.0.1: answers `status` with `body`, returns the request's

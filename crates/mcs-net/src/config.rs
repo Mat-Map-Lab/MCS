@@ -283,6 +283,10 @@ pub fn mirror(service: Service) -> Option<Managed<String>> {
 }
 
 fn effective_mirror(c: &Config, service: Service) -> Option<Managed<String>> {
+    // A camera's address is the camera: another server has no copy of its video.
+    if service == Service::VideoStreams {
+        return None;
+    }
     if let Some(m) = c.policy.mirrors.get(&service) {
         return Some(Managed {
             value: m.clone(),
@@ -656,6 +660,18 @@ mod tests {
             locked: true,
         });
         assert_eq!(video(&c, "http://192.168.144.25/v"), Err(Refusal::Offline { locked: true }));
+    }
+
+    #[test]
+    fn a_mirror_never_stands_in_for_a_camera() {
+        let video = |c: &Config, url: &str| decide_in(c, Service::VideoStreams, url, NEVER_METERED);
+        let mut c = cfg(NetworkState::Off);
+        c.policy.mirrors.insert(Service::VideoStreams, "https://video.example".into());
+        assert_eq!(video(&c, "http://192.168.1.2/live").unwrap(), "http://192.168.1.2/live");
+        // The policy's hosts are held against the camera, not the mirror.
+        c.user.state = NetworkState::Online;
+        c.policy.mirror_hosts = vec!["video.example".into()];
+        assert_eq!(video(&c, "http://unlisted.example/live"), Err(Refusal::MirrorNotAllowed));
     }
 
     #[test]

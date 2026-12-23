@@ -25,7 +25,9 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
         let mut out = sock.try_clone().unwrap();
         let mut input = BufReader::new(sock);
         let mut asked = Vec::new();
-        while let Some((request, cseq, authorized)) = read_request(&mut input) {
+        // Where the viewer wants UDP, and the socket it is sent from.
+        let mut udp: Option<(std::net::UdpSocket, u16)> = None;
+        while let Some((request, cseq, authorized, client_port)) = read_request(&mut input) {
             let method = request.split(' ').next().unwrap().to_string();
             asked.push((request, authorized));
             if login && !authorized {
@@ -36,6 +38,8 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
                 continue;
             }
             let (headers, body) = match method.as_str() {
+                // An answer the library refuses, naming the whole address in its error.
+                "DESCRIBE" if encoding == "HTML" => ("Content-Type: text/html\r\n".into(), String::new()),
                 "DESCRIBE" => {
                     let sdp = format!(
                         "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=cam\r\nt=0 0\r\nm=audio 0 RTP/AVP 0\r\na=control:audio\r\n\
@@ -50,6 +54,13 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
                         sdp,
                     )
                 }
+                "SETUP" if client_port.is_some() => {
+                    let from = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+                    let (to, own) = (client_port.unwrap(), from.local_addr().unwrap().port());
+                    udp = Some((from, to));
+                    let ports = format!("client_port={to}-{};server_port={own}-{}", to + 1, own.saturating_add(1));
+                    (format!("Session: 1;timeout=60\r\nTransport: RTP/AVP;unicast;{ports}\r\n"), String::new())
+                }
                 "SETUP" => (
                     "Session: 1;timeout=60\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n".into(),
                     String::new(),
@@ -63,7 +74,15 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
                     .iter()
                     .enumerate()
                 {
-                    send_rtp(&mut out, i as u16, 3000 * i as u32, nal);
+                    let p = rtp(i as u16, 3000 * i as u32, nal);
+                    if let Some((from, to)) = &udp {
+                        from.send_to(&p, ("127.0.0.1", *to)).unwrap();
+                        continue;
+                    }
+                    let mut m = vec![b'$', 0];
+                    m.extend_from_slice(&(p.len() as u16).to_be_bytes());
+                    m.extend_from_slice(&p);
+                    let _ = out.write_all(&m);
                 }
             }
         }
@@ -72,8 +91,8 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
     Camera { port, run }
 }
 
-fn read_request(input: &mut BufReader<TcpStream>) -> Option<(String, String, bool)> {
-    let (mut first, mut cseq, mut authorized) = (String::new(), String::new(), false);
+fn read_request(input: &mut BufReader<TcpStream>) -> Option<(String, String, bool, Option<u16>)> {
+    let (mut first, mut cseq, mut authorized, mut client_port) = (String::new(), String::new(), false, None);
     loop {
         // RTCP from the viewer, interleaved with its requests.
         if first.is_empty() && *input.fill_buf().ok()?.first()? == b'$' {
@@ -89,13 +108,16 @@ fn read_request(input: &mut BufReader<TcpStream>) -> Option<(String, String, boo
         }
         let line = line.trim_end();
         if line.is_empty() {
-            return Some((first, cseq, authorized));
+            return Some((first, cseq, authorized, client_port));
         }
         if first.is_empty() {
             first = line.to_string();
         } else if let Some((name, value)) = line.split_once(':') {
             match name.to_ascii_lowercase().as_str() {
                 "cseq" => cseq = value.trim().to_string(),
+                "transport" => {
+                    client_port = value.split("client_port=").nth(1).and_then(|p| p.split(['-', ';']).next()?.trim().parse().ok());
+                }
                 "authorization" => authorized = value.contains("username=\"me\""),
                 _ => {}
             }
@@ -103,16 +125,13 @@ fn read_request(input: &mut BufReader<TcpStream>) -> Option<(String, String, boo
     }
 }
 
-fn send_rtp(out: &mut TcpStream, seq: u16, time: u32, nal: &[u8]) {
+fn rtp(seq: u16, time: u32, nal: &[u8]) -> Vec<u8> {
     let mut p = vec![0x80, 0x80 | 96]; // version 2; marker (the frame's last packet), type 96
     p.extend_from_slice(&seq.to_be_bytes());
     p.extend_from_slice(&time.to_be_bytes());
     p.extend_from_slice(&7u32.to_be_bytes());
     p.extend_from_slice(nal);
-    let mut m = vec![b'$', 0];
-    m.extend_from_slice(&(p.len() as u16).to_be_bytes());
-    m.extend_from_slice(&p);
-    let _ = out.write_all(&m);
+    p
 }
 
 fn source(url: String, username: &str) -> VideoSource {
@@ -168,6 +187,30 @@ async fn h264_from_a_camera_that_wants_a_login() {
     // The video, not the audio before it.
     let setup = asked.iter().find(|(r, _)| r.starts_with("SETUP")).unwrap();
     assert!(setup.0.contains("/main/video"), "{asked:?}");
+}
+
+#[tokio::test]
+async fn h264_over_udp() {
+    let cam = camera("H264", false);
+    let videos = Videos::default();
+    let VideoSource::Rtsp { address, .. } = source(format!("rtsp://127.0.0.1:{}/main", cam.port), "") else {
+        unreachable!()
+    };
+    let transport = RtspTransport::Udp;
+    let id = videos.open(VideoSource::Rtsp { address, transport });
+    let r = records(&videos, id, 2).await;
+    assert!(text(&r[0]).contains("\"codec\":\"avc1.42001E\""), "{}", text(&r[0]));
+    assert_eq!(r[1], (2, true, vec![0, 0, 0, 3, 0x65, 0x88, 1]));
+}
+
+#[tokio::test]
+async fn an_answer_that_is_no_stream_ends_it_without_naming_the_address() {
+    let cam = camera("HTML", false);
+    let videos = Videos::default();
+    let id = videos.open(source(format!("rtsp://127.0.0.1:{}/main?password=SECRET", cam.port), ""));
+    let r = records(&videos, id, 1).await;
+    assert!(text(&r[0]).contains("\"reason\":\"unsupported\""), "{}", text(&r[0]));
+    assert!(!text(&r[0]).contains("SECRET") && !text(&r[0]).contains("rtsp:"), "{}", text(&r[0]));
 }
 
 #[tokio::test]

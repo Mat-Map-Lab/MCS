@@ -16,10 +16,10 @@ const noStats = (): LoaderStats => ({
 });
 
 /** An answer of `video_fetch`: the head's length (u32, little-endian), the head, the bytes. */
-export function readFetched(answer: ArrayBuffer): { url: string; data: ArrayBuffer } {
+export function readFetched(answer: ArrayBuffer): VideoFetchHead & { data: ArrayBuffer } {
   const length = new DataView(answer).getUint32(0, true);
   const head: VideoFetchHead = JSON.parse(new TextDecoder().decode(new Uint8Array(answer, 4, length)));
-  return { url: head.url, data: answer.slice(4 + length) };
+  return { ...head, data: answer.slice(4 + length) };
 }
 
 /** The loader class for one stream (`video_open`'s number). */
@@ -45,9 +45,10 @@ export function hlsLoaderFor(stream: number) {
         (answer) => {
           const c = this.finish();
           if (!c) return;
-          const { url, data } = readFetched(answer);
+          const { url, firstMs, data } = readFetched(answer);
           const now = performance.now();
-          stats.loading.first = stats.loading.end = Math.max(now, stats.loading.start);
+          stats.loading.first = Math.min(stats.loading.start + firstMs, now);
+          stats.loading.end = now;
           stats.loaded = stats.total = data.byteLength;
           c.onSuccess({ url, data: context.responseType === "arraybuffer" ? data : new TextDecoder().decode(data) }, stats, context, null);
         },
