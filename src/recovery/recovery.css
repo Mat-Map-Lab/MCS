@@ -1,0 +1,123 @@
+/* The recovery page (RecoveryPage.tsx). */
+.recovery {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+}
+.recovery-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--warn);
+}
+.recovery-head h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.recovery-head p {
+  margin: 4px 0 0;
+  user-select: text;
+}
+.recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recovery-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 20px;
+}
+.recovery-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+.recovery-warn {
+  color: var(--warn);
+}
+.recovery-stale {
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  background: var(--danger-dim);
+  font-size: 16px;
+  font-weight: 600;
+}
+.recovery-vehicle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.recovery-vehicle.stale {
+  opacity: 0.5;
+}
+.recovery-attitude {
+  flex: 0 1 560px;
+}
+.recovery-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 28px;
+}
+.recovery-armed {
+  color: var(--danger-text);
+}
+.recovery-horizon {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+}
+.recovery-values {
+  display: grid;
+  flex: 1 1 420px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  align-content: start;
+  margin: 0;
+}
+.recovery-values > div {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.recovery-values dt {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+.recovery-values dd {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  user-select: text;
+}
+.recovery-values > div:last-child {
+  grid-column: span 2;
+}
+.recovery-messages {
+  flex: 1;
+  min-height: 90px;
+  overflow: auto;
+}
+.recovery-messages h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+/* A time and a text only: not the Messages tab's four columns. */
+.recovery-messages .msg {
+  display: flex;
+  gap: 12px;
+}

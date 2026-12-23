@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr "{count, plural, one {Profile \"{name}\" applied; # thing could not be imported (SETTINGS > Profiles)} other {Profile \"{name}\" applied; # things could not be imported (SETTINGS > Profiles)}}"
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr "Reload with default layouts (recovery page)"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr "Spin all in sequence"
 
@@ -995,6 +999,10 @@ msgid "commit <0><1>{short}</1></0>"
 msgstr "commit <0><1>{short}</1></0>"
 
 #: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr "Click again: resets the layouts"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "Restart a CAN node (VEHICLE > DroneCAN)"
 
@@ -1067,6 +1075,10 @@ msgstr "Download?"
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
 msgstr "CONNECT"
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
+msgstr "Reload with default layouts"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Listen port"

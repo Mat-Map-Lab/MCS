@@ -6,7 +6,7 @@ import type { PageCrash, PageCrashReason } from "../core/types";
 import { toast } from "./toast";
 
 /** The reason in words (WebView2's COREWEBVIEW2_PROCESS_FAILED_REASON). */
-function reasonText(r: PageCrashReason): string {
+export function reasonText(r: PageCrashReason): string {
   switch (r) {
     case "outOfMemory":
       return t({ message: "out of memory", context: "why the MCS window's page stopped" });

@@ -513,7 +513,10 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
   `spawn_blocking`. Tile I/O runs off-thread.
 - **Fault isolation:** link callbacks run inside `catch_unwind`; release builds use
   `panic = "unwind"` (the root Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
-  `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
+  `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`. When the main
+  window's page renderer dies, `src-tauri/src/page_crash.rs` reloads it at once, then after 2 s, then
+  after 5 s; the next crash in a row opens the recovery page (`recovery.html`, `src/recovery/`:
+  flight data, RTL and reload buttons), which imports no panel, map or dock code.
 - **System log** (`src-tauri/src/syslog.rs`): `log::…!` from every crate, panics, and UI errors
   (`PanelErrorBoundary`, uncaught errors: `system_log_write`) go to memory (last 2000 lines: the System Log
   panel, `panels/debug/` beside the MAVLink Inspector, polls it while open) and `%LOCALAPPDATA%\MCS\mcs.log` (writer thread; `mcs.previous.log` past 4 MB).

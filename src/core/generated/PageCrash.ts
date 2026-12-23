@@ -2,7 +2,8 @@
 import type { PageCrashReason } from "./PageCrashReason";
 
 /**
- * The main window's page was reloaded after its renderer died: for the reloaded page to say so.
+ * The main window's page was reloaded, or replaced by the recovery page, after its renderer died:
+ * for the page shown now to say so.
  */
 export type PageCrash = { 
 /**
