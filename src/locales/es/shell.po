@@ -313,6 +313,10 @@ msgstr "⟲ CONFIRMAR"
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} se ha caído: MCS se conectará de nuevo cuando vuelva su puerto. Haz clic para dejar de esperar."
 
+#: src/shell/VehicleView.tsx
+msgid "ESC Calibration"
+msgstr "Calibración de ESC"
+
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
@@ -494,6 +498,10 @@ msgstr "ajustes colores formato de posición coordenadas utm mgrs id gcs carpeta
 #: src/shell/ConnectionControls.tsx
 msgid "Serial port"
 msgstr "Puerto serie"
+
+#: src/shell/confirmStyles.ts
+msgid "Props off? Set it?"
+msgstr "¿Sin hélices? ¿Activar?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -900,6 +908,10 @@ msgstr "no se pudo iniciar"
 msgid "Radio Calibration"
 msgstr "Calibración de radio"
 
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "Enseña a los ESC PWM el rango del acelerador: Copter, QuadPlane, motor de un avión"
+
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
 msgstr "¿Actualizarlo?"
@@ -1305,6 +1317,10 @@ msgid "Click to change."
 msgstr "Haz clic para cambiar."
 
 #: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "Al ejecutarse, los motores reciben el acelerador al máximo: quita antes las hélices"
+
+#: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
 msgstr "Restablecer toda la interfaz (menú ⚙)"
 
@@ -1414,6 +1430,10 @@ msgstr "Escribir una altitud ya es un paso deliberado, así que por defecto se e
 msgid "Every parameter, grouped by prefix"
 msgstr "Todos los parámetros, agrupados por prefijo"
 
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "Activar una calibración de ESC (VEHÍCULO > Calibración de ESC)"
+
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
 msgstr "Estación de tierra para vehículos ArduPilot y PX4."
@@ -1479,6 +1499,11 @@ msgstr "Las pantallas y los paneles están bloqueados. Clic para desbloquear."
 #: src/shell/SystemView.tsx
 msgid "Settings"
 msgstr "Ajustes"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr "motor variador controlador velocidad acelerador pwm rango esc"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1590,6 +1615,10 @@ msgstr "¿Reiniciar ahora?"
 #: src/shell/confirmStyles.ts
 msgid "ARMED: write?"
 msgstr "ARMADO: ¿escribir?"
+
+#: src/shell/confirmStyles.ts
+msgid "Calibrate at next start"
+msgstr "Calibrar en el próximo arranque"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"

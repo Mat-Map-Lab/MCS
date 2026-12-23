@@ -353,6 +353,20 @@ pub enum SetupCommand {
         duration: f32,
         count: u8,
     },
+    /// VEHICLE > Motor Test's manual throttle: drive the motor `motor` (test order) at `pwm` µs
+    /// (MOTOR_TEST_THROTTLE_PWM, clamped to 800-2200) for `timeout` seconds. The page sends it
+    /// again while the slider is in use: a motor test command while one runs replaces its motor,
+    /// value and timeout without the start checks (ArduCopter motor_test.cpp), so a short timeout
+    /// stops the motor soon after MCS stops sending. `update`: the page's own test is already
+    /// running (the autopilot reports armed because of it), so MCS doesn't refuse it as armed;
+    /// a new test (`update` false) is refused while armed, and the autopilot refuses one unless
+    /// landed.
+    MotorPwm {
+        motor: u8,
+        pwm: f32,
+        timeout: f32,
+        update: bool,
+    },
     /// Stop a running motor test now (a test of 0 s). Allowed while armed: the autopilot arms
     /// the motors itself while a test runs.
     MotorTestStop,
@@ -374,6 +388,10 @@ pub const FLASH_BOOTLOADER_MAGIC: f32 = 290_876.0;
 
 /// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
 pub const MOTOR_TEST_MAX_S: f32 = 600.0;
+
+/// The manual throttle's PWM range, µs: what ArduPilot's servo parameters allow for MAX and TRIM
+/// (SERVOn_MAX, SERVOn_TRIM: 800-2200).
+pub const MOTOR_PWM_RANGE: (f32, f32) = (800.0, 2200.0);
 
 impl SetupCommand {
     /// The COMMAND_LONG, or None for commands that aren't one.
@@ -416,6 +434,23 @@ impl SetupCommand {
                     0.,
                 ]),
             ),
+            // P2 1 = MOTOR_TEST_THROTTLE_PWM; count 1.
+            Self::MotorPwm { motor, pwm, timeout, .. } => (
+                MavCmd::MAV_CMD_DO_MOTOR_TEST,
+                p([
+                    f32::from(motor.max(1)),
+                    1.,
+                    if pwm.is_finite() {
+                        pwm.clamp(MOTOR_PWM_RANGE.0, MOTOR_PWM_RANGE.1)
+                    } else {
+                        MOTOR_PWM_RANGE.0
+                    },
+                    if timeout.is_finite() { timeout.clamp(0., MOTOR_TEST_MAX_S) } else { 0. },
+                    1.,
+                    0.,
+                    0.,
+                ]),
+            ),
             // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
             // the middle of a sequence (the new count of 1 replaces the old).
             Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
@@ -441,7 +476,10 @@ impl SetupCommand {
 
     /// Refused while armed by MCS itself (the autopilot refuses too; this says why).
     pub fn needs_disarmed(self) -> bool {
-        !matches!(self, Self::RcFast { .. } | Self::CompassCancel | Self::MotorTestStop)
+        !matches!(
+            self,
+            Self::RcFast { .. } | Self::CompassCancel | Self::MotorTestStop | Self::MotorPwm { update: true, .. }
+        )
     }
 }
 
@@ -536,6 +574,19 @@ mod tests {
         .command_long()
         .unwrap();
         assert_eq!(&p[2..4], &[0., 0.]);
+        // Manual throttle: PWM type, one motor, the value kept in the servo range.
+        let pwm = |pwm: f32, update: bool| SetupCommand::MotorPwm {
+            motor: 2,
+            pwm,
+            timeout: 2.,
+            update,
+        };
+        assert_eq!(pwm(1900., false).command_long().unwrap().1, [2., 1., 1900., 2., 1., 0., 0.]);
+        assert_eq!(pwm(5000., false).command_long().unwrap().1[2], 2200.);
+        assert_eq!(pwm(f32::NAN, false).command_long().unwrap().1[2], 800.);
+        // A new one is refused while armed; the running one's updates aren't.
+        assert!(pwm(1500., false).needs_disarmed());
+        assert!(!pwm(1500., true).needs_disarmed());
         // Stop: a 0 s test of one motor, allowed while armed (the test arms the motors).
         let (c, p) = SetupCommand::MotorTestStop.command_long().unwrap();
         assert_eq!((c, p), (MavCmd::MAV_CMD_DO_MOTOR_TEST, [1., 0., 0., 0., 1., 0., 0.]));

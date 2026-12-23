@@ -38,17 +38,8 @@ const confirmWrite = (text: string) => ask(text, { title: t`Servo Output`, kind:
 
 export function ServoOutput() {
   const s = useThrottledStore(paramStore, PARAMS_REDRAW_MS);
-  const meta = listMeta(useStore(metaStore), s);
   const vehicle = useThrottledStore(vehicleStore, 100);
-  /** Writes in progress: parameter name → the value being written (shown meanwhile). */
-  const [writing, setWriting] = useState<Map<string, number>>(new Map());
   const [reading, setReading] = useState(false);
-  const [savedSteps, setSteps] = useSetting<number[]>(STEPS_KEY, DEFAULT_STEPS);
-  const [savedIdx, setStepIdx] = useSetting<number>(STEP_INDEX_KEY, 0);
-  const steps = validSteps(savedSteps);
-  const stepIdx = Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < steps.length ? savedIdx : 0;
-  const mult = steps[stepIdx];
-  const [equi, setEqui] = useSetting<boolean>(EQUIDISTANT_KEY, false);
 
   const rows = useMemo(() => servoRows(s.byName), [s.byName]);
   const firmware = (vehicle?.connected ? vehicle.firmware : null) ?? s.firmware;
@@ -58,6 +49,124 @@ export function ServoOutput() {
   useEffect(() => {
     if (firmware) loadMeta(firmware, vehicleId);
   }, [firmware, vehicleId]);
+
+  const onRefresh = async () => {
+    if (vehicle?.armed && !(await ask(t`The vehicle is ARMED. Read all parameters anyway?`, { title: t`Refresh Params`, kind: "warning" }))) return;
+    setReading(true);
+    try {
+      await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
+    } catch (e) {
+      const error = String(e);
+      toast(t`Refresh Params failed: ${error}`);
+    } finally {
+      setReading(false);
+    }
+  };
+
+  if (firmware === "Px4") {
+    return (
+      <div className="param-page">
+        <div className="panel-empty">
+          <Trans>
+            Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full
+            Parameter Tree.
+          </Trans>
+        </div>
+      </div>
+    );
+  }
+
+  let note: React.ReactNode = null;
+  const source = s.source;
+  if (s.loading) {
+    const progress = s.loading.total ? `${s.loading.done} / ${s.loading.total}` : "";
+    note = (
+      <span className="muted">
+        <Trans>Reading parameters… {progress}</Trans>
+      </span>
+    );
+  } else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? t`No parameters read yet: Refresh Params.` : t`Connect a vehicle to see its servo outputs.`}</span>;
+  else if (!connected)
+    note = (
+      <span className="warn-text">
+        <Trans>
+          These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them.
+        </Trans>
+      </span>
+    );
+  else
+    note = (
+      <span className="muted">
+        <Trans>Changes are written to the vehicle straight away.</Trans>
+      </span>
+    );
+
+  return (
+    <div className="param-page servo-page">
+      <div className="param-toolbar">
+        <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title={t`Read all parameters from the vehicle`}>
+          ⟳ <Trans>Refresh Params</Trans>
+        </button>
+        <span className="sep" />
+        <ServoStepTools />
+        <span className="sep" />
+        {note}
+      </div>
+      {s.params.length > 0 && rows.length === 0 && (
+        <div className="panel-empty">
+          <Trans>This parameter list has no servo outputs (SERVO1_FUNCTION …).</Trans>
+        </div>
+      )}
+      {rows.length > 0 && <ServoTable rows={rows} />}
+    </div>
+  );
+}
+
+/** The arrow step and Equidistant, for the table's ▲ ▼ and trim sliders (saved, shared by every
+ *  page with a ServoTable). */
+function useServoSteps() {
+  const [savedSteps, setSteps] = useSetting<number[]>(STEPS_KEY, DEFAULT_STEPS);
+  const [savedIdx, setStepIdx] = useSetting<number>(STEP_INDEX_KEY, 0);
+  const steps = validSteps(savedSteps);
+  const stepIdx = Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < steps.length ? savedIdx : 0;
+  const mult = steps[stepIdx];
+  const [equi, setEqui] = useSetting<boolean>(EQUIDISTANT_KEY, false);
+  return { steps, stepIdx, mult, equi, setSteps, setStepIdx, setEqui };
+}
+
+export function ServoStepTools() {
+  const { steps, stepIdx, equi, setSteps, setStepIdx, setEqui } = useServoSteps();
+  return (
+    <>
+      <StepSelector steps={steps} index={stepIdx} onPick={setStepIdx} onSave={setSteps} />
+      <span className="sep" />
+      <button
+        className={`servo-equi ${equi ? "active" : ""}`}
+        aria-pressed={equi}
+        title={
+          equi
+            ? t`On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)`
+            : t`Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it`
+        }
+        onClick={() => setEqui(!equi)}
+      >
+        <Trans>Equidistant</Trans>
+      </button>
+    </>
+  );
+}
+
+/** The outputs in `rows`, each with its live position and settings, written straight away. Servo
+ *  Output shows them all, ESC Calibration the throttle's. */
+export function ServoTable({ rows }: { rows: ServoRow[] }) {
+  const s = useThrottledStore(paramStore, PARAMS_REDRAW_MS);
+  const meta = listMeta(useStore(metaStore), s);
+  const vehicle = useThrottledStore(vehicleStore, 100);
+  const connected = fromAutopilot(s, vehicle);
+  const { mult, equi } = useServoSteps();
+  /** Writes in progress: parameter name → the value being written (shown meanwhile). */
+  const [writing, setWriting] = useState<Map<string, number>>(new Map());
 
   /** Parameters being written → the value to write next (null = none waiting). One write per
    *  parameter at a time: two at once could each see the other's echo. */
@@ -129,135 +238,52 @@ export function ServoOutput() {
     for (const [n, v] of todo) void write(n, v, confirm);
   };
 
-  const onRefresh = async () => {
-    if (vehicle?.armed && !(await ask(t`The vehicle is ARMED. Read all parameters anyway?`, { title: t`Refresh Params`, kind: "warning" }))) return;
-    setReading(true);
-    try {
-      await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
-    } catch (e) {
-      const error = String(e);
-      toast(t`Refresh Params failed: ${error}`);
-    } finally {
-      setReading(false);
-    }
-  };
-
-  if (firmware === "Px4") {
-    return (
-      <div className="param-page">
-        <div className="panel-empty">
-          <Trans>
-            Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full
-            Parameter Tree.
-          </Trans>
-        </div>
-      </div>
-    );
-  }
-
-  let note: React.ReactNode = null;
-  const source = s.source;
-  if (s.loading) {
-    const progress = s.loading.total ? `${s.loading.done} / ${s.loading.total}` : "";
-    note = (
-      <span className="muted">
-        <Trans>Reading parameters… {progress}</Trans>
-      </span>
-    );
-  } else if (!s.params.length)
-    note = <span className="muted">{vehicle?.connected ? t`No parameters read yet: Refresh Params.` : t`Connect a vehicle to see its servo outputs.`}</span>;
-  else if (!connected)
-    note = (
-      <span className="warn-text">
-        <Trans>
-          These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them.
-        </Trans>
-      </span>
-    );
-  else
-    note = (
-      <span className="muted">
-        <Trans>Changes are written to the vehicle straight away.</Trans>
-      </span>
-    );
-
   return (
-    <div className="param-page servo-page">
-      <div className="param-toolbar">
-        <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title={t`Read all parameters from the vehicle`}>
-          ⟳ <Trans>Refresh Params</Trans>
-        </button>
-        <span className="sep" />
-        <StepSelector steps={steps} index={stepIdx} onPick={setStepIdx} onSave={setSteps} />
-        <span className="sep" />
-        <button
-          className={`servo-equi ${equi ? "active" : ""}`}
-          aria-pressed={equi}
-          title={
-            equi
-              ? t`On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)`
-              : t`Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it`
-          }
-          onClick={() => setEqui(!equi)}
-        >
-          <Trans>Equidistant</Trans>
-        </button>
-        <span className="sep" />
-        {note}
-      </div>
-      {s.params.length > 0 && rows.length === 0 && (
-        <div className="panel-empty">
-          <Trans>This parameter list has no servo outputs (SERVO1_FUNCTION …).</Trans>
-        </div>
-      )}
-      {rows.length > 0 && (
-        <div className="servo-scroll">
-          <table className="servo-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>
-                  <Trans context="servo output table column: live position">Position</Trans>
-                </th>
-                <th title={t`Drag to set the trim (${BAR_MIN} … ${BAR_MAX} µs, the Position bar's scale); written when let go`}>
-                  <Trans>Drag trim</Trans>
-                </th>
-                <th>
-                  <Trans context="servo output table column: reversed">Reverse</Trans>
-                </th>
-                <th>
-                  <Trans context="servo output table column: SERVOn_FUNCTION">Function</Trans>
-                </th>
-                <th title={t`Lowest PWM the output sends (µs)`}>
-                  <Trans context="servo output table column: SERVOn_MIN">Min</Trans>
-                </th>
-                <th title={t`PWM at the center / neutral position (µs)`}>
-                  <Trans context="servo output table column: SERVOn_TRIM">Trim</Trans>
-                </th>
-                <th title={t`Highest PWM the output sends (µs)`}>
-                  <Trans context="servo output table column: SERVOn_MAX">Max</Trans>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <ServoRowView
-                  key={r.n}
-                  row={r}
-                  pwm={vehicle?.connected ? (vehicle.servoOutputs[r.n - 1] ?? 0) : 0}
-                  meta={meta?.params}
-                  writing={writing}
-                  editable={connected}
-                  mult={mult}
-                  equidistant={equi}
-                  onWrite={write}
-                  onWriteMany={writeMany}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className="servo-scroll">
+      <table className="servo-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>
+              <Trans context="servo output table column: live position">Position</Trans>
+            </th>
+            <th title={t`Drag to set the trim (${BAR_MIN} … ${BAR_MAX} µs, the Position bar's scale); written when let go`}>
+              <Trans>Drag trim</Trans>
+            </th>
+            <th>
+              <Trans context="servo output table column: reversed">Reverse</Trans>
+            </th>
+            <th>
+              <Trans context="servo output table column: SERVOn_FUNCTION">Function</Trans>
+            </th>
+            <th title={t`Lowest PWM the output sends (µs)`}>
+              <Trans context="servo output table column: SERVOn_MIN">Min</Trans>
+            </th>
+            <th title={t`PWM at the center / neutral position (µs)`}>
+              <Trans context="servo output table column: SERVOn_TRIM">Trim</Trans>
+            </th>
+            <th title={t`Highest PWM the output sends (µs)`}>
+              <Trans context="servo output table column: SERVOn_MAX">Max</Trans>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <ServoRowView
+              key={r.n}
+              row={r}
+              pwm={vehicle?.connected ? (vehicle.servoOutputs[r.n - 1] ?? 0) : 0}
+              meta={meta?.params}
+              writing={writing}
+              editable={connected}
+              mult={mult}
+              equidistant={equi}
+              onWrite={write}
+              onWriteMany={writeMany}
+            />
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

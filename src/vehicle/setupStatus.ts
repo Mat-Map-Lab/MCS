@@ -2,6 +2,7 @@
 // the vehicle's parameters: Mission Planner shows nothing there.
 import { t } from "@lingui/core/macro";
 import { imuStatus } from "./accelCal";
+import { copterCalPending, quadCalSet } from "./escCal";
 import { failsafeSummary } from "./failsafeFlow";
 import { LARGE_OFFSET, compassSlots } from "./compass";
 import { AXES, rcMap } from "./radioCal";
@@ -46,10 +47,17 @@ function battery(get: Get): PageStatus | null {
   return type === 0 ? { level: "off", text: t`Monitor off` } : { level: "ok", text: t`Monitor on` };
 }
 
-const BY_PAGE: Record<string, (get: Get) => PageStatus | null> = { accel, compass, radio, battery, failsafes: failsafeSummary };
+/** Only a calibration left on: whether the ESCs were calibrated isn't in any parameter. */
+function esc(get: Get): PageStatus | null {
+  if (copterCalPending(get) !== null) return { level: "warn", text: t`Calibrates at next start` };
+  if (quadCalSet(get) !== null) return { level: "warn", text: t`Calibration left on` };
+  return null;
+}
+
+const BY_PAGE: Record<string, (get: Get) => PageStatus | null> = { accel, compass, radio, esc, battery, failsafes: failsafeSummary };
 
 /** The pages that have a status, in the list's order. */
-export const STATUS_PAGES = ["accel", "compass", "radio", "failsafes", "battery"];
+export const STATUS_PAGES = ["accel", "compass", "radio", "esc", "failsafes", "battery"];
 
 /** The page's status, or null when there's nothing to say (or no parameters). */
 export const pageStatus = (page: string, get: Get): PageStatus | null => BY_PAGE[page]?.(get) ?? null;
