@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr ""
 
@@ -126,6 +122,11 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr ""
 
@@ -504,6 +501,11 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
 msgstr ""
 
 #: src/panels/map3d/groundMarks3d.ts

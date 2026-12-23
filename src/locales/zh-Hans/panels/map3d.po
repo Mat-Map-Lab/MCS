@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "所选载具的任务路径，按其高度显示"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "测绘多边形"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "在此地图上"
 
@@ -127,6 +123,11 @@ msgstr "地形未知"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "朝地平线的雾霭"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "测绘圆"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "夸大"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "测绘圆"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "测绘多边形：点击地形添加每个角点，然后点完成（或 Esc）；拖动角点以修改"
 
@@ -505,6 +502,11 @@ msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "计划与载具一致"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "测绘多边形"
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"

@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "The selected vehicle's mission path, at its altitudes"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "Survey polygon"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "On this map"
 
@@ -127,6 +123,11 @@ msgstr "Terrain not known"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "Haze toward the horizon"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Survey circle"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "Exaggeration"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "Survey circle"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 
@@ -505,6 +502,11 @@ msgstr "No ground station sees the vehicle clearly: Terrain blocks the line of s
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "Plan matches vehicle"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Survey polygon"
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"

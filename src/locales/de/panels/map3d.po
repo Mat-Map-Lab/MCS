@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "Der Missionspfad des ausgewählten Fahrzeugs in seinen Höhen"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "Verm.-Polygon"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "Auf dieser Karte"
 
@@ -127,6 +123,11 @@ msgstr "Gelände nicht bekannt"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "Dunst zum Horizont hin"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Verm.-Kreis"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "Überhöhung"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "Verm.-Kreis"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "Vermessungspolygon: für jede Ecke auf das Gelände klicken, dann „Abschließen“ (oder Esc); eine Ecke ziehen, um es zu ändern"
 
@@ -505,6 +502,11 @@ msgstr "Keine Bodenstation sieht das Fahrzeug frei: Gelände blockiert die Sicht
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "Plan stimmt mit Fahrzeug überein"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Verm.-Polygon"
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"

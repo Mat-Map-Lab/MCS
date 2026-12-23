@@ -277,7 +277,7 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
   {
     id: "survey",
     get label() {
-      return t`Survey polygon`;
+      return t({ message: "Survey polygon", context: "map tool" });
     },
     icon: IconSurvey,
     cls: "survey",
@@ -288,7 +288,7 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
   {
     id: "surveyCircle",
     get label() {
-      return t`Survey circle`;
+      return t({ message: "Survey circle", context: "map tool" });
     },
     icon: IconSurveyCircle,
     cls: "survey",

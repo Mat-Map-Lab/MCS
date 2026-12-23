@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "מסלול המשימה של הכלי הנבחר, בגבהים שלו"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "מצולע סקר"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "במפה זו"
 
@@ -127,6 +123,11 @@ msgstr "פני השטח לא ידועים"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "אובך לכיוון האופק"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "עיגול סקר"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "הגזמה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "עיגול סקר"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "מצולע סקר: לחץ על פני השטח לכל פינה, ואז סיום (או Esc); גרור פינה כדי לשנות אותה"
 
@@ -505,6 +502,11 @@ msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "התוכנית תואמת לכלי"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "מצולע סקר"
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"

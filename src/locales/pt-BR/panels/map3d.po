@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "O trajeto da missão do veículo selecionado, em suas altitudes"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "Políg. mapeam."
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "Neste mapa"
 
@@ -127,6 +123,11 @@ msgstr "Terreno desconhecido"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "Névoa em direção ao horizonte"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Círc. mapeam."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "Exagero"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "Círc. mapeam."
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "Polígono de mapeamento: clique no terreno para cada vértice e depois em Concluir (ou Esc); arraste um vértice para alterá-lo"
 
@@ -505,6 +502,11 @@ msgstr "Nenhuma estação de solo vê o veículo livre: o terreno bloqueia a lin
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "O plano é igual ao do veículo"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Políg. mapeam."
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"

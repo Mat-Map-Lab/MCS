@@ -61,10 +61,6 @@ msgid "The selected vehicle's mission path, at its altitudes"
 msgstr "選択中の機体のミッション経路(それぞれの高度で表示)"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey polygon"
-msgstr "サーベイ多角形"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "このマップ"
 
@@ -127,6 +123,11 @@ msgstr "地形不明"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "地平線に向かうかすみ"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "サーベイ円"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
@@ -417,10 +418,6 @@ msgid "Exaggeration"
 msgstr "高さの強調"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey circle"
-msgstr "サーベイ円"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
 msgstr "サーベイ多角形: 地形をクリックして角を置き、「終了」(またはEsc)。角をドラッグすると変更できます"
 
@@ -505,6 +502,11 @@ msgstr "どの地上局からも機体が良好に見えません: 経路の{len
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
 msgstr "プランと機体の内容が一致しています"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "サーベイ多角形"
 
 #: src/panels/map3d/groundMarks3d.ts
 msgid "Item {item}: {why}"
