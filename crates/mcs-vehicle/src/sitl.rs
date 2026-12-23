@@ -618,8 +618,9 @@ impl Sitl {
     }
 
     fn download(&self, url: &str, dest: &Path, progress: &dyn Fn(f32)) -> Result<(), String> {
-        let mcs_net::Download { len: total, body: mut reader } =
-            mcs_net::get(mcs_net::Service::Sitl, url).stream().map_err(|e| format!("download {url}: {e}"))?;
+        let mcs_net::Download {
+            len: total, body: mut reader, ..
+        } = mcs_net::get(mcs_net::Service::Sitl, url).stream().map_err(|e| format!("download {url}: {e}"))?;
         let tmp = dest.with_extension("part");
         let mut out = File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
         let mut buf = vec![0u8; 64 * 1024];

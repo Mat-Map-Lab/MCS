@@ -122,6 +122,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::rtk::rtk_set_inject,
             super::rtk::rtk_status,
             super::rtk::rtk_survey_in,
+            super::video::video_open,
+            super::video::video_take,
+            super::video::video_close,
             super::firmware::firmware_file_info,
             super::firmware::firmware_flash,
             super::firmware::firmware_state,
@@ -133,6 +136,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
         .manage(super::review::OpenReview::default())
+        .manage(super::video::VideoApp::default())
         .manage(Arc::new(super::firmware::FirmwareHost::default()))
         .build(mock_context(noop_assets()))
         .expect("mock app");
@@ -1422,6 +1426,39 @@ fn firmware_commands_check_before_starting() {
     // Nothing started.
     let s = invoke(&webview, "firmware_state", json!({})).unwrap();
     assert_eq!((s["phase"].clone(), s["job"].clone()), (json!("idle"), json!("firmware")));
+}
+
+/// The Video panel's commands: a source as the UI sends it opens, its records come as raw bytes
+/// (here: why nothing plays), and a closed stream says so.
+#[test]
+fn a_video_stream_opens_and_says_why_it_ended() {
+    let (_app, webview, _hub, _port) = app();
+    let address = json!({ "url": "ftp://127.0.0.1/x", "username": "", "password": "" });
+    let id = invoke(
+        &webview,
+        "video_open",
+        json!({ "source": { "kind": "web", "address": address, "stream": null } }),
+    )
+    .unwrap();
+    let request = InvokeRequest {
+        cmd: "video_take".into(),
+        callback: CallbackFn(0),
+        error: CallbackFn(1),
+        url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
+        body: InvokeBody::Json(json!({ "id": id })),
+        headers: Default::default(),
+        invoke_key: INVOKE_KEY.to_string(),
+    };
+    let tauri::ipc::InvokeResponseBody::Raw(records) = get_ipc_response(&webview, request).unwrap() else {
+        panic!("the records are not raw bytes")
+    };
+    assert_eq!(records[0], 4);
+    let end: Value = serde_json::from_slice(&records[16..]).unwrap();
+    assert_eq!(end["reason"], json!("unsupported"));
+    let rtsp = json!({ "kind": "rtsp", "address": address, "transport": "udp" });
+    invoke(&webview, "video_open", json!({ "source": rtsp })).unwrap();
+    invoke(&webview, "video_close", json!({ "id": id })).unwrap();
+    assert!(invoke(&webview, "video_take", json!({ "id": id })).is_err());
 }
 
 /// RTK / GPS Inject's path: corrections from a base on TCP reach the vehicle as GPS_RTCM_DATA (a

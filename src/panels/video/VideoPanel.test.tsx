@@ -1,0 +1,184 @@
+// Component test: the Video panel. A source is filled in and opened in Rust; what Rust says shows
+// on the panel, and a loss is tried again while a refused login is not; a hidden panel stops.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VideoEnd } from "../../core/types";
+import { type App, startApp } from "../../test/harness";
+
+/** One record as Rust packs it (crates/mcs-video/src/session.rs). */
+function record(kind: number, payload: unknown): ArrayBuffer {
+  const data = new TextEncoder().encode(JSON.stringify(payload));
+  const buffer = new ArrayBuffer(16 + data.length);
+  const view = new DataView(buffer);
+  view.setUint8(0, kind);
+  view.setUint32(4, data.length, true);
+  new Uint8Array(buffer, 16).set(data);
+  return buffer;
+}
+
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+let shown = true;
+let app: App;
+/** What each stream opened says; undefined: nothing yet. */
+let answers: (VideoEnd | undefined)[];
+
+const opened = () => app.commands().filter((c) => c.cmd === "video_open");
+const closed = () => app.commands().filter((c) => c.cmd === "video_close");
+
+async function open() {
+  const { VideoPanel } = await import("./VideoPanel");
+  render(<VideoPanel />);
+  await pass(0);
+}
+
+async function watchCamera() {
+  fireEvent.change(screen.getByRole("textbox", { name: "Address" }), { target: { value: " 192.168.144.25:8554/main " } });
+  fireEvent.change(screen.getByRole("textbox", { name: "User name (if needed)" }), { target: { value: "me" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw" } });
+  fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+  await pass(0);
+}
+
+beforeEach(async () => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  shown = true;
+  answers = [];
+  vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => (shown ? [{}] : []) as unknown as DOMRectList);
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  app = await startApp({
+    reply: (cmd, args) => {
+      if (cmd === "video_open") return opened().length;
+      if (cmd !== "video_take") return undefined;
+      const end = answers[(args.id as number) - 1];
+      return new Promise((done) => setTimeout(() => done(end ? record(4, end) : new ArrayBuffer(0)), end ? 0 : 1000));
+    },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("Video panel", () => {
+  it("opens the camera typed in, and stops and starts it", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Watch" })).toBeDisabled();
+    await watchCamera();
+    expect(opened().map((c) => c.args.source)).toEqual([
+      { kind: "rtsp", address: { url: "rtsp://192.168.144.25:8554/main", username: "me", password: "pw" }, transport: "tcp" },
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    expect(screen.getByText("192.168.144.25:8554/main")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await pass(0);
+    expect(closed()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+    await pass(0);
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("a loss is tried again by itself, less and less often", async () => {
+    answers = [
+      { reason: "lost", message: "The camera ended the stream." },
+      { reason: "lost", message: "No answer." },
+    ];
+    await open();
+    await watchCamera();
+    await pass(10);
+    expect(screen.getByRole("status")).toHaveTextContent("The camera ended the stream.");
+    await pass(1000);
+    expect(opened()).toHaveLength(2);
+    await pass(1500);
+    expect(opened()).toHaveLength(2);
+    await pass(1000);
+    expect(opened()).toHaveLength(3);
+  });
+
+  it("a refused login waits for the user", async () => {
+    answers = [{ reason: "login", message: "The server refused the user name or password." }];
+    await open();
+    await watchCamera();
+    await pass(60_000);
+    expect(opened()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
+    await pass(0);
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("what isn't allowed now is opened once MCS is online, not in a loop before", async () => {
+    answers = [{ reason: "notAllowed", message: "MCS is offline" }];
+    const { networkStore, netAskStore } = await import("../../core/network");
+    await open();
+    await watchCamera();
+    await pass(10);
+    // The question itself (a group set to Ask) must not start it again.
+    act(() => netAskStore.set([{ group: "video", label: "Video streams", metered: false }]));
+    await pass(5000);
+    expect(opened()).toHaveLength(1);
+    act(() => networkStore.set({ state: "online", locked: false, noConnection: false, metered: false, policy: [] }));
+    await pass(500);
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("stops a while after it is hidden, and plays when shown again", async () => {
+    await open();
+    await watchCamera();
+    shown = false;
+    await pass(5000);
+    expect(closed()).toHaveLength(0);
+    await pass(6000);
+    expect(closed()).toHaveLength(1);
+    shown = true;
+    await pass(1000);
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("a web stream's kind is found out unless chosen; a change is only taken with Watch", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Web stream" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Address" }), { target: { value: "https://cams.example/live?key=SECRET" } });
+    fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+    await pass(0);
+    expect(opened()[0].args.source).toMatchObject({ kind: "web", stream: null, address: { url: "https://cams.example/live?key=SECRET" } });
+    expect(document.body.textContent).not.toContain("SECRET");
+
+    fireEvent.click(screen.getByRole("button", { name: "Change source" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Kind of stream" }), { target: { value: "hls" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await pass(0);
+    expect(opened()).toHaveLength(1);
+  });
+
+  it("lists capture devices, and names one that isn't connected", async () => {
+    const devices = [{ kind: "videoinput", deviceId: "a1", label: "HDMI Grabber" }];
+    const track = Object.assign(new EventTarget(), { stop: vi.fn() });
+    const getUserMedia = vi.fn(async (_: MediaStreamConstraints) => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
+    const media = Object.assign(new EventTarget(), { enumerateDevices: async () => devices, getUserMedia });
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { mediaDevices: media }));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    try {
+      await open();
+      fireEvent.click(screen.getByRole("button", { name: "Capture device" }));
+      await pass(0);
+      fireEvent.change(screen.getByRole("combobox", { name: "Device" }), { target: { value: "a1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+      await pass(0);
+      expect(getUserMedia.mock.calls[0][0]).toMatchObject({ video: { deviceId: { exact: "a1" } } });
+      expect(opened()).toHaveLength(0);
+
+      devices.length = 0;
+      act(() => void track.dispatchEvent(new Event("ended")));
+      expect(screen.getByRole("status")).toHaveTextContent("The device was disconnected.");
+      fireEvent.click(screen.getByRole("button", { name: "Change source" }));
+      await pass(0);
+      expect(screen.getByRole("combobox", { name: "Device" })).toHaveDisplayValue("HDMI Grabber (not connected)");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

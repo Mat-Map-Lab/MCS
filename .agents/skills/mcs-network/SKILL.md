@@ -15,7 +15,7 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
 - Each request names its `Service`; a new outside host is a new row in
   `crates/mcs-net/src/services.rs` (its hosts, its group, whether it reveals the
   location, whether it is a large download). The gate refuses a URL that isn't its service's.
-- Loopback (127.0.0.1, localhost) is always allowed. Vehicle links and the GCS relay are not
+- Loopback is always allowed; LAN cameras also Offline (`works_offline`). Vehicle links and the GCS relay are not
   HTTP and never depend on the network state.
 - A caller handles a refusal (`NetError::Refused`) like a missing file: show what is cached, say
   why once. It never retries in a loop: the gate's back-off (`backoff.rs`) holds a service after

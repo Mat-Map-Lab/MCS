@@ -197,7 +197,7 @@ Everything MCS fetches from outside the PC (map tiles, weather radar, terrain, A
 parameter docs, simulators and firmware) goes through one switch, shown at the top right:
 **Online**, **Mirrors only** (only your own copies of those services and your own tile servers)
 or **Offline** (nothing leaves the PC; maps and terrain come from what is already on it). Vehicle links (serial, UDP, TCP, the GCS relay) never
-depend on it. While offline, links to web pages aren't opened: their address is copied instead.
+depend on it, and a camera on your local network still plays in the Video panel while offline. While offline, links to web pages aren't opened: their address is copied instead.
 
 **SETTINGS > Online services** lists each service with its hosts, what was sent since MCS started,
 and its setting: **On**, **Ask first** or **Off**, by who runs it. A service can have a mirror (your

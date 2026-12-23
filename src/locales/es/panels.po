@@ -44,6 +44,11 @@ msgid "Simulate"
 msgstr "Simular"
 
 #: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Video"
+msgstr "Video"
+
+#: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Flight"
 msgstr "Vuelo"

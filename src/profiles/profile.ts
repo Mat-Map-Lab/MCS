@@ -507,6 +507,8 @@ export const NOT_IN_PROFILES = [
   "relay.config.v1",
   // RTK / GPS Inject's source: this PC's COM port, and an NTRIP account with its password.
   "rtk.settings.v1",
+  // The Video panel's source: a camera's login, or this PC's capture device.
+  "video.source.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
   // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.

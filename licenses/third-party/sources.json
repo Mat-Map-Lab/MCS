@@ -44,6 +44,18 @@
     "murmurhash-js": {
       "packages": { "murmurhash-js": "1.0.0" },
       "from": "The 'License (MIT)' section of README.md in the published murmurhash-js 1.0.0 package, copied verbatim"
+    },
+    "retina": {
+      "packages": { "retina": "0.4.22" },
+      "from": "https://github.com/scottlamb/retina/tree/2b6b7fe0a6f6a5bf69d5e9c8d4fd785ccd090873 (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-MIT.txt, LICENSE-APACHE.txt"
+    },
+    "mp4ra-rust": {
+      "packages": { "mp4ra-rust": "0.6.0" },
+      "from": "https://github.com/dholroyd/mp4ra-rust/tree/3fc2d3a508b7867f3aa981ca902b24260fb0223f (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE"
+    },
+    "hex-slice": {
+      "packages": { "hex-slice": "0.1.4" },
+      "from": "https://opensource.org/license/MIT (the text of objc2/LICENSE-MIT). hex-slice states \"MIT\" (Cargo.toml, author Ceri Storey) but has no license file in the package, and its repository, https://github.com/cstorey/hex-slice, no longer exists"
     }
   }
 }

@@ -5,4 +5,4 @@
  * terrain (its requests reveal where the vehicle flies) is apart from its downloads (#148, open
  * question 1).
  */
-export type ServiceGroup = "openStreetMap" | "eox" | "usgs" | "google" | "bing" | "userServers" | "faa" | "iem" | "noaa" | "arduPilotTerrain" | "awsTerrain" | "arduPilotDownloads" | "cubePilot" | "ntrip";
+export type ServiceGroup = "openStreetMap" | "eox" | "usgs" | "google" | "bing" | "userServers" | "faa" | "iem" | "noaa" | "arduPilotTerrain" | "awsTerrain" | "arduPilotDownloads" | "cubePilot" | "ntrip" | "video";

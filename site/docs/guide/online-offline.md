@@ -21,7 +21,8 @@ Click the network status at the top right.
 
 Links to vehicles (serial, UDP, TCP and the GCS relay) work the same in all three. An
 [NTRIP caster](/guide/connections#from-an-ntrip-caster) isn't a vehicle link: it is
-refused while MCS is **Offline**.
+refused while MCS is **Offline**. A camera on your own network
+[plays in the Video panel](/guide/video#offline) in all three.
 
 **No connection** means MCS may go online but its requests are failing. While MCS is offline, links to web pages
 aren't opened: their address is copied instead.

@@ -507,12 +507,13 @@ pub fn get(service: Service, url: impl Into<String>) -> Request {
         url: url.into(),
         limit: DEFAULT_LIMIT,
         key: None,
+        headers: Vec::new(),
     }
 }
 
 /// Is there something at `url`? A HEAD request for `service`.
 pub fn exists(service: Service, url: &str) -> Result<(), NetError> {
-    send(service, url, None, true).map(drop)
+    send(service, url, None, &Method::Head, &[]).map(drop)
 }
 
 /// Would a request for `service` to `url` be held back now? Asks the user like a request would
@@ -526,6 +527,66 @@ pub fn check(service: Service, url: &str) -> Result<(), Refusal> {
         return Err(Refusal::BadProxy);
     }
     backoff::check(service, &authority, &authority)
+}
+
+/// May a stream that isn't an HTTP download (an RTSP camera, WebRTC's media) go to the server of
+/// `url` (`http://host:port/…`)? For a protocol library that connects by itself: the gate decides
+/// and counts as [`connect_tcp`] does, and as there nothing goes around a policy's proxy.
+pub fn check_stream(service: Service, url: &str) -> Result<(), NetError> {
+    let authority = authority_of(url).ok_or(NetError::BadUrl)?;
+    let decided = config::decide(service, url, metered)
+        .and_then(|_| backoff::check(service, &authority, &authority))
+        .and_then(|()| {
+            if config::policy_proxy().is_some() {
+                Err(Refusal::StreamPastProxy)
+            } else {
+                Ok(())
+            }
+        });
+    if let Err(r) = decided {
+        count(service, |s| s.refused += 1);
+        after_refusal(service, r);
+        return Err(NetError::Refused(r));
+    }
+    count(service, |s| {
+        s.requests += 1;
+        s.last_request_ms = SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as i64);
+    });
+    Ok(())
+}
+
+/// A server's answer to [`post`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Posted {
+    pub body: String,
+    /// Its `Location`, absolute.
+    pub location: Option<String>,
+}
+
+/// POST `body` to `url` (WebRTC's WHEP: an SDP offer, answered with one). `login`: HTTP Basic.
+pub fn post(service: Service, url: &str, content_type: &str, body: &str, login: Option<(&str, &str)>) -> Result<Posted, NetError> {
+    let mut headers = vec![("Content-Type", content_type.to_string())];
+    headers.extend(login.map(|(u, p)| ("Authorization", basic_auth(u, p))));
+    let mut resp = send(service, url, None, &Method::Post(body), &headers)?;
+    let location = resp
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|l| resolve_location(url, l));
+    let body = resp.body_mut().with_config().limit(1 << 20).lossy_utf8(true).read_to_string()?;
+    Ok(Posted { body, location })
+}
+
+/// DELETE `url` (ends a WHEP session). `login`: HTTP Basic.
+pub fn delete(service: Service, url: &str, login: Option<(&str, &str)>) -> Result<(), NetError> {
+    let headers: Vec<_> = login.map(|(u, p)| ("Authorization", basic_auth(u, p))).into_iter().collect();
+    send(service, url, None, &Method::Delete, &headers).map(drop)
+}
+
+/// An HTTP Basic `Authorization` value (RFC 7617).
+fn basic_auth(user: &str, password: &str) -> String {
+    use base64::Engine as _;
+    format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}")))
 }
 
 /// A TCP connection for `service` to the host and port of `url` (`http://host:port/…`), for a
@@ -603,19 +664,43 @@ pub struct Request {
     url: String,
     limit: u64,
     key: Option<String>,
+    headers: Vec<(&'static str, String)>,
 }
 
 /// A download under way: its length if the server said, and its body.
 pub struct Download {
     pub len: Option<u64>,
+    /// The `Content-Type`, as sent (empty: none).
+    pub content_type: String,
+    /// The `Content-Range` of a part ([`Request::range`]); None: the server sent the whole.
+    pub content_range: Option<String>,
+    /// Where it came from, after any redirects.
+    pub url: String,
     pub body: Box<dyn Read + Send>,
 }
+
+/// The address an answer came from, after any redirects.
+#[derive(Clone)]
+struct AnsweredBy(String);
 
 impl Request {
     /// What a refusal by the server holds back (default: the server, host and port): e.g. one
     /// loop source whose tiles come from several hosts ([`refused_for`] asks with the same key).
     pub fn refusal_key(mut self, key: impl Into<String>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// Only these bytes, both included (`None`: to the end). A server may send the whole anyway.
+    pub fn range(mut self, first: u64, last: Option<u64>) -> Self {
+        let last = last.map(|l| l.to_string()).unwrap_or_default();
+        self.headers.push(("Range", format!("bytes={first}-{last}")));
+        self
+    }
+
+    /// Sign in with HTTP Basic. Not sent on to another server by a redirect.
+    pub fn login(mut self, user: &str, password: &str) -> Self {
+        self.headers.push(("Authorization", basic_auth(user, password)));
         self
     }
 
@@ -626,12 +711,12 @@ impl Request {
     }
 
     pub fn bytes(self) -> Result<Vec<u8>, NetError> {
-        let mut resp = send(self.service, &self.url, self.key.as_deref(), false)?;
+        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
         resp.body_mut().with_config().limit(self.limit).read_to_vec().map_err(|e| self.failed(e))
     }
 
     pub fn text(self) -> Result<String, NetError> {
-        let mut resp = send(self.service, &self.url, self.key.as_deref(), false)?;
+        let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
         resp.body_mut()
             .with_config()
             .limit(self.limit)
@@ -642,10 +727,14 @@ impl Request {
 
     /// The body as it arrives (large downloads with progress). No limit: the caller stops reading.
     pub fn stream(self) -> Result<Download, NetError> {
-        let resp = send(self.service, &self.url, self.key.as_deref(), false)?;
+        let resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers)?;
         let len = resp.body().content_length();
+        let header = |name: &str| resp.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
         Ok(Download {
             len,
+            content_type: header("content-type").unwrap_or_default(),
+            content_range: header("content-range"),
+            url: resp.extensions().get::<AnsweredBy>().map_or_else(|| self.url.clone(), |a| a.0.clone()),
             body: Box::new(resp.into_body().into_with_config().limit(u64::MAX).reader()),
         })
     }
@@ -656,7 +745,20 @@ impl Request {
     }
 }
 
-fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ureq::http::Response<ureq::Body>, NetError> {
+enum Method<'a> {
+    Get,
+    Head,
+    Post(&'a str),
+    Delete,
+}
+
+fn send(
+    service: Service,
+    url: &str,
+    key: Option<&str>,
+    method: &Method,
+    headers: &[(&'static str, String)],
+) -> Result<ureq::http::Response<ureq::Body>, NetError> {
     let refused = |r: Refusal| {
         count(service, |s| s.refused += 1);
         after_refusal(service, r);
@@ -674,6 +776,7 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
     let ua = user_agent();
     let policy_proxy = config::policy_proxy();
     let mut target = target;
+    let first_server = authority_of(&target);
     for hop in 0..=MAX_REDIRECTS {
         let Some(authority) = authority_of(&target) else {
             return Err(NetError::BadUrl);
@@ -690,30 +793,33 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
             s.requests += 1;
             s.last_request_ms = SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as i64);
         });
-        let result = if head {
-            agent()
-                .head(&target)
-                .config()
-                .timeout_connect(t.connect)
-                .timeout_global(t.global)
-                .timeout_per_read(t.per_read)
-                .proxy(proxy)
-                .build()
-                .header("User-Agent", &ua)
-                .call()
-        } else {
-            agent()
-                .get(&target)
-                .config()
-                .timeout_connect(t.connect)
-                .timeout_global(t.global)
-                .timeout_per_read(t.per_read)
-                .proxy(proxy)
-                .build()
-                .header("User-Agent", &ua)
-                .call()
+        // The service's timeouts, the proxy and the headers, on any method's request.
+        macro_rules! prepared {
+            ($request:expr) => {{
+                let mut request = $request
+                    .config()
+                    .timeout_connect(t.connect)
+                    .timeout_global(t.global)
+                    .timeout_per_read(t.per_read)
+                    .proxy(proxy)
+                    .build()
+                    .header("User-Agent", &ua);
+                for (name, value) in headers {
+                    // A password is for the server it was given for, not one it redirects to.
+                    if *name != "Authorization" || authority_of(&target) == first_server {
+                        request = request.header(*name, value);
+                    }
+                }
+                request
+            }};
+        }
+        let result = match method {
+            Method::Get => prepared!(agent().get(&target)).call(),
+            Method::Head => prepared!(agent().head(&target)).call(),
+            Method::Delete => prepared!(agent().delete(&target)).call(),
+            Method::Post(body) => prepared!(agent().post(&target)).send(*body),
         };
-        let resp = result.map_err(|e| {
+        let mut resp = result.map_err(|e| {
             count(service, |s| s.failed += 1);
             let e = NetError::from(e);
             if e.is_network() {
@@ -752,6 +858,7 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
             }
             return Err(NetError::Status(status));
         }
+        resp.extensions_mut().insert(AnsweredBy(target));
         return Ok(resp);
     }
     unreachable!("the last hop returns")
@@ -831,6 +938,37 @@ mod tests {
         let tls = ureq::Error::Rustls(rustls::Error::DecryptError);
         let text = tls.to_string();
         assert_eq!(NetError::from(tls), NetError::Network(text));
+    }
+
+    #[test]
+    fn a_part_of_a_file_with_a_login() {
+        let headers = "Content-Type: video/mp4\r\nContent-Range: bytes 2-4/9\r\n".to_string();
+        let (url, server) = serve_with(206, headers, "abc");
+        let d = get(Service::VideoStreams, &url).range(2, Some(4)).login("me", "secret").stream().unwrap();
+        assert_eq!((d.content_type.as_str(), d.content_range.as_deref()), ("video/mp4", Some("bytes 2-4/9")));
+        assert_eq!(d.url, url);
+        let sent = server.join().unwrap().join("\n").to_lowercase();
+        assert!(sent.contains("range: bytes=2-4"), "{sent}");
+        assert!(sent.contains("authorization: basic bwu6c2vjcmv0"), "{sent}");
+    }
+
+    #[test]
+    fn a_login_is_not_sent_on_to_another_server() {
+        let (second, asked) = serve_once(200, "video");
+        let (first, _) = serve_with(302, format!("Location: {second}\r\n"), "");
+        let d = get(Service::VideoStreams, &first).login("me", "secret").stream().unwrap();
+        assert_eq!(d.url, second);
+        let sent = asked.join().unwrap().join("\n").to_lowercase();
+        assert!(!sent.contains("authorization"), "{sent}");
+    }
+
+    #[test]
+    fn a_post_brings_the_answer_and_where_it_is() {
+        let (url, server) = serve_with(201, "Location: /session/1\r\n".into(), "v=0");
+        let p = post(Service::VideoStreams, &url, "application/sdp", "offer", None).unwrap();
+        assert_eq!(p.body, "v=0");
+        assert_eq!(p.location.unwrap(), url.replace("/x", "/session/1"));
+        assert!(server.join().unwrap()[0].starts_with("POST /x"));
     }
 
     /// One-shot HTTP server on 127.0.0.1: answers `status` with `body`, returns the request's

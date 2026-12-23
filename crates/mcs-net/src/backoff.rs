@@ -67,12 +67,21 @@ pub(crate) fn note_refused(service: Service, key: &str, status: u16, retry_after
         was.is_none_or(|u| u <= now)
     });
     if first {
-        let how_long = if wait.as_secs() >= 120 { format!("{} minutes", wait.as_secs() / 60) } else { format!("{} s", wait.as_secs()) };
+        let how_long = if wait.as_secs() >= 120 {
+            format!("{} minutes", wait.as_secs() / 60)
+        } else {
+            format!("{} s", wait.as_secs())
+        };
         log::warn!("{} refused requests (HTTP {status}): not asking it again for {how_long}", service.info().label);
     }
 }
 
 pub(crate) fn note_network_failure(service: Service, authority: &str) {
+    // A camera out of range says nothing about the internet, and its panel waits a few seconds
+    // between tries by itself: half a minute without video would be too long.
+    if service == Service::VideoStreams {
+        return;
+    }
     with(|b| {
         let now = Instant::now();
         b.paused.insert((service, authority.to_string()), now + NO_CONNECTION_PAUSE);
@@ -172,7 +181,10 @@ mod tests {
         note_refused(Service::UserTileServers, "backoff-test-a", 429, Some(Duration::from_secs(90)));
         let left = refused_for(Service::UserTileServers, "backoff-test-a").unwrap();
         assert!(left > Duration::from_secs(80) && left <= Duration::from_secs(90), "{left:?}");
-        assert!(matches!(check(Service::UserTileServers, "backoff-test-a", "x"), Err(Refusal::RefusedByServer { .. })));
+        assert!(matches!(
+            check(Service::UserTileServers, "backoff-test-a", "x"),
+            Err(Refusal::RefusedByServer { .. })
+        ));
         assert_eq!(refused_for(Service::UserTileServers, "backoff-test-b"), None);
         assert_eq!(refused_for(Service::NoaaRadar, "backoff-test-a"), None);
     }

@@ -37,6 +37,9 @@ pub enum Service {
     /// NTRIP casters the user gives (SETTINGS > RTK / GPS Inject): RTK corrections streamed to the
     /// vehicle. A raw TCP stream, not an HTTP download ([`crate::connect_tcp`]).
     NtripCasters,
+    /// Video streams the user gives (the Video panel): RTSP cameras, and HLS, MJPEG, WebRTC (WHEP)
+    /// and video files over HTTP.
+    VideoStreams,
 }
 
 /// What a user turns on or off: services are grouped by who runs them, except that ArduPilot's
@@ -62,6 +65,8 @@ pub enum ServiceGroup {
     CubePilot,
     /// NTRIP casters (RTK corrections): the user's own.
     Ntrip,
+    /// Video streams: the user's own.
+    Video,
 }
 
 /// How long a request may take.
@@ -320,6 +325,22 @@ pub static SERVICES: &[ServiceInfo] = &[
         large_download: false,
         refuses_with_403: false,
     },
+    ServiceInfo {
+        service: Service::VideoStreams,
+        group: ServiceGroup::Video,
+        label: "Video streams",
+        hosts: &[],
+        // Live: no overall limit; silence this long is a dropped stream (the panel connects again).
+        timeouts: Timeouts {
+            connect: secs(8),
+            global: None,
+            per_read: secs(10),
+        },
+        reveals_location: false,
+        commercial: false,
+        large_download: false,
+        refuses_with_403: false,
+    },
 ];
 
 impl ServiceGroup {
@@ -340,6 +361,7 @@ impl ServiceGroup {
             ServiceGroup::ArduPilotDownloads => "ArduPilot downloads (docs, simulators, firmware)",
             ServiceGroup::CubePilot => "CubePilot firmware",
             ServiceGroup::Ntrip => "NTRIP casters (RTK corrections)",
+            ServiceGroup::Video => "Video streams",
         }
     }
 
@@ -394,6 +416,17 @@ pub fn host_of(url: &str) -> Option<String> {
 
 fn is_loopback(host: &str) -> bool {
     host == "localhost" || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
+}
+
+/// A host on the user's own network, by its address (`192.168.…`, `10.…`, link-local, IPv6 unique
+/// local) or an mDNS name (`camera.local`).
+pub(crate) fn is_local_network(host: &str) -> bool {
+    use std::net::IpAddr;
+    match host.parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => ip.is_private() || ip.is_link_local(),
+        Ok(IpAddr::V6(ip)) => ip.is_unique_local() || ip.is_unicast_link_local(),
+        Err(_) => host.ends_with(".local"),
+    }
 }
 
 #[cfg(test)]

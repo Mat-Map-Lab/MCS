@@ -21,3 +21,9 @@ declare const __MCS_VERSION__: string;
 declare module "*.po" {
   export const messages: Record<string, unknown>;
 }
+
+/** hls.js's smaller build (no subtitles or alternate audio, which the Video panel doesn't show): the
+ *  package has types for the full build only. */
+declare module "hls.js/light" {
+  export { default } from "hls.js";
+}

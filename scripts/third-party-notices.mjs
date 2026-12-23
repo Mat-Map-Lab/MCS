@@ -28,6 +28,7 @@ const OWN = new Set([
   "mcs-dataflash",
   "mcs-joystick",
   "mcs-rtk",
+  "mcs-video",
   "mcs-firmware",
   "mcs-flash",
 ]);

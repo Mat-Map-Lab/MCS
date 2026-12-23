@@ -234,6 +234,7 @@ describe("every setting has a place", () => {
       "units",
       "units.v2",
       "vehicle.page",
+      "video.source.v1",
       "vehicleTuning.collapsed",
       "vehicleTuning.graph.loop",
       "vehicleTuning.graph.open",

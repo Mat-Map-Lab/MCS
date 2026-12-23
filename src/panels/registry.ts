@@ -163,6 +163,7 @@ const SimLogPanel = lazyModule(() => import("./sim/SimLogPanel").then((m) => m.S
 const SystemLogPanel = lazyModule(() => import("./debug/SystemLogPanel").then((m) => m.SystemLogPanel));
 const LinkStatsPanel = lazyModule(() => import("./linkStats/LinkStatsPanel").then((m) => m.LinkStatsPanel));
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
+const VideoPanel = lazyModule(() => import("./video/VideoPanel").then((m) => m.VideoPanel));
 const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((m) => m.JoystickPanel));
 
 /** Every module. Every workspace screen offers all of them (tab-bar right-click), REVIEW too. */
@@ -279,6 +280,22 @@ export const MODULES: PanelDef[] = (
             multi: true,
             notInDemo: true,
             popoutSize: "content",
+          } satisfies PanelDef,
+        ]),
+    // An RTSP camera, a web stream or a capture device; each copy its own. Desktop only: a browser
+    // can't reach a camera's RTSP, nor other servers' streams.
+    ...(PLANNER
+      ? []
+      : [
+          {
+            id: "video",
+            get title() {
+              return t({ message: "Video", context: "panel name" });
+            },
+            component: VideoPanel,
+            home: "data",
+            multi: true,
+            notInDemo: true,
           } satisfies PanelDef,
         ]),
     // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
-use crate::services::{Service, ServiceGroup, authority_of, host_of};
+use crate::services::{Service, ServiceGroup, authority_of, host_of, is_local_network};
 
 /// What MCS may reach outside the PC. Vehicle links are never affected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -411,6 +411,7 @@ fn decide_in(c: &Config, service: Service, url: &str, metered: impl FnOnce() -> 
     let own_address = mirror.is_some() || info.hosts.is_empty();
     // The state always wins: "Just this once" answers Ask first only, never Off or Mirrors only.
     match state {
+        NetworkState::Off if works_offline(service, &host, state_locked) => {}
         NetworkState::Off => return Err(Refusal::Offline { locked: state_locked }),
         NetworkState::MirrorsOnly if !own_address => return Err(Refusal::NotAMirror),
         _ => {}
@@ -428,6 +429,13 @@ fn decide_in(c: &Config, service: Service, url: &str, metered: impl FnOnce() -> 
         return Err(Refusal::Metered { group });
     }
     Ok(target)
+}
+
+/// A camera on the user's own network (often the vehicle's, over its radio) is no more outside than
+/// a vehicle link: it keeps working when the user goes offline. Not when the administrator's
+/// policy locks the state; the group's setting and the policy's hosts still count.
+fn works_offline(service: Service, host: &str, state_locked: bool) -> bool {
+    service == Service::VideoStreams && !state_locked && is_local_network(host)
 }
 
 /// May a request of `service` that was let through go on to `url` (a redirect)? Its own hosts for
@@ -453,12 +461,10 @@ fn may_follow_in(c: &Config, service: Service, from: &str, url: &str) -> Result<
         return Err(Refusal::RedirectedElsewhere);
     }
     // Each hop is a new request: the state or the group may have changed since the first.
+    let state_locked = c.policy.state.is_some_and(|s| s.locked);
     match effective_state(c) {
-        NetworkState::Off => {
-            return Err(Refusal::Offline {
-                locked: c.policy.state.is_some_and(|s| s.locked),
-            });
-        }
+        NetworkState::Off if works_offline(service, &host, state_locked) => {}
+        NetworkState::Off => return Err(Refusal::Offline { locked: state_locked }),
         NetworkState::MirrorsOnly if !own_address => return Err(Refusal::NotAMirror),
         _ => {}
     }
@@ -622,6 +628,34 @@ mod tests {
                 .unwrap()
                 .starts_with("https://mirror.example/")
         );
+    }
+
+    #[test]
+    fn a_camera_on_the_local_network_works_offline() {
+        let video = |c: &Config, url: &str| decide_in(c, Service::VideoStreams, url, NEVER_METERED);
+        let mut c = cfg(NetworkState::Off);
+        for url in [
+            "http://192.168.144.25:8554/main",
+            "http://10.0.0.5/v",
+            "http://[fd00::5]/v",
+            "http://cam.local/v",
+        ] {
+            assert!(video(&c, url).is_ok(), "{url}");
+        }
+        for url in ["http://cam.example.org/v", "http://8.8.8.8/v", "http://172.32.0.1/v"] {
+            assert_eq!(video(&c, url), Err(Refusal::Offline { locked: false }), "{url}");
+        }
+        // Only video: a tile server on the same network stays off, as before.
+        assert!(decide_in(&c, Service::UserTileServers, "http://192.168.1.2/1/2/3.png", NEVER_METERED).is_err());
+        // The group's own switch still turns it off, and so does a locked policy.
+        c.user.groups.insert(ServiceGroup::Video, GroupSetting::Off);
+        assert!(matches!(video(&c, "http://192.168.144.25/v"), Err(Refusal::GroupOff { .. })));
+        c.user.groups.clear();
+        c.policy.state = Some(Managed {
+            value: NetworkState::Off,
+            locked: true,
+        });
+        assert_eq!(video(&c, "http://192.168.144.25/v"), Err(Refusal::Offline { locked: true }));
     }
 
     #[test]

@@ -115,6 +115,7 @@ describe("the web demo's pages it can't run", () => {
     expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual([
       "tlog",
       "linkStats",
+      "video",
       "logicControls",
       "joystick",
       "logGraph",

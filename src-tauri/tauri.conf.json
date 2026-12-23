@@ -34,7 +34,7 @@
         "img-src": "'self' data: blob: mcstile: http://mcstile.localhost",
         "worker-src": "'self' blob:",
         "font-src": "'self' data:",
-        "media-src": "'self' data: blob:",
+        "media-src": "'self' data: blob: mcsvideo: http://mcsvideo.localhost",
         "frame-src": "mcsplugin: http://mcsplugin.localhost",
         "object-src": "'none'",
         "base-uri": "'self'",

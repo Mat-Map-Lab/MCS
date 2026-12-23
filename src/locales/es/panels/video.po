@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr "Sin video"
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr "El dispositivo se desconectó."
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr "El servidor respondió, pero no llegó ningún video."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr "Video de {name}"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr "Los dispositivos de captura no están disponibles en este equipo."
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr "{label} (no conectado)"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr "En vivo"
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "No se encontró ningún dispositivo de captura. Conecte uno: aparece en la lista en cuanto este equipo lo reconoce."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr "Tipo de transmisión"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr "Contraseña"
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/SourceForm.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr "Ver"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr "No se puede abrir el dispositivo: es posible que otro programa lo esté usando."
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr "El dispositivo no está conectado."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr "Transporte"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr "Dirección"
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr "Nombre de usuario (si hace falta)"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr "Averiguar por la dirección"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr "Permitir la cámara para listar los dispositivos"
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr "No se puede decodificar el video."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr "Transmisión web"
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr "Este archivo de video no se puede reproducir."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr "Conectando…"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Change source"
+msgstr "Cambiar la fuente"
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr "Se perdió la conexión con el servidor."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr "Dispositivo de captura"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr "Reintentar ahora"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr "Dispositivo"
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr "Cámara RTSP"
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "Este equipo no puede decodificar video {codec}. Configure la cámara en H.264 si puede enviarlo."
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr "El video dejó de llegar."
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS no puede usar la cámara. Permítalo en la configuración de privacidad de este equipo y vuelva a intentarlo."
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr "Detenido"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr "Tipo de fuente"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr "Archivo de video (MP4, WebM)"
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr "La transmisión se detuvo: {why}"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr "Elija un dispositivo"
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr "Detener"
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr "Las transmisiones HLS no se pueden reproducir en este equipo."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr "Sin video: reintentando"

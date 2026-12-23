@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr "אין וידאו"
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr "ההתקן נותק."
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr "השרת ענה, אך לא הגיע וידאו."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr "וידאו מ-{name}"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr "התקני לכידה אינם זמינים במחשב זה."
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr "{label} (לא מחובר)"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr "שידור חי"
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "לא נמצא התקן לכידה. חברו התקן: הוא יופיע ברשימה ברגע שהמחשב יזהה אותו."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr "סוג השידור"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr "סיסמה"
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/SourceForm.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr "צפייה"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr "לא ניתן לפתוח את ההתקן: ייתכן שתוכנה אחרת משתמשת בו."
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr "ההתקן אינו מחובר."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr "תעבורה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr "כתובת"
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr "שם משתמש (אם נדרש)"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr "זיהוי לפי הכתובת"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr "אישור המצלמה כדי להציג התקנים"
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr "לא ניתן לפענח את הווידאו."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr "שידור רשת"
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr "לא ניתן לנגן קובץ וידאו זה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr "מתחבר…"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Change source"
+msgstr "החלפת מקור"
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr "החיבור לשרת אבד."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr "התקן לכידה"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr "ניסיון חוזר עכשיו"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr "התקן"
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr "מצלמת RTSP"
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "מחשב זה אינו יכול לפענח וידאו {codec}. הגדירו את המצלמה ל-H.264 אם היא תומכת בכך."
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr "הווידאו הפסיק להגיע."
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "ל-MCS אין הרשאה להשתמש במצלמה. אפשרו זאת בהגדרות הפרטיות של המחשב ונסו שוב."
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr "נעצר"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr "סוג המקור"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr "קובץ וידאו (MP4, WebM)"
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr "השידור נעצר: {why}"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr "בחרו התקן"
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr "עצירה"
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr "לא ניתן לנגן שידורי HLS במחשב זה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr "אין וידאו: מנסה שוב"

@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr "No video"
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr "The device was disconnected."
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr "The server answered, but no video arrived."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr "Video from {name}"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr "Capture devices aren't available on this computer."
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr "{label} (not connected)"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr "Live"
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr "Kind of stream"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr "Password"
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/SourceForm.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr "Watch"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr "The device can't be opened: another program may be using it."
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr "The device isn't connected."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr "Transport"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr "User name (if needed)"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr "Find out from the address"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr "Allow the camera to list devices"
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr "The video can't be decoded."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr "Web stream"
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr "This video file can't be played."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr "Connecting…"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Change source"
+msgstr "Change source"
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr "The connection to the server was lost."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr "Capture device"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr "Try again now"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr "Device"
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr "RTSP camera"
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr "The video stopped arriving."
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr "Kind of source"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr "Video file (MP4, WebM)"
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr "The stream stopped: {why}"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr "Choose a device"
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr "Stop"
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr "HLS streams can't be played on this computer."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr "No video: trying again"
