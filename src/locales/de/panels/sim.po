@@ -76,10 +76,6 @@ msgstr "Bereit: MCS ist mit dem Simulator verbunden. Wechseln Sie zum Fliegen zu
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlight unter {realFlight}. RealFlight 8: Version 8.00.055 oder neuer (der Link ist immer an). RealFlight 9: RealFlight Link unter Settings > Physics einschalten; Evolution: Esc > Settings > Physics > Quality. Beide Optionen „Pause Sim…“ auf No stellen. Nach „Starten“ das Flugzeug in RealFlight zurücksetzen (Leertaste), dann die .parm-Datei des Modells unter FAHRZEUG > Vollständiger Parameterbaum laden."
 
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "Startposition des Simulators (Rechtsklick auf die Karte, um sie zu verschieben)"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
 msgstr "Zusätzliche Argumente <0>(optional)</0>"
@@ -99,6 +95,11 @@ msgstr "hier keine Geländedaten: 0 {altUnit}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
 msgstr "Simulator wird gestartet: {vehicle}"
+
+#: src/panels/sim/simStart.tsx
+msgctxt "map tool: place the simulator's start position"
+msgid "Sim start"
+msgstr "Sim-Start"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
@@ -127,10 +128,6 @@ msgstr "Die Physikmodelle konnten nicht aufgelistet werden: {error}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Custom SITL program <0>(optional)</0>"
 msgstr "Eigenes SITL-Programm <0>(optional)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "Startposition <0>(auf die Karte „Simulator-Start“ klicken)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
@@ -201,12 +198,16 @@ msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "Neu starten"
 
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start: click the map, or drag the flag, to choose where SIMULATE starts the simulated vehicle (a running simulator uses it the next time it starts) · Esc cancels"
+msgstr "Simulator-Start: auf die Karte klicken oder die Flagge ziehen, um zu wählen, wo SIMULATION das simulierte Fahrzeug startet (ein laufender Simulator verwendet dies beim nächsten Start) · Esc bricht ab"
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
+#: src/panels/sim/simStart.tsx
 msgid "Simulator start position: drag the flag, or click the map, to move it"
 msgstr "Startposition des Simulators: die Flagge ziehen oder auf die Karte klicken, um sie zu verschieben"
 
@@ -232,6 +233,10 @@ msgid "Simulator start"
 msgstr "Simulator-Start"
 
 #: src/panels/sim/simStart.tsx
+msgid "Simulator start position (the Simulator start tool, or a right-click on the map, moves it)"
+msgstr "Startposition des Simulators (das Werkzeug Sim-Start oder ein Rechtsklick auf die Karte verschiebt sie)"
+
+#: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
 msgstr "Das simulierte Fahrzeug hier starten (SIMULATION; ein laufender Simulator verwendet dies beim nächsten Start)"
 
@@ -246,6 +251,10 @@ msgstr "Das in SITL eingebaute Physikmodell für dieses Fahrzeug (ArduPilots Rah
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"
 msgstr "Neueste (Entwicklung)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(the map's Sim start tool)</0>"
+msgstr "Startposition <0>(Werkzeug „Sim-Start“ der Karte)</0>"
 
 #: src/panels/sim/SimLogPanel.tsx
 msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."

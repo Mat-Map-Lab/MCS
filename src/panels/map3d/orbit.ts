@@ -105,6 +105,24 @@ export class Orbit {
     this.bearing = this.goal.bearing = yaw;
   }
 
+  /** At once at this place, distance and turn (the 2D map's view: viewLink.ts); what is left out
+   *  stays as it is. `fixed` null: the vehicle. */
+  place(to: { fixed: Pivot | null; dist: number; bearing?: number; pitch?: number }) {
+    this.fixed = to.fixed;
+    this.glide = null;
+    this.dist = this.goal.dist = clamp(to.dist, DIST_MIN, DIST_MAX);
+    if (to.bearing !== undefined) {
+      this.started = true;
+      this.bearing = this.goal.bearing = to.bearing;
+    }
+    if (to.pitch !== undefined) this.pitch = this.goal.pitch = clamp(to.pitch, PITCH_MIN, PITCH_MAX);
+  }
+
+  /** The distance the camera is going to. */
+  get goalDist() {
+    return this.goal.dist;
+  }
+
   /** A drag of (dx, dy) pixels turns the view. */
   rotate(dx: number, dy: number, dtMs: number) {
     const db = dx * DEG_PER_PX,

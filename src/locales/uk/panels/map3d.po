@@ -16,8 +16,21 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "Чим вкрито рельєф: кольорами за висотою або картою (базові карти 2D-карт)"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "Пеленг на ціль"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "Лінія перед апаратом у напрямку його курсу"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "Перекриття {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Курс"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
@@ -26,10 +39,6 @@ msgstr "Крапка там, де був апарат у момент кожно
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "Немає апарата: показано план"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
-msgstr "Ця позиція поза межами 3D-рельєфу ({radius} навколо): перейдіть до неї на 2D-карті"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -115,6 +124,10 @@ msgstr "Жодна наземна станція не бачить апарат 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "Оцінка того, як літак пролетить місію, за його параметрами: повітряна швидкість, повороти (навігація L1, обмеження крену), набори й зниження (TECS). Це гіпотетичні характеристики, а не прогноз, на який можна покладатися: без вітру, і літак досягає всього, що задають параметри. Набір у крутих поворотах може тривати трохи довше, ніж показано. Не оцінюйте за цим запас висоти над рельєфом чи перешкодами."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "Лінія до точки маршруту, до якої летить апарат, поки він заармлений"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -443,6 +456,10 @@ msgstr "Сітка"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "Не перевіряється"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "Немає рельєфу для {unknownPct}% із {radius} навколо цього місця"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

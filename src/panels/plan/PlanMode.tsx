@@ -647,7 +647,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         <PlanMenu menu={menu} tools={plan} container={containerRef.current} onClose={() => setMenu(null)}>
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
           <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-          <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <SimStartMenuItem lat={menu.lat} lon={menu.lon} layer={hiddenKey} done={() => setMenu(null)} />
         </PlanMenu>
       )}
       {jumpOpen && (

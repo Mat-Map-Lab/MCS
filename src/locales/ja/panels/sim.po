@@ -76,10 +76,6 @@ msgstr "準備完了: MCSはシミュレーターに接続しました。フラ�
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットし(スペースキー)、モデルの.parmファイルを「機体 > 全パラメータツリー」で読み込んでください。"
 
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "シミュレーター開始位置(マップを右クリックで移動)"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
 msgstr "追加の引数<0>(任意)</0>"
@@ -99,6 +95,11 @@ msgstr "ここには地形データがありません: 0 {altUnit}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
 msgstr "{vehicle}シミュレーターを開始しています"
+
+#: src/panels/sim/simStart.tsx
+msgctxt "map tool: place the simulator's start position"
+msgid "Sim start"
+msgstr "シミュ開始"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
@@ -127,10 +128,6 @@ msgstr "物理モデルの一覧を取得できませんでした: {error}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Custom SITL program <0>(optional)</0>"
 msgstr "カスタムSITLプログラム<0>(任意)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "開始位置<0>(シミュレーター開始位置マップをクリック)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
@@ -201,12 +198,16 @@ msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "再起動"
 
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start: click the map, or drag the flag, to choose where SIMULATE starts the simulated vehicle (a running simulator uses it the next time it starts) · Esc cancels"
+msgstr "シミュレーター開始位置: マップをクリックするか旗をドラッグして、シミュレーション画面で機体を開始する位置を選びます(実行中のシミュレーターには次回の開始時に適用)· Escでキャンセル"
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
+#: src/panels/sim/simStart.tsx
 msgid "Simulator start position: drag the flag, or click the map, to move it"
 msgstr "シミュレーター開始位置: 旗をドラッグするか、マップをクリックして移動します"
 
@@ -232,6 +233,10 @@ msgid "Simulator start"
 msgstr "シミュレーター開始位置"
 
 #: src/panels/sim/simStart.tsx
+msgid "Simulator start position (the Simulator start tool, or a right-click on the map, moves it)"
+msgstr "シミュレーター開始位置(シミュ開始ツール、またはマップの右クリックで移動)"
+
+#: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
 msgstr "シミュレーション機をここから開始します(シミュレーション画面。実行中のシミュレーターには次回の開始時に適用)"
 
@@ -246,6 +251,10 @@ msgstr "この機体のSITL組み込み物理モデルです(括弧内はArduPil
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"
 msgstr "最新(開発版)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(the map's Sim start tool)</0>"
+msgstr "開始位置<0>(マップのシミュ開始ツール)</0>"
 
 #: src/panels/sim/SimLogPanel.tsx
 msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."

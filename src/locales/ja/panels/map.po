@@ -412,10 +412,6 @@ msgstr "座標"
 msgid "NOAA Radar"
 msgstr "NOAAレーダー"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "シミュレーター開始位置"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "版{edition}、{validTo}まで有効。現行版: {current}。"
@@ -1032,10 +1028,6 @@ msgstr "高度"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "マウス位置の地面の標高(SRTM地形、平均海面基準)。"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "シミュレーター開始位置: シミュレーション機が開始する場所(シミュレーション画面)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

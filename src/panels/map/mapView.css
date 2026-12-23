@@ -167,7 +167,7 @@
   color: var(--text-muted);
 }
 
-/* The simulator's start position (sim/SimMode.tsx): a flag, not a home "H". */
+/* The simulator's start position (sim/simStart.tsx): a flag, not a home "H". */
 .sim-start-marker {
   color: var(--mcs-accent);
   cursor: grab;
@@ -177,7 +177,7 @@
 .sim-start-marker:active {
   cursor: grabbing;
 }
-/* On the Flight and Plan maps (the "Simulator start" layer): moved only from the menu. */
+/* Dragged only while the Flight Map's Simulator start tool is down. */
 .sim-start-marker.fixed,
 .sim-start-marker.fixed:active {
   cursor: default;

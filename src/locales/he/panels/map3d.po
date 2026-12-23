@@ -16,8 +16,21 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "מה מכסה את פני השטח: צבעים לפי גובה, או מפה (מפות הבסיס של המפות הדו-ממדיות)"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "כיוון ליעד"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "קו לפני הכלי לאורך הכיוון שלו"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "חפיפה {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "כיוון"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
@@ -26,10 +39,6 @@ msgstr "נקודה היכן שהכלי היה בכל הודעה (הרמות שג
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "אין כלי: מוצגת התוכנית"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
-msgstr "המיקום הזה מחוץ לפני השטח בתלת-ממד ({radius} מסביב): קפוץ אליו במפה הדו-ממדית"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -115,6 +124,10 @@ msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "הערכה של מה שכלי הטיס יטוס מהמשימה, לפי הפרמטרים שלו: מהירות אוויר, פניות (ניווט L1, מגבלת הטיה), טיפוסים וירידות (TECS). ביצועים היפותטיים, לא תחזית שאפשר לסמוך עליה: אוויר שקט, וכלי טיס שמשיג את מה שהפרמטרים שלו מבקשים. טיפוס בפניות חדות עשוי להימשך מעט יותר מהמוצג. אין להשתמש בזה להערכת מרווח מפני שטח או ממכשולים."
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "קו לעבר נקודת הציון שאליה הכלי טס, כל עוד הוא חמוש"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -443,6 +456,10 @@ msgstr "רשת"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "לא נבדק"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "אין נתוני שטח עבור {unknownPct}% מתוך {radius} סביב המקום הזה"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

@@ -1,4 +1,4 @@
-// The controls every map has, in the same places on every map (Flight Map, PLAN, Simulator Start,
+// The controls every map has, in the same places on every map (Flight Map, PLAN,
 // Log Review, 3D):
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart
@@ -516,6 +516,11 @@ export const IconLasso = () => (
   </Svg>
 );
 /** Clear the track: an eraser. */
+export const IconFlag = () => (
+  <Svg>
+    <path d="M5 15.5v-13h8.5l-2.5 3 2.5 3H5" />
+  </Svg>
+);
 export const IconClear = () => (
   <Svg>
     <path d="m7 15.5-4-4 8-8 5 5-6.5 7Z" />

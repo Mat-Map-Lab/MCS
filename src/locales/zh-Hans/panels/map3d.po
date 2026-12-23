@@ -16,8 +16,21 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "地形表面覆盖：按高程着色，或地图（2D 地图的底图）"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "目标方位"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "载具前方沿其航向的线"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "重叠 {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "航向"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
@@ -26,10 +39,6 @@ msgstr "在每条消息时载具所在位置显示一个点（即日志图表显
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "无载具：显示计划"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
-msgstr "该位置在 3D 地形范围（周围 {radius}）之外：请在 2D 地图上跳转"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -115,6 +124,10 @@ msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "根据飞行器参数估算其将如何飞行任务：空速、转弯（L1 导航、坡度限制）、爬升和下降（TECS）。这是假设性能，不是可依赖的预测：假定静风，且飞行器能达到参数所要求的性能。大坡度转弯中的爬升可能比显示的稍慢。不要用它判断地形或障碍物净空。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "载具解锁时，指向其正在飞往的航点的线"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -443,6 +456,10 @@ msgstr "网格"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "未检查"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "此处周围 {radius} 范围内有 {unknownPct}% 没有地形数据"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

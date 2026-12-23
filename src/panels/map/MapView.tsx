@@ -1,5 +1,5 @@
 // One map for every job (mapModes.ts). MapView makes the MapLibre map once and runs the mode it is
-// in on it: Flight (FlightMode.tsx), Plan (plan/PlanMode.tsx), Simulator start (sim/SimMode.tsx) or
+// in on it: Flight (FlightMode.tsx), Plan (plan/PlanMode.tsx) or
 // Review (logReview/ReviewMode.tsx: the log open, the top bar's LOG).
 // A mode adds its own layers, markers and controls and takes them off again when the map leaves
 // it, so switching keeps the map, its view, map type and overlay.
@@ -10,8 +10,11 @@
 //  - Flight, Plan and Review can be shown in 3D (the 3D button, first of the View buttons, saved
 //    per tab): the 3D view (map3d/Map3dPanel.tsx Map3dView) covers the 2D map, which waits hidden.
 //    In Plan mode it edits the plan's waypoints (Edit plan from 3D stays in 3D); in Review it
-//    shows the log's tracks and its vehicle at the moment. Simulator start is 2D.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+//    shows the log's tracks and its vehicle at the moment.
+//    2D and 3D look at the same place, at the same scale (map3d/viewLink.ts): a switch never moves you.
+//  - The Simulator start tool (sim/simStart.tsx) of a map in Flight mode, 2D or 3D, is down until the
+//    next click on the map.
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Map as MlMap } from "maplibre-gl";
@@ -20,15 +23,16 @@ import { useStoreValue } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { usePanelInstance, usePanelKey, usePanelSetting } from "../instances";
 import { createBaseMap, useMapTypeSync } from "./baseMap";
+import type { ViewLink } from "../map3d/viewLink";
 import { FlightMode } from "./FlightMode";
 import { Icon3d, IconWaypoint, ToolButton, ViewButton } from "./MapControls";
+import type { SimStartPlacing } from "../sim/simStart";
 import { markPlanning } from "../../shell/planShortcuts";
 import { asMapMode, MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
 import "./mapView.css";
 
-// Plan and Simulator start load when a map first shows them (the Flight Map is on the first screen).
+// Plan and Review load when a map first shows them (the Flight Map is on the first screen).
 const PlanMode = lazyRetry(() => import("../plan/PlanMode").then((m) => m.PlanMode)).component;
-const SimMode = lazyRetry(() => import("../sim/SimMode").then((m) => m.SimMode)).component;
 const ReviewMode = lazyRetry(() => import("../../logReview/ReviewMode").then((m) => m.ReviewMode)).component;
 const Map3dView = lazyRetry(() => import("../map3d/Map3dPanel").then((m) => m.Map3dView)).component;
 
@@ -41,6 +45,8 @@ export interface ModeChrome {
   layersTop?: ReactNode;
   /** Flight: switches the map to Plan mode (the Edit plan tool and menu entry). */
   onEditPlan?: () => void;
+  /** Flight: its Simulator start tool. */
+  simStart: SimStartPlacing;
 }
 
 /** The Map panel: the mode its tab opens in (mapModes.ts). */
@@ -60,17 +66,26 @@ export function MapPanel() {
   const mode: MapMode = editing && openMode === "flight" ? "plan" : openMode;
   const armed = useStoreValue(vehicleStore, (v) => !!v?.armed);
   const panelId = usePanelInstance() ?? MAP_MODULE;
-  const [threeD, setThreeD] = usePanelSetting<boolean>(MAP_KEYS.threeD, false);
-  const has3d = mode !== "sim";
-  const show3d = threeD && has3d;
+  const [show3d, setShow3d] = usePanelSetting<boolean>(MAP_KEYS.threeD, false);
+  const [placing, setPlacing] = useState(false);
+  useEffect(() => setPlacing(false), [mode]);
+  const simStart: SimStartPlacing = { placing, setPlacing };
 
   useMapTypeSync(map, typeKey);
+
+  const alive = useRef(false);
+  const followKey = usePanelKey(MAP_KEYS.follow);
+  const link = useMemo<ViewLink | null>(() => map && { map, alive: () => alive.current, followKey }, [map, followKey]);
 
   // The map, once; it starts at its saved view (a new copy where the first one is).
   useEffect(() => {
     const m = createBaseMap(containerRef.current!, viewKey, { typeKey, startViewKey: MAP_KEYS.view });
     setMap(m);
-    return () => m.remove();
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      m.remove();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -87,6 +102,7 @@ export function MapPanel() {
   const onEditPlan = mode === "flight" ? () => setEditing(true) : undefined;
   const chrome: ModeChrome = {
     onEditPlan,
+    simStart,
     tools: onEditPlan ? (
       <ToolButton
         icon={<IconWaypoint />}
@@ -95,7 +111,7 @@ export function MapPanel() {
         onClick={onEditPlan}
       />
     ) : undefined,
-    view: has3d ? (
+    view: (
       <ViewButton
         label="3D"
         title={
@@ -109,22 +125,24 @@ export function MapPanel() {
         }
         icon={<Icon3d />}
         active={show3d}
-        onClick={() => setThreeD(!threeD)}
+        onClick={() => setShow3d(!show3d)}
       />
-    ) : undefined,
+    ),
   };
 
   return (
     <div className={`map-panel${planningFrame ? " map-planning" : ""}`}>
       <div ref={containerRef} className="map-canvas" style={show3d ? { visibility: "hidden" } : undefined} />
-      {show3d && (
+      {show3d && link && (
         <div className="map-3d-host">
           <Map3dView
+            link={link}
             typeKey={typeKey}
             tools={chrome.tools}
             view={chrome.view}
             hostPanel={panelId}
             onEditPlan={onEditPlan}
+            simStart={simStart}
             editing={mode === "plan"}
             review={mode === "review"}
           />
@@ -134,7 +152,6 @@ export function MapPanel() {
         <FlightMode map={map} followKey={MAP_KEYS.follow} hiddenKey={MAP_KEYS.flightHidden} typeKey={typeKey} chrome={chrome} />
       )}
       {map && mode === "plan" && !show3d && <PlanMode map={map} hiddenKey={MAP_KEYS.planHidden} typeKey={typeKey} chrome={chrome} />}
-      {map && mode === "sim" && <SimMode map={map} typeKey={typeKey} chrome={chrome} />}
       {map && mode === "review" && !show3d && <ReviewMode map={map} typeKey={typeKey} chrome={chrome} />}
       {(planningFrame || (mode === "plan" && armed)) && (
         <div className={`map-plan-banner${armed ? " armed" : ""}`} role="status">

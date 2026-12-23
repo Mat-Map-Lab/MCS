@@ -16,7 +16,20 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -25,10 +38,6 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -114,6 +123,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -442,6 +455,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx

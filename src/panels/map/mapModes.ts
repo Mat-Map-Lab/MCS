@@ -1,18 +1,18 @@
 // One map, several jobs. The Map panel (MapView.tsx) is one MapLibre map that works in a mode:
-// Flight (the vehicles, nothing editable), Plan (the plan's editor), Simulator start (the
-// simulator's start) or Review (the log open: logReview). The mode a tab opens in is its variant
-// (registry.ts, PanelVariants): the add-panel menu offers a Flight Map, a Mission Map, a Simulator
-// Start and a Log Map, each tab is titled by
+// Flight (the vehicles, nothing editable; SIMULATE's map too: its Simulator start tool), Plan (the
+// plan's editor) or Review (the log open: logReview). The mode a tab opens in is its variant
+// (registry.ts, PanelVariants): the add-panel menu offers a Flight Map, a Mission Map and a Log Map,
+// each tab is titled by
 // its mode, and the tab's settings (its right-click menu: MapTabSettings) change it.
 // Which maps are in Plan mode (for the planning shortcuts) is in shell/planShortcuts.ts. This file
 // loads at startup (the registry): keep it small.
 import { t } from "@lingui/core/macro";
 import { WEB } from "../../core/platform";
-import { getSetting, setSetting } from "../../core/settings";
+import { getSetting, savedKeys, savedValue, setSetting } from "../../core/settings";
 import { instanceKey, newCopyId } from "../instances";
 import type { ModuleHome, PanelVariants } from "../registry";
 
-export type MapMode = "flight" | "plan" | "sim" | "review";
+export type MapMode = "flight" | "plan" | "review";
 
 /** `home`: the add-panel menu column (screen) the mode's row is under. The browser builds have no
  *  log files: no Review there. */
@@ -36,16 +36,6 @@ export const MAP_MODES: { id: MapMode; tab: string; home: ModuleHome; title: str
       home: "plan",
       get title() {
         return t`Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map`;
-      },
-    },
-    {
-      id: "sim",
-      get tab() {
-        return t`Simulator Start`;
-      },
-      home: "sim",
-      get title() {
-        return t`Simulator Start: where the simulated vehicle starts (SIMULATE)`;
       },
     },
     {
@@ -80,6 +70,28 @@ export const MAP_KEYS = {
   threeD: "omniMap.3d",
 } as const;
 
+/** The Simulator start flag's layer (sim/simStart.tsx), and what a map's hidden layers setting
+ *  holds while it is on (dataLayers.ts: a layer off until switched on). */
+export const SIM_START_ID = "simstart";
+const SIM_START_ON = `+${SIM_START_ID}`;
+
+/** The Simulator Start maps of earlier versions, as Flight Maps showing the start flag. At startup,
+ *  so also after a profile is applied (it reloads). */
+export function migrateSimMaps() {
+  for (const key of savedKeys()) {
+    if ((key !== MAP_KEYS.mode && !key.startsWith(`${MAP_KEYS.mode}@`)) || savedValue(key) !== "sim") continue;
+    setSetting(key, "flight");
+    showSimStart(key.slice(MAP_KEYS.mode.length));
+  }
+}
+/** Switches the start flag on in a Flight Map (`suffix`: its settings keys' "@<panel id>"). */
+function showSimStart(suffix: string) {
+  const key = MAP_KEYS.flightHidden + suffix;
+  const list = getSetting<string[]>(key, getSetting<string[]>(MAP_KEYS.flightHidden, [])); // a copy starts as the first
+  if (!list.includes(SIM_START_ON)) setSetting(key, [...list, SIM_START_ON]);
+}
+migrateSimMaps();
+
 /** A stored mode as a mode (one not known, say from an imported profile: Flight). */
 export const asMapMode = (v: unknown): MapMode => (isMode(v) ? v : "flight");
 
@@ -102,6 +114,13 @@ export function setMapMode(panelId: string, mode: MapMode) {
 export function newMapTab(mode: MapMode): string {
   const id = newCopyId(MAP_MODULE);
   setSetting(instanceKey(MAP_KEYS.mode, id), mode);
+  return id;
+}
+
+/** A new Flight Map tab that shows the simulator's start (SIMULATE's default map). */
+export function newSimMapTab(): string {
+  const id = newMapTab("flight");
+  showSimStart(`@${id}`);
   return id;
 }
 

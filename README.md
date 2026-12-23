@@ -91,8 +91,8 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
 
 ## Simulator (SIMULATE)
 
-Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
-choose the start position, press **Start**. The installer includes the current stable ArduPlane,
+Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, choose the
+start position (**Sim start** in the map's toolbar, then click the map), press **Start**. The installer includes the current stable ArduPlane,
 ArduCopter and ArduRover simulators, so Plane, QuadPlane, Copter, Rover and Boat start without
 internet. Heli, Beta and Latest are downloaded from ArduPilot (about 15 MB) on their first start.
 Simulators are kept in `%LOCALAPPDATA%\MCS\sitl`; later starts work offline.

@@ -412,10 +412,6 @@ msgstr "Coordinates"
 msgid "NOAA Radar"
 msgstr "NOAA Radar"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "Simulator Start"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "Edition {edition}, valid to {validTo}. Current edition: {current}."
@@ -1032,10 +1028,6 @@ msgstr "altitude"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "Simulator Start: where the simulated vehicle starts (SIMULATE)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

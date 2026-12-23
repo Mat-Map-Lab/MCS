@@ -109,6 +109,21 @@ describe("the lines", () => {
   });
 });
 
+describe("the vehicle's heading and target-bearing lines", () => {
+  it("are drawn while switched on, and never in the cockpit", () => {
+    const { s, draw } = scene();
+    s.pose = { lon: -87.6, lat: 41.86, alt: 300, roll: 0, pitch: 0, yaw: 90 };
+    const reds = () => draw().colors.filter((c) => c[0] === 1 && c[1] === 0x20 / 255).length;
+    const oranges = () => draw().colors.filter((c) => c[0] === 1 && c[1] === 0x9a / 255).length;
+    expect([reds(), oranges()]).toEqual([0, 0]);
+    s.navHeading = true;
+    s.navTarget = 0;
+    expect([reds(), oranges()]).toEqual([2, 2]); // before the terrain, then behind it
+    s.showVehicle = false;
+    expect([reds(), oranges()]).toEqual([0, 0]);
+  });
+});
+
 // Dragging a waypoint in 3D: the line of sight through the pointer, where it is at the waypoint's height.
 describe("rayAtHeight", () => {
   // A camera at height 10 looking straight down (perspective: 90° field of view, near 1, far 100).

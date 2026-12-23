@@ -16,8 +16,21 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "地形の表面に表示するもの: 標高の色分け、またはマップ(2Dマップのベースマップ)"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "目標方位"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "機体の前方に機首方位の線を描きます"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "重複{amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "機首方位"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
@@ -26,10 +39,6 @@ msgstr "各メッセージの時点の機体位置に点を表示します(ロ�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "機体なし: プランを表示中"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
-msgstr "その位置は3D地形の範囲(周囲{radius})の外です: 2D地図で移動してください"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -115,6 +124,10 @@ msgstr "どの地上局からも機体が良好に見えません: 経路の{len
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "機体のパラメータから推定した、ミッションの飛行経路です: 対気速度、旋回(L1ナビゲーション、バンク制限)、上昇と降下(TECS)。仮定の性能であり、当てにできる予測ではありません: 無風で、機体がパラメータどおりの性能を出す場合です。急旋回中の上昇は表示より少し長くかかることがあります。地形や障害物とのクリアランス判断には使わないでください。"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "アーム中の機体から、向かっているウェイポイントへの線"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -443,6 +456,10 @@ msgstr "グリッド"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "未確認"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "この付近{radius}のうち{unknownPct}%の地形データがありません"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

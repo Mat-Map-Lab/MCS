@@ -8,6 +8,7 @@ import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { SimStartMenuItem } from "../sim/simStart";
 import { type FlyToPoint, FlyToMenuItems } from "./FlyTo";
 import { JumpToMenuItem } from "./JumpTo";
+import { MAP_KEYS } from "./mapModes";
 import type { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { ClearTrackMenuItem } from "./TrackControls";
@@ -50,7 +51,7 @@ export function FlightMenu({
       <FlyToMenuItems point={{ lat, lon }} onAskAlt={() => onAskAlt({ lat, lon })} done={onClose} />
       <MeasureMenuItems tool={measure} state={measuring} lat={lat} lon={lon} done={onClose} />
       <JumpToMenuItem onOpen={onJump} done={onClose} />
-      <SimStartMenuItem lat={lat} lon={lon} done={onClose} />
+      <SimStartMenuItem lat={lat} lon={lon} layer={MAP_KEYS.flightHidden} done={onClose} />
       <hr />
       {onEditPlan && (
         <MenuItem

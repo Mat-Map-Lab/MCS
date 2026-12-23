@@ -412,10 +412,6 @@ msgstr "קואורדינטות"
 msgid "NOAA Radar"
 msgstr "מכ״ם NOAA"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "התחלת סימולטור"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "מהדורה {edition}, בתוקף עד {validTo}. המהדורה הנוכחית: {current}."
@@ -1032,10 +1028,6 @@ msgstr "גובה"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "גובה הקרקע מתחת לעכבר (נתוני פני שטח SRTM, מעל פני הים הממוצעים)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "התחלת סימולטור: היכן הכלי המדומה מתחיל (הדמיה)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
