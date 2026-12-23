@@ -13,10 +13,9 @@
 # `check` passes skipped jobs. pages.yml builds the site. Never on main, nightlies or releases:
 # release.yml trusts a pass on main's head to mean everything ran.
 #
-# Where each runs: the UI checks on Linux (same results, a fraction of the setup time); the
-# contract and the Rust tests on Windows, the platform MCS ships for first; the Rust tests on
-# Linux too, so their builds in build.yml can't break unnoticed. macOS Rust tests are temporarily
-# paused.
+# Where each runs: the UI checks and the contract on Linux (same results, less time); the Rust
+# tests on Windows, the platform MCS ships for first, and on Linux too, so their builds in
+# build.yml can't break unnoticed. macOS Rust tests are temporarily paused.
 name: check
 
 on:
@@ -185,10 +184,11 @@ jobs:
     name: UI / Rust contract
     needs: changes
     if: ${{ needs.changes.outputs.app != 'false' }}
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/linux-deps
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
