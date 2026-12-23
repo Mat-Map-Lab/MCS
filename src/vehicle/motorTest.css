@@ -104,3 +104,21 @@
 .motor-status {
   min-width: 160px;
 }
+.motor-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.motor-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 160px;
+  accent-color: var(--danger);
+}
+.motor-slider.off {
+  opacity: 0.6;
+}
+.motor-slider-value {
+  min-width: 112px;
+  font-variant-numeric: tabular-nums;
+}

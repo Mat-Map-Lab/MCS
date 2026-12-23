@@ -667,6 +667,112 @@ describe("Failsafes page", () => {
   });
 });
 
+describe("ESC Calibration page", () => {
+  const page = async (params: Record<string, number>, v: VehicleState) => {
+    await start(params, v);
+    const { EscCalibration } = await import("./EscCalibration");
+    return render(<EscCalibration />);
+  };
+  const button = (name: string) => screen.getByText(name).closest("button")!;
+
+  it("Copter: sets the calibration on a confirmed click, never reboots into it, and cancels it", async () => {
+    await page({ ESC_CALIBRATION: 0, MOT_PWM_TYPE: 0 }, copter());
+    await waitFor(() => expect(button("Calibrate at next start")).toBeEnabled());
+    fireEvent.click(screen.getByText("Calibrate at next start"));
+    expect(writes()).toEqual([]);
+    fireEvent.click(screen.getByText("Props off? Set it?"));
+    await waitFor(() => expect(screen.getByText(/ESC_CALIBRATION = 3/)).toBeInTheDocument());
+    expect(writes()).toEqual([["ESC_CALIBRATION", 3]]);
+    expect(sent()).toEqual([]);
+
+    // Every reboot button of MCS goes through this.
+    const { rebootAutopilot } = await import("./setupParams");
+    await expect(rebootAutopilot(1)).rejects.toThrow(/ESC calibration is set/);
+    expect(sent()).toEqual([]);
+
+    fireEvent.click(screen.getByText("Cancel calibration"));
+    await waitFor(() => expect(screen.queryByText(/ESC_CALIBRATION = 3/)).not.toBeInTheDocument());
+    expect(writes()).toEqual([
+      ["ESC_CALIBRATION", 3],
+      ["ESC_CALIBRATION", 0],
+    ]);
+    await rebootAutopilot(1);
+    expect(sent()).toEqual([{ kind: "reboot" }]);
+  });
+
+  it("can't start while armed, nor with DShot", async () => {
+    const p = await page({ ESC_CALIBRATION: 0, MOT_PWM_TYPE: 0 }, copter({ armed: true }));
+    await waitFor(() => expect(screen.getByText(/Disarm first/)).toBeInTheDocument());
+    expect(button("Calibrate at next start")).toBeDisabled();
+    p.unmount();
+    await page({ ESC_CALIBRATION: 0, MOT_PWM_TYPE: 6 }, copter());
+    await waitFor(() => expect(screen.getByText(/These motors use DShot/)).toBeInTheDocument());
+    expect(button("Calibrate at next start")).toBeDisabled();
+  });
+
+  it("QuadPlane: both methods, a calibration left on stands out and is turned off, also while armed", async () => {
+    const plane = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduPlane", ...over });
+    await page({ Q_ESC_CAL: 0, Q_M_PWM_TYPE: 0, SERVO3_FUNCTION: 70, SERVO3_MIN: 1000, SERVO3_TRIM: 1000, SERVO3_MAX: 2000, SERVO5_FUNCTION: 33 }, plane());
+    await waitFor(() => expect(button("Full throttle")).toBeEnabled());
+    fireEvent.click(screen.getByText("Full throttle"));
+    fireEvent.click(within(button("Full throttle")).getByText("Props off?"));
+    await waitFor(() => expect(screen.getByText(/Q_ESC_CAL = 2/)).toBeInTheDocument());
+    expect(screen.getByText("Armed in QSTABILIZE, every VTOL motor runs at full throttle.")).toBeInTheDocument();
+    await app.sendTelemetry(plane({ armed: true }));
+    await waitFor(() => expect(button("Throttle stick")).toBeDisabled());
+    expect(button("Turn calibration off")).toBeEnabled();
+
+    // The forward throttle's output, edited with Servo Output's own table; not the VTOL motors.
+    expect(screen.getByLabelText("Min of output 3")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Min of output 5")).not.toBeInTheDocument();
+  });
+
+  it("Plane's throttle: the steps tick themselves off from the vehicle's state", async () => {
+    const plane = (over: Partial<VehicleState> = {}) =>
+      vehicle({
+        firmware: "ArduPlane",
+        modeNum: 10,
+        armed: false,
+        outputsActive: false,
+        rcChannels: [1500, 1500, 1100],
+        servoOutputs: [1500, 1500, 1100],
+        ...over,
+      });
+    const params = { SERVO3_FUNCTION: 70, SERVO3_MIN: 1100, SERVO3_TRIM: 1100, SERVO3_MAX: 1900, RC3_MIN: 1100, RC3_MAX: 1900 };
+    await page(params, plane());
+    const now = () => document.querySelector(".esc-step.now")?.textContent ?? "";
+    await waitFor(() => expect(now()).toMatch(/Propeller off/));
+    fireEvent.click(screen.getByText("Done: propeller off, battery out"));
+    await waitFor(() => expect(now()).toMatch(/Switch to MANUAL/));
+    await app.sendTelemetry(plane({ modeNum: 0 }));
+    await waitFor(() => expect(now()).toMatch(/safety switch off/));
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true }));
+    await waitFor(() => expect(now()).toMatch(/^.?\d\. Arm/));
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true, armed: true }));
+    await waitFor(() => expect(now()).toMatch(/throttle stick to maximum/));
+    // The stick at full, the output short of its Max (e.g. THR_MAX): not yet.
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true, armed: true, rcChannels: [1500, 1500, 1900], servoOutputs: [1500, 1500, 1700] }));
+    await waitFor(() => expect(screen.getByText(/output 3 isn't near its Max/)).toBeInTheDocument());
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true, armed: true, rcChannels: [1500, 1500, 1900], servoOutputs: [1500, 1500, 1900] }));
+    await waitFor(() => expect(now()).toMatch(/Connect the battery/));
+    fireEvent.click(screen.getByText("Beeps heard"));
+    await waitFor(() => expect(now()).toMatch(/quickly to zero/));
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true, armed: true }));
+    await waitFor(() => expect(now()).toMatch(/check that the motor follows/));
+    await app.sendTelemetry(plane({ modeNum: 0, outputsActive: true }));
+    await waitFor(() => expect(screen.getByText("Calibration finished.")).toBeInTheDocument());
+    expect(writes()).toEqual([]); // nothing set on the vehicle
+  });
+
+  it("helicopters have none, PX4 is sent elsewhere", async () => {
+    const p = await page({ ESC_CALIBRATION: 0, H_RSC_MODE: 2 }, copter());
+    await waitFor(() => expect(screen.getByText(/no ESC calibration for helicopters/)).toBeInTheDocument());
+    p.unmount();
+    await page({ PWM_MAIN_MIN: 1000 }, copter({ firmware: "Px4" }));
+    await waitFor(() => expect(screen.getByText(/is for ArduPilot vehicles/)).toBeInTheDocument());
+  });
+});
+
 describe("where the parameter and file pages are", () => {
   const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
 
@@ -681,6 +787,7 @@ describe("where the parameter and file pages are", () => {
       "Accelerometer",
       "Compass",
       "Radio Calibration",
+      "ESC Calibration",
       "Servo Output",
       "Failsafes",
       "Battery Monitor",

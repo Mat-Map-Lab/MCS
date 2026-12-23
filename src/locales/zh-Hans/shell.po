@@ -313,6 +313,10 @@ msgstr "⟲ 确认"
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} 已断开：端口恢复后 MCS 会重新连接。点击停止等待。"
 
+#: src/shell/VehicleView.tsx
+msgid "ESC Calibration"
+msgstr "电调校准"
+
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
@@ -494,6 +498,10 @@ msgstr "设置 颜色 位置格式 坐标 utm mgrs gcs id 数据文件夹 遥测
 #: src/shell/ConnectionControls.tsx
 msgid "Serial port"
 msgstr "串口"
+
+#: src/shell/confirmStyles.ts
+msgid "Props off? Set it?"
+msgstr "已拆桨？确认设置？"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -900,6 +908,10 @@ msgstr "启动失败"
 msgid "Radio Calibration"
 msgstr "遥控器校准"
 
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "让 PWM 电调学习油门行程：Copter、QuadPlane、固定翼电机"
+
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
 msgstr "更新？"
@@ -1305,6 +1317,10 @@ msgid "Click to change."
 msgstr "点击以更改。"
 
 #: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "运行时电机会收到全油门：请先拆下螺旋桨"
+
+#: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
 msgstr "重置所有界面（⚙ 菜单）"
 
@@ -1414,6 +1430,10 @@ msgstr "输入高度本身已是有意的操作，因此默认首次点击即执
 msgid "Every parameter, grouped by prefix"
 msgstr "全部参数，按前缀分组"
 
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "设置电调校准（载具 > 电调校准）"
+
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
 msgstr "适用于 ArduPilot 和 PX4 载具的地面站。"
@@ -1479,6 +1499,11 @@ msgstr "屏幕和面板已锁定。点击解锁。"
 #: src/shell/SystemView.tsx
 msgid "Settings"
 msgstr "设置"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr "电机 电子调速器 油门 pwm 行程 esc"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1590,6 +1615,10 @@ msgstr "立即重启？"
 #: src/shell/confirmStyles.ts
 msgid "ARMED: write?"
 msgstr "已解锁：写入？"
+
+#: src/shell/confirmStyles.ts
+msgid "Calibrate at next start"
+msgstr "下次启动时校准"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"

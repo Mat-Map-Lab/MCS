@@ -313,6 +313,10 @@ msgstr "⟲ CONFIRM"
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 
+#: src/shell/VehicleView.tsx
+msgid "ESC Calibration"
+msgstr "ESC Calibration"
+
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
@@ -494,6 +498,10 @@ msgstr "settings colors position format coordinates utm mgrs gcs id data folder 
 #: src/shell/ConnectionControls.tsx
 msgid "Serial port"
 msgstr "Serial port"
+
+#: src/shell/confirmStyles.ts
+msgid "Props off? Set it?"
+msgstr "Props off? Set it?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -900,6 +908,10 @@ msgstr "failed to start"
 msgid "Radio Calibration"
 msgstr "Radio Calibration"
 
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
 msgstr "Update it?"
@@ -1305,6 +1317,10 @@ msgid "Click to change."
 msgstr "Click to change."
 
 #: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "The motors get full throttle when it runs: propellers off first"
+
+#: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
 msgstr "Reset all UI (⚙ menu)"
 
@@ -1414,6 +1430,10 @@ msgstr "Typing an altitude is already a deliberate step, so it runs on the first
 msgid "Every parameter, grouped by prefix"
 msgstr "Every parameter, grouped by prefix"
 
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "Set an ESC calibration (VEHICLE > ESC Calibration)"
+
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
 msgstr "Ground control station for ArduPilot and PX4 vehicles."
@@ -1479,6 +1499,11 @@ msgstr "Screens and panels are locked. Click to unlock."
 #: src/shell/SystemView.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr "motor speed controller throttle pwm range endpoints"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1590,6 +1615,10 @@ msgstr "Reboot now?"
 #: src/shell/confirmStyles.ts
 msgid "ARMED: write?"
 msgstr "ARMED: write?"
+
+#: src/shell/confirmStyles.ts
+msgid "Calibrate at next start"
+msgstr "Calibrate at next start"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"

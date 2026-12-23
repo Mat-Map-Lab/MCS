@@ -30,6 +30,7 @@ const ServoOutput = lazyRetry(() => import("../vehicle/ServoOutput").then((m) =>
 const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration), loading).component;
 const CompassCalibration = lazyRetry(() => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration), loading).component;
 const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration), loading).component;
+const EscCalibration = lazyRetry(() => import("../vehicle/EscCalibration").then((m) => m.EscCalibration), loading).component;
 const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), loading).component;
 const MotorTest = lazyRetry(() => import("../vehicle/MotorTest").then((m) => m.MotorTest), loading).component;
 const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), loading).component;
@@ -83,6 +84,14 @@ const groups = (): SetupGroup[] => [
         description: t`Stick and switch ranges, reverse, mode switch, channel options`,
         keywords: t({ message: "rc transmitter receiver spektrum bind", comment: "search words for Find (not shown)" }),
         page: () => <RadioCalibration />,
+        ...inDemo(),
+      },
+      {
+        id: "esc",
+        label: t`ESC Calibration`,
+        description: t`Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor`,
+        keywords: t({ message: "motor speed controller throttle pwm range endpoints", comment: "search words for Find (not shown)" }),
+        page: () => <EscCalibration />,
         ...inDemo(),
       },
     ],

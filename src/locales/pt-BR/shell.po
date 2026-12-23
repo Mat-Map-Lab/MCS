@@ -313,6 +313,10 @@ msgstr "⟲ CONFIRMAR"
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} caiu: o MCS conecta de novo quando a porta voltar. Clique para parar de esperar."
 
+#: src/shell/VehicleView.tsx
+msgid "ESC Calibration"
+msgstr ""
+
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
@@ -494,6 +498,10 @@ msgstr "configurações cores posição formato coordenadas utm mgrs gcs id past
 #: src/shell/ConnectionControls.tsx
 msgid "Serial port"
 msgstr "Porta serial"
+
+#: src/shell/confirmStyles.ts
+msgid "Props off? Set it?"
+msgstr ""
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -900,6 +908,10 @@ msgstr "falha ao iniciar"
 msgid "Radio Calibration"
 msgstr "Calibração do rádio"
 
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr ""
+
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
 msgstr "Atualizá-lo?"
@@ -1305,6 +1317,10 @@ msgid "Click to change."
 msgstr "Clique para mudar."
 
 #: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
 msgstr "Redefinir toda a interface (menu ⚙)"
 
@@ -1414,6 +1430,10 @@ msgstr "Digitar uma altitude já é uma ação deliberada, então por padrão ex
 msgid "Every parameter, grouped by prefix"
 msgstr "Todos os parâmetros, agrupados por prefixo"
 
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr ""
+
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
 msgstr "Estação de controle de solo para veículos ArduPilot e PX4."
@@ -1479,6 +1499,11 @@ msgstr "Telas e painéis estão bloqueados. Clique para desbloquear."
 #: src/shell/SystemView.tsx
 msgid "Settings"
 msgstr "Configurações"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1590,6 +1615,10 @@ msgstr "Reiniciar agora?"
 #: src/shell/confirmStyles.ts
 msgid "ARMED: write?"
 msgstr "ARMADO: gravar?"
+
+#: src/shell/confirmStyles.ts
+msgid "Calibrate at next start"
+msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"

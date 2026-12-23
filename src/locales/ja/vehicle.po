@@ -100,6 +100,10 @@ msgstr "DSMX送信機用のバインドモード"
 msgid "Reading parameters…"
 msgstr "パラメータを読み込み中…"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Not heard for more than 3 s"
 msgstr "3秒を超えて受信がありません"
@@ -107,6 +111,10 @@ msgstr "3秒を超えて受信がありません"
 #: src/vehicle/dronecanUtil.ts
 msgid "SLCAN (serial)"
 msgstr "SLCAN(シリアル)"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Trim slider of output {n}"
@@ -199,6 +207,10 @@ msgstr "ハイライト表示の変更をすべて機体に書き込みます(�
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: already runs {file}"
 msgstr "ノード{node}: すでに{file}で動作しています"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr ""
 
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
@@ -295,6 +307,10 @@ msgstr "2 / 2 · スティックを中央に"
 msgid "Derate factor"
 msgstr "ゲイン低減係数"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Move the throttle stick to maximum."
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
 msgstr "ArduPilotは{version}のパラメータ辞書を公開していません。これは同じ系列で最も近い公開リリースのものです。その間に追加されたパラメータには説明がありません。"
@@ -360,6 +376,10 @@ msgstr "作動までの時間"
 msgid "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
 msgstr "{0, plural, other {#個のファイルをアップロードしました({size})}}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot required"
 msgstr "再起動が必要"
@@ -395,6 +415,10 @@ msgstr "{what}: キャンセルしました"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Restarting the autopilot into its bootloader…"
 msgstr "オートパイロットをブートローダーで再起動しています…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node with its latest published firmware"
@@ -509,6 +533,10 @@ msgstr "コンパス{n}"
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}"
 msgstr "{chip}({bus}バス{busNumber})"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration steps"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Loiter speed gain"
@@ -808,6 +836,10 @@ msgstr "レビュー"
 msgid "Brake accel"
 msgstr "ブレーキ加速度"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
 msgstr "先に巡航速度を学習させます。速度: P(最も重要)、次にI(Pより小さく)。Dは0のままでよく、FFは0のままにします。ステアリングレート: 先にFF(最も重要)、次にPをFFの約20 %、IをPと同程度にし、どちらもFFより小さくします。Dは通常0です。"
@@ -815,6 +847,10 @@ msgstr "先に巡航速度を学習させます。速度: P(最も重要)、次�
 #: src/vehicle/InstallFirmware.tsx
 msgid "Stop. The chip's DFU mode is built in: the install can be done again."
 msgstr "中止します。DFUモードはチップに内蔵されているため、インストールはやり直せます。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr ""
 
 #: src/vehicle/accelCal.ts
 msgid "Put the vehicle on its LEFT side (left wing / arms down)."
@@ -838,6 +874,7 @@ msgid "{name}: {error}"
 msgstr "{name}: {error}"
 
 #: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/EscCalibration.tsx
 msgid "Cancel calibration"
 msgstr "キャリブレーションをキャンセル"
 
@@ -1035,6 +1072,10 @@ msgstr "機体なし"
 msgid "Read every parameter of the node"
 msgstr "ノードのすべてのパラメータを読み込みます"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ARMED"
+msgstr "アーム中"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Sink max"
 msgstr "最大沈下率"
@@ -1138,10 +1179,18 @@ msgstr "OSD画面のプレビュー"
 msgid "{count} selected"
 msgstr "{count}個選択中"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin maximum"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning section"
 msgid "Sailboat"
 msgstr "帆船"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off?"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Climb speed"
@@ -1211,6 +1260,10 @@ msgstr "{name}をアップロード中… {done}"
 msgid "No / or \\ in a name"
 msgstr "名前に/と\\は使えません"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr ""
+
 #: src/vehicle/PidLiveGraph.tsx
 msgctxt "PID graph line"
 msgid "Desired"
@@ -1235,6 +1288,10 @@ msgstr "出力{n}の機能"
 #: src/vehicle/failsafeFlow.ts
 msgid "Vehicle's GCS id"
 msgstr "機体側のGCS ID"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Or press the safety switch on the vehicle"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "D-term filter (Hz)"
@@ -1310,9 +1367,17 @@ msgstr "先にディスアームしてください: 多数のパラメータを�
 msgid "Restore ({old})"
 msgstr "元に戻す({old})"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC Calibration"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Horizontal accel"
 msgstr "水平加速度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servos active (safety off)"
+msgstr "サーボ有効(セーフティOFF)"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Sensor filters"
@@ -1456,6 +1521,10 @@ msgstr "この機体の一覧にチューニングのパラメータはありま
 msgid "One position only: for vehicles too large to turn over"
 msgstr "1つの姿勢のみ: 大きすぎて裏返せない機体用"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Start manual throttle"
+msgstr ""
+
 #: src/vehicle/OsdSetup.tsx
 msgctxt "OSD item column: shown or not"
 msgid "Show"
@@ -1530,6 +1599,10 @@ msgstr "優先順位を上げます(再起動で反映)"
 #: src/vehicle/DroneCan.tsx
 msgid "Bus counters the nodes report"
 msgstr "ノードが報告するバスのカウンター"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Radio Calibration ›"
+msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Fitness {fitness}"
@@ -1610,6 +1683,10 @@ msgstr "オートパイロットのUSBポートをSLCANに切り替えて接続�
 msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
 msgstr "オフ: トリムスライダーはトリムだけを動かします。オンにすると、最小と最大がトリムの両側で等距離に保たれます"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: off (outputs live)"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Not on this vehicle ({count}): {names}"
 msgstr "この機体にないもの({count}): {names}"
@@ -1676,6 +1753,10 @@ msgstr "未キャリブレーション: IMU {list}"
 #: src/vehicle/tuningLayout.ts
 msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
 msgstr "Auto、Guided、RTLでの速度、加速度、コーナー。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr ""
 
 #: src/vehicle/pidLoops.ts
 msgid "Sent in every mode but MANUAL."
@@ -1770,6 +1851,7 @@ msgstr "設定に移動"
 msgid "Delete the selection from the vehicle (folders only when empty)"
 msgstr "選択した項目を機体から削除します(フォルダーは空の場合のみ)"
 
+#: src/vehicle/EscCalibration.tsx
 #: src/vehicle/tuningLayout.ts
 msgid "Spin when armed"
 msgstr "アーム時の回転"
@@ -1805,6 +1887,10 @@ msgstr "オプション"
 msgid "Horizontal position"
 msgstr "水平位置"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Now"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
 msgstr "AUTOTUNEがチューニングする対象と強さ。QuadPlane: 現在はQAUTOTUNEよりQUICKTUNEが推奨されています。"
@@ -1829,6 +1915,10 @@ msgstr "サイズ"
 #: src/vehicle/tuningLayout.ts
 msgid "Horizontal jerk"
 msgstr "水平ジャーク"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "DISARMED"
+msgstr "ディスアーム中"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Time constant"
@@ -1885,6 +1975,10 @@ msgstr "角度誤差からレートへのゲイン"
 #: src/vehicle/DroneCan.tsx
 msgid "Pick a node (or double-click one on the Nodes tab)."
 msgstr "ノードを選んでください(またはノードタブでダブルクリックします)。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Beeps heard"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning grid row: velocity controller"
@@ -1960,6 +2054,10 @@ msgstr "{name}のCRC32"
 msgid "parameter list"
 msgstr "パラメータ一覧"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Props off? Set it?"
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgid "Low: below {volts} V or {left} mAh left"
 msgstr "低下: {volts} V未満または残り{left} mAh"
@@ -1975,6 +2073,10 @@ msgstr "{group}に追加"
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Cancel"
 msgstr "キャンセル"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Refresh to read its parameters."
@@ -2039,6 +2141,10 @@ msgstr "フォント"
 msgid "MAVLink options"
 msgstr "MAVLinkオプション"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr ""
+
 #: src/vehicle/ftpStore.ts
 msgid "Type a name"
 msgstr "名前を入力してください"
@@ -2080,14 +2186,31 @@ msgctxt "battery failsafe settings heading"
 msgid "Failsafe"
 msgstr "フェイルセーフ"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr ""
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr ""
+
 #: src/vehicle/CompassCalibration.tsx
 msgctxt "button: start compass calibration"
 msgid "Start"
 msgstr "開始"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ディスアーム"
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Discard group changes"
 msgstr "グループの変更を破棄"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Maximum: {rangeMax} µs"
+msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -2141,9 +2264,17 @@ msgstr "オートパイロットの永続ストレージに保存します(ArduP
 msgid "Derivative feed-forward gain"
 msgstr "微分フィードフォワードゲイン"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Sent: {what}"
+msgstr "送信しました: {what}"
+
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}, address {address}"
 msgstr "{chip}({bus}バス{busNumber}、アドレス{address})"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Drag to resize · double-click to fit the names"
@@ -2276,6 +2407,10 @@ msgstr "{label}を読み込み中…"
 msgid "Read every parameter of {label}"
 msgstr "{label}のすべてのパラメータを読み込みます"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Feed-forward gain"
 msgstr "フィードフォワードゲイン"
@@ -2302,6 +2437,10 @@ msgstr "テキスト"
 #: src/vehicle/FullParamTree.tsx
 msgid "Write the highlighted changes to the vehicle"
 msgstr "ハイライト表示の変更を機体に書き込みます"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Restart node {node}"
@@ -2353,6 +2492,10 @@ msgstr "CANバスから離れます"
 #: src/vehicle/failsafeFlow.ts
 msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
 msgstr "機体がフェンスを越えたとき: 高度、ホームを中心とする円、または「ミッション › フェンス」で書き込んだポリゴン。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr ""
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Flight modes"
@@ -2419,6 +2562,11 @@ msgstr "{name}はまだ何も受信していません。"
 msgid "Downloading the bootloader…"
 msgstr "ブートローダーをダウンロード中…"
 
+#. placeholder {0}: stickUs ? `${stickUs} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick (RC{ch}): {0}"
+msgstr ""
+
 #: src/vehicle/ftpStore.ts
 msgid "@ROMFS: firmware files"
 msgstr "@ROMFS: ファームウェア内のファイル"
@@ -2476,6 +2624,10 @@ msgstr "ほかのデバイス(テレメトリ無線機、ジョイスティッ�
 msgctxt "button: stop the motor test"
 msgid "Stop"
 msgstr "停止"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "reading…"
@@ -2547,6 +2699,10 @@ msgstr "ボードを確認中…"
 msgid "Reverse output {n}"
 msgstr "出力{n}を反転"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "{what}: {error}"
 msgstr "{what}: {error}"
@@ -2604,6 +2760,10 @@ msgstr "ブレーキ遅延"
 #: src/vehicle/DroneCan.tsx
 msgid "Connect DroneCAN"
 msgstr "DroneCANを接続"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: on (press it)"
+msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
@@ -2670,6 +2830,10 @@ msgstr "{first}をダウンロード"
 msgid "Simple accel calibration"
 msgstr "簡易加速度キャリブレーション"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Already set"
+msgstr ""
+
 #: src/vehicle/dronecanUtil.ts
 msgctxt "DroneCAN node mode"
 msgid "Initializing"
@@ -2730,6 +2894,10 @@ msgstr "DroneCANを接続しました: {description}"
 msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
 msgstr "機体で動作中のファームウェア、リリース{release}用のArduPilotのパラメータ辞書です。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live?"
+msgstr "サーボを有効にしますか?"
+
 #: src/vehicle/radioCal.ts
 msgid "Pitch stick forward (away from you) → PWM goes DOWN"
 msgstr "ピッチスティックを前へ(自分から遠ざける) → PWMが下がる"
@@ -2747,6 +2915,11 @@ msgstr "表示"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update bootloader"
 msgstr "ブートローダーを更新"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed and throttle"
@@ -2780,6 +2953,10 @@ msgstr "選択した項目をこのPCにコピーします(フォルダーは中
 #: src/vehicle/FullParamTree.tsx
 msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
 msgstr "機体を接続してパラメータを読み込むか、「ファイルから読み込み」でオフライン表示します。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "QuadPlane VTOL motors"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "MCS is node {localNode}"
@@ -2836,6 +3013,10 @@ msgstr "⇪ パラメータ書き込み({pendingCount})"
 msgid "Values as the vehicle sends them (PID_TUNING)."
 msgstr "機体が送信した値です(PID_TUNING)。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Rover motors: by hand"
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Battery monitor setup"
 msgstr "バッテリーモニターの設定"
@@ -2888,6 +3069,10 @@ msgstr "16進"
 msgid "Font (DisplayPort)"
 msgstr "フォント(DisplayPort)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Start again"
+msgstr ""
+
 #: src/vehicle/OsdSetup.tsx
 msgid "Give screen {to} the same items at the same positions"
 msgstr "画面{to}に同じ項目を同じ位置で設定します"
@@ -2912,6 +3097,10 @@ msgstr "書き込みますか?"
 #: src/vehicle/tuningLayout.ts
 msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
 msgstr "最初のチューニング飛行の前に設定してください: 推力カーブが線形化されていないと、うまくチューニングできません。推力試験台のデータがない場合、Expoを0.75より大きくしないでください。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Units: {units}"
@@ -3004,6 +3193,10 @@ msgstr "モーターテストでは、機体が作業台の上にあっても実
 #: src/vehicle/osd.ts
 msgid "Screen on arming"
 msgstr "アーム時の画面"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Pivot rate"
@@ -3098,6 +3291,10 @@ msgstr "ロール補償"
 msgid "Resting voltage"
 msgstr "静止電圧"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Connect"
 msgstr "接続"
@@ -3106,6 +3303,11 @@ msgstr "接続"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update it?"
 msgstr "更新しますか?"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Disarm"
+msgstr "ディスアーム"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Stop speed"
@@ -3122,6 +3324,10 @@ msgstr "{fileDate}にダウンロードしました。"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
 msgstr "DFUモードのボードを待っています: BOOTボタンを押したままUSBケーブルを接続してください…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set mode MANUAL"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "MAVLink CAN: which messages the autopilot forwards"
@@ -3143,6 +3349,10 @@ msgstr "オートパイロットの外部に取り付け(GPSモジュール内�
 #: src/vehicle/failsafeFlow.ts
 msgid "Low: {left} mAh left"
 msgstr "低下: 残り{left} mAh"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr ""
 
 #: src/vehicle/MotorTest.tsx
 msgid "Frame: {frameName}"
@@ -3168,10 +3378,24 @@ msgstr "このチャンネルの新しい範囲とトリムを書き込みます
 msgid "Commit Params"
 msgstr "パラメータを永続保存"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle: {error}"
+msgstr ""
+
 #: src/vehicle/VehicleLogsButton.tsx
 msgctxt "log with no data"
 msgid "empty"
 msgstr "空"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "This vehicle doesn't report a safety switch."
+msgstr ""
+
+#. placeholder {0}: o.n
+#. placeholder {1}: o.us ? `${o.us} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {0}: {1}"
+msgstr ""
 
 #: src/vehicle/Preflight.tsx
 msgid "Nothing to check in these parameters."
@@ -3223,6 +3447,10 @@ msgstr "{count}個選択中、{size}"
 msgid "Not calibrated (defaults)"
 msgstr "未キャリブレーション(デフォルト)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode: {mode}"
+msgstr ""
+
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: updated from {file}"
 msgstr "ノード{node}: {file}で更新しました"
@@ -3231,6 +3459,10 @@ msgstr "ノード{node}: {file}で更新しました"
 #: src/vehicle/DroneCan.tsx
 msgid "{0, plural, one {# node} other {# nodes}}"
 msgstr "{0, plural, other {ノード#個}}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "The vehicle doesn't say (a virtual file)"
@@ -3252,6 +3484,14 @@ msgstr "ファームウェアを書き込む: {error}"
 msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
 msgstr "機体はGCS {id}のハートビートだけを数えます({name})。MCSは{ours}として送信しています。機体はGCSフェイルセーフの作動を報告しています"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle of {motorLabel}"
+msgstr ""
+
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr ""
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "Copied {text}"
 msgstr "{text}をコピーしました"
@@ -3263,6 +3503,10 @@ msgstr "書き込み中 {writeDone} / {writeTotal}"
 #: src/vehicle/failsafeFlow.ts
 msgid "Internal temperature"
 msgstr "内部温度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
 msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
@@ -3322,10 +3566,18 @@ msgstr "マルチキャストCAN2(SITL)"
 msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
 msgstr "デフォルトは、MAVFTPで読み込んだときだけ分かります(ArduPilot)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning grid row: position controller"
 msgid "Position"
 msgstr "位置"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save automatically when done"
@@ -3368,6 +3620,10 @@ msgstr "グループを削除"
 msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
 msgstr "少なくとも{MIN_AMPS} Aを消費する負荷をかけたときの、クランプメーター / パワーメーターの現在の測定値(モニターの値は{monitorAmps} A)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr ""
+
 #: src/vehicle/setupKit.tsx
 msgid "{count, plural, one {<0>Reboot needed:</0> {reasons} takes effect after the autopilot restarts.} other {<1>Reboot needed:</1> {reasons} take effect after the autopilot restarts.}}"
 msgstr "{count, plural, =1 {<0>再起動が必要:</0> {reasons}はオートパイロットの再起動後に反映されます。} other {<1>再起動が必要:</1> {reasons}はオートパイロットの再起動後に反映されます。}}"
@@ -3375,6 +3631,10 @@ msgstr "{count, plural, =1 {<0>再起動が必要:</0> {reasons}はオートパ�
 #: src/vehicle/tuningLayout.ts
 msgid "Proportional gain"
 msgstr "比例ゲイン"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live"
+msgstr "サーボを有効にする"
 
 #: src/vehicle/DroneCan.tsx
 msgid "The filter is for MAVLink CAN connections."
@@ -3398,9 +3658,17 @@ msgstr "旋回半径"
 msgid "Reverse this input (RCn_REVERSED)"
 msgstr "この入力を反転します(RCn_REVERSED)"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle stopped: {error}"
+msgstr ""
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "{position} done"
 msgstr "{position}: 完了"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr ""
 
 #. placeholder {0}: filter.length
 #: src/vehicle/DroneCan.tsx
@@ -3532,6 +3800,11 @@ msgstr "大型機のキャリブレーション(既知の機首方位から)"
 msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
 msgstr "完了: {name}を書き込み、読み戻して一致を確認しました。ボードを取り外し、BOOTを押さずに接続し直してから、上の「ファームウェアを書き込む」を実行してください。"
 
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/InstallFirmware.tsx
 msgctxt "vehicle type"
@@ -3647,6 +3920,10 @@ msgstr "このGCSのみ"
 #: src/vehicle/tuningLayout.ts
 msgid "Descent speed"
 msgstr "降下速度"
+
+#: src/vehicle/MotorTest.tsx
+msgid "All motors (together)"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
@@ -3850,6 +4127,10 @@ msgstr "{label}: {error}"
 msgid "Orientation"
 msgstr "向き"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle (forward motor): by hand"
+msgstr ""
+
 #: src/vehicle/MotorTest.tsx
 msgctxt "motor test throttle"
 msgid "Throttle"
@@ -3866,6 +4147,10 @@ msgstr "増減量を保存します(Enter)"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Calibrate Radio"
 msgstr "送信機をキャリブレーション"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Accel max"
@@ -3904,6 +4189,10 @@ msgstr "フィードフォワード速度"
 msgid "Yaw slew rate"
 msgstr "ヨースルーレート"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM minimum"
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "the vehicle kept {name} = {got}"
 msgstr "機体側は{name} = {got}のままです"
@@ -3919,6 +4208,10 @@ msgstr "最大加速度"
 #: src/vehicle/DroneCan.tsx
 msgid "Graph this field"
 msgstr "このフィールドをグラフ表示"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Pilot steering"
@@ -3994,6 +4287,12 @@ msgstr "下り"
 msgid "Orientation {oldOrientation} → {newOrientation}"
 msgstr "向き{oldOrientation} → {newOrientation}"
 
+#. placeholder {0}: o.n
+#. placeholder {1}: o.max
+#: src/vehicle/EscCalibration.tsx
+msgid "The stick is at maximum but output {0} isn't near its Max ({1} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "No nodes heard yet."
 msgstr "まだノードを受信していません。"
@@ -4043,6 +4342,10 @@ msgstr "OSDの設定はまだパラメータ一覧にありません: オート�
 msgid "Writing {done} / {total}"
 msgstr "書き込み中 {done} / {total}"
 
+#: src/vehicle/MotorTest.tsx
+msgid "The vehicle ended the manual throttle test."
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update the autopilot's bootloader"
 msgstr "オートパイロットのブートローダーを更新"
@@ -4067,9 +4370,17 @@ msgstr "機体が接続されていません"
 msgid "Uploaded {name} (checked)"
 msgstr "{name}をアップロードしました(検証済み)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Spin minimum"
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "No battery monitor parameters (BATT_MONITOR)."
 msgstr "バッテリーモニターのパラメータ(BATT_MONITOR)がありません。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Done: propeller off, battery out"
+msgstr ""
 
 #: src/vehicle/ftpStore.ts
 msgid "/APM/scripts: Lua scripts"
@@ -4092,6 +4403,10 @@ msgstr "レイアウトのコピー先"
 msgid "☆ Add to favorites"
 msgstr "☆ お気に入りに追加"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr ""
+
 #: src/vehicle/dronecanUtil.ts
 msgid "Node {node}: downloading {file}…"
 msgstr "ノード{node}: {file}をダウンロード中…"
@@ -4104,6 +4419,10 @@ msgstr "なし"
 #: src/vehicle/failsafeFlow.ts
 msgid "MCS joystick off: no sticks from MCS"
 msgstr "MCSのジョイスティックオフ: MCSからスティック入力は送られません"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Safety switch: not reported"
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Description"
@@ -4124,6 +4443,10 @@ msgstr "ロール時定数"
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save the result"
 msgstr "結果を保存します"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr ""
 
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Calibrate from a measurement"
@@ -4349,6 +4672,10 @@ msgstr "{shownCount}件表示"
 msgid "CRC32 of {name}: {value}"
 msgstr "{name}のCRC32: {value}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr ""
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Lowest PWM the output sends (µs)"
 msgstr "出力が送る最小PWM(µs)"
@@ -4388,6 +4715,10 @@ msgstr "IMU {n}: キャリブレーション済み"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Firmware source"
 msgstr "ファームウェアの取得元"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Copter motors: all ESCs at once"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "GPS passthrough"
@@ -4452,6 +4783,10 @@ msgstr "{component}({source}経由)"
 msgid "★ Remove from favorites"
 msgstr "★ お気に入りから削除"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr ""
+
 #: src/vehicle/VehicleFiles.tsx
 msgid "{what}: {text}"
 msgstr "{what}: {text}"
@@ -4488,6 +4823,10 @@ msgstr "着陸"
 #: src/vehicle/BatteryMonitor.tsx
 msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
 msgstr "このモニターの設定はまだパラメータ一覧にありません。オートパイロットを再起動してから「パラメータ再読み込み」を行ってください。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "PWM maximum"
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "The vehicle is ARMED. Re-read all parameters anyway?"
@@ -4559,6 +4898,10 @@ msgstr "表をコピー"
 #: src/vehicle/osd.ts
 msgid "Switch channel"
 msgstr "切り替えチャンネル"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr ""
 
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
@@ -4636,6 +4979,11 @@ msgstr "{path}を表示できませんでした"
 #: src/vehicle/ServoOutput.tsx
 msgid "A whole number, 1 … {MAX_STEP}"
 msgstr "1 … {MAX_STEP}の整数"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Arm"
+msgstr "アーム"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Long action"
@@ -4715,6 +5063,10 @@ msgstr "単位"
 msgid "{name} = {v} is outside {min} … {max}"
 msgstr "{name} = {v}は範囲外です({min} … {max})"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick"
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgctxt "firmware version"
 msgid "unknown"
@@ -4735,6 +5087,10 @@ msgstr "ブートローダーの取得元"
 #: src/vehicle/DroneCan.tsx
 msgid "Forward every frame"
 msgstr "すべてのフレームを転送します"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr ""
 
 #: src/vehicle/Tuning.tsx
 msgid "Collapse all"
@@ -4822,6 +5178,10 @@ msgstr "気圧計{n}"
 msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
 msgstr "指示されたバンクとピッチに達する速さ、そのレート制限、およびナビゲーションとTECSが守るバンクとピッチの制限。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Remove all propellers before calibrating ESCs."
+msgstr ""
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "Read this vehicle's parameters first"
 msgstr "先にこの機体のパラメータを読み込んでください"
@@ -4834,6 +5194,10 @@ msgstr "動作"
 #: src/vehicle/prearmFixes.ts
 msgid "Pre-arm checks pass"
 msgstr "アーム前チェックに合格しています"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr ""
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Firmware file: {error}"
@@ -5013,6 +5377,10 @@ msgstr "▲ ▼のクリック、ホイールの1目盛り、上 / 下キーの�
 msgid "Cancelled."
 msgstr "キャンセルしました。"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "L1 damping"
 msgstr "L1ダンピング"
@@ -5068,6 +5436,10 @@ msgstr "これらのパラメータは以前の接続で読み込んだもので
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node from a .bin or .apj file"
 msgstr "選択したノードを.binまたは.apjファイルで更新します"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibration finished."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -5187,6 +5559,10 @@ msgstr "EKF(位置推定)"
 msgid "Only parameters that differ from the node's default"
 msgstr "ノードのデフォルトと異なるパラメータのみ"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -5247,6 +5623,10 @@ msgstr "マージン"
 msgid "Bind now?"
 msgstr "今すぐバインドしますか?"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Drive {motorLabel}? Props off?"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Recent ({count})"
 msgstr "最近({count})"
@@ -5300,6 +5680,10 @@ msgstr "PIDストリーム"
 msgid "Spin max"
 msgstr "最大回転"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC settings"
+msgstr ""
+
 #: src/vehicle/ftpStore.ts
 msgid "/ (root)"
 msgstr "/(ルート)"
@@ -5341,6 +5725,14 @@ msgstr "問い合わせ中…"
 msgid "No groups (Param Groups → ＋ New group)"
 msgstr "グループがありません(パラメータグループ → ＋ 新規グループ)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr ""
+
+#: src/vehicle/EscCalibration.tsx
+msgid "{what} failed: {error}"
+msgstr "{what}に失敗しました: {error}"
+
 #: src/vehicle/FullParamTree.tsx
 msgctxt "no bits set"
 msgid "none"
@@ -5359,6 +5751,14 @@ msgstr "破棄"
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Measured current"
 msgstr "測定した電流"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr ""
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Output type"
+msgstr ""
 
 #: src/vehicle/setupStatus.ts
 msgid "Calibrated"
@@ -5407,6 +5807,14 @@ msgstr "フレーム: {className}"
 msgid "Starting the new firmware…"
 msgstr "新しいファームウェアを起動中…"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle"
+msgstr ""
+
+#: src/vehicle/setupParams.ts
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
 msgstr "その飛行で機体が計測したmAh(現在の表示値から、またはログ / OSDの値を入力)"
@@ -5427,6 +5835,10 @@ msgstr "MSP OSD専用: この種類のOSDでは描画されません"
 msgid "Restart this node"
 msgstr "このノードを再起動します"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode now: {mode}"
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgid "No GCS for"
 msgstr "GCS途絶時間"
@@ -5438,6 +5850,10 @@ msgstr "大型機のキャリブレーション"
 #: src/vehicle/osd.ts
 msgid "Switching screens"
 msgstr "画面の切り替え"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibration left on"
+msgstr ""
 
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
@@ -5476,6 +5892,11 @@ msgstr "機体がGCSフェイルセーフの作動を報告しています: 「{
 #: src/vehicle/FullParamTree.tsx
 msgid "Forget all unwritten changes"
 msgstr "まだ書き込んでいない変更をすべて破棄します"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr ""
 
 #: src/vehicle/CompassCalibration.tsx
 msgid "Compass calibration"
@@ -5624,6 +6045,10 @@ msgstr "地形からの高さ"
 msgid "Equidistant"
 msgstr "等距離"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration off"
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgid "EKF bad"
 msgstr "EKF異常"
@@ -5640,6 +6065,10 @@ msgstr "PD合計の最大値"
 #: src/vehicle/setupKit.tsx
 msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
 msgstr "これらのパラメータは、この接続で接続中の機体から読み込んだものではありません({source}): 表示のみで、書き込みません。「パラメータ再読み込み」で読み込みます。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr ""
 
 #: src/vehicle/OsdSetup.tsx
 msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
@@ -5726,6 +6155,10 @@ msgstr "⟳ 再読み込み"
 msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
 msgid "Mode {m}"
 msgstr "モード{m}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Roll rate max"
@@ -5824,6 +6257,10 @@ msgstr "ブートローダーをインストール: {error}"
 msgid "{0, plural, one {The autopilot now forwards # message type} other {The autopilot now forwards # message types}}"
 msgstr "{0, plural, other {オートパイロットは#種類のメッセージを転送するようになりました}}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibrate at next start"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "{min} … {max}, step {step}"
 msgstr "{min} … {max}、刻み{step}"
@@ -5845,6 +6282,10 @@ msgstr "{value}(一覧にないオプション)"
 msgid "Loiter type"
 msgstr "Loiterの種類"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL."
+msgstr ""
+
 #: src/vehicle/Tuning.tsx
 msgid "on the graph"
 msgstr "グラフ表示中"
@@ -5853,6 +6294,10 @@ msgstr "グラフ表示中"
 msgctxt "failsafe field: Sub leak detector"
 msgid "Leak"
 msgstr "浸水"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servo Output ›"
+msgstr ""
 
 #: src/vehicle/paramStore.ts
 msgid "Could not read parameters from vehicle {sysid}: {error}"
@@ -5945,6 +6390,11 @@ msgstr "最大ピッチレート(上)"
 msgid "Failed: scaling out of range"
 msgstr "失敗: スケーリングが範囲外です"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "アーム"
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Take the attitude now as level"
 msgstr "現在の姿勢を水平とします"
@@ -5991,6 +6441,14 @@ msgstr "{name}をダウンロード"
 msgid "Load from file: {error}"
 msgstr "ファイルから読み込み: {error}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Set Q_ESC_CAL to 0"
+msgstr ""
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr ""
+
 #: src/vehicle/ftpStore.ts
 msgid "not a name a file on this PC can have"
 msgstr "このPCのファイル名として使えない名前です"
@@ -6030,6 +6488,10 @@ msgstr "{pwm} µs: 最小と最大も一緒に動きます(等距離)"
 #: src/vehicle/FullParamTree.tsx
 msgid "Favorites"
 msgstr "お気に入り"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "No reading"
@@ -6113,6 +6575,10 @@ msgstr "自動着陸の進入とフレアでのTECS。"
 msgid "Time (s)"
 msgstr "時間(秒)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr ""
+
 #: src/vehicle/PidStream.tsx
 msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
 msgstr "GCS_PID_MASK: 機体がPID_TUNINGを送信するループ"
@@ -6146,6 +6612,10 @@ msgstr "トリム ロール"
 #: src/vehicle/accelCal.ts
 msgid "Upside down"
 msgstr "裏返し"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Motor Test ›"
+msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Short after"
@@ -6190,9 +6660,22 @@ msgstr "ファイルは表示中の値と一致しています。"
 msgid "Trim pitch"
 msgstr "トリム ピッチ"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Update beta"
 msgstr "ベータに更新"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr ""
 
 #: src/vehicle/RadioCalibration.tsx
 msgid "Next: center the sticks"
@@ -6211,6 +6694,10 @@ msgctxt "firmware update available"
 msgid "Update"
 msgstr "更新あり"
 
+#: src/vehicle/MotorTest.tsx
+msgid "all motors"
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "{name}: written, but another parameter list was loaded meanwhile"
 msgstr "{name}: 書き込みましたが、その間に別のパラメータ一覧が読み込まれました"
@@ -6219,6 +6706,10 @@ msgstr "{name}: 書き込みましたが、その間に別のパラメータ一�
 msgid "✓ In position and still"
 msgstr "✓ 姿勢が合い、静止しています"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr ""
+
 #: src/vehicle/HardwareId.tsx
 msgid "Hardware ID"
 msgstr "ハードウェアID"
@@ -6226,6 +6717,10 @@ msgstr "ハードウェアID"
 #: src/vehicle/InstallFirmware.tsx
 msgid "The update failed."
 msgstr "更新に失敗しました。"
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibrates at next start"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Cruise speed"
@@ -6271,6 +6766,10 @@ msgstr "一致するパラメータがありません。"
 #: src/vehicle/DroneCan.tsx
 msgid "saving to flash ({error})"
 msgstr "フラッシュへの保存({error})"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Minimum: {rangeMin} µs"
+msgstr ""
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Not downloaded:\n"
@@ -6337,6 +6836,10 @@ msgstr "✓ {group}に登録済み: 外す"
 #: src/vehicle/DroneCan.tsx
 msgid "Reading {label}'s parameters: {error}"
 msgstr "{label}のパラメータの読み込み: {error}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop the motor now"
+msgstr ""
 
 #: src/vehicle/osd.ts
 msgid "Sidebar spacing"
@@ -6428,6 +6931,10 @@ msgstr "I項リークの最小値"
 msgid "Charger put back"
 msgstr "充電器の充電量"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr ""
+
 #: src/vehicle/CompassCalibration.tsx
 msgid "Fix orientation"
 msgstr "向きを修正"
@@ -6464,6 +6971,10 @@ msgstr "失敗"
 #: src/vehicle/DroneCan.tsx
 msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
 msgstr "マルチキャストグループに参加するネットワークインターフェースのIPv4アドレス(空欄: デフォルトのインターフェース)"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "Not deleted:\n"
