@@ -140,6 +140,27 @@ describe("Survey mode of the Mission panel", () => {
     expect(ss.surveyPickStore.get()).toBe(ss.getSurveys()[0].id);
   });
 
+  it("edits a survey along a line: its own patterns, its width, and a search's speed and drift", async () => {
+    const { container } = await renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /Survey line/ }));
+    const id = ss.surveyDrawingStore.get()!;
+    act(() => {
+      ss.addCorner(id, LAT0, LON0);
+      ss.addCorner(id, LAT0, LON0 + 0.01);
+    });
+    await waitFor(() => expect(field(container, "Width")).toBeTruthy());
+    for (const name of ["Crosshatch", "Concentric", "Spiral"]) expect(screen.queryByRole("radio", { name })).toBeNull();
+    type(field(container, "Width"), "300");
+    expect(ss.getSurvey(id)!.line!.width).toBe(300);
+    fireEvent.click(screen.getByRole("radio", { name: "Sector" }));
+    await waitFor(() => expect(field(container, "Search speed")).toBeTruthy());
+    type(field(container, "Drift"), "2");
+    await waitFor(() => expect(container.querySelector(".survey-summary .warn-text")?.textContent).toMatch(/search speed/));
+    type(field(container, "Search speed"), "10");
+    await waitFor(() => expect(container.querySelector(".survey-summary")?.textContent).toMatch(/Drifts/));
+    expect(ss.getSurvey(id)!.settings).toMatchObject({ speed: 10, driftSpeed: 2 });
+  });
+
   it("deletes a survey with its waypoints from its ✕ in the list; undo brings both back", async () => {
     await renderPanel();
     act(() => void ss.newSurvey(SQUARE));

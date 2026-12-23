@@ -24,8 +24,16 @@ msgid "Overlap {amount}"
 msgstr "Cobertura dupla {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, one {# ponto (mín. 2)} other {# pontos (mín. 2)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "Um ponto onde o veículo estava em cada mensagem (os níveis que o Gráfico do log mostra); aponte para um para lê-la"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, one {# ponto} other {# pontos}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
@@ -51,6 +59,10 @@ msgstr "{title}. Clique de novo para largar a ferramenta."
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
 msgstr "Ponto de retorno da cerca (o ArduPlane voa para cá após uma violação): clique para posicioná-lo ou movê-lo"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "Concluir esta linha de mapeamento (Esc); arraste os pontos para alterá-la"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -140,6 +152,11 @@ msgstr "Uma estimativa do que a aeronave vai voar da missão, a partir dos parâ
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "Círculo fora do qual o veículo deve ficar: clique no centro (Shift+arrastar para mudar o raio)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "Linha mapeam."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
@@ -520,6 +537,10 @@ msgstr "Inclusão"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "Desenhar o HUD sobre a vista do cockpit"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "Linha de mapeamento: clique no terreno ao longo de uma estrada, rio ou costa e depois em Concluir (ou Esc); arraste um ponto para alterá-la"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"

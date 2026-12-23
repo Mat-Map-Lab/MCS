@@ -82,6 +82,10 @@ msgstr "Rumbo"
 msgid "zoom in for terrain"
 msgstr "acerca el mapa para ver el terreno"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Insertar un punto aquí (clic, o arrastra para colocarlo)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Globos y dirigibles"
@@ -936,6 +940,10 @@ msgstr "Planeadores, ultraligeros, paracaídas"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "El radar con control de calidad (MRMS) del National Weather Service para los EE. UU. continentales, Alaska, Hawái, el Caribe y Guam, un fotograma cada 6-8 minutos."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Punto {corner} de la línea de levantamiento: arrastra para mover, clic derecho para el menú"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

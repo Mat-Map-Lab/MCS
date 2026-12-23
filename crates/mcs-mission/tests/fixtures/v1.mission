@@ -131,6 +131,9 @@
         "sectors": 3,
         "rings": "inward",
         "turn": "cw",
+        "speed": 0.0,
+        "driftSpeed": 0.0,
+        "driftDir": 0.0,
         "alt": 100.0,
         "frame": 3,
         "camDist": 0.0

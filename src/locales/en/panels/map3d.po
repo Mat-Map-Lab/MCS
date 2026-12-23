@@ -24,8 +24,16 @@ msgid "Overlap {amount}"
 msgstr "Overlap {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, one {# point} other {# points}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
@@ -51,6 +59,10 @@ msgstr "{title}. Click again to put the tool down."
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
 msgstr "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "Finish this survey line (Esc); drag its points to change it"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -140,6 +152,11 @@ msgstr "An estimate of what the aircraft will fly of the mission, from its param
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "Survey line"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
@@ -520,6 +537,10 @@ msgstr "Inclusion"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "Draw the HUD over the cockpit view"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"

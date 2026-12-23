@@ -24,8 +24,16 @@ msgid "Overlap {amount}"
 msgstr "重叠 {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, other {# 个点（至少需要 2 个）}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "在每条消息时载具所在位置显示一个点（即日志图表显示的级别）；指向某点以查看"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, other {# 个点}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
@@ -51,6 +59,10 @@ msgstr "{title}。再次点击以放下工具。"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
 msgstr "围栏返回点（ArduPlane 越界后飞往此处）：点击以放置或移动"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "完成此测绘线（Esc）；拖动其点以修改"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -140,6 +152,11 @@ msgstr "根据飞行器参数估算其将如何飞行任务：空速、转弯（
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "载具必须保持在外的圆：点击圆心（Shift+拖动以改变半径）"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "测绘线"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
@@ -520,6 +537,10 @@ msgstr "包含"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "在驾驶舱视图上绘制 HUD"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "测绘线：沿道路、河流或海岸点击地形，然后点完成（或 Esc）；拖动点以修改"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"

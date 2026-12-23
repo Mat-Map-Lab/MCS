@@ -24,8 +24,16 @@ msgid "Overlap {amount}"
 msgstr "重複{amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, other {点#個(2個以上必要)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "各メッセージの時点の機体位置に点を表示します(ロググラフに表示中のレベル)。点を指すと内容が読めます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, other {点#個}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
@@ -51,6 +59,10 @@ msgstr "{title}。もう一度クリックするとツールを終了します�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
 msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置または移動"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "このサーベイ線を終了します(Esc)。点をドラッグすると変更できます"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -140,6 +152,11 @@ msgstr "機体のパラメータから推定した、ミッションの飛行経
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "機体が入ってはならない円: 中心をクリックします(Shift+ドラッグで半径を変更)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "サーベイ線"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
@@ -520,6 +537,10 @@ msgstr "包含"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "コックピット表示の上にHUDを描きます"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "サーベイ線: 道路、川、海岸に沿って地形をクリックし、「終了」(またはEsc)。点をドラッグすると変更できます"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"

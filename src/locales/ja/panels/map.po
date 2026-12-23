@@ -82,6 +82,10 @@ msgstr "機首方位"
 msgid "zoom in for terrain"
 msgstr "拡大すると地形を表示"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "ここに点を挿入(クリック、またはドラッグして配置)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "気球と飛行船"
@@ -936,6 +940,10 @@ msgstr "グライダー、超軽量動力機、パラシュート"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "National Weather Serviceの品質管理済みレーダー(MRMS)。米国本土、アラスカ、ハワイ、カリブ海、グアム、6〜8分ごとに1フレーム。"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "サーベイ線の点 {corner}: ドラッグで移動、右クリックでメニュー"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

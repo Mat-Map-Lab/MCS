@@ -17,13 +17,17 @@ import {
   type LatLonPair,
   type Survey,
   type SurveyCircle,
+  type SurveyLine,
   type SurveySettings,
   DEFAULT_CIRCLE_SPACING,
   DEFAULT_RADIUS,
+  DEFAULT_WIDTH,
   circleArea,
   defaultSettings,
+  lineArea,
+  pathFor,
   radiusTo,
-  surveyPath,
+  surveyHandles,
 } from "./survey";
 import { insertAt, pointBefore } from "./surveyRows";
 
@@ -73,7 +77,7 @@ export const inMission = (id: number, items: readonly PlanItem[] = planStore.get
 /** The survey's path as it is flown where it is (in the mission) or would go. */
 export function pathOf(v: Survey, s: PlanState = planStore.get()) {
   const { at } = surveyRows(v.id, s.items);
-  return surveyPath(v.area, v.settings, pointBefore(s, at >= 0 ? at : insertAt(s)), v.circle);
+  return pathFor(v, pointBefore(s, at >= 0 ? at : insertAt(s)));
 }
 
 const replace = (s: PlanState, v: Survey): Survey[] => surveysOf(s).map((x) => (x.id === v.id ? v : x));
@@ -91,7 +95,11 @@ const newId = () => {
 };
 
 /** A new survey with this area (may be empty: drawn next) and the plan's altitude defaults. */
-export function newSurvey(area: LatLonPair[] = [], name?: string, extra: { circle?: SurveyCircle; settings?: Partial<SurveySettings> } = {}): number {
+export function newSurvey(
+  area: LatLonPair[] = [],
+  name?: string,
+  extra: { circle?: SurveyCircle; line?: SurveyLine; settings?: Partial<SurveySettings> } = {},
+): number {
   const id = newId();
   const taken = new Set(surveysOf().map((v) => v.name));
   while (taken.has(`Survey ${nextName}`)) nextName++;
@@ -100,6 +108,7 @@ export function newSurvey(area: LatLonPair[] = [], name?: string, extra: { circl
     name: name ?? `Survey ${nextName}`,
     area,
     ...(extra.circle ? { circle: extra.circle } : {}),
+    ...(extra.line ? { line: extra.line } : {}),
     settings: { ...defaultSettings(getSetting("plan.defaultAlt", 100), getSetting("plan.defaultFrame", 3)), ...extra.settings },
   };
   editMission((s) => ({ surveys: [...surveysOf(s), v] }));
@@ -114,6 +123,12 @@ export function newCircleSurvey(lat: number, lon: number): number {
   return newSurvey(circleArea(circle), undefined, { circle, settings: { pattern: "sector", spacing: DEFAULT_CIRCLE_SPACING } });
 }
 
+/** A new survey along a line (its next points are drawn, its width set in the editor). */
+export function newLineSurvey(points: LatLonPair[] = []): number {
+  const line = { points, width: DEFAULT_WIDTH };
+  return newSurvey(lineArea(line), undefined, { line, settings: { spacing: DEFAULT_CIRCLE_SPACING } });
+}
+
 /** A pick landed at `lat`, `lon`: the circle picked for moves there, or a new one is made. */
 export function placeSurveyCenter(lat: number, lon: number) {
   const target = surveyPickStore.get();
@@ -125,24 +140,31 @@ export function placeSurveyCenter(lat: number, lon: number) {
 }
 
 /**
- * Change a survey's name, area, circle or settings. A circle's change makes its area again; it is
- * ignored for an area drawn by its corners. Its rows in the mission follow (made again where its
+ * Change a survey's name, area, circle, line or settings. A circle's or line's change makes its
+ * area again; it is ignored for an area drawn by its corners. Its rows in the mission follow (made again where its
  * block is). `record` false adds to the last undo step (a drag's later moves, wheel ticks).
  */
 export function updateSurvey(
   id: number,
-  patch: { name?: string; area?: LatLonPair[]; circle?: Partial<SurveyCircle>; settings?: Partial<SurveySettings> },
+  patch: { name?: string; area?: LatLonPair[]; circle?: Partial<SurveyCircle>; line?: Partial<SurveyLine>; settings?: Partial<SurveySettings> },
   opts: { record?: boolean } = {},
 ) {
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
     if (!v) return {};
     const circle = v.circle && patch.circle ? { ...v.circle, ...patch.circle } : null;
+    const line = v.line && patch.line ? { ...v.line, ...patch.line } : null;
     return {
       surveys: replace(s, {
         ...v,
         ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(circle ? { circle, area: circleArea(circle) } : patch.area && !v.circle ? { area: patch.area } : {}),
+        ...(circle
+          ? { circle, area: circleArea(circle) }
+          : line
+            ? { line, area: lineArea(line) }
+            : patch.area && !v.circle && !v.line
+              ? { area: patch.area }
+              : {}),
         settings: { ...v.settings, ...patch.settings },
       }),
     };
@@ -180,24 +202,37 @@ export function removeSurvey(id: number) {
 }
 
 // ---------------------------------------------------------------- the area
-const areaOf = (id: number) => getSurvey(id)?.area ?? [];
+/** The corners (a line's points) put in place of the survey's own. */
+const withCorners = (v: Survey, points: LatLonPair[]): { area: LatLonPair[]; line?: SurveyLine } => {
+  if (!v.line) return { area: points };
+  const line = { ...v.line, points };
+  return { area: lineArea(line), line };
+};
+/** Fewest corners (a line: points) that make a path. */
+export const minCorners = (v: Pick<Survey, "line"> | undefined) => (v?.line ? 2 : 3);
 
-/** Add a corner (after corner `after`, or at the end). */
+/** Add a corner, or a line's point (after `after`, or at the end). */
 export function addCorner(id: number, lat: number, lon: number, after?: number) {
-  const a = [...areaOf(id)];
+  const v = getSurvey(id);
+  if (!v || v.circle) return;
+  const a = [...surveyHandles(v)];
   a.splice(after === undefined ? a.length : after + 1, 0, [lat, lon]);
-  updateSurvey(id, { area: a });
+  updateSurvey(id, withCorners(v, a));
 }
 
 /** The survey's area with handle `i` (a corner; of a circle: 0 its center, 1 its edge,
  *  `surveyHandles`) at a point; null when it has no such handle. */
-function withHandle(v: Survey, i: number, lat: number, lon: number): { area: LatLonPair[]; circle?: SurveyCircle } | null {
+function withHandle(v: Survey, i: number, lat: number, lon: number): { area: LatLonPair[]; circle?: SurveyCircle; line?: SurveyLine } | null {
   if (v.circle) {
     const circle = { ...v.circle, ...(i === 0 ? { lat, lon } : { radius: radiusTo(v.circle, [lat, lon]) }) };
     return { area: circleArea(circle), circle };
   }
-  if (!v.area[i]) return null;
-  return { area: v.area.map((p, k): LatLonPair => (k === i ? [lat, lon] : p)) };
+  const at = surveyHandles(v);
+  if (!at[i]) return null;
+  return withCorners(
+    v,
+    at.map((p, k): LatLonPair => (k === i ? [lat, lon] : p)),
+  );
 }
 
 /** Move a handle; `record` false adds to the last undo step. */
@@ -231,7 +266,7 @@ export function dragHandle(id: number, i: number, lat: number, lon: number) {
 export function dropHandle() {
   const d = surveyDraftStore.get();
   surveyDraftStore.set(null);
-  if (d) updateSurvey(d.id, d.circle ? { circle: d.circle } : { area: d.area }, { record: false });
+  if (d) updateSurvey(d.id, d.circle ? { circle: d.circle } : d.line ? { line: d.line } : { area: d.area }, { record: false });
 }
 
 /** The surveys as they are shown: the one being dragged as it is now. */
@@ -239,8 +274,15 @@ export const shownSurveys = (surveys: readonly Survey[], draft: Survey | null = 
   surveys.map((v) => (draft && v.id === draft.id ? draft : v));
 
 export function removeCorner(id: number, i: number) {
-  const a = areaOf(id).filter((_, k) => k !== i);
-  updateSurvey(id, { area: a });
+  const v = getSurvey(id);
+  if (!v || v.circle) return;
+  updateSurvey(
+    id,
+    withCorners(
+      v,
+      surveyHandles(v).filter((_, k) => k !== i),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- areas to start from
@@ -248,6 +290,8 @@ export interface AreaSource {
   key: string;
   label: string;
   area: LatLonPair[];
+  /** The area is a line to survey along. */
+  line?: boolean;
 }
 
 /** The fence's polygons, as areas a survey can start from. */
@@ -265,11 +309,13 @@ export function fenceAreas(items: PlanItem[]): AreaSource[] {
     });
 }
 
-/** The polygons of the KML overlays, as areas a survey can start from (outer boundary only). */
+/** The polygons (outer boundary only) and lines of the KML overlays, as areas and lines a survey
+ *  can start from. */
 export function overlayAreas(overlays: { id: number; name: string; shapes: KmlShape[] }[]): AreaSource[] {
   return overlays.flatMap((o) => {
     const polys = o.shapes.filter((s): s is Extract<KmlShape, { type: "polygon" }> => s.type === "polygon");
-    return polys.map((p, k) => {
+    const lines = o.shapes.filter((s): s is Extract<KmlShape, { type: "line" }> => s.type === "line" && s.points.length >= 2);
+    const areas = polys.map((p, k): AreaSource => {
       const area = p.outer.map(([lat, lon]): LatLonPair => [lat, lon]);
       // KML closes a ring by repeating its first point; a survey's last corner joins the first anyway.
       const [f, l] = [area[0], area[area.length - 1]];
@@ -277,5 +323,11 @@ export function overlayAreas(overlays: { id: number; name: string; shapes: KmlSh
       const number = k + 1;
       return { key: `kml:${o.id}:${k}`, label: `${o.name}: ${p.name || t`polygon ${number}`}`, area };
     });
+    const along = lines.map((l, k): AreaSource => {
+      const number = k + 1;
+      const area = l.points.map(([lat, lon]): LatLonPair => [lat, lon]);
+      return { key: `kml:${o.id}:line:${k}`, label: `${o.name}: ${l.name || t`line ${number}`}`, area, line: true };
+    });
+    return [...areas, ...along];
   });
 }

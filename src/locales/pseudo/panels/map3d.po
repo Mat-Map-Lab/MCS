@@ -24,7 +24,15 @@ msgid "Overlap {amount}"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -50,6 +58,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -139,6 +151,11 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -519,6 +536,10 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
+msgstr ""
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx

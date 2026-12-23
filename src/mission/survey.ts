@@ -1,6 +1,6 @@
 // Survey (area coverage) patterns for PLAN: the path that covers a polygon, as lawnmower lines,
 // a crosshatch (lines, then lines at 90°), a zigzag (diagonal legs from side to side), concentric
-// rings, a spiral or a sector search, and the mission items that fly it.
+// rings, a spiral, a sector or an expanding square search, or along a line, and the mission items that fly it.
 // Pure geometry, no store: surveyStore.ts keeps the surveys and their waypoints in the mission.
 //
 // Worked in a flat local frame (meters east / north of the area's center): fine for the size of an
@@ -8,8 +8,8 @@
 // across any gap, like Mission Planner's Survey (Grid), which "does not do island detection"
 // (ardupilot.org/planner/docs/common-planning-a-mission-with-waypoints-and-events.html).
 import { t } from "@lingui/core/macro";
-import type { MissionItem, RingOrder, RingTurn, Survey, SurveyCircle, SurveyPattern, SurveySettings } from "../core/types";
-import { type Family, setField } from "./catalog";
+import type { MissionItem, RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings } from "../core/types";
+import { type Family, PLANE, setField } from "./catalog";
 import { unwrapLon, wrapLon } from "./greatCircle";
 
 /** [lat, lon] in degrees, as KML shapes keep them. */
@@ -17,7 +17,7 @@ export type LatLonPair = [number, number];
 
 // A survey and its settings are kept in .mission files: their types come from Rust
 // (crates/mcs-mission/src/missionfile.rs).
-export type { RingOrder, RingTurn, Survey, SurveyCircle, SurveyPattern, SurveySettings };
+export type { RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings };
 /** Where lines start: next to the waypoint before the survey, or one of the four corners of the
  *  grid (0-3, see `lineCorners`). */
 export type SurveyStart = SurveySettings["start"];
@@ -35,6 +35,9 @@ export function defaultSettings(alt: number, frame: number): SurveySettings {
     sectors: 3,
     rings: "inward",
     turn: "cw",
+    speed: 0,
+    driftSpeed: 0,
+    driftDir: 0,
     alt,
     frame,
     camDist: 0,
@@ -45,6 +48,10 @@ export function defaultSettings(alt: number, frame: number): SurveySettings {
 export const isGrid = (p: SurveyPattern) => p === "lines" || p === "crosshatch" || p === "zigzag";
 /** Patterns made of rings inside the boundary (direction, in or out). */
 export const isRings = (p: SurveyPattern) => p === "concentric" || p === "spiral";
+/** Searches from a center, which can drift while they are flown. */
+export const isSearch = (p: SurveyPattern) => p === "sector" || p === "square";
+/** Whether a survey can fly a pattern: loops go along a line; crosshatch and rings cover an area. */
+export const fliesPattern = (v: Pick<Survey, "line">, p: SurveyPattern) => (v.line ? p !== "crosshatch" && !isRings(p) : p !== "loops");
 /** Most lines skipped between passes. */
 export const MAX_SKIP = 20;
 /** Passes a sector search can make through the center. Odd: only then does flying each pass and
@@ -96,9 +103,15 @@ export function circleArea(c: SurveyCircle): LatLonPair[] {
   });
 }
 
-/** The points a survey's area is dragged by on the maps: its corners, or a circle's center and
- *  the point east of it on its edge (`moveCorner` in surveyStore.ts takes the same numbers). */
-export function surveyHandles(v: Pick<Survey, "area" | "circle">): LatLonPair[] {
+/** Width of a new survey line's strip, and the widths accepted (m). */
+export const DEFAULT_WIDTH = 100;
+export const MIN_WIDTH = 1;
+export const MAX_WIDTH = 100_000;
+
+/** The points a survey's area is dragged by on the maps: its corners, a line's points, or a
+ *  circle's center and the point east of it on its edge (`moveCorner` in surveyStore.ts takes the same numbers). */
+export function surveyHandles(v: Pick<Survey, "area" | "circle" | "line">): LatLonPair[] {
+  if (v.line) return v.line.points;
   if (!v.circle) return v.area;
   const { lat, lon, radius } = v.circle;
   return [[lat, lon], frameAt([[lat, lon]]).toLatLon([radius, 0])];
@@ -133,6 +146,159 @@ function cleanArea(area: LatLonPair[]): LatLonPair[] {
   }
   while (out.length > 1 && Math.abs(out[0][0] - out[out.length - 1][0]) < 1e-9 && Math.abs(out[0][1] - out[out.length - 1][1]) < 1e-9) out.pop();
   return out;
+}
+
+// ---------------------------------------------------------------- lines to follow
+/** The line without points on top of each other. */
+const cleanLine = (line: XY[]) => line.filter((p, i) => !i || dist(p, line[i - 1]) > 0.01);
+
+/** The line moved sideways by `d` (positive: to its left). A stretch too short to turn inside a
+ *  bend is left out, and a very sharp bend is flown round with two corners on its outside. */
+function offsetLine(line: XY[], d: number): XY[] {
+  let edges = line.slice(1).map((q, i) => {
+    const e = sub(q, line[i]);
+    const u = mul(e, 1 / Math.hypot(e[0], e[1]));
+    const side = mul([-u[1], u[0]], d);
+    return { a: add(line[i], side), b: add(q, side), u };
+  });
+  for (;;) {
+    const ends = edges.map((e) => ({ from: e.a, to: e.b }));
+    for (let i = 1; i < edges.length; i++) {
+      const [p, q] = [edges[i - 1], edges[i]];
+      const den = cross(p.u, q.u);
+      const outside = den * d < 0 || Math.abs(den) < 1e-9;
+      if (dot(p.u, q.u) < -0.5 && outside) {
+        ends[i - 1].to = add(p.b, mul(p.u, Math.abs(d)));
+        ends[i].from = sub(q.a, mul(q.u, Math.abs(d)));
+      } else {
+        const x = Math.abs(den) < 1e-9 ? q.a : add(p.a, mul(p.u, cross(sub(q.a, p.a), q.u) / den));
+        ends[i - 1].to = x;
+        ends[i].from = x;
+      }
+    }
+    const turned = edges.length > 1 ? edges.findIndex((e, i) => dot(sub(ends[i].to, ends[i].from), e.u) <= 0) : -1;
+    if (turned < 0) return cleanLine(ends.flatMap((e) => [e.from, e.to]));
+    edges = edges.filter((_, i) => i !== turned);
+  }
+}
+
+/** The point `m` meters along the line and the direction there; before its start or past its end,
+ *  straight on. */
+function alongLine(line: XY[], m: number): { p: XY; u: XY } {
+  let left = m;
+  for (let i = 1; ; i++) {
+    const e = sub(line[i], line[i - 1]);
+    const len = Math.hypot(e[0], e[1]);
+    const u = mul(e, 1 / len);
+    if (left <= len || i === line.length - 1) return { p: add(line[i - 1], mul(u, left)), u };
+    left -= len;
+  }
+}
+const lengthOf = (line: XY[]) => line.reduce((sum, p, i) => (i ? sum + dist(line[i - 1], p) : 0), 0);
+
+/** The outline of the strip along a line (its points themselves until it has two apart). */
+export function lineArea(l: SurveyLine): LatLonPair[] {
+  if (l.points.length < 2) return l.points;
+  const f = frameAt(l.points);
+  const line = cleanLine(l.points.map(f.toXY));
+  if (line.length < 2) return l.points.slice(0, 1);
+  return [...offsetLine(line, l.width / 2), ...offsetLine(line, -l.width / 2).reverse()].map(f.toLatLon);
+}
+
+/** Lines, a zigzag or loops along a line, `wide` across. `start` as in `SurveySettings`. */
+function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { pts: XY[]; passes: number } {
+  const way = start & 2 ? [...line].reverse() : line;
+  // Side 0 is the line's own left, whichever end it is flown from.
+  const side = (start & 1 ? -1 : 1) * (start & 2 ? -1 : 1);
+  const left = (u: XY, d: number): XY => mul([-u[1], u[0]], d);
+  const length = lengthOf(line);
+  if (s.pattern === "zigzag") {
+    const n = Math.max(1, Math.round((2 * length) / s.spacing));
+    if (n > MAX_POINTS) return { pts: [], passes: Infinity };
+    const pts = Array.from({ length: n + 1 }, (_, k) => {
+      const { p, u } = alongLine(way, (k * length) / n);
+      return add(p, left(u, ((k % 2 ? -side : side) * wide) / 2));
+    });
+    return { pts, passes: n };
+  }
+  if (s.pattern === "loops") {
+    // Flown along one edge of the strip; every `spacing` a full circle across to the other edge.
+    const r = wide / 2;
+    const hand = s.turn === "ccw" ? -1 : 1;
+    const n = Math.floor(length / s.spacing + 1e-9) + 1;
+    const round = pointsRound(r, r);
+    if (n * round > MAX_POINTS) return { pts: [], passes: Infinity };
+    const first = (length - (n - 1) * s.spacing) / 2;
+    const at = Array.from({ length: n }, (_, k) => first + k * s.spacing);
+    const steps: { m: number; pts: XY[] }[] = at.map((m) => {
+      const { p, u } = alongLine(way, m);
+      const out = left(u, hand * r);
+      return {
+        m,
+        pts: Array.from({ length: round + 1 }, (_, k) => {
+          const a = (-hand * 2 * Math.PI * (k % round)) / round;
+          return add(p, [out[0] * Math.cos(a) - out[1] * Math.sin(a), out[0] * Math.sin(a) + out[1] * Math.cos(a)]);
+        }),
+      };
+    });
+    // The line's bends, on the same edge, except one that a loop is too close to.
+    let m = 0;
+    for (let i = 1; i < way.length - 1; i++) {
+      m += dist(way[i - 1], way[i]);
+      const [a, b] = [sub(way[i], way[i - 1]), sub(way[i + 1], way[i])];
+      const [ua, ub] = [mul(a, 1 / Math.hypot(...a)), mul(b, 1 / Math.hypot(...b))];
+      const mid = add(ua, ub);
+      const len = Math.hypot(...mid);
+      if (len < 0.2) continue; // turning back on itself: the loops themselves lead round
+      const reach = (r * Math.abs(cross(ua, ub))) / (1 + dot(ua, ub));
+      if (at.some((x) => Math.abs(x - m) <= reach + 0.01)) continue;
+      steps.push({ m, pts: [add(way[i], left(mul(mid, 1 / len), hand * Math.min(2 * r, (2 * r) / len)))] });
+    }
+    return { pts: steps.sort((a, b) => a.m - b.m).flatMap((x) => x.pts), passes: n };
+  }
+  const n = Math.floor(wide / s.spacing + 1e-9) + 1;
+  if (n > MAX_POINTS) return { pts: [], passes: Infinity };
+  const over = Math.max(0, s.overshoot);
+  const pts = lineOrder(n, Math.min(Math.max(0, s.skip), MAX_SKIP)).flatMap((k, i) => {
+    const pass = offsetLine(way, side * ((n - 1) / 2 - k) * s.spacing);
+    const [a, b] = [pass[0], pass[pass.length - 1]];
+    pass[0] = sub(a, mul(alongLine(pass, 0).u, over));
+    pass[pass.length - 1] = add(b, mul(alongLine(pass, Infinity).u, over));
+    return i % 2 ? pass.reverse() : pass;
+  });
+  return { pts, passes: n };
+}
+
+// ---------------------------------------------------------------- drift
+/** A search's waypoints moved with its drifting center: each to where its place in the pattern is
+ *  by the time the vehicle gets there, flying straight at `speed`. The center is where it was
+ *  drawn when the search starts (at the first waypoint). `moved`: how far it has gone after it
+ *  drifted `m` meters. `drift` is slower than `speed`. `far`: the search is flown again and again
+ *  until the center has drifted that far; it stays there while the last one is finished. */
+function driftWith(pattern: XY[], speed: number, drift: number, moved: (m: number) => XY, far?: number): { pts: XY[]; runs: number } {
+  let t = 0;
+  let at = pattern[0];
+  const pts = [at];
+  // A pattern that ends on its center goes straight on into the next.
+  const closed = dist(pattern[0], pattern[pattern.length - 1]) < 1e-6;
+  const place = (m: number) => moved(far === undefined ? m : Math.min(m, far));
+  for (let run = 1; ; run++) {
+    for (let i = run === 1 || closed ? 1 : 0; i < pattern.length; i++) {
+      const then = (dt: number) => add(pattern[i], place(drift * (t + dt)));
+      // The center can't outrun the vehicle, so there is one time at which both are there.
+      let lo = 0;
+      let hi = dist(then(0), at) / (speed - drift);
+      for (let k = 0; k < 50; k++) {
+        const mid = (lo + hi) / 2;
+        if (speed * mid < dist(then(mid), at)) lo = mid;
+        else hi = mid;
+      }
+      at = then(hi);
+      t += hi;
+      pts.push(at);
+    }
+    if (far === undefined || drift * t >= far - 1e-6 || pts.length > MAX_POINTS) return { pts, runs: run };
+  }
 }
 
 /** Area in square meters (0 for fewer than 3 corners). */
@@ -517,7 +683,62 @@ function flyRound(center: XY, radius: number, s: SurveySettings, from: XY | null
   return { pts, rings: radii.length };
 }
 
-// ---------------------------------------------------------------- sector search
+// ---------------------------------------------------------------- searches from the center
+/** The centroid of the area (not of its corners: extra corners along one side don't move it). */
+function centroid(poly: XY[]): XY {
+  let c: XY = [0, 0];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length];
+    c = add(c, mul(add(p, q), cross(p, q)));
+  });
+  return mul(c, 1 / (3 * signedArea2(poly)));
+}
+
+/** An expanding square search from the area's center: legs of 1, 1, 2, 2, 3, 3… spacings, the
+ *  first along `angle`, each turn 90° (to the right when clockwise, the standard: USCG Auxiliary
+ *  "Expanding Square Search"). It ends where a leg would leave the area (or come within `margin`
+ *  of its edge), after the part of that leg that fits. Null: the center is outside the area. */
+function flySquare(poly: XY[], s: SurveySettings, margin: number, circle: { center: XY; radius: number } | null): { pts: XY[]; legs: number } | null {
+  const c = circle?.center ?? centroid(poly);
+  if (!insideBy(poly, [c], 0)) return null;
+  /** The leg stays inside, `margin` from the edge (`a` does already). */
+  const fits = (a: XY, b: XY): boolean => {
+    if (circle) return dist(b, c) <= circle.radius - margin + 1e-3;
+    if (!insideBy(poly, [b], margin)) return false;
+    const ab = sub(b, a);
+    return poly.every((p, i) => {
+      const e = sub(poly[(i + 1) % poly.length], p);
+      // An edge crossing the leg, or a corner that reaches in too close to it.
+      if (cross(ab, sub(p, a)) * cross(ab, sub(add(p, e), a)) < 0 && cross(e, sub(a, p)) * cross(e, sub(b, p)) < 0) return false;
+      const k = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab)));
+      return dist(p, add(a, mul(ab, k))) >= margin - 1e-3;
+    });
+  };
+  const pts: XY[] = [c];
+  if (circle ? circle.radius < margin : !insideBy(poly, [c], margin)) return { pts: [], legs: 0 };
+  for (let k = 0; pts.length <= MAX_POINTS; k++) {
+    const r = ((s.angle + (s.turn === "ccw" ? -90 : 90) * (k % 4)) * Math.PI) / 180;
+    const u: XY = [Math.sin(r), Math.cos(r)];
+    const a = pts[pts.length - 1];
+    const full = s.spacing * (Math.floor(k / 2) + 1);
+    if (fits(a, add(a, mul(u, full)))) {
+      pts.push(add(a, mul(u, full)));
+      continue;
+    }
+    let lo = 0;
+    let hi = full;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(a, add(a, mul(u, mid)))) lo = mid;
+      else hi = mid;
+    }
+    // A stub shorter than half a spacing shows nothing the leg before it didn't.
+    if (lo >= s.spacing / 2) pts.push(add(a, mul(u, lo)));
+    break;
+  }
+  return { pts, legs: pts.length - 1 };
+}
+
 /** A sector search from the area's center: out, along the edge to the next spoke, back through the
  *  center and out the other side, and so on, ending at the center. With 3 passes over a round area
  *  it is the standard pattern: nine legs, every turn 120° and to the right when clockwise, the
@@ -526,13 +747,7 @@ function flyRound(center: XY, radius: number, s: SurveySettings, from: XY | null
  *  whatever area is drawn, less the margin. Null: the center is outside the area (concave). */
 function flySector(poly: XY[], s: SurveySettings, margin: number, circle: { center: XY; radius: number } | null): { pts: XY[]; passes: number } | null {
   const passes = SECTOR_PASSES.reduce((b, n) => (Math.abs(n - s.sectors) < Math.abs(b - s.sectors) ? n : b));
-  // The centroid of the area (not of its corners: extra corners along one side don't move it).
-  let c: XY = [0, 0];
-  poly.forEach((p, i) => {
-    const q = poly[(i + 1) % poly.length];
-    c = add(c, mul(add(p, q), cross(p, q)));
-  });
-  c = circle?.center ?? mul(c, 1 / (3 * signedArea2(poly)));
+  const c = circle?.center ?? centroid(poly);
   if (!insideBy(poly, [c], 0)) return null;
   const spoke = (k: number): XY | null => {
     const r = ((s.angle + ((s.turn === "ccw" ? -1 : 1) * k * 180) / passes) * Math.PI) / 180;
@@ -566,7 +781,7 @@ function flySector(poly: XY[], s: SurveySettings, margin: number, circle: { cent
 export interface SurveyPath {
   /** Waypoints in the order flown. */
   points: LatLonPair[];
-  /** Lines, zigzag legs, rings or passes through the center flown. */
+  /** Lines, zigzag or square search legs, rings or passes through the center flown. */
   passes: number;
   /** Why there is no path (too few corners, too many waypoints), or null. */
   problem: string | null;
@@ -574,18 +789,42 @@ export interface SurveyPath {
 
 /** The path that covers the survey's area. `from`: the point flown from just before it (the
  *  waypoint before it in the mission, or home), for "start nearest". `circle`: the area is this
- *  circle, and rings, spirals and sector searches follow it rather than its outline. */
-export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPair | null = null, circle?: SurveyCircle): SurveyPath {
-  const corners = cleanArea(area);
-  if (corners.length < 3) return { points: [], passes: 0, problem: t`Draw at least 3 corners` };
-  if (s.pattern !== "sector" && !(s.spacing >= MIN_SPACING)) return { points: [], passes: 0, problem: t`Spacing must be at least ${MIN_SPACING} m` };
+ *  circle, and rings, spirals and searches follow it rather than its outline. `line`: the survey
+ *  goes along this line; a search is flown at its first point, as wide as the
+ *  strip, and one that drifts again and again until its center is at the line's end. */
+export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPair | null = null, circle?: SurveyCircle, line?: SurveyLine): SurveyPath {
+  const none = (problem: string): SurveyPath => ({ points: [], passes: 0, problem });
+  const corners = line ? line.points : cleanArea(area);
+  if (corners.length < (line ? 2 : 3)) return none(line ? t`Draw at least 2 points` : t`Draw at least 3 corners`);
+  if (s.pattern !== "sector" && !(s.spacing >= MIN_SPACING)) return none(t`Spacing must be at least ${MIN_SPACING} m`);
   const f = frameAt(corners);
-  const poly = corners.map(f.toXY);
-  if (Math.abs(signedArea2(poly)) < 1e-6) return { points: [], passes: 0, problem: t`The area has no size` };
+  const along = line ? cleanLine(corners.map(f.toXY)) : null;
+  if (along && along.length < 2) return none(t`Draw at least 2 points`);
   const fromXY = from ? f.toXY(from) : null;
   const margin = Math.max(0, s.margin);
   const overshoot = Math.max(0, s.overshoot);
-  const round = circle ? { center: f.toXY([circle.lat, circle.lon]), radius: circle.radius } : null;
+  const search = isSearch(s.pattern);
+  if (search && s.driftSpeed > 0) {
+    if (!(s.speed > 0)) return none(t`Set the search speed: where the center has drifted to depends on it`);
+    if (s.driftSpeed >= s.speed) return none(t`The drift must be slower than the search speed`);
+  }
+  if (along && line && !search) {
+    const wide = line.width - 2 * margin;
+    if (wide < 0 || (wide === 0 && s.pattern !== "lines")) return none(t`Nothing fits inside the area: lower the edge margin`);
+    const starts = s.start !== "auto" ? [s.start] : s.pattern === "loops" ? [0, 2] : [0, 1, 2, 3];
+    let best = flyLine(along, s, wide, starts[0]);
+    if (fromXY)
+      for (const k of starts.slice(1)) {
+        const r = flyLine(along, s, wide, k);
+        if (r.pts.length && dist(r.pts[0], fromXY) < dist(best.pts[0], fromXY) - 1e-6) best = r;
+      }
+    if (!best.pts.length || best.pts.length > MAX_POINTS) return tooMany();
+    return { points: best.pts.map(f.toLatLon), passes: best.passes, problem: null };
+  }
+  const disc: SurveyCircle | undefined = line ? { lat: line.points[0][0], lon: line.points[0][1], radius: line.width / 2 } : circle;
+  const poly = (line && disc ? circleArea(disc) : corners).map(f.toXY);
+  if (Math.abs(signedArea2(poly)) < 1e-6) return none(t`The area has no size`);
+  const round = disc ? { center: f.toXY([disc.lat, disc.lon]), radius: disc.radius } : null;
   let pts: XY[];
   let passes: number;
   if (isRings(s.pattern)) {
@@ -593,6 +832,12 @@ export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPa
     const r = round ? flyRound(round.center, round.radius, own, fromXY) : (s.pattern === "spiral" ? flySpiral : flyRings)(poly, own, fromXY);
     pts = r.pts;
     passes = r.rings;
+  } else if (s.pattern === "square") {
+    const r = flySquare(poly, s, margin, round);
+    if (!r) return { points: [], passes: 0, problem: t`The area's center is outside it: draw an area that surrounds its center` };
+    if (r.legs < 2) return { points: [], passes: 0, problem: t`The first two legs don't fit inside the area: lower the spacing or the edge margin` };
+    pts = r.pts;
+    passes = r.legs;
   } else if (s.pattern === "sector") {
     const r = flySector(poly, s, margin, round);
     if (!r) return { points: [], passes: 0, problem: t`The area's center is outside it: draw an area that surrounds its center` };
@@ -614,8 +859,20 @@ export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPa
   }
   if (pts.length > MAX_POINTS) return tooMany();
   if (!pts.length) return { points: [], passes: 0, problem: t`Nothing fits inside the area: lower the edge margin` };
+  if (search && s.driftSpeed > 0) {
+    const a = (s.driftDir * Math.PI) / 180;
+    const moved = (m: number): XY => (along ? sub(alongLine(along, m).p, along[0]) : [m * Math.sin(a), m * Math.cos(a)]);
+    const r = driftWith(pts, s.speed, s.driftSpeed, moved, along ? lengthOf(along) : undefined);
+    if (r.pts.length > MAX_POINTS) return none(t`Over ${MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width`);
+    pts = r.pts;
+    passes *= r.runs;
+  }
   return { points: pts.map(f.toLatLon), passes, problem: null };
 }
+
+/** The path survey `v` makes, flown from `from` (`surveyPath`). */
+export const pathFor = (v: Pick<Survey, "area" | "settings" | "circle" | "line">, from: LatLonPair | null = null): SurveyPath =>
+  surveyPath(v.area, v.settings, from, v.circle, v.line);
 
 const tooMany = (): SurveyPath => ({ points: [], passes: 0, problem: t`Over ${MAX_POINTS} waypoints: widen the spacing` });
 
@@ -661,8 +918,9 @@ export function longestEdgeAngle(area: LatLonPair[]): number | null {
 }
 
 // ---------------------------------------------------------------- mission items
-const CAM_TRIGG_DIST = 206;
+export const CAM_TRIGG_DIST = 206;
 const NAV_WAYPOINT = 16;
+const CHANGE_SPEED = 178;
 
 /**
  * The survey as mission items: a waypoint per path point, and with a camera distance
@@ -677,14 +935,26 @@ const NAV_WAYPOINT = 16;
  */
 export function surveyItems(points: LatLonPair[], s: SurveySettings, family: Family, waypoint: (lat: number, lon: number) => MissionItem): MissionItem[] {
   const items: MissionItem[] = points.map(([lat, lon]) => ({ ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt }));
+  const command = (id: number): MissionItem => ({
+    command: id,
+    frame: s.frame,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    autocontinue: true,
+  });
+  if (isSearch(s.pattern) && s.speed > 0 && items.length) {
+    // After the first waypoint: a DO command runs once the waypoint before it is reached. A plane's
+    // airspeed, the others' ground speed; its throttle unchanged.
+    const typed = setField(setField(command(CHANGE_SPEED), "speedType", family === PLANE ? 0 : 1, family), "throttle", -1, family);
+    items.splice(1, 0, setField(typed, "speed", s.speed, family));
+  }
   if (s.camDist > 0 && items.length) {
-    const cam = (d: number): MissionItem =>
-      setField(
-        { command: CAM_TRIGG_DIST, frame: s.frame, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, autocontinue: true },
-        "distance",
-        d,
-        family,
-      );
+    const cam = (d: number): MissionItem => setField(command(CAM_TRIGG_DIST), "distance", d, family);
     items.splice(1, 0, cam(s.camDist));
     items.push(cam(0));
   }

@@ -257,6 +257,7 @@ export type { Survey } from "./Survey";
 export type { SurveyCircle } from "./SurveyCircle";
 export type { SurveyInSettings } from "./SurveyInSettings";
 export type { SurveyInStatus } from "./SurveyInStatus";
+export type { SurveyLine } from "./SurveyLine";
 export type { SurveyPattern } from "./SurveyPattern";
 export type { SurveySettings } from "./SurveySettings";
 export type { SwitchState } from "./SwitchState";

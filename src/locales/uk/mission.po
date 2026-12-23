@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr "ПнЗх"
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "Намалюйте щонайменше 2 точки"
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr "Це суперечить заблокованим значенням: спершу розблокуйте одне з них."
@@ -161,6 +165,10 @@ msgstr "типове значення {name} ({fallback}), прийняте, д�
 msgid "Mission written to vehicle: {what}"
 msgstr "Місію записано в апарат: {what}"
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "Дрейф має бути повільнішим за швидкість пошуку"
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -295,6 +303,10 @@ msgstr "Абс."
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
 msgstr "{file}: завантажено як оверлей карти ({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "Понад {MAX_POINTS} точок маршруту до кінця лінії: збільште швидкість дрейфу або ширину"
 
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home"
@@ -617,6 +629,10 @@ msgstr "{name} апарата ({current})"
 msgid "Load as inclusion zone"
 msgstr "Завантажити як дозволену зону"
 
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "Перші два відрізки не вміщаються в ділянку: зменште інтервал або відступ від краю"
+
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
 msgstr "Не вдалося зберегти в окремий файл ділянки зйомки, оверлеї карти й наземні станції видимості антен, які старіша MCS тримала у своїх налаштуваннях ({error}); вони лишаються в налаштуваннях до наступного запуску."
@@ -640,6 +656,10 @@ msgstr "з північного боку"
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, one {до геозони додано # заборонену зону (кутів: {corners})} few {до геозони додано # заборонені зони (кутів: {corners})} many {до геозони додано # заборонених зон (кутів: {corners})} other {до геозони додано # забороненої зони (кутів: {corners})}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "лінія {number}"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
@@ -670,3 +690,7 @@ msgstr "Точки збору з логу телеметрії: {what}"
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
 msgstr "У цьому рядку немає такого відрізка."
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "Задайте швидкість пошуку: від неї залежить, куди здрейфував центр"

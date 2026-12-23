@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr "北西"
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "点を2個以上描いてください"
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr "ロックされた値と矛盾します。先にどれかのロックを解除してください。"
@@ -161,6 +165,10 @@ msgstr "{name}のデフォルト値({fallback})、機体の値を読み込むま
 msgid "Mission written to vehicle: {what}"
 msgstr "ミッションを機体に書き込みました: {what}"
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "漂流は捜索速度より遅くなければなりません"
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -295,6 +303,10 @@ msgstr "絶対"
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
 msgstr "{file}: マップオーバーレイとして読み込みました({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "線の終わりまでにウェイポイントが{MAX_POINTS}個を超えます。漂流の速さか幅を大きくしてください"
 
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home"
@@ -617,6 +629,10 @@ msgstr "機体の{name}({current})"
 msgid "Load as inclusion zone"
 msgstr "包含ゾーンとして読み込む"
 
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "最初の2区間が範囲に収まりません: 間隔または端の余白を小さくしてください"
+
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
 msgstr "古いMCSが設定に保存していたサーベイ範囲、マップオーバーレイ、アンテナLOSの地上局を、専用のファイルに保存できませんでした({error})。次回起動まで設定に残ります。"
@@ -640,6 +656,10 @@ msgstr "北側"
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, other {フェンスに除外ゾーン#個を追加しました(角{corners}個)}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "線 {number}"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
@@ -670,3 +690,7 @@ msgstr "テレメトリログのラリーポイント: {what}"
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
 msgstr "この行のその側には区間がありません。"
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "捜索速度を設定してください: 中心がどこまで漂流するかはこれで決まります"

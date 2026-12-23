@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr ""
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr ""
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr ""
@@ -161,6 +165,10 @@ msgstr ""
 msgid "Mission written to vehicle: {what}"
 msgstr ""
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr ""
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -294,6 +302,10 @@ msgstr ""
 
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
+msgstr ""
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
 msgstr ""
 
 #: src/mission/catalog.ts
@@ -617,6 +629,10 @@ msgstr ""
 msgid "Load as inclusion zone"
 msgstr ""
 
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr ""
+
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
 msgstr ""
@@ -639,6 +655,10 @@ msgstr ""
 
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
+msgstr ""
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
 msgstr ""
 
 #: src/mission/planFile.ts
@@ -669,4 +689,8 @@ msgstr ""
 
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
+msgstr ""
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
 msgstr ""

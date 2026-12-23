@@ -361,7 +361,9 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
                         route (shortest order through selected waypoints and surveys),
-                        survey (lines / crosshatch / zigzag / rings / spiral / sector search over an area,
+                        survey (lines / crosshatch / zigzag / rings / spiral / sector and expanding
+                        square searches over an area; lines / zigzag /
+                        loops along a line; searches that drift,
                         and their mission items), surveyStore (surveys in the mission document), surveyRows (a survey's
                         block of rows: kept whole and made from its settings on every edit),
                         profile (the route sampled over the ground for the Mission Graph; ground lookups

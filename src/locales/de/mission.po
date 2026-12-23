@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr "NW"
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "Mindestens 2 Punkte zeichnen"
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr "Das widerspricht den gesperrten Werten: Entsperren Sie zuerst einen davon."
@@ -161,6 +165,10 @@ msgstr "Standardwert von {name} ({fallback}), angenommen, bis der des Fahrzeugs 
 msgid "Mission written to vehicle: {what}"
 msgstr "Mission auf das Fahrzeug geschrieben: {what}"
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "Die Drift muss langsamer als die Suchgeschwindigkeit sein"
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -295,6 +303,10 @@ msgstr "Abs"
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
 msgstr "{file}: als Karten-Overlay geladen ({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "Über {MAX_POINTS} Wegpunkte bis zum Ende der Linie: Driftgeschwindigkeit oder Breite erhöhen"
 
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home"
@@ -617,6 +629,10 @@ msgstr "{name} des Fahrzeugs ({current})"
 msgid "Load as inclusion zone"
 msgstr "Als Einschlusszone laden"
 
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "Die ersten zwei Strecken passen nicht in das Gebiet: Abstand oder Randabstand verringern"
+
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
 msgstr "Die Vermessungsgebiete, Karten-Overlays und Antennen-LOS-Bodenstationen, die ein älteres MCS in seinen Einstellungen hatte, konnten nicht in einer eigenen Datei gespeichert werden ({error}); sie bleiben bis zum nächsten Start in den Einstellungen."
@@ -640,6 +656,10 @@ msgstr "auf der Nordseite"
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, one {# Ausschlusszone zum Geofence hinzugefügt ({corners} Ecken)} other {# Ausschlusszonen zum Geofence hinzugefügt ({corners} Ecken)}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "Linie {number}"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
@@ -670,3 +690,7 @@ msgstr "Rally-Punkte aus dem Telemetrie-Log: {what}"
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
 msgstr "Diese Zeile hat dort keinen Abschnitt."
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "Suchgeschwindigkeit angeben: Von ihr hängt ab, wohin die Mitte gedriftet ist"

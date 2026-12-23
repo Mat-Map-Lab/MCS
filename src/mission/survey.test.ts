@@ -11,6 +11,7 @@ import {
   circleArea,
   defaultSettings,
   insetPolygon,
+  lineArea,
   lineOrder,
   longestEdgeAngle,
   startCornerNames,
@@ -393,6 +394,196 @@ describe("sector search", () => {
     const u = [pt(0, 0), pt(300, 0), pt(300, 300), pt(280, 300), pt(280, 20), pt(20, 20), pt(20, 300), pt(0, 300)];
     expect(surveyPath(u, settings({ pattern: "sector" })).problem).toMatch(/center is outside/);
     expect(surveyPath(CIRCLE, settings({ pattern: "sector", margin: 300 })).problem).toMatch(/margin/);
+  });
+});
+
+describe("expanding square search", () => {
+  const circle = { lat: LAT0, lon: LON0, radius: 250 };
+  const fly = (s: Partial<SurveySettings>, area = circleArea(circle), c: typeof circle | null = circle) =>
+    surveyPath(area, settings({ pattern: "square", ...s }), null, c ?? undefined);
+
+  it("flies legs of 1, 1, 2, 2, 3, 3… spacings from the center, each turn 90° the way chosen", () => {
+    for (const [turn, by] of [
+      ["cw", 90],
+      ["ccw", 270],
+    ] as const) {
+      const p = fly({ turn, angle: 30 });
+      near(Math.hypot(...en(p.points[0])), 0);
+      expect(p.passes).toBe(p.points.length - 1);
+      const legs = p.points.slice(1).map((b, i) => ({ d: distanceM(...p.points[i], ...b), brg: bearingDeg(...p.points[i], ...b) }));
+      near(legs[0].brg, 30);
+      legs.forEach((l, i) => {
+        if (i) near((l.brg - legs[i - 1].brg + 360) % 360, by, 0.2);
+        // The last one is cut short by the edge.
+        if (i < legs.length - 1) near(l.d, 50 * (Math.floor(i / 2) + 1), 1);
+        else expect(l.d).toBeLessThanOrEqual(50 * (Math.floor(i / 2) + 1) + 1);
+      });
+      expect(legs.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("stays inside the area by the margin", () => {
+    for (const q of fly({ margin: 40 }).points) expect(Math.hypot(...en(q))).toBeLessThan(210.1);
+    for (const q of fly({ spacing: 15, margin: 10 }, SQUARE, null).points) for (const v of en(q)) near(v, 100, 90.1);
+  });
+
+  it("doesn't cross a gap in a concave area", () => {
+    // A slot from the top down to 20 m above the center.
+    const slot = [pt(0, 0), pt(400, 0), pt(400, 300), pt(230, 300), pt(230, 170), pt(220, 170), pt(220, 300), pt(0, 300)];
+    const xy = fly({ spacing: 40 }, slot, null).points.map(en);
+    expect(xy.length).toBeGreaterThan(2);
+    for (let i = 1; i < xy.length; i++) {
+      for (let k = 0; k <= 1; k += 0.01) {
+        const [e, n] = [0, 1].map((z) => xy[i - 1][z] + (xy[i][z] - xy[i - 1][z]) * k);
+        expect(e > 220.1 && e < 229.9 && n > 170.1).toBe(false);
+      }
+    }
+  });
+
+  it("says why there is no path", () => {
+    expect(fly({ spacing: 400 }).problem).toMatch(/first two legs/);
+    expect(fly({ margin: 300 }).problem).toMatch(/margin/);
+    expect(fly({ spacing: 0.1 }).problem).toMatch(/Spacing/);
+  });
+});
+
+describe("along a line", () => {
+  const BENT = [pt(0, 0), pt(600, 0), pt(900, 400), pt(900, 900)];
+  const fly = (s: Partial<SurveySettings>, points = BENT, width = 100, from: LatLonPair | null = null) =>
+    surveyPath(lineArea({ points, width }), settings(s), from, undefined, { points, width });
+  const line = BENT.map(en);
+
+  it("flies passes side by side, spacing apart, each the whole way, round the bends", () => {
+    const p = fly({ pattern: "lines", spacing: 25, start: 0 });
+    expect(p.passes).toBe(5);
+    const xy = p.points.map(en);
+    expect(xy).toHaveLength(5 * 4);
+    for (let k = 0; k < 5; k++) for (const q of xy.slice(k * 4 + 1, k * 4 + 3)) near(toPath(q, line), Math.abs(50 - 25 * k), k === 2 ? 0.5 : 14);
+    // Left of the line first (north of its first, eastbound leg), then back the other way.
+    near(xy[0][1], 50);
+    near(xy[0][0], 0);
+    near(xy[4][1], 900);
+    // Between bends a pass is exactly its distance from the line.
+    for (let k = 0; k < 5; k++) {
+      const pass = xy.slice(k * 4, k * 4 + 4);
+      for (let i = 1; i < 4; i++) near(toPath([(pass[i - 1][0] + pass[i][0]) / 2, (pass[i - 1][1] + pass[i][1]) / 2], line), Math.abs(50 - 25 * k), 0.5);
+    }
+  });
+
+  it("follows the line itself in one pass when the strip is narrower than the spacing", () => {
+    const p = fly({ pattern: "lines", spacing: 200 });
+    p.points.map(en).forEach((q, i) => {
+      near(q[0], line[i][0]);
+      near(q[1], line[i][1]);
+    });
+  });
+
+  it("starts at the end and side nearest the point before it, or at the one set", () => {
+    const at = (s: Partial<SurveySettings>, from: LatLonPair | null = null) => en(fly({ pattern: "lines", spacing: 50, ...s }, BENT, 100, from).points[0]);
+    near(at({}, pt(1000, 1000))[0], 950);
+    near(at({ start: 0 })[1], 50);
+    near(at({ start: 1 })[1], -50);
+    // Left and right as seen from the first point, whichever end is first.
+    near(at({ start: 2 })[0], 850);
+    near(at({ start: 3 })[0], 950);
+  });
+
+  it("goes past the ends by the overshoot, and leaves a stretch too short for its bend out", () => {
+    near(en(fly({ pattern: "lines", spacing: 50, start: 0, overshoot: 30 }).points[0])[0], -30);
+    const kink = [pt(0, 0), pt(300, 0), pt(300, 10), pt(600, 10)];
+    for (const q of fly({ pattern: "lines", spacing: 50 }, kink).points.map(en)) expect(toPath(q, kink.map(en))).toBeLessThan(75);
+  });
+
+  it("zigzags from side to side to the end", () => {
+    const xy = fly({ pattern: "zigzag", spacing: 100, start: 0 }, [pt(0, 0), pt(600, 0)]).points.map(en);
+    expect(xy).toHaveLength(13);
+    xy.forEach(([e, n], i) => {
+      near(e, 50 * i);
+      near(n, i % 2 ? -50 : 50);
+    });
+  });
+
+  it("loops: full circles across the strip, one after the other, the way round chosen", () => {
+    for (const turn of ["cw", "ccw"] as const) {
+      const p = fly({ pattern: "loops", spacing: 200, start: 0, turn }, [pt(0, 0), pt(600, 0)]);
+      expect(p.passes).toBe(4);
+      const xy = p.points.map(en);
+      expect(xy).toHaveLength(4 * 9);
+      for (let k = 0; k < 4; k++) {
+        const loop = xy.slice(k * 9, k * 9 + 9);
+        for (const [e, n] of loop) near(Math.hypot(e - 200 * k, n), 50);
+        near(loop[0][1], turn === "cw" ? 50 : -50);
+        near(loop[0][0], loop[8][0]);
+        near(loop[0][1], loop[8][1]);
+        // Leaves the way it is going: eastward.
+        expect(loop[1][0]).toBeGreaterThan(loop[0][0]);
+      }
+    }
+    for (const q of fly({ pattern: "loops", spacing: 120 }).points.map(en)) expect(toPath(q, line)).toBeLessThan(75);
+  });
+
+  it("says why there is no path", () => {
+    expect(fly({}, BENT.slice(0, 1)).problem).toMatch(/2 points/);
+    expect(fly({}, [BENT[0], BENT[0]]).problem).toMatch(/2 points/);
+    expect(fly({ margin: 60 }).problem).toMatch(/margin/);
+    expect(fly({ pattern: "loops", spacing: 0.5 }).problem).toMatch(/waypoints/);
+  });
+});
+
+describe("drift", () => {
+  const circle = { lat: LAT0, lon: LON0, radius: 250 };
+  /** Flown at `speed`: where each waypoint is from the center as it has drifted by then. */
+  const fromCenter = (points: LatLonPair[], speed: number, center: (t: number) => [number, number]) => {
+    let t = 0;
+    return points.map((p, i) => {
+      if (i) t += distanceM(...points[i - 1], ...p) / speed;
+      const [a, b] = [en(p), center(t)];
+      return [a[0] - b[0], a[1] - b[1]];
+    });
+  };
+
+  it("keeps the pattern round the drifting center", () => {
+    for (const pattern of ["sector", "square"] as const) {
+      const still = surveyPath(circleArea(circle), settings({ pattern }), null, circle).points.map(en);
+      const p = surveyPath(circleArea(circle), settings({ pattern, speed: 10, driftSpeed: 3, driftDir: 90 }), null, circle);
+      expect(p.points).toHaveLength(still.length);
+      near(Math.hypot(...en(p.points[0])), 0);
+      fromCenter(p.points, 10, (t) => [3 * t, 0]).forEach((q, i) => {
+        near(q[0], still[i][0], 2);
+        near(q[1], still[i][1], 2);
+      });
+    }
+  });
+
+  it("follows the line drawn, round its bends", () => {
+    const points = [pt(0, 0), pt(300, 0), pt(300, 4000)];
+    const l = { points, width: 500 };
+    const s = settings({ pattern: "sector", speed: 10, driftSpeed: 2, driftDir: 200 });
+    const p = surveyPath(lineArea(l), s, null, undefined, l);
+    const still = surveyPath(lineArea(l), { ...s, driftSpeed: 0 }, null, undefined, l).points.map(en);
+    // Again and again to the end of the line, the last one finished round it.
+    const runs = (p.points.length - 1) / (still.length - 1);
+    expect(runs).toBeGreaterThan(2);
+    expect(runs % 1).toBe(0);
+    expect(p.passes).toBe(3 * runs);
+    const center = (t: number): [number, number] => (2 * t < 300 ? [2 * t, 0] : [300, Math.min(4000, 2 * t - 300)]);
+    fromCenter(p.points, 10, center).forEach((q, i) => {
+      const at = still[i % (still.length - 1)];
+      near(q[0], at[0], 6);
+      near(q[1], at[1], 6);
+    });
+    const end = en(p.points[p.points.length - 1]);
+    near(end[0], 300, 1);
+    near(end[1], 4000, 1);
+    // The center crawling along: too many waypoints, said rather than made.
+    expect(surveyPath(lineArea(l), { ...s, driftSpeed: 0.01 }, null, undefined, l).problem).toMatch(/end of the line/);
+  });
+
+  it("needs a search speed above the drift; other patterns ignore it", () => {
+    const at = (s: Partial<SurveySettings>) => surveyPath(circleArea(circle), settings({ pattern: "sector", ...s }), null, circle);
+    expect(at({ driftSpeed: 2 }).problem).toMatch(/search speed/);
+    expect(at({ driftSpeed: 5, speed: 5 }).problem).toMatch(/slower/);
+    expect(at({ driftSpeed: 5, pattern: "lines" }).points).toEqual(at({ pattern: "lines" }).points);
   });
 });
 

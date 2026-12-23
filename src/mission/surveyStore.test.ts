@@ -58,6 +58,19 @@ beforeEach(async () => {
         params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }],
       },
       {
+        id: 178,
+        name: "DO_CHANGE_SPEED",
+        description: "",
+        kind: "mission",
+        vehicles: ALL,
+        hasLocation: false,
+        hasAlt: false,
+        params: [
+          { field: "speedType", slot: 1, vehicles: ALL, choices: [] },
+          { field: "speed", slot: 2, vehicles: ALL, choices: [] },
+        ],
+      },
+      {
         id: 177,
         name: "DO_JUMP",
         description: "",
@@ -451,6 +464,36 @@ describe("a sector search round a point", () => {
     expect(items()).not.toBe(before);
     ps.undo("mission");
     expect(center().radius).toBe(300);
+  });
+
+  it("a survey along a line: its points drawn, moved, inserted and deleted; its strip follows", () => {
+    const id = ss.newLineSurvey([[LAT0, LON0]]);
+    const rows = () => ss.surveyRows(id).rows;
+    expect(rows()).toHaveLength(0);
+    ss.addCorner(id, ...pt(500, 0));
+    const v = () => ss.getSurvey(id)!;
+    expect(rows().length).toBeGreaterThan(0);
+    expect(v().area).toHaveLength(4);
+    ss.addCorner(id, ...pt(250, 100), 0);
+    expect(v().line!.points).toHaveLength(3);
+    ss.dragHandle(id, 1, ...pt(250, 200));
+    ss.dropHandle();
+    expect(v().line!.points[1]).toEqual(pt(250, 200));
+    const before = v().area;
+    ss.updateSurvey(id, { line: { width: 60 } });
+    expect(v().area).not.toEqual(before);
+    ss.removeCorner(id, 1);
+    expect(v().line).toEqual({ points: [[LAT0, LON0], pt(500, 0)], width: 60 });
+  });
+
+  it("sets the search speed once its first waypoint is reached", () => {
+    const id = ss.newCircleSurvey(LAT0, LON0);
+    ss.updateSurvey(id, { settings: { speed: 12, driftSpeed: 1 } });
+    const its = ss.surveyRows(id).rows;
+    expect(its.map((i) => i.command).slice(0, 3)).toEqual([16, 178, 16]);
+    expect(its[1].param2).toBe(12);
+    ss.updateSurvey(id, { settings: { pattern: "lines" } });
+    expect(items().some((i) => i.command === 178)).toBe(false);
   });
 
   it("picks one thing at a time, and leaving Survey mode or deleting the survey ends a pick", () => {

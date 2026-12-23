@@ -82,6 +82,10 @@ msgstr "Steuerkurs"
 msgid "zoom in for terrain"
 msgstr "für Gelände hineinzoomen"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Hier einen Punkt einfügen (klicken oder zum Platzieren ziehen)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Ballons und Luftschiffe"
@@ -936,6 +940,10 @@ msgstr "Segelflugzeuge, Ultraleichte, Fallschirme"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "Das qualitätsgeprüfte Radar (MRMS) des National Weather Service für die kontinentalen USA, Alaska, Hawaii, die Karibik und Guam, alle 6-8 Minuten ein Bild."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Punkt {corner} der Vermessungslinie: zum Verschieben ziehen, Rechtsklick für das Menü"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

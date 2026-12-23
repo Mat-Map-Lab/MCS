@@ -101,6 +101,7 @@ import {
   IconReturn,
   IconSurvey,
   IconSurveyCircle,
+  IconSurveyLine,
   IconWaypoint,
   LayersSection,
   MapControls,
@@ -122,7 +123,7 @@ import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overl
 import { gcsStore } from "../../mission/gcs";
 import { addGcsPoint, gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
 import { GcsOverlay } from "../map/gcsOverlay";
-import type { LatLonPair } from "../../mission/survey";
+import { type LatLonPair, surveyHandles } from "../../mission/survey";
 import {
   addCorner,
   getSurvey,
@@ -130,7 +131,9 @@ import {
   inMission,
   dragHandle,
   dropHandle,
+  minCorners,
   newCircleSurvey,
+  newLineSurvey,
   newSurvey,
   pathOf,
   placeSurveyCenter,
@@ -170,12 +173,20 @@ interface Menu {
 /** What a click on the map adds with a fence tool. */
 type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 /** The add tool picked (setting plan.tool; null: none, a click adds nothing). */
-type AddTool = "waypoint" | "rally" | "survey" | "surveyCircle" | "gcs" | FenceTool;
+type AddTool = "waypoint" | "rally" | "survey" | "surveyCircle" | "surveyLine" | "gcs" | FenceTool;
 const FENCE_TOOL_IDS: readonly string[] = ["polyIn", "polyOut", "circleIn", "circleOut", "return"];
 const isFenceTool = (t: AddTool | null): t is FenceTool => t !== null && FENCE_TOOL_IDS.includes(t);
 /** The list a tool adds to, shown in the Mission panel when it is picked. */
 const toolMode = (t: AddTool): PlanMode =>
-  t === "waypoint" ? "mission" : t === "rally" ? "rally" : t === "survey" || t === "surveyCircle" ? "survey" : t === "gcs" ? "gcs" : "fence";
+  t === "waypoint"
+    ? "mission"
+    : t === "rally"
+      ? "rally"
+      : t === "survey" || t === "surveyCircle" || t === "surveyLine"
+        ? "survey"
+        : t === "gcs"
+          ? "gcs"
+          : "fence";
 /** The tool before every tool was on the map (settings plan.clickAdds, plan.fenceTool, read once):
  *  the one the list shown then had, if Click adds was on. */
 const OLD_CLICK_ADDS = "plan.clickAdds";
@@ -289,6 +300,17 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; c
     cls: "survey",
     get title() {
       return t`Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it`;
+    },
+  },
+  {
+    id: "surveyLine",
+    get label() {
+      return t({ message: "Survey line", context: "map tool" });
+    },
+    icon: <IconSurveyLine />,
+    cls: "survey",
+    get title() {
+      return t`Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it`;
     },
   },
   {
@@ -476,7 +498,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   // area when another add tool is picked.
   useEffect(() => {
     setDrawing(null);
-    if (tool !== null && tool !== "survey") surveyDrawingStore.set(null);
+    const drawn = getSurvey(surveyDrawingStore.get());
+    if (tool !== null && !(drawn && tool === (drawn.line ? "surveyLine" : "survey"))) surveyDrawingStore.set(null);
   }, [tool]);
   useEffect(() => {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
@@ -486,7 +509,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
   // circle's lowest point too close to the ground or into it; click selects the waypoint.
   const missionPlan = useThrottledStore(planStore, 100);
   /** Corners of the survey area being drawn (from the throttled snapshot, like the rest of this panel). */
-  const surveyDrawingCorners = missionPlan.surveys?.find((v) => v.id === surveyDrawing)?.area.length ?? 0;
+  const surveyDrawn = missionPlan.surveys?.find((v) => v.id === surveyDrawing);
+  const surveyDrawingCorners = surveyDrawn ? surveyHandles(surveyDrawn).length : 0;
   const { family } = usePlanFamily();
   const rallyPlan = useThrottledStore(rallyStore, 100);
   const { marks: groundMarks } = useGroundCheck(missionPlan.home, missionPlan.items, family, firstSeq(), true, rallyPlan.items);
@@ -694,7 +718,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         addCorner(id, lat, wrapLon(lon), after);
       },
       onContextMenu: (id, i, x, y) => {
-        const c = getSurvey(id)?.area[i];
+        const v = getSurvey(id);
+        const c = v && surveyHandles(v)[i];
         if (c) setMenu({ x, y, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: id, i } });
       },
     });
@@ -841,7 +866,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         const t = live.current.tool;
         // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
         // tool) or, with the survey tool, a new one is started.
-        if (surveyDrawingStore.get() !== null || t === "survey" || t === "surveyCircle") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
+        if (surveyDrawingStore.get() !== null || t === "survey" || t === "surveyCircle" || t === "surveyLine")
+          return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
         // So does a fence polygon (one started from the right-click menu too, whatever the tool).
         if (live.current.drawing !== null) {
           if (planModeStore.get() !== "fence") setPlanMode("fence");
@@ -992,6 +1018,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     if (drawingId !== null && getSurvey(drawingId)) return addCorner(drawingId, lat, lon);
     if (under !== null) return selectSurvey(under);
     if (live.current.tool === "surveyCircle") return void newCircleSurvey(lat, lon);
+    if (live.current.tool === "surveyLine") return surveyDrawingStore.set(newLineSurvey([[lat, lon]]));
     if (live.current.tool !== "survey") return;
     surveyDrawingStore.set(newSurvey([[lat, lon]]));
   }
@@ -1141,10 +1168,21 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             </div>
             {surveyDrawing !== null && (
               <span className="drawing-status">
-                {surveyDrawingCorners < 3
-                  ? plural(surveyDrawingCorners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
-                  : plural(surveyDrawingCorners, { one: "# corner", other: "# corners" })}
-                <button onClick={() => surveyDrawingStore.set(null)} title={t`Finish this survey area (Esc); drag its corners to change it`}>
+                {surveyDrawn?.line
+                  ? surveyDrawingCorners < 2
+                    ? plural(surveyDrawingCorners, { one: "# point (needs 2+)", other: "# points (needs 2+)" })
+                    : plural(surveyDrawingCorners, { one: "# point", other: "# points" })
+                  : surveyDrawingCorners < 3
+                    ? plural(surveyDrawingCorners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+                    : plural(surveyDrawingCorners, { one: "# corner", other: "# corners" })}
+                <button
+                  onClick={() => surveyDrawingStore.set(null)}
+                  title={
+                    surveyDrawn?.line
+                      ? t`Finish this survey line (Esc); drag its points to change it`
+                      : t`Finish this survey area (Esc); drag its corners to change it`
+                  }
+                >
                   <Trans context="button: finish drawing an area">Finish</Trans>
                 </button>
               </span>
@@ -1249,16 +1287,17 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
               const c = menu.corner;
               const corner = c.i + 1;
               const surveyName = v?.name ?? "";
+              const last = !!v && surveyHandles(v).length <= minCorners(v);
               return (
                 v && (
                   <>
-                    <div className="menu-coords">{t`${surveyName}, corner ${corner}`}</div>
+                    <div className="menu-coords">{v.line ? t`${surveyName}, point ${corner}` : t`${surveyName}, corner ${corner}`}</div>
                     <MenuItem
-                      disabled={v.area.length <= 3}
-                      title={v.area.length <= 3 ? t`An area needs at least 3 corners` : undefined}
+                      disabled={last}
+                      title={!last ? undefined : v.line ? t`A line needs at least 2 points` : t`An area needs at least 3 corners`}
                       onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
                     >
-                      <Trans>Delete this corner</Trans>
+                      {v.line ? <Trans>Delete this point</Trans> : <Trans>Delete this corner</Trans>}
                     </MenuItem>
                     <MenuItem
                       onClick={() =>
@@ -1268,7 +1307,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
                         })
                       }
                     >
-                      <Trans>Add corners to this area</Trans>
+                      {v.line ? <Trans>Add points to this line</Trans> : <Trans>Add corners to this area</Trans>}
                     </MenuItem>
                     <hr />
                   </>
@@ -1292,10 +1331,10 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
               {surveyDrawing !== null && (
                 <>
                   <MenuItem onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>
-                    <Trans>Add corner here</Trans>
+                    {surveyDrawn?.line ? <Trans>Add point here</Trans> : <Trans>Add corner here</Trans>}
                   </MenuItem>
                   <MenuItem onClick={() => menuAction(() => surveyDrawingStore.set(null))}>
-                    <Trans>Finish area</Trans>
+                    {surveyDrawn?.line ? <Trans>Finish line</Trans> : <Trans>Finish area</Trans>}
                   </MenuItem>
                   <hr />
                 </>
@@ -1357,6 +1396,9 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
               </MenuItem>
               <MenuItem onClick={() => menuAdd("survey", () => newCircleSurvey(menu.lat, menu.lon))}>
                 <Trans>Survey circle here</Trans>
+              </MenuItem>
+              <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newLineSurvey([[menu.lat, menu.lon]])))}>
+                <Trans>Start a survey line here</Trans>
               </MenuItem>
               <hr />
             </>

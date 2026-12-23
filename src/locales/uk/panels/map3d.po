@@ -24,8 +24,16 @@ msgid "Overlap {amount}"
 msgstr "Перекриття {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point (needs 2+)} other {# points (needs 2+)}}"
+msgstr "{corners, plural, one {# точка (потрібно 2+)} few {# точки (потрібно 2+)} many {# точок (потрібно 2+)} other {# точки (потрібно 2+)}}"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
 msgstr "Крапка там, де був апарат у момент кожного повідомлення (рівні, які показує графік логу); наведіть вказівник, щоб прочитати"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "{corners, plural, one {# point} other {# points}}"
+msgstr "{corners, plural, one {# точка} few {# точки} many {# точок} other {# точки}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
@@ -51,6 +59,10 @@ msgstr "{title}. Клацніть ще раз, щоб відкласти інс�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
 msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити або перемістити"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "Завершити цю лінію зйомки (Esc); перетягуйте її точки, щоб змінити"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -140,6 +152,11 @@ msgstr "Оцінка того, як літак пролетить місію, з
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
 msgstr "Коло, поза яким має лишатися апарат: клацніть центр (Shift+перетягування змінює радіус)"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "Лінія зйомки"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
@@ -520,6 +537,10 @@ msgstr "Дозвіл"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "Малювати HUD поверх вигляду з кабіни"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it"
+msgstr "Лінія зйомки: клацайте рельєф уздовж дороги, річки чи берега, потім «Завершити» (або Esc); перетягніть точку, щоб змінити її"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layer: mission path"

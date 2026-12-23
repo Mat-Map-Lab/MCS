@@ -187,6 +187,11 @@ pub struct Survey {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub circle: Option<SurveyCircle>,
+    /// The survey follows a line (a road, a river): `area` is the outline of the strip along it,
+    /// made from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub line: Option<SurveyLine>,
     #[serde(default)]
     pub settings: SurveySettings,
 }
@@ -203,6 +208,17 @@ pub struct SurveyCircle {
     pub radius: f64,
 }
 
+/// A survey along a line: the points it goes through and how wide a strip it covers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct SurveyLine {
+    /// [lat, lon] in degrees, in order.
+    pub points: Vec<[f64; 2]>,
+    /// Meters, half on each side of the line.
+    pub width: f64,
+}
+
 /// How a survey covers its area (the UI's mission/survey.ts makes the path from these).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -212,14 +228,14 @@ pub struct SurveySettings {
     /// Distance between lines / rings (m); zigzag: between turns on the same side.
     pub spacing: f64,
     /// Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90;
-    /// zigzag legs run diagonally across it. Sector: the first leg out from the center.
+    /// zigzag legs run diagonally across it. Sector and square: the first leg out from the center.
     pub angle: f64,
     /// Lines go on past the area's edge by this much at each end (m), to turn outside it.
     pub overshoot: f64,
     /// The first line / ring is this far inside the boundary (m); 0 = on it.
     pub margin: f64,
     /// Where lines start: "auto" (next to the waypoint before the survey) or a corner of the
-    /// grid, 0-3. The type is enforced by the `survey_start_*` tests.
+    /// grid, 0-3 (along a line: 0 / 1 its first point, left / right side; 2 / 3 its last). The type is enforced by the `survey_start_*` tests.
     #[cfg_attr(feature = "ts", ts(type = "\"auto\" | 0 | 1 | 2 | 3"))]
     pub start: SurveyStart,
     /// Lines and crosshatch: lines skipped between one pass and the next, for wider turns (flown
@@ -229,6 +245,14 @@ pub struct SurveySettings {
     pub sectors: u32,
     pub rings: RingOrder,
     pub turn: RingTurn,
+    /// Sector and square searches: the speed flown (m/s), set with DO_CHANGE_SPEED at the first
+    /// waypoint; 0 = the vehicle's own.
+    pub speed: f64,
+    /// Sector and square searches: how fast the center drifts from when the search starts (m/s);
+    /// 0 = it doesn't. Along a line it drifts along the line, else toward `drift_dir`.
+    pub drift_speed: f64,
+    /// Degrees true the center drifts toward.
+    pub drift_dir: f64,
     /// Waypoint altitude (m) in `frame`.
     pub alt: f64,
     /// MAV_FRAME of the waypoints: 3 relative, 0 absolute, 10 terrain.
@@ -251,6 +275,9 @@ impl Default for SurveySettings {
             sectors: 3,
             rings: RingOrder::Inward,
             turn: RingTurn::Cw,
+            speed: 0.0,
+            drift_speed: 0.0,
+            drift_dir: 0.0,
             alt: 100.0,
             frame: 3,
             cam_dist: 0.0,
@@ -275,6 +302,11 @@ pub enum SurveyPattern {
     Spiral,
     /// Passes through the area's center at even angles, joined along its edge (sector search).
     Sector,
+    /// From the area's center in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns (expanding square
+    /// search), as far as the area reaches.
+    Square,
+    /// Along a line only: circles across the strip, one after the other along it.
+    Loops,
 }
 
 /// Concentric rings and spiral: flown from the boundary in, or from the middle out.
@@ -287,7 +319,7 @@ pub enum RingOrder {
     Outward,
 }
 
-/// Direction around each ring (or around the center, for a sector search), as seen on the map.
+/// Direction around each ring (or around the center, for a sector or square search), as seen on the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
@@ -506,6 +538,7 @@ mod tests {
                 name: "Survey 1".into(),
                 area: vec![[-35.36, 149.16], [-35.361, 149.16], [-35.361, 149.161]],
                 circle: None,
+                line: None,
                 settings: SurveySettings {
                     pattern: SurveyPattern::Concentric,
                     start: SurveyStart::Corner(2),
@@ -572,7 +605,10 @@ mod tests {
     #[test]
     fn a_survey_saved_before_skip_and_sectors_opens_with_their_defaults() {
         let text = include_str!("../tests/fixtures/v1.mission").replace("\r\n", "\n");
-        let old = text.replace("        \"skip\": 0,\n        \"sectors\": 3,\n", "");
+        let old = text
+            .replace("        \"skip\": 0,\n        \"sectors\": 3,\n", "")
+            .replace("        \"speed\": 0.0,\n        \"driftSpeed\": 0.0,\n        \"driftDir\": 0.0,\n", "");
+        assert!(!old.contains("sectors") && !old.contains("drift"));
         assert_ne!(old, text);
         assert_eq!(parse(&old).unwrap(), sample());
     }
@@ -585,6 +621,20 @@ mod tests {
             lon: 149.16,
             radius: 250.0,
         });
+        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_survey_along_a_line_keeps_the_line_and_its_drift() {
+        let mut plan = sample();
+        plan.surveys[0].line = Some(SurveyLine {
+            points: vec![[-35.36, 149.16], [-35.37, 149.17]],
+            width: 120.0,
+        });
+        plan.surveys[0].settings.pattern = SurveyPattern::Sector;
+        plan.surveys[0].settings.speed = 12.0;
+        plan.surveys[0].settings.drift_speed = 1.5;
+        plan.surveys[0].settings.drift_dir = 90.0;
         assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
     }
 
@@ -636,6 +686,8 @@ mod tests {
             (SurveyPattern::Concentric, "\"concentric\""),
             (SurveyPattern::Spiral, "\"spiral\""),
             (SurveyPattern::Sector, "\"sector\""),
+            (SurveyPattern::Square, "\"square\""),
+            (SurveyPattern::Loops, "\"loops\""),
         ] {
             assert_eq!(serde_json::to_string(&p).unwrap(), name);
             assert_eq!(serde_json::from_str::<SurveyPattern>(name).unwrap(), p);

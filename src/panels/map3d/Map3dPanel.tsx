@@ -89,6 +89,7 @@ import {
   dragHandle,
   dropHandle,
   newCircleSurvey,
+  newLineSurvey,
   newSurvey,
   placeSurveyCenter,
   selectSurvey,
@@ -122,6 +123,7 @@ import {
   IconReturn,
   IconSurvey,
   IconSurveyCircle,
+  IconSurveyLine,
   IconWaypoint,
   LayerToggle,
   LayersSection,
@@ -250,7 +252,7 @@ const CLICK_PX = 5;
 const ALT_M_PER_PX = 1;
 
 /** Editing: what a click on the terrain adds. */
-type Tool3d = "waypoint" | "rally" | "survey" | "surveyCircle" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
+type Tool3d = "waypoint" | "rally" | "survey" | "surveyCircle" | "surveyLine" | "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return" | "gcs";
 const IconExclusion = () => <IconPolygon crossed />;
 const IconExclCircle = () => <IconCircle crossed />;
 const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string; cls?: string }[] = [
@@ -294,6 +296,17 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
     cls: "survey",
     get title() {
       return t`Survey circle: click its center on the terrain, then drag its edge or type the radius`;
+    },
+  },
+  {
+    id: "surveyLine",
+    get label() {
+      return t({ message: "Survey line", context: "map tool" });
+    },
+    icon: IconSurveyLine,
+    cls: "survey",
+    get title() {
+      return t`Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it`;
     },
   },
   {
@@ -364,7 +377,7 @@ const TOOLS_3D: { id: Tool3d; label: string; icon: ComponentType; title: string;
 
 /** The list a tool adds to (the Mission panel shows it). */
 const toolMode = (t: Tool3d): PlanMode =>
-  t === "waypoint" ? "mission" : t === "surveyCircle" ? "survey" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence";
+  t === "waypoint" ? "mission" : t === "surveyCircle" || t === "surveyLine" ? "survey" : t === "rally" || t === "survey" || t === "gcs" ? t : "fence";
 
 /** Editing: what a click on the terrain adds there, as on the 2D map: a waypoint after the
  *  selected one; a corner of the fence polygon being drawn (`poly`: its id, kept by the view; the
@@ -376,10 +389,10 @@ function addAt(tool: Tool3d, lat: number, lon: number, poly: { get(): number | n
   else if (tool === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
   else if (tool === "gcs") addGcsPoint(lat, lon);
   else if (tool === "surveyCircle") newCircleSurvey(lat, lon);
-  else if (tool === "survey") {
+  else if (tool === "survey" || tool === "surveyLine") {
     const d = surveyDrawingStore.get();
     if (d !== null && getSurvey(d)) addCorner(d, lat, lon);
-    else surveyDrawingStore.set(newSurvey([[lat, lon]]));
+    else surveyDrawingStore.set(tool === "survey" ? newSurvey([[lat, lon]]) : newLineSurvey([[lat, lon]]));
   } else if (tool === "polyIn" || tool === "polyOut") {
     // A polygon being drawn keeps its kind; the tool only decides a new one's.
     let p = poly.get();
@@ -719,9 +732,12 @@ function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
   return best && [lon, lat, best[2]];
 }
 
-/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). */
-function groupMarks(marks: Mark[], group: LayerGroup): Mark[] {
-  return marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
+/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). A survey's
+ *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles. */
+function groupMarks(marks: Mark[], group: LayerGroup, items: readonly MissionItem[] = []): Mark[] {
+  return marks
+    .filter((m) => (items[m.index] as { survey?: number } | undefined)?.survey === undefined)
+    .map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
 }
 
 /** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
@@ -974,7 +990,8 @@ function View3d({
   const setTool = (t: Tool3d | null) => {
     setToolState(t);
     setDrawing(null);
-    if (t !== "survey") surveyDrawingStore.set(null);
+    const drawn = getSurvey(surveyDrawingStore.get());
+    if (!(drawn && t === (drawn.line ? "surveyLine" : "survey"))) surveyDrawingStore.set(null);
   };
   const addRef = useRef<((lat: number, lon: number) => void) | null>(null);
   addRef.current = editing && tool ? (lat, lon) => addAt(tool, lat, lon, { get: () => drawingRef.current, set: setDrawing }) : null;
@@ -997,7 +1014,8 @@ function View3d({
   const planSurveys = useMemo(() => planned && shownSurveys(planned, surveyDraft), [planned, surveyDraft]);
   const surveySel = useStore(surveySelStore);
   const drawingCorners = drawing === null ? 0 : fenceState.items.filter((it) => it.poly === drawing).length;
-  const surveyCorners = surveyDrawing === null ? 0 : (getSurvey(surveyDrawing)?.area.length ?? 0);
+  const surveyDrawn = planSurveys?.find((v) => v.id === surveyDrawing);
+  const surveyCorners = surveyDrawn ? surveyHandles(surveyDrawn).length : 0;
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -1804,7 +1822,7 @@ function View3d({
         setMissionPts(sceneRef.current.mission);
         sceneRef.current.missionColor = missionRgba(missionGroup);
         // Each group's markers in its color (mapView.css .lg-plan, .lg-vehicle).
-        marksRef.current?.set(groupMarks(marks, missionGroup));
+        marksRef.current?.set(groupMarks(marks, missionGroup, mission?.items));
         setStraight({ path, partial });
         return true;
       }),
@@ -2188,7 +2206,7 @@ function View3d({
         if (!sceneRef.current) return false;
         sceneRef.current.otherMission = other ? marks.map((m) => m.p) : [];
         setOtherPts(sceneRef.current.otherMission);
-        otherMarksRef.current?.set(other ? groupMarks(marks, other.group) : []);
+        otherMarksRef.current?.set(other ? groupMarks(marks, other.group, other.mission.items) : []);
         mapRef.current?.triggerRepaint();
         return true;
       }),
@@ -2753,26 +2771,33 @@ function View3d({
             <>
               {extraTools}
               {review && logSummary && <BookmarkTool active={marking} onClick={() => setMarking(!marking)} />}
-              {editing &&
-                TOOLS_3D.map((item) => {
-                  const title = item.title;
-                  return (
-                    <ToolButton
-                      key={item.id}
-                      icon={<item.icon />}
-                      label={item.label}
-                      title={t`${title}. Click again to put the tool down.`}
-                      className={item.cls}
-                      active={tool === item.id}
-                      onClick={() => setTool(tool === item.id ? null : item.id)}
-                    />
-                  );
-                })}
+              {editing && (
+                <div className="tool-group">
+                  {TOOLS_3D.map((item) => {
+                    const title = item.title;
+                    return (
+                      <ToolButton
+                        key={item.id}
+                        icon={<item.icon />}
+                        label={item.label}
+                        title={t`${title}. Click again to put the tool down.`}
+                        className={item.cls}
+                        active={tool === item.id}
+                        onClick={() => setTool(tool === item.id ? null : item.id)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
               {editing && (drawing !== null || surveyDrawing !== null) && (
                 <span className="drawing-status">
-                  {corners < 3
-                    ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
-                    : plural(corners, { one: "# corner", other: "# corners" })}
+                  {drawing === null && surveyDrawn?.line
+                    ? corners < 2
+                      ? plural(corners, { one: "# point (needs 2+)", other: "# points (needs 2+)" })
+                      : plural(corners, { one: "# point", other: "# points" })
+                    : corners < 3
+                      ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+                      : plural(corners, { one: "# corner", other: "# corners" })}
                   <button
                     onClick={() => {
                       setDrawing(null);
@@ -2781,7 +2806,9 @@ function View3d({
                     title={
                       drawing !== null
                         ? t`Finish this polygon (Esc); the next click starts a new one`
-                        : t`Finish this survey area (Esc); drag its corners to change it`
+                        : surveyDrawn?.line
+                          ? t`Finish this survey line (Esc); drag its points to change it`
+                          : t`Finish this survey area (Esc); drag its corners to change it`
                     }
                   >
                     <Trans>Finish</Trans>
@@ -2794,7 +2821,7 @@ function View3d({
         }
         layersInTools={synthetic}
         besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
-        toolsClass={synthetic ? "map-tools-mini" : undefined}
+        toolsClass={synthetic ? "map-tools-mini" : editing ? "plan-tools" : undefined}
         view={
           !synthetic &&
           setCamera &&

@@ -13,7 +13,7 @@ export type SurveySettings = { pattern: SurveyPattern,
 spacing: number, 
 /**
  * Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90;
- * zigzag legs run diagonally across it. Sector: the first leg out from the center.
+ * zigzag legs run diagonally across it. Sector and square: the first leg out from the center.
  */
 angle: number, 
 /**
@@ -26,7 +26,7 @@ overshoot: number,
 margin: number, 
 /**
  * Where lines start: "auto" (next to the waypoint before the survey) or a corner of the
- * grid, 0-3. The type is enforced by the `survey_start_*` tests.
+ * grid, 0-3 (along a line: 0 / 1 its first point, left / right side; 2 / 3 its last). The type is enforced by the `survey_start_*` tests.
  */
 start: "auto" | 0 | 1 | 2 | 3, 
 /**
@@ -38,6 +38,20 @@ skip: number,
  * Sector search: passes through the center, an odd number (3 = the standard three triangles).
  */
 sectors: number, rings: RingOrder, turn: RingTurn, 
+/**
+ * Sector and square searches: the speed flown (m/s), set with DO_CHANGE_SPEED at the first
+ * waypoint; 0 = the vehicle's own.
+ */
+speed: number, 
+/**
+ * Sector and square searches: how fast the center drifts from when the search starts (m/s);
+ * 0 = it doesn't. Along a line it drifts along the line, else toward `drift_dir`.
+ */
+driftSpeed: number, 
+/**
+ * Degrees true the center drifts toward.
+ */
+driftDir: number, 
 /**
  * Waypoint altitude (m) in `frame`.
  */

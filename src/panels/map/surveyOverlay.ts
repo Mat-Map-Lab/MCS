@@ -2,7 +2,7 @@
 // survey not in the mission yet (dashed: a preview; once added, its waypoints are the mission's).
 // In Survey mode the selected survey's corners are markers: drag to move, ⊕ on an edge inserts a
 // corner, right-click for the menu; a circular one has its center and a radius handle on its
-// east edge instead. Other modes: drawn faded, clicks pass through.
+// east edge instead, one along a line the line's points. Other modes: drawn faded, clicks pass through.
 import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, type PointLike, Marker, MercatorCoordinate } from "maplibre-gl";
 import { unwrapLon } from "../../mission/greatCircle";
@@ -37,6 +37,8 @@ export class SurveyOverlay {
   /** The selected survey's handles (surveyHandles). */
   private area: LatLonPair[] = [];
   private circle = false;
+  /** The selected survey goes along a line: its handles are the line's points. */
+  private along = false;
   private selected: number | null = null;
   private onZoom = () => this.updateEdgeVisibility();
   private src: string;
@@ -55,7 +57,7 @@ export class SurveyOverlay {
           id: `${this.src}-fill`,
           type: "fill",
           source: this.src,
-          filter: ["==", ["get", "kind"], "area"],
+          filter: ["all", ["==", ["get", "kind"], "area"], ["==", ["geometry-type"], "Polygon"]],
           paint: { "fill-color": COLOR, "fill-opacity": ["case", ["get", "selected"], 0.16, 0.07] },
         });
         map.addLayer({
@@ -114,6 +116,14 @@ export class SurveyOverlay {
             geometry:
               v.area.length >= 3 ? { type: "Polygon" as const, coordinates: [ring(v.area)] } : { type: "LineString" as const, coordinates: ring(v.area) },
           })),
+        // The line a survey goes along, down the middle of its strip.
+        ...surveys
+          .filter((v) => v.line && v.line.points.length >= 2)
+          .map((v) => ({
+            type: "Feature" as const,
+            properties: { kind: "area", id: v.id, selected: v.id === selected },
+            geometry: { type: "LineString" as const, coordinates: line(v.line!.points) },
+          })),
         ...[...paths]
           .filter(([, p]) => p.length >= 2)
           .map(([id, p]) => ({
@@ -129,7 +139,8 @@ export class SurveyOverlay {
     this.selected = sel?.id ?? null;
     this.area = sel ? surveyHandles(sel) : [];
     this.circle = !!sel?.circle;
-    const structure = JSON.stringify([this.opts.editable, this.selected, this.area.length, this.circle]);
+    this.along = !!sel?.line;
+    const structure = JSON.stringify([this.opts.editable, this.selected, this.area.length, this.circle, this.along]);
     if (structure !== this.structure) {
       this.structure = structure;
       this.build();
@@ -164,7 +175,9 @@ export class SurveyOverlay {
       el.className = !circle ? "survey-corner" : i === 0 ? "survey-corner survey-center" : "survey-corner survey-radius";
       const corner = i + 1;
       el.title = !circle
-        ? t`Survey corner ${corner}: drag to move, right-click for the menu`
+        ? this.along
+          ? t`Survey line point ${corner}: drag to move, right-click for the menu`
+          : t`Survey corner ${corner}: drag to move, right-click for the menu`
         : i === 0
           ? t`Survey center: drag to move`
           : t`Drag to change the radius`;
@@ -197,11 +210,11 @@ export class SurveyOverlay {
     }
     if (n < 2 || this.circle || !this.opts.onInsert) return;
     // ⊕ on every edge, the closing one too once it is an area.
-    for (let i = 0; i < (n >= 3 ? n : n - 1); i++) {
+    for (let i = 0; i < (n >= 3 && !this.along ? n : n - 1); i++) {
       const el = document.createElement("div");
       el.className = "wp-insert survey-insert";
       el.textContent = "+";
-      el.title = t`Insert a corner here (click, or drag to place)`;
+      el.title = this.along ? t`Insert a point here (click, or drag to place)` : t`Insert a corner here (click, or drag to place)`;
       const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
       const edge = { el, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };

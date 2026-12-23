@@ -82,6 +82,10 @@ msgstr "Курс"
 msgid "zoom in for terrain"
 msgstr "наблизьте, щоб побачити рельєф"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Вставити точку тут (клацніть або перетягніть, щоб розмістити)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Аеростати й дирижаблі"
@@ -936,6 +940,10 @@ msgstr "Планери, надлегкі судна, парашути"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "Радар із контролем якості Національної метеослужби США (MRMS): континентальна частина США, Аляска, Гаваї, Кариби й Гуам, кадр кожні 6-8 хвилин."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Точка {corner} лінії зйомки: перетягніть, щоб перемістити, клацніть правою кнопкою для меню"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

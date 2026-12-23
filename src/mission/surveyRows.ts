@@ -12,7 +12,7 @@ import type { MissionItem } from "../core/types";
 import { type Family, catalogStore, isPositional } from "./catalog";
 import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
-import { type LatLonPair, type Survey, type SurveyStart, isGrid, surveyItems, surveyPath } from "./survey";
+import { type LatLonPair, type Survey, type SurveyStart, isGrid, pathFor, surveyItems } from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -33,7 +33,7 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}`;
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
-  const items = surveyItems(surveyPath(v.area, v.settings, from, v.circle).points, v.settings, mk.family, mk.waypoint);
+  const items = surveyItems(pathFor(v, from).points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -167,8 +167,8 @@ export function withWholeBlocks(items: readonly PlanItem[], uids: readonly numbe
 
 /** One way to fly survey `v` for the shortest route (mission/route.ts): where it is entered and
  *  left, the length flown inside it, and the start corner that flies it that way (null: rings and
- *  spirals, which join where they are nearest the point before, and a sector search, which starts
- *  at its center). */
+ *  spirals, which join where they are nearest the point before, and a sector or square
+ *  search, which starts at its center). */
 export interface SurveyWay {
   entry: { lat: number; lon: number };
   exit: { lat: number; lon: number };
@@ -181,8 +181,8 @@ const RING_WAYS = 8;
 const ways = new WeakMap<Survey, SurveyWay[]>();
 
 /** The ways survey `v` can be flown: lines, crosshatch and zigzag from each start corner (only the
- *  one set, when one is), rings entered at up to RING_WAYS corners of the first ring, a spiral from near as many corners
- *  of the area, a sector search its one way. Empty: no path. */
+ *  one set, when one is; loops from either end), rings entered at up to RING_WAYS corners of the first ring, a spiral from near as many corners
+ *  of the area, a sector or square search its one way. Empty: no path. */
 export function surveyWays(v: Survey): SurveyWay[] {
   const hit = ways.get(v);
   if (hit) return hit;
@@ -196,22 +196,22 @@ export function surveyWays(v: Survey): SurveyWay[] {
   const s = v.settings;
   let out: (SurveyWay | null)[];
   if (s.pattern === "concentric") {
-    const pts = surveyPath(v.area, s, null, v.circle).points;
+    const pts = pathFor(v).points;
     // The first ring: up to where it closes.
     const end = pts.findIndex((p, i) => i > 0 && p[0] === pts[0][0] && p[1] === pts[0][1]);
     const ring = pts.slice(0, end > 0 ? end : pts.length);
     const step = Math.max(1, ring.length / RING_WAYS);
     out = [];
-    for (let k = 0; k < ring.length && out.length < RING_WAYS; k += step) out.push(way(surveyPath(v.area, s, ring[Math.floor(k)], v.circle).points, null));
+    for (let k = 0; k < ring.length && out.length < RING_WAYS; k += step) out.push(way(pathFor(v, ring[Math.floor(k)]).points, null));
   } else if (s.pattern === "spiral") {
     const step = Math.max(1, v.area.length / RING_WAYS);
     out = [];
-    for (let k = 0; k < v.area.length && out.length < RING_WAYS; k += step) out.push(way(surveyPath(v.area, s, v.area[Math.floor(k)], v.circle).points, null));
-  } else if (!isGrid(s.pattern)) {
-    out = [way(surveyPath(v.area, s, null, v.circle).points, null)];
+    for (let k = 0; k < v.area.length && out.length < RING_WAYS; k += step) out.push(way(pathFor(v, v.area[Math.floor(k)]).points, null));
+  } else if (!isGrid(s.pattern) && s.pattern !== "loops") {
+    out = [way(pathFor(v).points, null)];
   } else {
-    const starts: SurveyStart[] = s.start === "auto" ? [0, 1, 2, 3] : [s.start];
-    out = starts.map((c) => way(surveyPath(v.area, { ...s, start: c }, null, v.circle).points, c));
+    const starts: SurveyStart[] = s.start !== "auto" ? [s.start] : s.pattern === "loops" ? [0, 2] : [0, 1, 2, 3];
+    out = starts.map((c) => way(pathFor({ ...v, settings: { ...s, start: c } }).points, c));
   }
   const list = out.filter((w): w is SurveyWay => w !== null);
   ways.set(v, list);

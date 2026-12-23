@@ -82,6 +82,10 @@ msgstr "Proa"
 msgid "zoom in for terrain"
 msgstr "aproxime para ver o terreno"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Inserir um ponto aqui (clique ou arraste para posicionar)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Balões e dirigíveis"
@@ -936,6 +940,10 @@ msgstr "Planadores, ultraleves, paraquedas"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "O radar com controle de qualidade (MRMS) do National Weather Service para os EUA continentais, Alasca, Havaí, Caribe e Guam, um quadro a cada 6-8 minutos."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Ponto {corner} da linha de mapeamento: arraste para mover, clique com o botão direito para o menu"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"
