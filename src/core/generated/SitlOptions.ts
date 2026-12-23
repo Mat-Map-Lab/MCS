@@ -11,7 +11,12 @@ frame?: SitlFrame | null, channel: SitlChannel, homeLat: number, homeLon: number
 /**
  * Ground altitude AMSL; `None` = look it up in the SRTM cache (0 if missing).
  */
-homeAlt: number | null, heading: number, speedup: number, 
+homeAlt: number | null, 
+/**
+ * Degrees true the vehicle starts facing. With RealFlight, the way RealFlight's aircraft faces at
+ * its start: the relay turns RealFlight's world to it (`flightaxis_relay.rs`).
+ */
+heading: number, speedup: number, 
 /**
  * Reset parameters/EEPROM to defaults.
  */
@@ -25,6 +30,13 @@ update: boolean,
  * downloaded one; the vehicle still picks the model and default parameters.
  */
 customBinary?: string | null, 
+/**
+ * A parameter file of the user's own (`NAME value`, or Mission Planner's `NAME,value`),
+ * loaded after the frame's defaults so its values win: e.g. the one that comes with an
+ * ArduPilot RealFlight model. Values saved on the simulated vehicle win over both (`wipe`
+ * clears them).
+ */
+paramsFile?: string | null, 
 /**
  * Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
  * command line"); split on spaces, "double quotes" keep spaces together.

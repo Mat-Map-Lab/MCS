@@ -1327,6 +1327,10 @@ msgstr "エラーのみ"
 msgid "No"
 msgstr "いいえ"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "上の「パラメータファイル」でモデルの.parmファイルを選んでください。フライトモードはRealFlightでの送信機のチャンネル8スイッチに従います(開始時と、スイッチを動かすたび)。"
+
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "この機体には急すぎます: 上昇角{angle}°、限界{limit}°({source})。ウェイポイントの間隔を広げるか、高度を変更してください。"
@@ -5723,10 +5727,6 @@ msgctxt "button: back to the live view"
 msgid "Live"
 msgstr "ライブ"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットし(スペースキー)、モデルの.parmファイルを「機体 > 全パラメータツリー」で読み込んでください。"
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Simulate"
@@ -8626,6 +8626,10 @@ msgstr "編集"
 #: src/layout/HorizonEditor.tsx
 msgid "Ground (bottom)"
 msgstr "地面(下端)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "シミュレーター開始時に物理モデルのデフォルトパラメータの後で読み込まれるため、こちらの値が優先されます。RealFlightでは、ArduPilotのRealFlightモデルに付属する.parmファイルです。"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
@@ -14117,6 +14121,10 @@ msgstr ".missionと.waypointsファイルをブラウザーで作成、開く、
 msgid "Pause logic functions"
 msgstr "ロジック機能を一時停止"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "パラメータファイル"
+
 #: src/panels/map/FlightMode.tsx
 msgid "Center on the selected vehicle"
 msgstr "選択中の機体を中央に表示"
@@ -15046,6 +15054,10 @@ msgstr "このミッションを機体にアップロードします(機体の�
 msgctxt "panel name: big readouts"
 msgid "Quick"
 msgstr "クイック"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "物理モデルのデフォルトのみを使う"
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -16430,6 +16442,10 @@ msgstr "新しい点の高度基準"
 msgid "Armed indicator"
 msgstr "アーム状態の表示"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "パラメータファイル<0>(任意)</0>"
+
 #: src/core/spokenAlerts.ts
 msgid "Warning and worse"
 msgstr "警告以上"
@@ -16475,6 +16491,10 @@ msgstr "最小バッテリー電圧"
 msgctxt "airspeed limit"
 msgid "Maximum"
 msgstr "最大"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットしてください(スペースキー)。"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "accelerometers"
@@ -18154,6 +18174,10 @@ msgstr "フォルダーの選択"
 msgid "Draw at least 3 corners"
 msgstr "角を3個以上描いてください"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "物理モデルのデフォルトのみ"
+
 #: src/panels/actions/actionsGrid.ts
 msgid "VTOL / QuadPlane"
 msgstr "VTOL / QuadPlane"
@@ -19476,6 +19500,10 @@ msgstr "現在の機体への見通し"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "直線の間隔({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "シミュレーション機体にすでに保存された値はそのまま残ります。このファイルから始めるには「パラメータをリセット」にチェックを入れてください。"
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Try this confirmation (does nothing)"

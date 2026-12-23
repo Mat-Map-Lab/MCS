@@ -151,6 +151,7 @@ pub fn autostart_from_env(app: &AppHandle) {
         wipe: false,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: String::new(),
     };
     let app = app.clone();

@@ -1333,6 +1333,10 @@ msgstr "שגיאות בלבד"
 msgid "No"
 msgstr "לא"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "בחר את קובץ ה-.parm של הדגם כקובץ פרמטרים למעלה. מצב הטיסה עוקב אחרי מתג ערוץ 8 בשלט שלך ב-RealFlight: בהתחלה ובכל פעם שהוא זז."
+
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "תלול יותר ממה שהכלי הזה יכול לטוס: טיפוס של {angle}°, מגבלה {limit}° ({source}). הרחק את נקודות הציון זו מזו או שנה את הגבהים."
@@ -5729,10 +5733,6 @@ msgctxt "button: back to the live view"
 msgid "Live"
 msgstr "חי"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight בכתובת {realFlight}. RealFlight 8: גרסה 8.00.055 ומעלה (הקישור תמיד פעיל). RealFlight 9: הפעל את RealFlight Link ב-Settings > Physics; Evolution: Esc > Settings > Physics > Quality. הגדר את שתי האפשרויות \"Pause Sim…\" ל-No. אחרי התחלה, אפס את כלי הטיס ב-RealFlight (מקש רווח), ואז טען את קובץ ה-.parm של הדגם בכלי > עץ פרמטרים מלא."
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Simulate"
@@ -8632,6 +8632,10 @@ msgstr "עריכה"
 #: src/layout/HorizonEditor.tsx
 msgid "Ground (bottom)"
 msgstr "קרקע (תחתית)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "נטען כשהסימולטור מתחיל, אחרי פרמטרי ברירת המחדל של מודל הפיזיקה, כך שהערכים שלו גוברים. עם RealFlight: קובץ ה-.parm שמגיע עם דגם ה-RealFlight של ArduPilot."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
@@ -14123,6 +14127,10 @@ msgstr "תכנון, פתיחה ושמירה של קובצי .mission ו-.waypoin
 msgid "Pause logic functions"
 msgstr "השהיית פונקציות לוגיות"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "קובצי פרמטרים"
+
 #: src/panels/map/FlightMode.tsx
 msgid "Center on the selected vehicle"
 msgstr "מרכוז על הכלי הנבחר"
@@ -15052,6 +15060,10 @@ msgstr "העלאת משימה זו לכלי (מחליפה את המשימה של
 msgctxt "panel name: big readouts"
 msgid "Quick"
 msgstr "מהיר"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "השתמש רק בברירות המחדל של מודל הפיזיקה"
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -16436,6 +16448,10 @@ msgstr "מסגרת גובה לנקודות חדשות"
 msgid "Armed indicator"
 msgstr "מחוון חימוש"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "קובץ פרמטרים <0>(אופציונלי)</0>"
+
 #: src/core/spokenAlerts.ts
 msgid "Warning and worse"
 msgstr "אזהרה וחמור יותר"
@@ -16481,6 +16497,10 @@ msgstr "מתח סוללה מינימלי"
 msgctxt "airspeed limit"
 msgid "Maximum"
 msgstr "מקסימום"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight בכתובת {realFlight}. RealFlight 8: גרסה 8.00.055 ומעלה (הקישור תמיד פעיל). RealFlight 9: הפעל את RealFlight Link ב-Settings > Physics; Evolution: Esc > Settings > Physics > Quality. הגדר את שתי האפשרויות \"Pause Sim…\" ל-No. אחרי התחלה, אפס את כלי הטיס ב-RealFlight (מקש רווח)."
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "accelerometers"
@@ -18160,6 +18180,10 @@ msgstr "בחירת תיקייה"
 msgid "Draw at least 3 corners"
 msgstr "שרטט לפחות 3 פינות"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "רק ברירות המחדל של מודל הפיזיקה"
+
 #: src/panels/actions/actionsGrid.ts
 msgid "VTOL / QuadPlane"
 msgstr "VTOL / QuadPlane"
@@ -19484,6 +19508,10 @@ msgstr "קו הראייה לכלי כעת"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "המרחק בין הקווים (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "ערכים שכבר נשמרו בכלי המדומה נשארים. סמן איפוס פרמטרים כדי להתחיל מהקובץ הזה."
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Try this confirmation (does nothing)"

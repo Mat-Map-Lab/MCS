@@ -1333,6 +1333,10 @@ msgstr "Solo errores"
 msgid "No"
 msgstr "No"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "Elige el archivo .parm del modelo como Archivo de parámetros arriba. El modo de vuelo sigue el interruptor del canal 8 de tu emisora en RealFlight: al inicio y cada vez que se mueve."
+
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Más empinado de lo que este vehículo puede volar: un ascenso de {angle}°, límite {limit}° ({source}). Separa los waypoints o cambia las altitudes."
@@ -5729,10 +5733,6 @@ msgctxt "button: back to the live view"
 msgid "Live"
 msgstr "En vivo"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight en {realFlight}. RealFlight 8: versión 8.00.055 o posterior (el enlace siempre está activo). RealFlight 9: activa RealFlight Link en Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Pon ambas opciones \"Pause Sim…\" en No. Tras Iniciar, reinicia la aeronave en RealFlight (barra espaciadora) y luego carga el archivo .parm del modelo en VEHÍCULO > Árbol completo de parámetros."
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Simulate"
@@ -8632,6 +8632,10 @@ msgstr "Edición"
 #: src/layout/HorizonEditor.tsx
 msgid "Ground (bottom)"
 msgstr "Suelo (abajo)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "Se carga al iniciar el simulador, después de los parámetros por defecto del modelo físico, así que sus valores prevalecen. Con RealFlight: el archivo .parm que viene con el modelo de RealFlight de ArduPilot."
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
@@ -14123,6 +14127,10 @@ msgstr "Planificar, abrir y guardar archivos .mission y .waypoints en el navegad
 msgid "Pause logic functions"
 msgstr "Pausar funciones lógicas"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "Archivos de parámetros"
+
 #: src/panels/map/FlightMode.tsx
 msgid "Center on the selected vehicle"
 msgstr "Centrar en el vehículo seleccionado"
@@ -15052,6 +15060,10 @@ msgstr "Subir esta misión al vehículo (reemplaza su misión)"
 msgctxt "panel name: big readouts"
 msgid "Quick"
 msgstr "Rápido"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "Usar solo los valores por defecto del modelo físico"
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -16436,6 +16448,10 @@ msgstr "Marco de altitud para puntos nuevos"
 msgid "Armed indicator"
 msgstr "Indicador de armado"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "Archivo de parámetros <0>(opcional)</0>"
+
 #: src/core/spokenAlerts.ts
 msgid "Warning and worse"
 msgstr "Advertencia y más graves"
@@ -16481,6 +16497,10 @@ msgstr "Voltaje de batería mín."
 msgctxt "airspeed limit"
 msgid "Maximum"
 msgstr "Máxima"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight en {realFlight}. RealFlight 8: versión 8.00.055 o posterior (el enlace siempre está activo). RealFlight 9: activa RealFlight Link en Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Pon ambas opciones \"Pause Sim…\" en No. Tras Iniciar, reinicia la aeronave en RealFlight (barra espaciadora)."
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "accelerometers"
@@ -18160,6 +18180,10 @@ msgstr "Elegir una carpeta"
 msgid "Draw at least 3 corners"
 msgstr "Dibuje al menos 3 vértices"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "Solo los valores por defecto del modelo físico"
+
 #: src/panels/actions/actionsGrid.ts
 msgid "VTOL / QuadPlane"
 msgstr "VTOL / QuadPlane"
@@ -19483,6 +19507,10 @@ msgstr "La línea de visión al vehículo ahora"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Distancia entre líneas (al menos {MIN_SPACING} m). Rueda del ratón con el foco: la ajusta por pasos (Mayús ×10, Ctrl ×0.1)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "Los valores ya guardados en el vehículo simulado se mantienen. Marca Restablecer parámetros para empezar desde este archivo."
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Try this confirmation (does nothing)"

@@ -82,7 +82,13 @@ export function SimSetupPanel() {
     const vehicle = VEHICLES.find((v) => v.id === opts.vehicle)?.label ?? opts.vehicle;
     sitlLog(t`Starting ${vehicle} simulator`);
     try {
-      await api.sitlStart({ ...opts, customBinary: opts.customBinary?.trim() || null, extraArgs: opts.extraArgs ?? "", update });
+      await api.sitlStart({
+        ...opts,
+        customBinary: opts.customBinary?.trim() || null,
+        paramsFile: opts.paramsFile?.trim() || null,
+        extraArgs: opts.extraArgs ?? "",
+        update,
+      });
       sitlLog(t`Ready: MCS is connected to the simulator. Switch to FLIGHT to fly.`, { starting: false });
       setUpdate(false);
     } catch (e) {
@@ -113,6 +119,19 @@ export function SimSetupPanel() {
       ],
     });
     if (typeof file === "string") set({ customBinary: file });
+  };
+  const paramsFile = opts.paramsFile?.trim() || "";
+  const browseParams = async () => {
+    const file = await open({
+      multiple: false,
+      directory: false,
+      defaultPath: paramsFile || undefined,
+      filters: [
+        { name: t`Parameter files`, extensions: ["parm", "param"] },
+        { name: t`All files`, extensions: ["*"] },
+      ],
+    });
+    if (typeof file === "string") set({ paramsFile: file });
   };
 
   return (
@@ -294,6 +313,47 @@ export function SimSetupPanel() {
           </label>
           <label
             className="field"
+            title={t`Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model.`}
+          >
+            <Trans>
+              Parameter file <span className="muted">(optional)</span>
+            </Trans>
+            <div className="row">
+              <input
+                type="text"
+                className="sim-path"
+                value={opts.paramsFile ?? ""}
+                placeholder={t`The physics model's defaults only`}
+                title={paramsFile || undefined}
+                spellCheck={false}
+                disabled={busy}
+                onChange={(e) => set({ paramsFile: e.target.value })}
+              />
+              <button
+                disabled={busy}
+                onClick={() =>
+                  browseParams().catch((e) => {
+                    const error = String(e);
+                    sitlLog(t`Browse failed: ${error}`);
+                  })
+                }
+              >
+                <Trans>Browse…</Trans>
+              </button>
+              {paramsFile && (
+                <button disabled={busy} title={t`Use the physics model's defaults only`} onClick={() => set({ paramsFile: null })}>
+                  ✕
+                </button>
+              )}
+            </div>
+            {paramsFile && !opts.wipe && (
+              <span className="muted small">
+                <Trans>Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file.</Trans>
+              </span>
+            )}
+          </label>
+          <label
+            className="field"
             title={t`Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.`}
           >
             <Trans>
@@ -323,7 +383,11 @@ export function SimSetupPanel() {
                 <Trans>
                   RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings
                   &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set both "Pause Sim…" options to No. After Start, reset the aircraft in
-                  RealFlight (spacebar), then load the model's .parm file on VEHICLE &gt; Full Parameter Tree.
+                  RealFlight (spacebar).
+                </Trans>{" "}
+                <Trans>
+                  Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start
+                  and whenever it moves.
                 </Trans>{" "}
                 <Trans>
                   To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the

@@ -76,6 +76,7 @@ fn real_arduplane_logs() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: format!("-I{INSTANCE}"),
     };
     let port = SITL_TCP_PORT + 10 * INSTANCE;

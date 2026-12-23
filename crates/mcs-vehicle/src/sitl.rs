@@ -252,6 +252,27 @@ fn model_arg(args: &[String]) -> Option<&str> {
     model
 }
 
+/// SITL's `--defaults` value: the frame's files, then the user's own. SITL loads them in turn and
+/// a later file's value wins; it reads both `NAME value` and `NAME,value` lines (checked with
+/// ArduPlane 4.7 SITL: plane.parm, then files setting FLTMODE1 to 11 then 12, gave 12). It splits
+/// the list at commas, so a path with one can't be passed.
+fn defaults_arg(frame_params: &[PathBuf], user: Option<&Path>) -> Result<Option<String>, String> {
+    let mut paths: Vec<String> = frame_params.iter().map(|p| p.display().to_string()).collect();
+    if let Some(user) = user {
+        if !user.is_file() {
+            return Err(format!("parameter file not found: {}", user.display()));
+        }
+        let path = user.display().to_string();
+        if path.contains(',') {
+            return Err(format!(
+                "the simulator can't load a parameter file whose path has a comma: {path}. Rename it or its folder, or move it."
+            ));
+        }
+        paths.push(path);
+    }
+    Ok((!paths.is_empty()).then(|| paths.join(",")))
+}
+
 /// `args` with their (last) `-M` / `--model` set to `model`, written as `--model <model>`.
 fn with_model(args: &[String], model: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::with_capacity(args.len() + 2);
@@ -323,6 +344,13 @@ pub struct SitlOptions {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub custom_binary: Option<String>,
+    /// A parameter file of the user's own (`NAME value`, or Mission Planner's `NAME,value`),
+    /// loaded after the frame's defaults so its values win: e.g. the one that comes with an
+    /// ArduPilot RealFlight model. Values saved on the simulated vehicle win over both (`wipe`
+    /// clears them).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
+    pub params_file: Option<String>,
     /// Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
     /// command line"); split on spaces, "double quotes" keep spaces together.
     #[serde(default)]
@@ -554,9 +582,13 @@ impl Sitl {
             "--serial0".into(),
             "tcp:0".into(),
         ]);
-        if !param_paths.is_empty() {
+        let user_params = opts.params_file.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        if let Some(file) = user_params {
+            status(format!("Loading parameters from {file}"), None);
+        }
+        if let Some(defaults) = defaults_arg(&param_paths, user_params.map(Path::new))? {
             args.push("--defaults".into());
-            args.push(param_paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(","));
+            args.push(defaults);
         }
         if opts.wipe {
             args.push("--wipe".into());
@@ -726,6 +758,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: None,
+            params_file: None,
             extra_args: String::new(),
         };
         let messages = Mutex::new(Vec::new());
@@ -790,6 +823,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: Some(elf.display().to_string()),
+            params_file: None,
             extra_args: "--serial1 udpclient:127.0.0.1:14560".into(),
         };
         let messages = Mutex::new(Vec::new());
@@ -853,6 +887,32 @@ mod tests {
         for f in FRAMES.iter().filter(|f| preset(f.vehicle).default_frame != f.frame) {
             assert!(!vehicle_dirs.iter().any(|d| d.eq_ignore_ascii_case(f.model)), "{}", f.model);
         }
+    }
+
+    /// The user's parameter file goes last in `--defaults`, so its values win; a missing one, or
+    /// one SITL would split at a comma, is a clear error.
+    #[test]
+    fn the_users_parameter_file_comes_after_the_frames() {
+        let base = std::env::temp_dir().join(format!("mcs-sitl-params-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("a,b")).unwrap();
+        let mine = base.join("Extra 300.param");
+        fs::write(&mine, b"FLTMODE1,12\n").unwrap();
+        let frame = [PathBuf::from(r"C:\sitl\plane.parm"), PathBuf::from(r"C:\sitl\plane-jet.parm")];
+        assert_eq!(defaults_arg(&[], None).unwrap(), None);
+        assert_eq!(defaults_arg(&frame, None).unwrap().unwrap(), r"C:\sitl\plane.parm,C:\sitl\plane-jet.parm");
+        assert_eq!(
+            defaults_arg(&frame, Some(&mine)).unwrap().unwrap(),
+            format!(r"C:\sitl\plane.parm,C:\sitl\plane-jet.parm,{}", mine.display())
+        );
+        assert_eq!(defaults_arg(&[], Some(&mine)).unwrap().unwrap(), mine.display().to_string());
+        let err = defaults_arg(&frame, Some(&base.join("nope.parm"))).unwrap_err();
+        assert!(err.contains("not found"), "{err}");
+        let comma = base.join("a,b").join("x.parm");
+        fs::write(&comma, b"FLTMODE1 12\n").unwrap();
+        let err = defaults_arg(&frame, Some(&comma)).unwrap_err();
+        assert!(err.contains("comma"), "{err}");
+        let _ = fs::remove_dir_all(&base);
     }
 
     /// SITL's model replaced by the relay's, the other arguments kept in order.
@@ -920,6 +980,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: None,
+            params_file: None,
             extra_args: String::new(),
         };
         let err = sitl.start(&opts, &|_, _| None, &|_| {}).unwrap_err();

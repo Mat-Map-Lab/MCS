@@ -159,10 +159,13 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         (mcs-mission's MissionKind: mission / fence / rally, by mission_type)
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
-                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
+                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\),
+                        `params_file` (user's .parm, last in --defaults so it wins: `defaults_arg`)
                         and `extra_args` (appended, `split_args`) from the SIMULATE page
   src/flightaxis_relay.rs  between SITL and RealFlight Link (127.0.0.2:18083): RealFlight's world
                         turned so the aircraft starts facing SitlOptions.heading (true north)
+                        and a log of which side stood still (RealFlight slow or not answering,
+                        SITL quiet), throttled, with a summary when it stops
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked

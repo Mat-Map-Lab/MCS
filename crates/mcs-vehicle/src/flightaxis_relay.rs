@@ -27,13 +27,18 @@
 //! Body-frame values (rates, body velocities and accelerations, airspeed) don't change with the
 //! turn. `m-azimuth-DEG` and `m-accelerationWorldAX/AY-MPS2` are not read by SITL and are passed on
 //! as they are.
+//!
+//! SITL runs in lockstep with RealFlight, so when either stands still the simulation stops and MCS
+//! shows the link lost. The relay sees both sides and logs which one it was (`Watch`): RealFlight
+//! slow to answer, not answering or not reachable, or SITL quiet; each kind at most once per
+//! `LOG_EVERY`, with a count of each in a line when the relay stops.
 
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// RealFlight Link's port; SITL always connects to it (`SIM_FlightAxis.h`: `controller_port`).
 pub const PORT: u16 = 18083;
@@ -54,6 +59,15 @@ const RELAY_HOSTS: [Ipv4Addr; 8] = [
 /// Longest HTTP header and body accepted (SITL's own reply buffer is 10 kB).
 const MAX_MESSAGE: usize = 256 * 1024;
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
+/// RealFlight answers in a few milliseconds, and SITL, in lockstep with it, stands still until it
+/// does (MCS shows the link lost when that lasts): a slower answer is logged.
+const SLOW_ANSWER: Duration = Duration::from_millis(500);
+/// SITL asks hundreds of times a second: a longer quiet means SITL stood still, not RealFlight.
+const SITL_QUIET: Duration = Duration::from_secs(1);
+/// SITL waits for MCS to connect after its first request: quiet before this many is startup.
+const WARMED_UP: u64 = 100;
+/// Each kind of trouble is logged at most once per period (`LogThrottle`).
+const LOG_EVERY: Duration = Duration::from_secs(10);
 
 /// The turn, in radians, to add to RealFlight's headings; set from RealFlight's start.
 struct Turn {
@@ -62,10 +76,150 @@ struct Turn {
     angle: Mutex<Option<f64>>,
 }
 
+/// What held an exchange up, and on whose side: logged so a lost link while flying RealFlight
+/// says which of RealFlight and SITL stood still (SITL's own side is in its `sitl.log`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Trouble {
+    /// RealFlight answered, but late.
+    SlowAnswer,
+    /// RealFlight didn't answer, or its answer broke off.
+    NoAnswer,
+    /// RealFlight Link refused the connection or didn't take it.
+    NoConnect,
+    /// SITL asked nothing for a while.
+    SitlQuiet,
+    /// SITL opened a connection and sent no request in time.
+    NoRequest,
+    /// SITL didn't take RealFlight's answer.
+    SitlLeft,
+}
+
+const TROUBLES: usize = 6;
+
+/// Watches the exchanges: logs trouble (each kind throttled on its own) and counts it for the
+/// summary logged when the relay stops.
+struct Watch {
+    upstream: SocketAddr,
+    throttles: [mcs_util::log_throttle::LogThrottle; TROUBLES],
+    /// When the last exchange ended, answered or not.
+    last_done: Mutex<Option<Instant>>,
+    exchanges: AtomicU64,
+    failed: AtomicU64,
+    slow: AtomicU64,
+    longest_ms: AtomicU64,
+    stop: Arc<AtomicBool>,
+}
+
+impl Watch {
+    fn new(upstream: SocketAddr, stop: Arc<AtomicBool>) -> Self {
+        use mcs_util::log_throttle::LogThrottle;
+        Self {
+            upstream,
+            throttles: std::array::from_fn(|_| LogThrottle::new(LOG_EVERY)),
+            last_done: Mutex::new(None),
+            exchanges: AtomicU64::new(0),
+            failed: AtomicU64::new(0),
+            slow: AtomicU64::new(0),
+            longest_ms: AtomicU64::new(0),
+            stop,
+        }
+    }
+
+    /// Log `text` for `trouble` unless that kind was logged within `LOG_EVERY` or the relay is
+    /// stopping; the line logged, if any.
+    fn report(&self, trouble: Trouble, text: String) -> Option<String> {
+        if self.stop.load(Ordering::Relaxed) {
+            return None;
+        }
+        let skipped = self.throttles[trouble as usize].allow()?;
+        let line = format!("RealFlight relay: {text}{}", mcs_util::log_throttle::skipped_note(skipped));
+        log::warn!("{line}");
+        Some(line)
+    }
+
+    /// SITL's request arrived at `at`.
+    fn asked(&self, at: Instant) -> Option<String> {
+        let last = (*self.last_done.lock().unwrap_or_else(|e| e.into_inner()))?;
+        let quiet = at.checked_duration_since(last)?;
+        if quiet < SITL_QUIET || self.exchanges.load(Ordering::Relaxed) < WARMED_UP {
+            return None;
+        }
+        self.report(
+            Trouble::SitlQuiet,
+            format!(
+                "SITL asked RealFlight nothing for {:.1} s: SITL stood still, not RealFlight",
+                quiet.as_secs_f64()
+            ),
+        )
+    }
+
+    /// RealFlight answered after `took`.
+    fn answered(&self, took: Duration) -> Option<String> {
+        self.exchanges.fetch_add(1, Ordering::Relaxed);
+        self.longest_ms.fetch_max(took.as_millis() as u64, Ordering::Relaxed);
+        if took < SLOW_ANSWER {
+            return None;
+        }
+        self.slow.fetch_add(1, Ordering::Relaxed);
+        self.report(
+            Trouble::SlowAnswer,
+            format!(
+                "RealFlight took {:.1} s to answer SITL; the simulation stood still meanwhile",
+                took.as_secs_f64()
+            ),
+        )
+    }
+
+    fn failed(&self, trouble: Trouble, e: &io::Error) -> Option<String> {
+        let timed_out = matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock);
+        // SITL closing its spare connection (it does when it stops) is not trouble.
+        let sitl_closed = matches!(
+            e.kind(),
+            io::ErrorKind::UnexpectedEof | io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted
+        );
+        let secs = IO_TIMEOUT.as_secs();
+        let text = match trouble {
+            Trouble::NoAnswer if timed_out => {
+                format!("RealFlight didn't answer SITL within {secs} s; the simulation stood still meanwhile")
+            }
+            Trouble::NoAnswer => format!("RealFlight's answer to SITL broke off: {e}"),
+            Trouble::NoConnect => format!("can't reach RealFlight Link at {}: {e}", self.upstream),
+            Trouble::NoRequest if sitl_closed => return None,
+            Trouble::NoRequest if timed_out => format!("SITL connected but sent no request within {secs} s"),
+            Trouble::NoRequest => format!("SITL's request broke off: {e}"),
+            Trouble::SitlLeft => format!("SITL didn't take RealFlight's answer: {e}"),
+            Trouble::SlowAnswer | Trouble::SitlQuiet => return None,
+        };
+        self.failed.fetch_add(1, Ordering::Relaxed);
+        self.report(trouble, text)
+    }
+
+    fn done(&self, at: Instant) {
+        *self.last_done.lock().unwrap_or_else(|e| e.into_inner()) = Some(at);
+    }
+
+    /// The line logged when the relay stops, or `None` when nothing was relayed.
+    fn summary(&self) -> Option<String> {
+        let n = self.exchanges.load(Ordering::Relaxed);
+        let (failed, slow) = (self.failed.load(Ordering::Relaxed), self.slow.load(Ordering::Relaxed));
+        if n == 0 && failed == 0 {
+            return None;
+        }
+        let longest = self.longest_ms.load(Ordering::Relaxed) as f64 / 1000.0;
+        let exchanges = if n == 1 { "1 exchange".to_string() } else { format!("{n} exchanges") };
+        Some(if failed == 0 && slow == 0 {
+            format!("RealFlight relay stopped after {exchanges}, all answered in time (longest {longest:.2} s)")
+        } else {
+            format!("RealFlight relay stopped after {exchanges}: {failed} failed, {slow} slow (longest answer {longest:.1} s)")
+        })
+    }
+}
+
 /// A running relay; stopped when dropped.
 pub struct Relay {
     addr: SocketAddr,
     stop: Arc<AtomicBool>,
+    watch: Arc<Watch>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -86,21 +240,23 @@ impl Relay {
         // Non-blocking, so the accept loop sees `stop`.
         listener.set_nonblocking(true).map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
+        let watch = Arc::new(Watch::new(upstream, stop.clone()));
         let turn = Arc::new(Turn {
             start_heading,
             angle: Mutex::new(None),
         });
         let thread = {
-            let stop = stop.clone();
+            let (stop, watch) = (stop.clone(), watch.clone());
             std::thread::Builder::new()
                 .name("realflight-relay".into())
-                .spawn(move || accept_loop(listener, upstream, turn, stop))
+                .spawn(move || accept_loop(listener, upstream, turn, watch, stop))
                 .map_err(|e| e.to_string())?
         };
         log::info!("RealFlight relay on {addr}, turning RealFlight's world to start at {start_heading:.0}°");
         Ok(Self {
             addr,
             stop,
+            watch,
             thread: Some(thread),
         })
     }
@@ -117,20 +273,21 @@ impl Drop for Relay {
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
+        if let Some(line) = self.watch.summary() {
+            log::info!("{line}");
+        }
     }
 }
 
-fn accept_loop(listener: TcpListener, upstream: SocketAddr, turn: Arc<Turn>, stop: Arc<AtomicBool>) {
-    let failures = mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(10));
+fn accept_loop(listener: TcpListener, upstream: SocketAddr, turn: Arc<Turn>, watch: Arc<Watch>, stop: Arc<AtomicBool>) {
+    let failures = mcs_util::log_throttle::LogThrottle::new(LOG_EVERY);
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((client, _)) => {
-                let turn = turn.clone();
-                let spawned = std::thread::Builder::new().name("realflight-exchange".into()).spawn(move || {
-                    if let Err(e) = exchange(client, upstream, &turn) {
-                        log::debug!("RealFlight relay exchange: {e}");
-                    }
-                });
+                let (turn, watch) = (turn.clone(), watch.clone());
+                let spawned = std::thread::Builder::new()
+                    .name("realflight-exchange".into())
+                    .spawn(move || exchange(client, upstream, &turn, &watch));
                 if let Err(e) = spawned
                     && let Some(skipped) = failures.allow()
                 {
@@ -151,38 +308,81 @@ fn accept_loop(listener: TcpListener, upstream: SocketAddr, turn: Arc<Turn>, sto
     }
 }
 
-/// One request from SITL to RealFlight and its reply back, turned.
-fn exchange(mut client: TcpStream, upstream: SocketAddr, turn: &Turn) -> io::Result<()> {
-    client.set_nonblocking(false)?;
-    client.set_nodelay(true)?;
-    client.set_read_timeout(Some(IO_TIMEOUT))?;
+/// One request from SITL to RealFlight and its reply back, turned; what held it up goes to
+/// `watch`. Every connection to SITL ends with a reset, never a plain close (`close_after_sitl`).
+fn exchange(client: TcpStream, upstream: SocketAddr, turn: &Turn, watch: &Watch) {
+    match relay_one(&client, upstream, turn, watch) {
+        Ok(Some(rf)) => {
+            close_after_sitl(&client);
+            close_after_realflight(rf);
+        }
+        // SITL gave up on a late answer: RealFlight's slowness, logged as such.
+        Ok(None) => reset(&client),
+        Err((trouble, e)) => {
+            reset(&client);
+            if watch.failed(trouble, &e).is_none() {
+                log::debug!("RealFlight relay exchange ({trouble:?}): {e}");
+            }
+        }
+    }
+    watch.done(Instant::now());
+}
+
+/// The exchange itself: RealFlight's connection when SITL got the answer, `None` when SITL had
+/// gone after a late one.
+fn relay_one(mut client: &TcpStream, upstream: SocketAddr, turn: &Turn, watch: &Watch) -> Result<Option<TcpStream>, (Trouble, io::Error)> {
+    let sitl = |e| (Trouble::NoRequest, e);
+    client.set_nonblocking(false).map_err(sitl)?;
+    client.set_nodelay(true).map_err(sitl)?;
+    client.set_read_timeout(Some(IO_TIMEOUT)).map_err(sitl)?;
     // RealFlight is connected only once the request is here, so it gets each connection with its
     // request at once. SITL keeps a connection ready ahead of the one in use; connected to
     // RealFlight on accept, that spare could reach RealFlight first, and RealFlight (one request
     // at a time) would wait on it while SITL waits for the reply on the other: stalls of seconds.
-    let request = read_message(&mut client)?;
-    let mut rf = TcpStream::connect_timeout(&upstream, IO_TIMEOUT)?;
-    rf.set_nodelay(true)?;
-    rf.set_read_timeout(Some(IO_TIMEOUT))?;
-    rf.write_all(&request)?;
-    let reply = read_message(&mut rf)?;
+    let request = read_message(&mut client).map_err(sitl)?;
+    let asked = Instant::now();
+    watch.asked(asked);
+    let mut rf = TcpStream::connect_timeout(&upstream, IO_TIMEOUT).map_err(|e| (Trouble::NoConnect, e))?;
+    let rf_err = |e| (Trouble::NoAnswer, e);
+    rf.set_nodelay(true).map_err(rf_err)?;
+    rf.set_read_timeout(Some(IO_TIMEOUT)).map_err(rf_err)?;
+    rf.write_all(&request).map_err(rf_err)?;
+    let reply = read_message(&mut rf).map_err(rf_err)?;
+    let took = asked.elapsed();
+    watch.answered(took);
     let reply = turn_reply(&reply, turn).unwrap_or(reply);
-    client.write_all(&reply)?;
-    close_after_sitl(client);
-    Ok(())
+    match client.write_all(&reply) {
+        Ok(()) => Ok(Some(rf)),
+        Err(_) if took >= SLOW_ANSWER => Ok(None),
+        Err(e) => Err((Trouble::SitlLeft, e)),
+    }
 }
 
 /// Close SITL's connection without leaving it in TIME_WAIT. Whoever closes first keeps the
-/// connection in TIME_WAIT (minutes on Windows). With RealFlight that is RealFlight, on its fixed
-/// port; here SITL, reading the whole reply at once, would often close first, and at hundreds of
-/// exchanges a second its ephemeral ports run out within a minute ("connect failed"). So wait
-/// for SITL to close (it does once it has read the reply), then reset the connection: nothing is
-/// left waiting on either side, and the reply has already been read.
-fn close_after_sitl(mut client: TcpStream) {
+/// connection in TIME_WAIT (two minutes on Windows). SITL makes a new connection for each
+/// exchange, hundreds a second, so its ephemeral ports (16,384) come round again well within
+/// that: a port SITL picks while either side still holds it in TIME_WAIT costs SITL its
+/// connection, or Windows retries it half a second later and the simulation stands still. So
+/// wait for SITL to close (it does once it has read the reply), then reset the connection:
+/// nothing is left waiting on either side, and the reply has already been read.
+fn close_after_sitl(mut client: &TcpStream) {
     let _ = client.set_read_timeout(Some(Duration::from_millis(500)));
     let mut sink = [0u8; 256];
     while matches!(client.read(&mut sink), Ok(n) if n > 0) {}
-    let _ = socket2::SockRef::from(&client).set_linger(Some(Duration::ZERO));
+    reset(client);
+}
+
+/// End a connection with a reset (SO_LINGER 0) when it is dropped: no TIME_WAIT on either side.
+fn reset(s: &TcpStream) {
+    let _ = socket2::SockRef::from(s).set_linger(Some(Duration::ZERO));
+}
+
+/// Let RealFlight close first, as it does with SITL connected directly: RealFlight then keeps the
+/// TIME_WAIT on its own port, not the relay on one of the ephemeral ports SITL draws from too.
+fn close_after_realflight(mut rf: TcpStream) {
+    let _ = rf.set_read_timeout(Some(Duration::from_millis(200)));
+    let mut sink = [0u8; 256];
+    while matches!(rf.read(&mut sink), Ok(n) if n > 0) {}
 }
 
 /// Where an HTTP message's header ends and its body starts. SITL ends its request's lines with a
@@ -197,7 +397,7 @@ fn header_end(buf: &[u8]) -> Option<(usize, usize)> {
 }
 
 /// One HTTP message: its header and as much body as its content length says.
-fn read_message(s: &mut TcpStream) -> io::Result<Vec<u8>> {
+fn read_message(s: &mut impl Read) -> io::Result<Vec<u8>> {
     let mut buf = Vec::with_capacity(8 * 1024);
     let mut chunk = [0u8; 8 * 1024];
     loop {
@@ -213,8 +413,10 @@ fn read_message(s: &mut TcpStream) -> io::Result<Vec<u8>> {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "header too large"));
         }
         let n = s.read(&mut chunk)?;
+        // Closed before the whole message (a whole one returned above): an empty request would
+        // leave RealFlight waiting for one.
         if n == 0 {
-            return Ok(buf);
+            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "closed before the whole message"));
         }
         buf.extend_from_slice(&chunk[..n]);
     }
@@ -474,15 +676,76 @@ mod tests {
         assert!(turn_reply(&r, &turn(254.0)).is_none());
     }
 
-    /// The relay between a fake SITL and a fake RealFlight, on 127.0.0.1 ports of their own.
+    fn watch() -> Watch {
+        Watch::new("127.0.0.1:18083".parse().unwrap(), Arc::new(AtomicBool::new(false)))
+    }
+
     #[test]
-    fn relays_a_request_and_its_turned_reply() {
+    fn a_late_or_missing_answer_is_put_on_realflight() {
+        let w = watch();
+        assert_eq!(w.answered(Duration::from_millis(3)), None);
+        let line = w.answered(Duration::from_millis(1800)).unwrap();
+        assert!(line.contains("RealFlight took 1.8 s to answer SITL"), "{line}");
+        // The next within 10 s is counted, not logged.
+        assert_eq!(w.answered(Duration::from_millis(900)), None);
+        let line = w.failed(Trouble::NoAnswer, &io::Error::from(io::ErrorKind::TimedOut)).unwrap();
+        assert!(line.contains("RealFlight didn't answer SITL within 2 s"), "{line}");
+        let line = w.failed(Trouble::NoConnect, &io::Error::from(io::ErrorKind::ConnectionRefused)).unwrap();
+        assert!(line.contains("can't reach RealFlight Link at 127.0.0.1:18083"), "{line}");
+        assert_eq!(
+            w.summary().unwrap(),
+            "RealFlight relay stopped after 3 exchanges: 2 failed, 2 slow (longest answer 1.8 s)"
+        );
+    }
+
+    #[test]
+    fn a_quiet_sitl_is_put_on_sitl() {
+        let w = watch();
+        let t0 = Instant::now();
+        // At startup SITL waits for MCS after its first request: not trouble.
+        w.done(t0);
+        assert_eq!(w.asked(t0 + Duration::from_secs(3)), None);
+        for _ in 0..WARMED_UP {
+            w.answered(Duration::from_millis(2));
+        }
+        assert_eq!(w.asked(t0 + Duration::from_millis(5)), None);
+        let line = w.asked(t0 + Duration::from_millis(2500)).unwrap();
+        assert!(
+            line.contains("SITL asked RealFlight nothing for 2.5 s: SITL stood still, not RealFlight"),
+            "{line}"
+        );
+        let line = w.failed(Trouble::NoRequest, &io::Error::from(io::ErrorKind::TimedOut)).unwrap();
+        assert!(line.contains("SITL connected but sent no request within 2 s"), "{line}");
+    }
+
+    #[test]
+    fn sitl_closing_or_the_relay_stopping_is_not_trouble() {
+        let w = watch();
+        for kind in [io::ErrorKind::UnexpectedEof, io::ErrorKind::ConnectionReset, io::ErrorKind::ConnectionAborted] {
+            assert_eq!(w.failed(Trouble::NoRequest, &io::Error::from(kind)), None);
+        }
+        assert_eq!(w.summary(), None, "nothing relayed, nothing failed");
+        w.answered(Duration::from_millis(4));
+        assert_eq!(
+            w.summary().unwrap(),
+            "RealFlight relay stopped after 1 exchange, all answered in time (longest 0.00 s)"
+        );
+        w.stop.store(true, Ordering::Relaxed);
+        assert_eq!(w.answered(Duration::from_secs(1)), None);
+        assert_eq!(w.failed(Trouble::NoAnswer, &io::Error::from(io::ErrorKind::TimedOut)), None);
+    }
+
+    /// One exchange between a fake SITL and a fake RealFlight that answers after `delay`, through
+    /// the relay, on 127.0.0.1 ports of their own: (what RealFlight got, what SITL got, the relay,
+    /// the request sent).
+    fn relay_once(delay: Duration) -> (Vec<u8>, Vec<u8>, Relay, String) {
         let rf = TcpListener::bind("127.0.0.1:0").unwrap();
         let rf_addr = rf.local_addr().unwrap();
         let server = std::thread::spawn(move || {
             let (mut s, _) = rf.accept().unwrap();
             s.set_read_timeout(Some(IO_TIMEOUT)).unwrap();
             let req = read_message(&mut s).unwrap();
+            std::thread::sleep(delay);
             s.write_all(&reply(level(41.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), false)).unwrap();
             req
         });
@@ -499,7 +762,23 @@ mod tests {
         );
         sitl.write_all(request.as_bytes()).unwrap();
         let got = read_message(&mut sitl).unwrap();
-        assert_eq!(server.join().unwrap(), request.as_bytes(), "the request reaches RealFlight unchanged");
+        drop(sitl);
+        (server.join().unwrap(), got, relay, request)
+    }
+
+    #[test]
+    fn relays_a_request_and_its_turned_reply() {
+        let (at_rf, got, _relay, request) = relay_once(Duration::ZERO);
+        assert_eq!(at_rf, request.as_bytes(), "the request reaches RealFlight unchanged");
         assert!((heading_of(&body_of(&got)) - 254.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_late_answer_still_reaches_sitl_and_is_counted() {
+        let (_, got, relay, _) = relay_once(Duration::from_millis(700));
+        assert!((heading_of(&body_of(&got)) - 254.0).abs() < 1e-6);
+        let w = &relay.watch;
+        assert_eq!((w.exchanges.load(Ordering::Relaxed), w.slow.load(Ordering::Relaxed)), (1, 1));
+        assert!(w.longest_ms.load(Ordering::Relaxed) >= 700);
     }
 }

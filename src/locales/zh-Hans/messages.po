@@ -1333,6 +1333,10 @@ msgstr "仅错误"
 msgid "No"
 msgstr "否"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "在上方的“参数文件”中选择该模型的 .parm 文件。飞行模式跟随你在 RealFlight 中遥控器的第 8 通道开关：启动时以及每次拨动时。"
+
 #: src/mission/pitchLimits.ts
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "超出此载具可飞的坡度：爬升 {angle}°，限制 {limit}°（{source}）。请拉开航点间距或更改高度。"
@@ -5729,10 +5733,6 @@ msgctxt "button: back to the live view"
 msgid "Live"
 msgstr "实时"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight 位于 {realFlight}。RealFlight 8：需 8.00.055 或更新版本（链接始终开启）。RealFlight 9：在 Settings > Physics 中开启 RealFlight Link；Evolution：Esc > Settings > Physics > Quality。将两个“Pause Sim…”选项都设为 No。点击“启动”后，在 RealFlight 中重置飞行器（空格键），然后在 载具 > 完整参数树 中加载该模型的 .parm 文件。"
-
 #: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Simulate"
@@ -8632,6 +8632,10 @@ msgstr "编辑"
 #: src/layout/HorizonEditor.tsx
 msgid "Ground (bottom)"
 msgstr "地面（底部）"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "在模拟器启动时、物理模型的默认参数之后加载，因此以它的值为准。使用 RealFlight 时：即 ArduPilot 的 RealFlight 模型附带的 .parm 文件。"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
@@ -14123,6 +14127,10 @@ msgstr "在浏览器中规划、打开和保存 .mission 和 .waypoints 文件"
 msgid "Pause logic functions"
 msgstr "暂停逻辑功能"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "参数文件"
+
 #: src/panels/map/FlightMode.tsx
 msgid "Center on the selected vehicle"
 msgstr "以所选载具为中心"
@@ -15052,6 +15060,10 @@ msgstr "将此任务上传到载具（替换其任务）"
 msgctxt "panel name: big readouts"
 msgid "Quick"
 msgstr "快速"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "仅使用物理模型的默认值"
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -16436,6 +16448,10 @@ msgstr "新点的高度参考系"
 msgid "Armed indicator"
 msgstr "解锁指示"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "参数文件 <0>（可选）</0>"
+
 #: src/core/spokenAlerts.ts
 msgid "Warning and worse"
 msgstr "警告及以上"
@@ -16481,6 +16497,10 @@ msgstr "电池最低电压"
 msgctxt "airspeed limit"
 msgid "Maximum"
 msgstr "最大"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight 位于 {realFlight}。RealFlight 8：需 8.00.055 或更新版本（链接始终开启）。RealFlight 9：在 Settings > Physics 中开启 RealFlight Link；Evolution：Esc > Settings > Physics > Quality。将两个“Pause Sim…”选项都设为 No。点击“启动”后，在 RealFlight 中重置飞行器（空格键）。"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "accelerometers"
@@ -18160,6 +18180,10 @@ msgstr "选择文件夹"
 msgid "Draw at least 3 corners"
 msgstr "至少绘制 3 个角点"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "仅物理模型的默认值"
+
 #: src/panels/actions/actionsGrid.ts
 msgid "VTOL / QuadPlane"
 msgstr "VTOL / QuadPlane"
@@ -19482,6 +19506,10 @@ msgstr "当前到载具的视线"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "各线之间的距离（至少 {MIN_SPACING} m）。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "模拟载具上已保存的值会保留。勾选“重置参数”可从此文件开始。"
 
 #: src/layout/ConfirmationsEditor.tsx
 msgid "Try this confirmation (does nothing)"
