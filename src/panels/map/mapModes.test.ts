@@ -39,8 +39,10 @@ describe("Map tabs", () => {
 });
 
 describe("the simulator's start on Flight Maps", () => {
-  it("SIMULATE's new map is a Flight Map with the flag on", () => {
+  it("SIMULATE's new map is a Flight Map with the flag on, in 2D even when the first map is in 3D", () => {
+    setSetting(MAP_KEYS.threeD, true);
     const id = newSimMapTab();
+    expect(getSetting(`${MAP_KEYS.threeD}@${id}`, null)).toBe(false);
     expect(mapModeOf(id)).toBe("flight");
     expect(getSetting(`${MAP_KEYS.flightHidden}@${id}`, null)).toEqual(["+simstart"]);
   });

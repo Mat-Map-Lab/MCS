@@ -444,7 +444,7 @@ src/                    web UI (TypeScript/React)
     sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), flyingSites (RealFlight's real
                         fields as start positions, with where each coordinate comes from), SimLogPanel; simOptions (shared `sim.options`);
                         simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps, 2D and
-                        3D, and the Flight Map's Simulator start tool; SIMULATE's map is a Flight Map showing it)
+                        3D; typed in SimSetupPanel with the mission table's position cells, plan/PositionCells); SIMULATE's map is a Flight Map showing it
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to
                         pick from, also DATA > Data Graph's), drawHud

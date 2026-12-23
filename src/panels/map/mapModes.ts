@@ -1,5 +1,5 @@
 // One map, several jobs. The Map panel (MapView.tsx) is one MapLibre map that works in a mode:
-// Flight (the vehicles, nothing editable; SIMULATE's map too: its Simulator start tool), Plan (the
+// Flight (the vehicles, nothing editable; SIMULATE's map too, showing the simulator's start), Plan (the
 // plan's editor) or Review (the log open: logReview). The mode a tab opens in is its variant
 // (registry.ts, PanelVariants): the add-panel menu offers a Flight Map, a Mission Map and a Log Map,
 // each tab is titled by
@@ -117,10 +117,12 @@ export function newMapTab(mode: MapMode): string {
   return id;
 }
 
-/** A new Flight Map tab that shows the simulator's start (SIMULATE's default map). */
+/** A new Flight Map tab that shows the simulator's start, in 2D whatever the first Map tab is in
+ *  (SIMULATE's default map). */
 export function newSimMapTab(): string {
   const id = newMapTab("flight");
   showSimStart(`@${id}`);
+  setSetting(instanceKey(MAP_KEYS.threeD, id), false);
   return id;
 }
 

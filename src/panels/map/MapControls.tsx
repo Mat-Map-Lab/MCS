@@ -530,11 +530,6 @@ export const IconLasso = () => (
   </Svg>
 );
 /** Clear the track: an eraser. */
-export const IconFlag = () => (
-  <Svg>
-    <path d="M5 15.5v-13h8.5l-2.5 3 2.5 3H5" />
-  </Svg>
-);
 export const IconClear = () => (
   <Svg>
     <path d="m7 15.5-4-4 8-8 5 5-6.5 7Z" />

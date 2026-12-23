@@ -12,8 +12,6 @@
 //    In Plan mode it edits the plan's waypoints (Edit plan from 3D stays in 3D); in Review it
 //    shows the log's tracks and its vehicle at the moment.
 //    2D and 3D look at the same place, at the same scale (map3d/viewLink.ts): a switch never moves you.
-//  - The Simulator start tool (sim/simStart.tsx) of a map in Flight mode, 2D or 3D, is down until the
-//    next click on the map.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -26,7 +24,6 @@ import { createBaseMap, useMapTypeSync } from "./baseMap";
 import type { ViewLink } from "../map3d/viewLink";
 import { FlightMode } from "./FlightMode";
 import { Icon3d, IconWaypoint, ToolButton, ViewButton } from "./MapControls";
-import type { SimStartPlacing } from "../sim/simStart";
 import { markPlanning } from "../../shell/planShortcuts";
 import { asMapMode, MAP_KEYS, MAP_MODULE, type MapMode } from "./mapModes";
 import "./mapView.css";
@@ -45,8 +42,6 @@ export interface ModeChrome {
   layersTop?: ReactNode;
   /** Flight: switches the map to Plan mode (the Edit plan tool and menu entry). */
   onEditPlan?: () => void;
-  /** Flight: its Simulator start tool. */
-  simStart: SimStartPlacing;
 }
 
 /** The Map panel: the mode its tab opens in (mapModes.ts). */
@@ -67,9 +62,6 @@ export function MapPanel() {
   const armed = useStoreValue(vehicleStore, (v) => !!v?.armed);
   const panelId = usePanelInstance() ?? MAP_MODULE;
   const [show3d, setShow3d] = usePanelSetting<boolean>(MAP_KEYS.threeD, false);
-  const [placing, setPlacing] = useState(false);
-  useEffect(() => setPlacing(false), [mode]);
-  const simStart: SimStartPlacing = { placing, setPlacing };
 
   useMapTypeSync(map, typeKey);
 
@@ -102,7 +94,6 @@ export function MapPanel() {
   const onEditPlan = mode === "flight" ? () => setEditing(true) : undefined;
   const chrome: ModeChrome = {
     onEditPlan,
-    simStart,
     tools: onEditPlan ? (
       <ToolButton
         icon={<IconWaypoint />}
@@ -142,7 +133,6 @@ export function MapPanel() {
             view={chrome.view}
             hostPanel={panelId}
             onEditPlan={onEditPlan}
-            simStart={simStart}
             editing={mode === "plan"}
             review={mode === "review"}
           />

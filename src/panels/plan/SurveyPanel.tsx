@@ -56,7 +56,7 @@ import { gcsPickStore } from "../../mission/gcsEdit";
 import { PositionInput } from "./PositionInput";
 import { formatTotal } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
-import { NumCell } from "./WaypointTablePanel";
+import { NumCell } from "./NumCell";
 
 const PATTERNS: { id: SurveyPattern; label: string; title: string }[] = [
   {

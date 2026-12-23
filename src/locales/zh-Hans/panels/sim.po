@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "起始位置 <0>（或右键点击地图）</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "物理模型"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "浏览…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "起始经度"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "来自地形缓存"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "测试版"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "起始纬度"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,9 +80,9 @@ msgstr "使用 RealFlight 时，航向由 RealFlight 的飞机决定：此值不
 msgid "Download the simulator again even if it is already cached"
 msgstr "即使已缓存也重新下载模拟器"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "就绪：MCS 已连接到模拟器。切换到飞行屏幕即可飞行。"
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "模拟器起始位置（右键点击地图或在“模拟器”面板中输入来移动）"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
@@ -95,11 +107,6 @@ msgstr "此处无地形数据：0 {altUnit}"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
 msgstr "正在启动 {vehicle} 模拟器"
-
-#: src/panels/sim/simStart.tsx
-msgctxt "map tool: place the simulator's start position"
-msgid "Sim start"
-msgstr "模拟起点"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
@@ -169,6 +176,10 @@ msgid "Release"
 msgstr "版本"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "就绪：MCS 已连接到模拟器。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "使用已下载的模拟器"
 
@@ -198,18 +209,10 @@ msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "重启"
 
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start: click the map, or drag the flag, to choose where SIMULATE starts the simulated vehicle (a running simulator uses it the next time it starts) · Esc cancels"
-msgstr "模拟器起点：点击地图或拖动旗标，选择“模拟”启动模拟载具的位置（正在运行的模拟器在下次启动时使用）· Esc 取消"
-
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "模拟器起始位置：拖动旗标或点击地图以移动"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
@@ -219,6 +222,10 @@ msgstr "版本选择被忽略；运行时文件仍来自稳定版。"
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "起始位置"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
@@ -231,10 +238,6 @@ msgstr "RealFlight 以实时速度运行"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "模拟器起点"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (the Simulator start tool, or a right-click on the map, moves it)"
-msgstr "模拟器起始位置（用模拟起点工具或右键点击地图来移动）"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -251,10 +254,6 @@ msgstr "SITL 为此载具内置的物理模型（方括号内为 ArduPilot 的�
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"
 msgstr "最新（开发版）"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(the map's Sim start tool)</0>"
-msgstr "起始位置 <0>（地图的模拟起点工具）</0>"
 
 #: src/panels/sim/SimLogPanel.tsx
 msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."
