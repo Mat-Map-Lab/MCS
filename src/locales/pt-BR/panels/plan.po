@@ -7,11 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pt-BR\n"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Waypoint {itemNumber}"
 msgstr "Waypoint {itemNumber}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Concluir este polígono (Esc); o próximo clique inicia um novo"
 
@@ -51,7 +51,7 @@ msgstr "Parâmetro MAVLink bruto"
 msgid "The rally points only, as one .waypoints file"
 msgstr "Só os pontos de rally, em um arquivo .waypoints"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the waypoints out of the selection"
 msgstr "Tirar os waypoints da seleção"
 
@@ -63,11 +63,11 @@ msgstr "Logs de voo (a missão contida neles)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "Esta lista (pontos de rally) como .waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "Círculo de inclusão aqui"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "An area needs at least 3 corners"
 msgstr "Uma área precisa de pelo menos 3 vértices"
 
@@ -104,7 +104,7 @@ msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "Escolher"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put the tool down."
 msgstr "Clique de novo para largar a ferramenta."
 
@@ -112,7 +112,7 @@ msgstr "Clique de novo para largar a ferramenta."
 msgid "No rally points. Click on the PLAN map to add one, or use <0>Load</0>."
 msgstr "Nenhum ponto de rally. Clique no mapa da MISSÃO para adicionar um, ou use <0>Carregar</0>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgctxt "menu heading: the mission"
 msgid "Mission"
 msgstr "Missão"
@@ -131,7 +131,7 @@ msgstr "Sobreposições"
 msgid "Connect a vehicle to read its rally points"
 msgstr "Conecte um veículo para ler os pontos de rally dele"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "Círc. incl."
@@ -140,12 +140,12 @@ msgstr "Círc. incl."
 msgid "Enter as {format}…"
 msgstr "Digitar como {format}…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion circle, abbreviated"
 msgid "Excl. circle"
 msgstr "Círc. excl."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Rally point tool: a click on the map adds a rally point"
 msgstr "Ferramenta de ponto de rally: um clique no mapa adiciona um ponto de rally"
 
@@ -185,11 +185,15 @@ msgstr "Linhas paralelas pela área, voadas em vaivém"
 msgid "Waypoint files"
 msgstr "Arquivos de waypoints"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Home tool: a click on the map puts the plan's home there, on the ground"
+msgstr "Ferramenta Home: um clique no mapa coloca ali o home do plano, no nível do solo"
+
+#: src/panels/plan/planTools.tsx
 msgid "Hide the fence and select tools"
 msgstr "Ocultar as ferramentas de cerca e seleção"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this area"
 msgstr "Adicionar vértices a esta área"
 
@@ -205,17 +209,21 @@ msgstr "Exportar para o QGroundControl"
 msgid "Move down"
 msgstr "Mover para baixo"
 
+#: src/panels/plan/planTools.tsx
+msgid "Home: click the terrain to put the plan's home there, on the ground (drag it to move it)"
+msgstr "Home: clique no terreno para colocar ali o home do plano, no nível do solo (arraste para movê-lo)"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)"
 msgstr "Abrir um arquivo .mission (o plano inteiro), um arquivo .plan do QGroundControl, um arquivo .waypoints (missão, cerca ou pontos de rally: cada um vai para sua própria lista) ou um log de voo (.bin, .tlog: a missão contida nele)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show more tools"
 msgid "More"
 msgstr "Mais"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show fewer tools"
 msgid "Less"
@@ -233,7 +241,7 @@ msgstr "Carregar arquivo"
 msgid "Show on the maps"
 msgstr "Mostrar nos mapas"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add rally point here"
 msgstr "Adicionar ponto de rally aqui"
 
@@ -242,7 +250,7 @@ msgctxt "a waypoint's position"
 msgid "Position"
 msgstr "Posição"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "Círculo de exclusão aqui"
 
@@ -268,11 +276,19 @@ msgstr "{tooSmall, plural, one {# polígono tem menos de 3 vértices} other {# p
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "Salvar o plano inteiro (missão, cerca, pontos de rally, mapeamentos, sobreposições) em {planFile}"
 
+#: src/panels/plan/planTools.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "Ponto de rally: clique no terreno para adicionar um (arraste para movê-lo, Shift+arrastar para mudar a altitude)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "The leg's two waypoints"
 msgstr "Os dois waypoints do trecho"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "Ponto de retorno da cerca (o ArduPlane voa para cá após uma violação): clique para posicioná-lo ou movê-lo"
+
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "Clique de novo para largá-la."
 
@@ -303,7 +319,7 @@ msgstr "Nome"
 msgid "{0, plural, one {# rally item} other {# rally items}}"
 msgstr "{0, plural, one {# item de rally} other {# itens de rally}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "button: finish drawing an area"
 msgid "Finish"
 msgstr "Concluir"
@@ -316,12 +332,12 @@ msgstr "Cobertura dupla"
 msgid "Zoom the maps to this overlay"
 msgstr "Aproximar os mapas desta sobreposição"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "Laço"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "Mostrar os itens da cerca selecionados no painel Missão"
 
@@ -388,11 +404,11 @@ msgstr "Conecte um veículo para gravar os pontos de rally"
 msgid "{wps, plural, one {{pattern}, # waypoint + {cams} camera commands} other {{pattern}, # waypoints + {cams} camera commands}}"
 msgstr "{wps, plural, one {{pattern}, # waypoint + {cams} comandos de câmera} other {{pattern}, # waypoints + {cams} comandos de câmera}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion polygon"
 msgstr "Transformar em polígono de exclusão"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
 msgstr "Círculo dentro do qual o veículo deve ficar: clique no centro (raio conforme o padrão Raio do círculo; arraste a alça para mudar)"
 
@@ -400,7 +416,7 @@ msgstr "Círculo dentro do qual o veículo deve ficar: clique no centro (raio co
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "Cada linha passa da borda da área por esta distância, para que a curva seja feita fora da área"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
 msgstr "Bloquear posição"
 
@@ -416,7 +432,7 @@ msgstr "Digite a posição em graus, minutos, segundos (p. ex. {example})"
 msgid "Stop adding corners (Esc)"
 msgstr "Parar de adicionar vértices (Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the mission's items"
 msgid "Waypoints"
 msgstr "Waypoints"
@@ -429,7 +445,7 @@ msgstr "Conjunto do Mission Planner (.waypoints, .fence, .rally)…"
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
 msgstr "Nenhuma cerca. Escolha uma forma na barra de ferramentas do mapa da MISSÃO e clique no mapa (um polígono ganha um vértice por clique), ou use <0>Ler</0> / <1>Carregar</1> / <2>Carregar KML</2>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of map tools that add items"
 msgid "Add"
 msgstr "Adicionar"
@@ -443,10 +459,6 @@ msgctxt "column: show on the maps"
 msgid "Show"
 msgstr "Mostrar"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{surveyDrawingCorners, plural, one {# vértice (precisa de 3+)} other {# vértices (precisa de 3+)}}"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: reverse the selected rows"
 msgid "Reverse"
@@ -456,7 +468,7 @@ msgstr "Inverter"
 msgid "Camera every ({shortUnit})"
 msgstr "Câmera a cada ({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "Formas da cerca, seleção por retângulo e por laço"
 
@@ -473,7 +485,7 @@ msgstr "Mapeamentos"
 msgid "{checked, plural, one {# ground station checked · for Antenna LOS on a map in 3D, never sent to the vehicle} other {# ground stations checked · for Antenna LOS on a map in 3D, never sent to the vehicle}}"
 msgstr "{checked, plural, one {# estação de solo verificada · para a Visada da antena em um mapa em 3D, nunca enviada ao veículo} other {# estações de solo verificadas · para a Visada da antena em um mapa em 3D, nunca enviadas ao veículo}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish polygon"
 msgstr "Concluir polígono"
 
@@ -481,7 +493,7 @@ msgstr "Concluir polígono"
 msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
 msgstr "Transformar este mapeamento em waypoints e comandos comuns, editados um a um como qualquer outra linha. O mapeamento em si é removido (Desfazer o traz de volta)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Rally points and surveys"
 msgstr "Pontos de rally e mapeamentos"
 
@@ -544,6 +556,10 @@ msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "Desbloquear"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "Área de mapeamento: clique no terreno para cada vértice e depois em Concluir (ou Esc); arraste um vértice para alterá-la"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
 msgstr "Mudar a referência de altitude de todos os itens da missão"
@@ -552,7 +568,7 @@ msgstr "Mudar a referência de altitude de todos os itens da missão"
 msgid "Checked on MCS's map in 3D (Antenna LOS)"
 msgstr "Verificado no mapa em 3D do MCS (Visada da antena)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion circle"
 msgstr "Transformar em círculo de inclusão"
 
@@ -569,7 +585,7 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "MAPEAMENTO"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "Trecho {legName}"
 
@@ -590,13 +606,17 @@ msgstr "Ultrapassagem ({shortUnit})"
 msgid "Remove every item from the fence (Undo brings it back)"
 msgstr "Remover todos os itens da cerca (Desfazer os traz de volta)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
 msgstr "Polígono fora do qual o veículo deve ficar: clique no mapa para cada vértice e depois em Concluir (ou Esc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Which fence polygon this corner belongs to"
 msgstr "A qual polígono da cerca este vértice pertence"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "Círculo fora do qual o veículo deve ficar: clique no centro (Shift+arrastar para mudar o raio)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Earth curvature"
@@ -630,23 +650,27 @@ msgstr "Definir o home como a posição home do veículo (ou clique com o botão
 #. Separator between the items of a list
 #. Separator between the items of a list
 #: src/panels/plan/MissionButtons.tsx
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid ", "
 msgstr ", "
+
+#: src/panels/plan/planTools.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: clique no terreno para posicionar uma estação de solo para a Visada da antena (arraste para movê-la, Shift+arrastar para mudar a altura da antena)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
 msgstr "Usar home"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corner here"
 msgstr "Adicionar vértice aqui"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start inclusion polygon here"
 msgstr "Iniciar polígono de inclusão aqui"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "Cerca"
@@ -713,7 +737,7 @@ msgstr "Obstruído"
 msgid "This list (fence) as .waypoints…"
 msgstr "Esta lista (cerca) como .waypoints…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Waypoint"
 msgstr "Waypoint"
@@ -737,6 +761,11 @@ msgstr "Altitude de todos os waypoints do mapeamento"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Longitude"
 msgstr "Longitude"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "Home"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
@@ -773,7 +802,7 @@ msgctxt "map button: zoom to fit"
 msgid "Fit"
 msgstr "Enquadrar"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "Ferramenta de área de mapeamento: clique no mapa para cada vértice e depois em Concluir; um clique em uma área a seleciona"
 
@@ -789,7 +818,11 @@ msgstr "{selRows} selecionadas"
 msgid "Every altitude is locked: click to unlock them all"
 msgstr "Todas as altitudes estão bloqueadas: clique para desbloquear todas"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Polígono fora do qual o veículo deve ficar: clique no terreno para cada vértice e depois em Concluir (ou Esc)"
+
+#: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
 msgstr "Seleção por retângulo: arraste um retângulo para selecionar os pontos dentro dele, de todas as listas mostradas (segure Ctrl para somar à seleção). Shift+arrastar faz isso sem escolher a ferramenta. Esc larga a ferramenta."
 
@@ -831,11 +864,15 @@ msgstr "Refazer"
 msgid "Altitude frame of the survey's waypoints"
 msgstr "Referência de altitude dos waypoints do mapeamento"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, one {# vértice} other {# vértices}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "Digite a posição como latitude, longitude em graus (p. ex. {example})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Insert waypoint after selected"
 msgstr "Inserir waypoint após o selecionado"
 
@@ -843,11 +880,11 @@ msgstr "Inserir waypoint após o selecionado"
 msgid "Not in the mission until it has a path (at least 3 corners)"
 msgstr "Fora da missão até ter um trajeto (pelo menos 3 vértices)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey area here"
 msgstr "Iniciar uma área de mapeamento aqui"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete polygon"
 msgstr "Excluir polígono"
 
@@ -868,11 +905,11 @@ msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "Traçado"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
 msgstr "Polígono dentro do qual o veículo deve ficar: clique no mapa para cada vértice e depois em Concluir (ou Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {selectedCount} selected"
 msgstr "Excluir os {selectedCount} selecionados"
 
@@ -889,7 +926,7 @@ msgstr "Ler pontos de rally"
 msgid "In the mission: one row, items <0>{firstRow}–{lastRow}</0>"
 msgstr "Na missão: uma linha, itens <0>{firstRow}–{lastRow}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey area (Esc); drag its corners to change it"
 msgstr "Concluir esta área de mapeamento (Esc); arraste os vértices para alterá-la"
 
@@ -901,19 +938,19 @@ msgstr "Mostrada no painel Missão: mostre outra lista lá (Missão, Cerca, Rall
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "Nenhuma cerca. Escolha uma forma na barra de ferramentas do mapa da MISSÃO e clique no mapa (um polígono ganha um vértice por clique), ou use <0>Carregar</0> / <1>Carregar KML</1>."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion polygon"
 msgstr "Transformar em polígono de inclusão"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "Círculo fora do qual o veículo deve ficar: clique no centro"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add waypoint here"
 msgstr "Adicionar waypoint aqui"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete return point"
 msgstr "Excluir ponto de retorno"
 
@@ -970,7 +1007,7 @@ msgstr "Carregar arquivo…"
 msgid "Drag to resize · double-click to fit the content"
 msgstr "Arraste para redimensionar · clique duplo para ajustar ao conteúdo"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, corner {corner}"
 msgstr "{surveyName}, vértice {corner}"
 
@@ -996,7 +1033,7 @@ msgstr "Trajeto"
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "A posição da antena, em qualquer formato que o MCS leia (graus decimais, graus-minutos-segundos, UTM, MGRS); Enter a define"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "Ferramenta de waypoint: um clique no mapa adiciona um waypoint no fim da missão"
 
@@ -1008,7 +1045,7 @@ msgstr "Anéis concêntricos"
 msgid "Inside to outside"
 msgstr "De dentro para fora"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey area"
 msgstr "Área de mapeamento"
@@ -1022,7 +1059,7 @@ msgstr "Cor"
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "Folga da zona de Fresnel (% do raio dela)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label} ({count} selecionados)"
 
@@ -1031,7 +1068,7 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Lat"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete item {itemNumber}"
 msgstr "Excluir item {itemNumber}"
 
@@ -1076,7 +1113,7 @@ msgstr "Horário"
 msgid "Along longest edge"
 msgstr "Pela borda mais comprida"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "Este trecho segue o solo (uma ponta em Terreno): o ângulo de subida dele não pode ser bloqueado"
 
@@ -1092,7 +1129,7 @@ msgstr "Bloqueado: o ângulo de subida a partir do waypoint anterior"
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Salvar o plano inteiro em outro arquivo .mission, no qual Salvar passa a gravar"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
 msgstr "Definir home aqui"
 
@@ -1113,7 +1150,7 @@ msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
 msgstr "Dist ({distUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "the items selected on the map"
 msgid "Selected"
 msgstr "Selecionados"
@@ -1142,12 +1179,12 @@ msgstr "Carregar KML…"
 msgid "Its marker on the maps, and its name where the path is hovered"
 msgstr "O marcador dela nos mapas e o nome dela ao passar o mouse no trajeto"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Rally point"
 msgstr "Ponto de rally"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: the fence return point"
 msgid "Return"
 msgstr "Retorno"
@@ -1190,15 +1227,19 @@ msgstr "Anti-horário"
 msgid "Writing mission {done}/{total}"
 msgstr "Gravando missão {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start exclusion polygon here"
 msgstr "Iniciar polígono de exclusão aqui"
+
+#: src/panels/plan/planTools.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "Waypoint: clique no terreno para adicionar um após o selecionado (arraste um marcador para movê-lo sobre o solo, Shift+arrastar para mudar a altitude)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Distance from the previous waypoint"
 msgstr "Distância do waypoint anterior"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Cerca"
@@ -1212,7 +1253,7 @@ msgstr "Referência"
 msgid "(unsaved changes)"
 msgstr "(alterações não salvas)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Select on the map"
 msgstr "Selecionar no mapa"
 
@@ -1228,7 +1269,7 @@ msgstr "Clique no mapa da MISSÃO ou no terreno de um mapa 3D para posicioná-la
 msgid "Right-click a column for its menu"
 msgstr "Clique com o botão direito em uma coluna para ver o menu dela"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: box select"
 msgid "Box"
 msgstr "Retângulo"
@@ -1278,7 +1319,7 @@ msgstr "Carregar KML"
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "A primeira linha fica a esta distância para dentro do limite (0 = sobre ele)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {mixedSel} selected ({mixedLists})"
 msgstr "Excluir os {mixedSel} selecionados ({mixedLists})"
 
@@ -1296,7 +1337,7 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Ler"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "Bloquear rumo"
 
@@ -1320,7 +1361,7 @@ msgstr "Remover esta estação de solo do plano"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "Rumo a partir do waypoint anterior (° verdadeiros)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "Mostrar os waypoints selecionados no painel Missão"
 
@@ -1332,6 +1373,10 @@ msgstr "{hint} (P{slot}). 0: mostra {source}"
 msgid "Save as"
 msgstr "Salvar como"
 
+#: src/panels/plan/planTools.tsx
+msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
+msgstr "Seleção por retângulo: arraste um retângulo para selecionar os pontos vistos dentro dele, de todas as listas mostradas (segure Ctrl para somar à seleção). Arrastar com o botão direito ainda move a vista. Esc larga a ferramenta."
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where no ground station sees the path clearly"
 msgstr "Onde nenhuma estação de solo vê o trajeto livre"
@@ -1340,7 +1385,7 @@ msgstr "Onde nenhuma estação de solo vê o trajeto livre"
 msgid "Upload this mission to the vehicle (replaces its mission)"
 msgstr "Enviar esta missão ao veículo (substitui a missão dele)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock climb angle"
 msgstr "Bloquear ângulo de subida"
 
@@ -1349,7 +1394,7 @@ msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "Polígono"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the rally points out of the selection"
 msgstr "Tirar os pontos de rally da seleção"
 
@@ -1362,7 +1407,7 @@ msgctxt "a survey in the mission"
 msgid "Survey"
 msgstr "Mapeamento"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion circle"
 msgstr "Transformar em círculo de exclusão"
 
@@ -1379,7 +1424,7 @@ msgstr "Excluir"
 msgid "Radius of new fence circles. Existing circles are not changed."
 msgstr "Raio dos novos círculos da cerca. Os círculos existentes não são alterados."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "Rally"
@@ -1392,7 +1437,7 @@ msgstr "Latitude"
 msgid "Every column fits its content again"
 msgstr "Todas as colunas voltam a se ajustar ao conteúdo"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Geofence"
 msgstr "Geocerca"
 
@@ -1428,10 +1473,6 @@ msgstr "O que os plugins com a permissão de mapa desenham (CONFIGURAÇÕES > Pl
 msgid "{name} color"
 msgstr "Cor de {name}"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{surveyDrawingCorners, plural, one {# vértice} other {# vértices}}"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move up"
 msgstr "Mover para cima"
@@ -1453,11 +1494,11 @@ msgstr "Usar {name}"
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, one {# trecho, {handover}} other {# trechos, o menor {handover}}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "Mostrar os pontos de rally selecionados no painel Missão"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "Excluir este vértice"
 
@@ -1485,7 +1526,7 @@ msgstr "De fora para dentro"
 msgid "Command not in MCS's list; parameters shown raw"
 msgstr "Comando fora da lista do MCS; parâmetros mostrados brutos"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set return point here"
 msgstr "Definir ponto de retorno aqui"
 
@@ -1533,7 +1574,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Concêntrico"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, one {# vértice (precisa de 3+)} other {# vértices (precisa de 3+)}}"
+
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish area"
 msgstr "Concluir área"
 
@@ -1541,7 +1586,7 @@ msgstr "Concluir área"
 msgid "No surveys. <0>+ New survey</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude."
 msgstr "Nenhum mapeamento. Use <0>+ Novo mapeamento</0> e clique no mapa para cada vértice da área, ou comece de um polígono da cerca ou KML. Com 3 vértices ele entra na missão; escolha um traçado (linhas, hachura cruzada ou anéis), espaçamento e altitude."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock altitude"
 msgstr "Bloquear altitude"
 
@@ -1562,13 +1607,9 @@ msgstr "Alterações não salvas"
 msgid "{0, plural, one {{files} already exists. Replace it?} other {{files} already exist. Replace them?}}"
 msgstr "{0, plural, one {{files} já existe. Substituir?} other {{files} já existem. Substituir?}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "Adicionar vértices a este polígono"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{drawingCorners, plural, one {# vértice (precisa de 3+)} other {# vértices (precisa de 3+)}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -1591,9 +1632,13 @@ msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "Tipo"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "Ponto de retorno da cerca (o ArduPlane voa para cá após uma violação): clique para posicioná-lo / movê-lo"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "Círculo dentro do qual o veículo deve ficar: clique no centro (raio conforme o padrão Raio do círculo; Shift+arrastar o centro para mudá-lo)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1616,7 +1661,7 @@ msgstr "Mostrar os parâmetros MAVLink brutos P1-P4 exatamente como são enviado
 msgid "Locked: the bearing from the previous waypoint"
 msgstr "Bloqueado: o rumo a partir do waypoint anterior"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "Todos os itens selecionados, de todas as listas (como Delete)"
 
@@ -1640,11 +1685,11 @@ msgstr "Áreas de mapeamento"
 msgid "The first ring is this far inside the boundary (0 = on it)"
 msgstr "O primeiro anel fica a esta distância para dentro do limite (0 = sobre ele)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete circle"
 msgstr "Excluir círculo"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the fence items out of the selection"
 msgstr "Tirar os itens da cerca da seleção"
 
@@ -1652,7 +1697,7 @@ msgstr "Tirar os itens da cerca da seleção"
 msgid "Item {item}: {text}"
 msgstr "Item {item}: {text}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete rally point R{itemNumber}"
 msgstr "Excluir ponto de rally R{itemNumber}"
 
@@ -1686,7 +1731,7 @@ msgctxt "map layers section: the plan's lists"
 msgid "Plan"
 msgstr "Plano"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Can't compare these altitude frames"
 msgstr "Não é possível comparar estas referências de altitude"
@@ -1731,7 +1776,7 @@ msgctxt "survey pattern"
 msgid "Lines"
 msgstr "Linhas"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "Exclusão"
@@ -1754,7 +1799,7 @@ msgstr "Início"
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "O veículo só usa a cerca quando ela está ativada (ArduPilot: FENCE_ENABLE, e FENCE_TYPE incluindo polígono / círculo; FENCE_ACTION define o que acontece em uma violação)."
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "Seleção por laço: desenhe um laço ao redor dos pontos a selecionar, de todas as listas mostradas (segure Ctrl para somar à seleção). Esc larga a ferramenta."
 
@@ -1824,7 +1869,7 @@ msgstr "Zoom"
 msgid "Save as…"
 msgstr "Salvar como…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
 msgstr "Ferramenta de estação de solo: um clique no mapa adiciona a estação de solo de outra equipe (Visada da antena); arraste uma para movê-la"
 
@@ -1856,7 +1901,7 @@ msgstr "Fator de raio efetivo da Terra k"
 msgid "Edge margin ({shortUnit})"
 msgstr "Margem da borda ({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock distance"
 msgstr "Bloquear distância"
 
@@ -1872,7 +1917,7 @@ msgstr "{how}: sem dados de terreno aqui, então a inclinação dele é desconhe
 msgid "Remove this overlay from the maps"
 msgstr "Remover esta sobreposição dos mapas"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take these out of the selection"
 msgstr "Tirar estes da seleção"
 
@@ -1955,6 +2000,10 @@ msgstr "Exportar para o Mission Planner"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "O mais perto do waypoint anterior (ou do home)"
 
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "Polígono dentro do qual o veículo deve ficar: clique no terreno para cada vértice e depois em Concluir (ou Esc)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Altitude dada a novos waypoints e comandos. Os existentes não são alterados."
@@ -1964,7 +2013,7 @@ msgctxt "survey rings"
 msgid "Rings"
 msgstr "Anéis"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion polygon"
 msgid "Inclusion"
 msgstr "Inclusão"
@@ -1977,7 +2026,7 @@ msgstr "Estações de solo"
 msgid "Length <0>{lengthText}</0>"
 msgstr "Comprimento <0>{lengthText}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -1998,10 +2047,6 @@ msgstr "Bloquear todas as posições ({n} de {total} bloqueadas)"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "Ler cerca"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{drawingCorners, plural, one {# vértice} other {# vértices}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "New survey"

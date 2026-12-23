@@ -8,10 +8,6 @@ msgstr ""
 "Language: he\n"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this polygon (Esc); the next click starts a new one"
-msgstr "סיום המצולע הזה (Esc); הלחיצה הבאה מתחילה חדש"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "HUD"
 msgstr "HUD"
 
@@ -32,8 +28,8 @@ msgid "No vehicle: showing the plan"
 msgstr "אין כלי: מוצגת התוכנית"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
-msgstr "נקודת התכנסות: לחץ על פני השטח כדי להוסיף (גרור להזזה, Shift+גרירה לשינוי הגובה)"
+msgid "That position is outside the 3D terrain ({radius} around): jump there on the 2D map"
+msgstr "המיקום הזה מחוץ לפני השטח בתלת-ממד ({radius} מסביב): קפוץ אליו במפה הדו-ממדית"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
@@ -43,14 +39,6 @@ msgstr "{title} (דורש מיקום של כלי)"
 msgctxt "map layer: the vehicle's flown track"
 msgid "Track"
 msgstr "מסלול"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{title}. Click again to put the tool down."
-msgstr "{title}. לחץ שוב כדי להניח את הכלי."
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "נקודת החזרה של הגדר (ArduPlane טס לכאן לאחר חריגה): לחץ כדי למקם או להזיז אותה"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -97,10 +85,6 @@ msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
 msgstr "קובצי שכבת-העל (משימה > שכבת-על), על הקרקע ובגובה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Excl. circle"
-msgstr "עיגול החרגה"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "In line of sight: {names}"
 msgstr "בקו ראייה: {names}"
 
@@ -121,10 +105,6 @@ msgid "Terrain not known"
 msgstr "פני השטח לא ידועים"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "אזור סקר: לחץ על פני השטח לכל פינה, ואז סיום (או Esc); גרור פינה כדי לשנות אותה"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "אובך לכיוון האופק"
 
@@ -135,14 +115,6 @@ msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "הערכה של מה שכלי הטיס יטוס מהמשימה, לפי הפרמטרים שלו: מהירות אוויר, פניות (ניווט L1, מגבלת הטיה), טיפוסים וירידות (TECS). ביצועים היפותטיים, לא תחזית שאפשר לסמוך עליה: אוויר שקט, וכלי טיס שמשיג את מה שהפרמטרים שלו מבקשים. טיפוס בפניות חדות עשוי להימשך מעט יותר מהמוצג. אין להשתמש בזה להערכת מרווח מפני שטח או ממכשולים."
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
-msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז (Shift+גרירה שלו לשינוי הרדיוס)"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
-msgstr "GCS: לחץ על פני השטח כדי להציב תחנת קרקע לקו ראייה לאנטנה (גרור להזזה, Shift+גרירה לשינוי גובה האנטנה)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -165,8 +137,9 @@ msgid "Waypoints"
 msgstr "נקודות ציון"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
-msgstr "מצולע שהכלי חייב להישאר מחוצה לו: לחץ על פני השטח לכל פינה, ואז סיום (או Esc)"
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "התאמה"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
@@ -185,15 +158,6 @@ msgstr "פני שטח"
 msgid "Overlays"
 msgstr "שכבות-על"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner} other {# corners}}"
-msgstr "{corners, plural, one {פינה אחת} two {# פינות} other {# פינות}}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Exclusion"
-msgstr "החרגה"
-
 #: src/panels/map3d/antennaLos.ts
 msgid "Geometric line of sight"
 msgstr "קו ראייה גאומטרי"
@@ -202,17 +166,9 @@ msgstr "קו ראייה גאומטרי"
 msgid "Only for ArduPlane aircraft."
 msgstr "רק לכלי טיס ArduPlane."
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey area (Esc); drag its corners to change it"
-msgstr "סיום אזור הסקר הזה (Esc); גרור את פינותיו כדי לשנות אותו"
-
 #: src/panels/map3d/AntennaLosSection.tsx
 msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
 msgstr "קו ראייה מתחנות הקרקע של התוכנית (משימה > GCS), לפי הקו הטוב ביותר של אחת מהן: מסלול המשימה סגול היכן ששתיים או יותר רואות אותו בבירור (חלון להעברת הקישור), ירוק היכן שאחת רואה, צהוב היכן שאזור פרנל חסום, אדום היכן שפני השטח חוסמים. רחף מעל המסלול כדי לראות את הקו של כל תחנת קרקע שם."
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish"
-msgstr "סיום"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map: what covers the terrain"
@@ -248,6 +204,10 @@ msgid "No vehicle and no home in the plan: set home on the Mission Map"
 msgstr "אין כלי ואין בית בתוכנית: הגדר בית במפת המשימה"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "עדיין אין בית בתוכנית: קבע אותו בכלי הבית"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
 msgstr "אזהרות פני שטח"
 
@@ -266,10 +226,6 @@ msgstr "הקפת הכלי"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain blocked"
 msgstr "חסום על ידי פני השטח"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
-msgstr "נקודת ציון: לחץ על פני השטח כדי להוסיף אחרי הנבחרת (גרור סמן להזזה מעל הקרקע, Shift+גרירה לשינוי הגובה)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
@@ -354,8 +310,8 @@ msgid "Map"
 msgstr "מפה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "אזור סקר"
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גדר גאוגרפית, נקודות התכנסות, אזורי סקר, תחנות קרקע)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
@@ -366,10 +322,6 @@ msgstr "הקפה"
 msgctxt "map layer: log messages"
 msgid "Messages"
 msgstr "הודעות"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{corners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
@@ -383,18 +335,6 @@ msgstr "גדר"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "הגדר הגאוגרפית של הכלי הנבחר על הקרקע (ללא כלי: של התוכנית): אזורי הכללה בירוק, אזורי החרגה באדום"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No home in the plan yet: set it in the Mission panel"
-msgstr "אין עדיין בית בתוכנית: הגדר אותו בחלונית המשימה"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point"
-msgstr "נקודת התכנסות"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
-msgstr "עיגול שהכלי חייב להישאר בתוכו: לחץ על המרכז (הרדיוס מברירת המחדל של רדיוס העיגול; Shift+גרירה של המרכז לשינויו)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
@@ -442,15 +382,6 @@ msgid "Chase: behind and above the vehicle"
 msgstr "מעקב: מאחורי הכלי ומעליו"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint"
-msgstr "נקודת ציון"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence return point"
-msgid "Return"
-msgstr "חזרה"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
 
@@ -467,20 +398,12 @@ msgid "Terrain downloading…"
 msgstr "מוריד פני שטח…"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS"
-msgstr "GCS"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Fresnel {amount}"
 msgstr "פרנל {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Too tight: min ~{least}"
 msgstr "הדוק מדי: מינימום ~{least}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Incl. circle"
-msgstr "עיגול הכללה"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
@@ -499,11 +422,6 @@ msgid "Item {item}: {why}"
 msgstr "פריט {item}: {why}"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Inclusion"
-msgstr "הכללה"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "ציור ה-HUD מעל תצוגת תא הטייס"
 
@@ -511,10 +429,6 @@ msgstr "ציור ה-HUD מעל תצוגת תא הטייס"
 msgctxt "map layer: mission path"
 msgid "Mission"
 msgstr "משימה"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
-msgstr "מצולע שהכלי חייב להישאר בתוכו: לחץ על פני השטח לכל פינה, ואז סיום (או Esc)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"

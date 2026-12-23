@@ -7,11 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ja\n"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Waypoint {itemNumber}"
 msgstr "ウェイポイント{itemNumber}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "このポリゴンを終了します(Esc)。次のクリックで新しいポリゴンを始めます"
 
@@ -51,7 +51,7 @@ msgstr "生のMAVLinkパラメータ"
 msgid "The rally points only, as one .waypoints file"
 msgstr "ラリーポイントだけを1つの.waypointsファイルに保存"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the waypoints out of the selection"
 msgstr "ウェイポイントを選択から外します"
 
@@ -63,11 +63,11 @@ msgstr "フライトログ(中のミッション)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "この一覧(ラリーポイント)を.waypointsで…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "ここに包含円"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "An area needs at least 3 corners"
 msgstr "範囲には角が3個以上必要です"
 
@@ -104,7 +104,7 @@ msgctxt "button: pick a position on the map"
 msgid "Pick"
 msgstr "指定"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put the tool down."
 msgstr "もう一度クリックするとツールを終了します。"
 
@@ -112,7 +112,7 @@ msgstr "もう一度クリックするとツールを終了します。"
 msgid "No rally points. Click on the PLAN map to add one, or use <0>Load</0>."
 msgstr "ラリーポイントはありません。ミッションマップをクリックして追加するか、<0>開く</0>を使ってください。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgctxt "menu heading: the mission"
 msgid "Mission"
 msgstr "ミッション"
@@ -131,7 +131,7 @@ msgstr "オーバーレイ"
 msgid "Connect a vehicle to read its rally points"
 msgstr "ラリーポイントを読み込むには機体を接続してください"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion circle, abbreviated"
 msgid "Incl. circle"
 msgstr "包含円"
@@ -140,12 +140,12 @@ msgstr "包含円"
 msgid "Enter as {format}…"
 msgstr "{format}で入力…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion circle, abbreviated"
 msgid "Excl. circle"
 msgstr "除外円"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Rally point tool: a click on the map adds a rally point"
 msgstr "ラリーポイントツール: マップをクリックするとラリーポイントを追加します"
 
@@ -185,11 +185,15 @@ msgstr "範囲を横切る平行線を往復して飛行します(芝刈り方�
 msgid "Waypoint files"
 msgstr "ウェイポイントファイル"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Home tool: a click on the map puts the plan's home there, on the ground"
+msgstr "ホームツール: 地図をクリックすると、プランのホームをその地面に設定します"
+
+#: src/panels/plan/planTools.tsx
 msgid "Hide the fence and select tools"
 msgstr "フェンスと選択のツールを隠します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this area"
 msgstr "この範囲に角を追加"
 
@@ -205,17 +209,21 @@ msgstr "QGroundControl用にエクスポート"
 msgid "Move down"
 msgstr "下へ移動"
 
+#: src/panels/plan/planTools.tsx
+msgid "Home: click the terrain to put the plan's home there, on the ground (drag it to move it)"
+msgstr "ホーム: 地形をクリックすると、プランのホームをその地面に設定します(ドラッグで移動)"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)"
 msgstr ".missionファイル(プラン全体)、QGroundControlの.planファイル、.waypointsファイル(ミッション、フェンス、ラリーポイント。それぞれの一覧に入ります)、またはフライトログ(.bin、.tlog。中のミッション)を開きます"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show more tools"
 msgid "More"
 msgstr "もっと見る"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: show fewer tools"
 msgid "Less"
@@ -233,7 +241,7 @@ msgstr "ファイルを読み込む"
 msgid "Show on the maps"
 msgstr "マップに表示"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add rally point here"
 msgstr "ここにラリーポイントを追加"
 
@@ -242,7 +250,7 @@ msgctxt "a waypoint's position"
 msgid "Position"
 msgstr "位置"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "ここに除外円"
 
@@ -268,11 +276,19 @@ msgstr "{tooSmall, plural, other {角が3個未満のポリゴンが#個あり�
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "プラン全体(ミッション、フェンス、ラリーポイント、サーベイ、オーバーレイ)を{planFile}に保存します"
 
+#: src/panels/plan/planTools.tsx
+msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
+msgstr "ラリーポイント: 地形をクリックして追加します(ドラッグで移動、Shift+ドラッグで高度を変更)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "The leg's two waypoints"
 msgstr "区間の両端のウェイポイント"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
+msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置または移動"
+
+#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "もう一度クリックすると終了します。"
 
@@ -303,7 +319,7 @@ msgstr "名前"
 msgid "{0, plural, one {# rally item} other {# rally items}}"
 msgstr "{0, plural, other {ラリー項目#件}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "button: finish drawing an area"
 msgid "Finish"
 msgstr "終了"
@@ -316,12 +332,12 @@ msgstr "重複"
 msgid "Zoom the maps to this overlay"
 msgstr "このオーバーレイに合わせてマップを拡大縮小します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: lasso select"
 msgid "Lasso"
 msgstr "投げ縄"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "選択したフェンス項目をミッションパネルに表示します"
 
@@ -388,11 +404,11 @@ msgstr "ラリーポイントを書き込むには機体を接続してくださ
 msgid "{wps, plural, one {{pattern}, # waypoint + {cams} camera commands} other {{pattern}, # waypoints + {cams} camera commands}}"
 msgstr "{wps, plural, other {{pattern}、ウェイポイント#個 + カメラコマンド{cams}個}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion polygon"
 msgstr "除外ポリゴンに変更"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
 msgstr "機体がとどまるべき円: 中心をクリックします(半径は「円の半径」のデフォルト。ハンドルのドラッグで変更)"
 
@@ -400,7 +416,7 @@ msgstr "機体がとどまるべき円: 中心をクリックします(半径は
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "各直線を範囲の端からこの距離だけ延ばし、範囲の外で旋回します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
 msgstr "位置をロック"
 
@@ -416,7 +432,7 @@ msgstr "位置を度分秒で入力してください(例: {example})"
 msgid "Stop adding corners (Esc)"
 msgstr "角の追加を終了(Esc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the mission's items"
 msgid "Waypoints"
 msgstr "ウェイポイント"
@@ -429,7 +445,7 @@ msgstr "Mission Planner用一式(.waypoints、.fence、.rally)…"
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
 msgstr "フェンスはありません。ミッションマップのツールバーで図形を選んでマップをクリックするか(ポリゴンはクリックごとに角が1つ)、<0>読み込み</0> / <1>開く</1> / <2>KMLを読み込む</2>を使ってください。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of map tools that add items"
 msgid "Add"
 msgstr "追加"
@@ -443,10 +459,6 @@ msgctxt "column: show on the maps"
 msgid "Show"
 msgstr "表示"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{surveyDrawingCorners, plural, other {角#個(3個以上必要)}}"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "button: reverse the selected rows"
 msgid "Reverse"
@@ -456,7 +468,7 @@ msgstr "逆順"
 msgid "Camera every ({shortUnit})"
 msgstr "カメラ間隔({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence shapes, Box and Lasso select"
 msgstr "フェンスの図形、矩形選択、投げ縄選択"
 
@@ -473,7 +485,7 @@ msgstr "サーベイ"
 msgid "{checked, plural, one {# ground station checked · for Antenna LOS on a map in 3D, never sent to the vehicle} other {# ground stations checked · for Antenna LOS on a map in 3D, never sent to the vehicle}}"
 msgstr "{checked, plural, other {確認対象の地上局#局 · 3DマップのアンテナLOS用、機体には送信しません}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish polygon"
 msgstr "ポリゴンを終了"
 
@@ -481,7 +493,7 @@ msgstr "ポリゴンを終了"
 msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
 msgstr "このサーベイを通常のウェイポイントとコマンドに変換し、ほかの行と同じように1つずつ編集できるようにします。サーベイ自体は削除されます(「元に戻す」で復元)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Rally points and surveys"
 msgstr "ラリーポイントとサーベイ"
 
@@ -544,6 +556,10 @@ msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "ロック解除"
 
+#: src/panels/plan/planTools.tsx
+msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
+msgstr "サーベイ範囲: 地形をクリックして角を置き、「終了」(またはEsc)。角をドラッグすると変更できます"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
 msgstr "全ミッション項目の高度基準を変更します"
@@ -552,7 +568,7 @@ msgstr "全ミッション項目の高度基準を変更します"
 msgid "Checked on MCS's map in 3D (Antenna LOS)"
 msgstr "MCSの3Dマップで確認(アンテナLOS)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion circle"
 msgstr "包含円に変更"
 
@@ -569,7 +585,7 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "サーベイ"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "区間{legName}"
 
@@ -590,13 +606,17 @@ msgstr "オーバーシュート({shortUnit})"
 msgid "Remove every item from the fence (Undo brings it back)"
 msgstr "フェンスの全項目を削除します(「元に戻す」で復元)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
 msgstr "機体が入ってはならないポリゴン: マップをクリックして角を置き、「終了」(またはEsc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Which fence polygon this corner belongs to"
 msgstr "この角が属するフェンスポリゴン"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
+msgstr "機体が入ってはならない円: 中心をクリックします(Shift+ドラッグで半径を変更)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Earth curvature"
@@ -630,23 +650,27 @@ msgstr "ホームを機体のホーム位置に設定します(またはマッ�
 #. Separator between the items of a list
 #. Separator between the items of a list
 #: src/panels/plan/MissionButtons.tsx
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid ", "
 msgstr ", "
+
+#: src/panels/plan/planTools.tsx
+msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
+msgstr "GCS: 地形をクリックして、アンテナLOS用の地上局を配置します(ドラッグで移動、Shift+ドラッグでアンテナ高を変更)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Use home"
 msgstr "ホームを使用"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corner here"
 msgstr "ここに角を追加"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start inclusion polygon here"
 msgstr "ここから包含ポリゴンを開始"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "フェンス"
@@ -713,7 +737,7 @@ msgstr "障害あり"
 msgid "This list (fence) as .waypoints…"
 msgstr "この一覧(フェンス)を.waypointsで…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Waypoint"
 msgstr "ウェイポイント"
@@ -737,6 +761,11 @@ msgstr "全サーベイウェイポイントの高度"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Longitude"
 msgstr "経度"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "ホーム"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
@@ -773,7 +802,7 @@ msgctxt "map button: zoom to fit"
 msgid "Fit"
 msgstr "全体表示"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "サーベイ範囲ツール: マップをクリックして角を置き、「終了」。範囲をクリックすると選択します"
 
@@ -789,7 +818,11 @@ msgstr "{selRows}行選択中"
 msgid "Every altitude is locked: click to unlock them all"
 msgstr "すべての高度がロック中: クリックですべて解除"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
+msgstr "機体が入ってはならないポリゴン: 地形をクリックして角を置き、「終了」(またはEsc)"
+
+#: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
 msgstr "矩形選択: 四角形をドラッグし、表示中の全一覧から中の点を選択します(Ctrlを押すと選択に追加)。Shift+ドラッグなら、ツールを選ばずに同じことができます。Escでツールを終了します。"
 
@@ -831,11 +864,15 @@ msgstr "やり直す"
 msgid "Altitude frame of the survey's waypoints"
 msgstr "サーベイのウェイポイントの高度基準"
 
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner} other {# corners}}"
+msgstr "{corners, plural, other {角#個}}"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
 msgstr "位置を緯度、経度の度で入力してください(例: {example})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Insert waypoint after selected"
 msgstr "選択中の後にウェイポイントを挿入"
 
@@ -843,11 +880,11 @@ msgstr "選択中の後にウェイポイントを挿入"
 msgid "Not in the mission until it has a path (at least 3 corners)"
 msgstr "経路ができるまでミッションに入りません(角が3個以上必要)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start a survey area here"
 msgstr "ここからサーベイ範囲を開始"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete polygon"
 msgstr "ポリゴンを削除"
 
@@ -868,11 +905,11 @@ msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "パターン"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
 msgstr "機体がとどまるべきポリゴン: マップをクリックして角を置き、「終了」(またはEsc)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {selectedCount} selected"
 msgstr "選択した{selectedCount}個を削除"
 
@@ -889,7 +926,7 @@ msgstr "ラリーポイントを読み込む"
 msgid "In the mission: one row, items <0>{firstRow}–{lastRow}</0>"
 msgstr "ミッション内: 1行、項目<0>{firstRow}–{lastRow}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Finish this survey area (Esc); drag its corners to change it"
 msgstr "このサーベイ範囲を終了します(Esc)。角をドラッグすると変更できます"
 
@@ -901,19 +938,19 @@ msgstr "ミッションパネルに表示中です。隠すには、パネルで
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "フェンスはありません。ミッションマップのツールバーで図形を選んでマップをクリックするか(ポリゴンはクリックごとに角が1つ)、<0>開く</0> / <1>KMLを読み込む</1>を使ってください。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an inclusion polygon"
 msgstr "包含ポリゴンに変更"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "機体が入ってはならない円: 中心をクリックします"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add waypoint here"
 msgstr "ここにウェイポイントを追加"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete return point"
 msgstr "帰還地点を削除"
 
@@ -970,7 +1007,7 @@ msgstr "ファイルを読み込む…"
 msgid "Drag to resize · double-click to fit the content"
 msgstr "ドラッグで幅を変更 · ダブルクリックで内容に合わせる"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, corner {corner}"
 msgstr "{surveyName}、角{corner}"
 
@@ -996,7 +1033,7 @@ msgstr "経路"
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "アンテナの位置。MCSが読み取れる形式(十進度、度分秒、UTM、MGRS)で入力し、Enterで設定します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "ウェイポイントツール: マップをクリックすると、ミッションの最後にウェイポイントを追加します"
 
@@ -1008,7 +1045,7 @@ msgstr "同心環"
 msgid "Inside to outside"
 msgstr "内側から外側へ"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Survey area"
 msgstr "サーベイ範囲"
@@ -1022,7 +1059,7 @@ msgstr "色"
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "フレネルゾーンのクリアランス(半径の%)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label}({count}個選択中)"
 
@@ -1031,7 +1068,7 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "緯度"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete item {itemNumber}"
 msgstr "項目{itemNumber}を削除"
 
@@ -1076,7 +1113,7 @@ msgstr "時計回り"
 msgid "Along longest edge"
 msgstr "最長辺に合わせる"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "この区間は地面に沿います(端が地形基準)。上昇角はロックできません"
 
@@ -1092,7 +1129,7 @@ msgstr "ロック中: 前のウェイポイントからの上昇角"
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "プラン全体を別の.missionファイルに保存します。以後「保存」はそのファイルに書き込みます"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
 msgstr "ここをホームに設定"
 
@@ -1113,7 +1150,7 @@ msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
 msgstr "距離({distUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "the items selected on the map"
 msgid "Selected"
 msgstr "選択中"
@@ -1142,12 +1179,12 @@ msgstr "KMLを読み込む…"
 msgid "Its marker on the maps, and its name where the path is hovered"
 msgstr "マップ上のマーカーと、経路にマウスを重ねたときに出る名前"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool"
 msgid "Rally point"
 msgstr "ラリーポイント"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: the fence return point"
 msgid "Return"
 msgstr "帰還地点"
@@ -1190,15 +1227,19 @@ msgstr "反時計回り"
 msgid "Writing mission {done}/{total}"
 msgstr "ミッションを書き込み中 {done}/{total}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Start exclusion polygon here"
 msgstr "ここから除外ポリゴンを開始"
+
+#: src/panels/plan/planTools.tsx
+msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
+msgstr "ウェイポイント: 地形をクリックして、選択中のものの後に追加します(マーカーのドラッグで水平に移動、Shift+ドラッグで高度を変更)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Distance from the previous waypoint"
 msgstr "前のウェイポイントからの距離"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "フェンス"
@@ -1212,7 +1253,7 @@ msgstr "基準"
 msgid "(unsaved changes)"
 msgstr "(未保存の変更あり)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Select on the map"
 msgstr "マップ上で選択"
 
@@ -1228,7 +1269,7 @@ msgstr "ミッションマップまたは3Dマップの地形をクリックし�
 msgid "Right-click a column for its menu"
 msgstr "列を右クリックするとメニューが出ます"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: box select"
 msgid "Box"
 msgstr "矩形"
@@ -1278,7 +1319,7 @@ msgstr "KMLを読み込む"
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "最初の直線を境界からこの距離だけ内側に置きます(0 = 境界上)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete the {mixedSel} selected ({mixedLists})"
 msgstr "選択した{mixedSel}個を削除({mixedLists})"
 
@@ -1296,7 +1337,7 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "読み込み"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "方位をロック"
 
@@ -1320,7 +1361,7 @@ msgstr "この地上局をプランから削除"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "前のウェイポイントからの方位(真方位°)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "選択したウェイポイントをミッションパネルに表示します"
 
@@ -1332,6 +1373,10 @@ msgstr "{hint}(P{slot})。0: {source}を表示"
 msgid "Save as"
 msgstr "名前を付けて保存"
 
+#: src/panels/plan/planTools.tsx
+msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
+msgstr "矩形選択: 四角形をドラッグし、表示中の全一覧から中に見える点を選択します(Ctrlを押すと選択に追加)。右ドラッグでは引き続き表示を動かせます。Escでツールを終了します。"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where no ground station sees the path clearly"
 msgstr "どの地上局からも経路が良好に見えない場所"
@@ -1340,7 +1385,7 @@ msgstr "どの地上局からも経路が良好に見えない場所"
 msgid "Upload this mission to the vehicle (replaces its mission)"
 msgstr "このミッションを機体にアップロードします(機体のミッションを置き換えます)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock climb angle"
 msgstr "上昇角をロック"
 
@@ -1349,7 +1394,7 @@ msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "ポリゴン"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the rally points out of the selection"
 msgstr "ラリーポイントを選択から外します"
 
@@ -1362,7 +1407,7 @@ msgctxt "a survey in the mission"
 msgid "Survey"
 msgstr "サーベイ"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Make it an exclusion circle"
 msgstr "除外円に変更"
 
@@ -1379,7 +1424,7 @@ msgstr "削除"
 msgid "Radius of new fence circles. Existing circles are not changed."
 msgstr "新しいフェンス円の半径。既存の円は変更されません。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "selection chip: the rally points"
 msgid "Rally"
 msgstr "ラリー"
@@ -1392,7 +1437,7 @@ msgstr "緯度"
 msgid "Every column fits its content again"
 msgstr "すべての列を再び内容に合わせます"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Geofence"
 msgstr "ジオフェンス"
 
@@ -1428,10 +1473,6 @@ msgstr "マップの権限を持つプラグインが描くもの(設定 > プ�
 msgid "{name} color"
 msgstr "{name}の色"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "{surveyDrawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{surveyDrawingCorners, plural, other {角#個}}"
-
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Move up"
 msgstr "上へ移動"
@@ -1453,11 +1494,11 @@ msgstr "{name}を使用"
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, other {#区間、最短{handover}}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "選択したラリーポイントをミッションパネルに表示します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "この角を削除"
 
@@ -1485,7 +1526,7 @@ msgstr "外側から内側へ"
 msgid "Command not in MCS's list; parameters shown raw"
 msgstr "MCSの一覧にないコマンドです。パラメータは生の値で表示します"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Set return point here"
 msgstr "ここを帰還地点に設定"
 
@@ -1533,7 +1574,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "同心環"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
+msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
+msgstr "{corners, plural, other {角#個(3個以上必要)}}"
+
+#: src/panels/plan/PlanMenu.tsx
 msgid "Finish area"
 msgstr "範囲を終了"
 
@@ -1541,7 +1586,7 @@ msgstr "範囲を終了"
 msgid "No surveys. <0>+ New survey</0> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude."
 msgstr "サーベイはありません。<0>+ 新規サーベイ</0>を押し、マップをクリックして範囲の角を置くか、フェンスやKMLのポリゴンから始めます。角が3個になるとミッションに入ります。パターン(直線、格子、環)、間隔、高度を選んでください。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock altitude"
 msgstr "高度をロック"
 
@@ -1562,13 +1607,9 @@ msgstr "未保存の変更"
 msgid "{0, plural, one {{files} already exists. Replace it?} other {{files} already exist. Replace them?}}"
 msgstr "{0, plural, other {{files}はすでに存在します。置き換えますか?}}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "このポリゴンに角を追加"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{drawingCorners, plural, other {角#個(3個以上必要)}}"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -1591,9 +1632,13 @@ msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "種類"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
 msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置 / 移動"
+
+#: src/panels/plan/planTools.tsx
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
+msgstr "機体がとどまるべき円: 中心をクリックします(半径は「円の半径」のデフォルト。中心をShift+ドラッグで変更)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "ground station at the home position"
@@ -1616,7 +1661,7 @@ msgstr "MAVLinkパラメータP1-P4を、機体に送信される生の値のま
 msgid "Locked: the bearing from the previous waypoint"
 msgstr "ロック中: 前のウェイポイントからの方位"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "全一覧の選択中の項目すべて(Deleteキーと同じ)"
 
@@ -1640,11 +1685,11 @@ msgstr "サーベイ範囲"
 msgid "The first ring is this far inside the boundary (0 = on it)"
 msgstr "最初の環を境界からこの距離だけ内側に置きます(0 = 境界上)"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete circle"
 msgstr "円を削除"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take the fence items out of the selection"
 msgstr "フェンス項目を選択から外します"
 
@@ -1652,7 +1697,7 @@ msgstr "フェンス項目を選択から外します"
 msgid "Item {item}: {text}"
 msgstr "項目{item}: {text}"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Delete rally point R{itemNumber}"
 msgstr "ラリーポイントR{itemNumber}を削除"
 
@@ -1686,7 +1731,7 @@ msgctxt "map layers section: the plan's lists"
 msgid "Plan"
 msgstr "プラン"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Can't compare these altitude frames"
 msgstr "これらの高度基準は比較できません"
@@ -1731,7 +1776,7 @@ msgctxt "survey pattern"
 msgid "Lines"
 msgstr "直線"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: exclusion polygon"
 msgid "Exclusion"
 msgstr "除外"
@@ -1754,7 +1799,7 @@ msgstr "開始"
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "機体がフェンスを使うのは、フェンスが有効なときだけです(ArduPilot: FENCE_ENABLE、およびポリゴン / 円を含むFENCE_TYPE。逸脱時の動作はFENCE_ACTIONで決まります)。"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "投げ縄選択: 選択する点を囲む線を描き、表示中の全一覧から選びます(Ctrlを押すと選択に追加)。Escでツールを終了します。"
 
@@ -1824,7 +1869,7 @@ msgstr "ズーム"
 msgid "Save as…"
 msgstr "名前を付けて保存…"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
 msgstr "地上局ツール: マップをクリックすると別のチームの地上局(アンテナLOS)を追加します。ドラッグで移動"
 
@@ -1856,7 +1901,7 @@ msgstr "有効地球半径係数k"
 msgid "Edge margin ({shortUnit})"
 msgstr "端の余白({shortUnit})"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/PlanMenu.tsx
 msgid "Lock distance"
 msgstr "距離をロック"
 
@@ -1872,7 +1917,7 @@ msgstr "{how}: ここには地形データがないため、勾配は不明で�
 msgid "Remove this overlay from the maps"
 msgstr "このオーバーレイをマップから削除"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgid "Take these out of the selection"
 msgstr "これらを選択から外します"
 
@@ -1955,6 +2000,10 @@ msgstr "Mission Planner用にエクスポート"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "直前のウェイポイント(またはホーム)に最も近い位置"
 
+#: src/panels/plan/planTools.tsx
+msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
+msgstr "機体がとどまるべきポリゴン: 地形をクリックして角を置き、「終了」(またはEsc)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新しいウェイポイントとコマンドに設定する高度。既存のものは変更されません。"
@@ -1964,7 +2013,7 @@ msgctxt "survey rings"
 msgid "Rings"
 msgstr "環"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "fence tool: inclusion polygon"
 msgid "Inclusion"
 msgstr "包含"
@@ -1977,7 +2026,7 @@ msgstr "地上局"
 msgid "Length <0>{lengthText}</0>"
 msgstr "長さ <0>{lengthText}</0>"
 
-#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -1998,10 +2047,6 @@ msgstr "すべての位置をロック({total}件中{n}件ロック中)"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "フェンスを読み込む"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "{drawingCorners, plural, one {# corner} other {# corners}}"
-msgstr "{drawingCorners, plural, other {角#個}}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "New survey"

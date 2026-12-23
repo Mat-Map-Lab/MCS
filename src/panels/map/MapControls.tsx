@@ -440,6 +440,13 @@ export const IconHud = () => (
 
 // ---- tool icons (same 18 px grid; the Tools column draws them at 22 px)
 
+/** The plan's home: a house. */
+export const IconHome = () => (
+  <Svg>
+    <path d="M2.5 8.5 9 3l6.5 5.5M4.5 7v8h9V7" />
+    <path d="M7.5 15v-4h3v4" />
+  </Svg>
+);
 /** Add a waypoint: a map pin with a plus. */
 export const IconWaypoint = () => (
   <Svg>

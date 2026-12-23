@@ -49,8 +49,11 @@ cargo run -p mcs-vehicle --example sim_vehicle
 
 ## Planning missions (PLAN)
 
+- **Home** (map toolbar): click the map to put the plan's home there, on the ground.
 - **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
   move them; **right-click** for add / insert / set home / delete / clear.
+- **3D** (top right) edits the same plan over the terrain, with the same tools, Fit and right-click
+  menu. There a waypoint goes after the selected one, and **Shift+drag** changes a marker's altitude.
 - The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
   Jump to #, Repeat, Option… A column shows only while some row's command uses it (Yaw,
   Accept radius, Throttle, Servo channel… appear with the commands that have them); one that

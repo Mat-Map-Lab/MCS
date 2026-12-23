@@ -58,6 +58,12 @@
   border-top: 1px solid var(--border);
   padding-top: 3px;
 }
+/* The odd tool out (the 5th) is centered under the pairs, as wide as the others. */
+.map-tools.plan-tools > .tool-group > .map-tool:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 1px);
+}
 /* A selection across lists: one chip per list (its count; ✕ drops it from the selection). */
 .selection-chips {
   display: flex;

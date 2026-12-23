@@ -421,7 +421,8 @@ src/                    web UI (TypeScript/React)
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMode (the map's Plan mode: every list editable at once, every tool in
                         the Tools column; picking a tool or selecting an item shows its list in the
-                        Mission panel; Box / Lasso select across lists, with chips), WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
+                        Mission panel; Box / Lasso select across lists, with chips), planTools (those tools and what a
+                        click does) and PlanMenu (the right-click menu), shared with the 3D view, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
