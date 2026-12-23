@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { api } from "../core/api";
+import { logThrottle, skippedNote, stackFrames } from "../core/errorStack";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
@@ -85,14 +86,22 @@ function useAppliedProfileNote() {
   }, []);
 }
 
-/** Errors nothing caught, into the system log (System Log panel, issue reports). */
+/** Errors nothing caught, into the system log (System Log panel, issue reports), with where they
+ *  were thrown (the stack's first frames); the same error at most every 10 s. */
 function useUncaughtErrorLog() {
   useEffect(() => {
-    const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
+    const allow = logThrottle(10_000);
+    const write = (what: string, message: string, error: unknown, at = "") => {
+      const skipped = allow(what + message);
+      if (skipped === null) return;
+      const stack = stackFrames(error);
+      api.systemLogWrite("error", `${what}: ${message}${stack ? ` at ${stack}` : at}${skippedNote(skipped)}`).catch(() => {});
+    };
     const onError = (e: ErrorEvent) =>
       // Chromium reports a resize that took more than one frame as an error; nothing failed.
-      !/^ResizeObserver loop/.test(e.message) && write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
-    const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
+      !/^ResizeObserver loop/.test(e.message) && write("Uncaught", e.message, e.error, e.filename ? ` (${e.filename}:${e.lineno})` : "");
+    const onRejection = (e: PromiseRejectionEvent) =>
+      write("Unhandled promise rejection", e.reason instanceof Error ? e.reason.message : String(e.reason), e.reason);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
     return () => {
