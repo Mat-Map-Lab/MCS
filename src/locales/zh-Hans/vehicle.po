@@ -100,6 +100,10 @@ msgstr "DSMX 遥控器对频模式"
 msgid "Reading parameters…"
 msgstr "正在读取参数…"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Not heard for more than 3 s"
 msgstr "超过 3 秒未收到"
@@ -204,6 +208,10 @@ msgstr "将所有高亮的更改写入载具（包括在此分组之外所做的
 msgid "Node {node}: already runs {file}"
 msgstr "节点 {node}：已在运行 {file}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
 msgstr "关闭。选择监测器类型进行设置；其设置会在重启并刷新参数后出现。"
@@ -299,6 +307,10 @@ msgstr "2 / 2 · 摇杆回中"
 msgid "Derate factor"
 msgstr "降额系数"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Move the throttle stick to maximum."
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
 msgstr "ArduPilot 未发布 {version} 的参数字典；这是同一系列中最接近的已发布版本。在此期间新增的参数没有说明。"
@@ -364,6 +376,10 @@ msgstr "延迟"
 msgid "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
 msgstr "{0, plural, other {已上传 # 个文件（{size}）}}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot required"
 msgstr "需要重启"
@@ -379,10 +395,6 @@ msgstr "只读，来自参数（{source}）。"
 #: src/vehicle/DroneCan.tsx
 msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
 msgstr "停止更新（节点保留旧固件，或停留在引导程序中）"
-
-#: src/vehicle/EscCalibration.tsx
-msgid "Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
-msgstr "将油门杆推到最大，然后接上电池。电调响两到三声，电机不转。"
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Ask the vehicle for its logs again"
@@ -403,6 +415,10 @@ msgstr "{what}：已取消"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Restarting the autopilot into its bootloader…"
 msgstr "正在将飞控重启进入引导程序…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node with its latest published firmware"
@@ -517,6 +533,10 @@ msgstr "罗盘 {n}"
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}"
 msgstr "{chip}，位于 {bus} 总线 {busNumber}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration steps"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Loiter speed gain"
@@ -1269,6 +1289,10 @@ msgstr "输出 {n} 的功能"
 msgid "Vehicle's GCS id"
 msgstr "载具的 GCS ID"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Or press the safety switch on the vehicle"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "D-term filter (Hz)"
 msgstr "D 项滤波器（Hz）"
@@ -1350,6 +1374,10 @@ msgstr "电调校准"
 #: src/vehicle/tuningLayout.ts
 msgid "Horizontal accel"
 msgstr "水平加速度"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servos active (safety off)"
+msgstr "舵机已激活（安全开关关闭）"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Sensor filters"
@@ -1492,6 +1520,10 @@ msgstr "此载具的参数列表中没有调参参数。"
 #: src/vehicle/AccelCalibration.tsx
 msgid "One position only: for vehicles too large to turn over"
 msgstr "仅一个姿态：适用于太大无法翻转的载具"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Start manual throttle"
+msgstr ""
 
 #: src/vehicle/OsdSetup.tsx
 msgctxt "OSD item column: shown or not"
@@ -1944,6 +1976,10 @@ msgstr "角度误差到角速率增益"
 msgid "Pick a node (or double-click one on the Nodes tab)."
 msgstr "选择一个节点（或在“节点”标签页中双击）。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Beeps heard"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning grid row: velocity controller"
 msgid "Velocity"
@@ -2163,9 +2199,18 @@ msgctxt "button: start compass calibration"
 msgid "Start"
 msgstr "开始"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "上锁"
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Discard group changes"
 msgstr "放弃分组更改"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Maximum: {rangeMax} µs"
+msgstr ""
 
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -2219,9 +2264,17 @@ msgstr "保存到飞控的永久存储（ArduPilot 每次写入时已自动保�
 msgid "Derivative feed-forward gain"
 msgstr "微分前馈增益"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Sent: {what}"
+msgstr "已发送：{what}"
+
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}, address {address}"
 msgstr "{chip}，位于 {bus} 总线 {busNumber}，地址 {address}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Drag to resize · double-click to fit the names"
@@ -2508,6 +2561,11 @@ msgstr "尚未收到 {name} 的数据。"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Downloading the bootloader…"
 msgstr "正在下载引导程序…"
+
+#. placeholder {0}: stickUs ? `${stickUs} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick (RC{ch}): {0}"
+msgstr ""
 
 #: src/vehicle/ftpStore.ts
 msgid "@ROMFS: firmware files"
@@ -2836,6 +2894,10 @@ msgstr "DroneCAN 已连接：{description}"
 msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
 msgstr "ArduPilot 发布版 {release} 的参数字典，即载具运行的固件。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live?"
+msgstr "激活舵机？"
+
 #: src/vehicle/radioCal.ts
 msgid "Pitch stick forward (away from you) → PWM goes DOWN"
 msgstr "俯仰摇杆向前（远离你）→ PWM 减小"
@@ -2853,6 +2915,11 @@ msgstr "查看"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update bootloader"
 msgstr "更新引导程序"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed and throttle"
@@ -3002,6 +3069,10 @@ msgstr "十六进制"
 msgid "Font (DisplayPort)"
 msgstr "字体（DisplayPort）"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Start again"
+msgstr ""
+
 #: src/vehicle/OsdSetup.tsx
 msgid "Give screen {to} the same items at the same positions"
 msgstr "让屏幕 {to} 在相同位置显示相同项目"
@@ -3123,6 +3194,10 @@ msgstr "电机测试会真实转动电机，即使载具放在工作台上，并
 msgid "Screen on arming"
 msgstr "解锁时的屏幕"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Pivot rate"
 msgstr "原地转向角速率"
@@ -3229,6 +3304,11 @@ msgstr "连接"
 msgid "Update it?"
 msgstr "更新？"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Disarm"
+msgstr "上锁"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Stop speed"
 msgstr "停止速度"
@@ -3244,6 +3324,10 @@ msgstr "下载于 {fileDate}。"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
 msgstr "正在等待处于 DFU 模式的飞控板：按住其 BOOT 按钮的同时插入 USB 线…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set mode MANUAL"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "MAVLink CAN: which messages the autopilot forwards"
@@ -3294,10 +3378,24 @@ msgstr "写入此通道的新范围和微调值"
 msgid "Commit Params"
 msgstr "提交参数"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle: {error}"
+msgstr ""
+
 #: src/vehicle/VehicleLogsButton.tsx
 msgctxt "log with no data"
 msgid "empty"
 msgstr "空"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "This vehicle doesn't report a safety switch."
+msgstr ""
+
+#. placeholder {0}: o.n
+#. placeholder {1}: o.us ? `${o.us} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {0}: {1}"
+msgstr ""
 
 #: src/vehicle/Preflight.tsx
 msgid "Nothing to check in these parameters."
@@ -3386,6 +3484,10 @@ msgstr "加载固件：{error}"
 msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
 msgstr "载具只认 GCS {id} 的心跳（{name}）；MCS 以 {ours} 发送。载具报告其 GCS 失控保护已开启"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle of {motorLabel}"
+msgstr ""
+
 #: src/vehicle/EscCalibration.tsx
 msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
 msgstr "这些电机使用数字协议 DShot：其电调无需校准。"
@@ -3473,6 +3575,10 @@ msgctxt "tuning grid row: position controller"
 msgid "Position"
 msgstr "位置"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr ""
+
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save automatically when done"
 msgstr "完成后自动保存"
@@ -3526,6 +3632,10 @@ msgstr "{count, plural, other {<1>需要重启：</1>{reasons} 在飞控重启�
 msgid "Proportional gain"
 msgstr "比例增益"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live"
+msgstr "激活舵机"
+
 #: src/vehicle/DroneCan.tsx
 msgid "The filter is for MAVLink CAN connections."
 msgstr "过滤器用于 MAVLink CAN 连接。"
@@ -3547,6 +3657,10 @@ msgstr "盘旋半径"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Reverse this input (RCn_REVERSED)"
 msgstr "反向此输入（RCn_REVERSED）"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle stopped: {error}"
+msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "{position} done"
@@ -3686,6 +3800,11 @@ msgstr "大型载具校准（根据已知航向）"
 msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
 msgstr "完成：{name} 已写入、回读并匹配。拔下飞控板，不按 BOOT 重新插入，然后使用上方的“加载固件”。"
 
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/InstallFirmware.tsx
 msgctxt "vehicle type"
@@ -3801,6 +3920,10 @@ msgstr "仅此 GCS"
 #: src/vehicle/tuningLayout.ts
 msgid "Descent speed"
 msgstr "下降速度"
+
+#: src/vehicle/MotorTest.tsx
+msgid "All motors (together)"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
@@ -3965,10 +4088,6 @@ msgstr "VTOL 航点导航"
 #: src/vehicle/OsdSetup.tsx
 msgid "Outside the screen: not drawn"
 msgstr "超出屏幕：不绘制"
-
-#: src/vehicle/EscCalibration.tsx
-msgid "Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot."
-msgstr "此方法无需在此设置：由油门杆完成。电调必须与自动驾驶仪分开供电。"
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -4168,6 +4287,12 @@ msgstr "下载"
 msgid "Orientation {oldOrientation} → {newOrientation}"
 msgstr "方向 {oldOrientation} → {newOrientation}"
 
+#. placeholder {0}: o.n
+#. placeholder {1}: o.max
+#: src/vehicle/EscCalibration.tsx
+msgid "The stick is at maximum but output {0} isn't near its Max ({1} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "No nodes heard yet."
 msgstr "尚未发现任何节点。"
@@ -4217,6 +4342,10 @@ msgstr "OSD 设置尚未出现在参数列表中：请重启飞控，然后使�
 msgid "Writing {done} / {total}"
 msgstr "正在写入 {done} / {total}"
 
+#: src/vehicle/MotorTest.tsx
+msgid "The vehicle ended the manual throttle test."
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update the autopilot's bootloader"
 msgstr "更新飞控的引导程序"
@@ -4248,6 +4377,10 @@ msgstr "最小旋转值"
 #: src/vehicle/BatteryMonitor.tsx
 msgid "No battery monitor parameters (BATT_MONITOR)."
 msgstr "没有电池监测器参数（BATT_MONITOR）。"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Done: propeller off, battery out"
+msgstr ""
 
 #: src/vehicle/ftpStore.ts
 msgid "/APM/scripts: Lua scripts"
@@ -4766,6 +4899,10 @@ msgstr "复制表格"
 msgid "Switch channel"
 msgstr "切换通道"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
 msgstr "{cells}S（推测）"
@@ -4842,6 +4979,11 @@ msgstr "无法显示 {path}"
 #: src/vehicle/ServoOutput.tsx
 msgid "A whole number, 1 … {MAX_STEP}"
 msgstr "整数，1 … {MAX_STEP}"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Arm"
+msgstr "解锁"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Long action"
@@ -5235,6 +5377,10 @@ msgstr "每次点击 ▲ ▼、滚轮一格或按 Up / Down 键，值改变 {m} 
 msgid "Cancelled."
 msgstr "已取消。"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "L1 damping"
 msgstr "L1 阻尼"
@@ -5290,6 +5436,10 @@ msgstr "这些参数是在之前的连接中读取的：请先按刷新参数"
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node from a .bin or .apj file"
 msgstr "用 .bin 或 .apj 文件更新所选节点"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibration finished."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -5409,6 +5559,10 @@ msgstr "EKF（位置估计）"
 msgid "Only parameters that differ from the node's default"
 msgstr "仅显示与节点默认值不同的参数"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -5468,6 +5622,10 @@ msgstr "裕量"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Bind now?"
 msgstr "立即对频？"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Drive {motorLabel}? Props off?"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Recent ({count})"
@@ -5571,6 +5729,10 @@ msgstr "没有分组（参数组 → ＋ 新建分组）"
 msgid "These motors are set as brushed: there is no ESC range to calibrate."
 msgstr "这些电机设为有刷：没有可校准的电调行程。"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "{what} failed: {error}"
+msgstr "{what}失败：{error}"
+
 #: src/vehicle/FullParamTree.tsx
 msgctxt "no bits set"
 msgid "none"
@@ -5645,6 +5807,10 @@ msgstr "机架：{className}"
 msgid "Starting the new firmware…"
 msgstr "正在启动新固件…"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle"
+msgstr ""
+
 #: src/vehicle/setupParams.ts
 msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
 msgstr "已设置电调校准：此次重启可能使电机全油门运转。请先在 载具 > 电调校准 中取消"
@@ -5668,6 +5834,10 @@ msgstr "仅限 MSP OSD：此 OSD 类型不绘制"
 #: src/vehicle/DroneCan.tsx
 msgid "Restart this node"
 msgstr "重启此节点"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode now: {mode}"
+msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "No GCS for"
@@ -6112,6 +6282,10 @@ msgstr "{value}（不在选项列表中）"
 msgid "Loiter type"
 msgstr "盘旋类型"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL."
+msgstr ""
+
 #: src/vehicle/Tuning.tsx
 msgid "on the graph"
 msgstr "显示在图表上"
@@ -6216,6 +6390,11 @@ msgstr "最大上仰角速率"
 msgid "Failed: scaling out of range"
 msgstr "失败：比例超出范围"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "解锁"
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Take the attitude now as level"
 msgstr "将当前姿态设为水平"
@@ -6309,6 +6488,10 @@ msgstr "{pwm} µs：最小值和最大值随之移动（等距）"
 #: src/vehicle/FullParamTree.tsx
 msgid "Favorites"
 msgstr "收藏"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "No reading"
@@ -6481,6 +6664,11 @@ msgstr "俯仰微调"
 msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
 msgstr "按\"下次启动时校准\"。它只将 ESC_CALIBRATION 设为 3：此时不会有任何动作。"
 
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Update beta"
 msgstr "更新测试版"
@@ -6497,10 +6685,6 @@ msgstr "下一步：摇杆回中"
 msgid "logging to {logName}"
 msgstr "正在记录到 {logName}"
 
-#: src/vehicle/EscCalibration.tsx
-msgid "Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected."
-msgstr "拆下螺旋桨。用 USB 给自动驾驶仪供电，断开电池（电调电源）。"
-
 #: src/vehicle/AccelCalibration.tsx
 msgid "Done: vehicle is {lower}"
 msgstr "完成：载具已{lower}"
@@ -6509,6 +6693,10 @@ msgstr "完成：载具已{lower}"
 msgctxt "firmware update available"
 msgid "Update"
 msgstr "可更新"
+
+#: src/vehicle/MotorTest.tsx
+msgid "all motors"
+msgstr ""
 
 #: src/vehicle/paramStore.ts
 msgid "{name}: written, but another parameter list was loaded meanwhile"
@@ -6579,6 +6767,10 @@ msgstr "没有匹配的参数。"
 msgid "saving to flash ({error})"
 msgstr "保存到闪存（{error}）"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Minimum: {rangeMin} µs"
+msgstr ""
+
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Not downloaded:\n"
 "{failed}"
@@ -6617,10 +6809,6 @@ msgstr "拖动微调"
 msgid "Vertical position"
 msgstr "垂直位置"
 
-#: src/vehicle/EscCalibration.tsx
-msgid "Switch to MANUAL, turn the safety switch off and arm."
-msgstr "切换到 MANUAL，关闭安全开关并解锁。"
-
 #: src/vehicle/InstallFirmware.tsx
 msgid "Load firmware"
 msgstr "加载固件"
@@ -6648,6 +6836,10 @@ msgstr "✓ 在 {group} 中：移除"
 #: src/vehicle/DroneCan.tsx
 msgid "Reading {label}'s parameters: {error}"
 msgstr "读取 {label} 的参数：{error}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop the motor now"
+msgstr ""
 
 #: src/vehicle/osd.ts
 msgid "Sidebar spacing"

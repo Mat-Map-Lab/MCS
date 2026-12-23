@@ -6,7 +6,7 @@ import { ampPerVoltName, corrected, guessCells, monitors } from "./battery";
 import { compassSlots, decodeDeviceId, describeCompass, fitnessLevel, sectionsFilled, unusedCompasses } from "./compass";
 import { describeDevice, hardwareRows, hardwareText } from "./sensorIds";
 import { capture, emptyCapture, modeParams, modeSlot, planCalibration, rcChannels, rcMap, remapWrites, stickPos, throttleFailsafe } from "./radioCal";
-import { pwmKind, uncalibratedOutput } from "./escCal";
+import { MANUAL_MODE, NO_PROGRESS, type ThrottleLive, advanceThrottle, pwmEnd, pwmKind, throttleStep, uncalibratedOutput } from "./escCal";
 import { pageStatus } from "./setupStatus";
 
 const getter = (p: Record<string, number>) => (n: string) => p[n];
@@ -281,6 +281,48 @@ describe("ESC calibration", () => {
   it("finds outputs sent over CAN or as DShot", () => {
     const get = getter({ CAN_D1_UC_ESC_BM: 4, SERVO_BLH_MASK: 1, SERVO_BLH_OTYPE: 5 });
     expect([1, 2, 3].map((n) => uncalibratedOutput(n, get))).toEqual(["dshot", null, "can"]);
+  });
+  it("places a stick or output at an end of its range", () => {
+    expect([1100, 1130, 1500, 1870, 1900, 0, undefined].map((us) => pwmEnd(us, 1100, 1900))).toEqual(["low", "low", "mid", "high", "high", null, null]);
+    expect(pwmEnd(1500, undefined, 1900)).toBeNull();
+  });
+  it("walks the by-hand throttle calibration in the documented order", () => {
+    const live: ThrottleLive = { modeNum: 10, outputsActive: false, armed: false, stick: "low", outputs: ["low"] };
+    let p = NO_PROGRESS;
+    expect(throttleStep(live, p)).toBe("prep");
+    p = { ...p, propsOff: true };
+    expect(throttleStep(live, p)).toBe("manual");
+    live.modeNum = MANUAL_MODE;
+    expect(throttleStep(live, p)).toBe("safety");
+    live.outputsActive = true;
+    expect(throttleStep(live, p)).toBe("arm");
+    live.armed = true;
+    expect(throttleStep(live, p)).toBe("stickHigh");
+    live.stick = "high";
+    // The output doesn't follow yet (THR_MAX, the output's Max): not full throttle.
+    expect(throttleStep(live, p)).toBe("stickHigh");
+    live.outputs = ["high"];
+    expect(throttleStep(live, p)).toBe("battery");
+    p = { ...p, battery: true };
+    expect(throttleStep(live, p)).toBe("stickLow");
+    expect(advanceThrottle(live, p).progress).toBe(p); // nothing new yet
+    live.stick = "low";
+    live.outputs = ["low"];
+    p = advanceThrottle(live, p).progress;
+    expect(throttleStep(live, p)).toBe("check");
+    live.armed = false;
+    p = advanceThrottle(live, p).progress;
+    expect(throttleStep(live, p)).toBe("done");
+  });
+  it("a vehicle with no safety switch skips that step", () => {
+    const live: ThrottleLive = { modeNum: MANUAL_MODE, outputsActive: null, armed: false, stick: "low", outputs: [] };
+    expect(throttleStep(live, { ...NO_PROGRESS, propsOff: true })).toBe("arm");
+  });
+  it("disarming before the stick reaches zero aborts", () => {
+    const live: ThrottleLive = { modeNum: MANUAL_MODE, outputsActive: true, armed: false, stick: "high", outputs: ["high"] };
+    const r = advanceThrottle(live, { ...NO_PROGRESS, propsOff: true, battery: true });
+    expect(r.aborted).toBe(true);
+    expect(r.progress.battery).toBe(false);
   });
   it("the page list warns only while a calibration is left on", () => {
     expect(pageStatus("esc", getter({ ESC_CALIBRATION: 0, Q_ESC_CAL: 0 }))).toBeNull();

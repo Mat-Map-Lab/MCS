@@ -65,6 +65,8 @@ export function MotorTest() {
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [since, setSince] = useState<number | null>(null);
+  /** Manual throttle is driving a motor (the vehicle reports armed meanwhile). */
+  const [manual, setManual] = useState(false);
   const [now, setNow] = useState(Date.now());
   /** Bumped by Stop and by a change of vehicle: a start answered after that isn't shown as running. */
   const generation = useRef(0);
@@ -152,7 +154,7 @@ export function MotorTest() {
       ? t`The vehicle isn't connected (no heartbeat)`
       : !st.editable
         ? t`Read this vehicle's parameters first (Refresh Params): the frame comes from them`
-        : vehicle.armed && !ourTest && !stopWatch
+        : vehicle.armed && !ourTest && !stopWatch && !manual
           ? t`The vehicle is armed (a motor test arms it too): Stop, or disarm it first`
           : null;
   const badInput = !(throttle >= 0 && throttle <= 100)
@@ -163,7 +165,9 @@ export function MotorTest() {
         : t`Duration is above 0 and at most ${maxDuration} s`
       : null;
   // A new test only from disarmed, with no start or stop still waiting for its answer.
-  const canSpin = !blocked && !badInput && !vehicle?.armed && !starting && !stopping && !stopWatch && !ourTest;
+  const canSpin = !blocked && !badInput && !vehicle?.armed && !starting && !stopping && !stopWatch && !ourTest && !manual;
+  const manualBlocked =
+    blocked ?? (vehicle?.armed || ourTest || starting || stopping || stopWatch ? t`A test is running: Stop it or wait for it to end` : null);
   const spinning = running ? spinningNow(running, now) : null;
 
   const send = async (command: SetupCommand, what: string, doc?: Document): Promise<boolean> => {
@@ -383,6 +387,20 @@ export function MotorTest() {
             </p>
             <VehicleMessages since={since} sysid={sysid} />
           </SetupSection>
+
+          <ManualThrottle
+            sysid={sysid}
+            armed={vehicle?.armed}
+            blocked={manualBlocked}
+            range={motorPwmRange(get, plane)}
+            letters={letters}
+            label={spinLabel}
+            onActive={(on) => {
+              setManual(on);
+              if (on) setSince((s) => s ?? Date.now());
+            }}
+            onStop={stop}
+          />
         </div>
       </div>
     </div>
@@ -476,5 +494,215 @@ function SpinArrow({ cx, cy, cw }: { cx: number; cy: number; cw: boolean }) {
       <path d={`M ${x0} ${y0} A ${r} ${r} 0 1 ${sweep} ${x1} ${y1}`} />
       <polygon points={`${tip[0]},${tip[1]} ${b1[0]},${b1[1]} ${b2[0]},${b2[1]}`} />
     </g>
+  );
+}
+
+/** Manual throttle: each command runs the motor this long, s; the page sends the next well before,
+ *  so the motor stops this soon after MCS stops sending (page closed, link lost, MCS stopped). */
+export const MANUAL_TIMEOUT_S = 2;
+/** The command is sent again this often while manual throttle is on, ms. */
+export const MANUAL_KEEPALIVE_MS = 500;
+/** How often the slider's value is looked at for sending, ms. */
+const MANUAL_TICK_MS = 100;
+
+/** The PWM range of the motor outputs, µs: MOT_PWM_MIN / MAX (Q_M_… on a QuadPlane), where 0 =
+ *  RC3_MIN / RC3_MAX (https://ardupilot.org/copter/docs/parameters.html#mot-pwm-min); else
+ *  1000-2000. */
+export function motorPwmRange(get: (name: string) => number | undefined, plane: boolean): { min: number; max: number } {
+  const p = plane ? "Q_M" : "MOT";
+  const min = get(`${p}_PWM_MIN`) || get("RC3_MIN") || 1000;
+  const max = get(`${p}_PWM_MAX`) || get("RC3_MAX") || 2000;
+  return max > min ? { min, max } : { min: 1000, max: 2000 };
+}
+
+/** "All motors" in the manual throttle's motor list. */
+export const ALL_MOTORS = 0;
+
+/** Drive motors by hand with a slider, in µs, for as long as the user wants: e.g. an ESC's own
+ *  calibration (full throttle while its power comes on, then zero), or to see every motor start
+ *  together. ArduPilot has no command for all motors: "All motors" sends the value to each motor
+ *  in turn, one motor test command each. ArduCopter's motor test writes only the addressed
+ *  motor's output (AP_MotorsMatrix output_test_seq) and leaves the others at what they were last
+ *  sent until the test ends (motor_test.cpp), so all of them run at the value together, as with
+ *  Mission Planner's "Test all motors". Ending the test (Stop, the timeout) stops every motor. */
+function ManualThrottle(props: {
+  sysid: number | undefined;
+  armed: boolean | undefined;
+  /** Why a new start isn't allowed now, or null. */
+  blocked: string | null;
+  range: { min: number; max: number };
+  letters: number[];
+  label: (order: number) => string;
+  onActive: (on: boolean) => void;
+  onStop: (e: React.MouseEvent) => void;
+}) {
+  const { sysid, range } = props;
+  const [motor, setMotor] = useState(ALL_MOTORS);
+  const [pwm, setPwm] = useState(range.min);
+  const [active, setActive] = useState(false);
+  const pwmRef = useRef(pwm);
+  pwmRef.current = pwm;
+  /** The session: when it started, what was sent last and when, whether a send waits for its answer. */
+  const session = useRef<{ start: number; sent: number; at: number; busy: boolean; sysid: number } | null>(null);
+  const end = (doc?: Document, why?: string) => {
+    if (session.current && why) toast(why, { doc });
+    session.current = null;
+    setActive(false);
+    props.onActive(false);
+    setPwm(range.min);
+  };
+  const stopNow = (target: number | undefined) => {
+    if (target !== undefined) void api.setupCommand(target, { kind: "motorTestStop" }).catch(() => {});
+  };
+
+  const targets = motor === ALL_MOTORS ? props.letters : [motor];
+  /** Send `value` to each target motor in turn, each after the last one's answer (the autopilot
+   *  takes one at a time). `first`: the round that starts the test. Stops early once the session
+   *  is over. */
+  const round = async (s: { sysid: number }, value: number, first: boolean) => {
+    for (const [i, m] of targets.entries()) {
+      if (session.current !== s) return;
+      await api.setupCommand(s.sysid, { kind: "motorPwm", motor: m, pwm: value, timeout: MANUAL_TIMEOUT_S, update: !(first && i === 0) });
+    }
+  };
+
+  // Keep the motors at the slider's value: send on a change, and again before the timeout runs out.
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      const s = session.current;
+      if (!s || s.busy) return;
+      const value = pwmRef.current;
+      if (value === s.sent && Date.now() - s.at < MANUAL_KEEPALIVE_MS) return;
+      s.busy = true;
+      s.sent = value;
+      s.at = Date.now();
+      round(s, value, false)
+        .then(() => {
+          s.busy = false;
+        })
+        .catch((e) => {
+          if (session.current !== s) return;
+          const error = String(e);
+          stopNow(s.sysid);
+          end(undefined, t`Manual throttle stopped: ${error}`);
+        });
+    }, MANUAL_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [active, motor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The vehicle ended the test (it disarms when one ends): never start it again by itself.
+  useEffect(() => {
+    const s = session.current;
+    if (active && s && props.armed === false && Date.now() - s.start >= STOP_SETTLE_MS) end(undefined, t`The vehicle ended the manual throttle test.`);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Another vehicle, or the page closed: stop what runs.
+  useEffect(() => {
+    return () => {
+      const s = session.current;
+      if (s) {
+        session.current = null;
+        stopNow(s.sysid);
+        props.onActive(false);
+      }
+    };
+  }, [sysid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const begin = async () => {
+    if (sysid === undefined) return;
+    setPwm(range.min);
+    pwmRef.current = range.min;
+    const s = { start: Date.now(), sent: range.min, at: Date.now(), busy: true, sysid };
+    session.current = s;
+    setActive(true);
+    props.onActive(true);
+    try {
+      await round(s, range.min, true);
+      s.busy = false;
+    } catch (e) {
+      if (session.current !== s) return;
+      const error = String(e);
+      stopNow(sysid);
+      end(undefined, t`Manual throttle: ${error}`);
+    }
+  };
+  const stop = (e: React.MouseEvent) => {
+    session.current = null;
+    end();
+    props.onStop(e);
+  };
+  const set = (v: number) => setPwm(Math.round(Math.min(range.max, Math.max(range.min, v))));
+  const motorLabel = motor === ALL_MOTORS ? t`all motors` : props.label(motor);
+  const pct = Math.round((100 * (pwm - range.min)) / (range.max - range.min));
+  const rangeMin = range.min;
+  const rangeMax = range.max;
+
+  return (
+    <SetupSection title={t`Manual throttle`} className="motor-manual">
+      <p className="setup-help muted">
+        <Trans>
+          Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration:
+          full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending.
+        </Trans>
+      </p>
+      <div className="setup-row">
+        <label className="setup-field">
+          <span className="setup-field-label">
+            <Trans context="manual motor throttle: which motor">Motor</Trans>
+          </span>
+          <select
+            aria-label={t({ message: "Motor", context: "manual motor throttle: which motor" })}
+            value={motor}
+            disabled={active}
+            onChange={(e) => setMotor(Number(e.target.value))}
+          >
+            {props.letters.length > 0 && <option value={ALL_MOTORS}>{t`All motors (together)`}</option>}
+            {props.letters.map((o) => (
+              <option key={o} value={o}>
+                {props.label(o)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {active ? (
+          <button className="primary" onClick={stop} title={t`Stop the motor now`}>
+            ■ <Trans context="button: stop the motor test">Stop</Trans>
+          </button>
+        ) : (
+          <ConfirmButton
+            label={t`Start manual throttle`}
+            confirmLabel={t`Drive ${motorLabel}? Props off?`}
+            confirmId="motorTest"
+            className="danger"
+            armed={props.armed}
+            disabled={!!props.blocked || props.letters.length === 0}
+            title={props.blocked ?? t`Start at ${rangeMin} µs; the slider then sets the motor's output`}
+            onConfirm={begin}
+          />
+        )}
+      </div>
+      <div className={`motor-slider ${active ? "" : "off"}`}>
+        <button disabled={!active} onClick={() => set(range.min)} title={t`Minimum: ${rangeMin} µs`}>
+          <Trans context="manual throttle: lowest output">Min</Trans>
+        </button>
+        <input
+          type="range"
+          min={range.min}
+          max={range.max}
+          step={10}
+          value={pwm}
+          disabled={!active}
+          aria-label={t`Manual throttle of ${motorLabel}`}
+          onChange={(e) => set(e.target.valueAsNumber)}
+        />
+        <button disabled={!active} onClick={() => set(range.max)} title={t`Maximum: ${rangeMax} µs`}>
+          <Trans context="manual throttle: highest output">Max</Trans>
+        </button>
+        <span className="motor-slider-value" aria-live="polite">
+          {pwm} µs ({pct} %)
+        </span>
+      </div>
+    </SetupSection>
   );
 }

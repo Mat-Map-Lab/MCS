@@ -100,6 +100,10 @@ msgstr "Bind mode for a DSMX transmitter"
 msgid "Reading parameters…"
 msgstr "Reading parameters…"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+
 #: src/vehicle/DroneCan.tsx
 msgid "Not heard for more than 3 s"
 msgstr "Not heard for more than 3 s"
@@ -204,6 +208,10 @@ msgstr "Write all highlighted changes to the vehicle (also changes made outside 
 msgid "Node {node}: already runs {file}"
 msgstr "Node {node}: already runs {file}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
 msgstr "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
@@ -299,6 +307,10 @@ msgstr "2 / 2 · Center the sticks"
 msgid "Derate factor"
 msgstr "Derate factor"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Move the throttle stick to maximum."
+msgstr "Move the throttle stick to maximum."
+
 #: src/vehicle/paramStore.ts
 msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
 msgstr "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
@@ -364,6 +376,10 @@ msgstr "After"
 msgid "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
 msgstr "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Reboot required"
 msgstr "Reboot required"
@@ -379,10 +395,6 @@ msgstr "Read-only, from the parameters ({source})."
 #: src/vehicle/DroneCan.tsx
 msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
 msgstr "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
-
-#: src/vehicle/EscCalibration.tsx
-msgid "Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
-msgstr "Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
 
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Ask the vehicle for its logs again"
@@ -403,6 +415,10 @@ msgstr "{what}: cancelled"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Restarting the autopilot into its bootloader…"
 msgstr "Restarting the autopilot into its bootloader…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
 
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node with its latest published firmware"
@@ -517,6 +533,10 @@ msgstr "Compass {n}"
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}"
 msgstr "{chip} on {bus} bus {busNumber}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "ESC calibration steps"
+msgstr "ESC calibration steps"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Loiter speed gain"
@@ -1269,6 +1289,10 @@ msgstr "Function of output {n}"
 msgid "Vehicle's GCS id"
 msgstr "Vehicle's GCS id"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Or press the safety switch on the vehicle"
+msgstr "Or press the safety switch on the vehicle"
+
 #: src/vehicle/tuningLayout.ts
 msgid "D-term filter (Hz)"
 msgstr "D-term filter (Hz)"
@@ -1350,6 +1374,10 @@ msgstr "ESC Calibration"
 #: src/vehicle/tuningLayout.ts
 msgid "Horizontal accel"
 msgstr "Horizontal accel"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Servos active (safety off)"
+msgstr "Servos active (safety off)"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Sensor filters"
@@ -1492,6 +1520,10 @@ msgstr "No tuning parameters in this vehicle's list."
 #: src/vehicle/AccelCalibration.tsx
 msgid "One position only: for vehicles too large to turn over"
 msgstr "One position only: for vehicles too large to turn over"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Start manual throttle"
+msgstr "Start manual throttle"
 
 #: src/vehicle/OsdSetup.tsx
 msgctxt "OSD item column: shown or not"
@@ -1944,6 +1976,10 @@ msgstr "Angle error to rate gain"
 msgid "Pick a node (or double-click one on the Nodes tab)."
 msgstr "Pick a node (or double-click one on the Nodes tab)."
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Beeps heard"
+msgstr "Beeps heard"
+
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning grid row: velocity controller"
 msgid "Velocity"
@@ -2163,9 +2199,18 @@ msgctxt "button: start compass calibration"
 msgid "Start"
 msgstr "Start"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Disarm"
+
 #: src/vehicle/ParamGroupsPanel.tsx
 msgid "Discard group changes"
 msgstr "Discard group changes"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Maximum: {rangeMax} µs"
+msgstr "Maximum: {rangeMax} µs"
 
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -2219,9 +2264,17 @@ msgstr "Save to the autopilot's permanent storage (ArduPilot already does this o
 msgid "Derivative feed-forward gain"
 msgstr "Derivative feed-forward gain"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Sent: {what}"
+msgstr "Sent: {what}"
+
 #: src/vehicle/sensorIds.ts
 msgid "{chip} on {bus} bus {busNumber}, address {address}"
 msgstr "{chip} on {bus} bus {busNumber}, address {address}"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Drag to resize · double-click to fit the names"
@@ -2508,6 +2561,11 @@ msgstr "Nothing received yet for {name}."
 #: src/vehicle/InstallFirmware.tsx
 msgid "Downloading the bootloader…"
 msgstr "Downloading the bootloader…"
+
+#. placeholder {0}: stickUs ? `${stickUs} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Throttle stick (RC{ch}): {0}"
+msgstr "Throttle stick (RC{ch}): {0}"
 
 #: src/vehicle/ftpStore.ts
 msgid "@ROMFS: firmware files"
@@ -2836,6 +2894,10 @@ msgstr "DroneCAN connected: {description}"
 msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
 msgstr "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live?"
+msgstr "Make servos live?"
+
 #: src/vehicle/radioCal.ts
 msgid "Pitch stick forward (away from you) → PWM goes DOWN"
 msgstr "Pitch stick forward (away from you) → PWM goes DOWN"
@@ -2853,6 +2915,11 @@ msgstr "View"
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update bootloader"
 msgstr "Update bootloader"
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "Max"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Airspeed and throttle"
@@ -3002,6 +3069,10 @@ msgstr "Hex"
 msgid "Font (DisplayPort)"
 msgstr "Font (DisplayPort)"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Start again"
+msgstr "Start again"
+
 #: src/vehicle/OsdSetup.tsx
 msgid "Give screen {to} the same items at the same positions"
 msgstr "Give screen {to} the same items at the same positions"
@@ -3123,6 +3194,10 @@ msgstr "A motor test spins the motor for real, even with the vehicle on the benc
 msgid "Screen on arming"
 msgstr "Screen on arming"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Pivot rate"
 msgstr "Pivot rate"
@@ -3229,6 +3304,11 @@ msgstr "Connect"
 msgid "Update it?"
 msgstr "Update it?"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Disarm"
+msgstr "Disarm"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Stop speed"
 msgstr "Stop speed"
@@ -3244,6 +3324,10 @@ msgstr "Downloaded {fileDate}."
 #: src/vehicle/InstallFirmware.tsx
 msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
 msgstr "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Set mode MANUAL"
+msgstr "Set mode MANUAL"
 
 #: src/vehicle/DroneCan.tsx
 msgid "MAVLink CAN: which messages the autopilot forwards"
@@ -3294,10 +3378,24 @@ msgstr "Write this channel's new range and trim"
 msgid "Commit Params"
 msgstr "Commit Params"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle: {error}"
+msgstr "Manual throttle: {error}"
+
 #: src/vehicle/VehicleLogsButton.tsx
 msgctxt "log with no data"
 msgid "empty"
 msgstr "empty"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "This vehicle doesn't report a safety switch."
+msgstr "This vehicle doesn't report a safety switch."
+
+#. placeholder {0}: o.n
+#. placeholder {1}: o.us ? `${o.us} µs` : "–"
+#: src/vehicle/EscCalibration.tsx
+msgid "Output {0}: {1}"
+msgstr "Output {0}: {1}"
 
 #: src/vehicle/Preflight.tsx
 msgid "Nothing to check in these parameters."
@@ -3386,6 +3484,10 @@ msgstr "Load firmware: {error}"
 msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
 msgstr "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle of {motorLabel}"
+msgstr "Manual throttle of {motorLabel}"
+
 #: src/vehicle/EscCalibration.tsx
 msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
 msgstr "These motors use DShot, a digital protocol: its ESCs need no calibration."
@@ -3473,6 +3575,10 @@ msgctxt "tuning grid row: position controller"
 msgid "Position"
 msgstr "Position"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+
 #: src/vehicle/CompassCalibration.tsx
 msgid "Save automatically when done"
 msgstr "Save automatically when done"
@@ -3526,6 +3632,10 @@ msgstr "{count, plural, one {<0>Reboot needed:</0> {reasons} takes effect after 
 msgid "Proportional gain"
 msgstr "Proportional gain"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Make servos live"
+msgstr "Make servos live"
+
 #: src/vehicle/DroneCan.tsx
 msgid "The filter is for MAVLink CAN connections."
 msgstr "The filter is for MAVLink CAN connections."
@@ -3547,6 +3657,10 @@ msgstr "Loiter radius"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Reverse this input (RCn_REVERSED)"
 msgstr "Reverse this input (RCn_REVERSED)"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle stopped: {error}"
+msgstr "Manual throttle stopped: {error}"
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "{position} done"
@@ -3686,6 +3800,11 @@ msgstr "Large vehicle calibration (from a known heading)"
 msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
 msgstr "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
 
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "Min"
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/InstallFirmware.tsx
 msgctxt "vehicle type"
@@ -3801,6 +3920,10 @@ msgstr "Only this GCS"
 #: src/vehicle/tuningLayout.ts
 msgid "Descent speed"
 msgstr "Descent speed"
+
+#: src/vehicle/MotorTest.tsx
+msgid "All motors (together)"
+msgstr "All motors (together)"
 
 #: src/vehicle/tuningLayout.ts
 msgid "Integrator limit"
@@ -3965,10 +4088,6 @@ msgstr "VTOL Waypoint navigation"
 #: src/vehicle/OsdSetup.tsx
 msgid "Outside the screen: not drawn"
 msgstr "Outside the screen: not drawn"
-
-#: src/vehicle/EscCalibration.tsx
-msgid "Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot."
-msgstr "Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot."
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -4168,6 +4287,12 @@ msgstr "Download"
 msgid "Orientation {oldOrientation} → {newOrientation}"
 msgstr "Orientation {oldOrientation} → {newOrientation}"
 
+#. placeholder {0}: o.n
+#. placeholder {1}: o.max
+#: src/vehicle/EscCalibration.tsx
+msgid "The stick is at maximum but output {0} isn't near its Max ({1} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "The stick is at maximum but output {0} isn't near its Max ({1} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+
 #: src/vehicle/DroneCan.tsx
 msgid "No nodes heard yet."
 msgstr "No nodes heard yet."
@@ -4217,6 +4342,10 @@ msgstr "The OSD's settings aren't in the parameter list yet: reboot the autopilo
 msgid "Writing {done} / {total}"
 msgstr "Writing {done} / {total}"
 
+#: src/vehicle/MotorTest.tsx
+msgid "The vehicle ended the manual throttle test."
+msgstr "The vehicle ended the manual throttle test."
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Update the autopilot's bootloader"
 msgstr "Update the autopilot's bootloader"
@@ -4248,6 +4377,10 @@ msgstr "Spin minimum"
 #: src/vehicle/BatteryMonitor.tsx
 msgid "No battery monitor parameters (BATT_MONITOR)."
 msgstr "No battery monitor parameters (BATT_MONITOR)."
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Done: propeller off, battery out"
+msgstr "Done: propeller off, battery out"
 
 #: src/vehicle/ftpStore.ts
 msgid "/APM/scripts: Lua scripts"
@@ -4766,6 +4899,10 @@ msgstr "Copy table"
 msgid "Switch channel"
 msgstr "Switch channel"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "Turn the safety switch off: press it until its light is solid."
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "{cells}S (guess)"
 msgstr "{cells}S (guess)"
@@ -4842,6 +4979,11 @@ msgstr "Could not show {path}"
 #: src/vehicle/ServoOutput.tsx
 msgid "A whole number, 1 … {MAX_STEP}"
 msgstr "A whole number, 1 … {MAX_STEP}"
+
+#: src/vehicle/EscCalibration.tsx
+msgctxt "action"
+msgid "Arm"
+msgstr "Arm"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Long action"
@@ -5235,6 +5377,10 @@ msgstr "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m
 msgid "Cancelled."
 msgstr "Cancelled."
 
+#: src/vehicle/MotorTest.tsx
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+
 #: src/vehicle/tuningLayout.ts
 msgid "L1 damping"
 msgstr "L1 damping"
@@ -5290,6 +5436,10 @@ msgstr "These parameters were read on an earlier connection: press Refresh Param
 #: src/vehicle/DroneCan.tsx
 msgid "Update the selected node from a .bin or .apj file"
 msgstr "Update the selected node from a .bin or .apj file"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Calibration finished."
+msgstr "Calibration finished."
 
 #: src/vehicle/DroneCan.tsx
 #: src/vehicle/FullParamTree.tsx
@@ -5409,6 +5559,10 @@ msgstr "EKF (position estimate)"
 msgid "Only parameters that differ from the node's default"
 msgstr "Only parameters that differ from the node's default"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL"
+msgstr "Switch to MANUAL"
+
 #: src/vehicle/FullParamTree.tsx
 #: src/vehicle/ServoOutput.tsx
 #: src/vehicle/setupKit.tsx
@@ -5468,6 +5622,10 @@ msgstr "Margin"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Bind now?"
 msgstr "Bind now?"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Drive {motorLabel}? Props off?"
+msgstr "Drive {motorLabel}? Props off?"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Recent ({count})"
@@ -5571,6 +5729,10 @@ msgstr "No groups (Param Groups → ＋ New group)"
 msgid "These motors are set as brushed: there is no ESC range to calibrate."
 msgstr "These motors are set as brushed: there is no ESC range to calibrate."
 
+#: src/vehicle/EscCalibration.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} failed: {error}"
+
 #: src/vehicle/FullParamTree.tsx
 msgctxt "no bits set"
 msgid "none"
@@ -5645,6 +5807,10 @@ msgstr "Frame: {className}"
 msgid "Starting the new firmware…"
 msgstr "Starting the new firmware…"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Manual throttle"
+msgstr "Manual throttle"
+
 #: src/vehicle/setupParams.ts
 msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
 msgstr "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
@@ -5668,6 +5834,10 @@ msgstr "MSP OSD only: not drawn with this OSD type"
 #: src/vehicle/DroneCan.tsx
 msgid "Restart this node"
 msgstr "Restart this node"
+
+#: src/vehicle/EscCalibration.tsx
+msgid "Mode now: {mode}"
+msgstr "Mode now: {mode}"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "No GCS for"
@@ -6113,6 +6283,10 @@ msgstr "{value} (not a listed option)"
 msgid "Loiter type"
 msgstr "Loiter type"
 
+#: src/vehicle/EscCalibration.tsx
+msgid "Switch to MANUAL."
+msgstr "Switch to MANUAL."
+
 #: src/vehicle/Tuning.tsx
 msgid "on the graph"
 msgstr "on the graph"
@@ -6217,6 +6391,11 @@ msgstr "Pitch rate max up"
 msgid "Failed: scaling out of range"
 msgstr "Failed: scaling out of range"
 
+#: src/vehicle/EscCalibration.tsx
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "Arm"
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Take the attitude now as level"
 msgstr "Take the attitude now as level"
@@ -6310,6 +6489,10 @@ msgstr "{pwm} µs: Min and Max move with it (Equidistant)"
 #: src/vehicle/FullParamTree.tsx
 msgid "Favorites"
 msgstr "Favorites"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "Start at {rangeMin} µs; the slider then sets the motor's output"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "No reading"
@@ -6482,6 +6665,11 @@ msgstr "Trim pitch"
 msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
 msgstr "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
 
+#: src/vehicle/MotorTest.tsx
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "Motor"
+
 #: src/vehicle/DroneCan.tsx
 msgid "Update beta"
 msgstr "Update beta"
@@ -6498,10 +6686,6 @@ msgstr "Next: center the sticks"
 msgid "logging to {logName}"
 msgstr "logging to {logName}"
 
-#: src/vehicle/EscCalibration.tsx
-msgid "Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected."
-msgstr "Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected."
-
 #: src/vehicle/AccelCalibration.tsx
 msgid "Done: vehicle is {lower}"
 msgstr "Done: vehicle is {lower}"
@@ -6510,6 +6694,10 @@ msgstr "Done: vehicle is {lower}"
 msgctxt "firmware update available"
 msgid "Update"
 msgstr "Update"
+
+#: src/vehicle/MotorTest.tsx
+msgid "all motors"
+msgstr "all motors"
 
 #: src/vehicle/paramStore.ts
 msgid "{name}: written, but another parameter list was loaded meanwhile"
@@ -6580,6 +6768,10 @@ msgstr "No parameters match."
 msgid "saving to flash ({error})"
 msgstr "saving to flash ({error})"
 
+#: src/vehicle/MotorTest.tsx
+msgid "Minimum: {rangeMin} µs"
+msgstr "Minimum: {rangeMin} µs"
+
 #: src/vehicle/VehicleLogsButton.tsx
 msgid "Not downloaded:\n"
 "{failed}"
@@ -6618,10 +6810,6 @@ msgstr "Drag trim"
 msgid "Vertical position"
 msgstr "Vertical position"
 
-#: src/vehicle/EscCalibration.tsx
-msgid "Switch to MANUAL, turn the safety switch off and arm."
-msgstr "Switch to MANUAL, turn the safety switch off and arm."
-
 #: src/vehicle/InstallFirmware.tsx
 msgid "Load firmware"
 msgstr "Load firmware"
@@ -6649,6 +6837,10 @@ msgstr "✓ In {group}: remove"
 #: src/vehicle/DroneCan.tsx
 msgid "Reading {label}'s parameters: {error}"
 msgstr "Reading {label}'s parameters: {error}"
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop the motor now"
+msgstr "Stop the motor now"
 
 #: src/vehicle/osd.ts
 msgid "Sidebar spacing"

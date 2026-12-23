@@ -59,7 +59,11 @@ const telemetry = async (v: VehicleState) => {
   await app.sendTelemetry(v);
   await settle(300); // the page's throttled stores
 };
-const sent = () => app.commands().filter((c) => c.cmd === "setup_command").map((c) => c.args.command);
+const sent = () =>
+  app
+    .commands()
+    .filter((c) => c.cmd === "setup_command")
+    .map((c) => c.args.command);
 const copter = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduCopter", vehicleClass: "copter", mavType: 2, ...over });
 const QUAD_X = { FRAME_CLASS: 1, FRAME_TYPE: 1 };
 const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
@@ -228,6 +232,102 @@ describe("Motor Test page", () => {
   it("no motor test for a plane without VTOL motors", async () => {
     await start({ Q_ENABLE: 0, SERVO1_FUNCTION: 4 }, vehicle({ firmware: "ArduPlane" }));
     expect(screen.getByText(/this plane has no VTOL motors/)).toBeInTheDocument();
+  });
+});
+
+describe("Manual throttle", () => {
+  const slider = () => screen.getByLabelText(/^Manual throttle of/) as HTMLInputElement;
+  const pwms = () => sent().filter((c) => c.kind === "motorPwm");
+  const startB = async () => {
+    fireEvent.change(screen.getByLabelText("Motor"), { target: { value: "2" } });
+    await twice("Start manual throttle", "Drive B (Motor 4)? Props off?");
+  };
+
+  it("starts one motor at the low end, follows the slider and keeps it alive until Stop", async () => {
+    await start({ ...QUAD_X, MOT_PWM_MIN: 1100, MOT_PWM_MAX: 1900 }, copter());
+    expect(slider()).toBeDisabled();
+    await startB();
+    expect(pwms()[0]).toEqual({ kind: "motorPwm", motor: 2, pwm: 1100, timeout: 2, update: false });
+    await telemetry(copter({ armed: true })); // the test arms the motors
+    expect(screen.queryByText(/The vehicle is armed/)).not.toBeInTheDocument();
+    expect(button("Spin A (Motor 1)")).toBeDisabled();
+    fireEvent.change(slider(), { target: { value: "1900" } });
+    await advance(200);
+    expect(pwms().at(-1)).toEqual({ kind: "motorPwm", motor: 2, pwm: 1900, timeout: 2, update: true });
+    // Held at full for longer than one command lasts: sent again before it runs out.
+    const before = pwms().length;
+    await advance(3000);
+    expect(pwms().length - before).toBeGreaterThanOrEqual(5);
+    expect(pwms().every((c) => c.kind === "motorPwm" && c.pwm <= 1900)).toBe(true);
+    fireEvent.click(document.querySelector(".motor-manual button.primary")!);
+    await settle();
+    expect(sent().at(-1)).toEqual({ kind: "motorTestStop" });
+    const after = pwms().length;
+    await advance(2000);
+    expect(pwms().length).toBe(after); // nothing more once stopped
+    expect(slider()).toBeDisabled();
+    expect(Number(slider().value)).toBe(1100);
+  });
+
+  it("All motors (the default): every motor gets each value in turn, the first command starts the test", async () => {
+    await start({ ...QUAD_X, MOT_PWM_MIN: 1100, MOT_PWM_MAX: 1900 }, copter());
+    expect((screen.getByLabelText("Motor") as HTMLSelectElement).value).toBe("0");
+    await twice("Start manual throttle", "Drive all motors? Props off?");
+    await settle(50);
+    const motors = (from: number) =>
+      pwms()
+        .slice(from)
+        .map((c) => (c.kind === "motorPwm" ? [c.motor, c.pwm, c.update] : null));
+    expect(motors(0).slice(0, 4)).toEqual([
+      [1, 1100, false],
+      [2, 1100, true],
+      [3, 1100, true],
+      [4, 1100, true],
+    ]);
+    await telemetry(copter({ armed: true }));
+    const before = pwms().length;
+    fireEvent.change(slider(), { target: { value: "1300" } });
+    await advance(300);
+    expect(motors(before).slice(0, 4)).toEqual([
+      [1, 1300, true],
+      [2, 1300, true],
+      [3, 1300, true],
+      [4, 1300, true],
+    ]);
+    fireEvent.click(document.querySelector(".motor-manual button.primary")!);
+    await settle();
+    expect(sent().at(-1)).toEqual({ kind: "motorTestStop" });
+  });
+
+  it("the vehicle ending the test ends manual throttle: never started again by itself", async () => {
+    await start({ ...QUAD_X, MOT_PWM_MIN: 1100, MOT_PWM_MAX: 1900 }, copter());
+    await startB();
+    await telemetry(copter({ armed: true }));
+    await advance(2000);
+    await telemetry(copter({ armed: false }));
+    await settle(100);
+    expect(toasts().some((t) => /ended the manual throttle/.test(t ?? ""))).toBe(true);
+    const n = pwms().length;
+    await advance(2000);
+    expect(pwms().length).toBe(n);
+  });
+
+  it("a refused start says why and sends nothing more", async () => {
+    await start({ ...QUAD_X, MOT_PWM_MIN: 1100, MOT_PWM_MAX: 1900 }, copter());
+    refuse = "Motor Test: RC not calibrated";
+    await startB();
+    await settle(100);
+    expect(toasts().some((t) => /RC not calibrated/.test(t ?? ""))).toBe(true);
+    const n = pwms().length;
+    await advance(1000);
+    expect(pwms().length).toBe(n);
+  });
+
+  it("can't start while armed; MOT_PWM_MIN 0 uses RC3's range", async () => {
+    await start({ ...QUAD_X, MOT_PWM_MIN: 0, MOT_PWM_MAX: 0, RC3_MIN: 982, RC3_MAX: 2006 }, copter({ armed: true }));
+    expect(button("Start manual throttle")).toBeDisabled();
+    expect(slider().min).toBe("982");
+    expect(slider().max).toBe("2006");
   });
 });
 

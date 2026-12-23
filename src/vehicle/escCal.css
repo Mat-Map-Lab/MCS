@@ -38,3 +38,36 @@
 .esc-checks {
   margin-top: 8px;
 }
+.esc-wizard .esc-steps {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.esc-step {
+  display: block;
+  padding: 2px 6px;
+  border-inline-start: 3px solid transparent;
+}
+.esc-step-mark {
+  display: inline-block;
+  width: 18px;
+  font-weight: bold;
+}
+.esc-step.done {
+  color: var(--text-muted);
+}
+.esc-step.done .esc-step-mark {
+  color: var(--accent);
+}
+.esc-step.now {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.esc-step.todo {
+  opacity: 0.6;
+}
+.esc-step-now {
+  margin: 4px 0 2px 18px;
+}
+.esc-readout span {
+  white-space: nowrap;
+}

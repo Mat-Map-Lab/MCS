@@ -8,7 +8,9 @@
 // buttons refuse while it is set (setupParams.ts rebootAutopilot).
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { api } from "../core/api";
+import { logMessage } from "../core/telemetry";
 import { openVehiclePage } from "../shell/navigation";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { ServoStepTools, ServoTable } from "./ServoOutput";
@@ -16,13 +18,21 @@ import {
   COPTER_CAL_AUTO,
   COPTER_CAL_DISABLED,
   COPTER_CAL_NONE,
+  MANUAL_MODE,
+  NO_PROGRESS,
   type PwmKind,
   QUAD_CAL_FULL,
   QUAD_CAL_STICK,
+  THROTTLE_STEPS,
+  type ThrottleLive,
+  type ThrottleStep,
+  advanceThrottle,
   copterCalPending,
   isThrottle,
+  pwmEnd,
   pwmKind,
   quadCalSet,
+  throttleStep,
   uncalibratedOutput,
 } from "./escCal";
 import { servoRows } from "./servoParams";
@@ -353,25 +363,12 @@ function ThrottleCal({ st, get, rows }: { st: SetupState; get: Get; rows: Return
         </div>
       ))}
       <p className="setup-help muted">
-        <Trans>Nothing is set here for this method: the throttle stick does it. The ESC must get its power apart from the autopilot.</Trans>
+        <Trans>
+          Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself
+          off when the vehicle shows it done.
+        </Trans>
       </p>
-      <ol className="esc-steps">
-        <li>
-          <Trans>Propeller off. Power the autopilot from USB, with the battery (the ESC's power) disconnected.</Trans>
-        </li>
-        <li>
-          <Trans>Switch to MANUAL, turn the safety switch off and arm.</Trans>
-        </li>
-        <li>
-          <Trans>Move the throttle stick to maximum, then connect the battery. The ESC beeps two or three times, and the motor doesn't turn.</Trans>
-        </li>
-        <li>
-          <Trans>Lower the throttle stick quickly to zero. The ESC beeps: the range is learned.</Trans>
-        </li>
-        <li>
-          <Trans>Raise the throttle slowly and check that the motor follows, then disarm.</Trans>
-        </li>
-      </ol>
+      <ThrottleWizard st={st} get={get} rows={rows} />
       <h4>
         <Trans>If the ESC can't be calibrated: fit the output to it</Trans>
       </h4>
@@ -390,5 +387,223 @@ function ThrottleCal({ st, get, rows }: { st: SetupState; get: Get; rows: Return
       </div>
       <ServoTable rows={rows} />
     </SetupSection>
+  );
+}
+
+/** Sends a command and says on the Messages tab that it was sent, or why it failed. */
+async function send(what: string, p: Promise<void>) {
+  try {
+    await p;
+    logMessage(t`Sent: ${what}`);
+  } catch (e) {
+    const error = String(e);
+    logMessage(t`${what} failed: ${error}`, 3);
+  }
+}
+
+type End = ReturnType<typeof pwmEnd>;
+/** A reversed stick or output reads low at full throttle. */
+const flip = (end: End, reversed: boolean): End => (!reversed ? end : end === "high" ? "low" : end === "low" ? "high" : end);
+
+/** The by-hand calibration, step by step: each step ticks itself off from the vehicle's mode,
+ *  safety switch, arming, throttle stick (RC_CHANNELS) and throttle outputs (SERVO_OUTPUT_RAW).
+ *  The user says only what MCS can't see: propeller off, battery in, the ESC's beeps. */
+function ThrottleWizard({ st, get, rows }: { st: SetupState; get: Get; rows: ReturnType<typeof servoRows> }) {
+  const v = st.live ? st.vehicle : null;
+  const [progress, setProgress] = useState(NO_PROGRESS);
+  const [aborted, setAborted] = useState(false);
+  const [since, setSince] = useState<number | null>(null);
+  const ch = get("RCMAP_THROTTLE") ?? 3;
+  const stickUs = v?.rcChannels[ch - 1];
+  const outs = rows.map((r) => ({ n: r.n, us: v?.servoOutputs[r.n - 1], max: r.params.MAX?.value }));
+  const live: ThrottleLive | null = v && {
+    modeNum: v.modeNum,
+    outputsActive: v.outputsActive,
+    armed: v.armed,
+    stick: flip(pwmEnd(stickUs, get(`RC${ch}_MIN`), get(`RC${ch}_MAX`)), get(`RC${ch}_REVERSED`) === 1),
+    outputs: rows.map((r, i) => flip(pwmEnd(outs[i].us, r.params.MIN?.value, r.params.MAX?.value), r.params.REVERSED?.value === 1)),
+  };
+  useEffect(() => {
+    if (!live) return;
+    const r = advanceThrottle(live, progress);
+    if (r.progress === progress) return;
+    setProgress(r.progress);
+    if (r.aborted) setAborted(true);
+  });
+  const step = live ? throttleStep(live, progress) : progress.propsOff ? null : "prep";
+  const at = step ? THROTTLE_STEPS.indexOf(step) : -1;
+  const sysid = v?.sysid;
+  const restart = () => {
+    setProgress(NO_PROGRESS);
+    setAborted(false);
+    setSince(null);
+  };
+  // The stick at full but an output short of its Max: the ESC wouldn't learn full throttle.
+  const short = live && live.stick === "high" ? outs.filter((_, i) => live.outputs[i] !== null && live.outputs[i] !== "high") : [];
+  const readout = (
+    <span className="esc-readout muted">
+      <span>
+        <Trans>
+          Throttle stick (RC{ch}): {stickUs ? `${stickUs} µs` : "–"}
+        </Trans>
+      </span>
+      {outs.map((o) => (
+        <span key={o.n}>
+          {" · "}
+          <Trans>
+            Output {o.n}: {o.us ? `${o.us} µs` : "–"}
+          </Trans>
+        </span>
+      ))}
+    </span>
+  );
+  const mode = v?.modeName ?? "–";
+  const act = (id: ThrottleStep): ReactNode => {
+    switch (id) {
+      case "prep":
+        return (
+          <button
+            onClick={() => {
+              setSince(Date.now());
+              setAborted(false);
+              setProgress({ ...NO_PROGRESS, propsOff: true });
+            }}
+          >
+            <Trans>Done: propeller off, battery out</Trans>
+          </button>
+        );
+      case "manual":
+        return (
+          <>
+            <button disabled={sysid === undefined} onClick={() => sysid !== undefined && void send(t`Set mode MANUAL`, api.setMode(sysid, MANUAL_MODE))}>
+              <Trans>Switch to MANUAL</Trans>
+            </button>
+            <span className="muted">
+              <Trans>Mode now: {mode}</Trans>
+            </span>
+          </>
+        );
+      case "safety":
+        return (
+          <ConfirmButton
+            label={t`Make servos live`}
+            confirmLabel={t`Make servos live?`}
+            confirmId="servosLive"
+            armed={v?.armed}
+            disabled={sysid === undefined}
+            title={t`Or press the safety switch on the vehicle`}
+            onConfirm={() => sysid !== undefined && void send(t`Servos active (safety off)`, api.sendCommand(sysid, 176, [128, 0, 0, 0, 0, 0, 0]))}
+          />
+        );
+      case "arm":
+        return (
+          <ConfirmButton
+            label={t({ message: "Arm", context: "button: arm the vehicle" })}
+            confirmId="arm"
+            armed={v?.armed}
+            className="danger"
+            disabled={sysid === undefined}
+            onConfirm={() => sysid !== undefined && void send(t({ message: "Arm", context: "action" }), api.arm(sysid, true))}
+          />
+        );
+      case "battery":
+        return (
+          <>
+            <button onClick={() => setProgress({ ...progress, battery: true })}>
+              <Trans>Beeps heard</Trans>
+            </button>
+            {readout}
+          </>
+        );
+      case "check":
+        return (
+          <>
+            <ConfirmButton
+              label={t({ message: "Disarm", context: "button: disarm the vehicle" })}
+              confirmId="disarm"
+              armed={v?.armed}
+              disabled={sysid === undefined}
+              onConfirm={() => sysid !== undefined && void send(t({ message: "Disarm", context: "action" }), api.arm(sysid, false))}
+            />
+            {readout}
+          </>
+        );
+      case "stickHigh":
+      case "stickLow":
+        return readout;
+      default:
+        return null;
+    }
+  };
+  const text: Record<Exclude<ThrottleStep, "done">, ReactNode> = {
+    prep: <Trans>Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected.</Trans>,
+    manual: <Trans>Switch to MANUAL.</Trans>,
+    safety: <Trans>Turn the safety switch off: press it until its light is solid.</Trans>,
+    arm: <Trans>Arm. If the vehicle refuses, its reason (PreArm: …) shows below.</Trans>,
+    stickHigh: <Trans>Move the throttle stick to maximum.</Trans>,
+    battery: <Trans>Connect the battery. The ESC beeps two or three times, and the motor doesn't turn.</Trans>,
+    stickLow: <Trans>Lower the throttle stick quickly to zero. The ESC beeps: the range is learned.</Trans>,
+    check: <Trans>Raise the throttle slowly and check that the motor follows, then disarm.</Trans>,
+  };
+  return (
+    <div className="esc-wizard">
+      {!v && (
+        <div className="setup-banner">
+          <Trans>Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports.</Trans>
+        </div>
+      )}
+      {aborted && (
+        <div className="setup-banner warn" role="alert">
+          <Trans>
+            The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again.
+          </Trans>
+        </div>
+      )}
+      <ol className="esc-steps" aria-label={t`ESC calibration steps`}>
+        {THROTTLE_STEPS.slice(0, -1).map((id, i) => {
+          const state = step === "done" || i < at ? "done" : i === at ? "now" : "todo";
+          return (
+            <li key={id} className={`esc-step ${state}`} aria-current={state === "now" ? "step" : undefined}>
+              <span className="esc-step-mark" aria-hidden>
+                {state === "done" ? "✓" : state === "now" ? "›" : ""}
+              </span>
+              {i + 1}. {text[id as Exclude<ThrottleStep, "done">]}
+              {state === "now" && act(id) && <div className="setup-row esc-step-now">{act(id)}</div>}
+              {state === "now" && id === "safety" && live?.outputsActive === null && (
+                <div className="muted">
+                  <Trans>This vehicle doesn't report a safety switch.</Trans>
+                </div>
+              )}
+              {state === "now" &&
+                (id === "stickHigh" || id === "battery") &&
+                short.map((o) => (
+                  <div key={o.n} className="warn-text">
+                    <Trans>
+                      The stick is at maximum but output {o.n} isn't near its Max ({o.max} µs): the ESC won't learn full throttle. Check THR_MAX and the
+                      output's Max.
+                    </Trans>
+                  </div>
+                ))}
+              {state === "now" && id === "battery" && (
+                <div className="muted">
+                  <Trans>If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery.</Trans>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="setup-row">
+        {step === "done" && (
+          <span className="good-text">
+            <Trans>Calibration finished.</Trans>
+          </span>
+        )}
+        <button disabled={!progress.propsOff && !aborted} onClick={restart}>
+          <Trans>Start again</Trans>
+        </button>
+      </div>
+      <VehicleMessages since={since} sysid={v?.sysid} />
+    </div>
   );
 }
