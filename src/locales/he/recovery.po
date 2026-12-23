@@ -1,0 +1,173 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 01:47-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Altitude above home"
+msgstr "גובה מעל הבית"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No vehicle."
+msgstr "אין כלי."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Vehicle"
+msgstr "כלי"
+
+#: src/recovery/Hud.tsx
+msgid "ARMED"
+msgstr "חמוש"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Ground speed"
+msgstr "מהירות קרקע"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Quick"
+msgstr "מהיר"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
+msgstr "{times, plural, one {קרס פעם אחת.} two {קרס פעמיים ברצף.} other {קרס # פעמים ברצף.}}"
+
+#: src/recovery/Hud.tsx
+msgid "Roll {r}°, pitch {p}°"
+msgstr "גלגול {r}°, עלרוד {p}°"
+
+#: src/recovery/Hud.tsx
+msgid "DISARMED"
+msgstr "לא חמוש"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "אי אפשר לחמש מחדש מהדף הזה."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Link lost, reconnecting…"
+msgstr "הקישור אבד, מתחבר מחדש…"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+msgstr "הפרטים ביומן: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
+#: src/recovery/commands.tsx
+msgid "Sent: {what}"
+msgstr "נשלח: {what}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload MCS"
+msgstr "טען מחדש את MCS"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "לאשר ניטרול חימוש של כלי {sysid}?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Messages since this page opened"
+msgstr "הודעות מאז שהדף הזה נפתח"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
+msgstr "מחזיר את החלוניות של המסכים המובנים למקומות ברירת המחדל ואת כל המפות לדו-ממד. המסכים שיצרת וכל שאר ההגדרות נשמרים."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Playing a log: not a live vehicle"
+msgstr "מתנגן יומן: לא כלי בזמן אמת"
+
+#: src/recovery/commands.tsx
+msgid "RTL vehicle {sysid}"
+msgstr "RTL כלי {sysid}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "MCS recovery page"
+msgstr "דף השחזור של MCS"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Click again: resets the layouts"
+msgstr "לחץ שוב: מאפס את הפריסות"
+
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "אין מיקום עדיין."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload with default layouts"
+msgstr "טען מחדש עם פריסות ברירת המחדל"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "ניטרול חימוש של כלי {sysid}"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "לאשר ניטרול חימוש?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Position"
+msgstr "מיקום"
+
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "הכלי סביב הבית, צפון למעלה"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "לאשר RTL לכלי {sysid}?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Climb rate"
+msgstr "קצב טיפוס"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No messages."
+msgstr "אין הודעות."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Not connected"
+msgstr "לא מחובר"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to home"
+msgstr "מרחק להבית"
+
+#: src/recovery/commands.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} נכשל: {error}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Last reason: {why}."
+msgstr "הסיבה האחרונה: {why}."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No data from the vehicle for {silent} s. These are the last values received."
+msgstr "אין נתונים מהכלי כבר {silent} שנ'. אלה הערכים האחרונים שהתקבלו."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to waypoint"
+msgstr "מרחק לנקודת הציון"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL?"
+msgstr "לאשר RTL?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "The MCS window kept crashing, so this simple page opened instead. The vehicle link is still handled in the background."
+msgstr "החלון של MCS קרס שוב ושוב, ולכן נפתח במקומו הדף הפשוט הזה. הקישור לכלי ממשיך לפעול ברקע."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Heading"
+msgstr "כיוון"

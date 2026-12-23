@@ -121,7 +121,11 @@ export default defineConfig(({ mode }) => ({
     restoreMocks: true,
   },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
-  build: { chunkSizeWarningLimit: 4000, ...(mode in BROWSER_MODES ? { outDir: BROWSER_MODES[mode] } : {}) },
+  // The app has a second page, shown when the first keeps crashing (src/recovery/, page_crash.rs).
+  build: {
+    chunkSizeWarningLimit: 4000,
+    ...(mode in BROWSER_MODES ? { outDir: BROWSER_MODES[mode] } : { rolldownOptions: { input: ["index.html", "recovery.html"] } }),
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

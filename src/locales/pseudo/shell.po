@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr ""
 
@@ -995,6 +999,10 @@ msgid "commit <0><1>{short}</1></0>"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr ""
 
@@ -1066,6 +1074,10 @@ msgstr ""
 
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
 msgstr ""
 
 #: src/shell/ConnectionControls.tsx

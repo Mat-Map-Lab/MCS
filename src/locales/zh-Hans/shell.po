@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr "{count, plural, other {已应用配置文件“{name}”；# 项无法导入（设置 > 配置文件）}}"
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr "以默认布局重新加载（恢复页面）"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr "依次转动全部"
 
@@ -995,6 +999,10 @@ msgid "commit <0><1>{short}</1></0>"
 msgstr "提交 <0><1>{short}</1></0>"
 
 #: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr "再次点击：重置布局"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "重启 CAN 节点（载具 > DroneCAN）"
 
@@ -1067,6 +1075,10 @@ msgstr "下载？"
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
 msgstr "连接"
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
+msgstr "以默认布局重新加载"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Listen port"

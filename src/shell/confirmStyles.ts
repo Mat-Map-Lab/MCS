@@ -343,6 +343,22 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     },
   },
   {
+    id: "recoveryDefaultLayouts",
+    get label() {
+      return t`Reload with default layouts (recovery page)`;
+    },
+    where: "Screens and settings",
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Reload with default layouts`;
+      },
+      get confirmLabel() {
+        return t`Click again: resets the layouts`;
+      },
+    },
+  },
+  {
     id: "deleteScreen",
     get label() {
       return t`Delete a screen`;

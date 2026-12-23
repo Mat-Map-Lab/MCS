@@ -20,7 +20,7 @@ try {
     stdio: "inherit",
   });
   const manifest = JSON.parse(fs.readFileSync(path.join(out, ".vite", "manifest.json"), "utf8"));
-  const entry = Object.keys(manifest).find((k) => manifest[k].isEntry);
+  const entry = "index.html"; // not recovery.html, loaded only after crashes
   const seen = new Set();
   const js = [];
   const css = new Set();

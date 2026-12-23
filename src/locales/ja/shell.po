@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr "{count, plural, other {プロファイル「{name}」を適用しました。#件をインポートできませんでした(設定 > プロファイル)}}"
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr "既定のレイアウトで再読み込み (リカバリーページ)"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr "すべて順番に回す"
 
@@ -995,6 +999,10 @@ msgid "commit <0><1>{short}</1></0>"
 msgstr "コミット<0><1>{short}</1></0>"
 
 #: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr "もう一度クリック: レイアウトをリセット"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "CANノードを再起動(機体 > DroneCAN)"
 
@@ -1067,6 +1075,10 @@ msgstr "ダウンロードしますか?"
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
 msgstr "接続"
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
+msgstr "既定のレイアウトで再読み込み"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Listen port"

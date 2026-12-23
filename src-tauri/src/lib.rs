@@ -721,6 +721,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .on_page_load(move |window, payload| {
             if payload.event() == PageLoadEvent::Started {
                 startup::mark("rust:page-started");
+                let page = page_crash::Page::at(payload.url().path());
+                page_crash::RECOVERY.lock().unwrap_or_else(|e| e.into_inner()).loading(page, Instant::now());
             }
             if payload.event() == PageLoadEvent::Finished {
                 startup::mark("rust:page-loaded");
@@ -885,19 +887,17 @@ fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 /// A process behind the main window's page failed (WebView2's `ProcessFailed`): logged, and a dead
-/// page renderer reloaded instead of leaving the window frozen, later and later while it keeps
-/// dying (`page_crash.rs`); the reloaded page says so (a toast). Pop-outs are
+/// page renderer reloaded instead of leaving the window frozen, or replaced by the recovery page
+/// when it keeps dying (`page_crash.rs`); the reloaded page says so (a toast). Pop-outs are
 /// closed first: their pages are driven by the main window's, which is gone (the reloaded page
 /// opens them again from the saved layout).
 #[cfg(windows)]
 fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
-    use std::sync::Mutex;
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_REASON, ICoreWebView2ProcessFailedEventArgs2,
     };
     use windows_core::Interface;
     let main = window.clone();
-    let backoff = Mutex::new(page_crash::ReloadBackoff::default());
     // Raised about every 15 s while the page hangs: one line a minute.
     let unresponsive = mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(60));
     window.with_webview(move |webview| {
@@ -924,31 +924,31 @@ fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
                 return Ok(());
             }
             let dead = kind == page_crash::kind::RENDER_PROCESS_EXITED;
-            let streak = if dead {
-                backoff.lock().unwrap_or_else(|e| e.into_inner()).crash(std::time::Instant::now())
-            } else {
-                (Duration::ZERO, 0)
-            };
-            let r = page_crash::respond(kind, reason, exit_code, streak);
+            let next = dead.then(|| page_crash::RECOVERY.lock().unwrap_or_else(|e| e.into_inner()).crash(Instant::now()));
+            let r = page_crash::respond(kind, reason, exit_code, next);
             match r.level {
                 syslog::LogLevel::Error => log::error!("{}", r.text),
                 _ => log::warn!("{}", r.text),
             }
-            if let Some(delay) = r.reload {
+            if let Some(reload) = r.reload {
                 page_crash::record(page_crash::PageCrash {
                     reason: reason.and_then(page_crash::PageCrashReason::from_webview2),
-                    in_a_row: streak.1,
+                    in_a_row: next.map_or(1, |(_, n)| n),
                 });
                 // Not from inside the WebView2 callback (destroying a pop-out closes its WebView).
                 let main = main.clone();
                 std::thread::spawn(move || {
-                    std::thread::sleep(delay);
+                    std::thread::sleep(reload.delay);
                     for (label, w) in main.app_handle().webview_windows() {
                         if label.starts_with(POPOUT_PREFIX) {
                             let _ = w.destroy();
                         }
                     }
-                    if let Err(e) = main.reload() {
+                    let loaded = match reload.page {
+                        page_crash::Page::Main => main.reload(),
+                        page_crash::Page::Recovery => main.navigate(recovery_url(main.app_handle())),
+                    };
+                    if let Err(e) = loaded {
                         log::error!("reloading the main window's page failed: {e}");
                     }
                 });
@@ -962,6 +962,14 @@ fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
             log::error!("page crash handler: {e}");
         }
     })
+}
+
+/// The recovery page's URL: from the Vite dev server in dev, else the bundled app's.
+#[cfg(windows)]
+fn recovery_url(app: &AppHandle) -> tauri::Url {
+    let dev = app.config().build.dev_url.clone().filter(|_| tauri::is_dev());
+    let base = dev.unwrap_or_else(|| "http://tauri.localhost/".parse().expect("valid url"));
+    base.join(page_crash::RECOVERY_FILE).expect("valid url")
 }
 
 /// On `window.close()` wry destroys only the WebView inside the window, leaving an empty frame
