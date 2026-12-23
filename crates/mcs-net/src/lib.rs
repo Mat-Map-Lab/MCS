@@ -992,6 +992,11 @@ mod tests {
                 }
                 lines.push(line.trim_end().to_string());
             }
+            // The request's body too: closing with some of it unread resets the connection.
+            let len = lines
+                .iter()
+                .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:")?.trim().parse().ok());
+            r.read_exact(&mut vec![0; len.unwrap_or(0)]).unwrap();
             let _ = write!(
                 s,
                 "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
