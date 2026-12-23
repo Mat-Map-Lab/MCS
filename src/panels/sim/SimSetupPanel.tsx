@@ -20,7 +20,7 @@ import { vehicleSvg } from "../map/vehicleIcon";
 import { PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt, positionParts } from "../plan/PositionCells";
 import { FLYING_SITES, siteOf, siteStart } from "./flyingSites";
 import { CHANNELS, VEHICLES, getSimOptions, realFlightHost, setSimStart, useSimOptions, withRealFlight } from "./simOptions";
-import "./startPosition.css";
+import "./simSetup.css";
 import { WEB } from "../../core/platform";
 
 // The physics models never change while MCS runs: asked once, shared by every copy of the panel.
@@ -382,22 +382,24 @@ export function SimSetupPanel() {
         </div>
       )}
 
-      <div className="row sim-buttons">
-        <button className="primary big" disabled={busy} onClick={start}>
-          {sitl.running ? t({ message: "Restart", context: "restart the simulator" }) : t({ message: "Start", context: "start the simulator" })}
-        </button>
-        <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>
-          <Trans context="stop the simulator">Stop</Trans>
-        </button>
-      </div>
-      {sitl.progress !== null && busy && (
-        <div className="progress">
-          <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
-          <span>
-            {sitl.message} {Math.round(sitl.progress * 100)}%
-          </span>
+      <div className="sim-footer">
+        <div className="row sim-buttons">
+          <button className="primary big" disabled={busy} onClick={start}>
+            {sitl.running ? t({ message: "Restart", context: "restart the simulator" }) : t({ message: "Start", context: "start the simulator" })}
+          </button>
+          <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>
+            <Trans context="stop the simulator">Stop</Trans>
+          </button>
         </div>
-      )}
+        {sitl.progress !== null && busy && (
+          <div className="progress">
+            <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
+            <span>
+              {sitl.message} {Math.round(sitl.progress * 100)}%
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -32,7 +32,8 @@ it("has the HUD over the flying tabs, the Flight Map, and the Simulator over its
   expect(size("simSetup").width).toBe(360);
   expect(map.group.api.width).toBeGreaterThan(780);
   expect(map.group.api.height).toBeGreaterThan(890);
-  for (const id of ["hud", "actions", "simSetup", "simLog"]) expect(Math.abs(size(id).height - 450)).toBeLessThan(5);
+  expect(size("simLog").height).toBe(220); // the Simulator, with its many options, has the rest
+  for (const id of ["hud", "actions"]) expect(Math.abs(size(id).height - 450)).toBeLessThan(5);
   api.dispose();
   el.remove();
 });

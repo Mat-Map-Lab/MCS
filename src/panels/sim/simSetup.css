@@ -14,3 +14,11 @@
   background: var(--danger-tint);
   background: color-mix(in srgb, var(--danger) 18%, var(--bg-input));
 }
+/* Start / Stop and the download's progress stay in view while the options above them scroll. */
+.sim-footer {
+  position: sticky;
+  bottom: -12px; /* over the panel's padding (.sim-options) */
+  margin: 0 -12px -12px;
+  padding: 1px 12px 6px;
+  background: var(--bg-panel);
+}

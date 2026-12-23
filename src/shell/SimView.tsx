@@ -10,20 +10,20 @@ import { type WorkspaceDef, addModule } from "./Workspace";
 /** The HUD column's share of the screen's width. */
 const HUD_COLUMN = 0.27;
 const SIM_WIDTH = 360;
+const LOG_HEIGHT = 220;
 
 function defaultLayout(api: DockviewApi) {
   api.clear();
   const map = newSimMapTab();
   const hudWidth = Math.round(api.width * HUD_COLUMN);
-  const half = Math.round(api.height / 2);
   addModule(api, MAP_MODULE, { id: map });
   addModule(api, "hud", { position: { referencePanel: map, direction: "left" }, initialWidth: hudWidth });
-  addModule(api, "actions", { position: { referencePanel: "hud", direction: "below" }, initialHeight: half });
+  addModule(api, "actions", { position: { referencePanel: "hud", direction: "below" }, initialHeight: Math.round(api.height / 2) });
   for (const id of ["waypoints", "joystick", "messages"]) {
     addModule(api, id, { position: { referencePanel: "actions", direction: "within" }, inactive: true });
   }
   addModule(api, "simSetup", { position: { referencePanel: map, direction: "right" }, initialWidth: SIM_WIDTH });
-  addModule(api, "simLog", { position: { referencePanel: "simSetup", direction: "below" }, initialHeight: half });
+  addModule(api, "simLog", { position: { referencePanel: "simSetup", direction: "below" }, initialHeight: LOG_HEIGHT });
   // Splitting re-flows the columns: size the outer two afterwards.
   api.getPanel("hud")?.group.api.setSize({ width: hudWidth });
   api.getPanel("simSetup")?.group.api.setSize({ width: SIM_WIDTH });
