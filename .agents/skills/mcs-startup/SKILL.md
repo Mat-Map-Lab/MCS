@@ -13,8 +13,8 @@ Budgets: `scripts/startup-budget.json`.
 - `npm run check:bundle` (part of `npm run check`): the JS and CSS loaded before the first render
   (the entry chunk, its static imports, their CSS; not `import()` chunks or workers) stay in
   budget. Bytes are the same on every PC.
-- `npm run analyze`: opens a treemap of what is in each file (`-- --mode web` or `demo` for the web
-  builds). Use it to find what made `check:bundle` grow.
+- `npm run analyze`: opens a treemap of what is in each file and a tree of which file loads
+  which (`-- --mode web` or `demo` for the web builds). Use it to find what made `check:bundle` grow.
 - `npm run check:startup`: launches the release exe 11 times (`npx tauri build --no-bundle`
   first) and checks the timing budget: window shown, first frame (warm median, cold). Run it
   after a change to the startup path and before a release. It is machine-dependent: compare

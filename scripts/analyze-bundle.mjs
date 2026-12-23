@@ -1,6 +1,6 @@
 // `npm run analyze`: builds the UI as `npm run build` does and opens an interactive treemap of what is
 // in each file (vite-bundle-analyzer). To see what a dependency or an import adds, or why
-// `npm run check:bundle` went over. dist/ is left alone.
+// `npm run check:bundle` went over. dist/ is left alone. A second page is a tree of which file loads which.
 //
 // In a build with the recovery page (recovery.html) it also lists the code that page shares with MCS's
 // own, largest first, and opens a treemap of only that: what could take both pages down.
@@ -16,6 +16,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { build } from "vite";
 import { analyzer, renderView } from "vite-bundle-analyzer";
+import { bundleTree } from "./lib/bundle-tree.mjs";
 import { sharedFiles } from "./lib/shared-files.mjs";
 
 const { values } = parseArgs({ options: { mode: { type: "string", default: "production" }, "no-open": { type: "boolean" } } });
@@ -31,9 +32,9 @@ await build({
   plugins: [analyzer({ analyzerMode: (m) => (modules = m), summary: false })],
 });
 
-async function report(name, title, files) {
+function report(name, title, html) {
   const file = path.join(outDir, `${name}.html`);
-  fs.writeFileSync(file, await renderView(files, { title, mode: "stat" }));
+  fs.writeFileSync(file, html);
   console.log(`${title}: ${file}`);
   if (values["no-open"]) return;
   const cmd = { win32: "explorer.exe", darwin: "open" }[process.platform] ?? "xdg-open";
@@ -42,20 +43,28 @@ async function report(name, title, files) {
     .unref();
 }
 
+const treemap = async (name, title, files) => report(name, title, await renderView(files, { title, mode: "stat" }));
+
 /** The modules of a report entry, with their minified bytes. */
 const leaves = (n, dir = "") => {
   const name = dir ? `${dir}/${n.label}` : n.label;
   return n.groups?.length ? n.groups.flatMap((g) => leaves(g, name)) : [[name, n.parsedSize]];
 };
 
-await report("stats", `MCS bundle (${values.mode})`, modules);
+const modulesOf = (m) => m.source.flatMap((s) => leaves(s)).sort((a, b) => b[1] - a[1]);
+
+await treemap("stats", `MCS bundle (${values.mode})`, modules);
 const shared = sharedFiles(outDir);
+const largest = new Map(modules.map((m) => [m.filename, modulesOf(m)[0]?.[0]]));
+const both = new Set([...(shared?.files ?? []), ...(shared?.later ?? [])]);
+const treeTitle = `MCS bundle tree (${values.mode})`;
+report("tree", treeTitle, bundleTree(outDir, { title: treeTitle, largest, shared: both }));
 if (shared) {
   const files = modules.filter((m) => shared.files.includes(m.filename));
-  const list = files.flatMap((m) => (m.source.length ? m.source.flatMap((s) => leaves(s)) : [[m.filename, m.parsedSize]]));
+  const list = files.flatMap((m) => (m.source.length ? modulesOf(m) : [[m.filename, m.parsedSize]]));
   console.log(`\nShared by the recovery page and MCS's own page:`);
   for (const [name, bytes] of list.sort((a, b) => b[1] - a[1])) console.log(`${String(bytes).padStart(8)} B  ${name}`);
   console.log(`\n${shared.lines.join("\n")}`);
   if (shared.later.length) console.log(`also shared, loaded only when needed (not counted): ${shared.later.join(", ")}`);
-  await report("shared", "Shared with the recovery page", files);
+  await treemap("shared", "Shared with the recovery page", files);
 }
