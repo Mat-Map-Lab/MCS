@@ -409,8 +409,9 @@ src/                    web UI (TypeScript/React)
                         a missing square only at zoom level ≥ 9 (user choice; MP uses 7), re-asks every 1 s meanwhile). Zoom
                         levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
                         zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons;
-                        FlyTo (DATA map right-click "Fly To Here" / "Fly To Here Alt…" and its
-                        altitude window; Rust `mission::fly_to`)
+                        FlightMenu (the Flight Map's right-click menu, the same in 2D and 3D: Fly To
+                        Here, measure, Jump to, simulator start, Edit plan, Clear track); FlyTo (its
+                        "Fly To Here" / "Fly To Here Alt…" and the altitude window; Rust `mission::fly_to`)
                         overlaySetting + loopOverlay (the toolbar's overlay menu: VFR sectional, IEM /
                         NOAA radar, Terrain or a user's overlay server, its opacity; a loop overlay's frames,
                         play / pause, "latest frame is N minutes old" note); terrainOverlay (the

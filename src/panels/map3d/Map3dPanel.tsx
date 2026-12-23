@@ -14,6 +14,8 @@
 // shows the whole plan. A marker drags over the ground at its altitude, Shift+drag changes its
 // altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts); rally
 // points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
+// Flying (neither), a right-click offers the 2D Flight Map's menu (map/FlightMenu.tsx: Fly To Here,
+// measure, Jump to…) at the ground clicked, and Fly To Here's target is pinned on the ground.
 // In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
 // logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
 // the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
@@ -94,7 +96,7 @@ import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
-import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
+import { ClearTrackMenuItem, ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers, rgba } from "./kml3d";
 import {
@@ -114,6 +116,9 @@ import { useSetting } from "../../core/settings";
 import { bookmarkHere, playheadAt } from "../../logReview/timeline";
 import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
 import { AreaSelect, pointInPolygon } from "../map/areaSelect";
+import { FlightMenu, type FlightMenuAt } from "../map/FlightMenu";
+import { type FlyToPoint, FlyToAltDialog } from "../map/FlyTo";
+import { GuidedTargetOverlay } from "../map/guidedOverlay";
 import { JumpToDialog, JumpToMenuItem } from "../map/JumpTo";
 import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
@@ -606,6 +611,7 @@ export function Map3dView({
   tools,
   view,
   hostPanel,
+  onEditPlan,
   editing = false,
   review = false,
 }: {
@@ -613,6 +619,8 @@ export function Map3dView({
   tools?: ReactNode;
   view?: ReactNode;
   hostPanel: string;
+  /** Flying: switches the tab to Plan mode (the menu's Edit plan). */
+  onEditPlan?: () => void;
   /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
   editing?: boolean;
   /** The tab is in Review mode: the open log's tracks, and its vehicle at the moment pointed at
@@ -649,6 +657,7 @@ export function Map3dView({
       extraTools={tools}
       extraView={view}
       hostPanel={hostPanel}
+      onEditPlan={onEditPlan}
       editing={editing}
       review={review}
     />
@@ -686,6 +695,7 @@ function View3d({
   extraTools,
   extraView,
   hostPanel = "synthVision",
+  onEditPlan,
   editing = false,
   review = false,
 }: {
@@ -699,6 +709,7 @@ function View3d({
   extraTools?: ReactNode;
   extraView?: ReactNode;
   hostPanel?: string;
+  onEditPlan?: () => void;
   editing?: boolean;
   review?: boolean;
 }) {
@@ -795,7 +806,15 @@ function View3d({
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   const areaSelectRef = useRef<AreaSelect | null>(null);
-  /** Takes the editing's tools off the map (before the map itself goes). */
+  /** The tab's Flight mode: the 2D Flight Map's right-click menu and Fly To Here's target. */
+  const flying = !synthetic && !review && !editing;
+  const [flightMenu, setFlightMenu] = useState<FlightMenuAt | null>(null);
+  /** "Fly To Here Alt": the point the altitude window is asking about. */
+  const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
+  /** The terrain and this view's layers are on the map. */
+  const [layersOn, setLayersOn] = useState(false);
+  const stopGuidedRef = useRef<(() => void) | null>(null);
+  /** Takes the tools off the map (before the map itself goes). */
   const stopEditRef = useRef<(() => void) | null>(null);
   const [menu, setMenu] = useState<PlanMenuAt | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
@@ -978,6 +997,7 @@ function View3d({
         surveys.add();
         kml.add();
         map.addLayer(scene);
+        setLayersOn(true);
       },
     });
     terrainRef.current = terrain;
@@ -1298,6 +1318,8 @@ function View3d({
     return () => {
       cancelAnimationFrame(raf);
       stopEditRef.current?.();
+      stopGuidedRef.current?.();
+      setLayersOn(false);
       viewRef.current = null;
       terrain.dispose();
       terrainRef.current = null;
@@ -1861,10 +1883,11 @@ function View3d({
       areaMarks?.setEditable(null);
     };
   }, [editing, mapInstance]);
-  // Editing: clicks on the view, the right-click menu, Box / Lasso and measuring, as on the 2D map.
+  // Measuring and the right-click menu, as on the 2D maps; editing, also clicks on the view and
+  // Box / Lasso.
   useEffect(() => {
     const map = mapRef.current;
-    if (!editing || !map) return;
+    if ((!editing && !flying) || !map) return;
     const el = map.getCanvasContainer();
     const root = map.getContainer();
     const local = (e: MouseEvent): [number, number] => {
@@ -1882,45 +1905,55 @@ function View3d({
         (tool === null || tool === "waypoint") && !areaTool && drawing === null && surveyDrawingStore.get() === null && !measure.measuring && !pickRef.current
       );
     };
-    const measure = new MeasureTool(map, "plan3d", { onGround: ({ x, y }) => pickGround(map, x, y) !== null, under: sceneRef.current?.id });
+    const measure = new MeasureTool(map, "view3d", { onGround: ({ x, y }) => pickGround(map, x, y) !== null, under: sceneRef.current?.id });
     measureRef.current = measure;
     const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
-    clickRef.current = (x, y, add) => {
-      const leg = picksLegs() ? legAt(x, y) : null;
-      if (leg) return selectLeg(leg.end, add);
-      const at = pickGround(map, x, y);
-      if (!at) return; // the sky
-      const [lat, lon] = [at[1], wrapLon(at[0])];
-      tools.click(lat, lon, () => surveyUnder(planStore.get().surveys ?? [], surveySelStore.get(), lat, lon), false);
-    };
-    const area = new AreaSelect(map, {
-      tool: () => tools.live.current.areaTool,
-      shiftBox: false,
-      enabled: () => !measure.measuring && !pickRef.current,
-      onSelect: (outline, add) => {
-        if (!outline.length) {
-          if (!add) selectInside({}, false); // a click with the tool: clear the selection
-          return;
-        }
-        // What is seen inside it: the markers as drawn.
-        const hit = (p: [number, number]) => pointInPolygon(p, outline);
-        const uidsOf = (m: WaypointMarks | null) => (showMarksRef.current ? (m?.inside(hit) ?? []).flatMap((x) => x.uid ?? []) : []);
-        const items = fenceStore.get().items;
-        const fence = (areaMarksRef.current?.inside(hit) ?? []).flatMap((m) => {
-          const src = areaRef.current[m.index]?.src;
-          return src?.kind === "fence" ? (items[src.index]?.uid ?? []) : [];
-        });
-        selectInside({ mission: uidsOf(marksRef.current), rally: uidsOf(rallyMarksRef.current), fence }, add);
-      },
-    });
-    area.setTool(tools.live.current.areaTool);
-    areaSelectRef.current = area;
+    let area: AreaSelect | null = null;
+    if (editing) {
+      clickRef.current = (x, y, add) => {
+        const leg = picksLegs() ? legAt(x, y) : null;
+        if (leg) return selectLeg(leg.end, add);
+        const at = pickGround(map, x, y);
+        if (!at) return; // the sky
+        const [lat, lon] = [at[1], wrapLon(at[0])];
+        tools.click(lat, lon, () => surveyUnder(planStore.get().surveys ?? [], surveySelStore.get(), lat, lon), false);
+      };
+      area = new AreaSelect(map, {
+        tool: () => tools.live.current.areaTool,
+        shiftBox: false,
+        enabled: () => !measure.measuring && !pickRef.current,
+        onSelect: (outline, add) => {
+          if (!outline.length) {
+            if (!add) selectInside({}, false); // a click with the tool: clear the selection
+            return;
+          }
+          // What is seen inside it: the markers as drawn.
+          const hit = (p: [number, number]) => pointInPolygon(p, outline);
+          const uidsOf = (m: WaypointMarks | null) => (showMarksRef.current ? (m?.inside(hit) ?? []).flatMap((x) => x.uid ?? []) : []);
+          const items = fenceStore.get().items;
+          const fence = (areaMarksRef.current?.inside(hit) ?? []).flatMap((m) => {
+            const src = areaRef.current[m.index]?.src;
+            return src?.kind === "fence" ? (items[src.index]?.uid ?? []) : [];
+          });
+          selectInside({ mission: uidsOf(marksRef.current), rally: uidsOf(rallyMarksRef.current), fence }, add);
+        },
+      });
+      area.setTool(tools.live.current.areaTool);
+      areaSelectRef.current = area;
+    }
     // A right-drag moved the view: no menu when it is let go.
     const rightDrag = rightDragGuard(el);
     const onMenu = (e: MouseEvent) => {
       e.preventDefault();
       if (rightDrag.dragged(e)) return;
+      // On a pin or a measurement's label: not the ground behind it.
+      if ((e.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
       const [x, y] = local(e);
+      if (!editing) {
+        const ground = pickGround(map, x, y);
+        if (ground) setFlightMenu({ x: e.clientX, y: e.clientY, lat: ground[1], lon: wrapLon(ground[0]) });
+        return;
+      }
       const leg = legAt(x, y);
       // On a leg: that point of it, not the ground seen behind.
       const at = leg?.at ?? pickGround(map, x, y);
@@ -1945,8 +1978,10 @@ function View3d({
       raf ||= requestAnimationFrame(hover);
     };
     el.addEventListener("contextmenu", onMenu);
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerleave", onLeave);
+    if (editing) {
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+    }
     const stop = () => {
       if (stopEditRef.current !== stop) return;
       stopEditRef.current = null;
@@ -1956,7 +1991,7 @@ function View3d({
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
       rightDrag.dispose();
-      area.remove();
+      area?.remove();
       areaSelectRef.current = null;
       unsubMeasure();
       measure.remove();
@@ -1964,12 +1999,27 @@ function View3d({
       clickRef.current = null;
       setMeasuring({ measuring: false, shown: false });
       setMenu(null);
+      setFlightMenu(null);
+      setAskAlt(null);
       setJumpOpen(false);
     };
     stopEditRef.current = stop;
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, mapInstance]);
+  }, [editing, flying, mapInstance]);
+  // Flying: where Fly To Here sent each vehicle, a pin and its loiter circle on the ground.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!flying || !layersOn || !map) return;
+    const guided = new GuidedTargetOverlay(map, sceneRef.current?.id);
+    const stop = () => {
+      if (stopGuidedRef.current !== stop) return;
+      stopGuidedRef.current = null;
+      guided.remove();
+    };
+    stopGuidedRef.current = stop;
+    return stop;
+  }, [flying, layersOn, mapInstance]);
   useEffect(() => areaSelectRef.current?.setTool(areaTool), [areaTool]);
   // Pick on map (PLAN > GCS) takes the clicks: the tools that do are put down (a measurement stays).
   useEffect(() => {
@@ -2965,8 +3015,22 @@ function View3d({
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
           <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
           <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <ClearTrackMenuItem done={() => setMenu(null)} />
         </PlanMenu>
       )}
+      {flightMenu && flying && (
+        <FlightMenu
+          menu={flightMenu}
+          container={box.current}
+          measure={measureRef.current}
+          measuring={measuring}
+          onAskAlt={setAskAlt}
+          onJump={() => setJumpOpen(true)}
+          onEditPlan={onEditPlan}
+          onClose={() => setFlightMenu(null)}
+        />
+      )}
+      {askAlt && <FlyToAltDialog point={askAlt} doc={box.current?.ownerDocument ?? document} onClose={() => setAskAlt(null)} />}
       {jumpOpen && (
         <JumpToDialog
           doc={box.current?.ownerDocument ?? document}

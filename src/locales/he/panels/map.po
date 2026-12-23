@@ -610,6 +610,7 @@ msgstr "תצוגת מפה"
 msgid "Go online to load the current edition."
 msgstr "עבור למצב מקוון כדי לטעון את המהדורה הנוכחית."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "עריכת תוכנית: העברת מפה זו למצב תוכנית כדי לשנות את המשימה, הגדר הגאוגרפית ונקודות ההתכנסות (סיום מחזיר)"
@@ -867,6 +868,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "עצירת המדידה והשארת הקו במפה (או לחיצה כפולה / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "עריכת תוכנית"

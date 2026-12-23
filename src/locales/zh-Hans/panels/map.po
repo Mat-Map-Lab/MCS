@@ -610,6 +610,7 @@ msgstr "地图视图"
 msgid "Go online to load the current edition."
 msgstr "联网以加载当前版本。"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "编辑计划：将此地图切换到计划模式以更改任务、电子围栏和集结点（“完成”可切换回来）"
@@ -867,6 +868,7 @@ msgstr "区域航图"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "停止测量并将线保留在地图上（或双击 / Enter）"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "编辑计划"

@@ -39,6 +39,8 @@ export interface ModeChrome {
   /** Buttons first in its View buttons (the 3D button). */
   view?: ReactNode;
   layersTop?: ReactNode;
+  /** Flight: switches the map to Plan mode (the Edit plan tool and menu entry). */
+  onEditPlan?: () => void;
 }
 
 /** The Map panel: the mode its tab opens in (mapModes.ts). */
@@ -82,16 +84,17 @@ export function MapPanel() {
   // Framed while a Flight map is switched to Plan (Edit plan); a tab that opens in Plan is plainly a
   // planning map.
   const planningFrame = editing && mode === "plan";
+  const onEditPlan = mode === "flight" ? () => setEditing(true) : undefined;
   const chrome: ModeChrome = {
-    tools:
-      mode === "flight" ? (
-        <ToolButton
-          icon={<IconWaypoint />}
-          label={t`Edit plan`}
-          title={t`Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)`}
-          onClick={() => setEditing(true)}
-        />
-      ) : undefined,
+    onEditPlan,
+    tools: onEditPlan ? (
+      <ToolButton
+        icon={<IconWaypoint />}
+        label={t`Edit plan`}
+        title={t`Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)`}
+        onClick={onEditPlan}
+      />
+    ) : undefined,
     view: has3d ? (
       <ViewButton
         label="3D"
@@ -116,7 +119,15 @@ export function MapPanel() {
       <div ref={containerRef} className="map-canvas" style={show3d ? { visibility: "hidden" } : undefined} />
       {show3d && (
         <div className="map-3d-host">
-          <Map3dView typeKey={typeKey} tools={chrome.tools} view={chrome.view} hostPanel={panelId} editing={mode === "plan"} review={mode === "review"} />
+          <Map3dView
+            typeKey={typeKey}
+            tools={chrome.tools}
+            view={chrome.view}
+            hostPanel={panelId}
+            onEditPlan={onEditPlan}
+            editing={mode === "plan"}
+            review={mode === "review"}
+          />
         </div>
       )}
       {map && mode === "flight" && !show3d && (

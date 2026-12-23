@@ -610,6 +610,7 @@ msgstr "Вигляд карти"
 msgid "Go online to load the current edition."
 msgstr "Перейдіть в онлайн, щоб завантажити поточне видання."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Редагувати план: перемкнути цю карту в режим плану, щоб змінити місію, геозону й точки збору («Готово» повертає назад)"
@@ -867,6 +868,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Припинити вимірювання й залишити лінію на карті (або подвійне клацання / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Змінити план"

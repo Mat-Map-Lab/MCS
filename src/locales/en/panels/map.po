@@ -610,6 +610,7 @@ msgstr "Map view"
 msgid "Go online to load the current edition."
 msgstr "Go online to load the current edition."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
@@ -867,6 +868,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Stop measuring and keep the line on the map (or double-click / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Edit plan"

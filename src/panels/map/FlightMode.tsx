@@ -8,7 +8,6 @@ import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
-import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
@@ -34,16 +33,15 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
 import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
-import { ContextMenu } from "../../shell/ContextMenu";
+import { FlightMenu, type FlightMenuAt } from "./FlightMenu";
 import { rightDragGuard } from "./rightDrag";
-import { MeasureMenuItems } from "./MeasureMenuItems";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
-import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
+import { type FlyToPoint, FlyToAltDialog } from "./FlyTo";
 import { GuidedTargetOverlay } from "./guidedOverlay";
-import { SIM_START_LAYER, SimStartMenuItem, useSimStartFlag } from "../sim/simStart";
-import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
+import { SIM_START_LAYER, useSimStartFlag } from "../sim/simStart";
+import { JumpToDialog, jumpMap } from "./JumpTo";
 import { firstFixFor } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
 import { Motion, TargetBearing } from "./motion";
@@ -179,9 +177,8 @@ export function FlightMode({
   const followKey = usePanelKey(followBase);
   const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
-  const coords = useCoordFormat();
-  // Right-click menu (Jump to, Fly To Here, measure distance) and the measuring tool's state for it.
-  const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
+  // Right-click menu (FlightMenu.tsx) and the measuring tool's state for it.
+  const [menu, setMenu] = useState<FlightMenuAt | null>(null);
   /** "Fly To Here Alt": the point the altitude window is asking about. */
   const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
   /** The "Jump to" window is open. */
@@ -488,15 +485,16 @@ export function FlightMode({
       </MapControls>
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       {menu && (
-        <ContextMenu x={menu.x} y={menu.y} container={map.getContainer()} onClose={() => setMenu(null)}>
-          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
-            {formatPosition(menu.lat, menu.lon, 7, coords)}
-          </div>
-          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
-          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-          <SimStartMenuItem lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-        </ContextMenu>
+        <FlightMenu
+          menu={menu}
+          container={map.getContainer()}
+          measure={measureRef.current}
+          measuring={measuring}
+          onAskAlt={setAskAlt}
+          onJump={() => setJumpOpen(true)}
+          onEditPlan={chrome.onEditPlan}
+          onClose={() => setMenu(null)}
+        />
       )}
       {jumpOpen && (
         <JumpToDialog
