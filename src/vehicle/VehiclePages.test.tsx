@@ -684,6 +684,7 @@ describe("where the parameter and file pages are", () => {
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
+      "OSD",
       "Tuning",
       "Motor Test",
       "Full Parameter Tree",

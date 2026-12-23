@@ -1,0 +1,1761 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pt-BR\n"
+
+#: src/shell/confirmStyles.ts
+msgid "Spins every motor in turn: propellers off first"
+msgstr "Gira todos os motores, um de cada vez: retire as hélices antes"
+
+#: src/shell/ConfirmButton.tsx
+#: src/shell/confirmStyles.ts
+msgid "Confirm?"
+msgstr "Confirmar?"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/shell/ScreenMenu.tsx
+msgid "CONFIRM"
+msgstr "CONFIRMAR"
+
+#: src/shell/confirmStyles.ts
+msgid "Vehicle setup"
+msgstr "Configuração do veículo"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "imu"
+msgstr "imu"
+
+#: src/shell/confirmStyles.ts
+msgid "Reboot Vehicle"
+msgstr "Reiniciar veículo"
+
+#: src/shell/AboutDialog.tsx
+msgid "Cygwin runtime source:"
+msgstr "Fonte do runtime do Cygwin:"
+
+#: src/shell/confirmStyles.ts
+msgid "The device is out of action until the update ends"
+msgstr "O dispositivo fica fora de operação até a atualização terminar"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Report an issue…"
+msgstr "Relatar um problema…"
+
+#: src/shell/App.tsx
+msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imported (SETTINGS > Profiles)} other {Profile \"{name}\" applied; # things could not be imported (SETTINGS > Profiles)}}"
+msgstr "{count, plural, one {Perfil \"{name}\" aplicado; # item não pôde ser importado (CONFIGURAÇÕES > Perfis)} other {Perfil \"{name}\" aplicado; # itens não puderam ser importados (CONFIGURAÇÕES > Perfis)}}"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin all in sequence"
+msgstr "Girar todos em sequência"
+
+#: src/shell/Workspace.tsx
+msgid "This tab in its own OS window"
+msgstr "Esta aba em uma janela própria do sistema"
+
+#: src/shell/confirmStyles.ts
+msgid "RTL"
+msgstr "RTL"
+
+#: src/shell/ColorPicker.tsx
+msgid "Any color"
+msgstr "Qualquer cor"
+
+#: src/shell/ScreenMenu.tsx
+msgid "All screens"
+msgstr "Todas as telas"
+
+#: src/shell/confirmStyles.ts
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "Coloca o receptor satélite da porta DSM em modo bind; só é enviado com o veículo desarmado"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Baud rate"
+msgstr "Baud rate"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "Girar um motor (VEÍCULO > Teste de motores)"
+
+#: src/shell/confirmStyles.ts
+msgid "Do Action"
+msgstr "Executar ação"
+
+#: src/shell/SystemView.tsx
+msgid "Logic Functions"
+msgstr "Funções lógicas"
+
+#: src/shell/buttonColor.ts
+msgid "Green (Execute, Disarm)"
+msgstr "Verde (Executar, Desarmar)"
+
+#: src/shell/Workspace.tsx
+msgctxt "close a tab"
+msgid "Close"
+msgstr "Fechar"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "layout tiles presets"
+msgstr "layout blocos presets"
+
+#: src/shell/AboutDialog.tsx
+msgid "MCS release page"
+msgstr "Página de versões do MCS"
+
+#: src/shell/confirmStyles.ts
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "Apaga os parâmetros salvos dele: valores padrão depois que reiniciar"
+
+#: src/shell/VehicleTitle.tsx
+#: src/shell/VehicleView.tsx
+msgid "Vehicle"
+msgstr "Veículo"
+
+#: src/shell/VehicleView.tsx
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "O firmware publicado do ArduPilot, ou um arquivo .apj / .px4, na controladora de voo por USB"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Minimize"
+msgstr "Minimizar"
+
+#: src/shell/confirmStyles.ts
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "Mudar a USB do piloto automático para SLCAN (VEÍCULO > DroneCAN)"
+
+#: src/shell/confirmStyles.ts
+msgid "Preset 1"
+msgstr "Preset 1"
+
+#: src/shell/confirmStyles.ts
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "Excluir um arquivo ou pasta no veículo (VEÍCULO > MAVFTP)"
+
+#: src/shell/confirmStyles.ts
+msgid "Delete it?"
+msgstr "Excluir?"
+
+#: src/shell/NotInDemo.tsx
+msgid "Not available in the web demo: needs the MCS desktop app"
+msgstr "Não disponível na demo web: precisa do aplicativo MCS para desktop"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Stop waiting failed: {error}"
+msgstr "Falha ao parar de esperar: {error}"
+
+#: src/shell/SystemView.tsx
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "Correções para o GPS RTK do veículo: um GPS base (survey-in), um caster NTRIP, TCP ou UDP"
+
+#: src/shell/SystemView.tsx
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "Quando … então …: texto no HUD, fala, sons, comandos"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Report an issue couldn't open"
+msgstr "Não foi possível abrir Relatar um problema"
+
+#: src/shell/confirmStyles.ts
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ Reiniciar piloto automático"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "A configuração dele é Perguntar antes (CONFIGURAÇÕES > Serviços online)."
+
+#: src/shell/ConfirmButton.tsx
+msgid "Are you sure?"
+msgstr "Tem certeza?"
+
+#: src/shell/confirmStyles.ts
+msgid "Clear the plan"
+msgstr "Limpar o plano"
+
+#: src/shell/LogChip.tsx
+msgid "Opening {openingName}…"
+msgstr "Abrindo {openingName}…"
+
+#: src/shell/AboutDialog.tsx
+msgid "<0>{first}</0> and <1>{second}</1>"
+msgstr "<0>{first}</0> e <1>{second}</1>"
+
+#: src/shell/SystemView.tsx
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "Compartilhar o link do veículo com outras estações de solo, com ou sem controle"
+
+#: src/shell/Workspace.tsx
+msgid "Add panel here"
+msgstr "Adicionar painel aqui"
+
+#: src/shell/VehicleView.tsx
+msgid "Hardware & files"
+msgstr "Hardware e arquivos"
+
+#: src/shell/ConnectionControls.tsx
+msgid "No vehicle"
+msgstr "Nenhum veículo"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Confirm"
+msgstr "Confirmar"
+
+#: src/shell/SystemView.tsx
+msgid "Units, map and terrain data, connection, logs, spoken alerts, theme"
+msgstr "Unidades, dados de mapa e terreno, conexão, logs, alertas falados, tema"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Built-in: can be hidden, not deleted."
+msgstr "Integrada: pode ser ocultada, não excluída."
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "automation rules conditions"
+msgstr "automação regras condições"
+
+#: src/shell/SystemView.tsx
+msgid "Online services"
+msgstr "Serviços online"
+
+#: src/shell/SettingsMenu.tsx
+msgid "The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
+msgstr "As ferramentas de desenvolvedor do WebView (só em compilações de desenvolvimento; o menu de botão direito do próprio WebView2 está desligado)"
+
+#: src/shell/confirmStyles.ts
+msgid "Make servos live (Servos Safed)"
+msgstr "Ativar os servos (Servos bloqueados)"
+
+#: src/shell/AboutDialog.tsx
+msgid "MCS v{version} release"
+msgstr "Versão v{version} do MCS"
+
+#: src/shell/SystemView.tsx
+msgid "Program"
+msgstr "Programa"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "Excluir todas as telas que você criou e voltar as telas integradas e os layouts delas ao padrão (as janelas destacadas são fechadas). Unidades, layout do HUD, funções lógicas e grupos de parâmetros são mantidos."
+
+#: src/shell/NetworkIndicator.tsx
+msgid "MCS wants to download from {label}."
+msgstr "O MCS quer baixar de {label}."
+
+#: src/shell/ConfirmButton.tsx
+msgid "Hold {holdSecs} s"
+msgstr "Segure {holdSecs} s"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "flash bootloader dfu update apj px4"
+msgstr "flash bootloader dfu atualizar atualização apj px4"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Network: {label}."
+msgstr "Rede: {label}."
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Set by your organization's policy."
+msgstr "Definido pela política da sua organização."
+
+#: src/shell/confirmStyles.ts
+msgid "Vehicle files"
+msgstr "Arquivos do veículo"
+
+#: src/shell/buttonColor.ts
+msgid "Red (Servos Safed)"
+msgstr "Vermelho (Servos bloqueados)"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Online services…"
+msgstr "Serviços online…"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "favorites"
+msgstr "favoritos"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "rc transmitter receiver spektrum bind"
+msgstr "rc transmissor receptor spektrum bind"
+
+#: src/shell/VehicleView.tsx
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "Dispositivos CAN: lista de nós, parâmetros, atualizações de firmware, inspetor"
+
+#: src/shell/AboutDialog.tsx
+msgid "About MCS"
+msgstr "Sobre o MCS"
+
+#: src/shell/confirmStyles.ts
+msgid "⟲ CONFIRM"
+msgstr "⟲ CONFIRMAR"
+
+#: src/shell/ConnectionControls.tsx
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "{description} caiu: o MCS conecta de novo quando a porta voltar. Clique para parar de esperar."
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
+msgstr "pid ganhos taxa atitude navl1 l1 tecs psc wpnav loiter autotune filtro entrada shaping"
+
+#: src/shell/VehicleView.tsx
+msgid "Motor Test"
+msgstr "Teste de motores"
+
+#: src/shell/VehicleView.tsx
+msgid "Accelerometer"
+msgstr "Acelerômetro"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "Voar"
+
+#: src/shell/VehicleView.tsx
+msgid "Tune"
+msgstr "Sintonizar"
+
+#: src/shell/Workspace.tsx
+msgid "Reset {screenName} layout"
+msgstr "Redefinir layout de {screenName}"
+
+#: src/shell/confirmStyles.ts
+msgid "RTL mode button"
+msgstr "Botão do modo RTL"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Host"
+msgstr "Host"
+
+#: src/shell/confirmStyles.ts
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "Remove do armazenamento do veículo: não há como desfazer"
+
+#: src/shell/confirmStyles.ts
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "Muda para Guided e voa até o ponto clicado na altitude atual"
+
+#: src/shell/confirmStyles.ts
+msgid "Turn joystick on"
+msgstr "Ligar joystick"
+
+#: src/shell/confirmStyles.ts
+msgid "Bind DSMX"
+msgstr "Bind DSMX"
+
+#: src/shell/GroupActions.tsx
+#: src/shell/PopoutTitleBar.tsx
+msgid "Return to the MCS window (closing this window does the same)"
+msgstr "Voltar para a janela do MCS (fechar esta janela faz o mesmo)"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "MISSÃO"
+
+#: src/shell/confirmStyles.ts
+msgid "Fly To Here"
+msgstr "Voar para cá"
+
+#: src/shell/confirmStyles.ts
+msgid "No confirmation"
+msgstr "Sem confirmação"
+
+#: src/shell/App.tsx
+msgid "Profile \"{name}\" applied"
+msgstr "Perfil \"{name}\" aplicado"
+
+#: src/shell/SettingsMenu.tsx
+msgid "About MCS…"
+msgstr "Sobre o MCS…"
+
+#: src/shell/confirmStyles.ts
+msgid "Delete a screen"
+msgstr "Excluir uma tela"
+
+#: src/shell/confirmStyles.ts
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "Dar controle a uma estação de solo retransmitida (CONFIGURAÇÕES > Retransmissão GCS)"
+
+#: src/shell/VehicleView.tsx
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "Calibração em seis posições, nível, giroscópios, barômetro"
+
+#: src/shell/confirmStyles.ts
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "Fazer o bind de um satélite Spektrum (VEÍCULO > Calibração do rádio)"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart it?"
+msgstr "Reiniciá-lo?"
+
+#: src/shell/VehicleView.tsx
+msgid "Battery Monitor"
+msgstr "Monitor de bateria"
+
+#: src/shell/confirmStyles.ts
+msgid "Servos Active"
+msgstr "Servos ativos"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/SettingsMenu.tsx
+msgid "Click again: deletes your screens"
+msgstr "Clique de novo: exclui suas telas"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "Conectar"
+
+#: src/shell/ScreenMenu.tsx
+msgctxt "screen name"
+msgid "Name"
+msgstr "Nome"
+
+#: src/shell/confirmStyles.ts
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "Atualizar o bootloader do piloto automático (VEÍCULO > Instalar firmware)"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/SettingsMenu.tsx
+msgid "Reset all UI…"
+msgstr "Redefinir toda a interface…"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset to defaults"
+msgstr "Restaurar padrões"
+
+#: src/shell/Workspace.tsx
+msgid "This screen has no panels yet."
+msgstr "Esta tela ainda não tem painéis."
+
+#: src/shell/AboutDialog.tsx
+msgid "MCS nightly release"
+msgstr "Versão nightly do MCS"
+
+#: src/shell/Workspace.tsx
+msgid "Add {title} here"
+msgstr "Adicionar {title} aqui"
+
+#: src/shell/onTop.ts
+msgid "Couldn't stop keeping the window on top: {error}"
+msgstr "Não foi possível deixar de manter a janela no topo: {error}"
+
+#: src/shell/Workspace.tsx
+msgid "Add another {tabBase}"
+msgstr "Adicionar outro {tabBase}"
+
+#: src/shell/confirmStyles.ts
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "Permite que as estações de solo desse endpoint armem, mudem modos e gravem missões e parâmetros"
+
+#: src/shell/VehicleView.tsx
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "Rádio, GCS, EKF, bateria e geocerca: o que dispara cada um, o que acontece"
+
+#: src/shell/Workspace.tsx
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "aberto"
+
+#: src/shell/confirmStyles.ts
+msgid "Safe the servos?"
+msgstr "Bloquear os servos?"
+
+#: src/shell/confirmStyles.ts
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "Copiar o layout de uma tela do OSD (VEÍCULO > OSD)"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "settings colors position format coordinates utm mgrs gcs id data folder telemetry logs recording spoken alerts voice speech sleep reconnect caution distance"
+msgstr "configurações cores posição formato coordenadas utm mgrs gcs id pasta de dados telemetria logs gravação alertas falados voz fala suspensão reconectar distância de atenção"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Serial port"
+msgstr "Porta serial"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Add a screen"
+msgstr "Adicionar uma tela"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/shell/VehicleView.tsx
+msgid "Failsafes"
+msgstr "Failsafes"
+
+#: src/shell/confirmStyles.ts
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "Fecha o link com o veículo. CONECTAR e encerrar a reprodução de um log nunca perguntam"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Not asked again until MCS closes"
+msgstr "Não pergunta de novo até o MCS fechar"
+
+#: src/shell/Workspace.tsx
+msgid "Add panel"
+msgstr "Adicionar painel"
+
+#: src/shell/confirmStyles.ts
+msgid "Allow control?"
+msgstr "Permitir controle?"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Desarmar"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Units…"
+msgstr "Unidades…"
+
+#: src/shell/confirmStyles.ts
+msgid "Planning"
+msgstr "Planejamento"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "download sd card"
+msgstr "baixar cartão sd"
+
+#: src/shell/VehicleView.tsx
+msgid "Calibrate"
+msgstr "Calibrar"
+
+#: src/shell/LogChip.tsx
+msgid "Flight log"
+msgstr "Log de voo"
+
+#: src/shell/SettingsMenu.tsx
+msgid "SETTINGS › General"
+msgstr "CONFIGURAÇÕES › Geral"
+
+#: src/shell/VehicleView.tsx
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "Informações sobre o vídeo FPV: o que cada tela mostra e onde"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "Veículo / componente neste link (system id - tipo). Escolher um mostra o veículo dele no HUD e nos painéis, e VEÍCULO lê e grava os parâmetros dele (um receptor ADS-B, um rádio MAVLink como o mLRS…). Os comandos de voo sempre vão para o piloto automático do veículo."
+
+#: src/shell/ScreenMenu.tsx
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "TELA"
+
+#: src/shell/uiLock.tsx
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "Bloquear telas e painéis: nada de mover, fechar, destacar ou adicionar painéis, nem mudar as telas (trocar de tela e de aba continua funcionando)"
+
+#: src/shell/confirmStyles.ts
+msgid "⇧ Write"
+msgstr "⇧ Gravar"
+
+#: src/shell/AboutDialog.tsx
+msgid "Version"
+msgstr "Versão"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button"
+msgid "Apply"
+msgstr "Aplicar"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "Girar todos os motores em sequência (VEÍCULO > Teste de motores)"
+
+#: src/shell/confirmStyles.ts
+msgid "Spins the motor for real: propellers off first"
+msgstr "Gira o motor de verdade: retire as hélices antes"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Duplicate"
+msgstr "Duplicar"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Restaurar o layout padrão de uma tela do OSD (VEÍCULO > OSD)"
+
+#: src/shell/confirmStyles.ts
+msgid "Connection"
+msgstr "Conexão"
+
+#: src/shell/buttonColor.ts
+msgid "Gray (ordinary buttons)"
+msgstr "Cinza (botões comuns)"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Allowed until MCS closes"
+msgstr "Permitido até o MCS fechar"
+
+#: src/shell/VehicleView.tsx
+msgid "Parameters"
+msgstr "Parâmetros"
+
+#: src/shell/VehicleView.tsx
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "Prioridades, orientação, calibração a bordo e de veículos grandes"
+
+#: src/shell/confirmStyles.ts
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ REDEFINIR TELAS"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/ScreenMenu.tsx
+msgid "Click again to delete"
+msgstr "Clique de novo para excluir"
+
+#: src/shell/confirmStyles.ts
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "Excluir (funções lógicas, botões, grupos, presets, sobreposições, mapeamentos)"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Keep this window on top of MCS (the newest pop-out kept on top is the top one)"
+msgstr "Manter esta janela acima do MCS (a janela destacada fixada por último fica por cima)"
+
+#: src/shell/SystemView.tsx
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "Mover, redimensionar, mostrar ou ocultar os elementos do HUD"
+
+#: src/shell/Workspace.tsx
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "Uma janela própria do sistema: qualquer monitor, Snap do Windows"
+
+#: src/shell/confirmStyles.ts
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "Instalar um bootloader pelo modo DFU (VEÍCULO > Instalar firmware)"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Hidden screens"
+msgstr "Telas ocultas"
+
+#: src/shell/SettingsMenu.tsx
+msgid "About MCS couldn't open"
+msgstr "Não foi possível abrir Sobre o MCS"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "extensions python"
+msgstr "extensões python"
+
+#: src/shell/confirmStyles.ts
+msgid "Drive with the joystick?"
+msgstr "Controlar com o joystick?"
+
+#: src/shell/VehicleView.tsx
+msgid "Param Groups"
+msgstr "Grupos de parâmetros"
+
+#: src/shell/ConnectionControls.tsx
+msgid "System {sysid}, component {compid}"
+msgstr "Sistema {sysid}, componente {compid}"
+
+#: src/shell/confirmStyles.ts
+msgid "Confirm window"
+msgstr "Janela de confirmação"
+
+#: src/shell/buttonColor.ts
+msgid "Yellow (Mission)"
+msgstr "Amarelo (Missão)"
+
+#: src/shell/confirmStyles.ts
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "O link aberto muda na hora: um veículo cujo SYSID_MYGCS é o ID antigo deixa de contar os heartbeats do MCS (o failsafe de GCS dele dispara) e os RC overrides"
+
+#: src/shell/VehicleView.tsx
+msgid "Compass"
+msgstr "Bússola"
+
+#: src/shell/SetupScreen.tsx
+msgid "Find a page…"
+msgstr "Buscar uma página…"
+
+#: src/shell/confirmStyles.ts
+msgid "Editing"
+msgstr "Edição"
+
+#: src/shell/LogChip.tsx
+msgid "The log every log panel shows: open another, or close it"
+msgstr "O log que todos os painéis de log mostram: abra outro ou feche-o"
+
+#: src/shell/Workspace.tsx
+msgctxt "OS window"
+msgid "Window"
+msgstr "Janela"
+
+#: src/shell/Workspace.tsx
+msgid "Return window to MCS"
+msgstr "Devolver janela ao MCS"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "goggles overlay msp displayport dji walksnail hdzero max7456"
+msgstr "óculos sobreposição overlay msp displayport dji walksnail hdzero max7456"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin A (Motor 1)"
+msgstr "Girar A (Motor 1)"
+
+#: src/shell/VehicleView.tsx
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "O que impede de armar e o que verificar antes de um voo, com a página que resolve"
+
+#: src/shell/confirmStyles.ts
+msgid "Make servos live?"
+msgstr "Ativar os servos?"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Maximize"
+msgstr "Maximizar"
+
+#: src/shell/confirmStyles.ts
+msgid "Update bootloader"
+msgstr "Atualizar bootloader"
+
+#: src/shell/VehicleView.tsx
+msgid "Preflight"
+msgstr "Pré-voo"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrite?"
+msgstr "Sobrescrever?"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "A conexão é limitada. Baixar de {label} por ela?"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "VOO"
+
+#: src/shell/Workspace.tsx
+msgid "Tab settings"
+msgstr "Configurações da aba"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Allow"
+msgstr "Permitir"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "layout horizon tapes airspeed altitude user items"
+msgstr "layout horizonte fitas velocidade do ar altitude itens do usuário"
+
+#: src/shell/SettingsMenu.tsx
+#: src/shell/Workspace.tsx
+msgid "Reset screen layout"
+msgstr "Redefinir layout da tela"
+
+#: src/shell/AboutDialog.tsx
+msgid "Licenses: sitl\\NOTICE.txt in the program folder"
+msgstr "Licenças: sitl\\NOTICE.txt na pasta do programa"
+
+#: src/shell/confirmStyles.ts
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "Envia a ação escolhida na lista; algumas param os motores"
+
+#: src/shell/SystemView.tsx
+msgid "RTK / GPS Inject"
+msgstr "RTK / Injeção de GPS"
+
+#: src/shell/confirmStyles.ts
+msgid "DISCONNECT (top bar)"
+msgstr "DESCONECTAR (barra superior)"
+
+#: src/shell/SystemView.tsx
+msgid "Buttons & Switches"
+msgstr "Botões e chaves"
+
+#: src/shell/confirmStyles.ts
+msgid "Erase them?"
+msgstr "Apagá-los?"
+
+#: src/shell/ScreenMenu.tsx
+#: src/shell/Workspace.tsx
+msgid "Put this screen's panels back in their default places"
+msgstr "Voltar os painéis desta tela aos lugares padrão"
+
+#: src/shell/GroupActions.tsx
+msgid "Window: pop out / return, add panels here"
+msgstr "Janela: destacar / devolver, adicionar painéis aqui"
+
+#: src/shell/Workspace.tsx
+msgid "Couldn't open a pop-out window; the panel stayed in MCS."
+msgstr "Não foi possível abrir uma janela destacada; o painel ficou no MCS."
+
+#: src/shell/ScreenMenu.tsx
+msgid "Built-in screens back to default: all shown, in their usual order, FLIGHT, MISSION, REVIEW and SIMULATE in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "Telas integradas de volta ao padrão: todas visíveis, na ordem usual, com VOO, MISSÃO, ANÁLISE e SIMULAÇÃO nos layouts padrão (janelas destacadas fechadas). Suas próprias telas não mudam. (Clique duas vezes)"
+
+#: src/shell/editMenu.ts
+msgctxt "edit menu"
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+#: src/shell/confirmStyles.ts
+msgid "Servos Safed"
+msgstr "Servos bloqueados"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Button"
+msgstr "Botão"
+
+#: src/shell/confirmStyles.ts
+msgid "Click, then hold"
+msgstr "Clicar e segurar"
+
+#: src/shell/ScreenMenu.tsx
+msgid "More screens"
+msgstr "Mais telas"
+
+#: src/shell/confirmStyles.ts
+msgid "Load it?"
+msgstr "Carregá-lo?"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Port"
+msgstr "Porta"
+
+#: src/shell/confirmStyles.ts
+msgid "Write mission / fence / rally while armed"
+msgstr "Gravar missão / cerca / rally com o veículo armado"
+
+#: src/shell/PanelErrorBoundary.tsx
+msgid "The {name} panel hit an error"
+msgstr "O painel {name} encontrou um erro"
+
+#: src/shell/confirmStyles.ts
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "Apaga o início da flash do chip e grava o arquivo do bootloader"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrite a HUD preset"
+msgstr "Sobrescrever um preset de HUD"
+
+#: src/shell/VehicleView.tsx
+msgid "Configure"
+msgstr "Configurar"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Reset {wsLabel} layout"
+msgstr "Redefinir layout de {wsLabel}"
+
+#: src/shell/SettingsMenu.tsx
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "Um relatório de bug com a versão do MCS e o log recente, para o GitHub"
+
+#: src/shell/ScreenMenu.tsx
+msgid "locked"
+msgstr "bloqueada"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Copy of {currentName}"
+msgstr "Cópia de {currentName}"
+
+#: src/shell/VehicleView.tsx
+msgid "Radio Calibration"
+msgstr "Calibração do rádio"
+
+#: src/shell/confirmStyles.ts
+msgid "Update it?"
+msgstr "Atualizá-lo?"
+
+#: src/shell/LogChip.tsx
+msgctxt "top bar: the flight log open"
+msgid "LOG"
+msgstr "LOG"
+
+#: src/shell/VehicleView.tsx
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "Sensores encontrados: chip, protocolo, barramento, endereço, ID do dispositivo"
+
+#: src/shell/confirmStyles.ts
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "Restaurar os parâmetros padrão de um nó CAN (VEÍCULO > DroneCAN)"
+
+#: src/shell/Workspace.tsx
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "aqui"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "lost link rtl"
+msgstr "link perdido rtl"
+
+#: src/shell/Workspace.tsx
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "{count} abertos"
+
+#: src/shell/Workspace.tsx
+msgid "Close other tabs"
+msgstr "Fechar outras abas"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Protocol (or a serial port)"
+msgstr "Protocolo (ou uma porta serial)"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Pick a vehicle"
+msgstr "Escolher um veículo"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
+msgstr "As telas estão bloqueadas (🔒 em ⚙): desbloqueie para redefinir os layouts."
+
+#: src/shell/Workspace.tsx
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "Adicionar outro {title} aqui (cada cópia tem suas próprias configurações)"
+
+#: src/shell/confirmStyles.ts
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "Apaga o firmware da placa e grava o do arquivo; a placa fica fora de operação até terminar"
+
+#: src/shell/Workspace.tsx
+msgid "Pop out"
+msgstr "Destacar"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Inspect: {error}"
+msgstr "Inspecionar: {error}"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Close (returns the panels to MCS)"
+msgstr "Fechar (devolve os painéis ao MCS)"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/ScreenMenu.tsx
+msgid "Delete screen"
+msgstr "Excluir tela"
+
+#: src/shell/ConfirmButton.tsx
+msgid "{name}?"
+msgstr "{name}?"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Disconnect failed: {error}"
+msgstr "Falha ao desconectar: {error}"
+
+#: src/shell/Workspace.tsx
+msgid "Empty screen"
+msgstr "Tela vazia"
+
+#: src/shell/SettingsMenu.tsx
+msgid "Try again"
+msgstr "Tentar de novo"
+
+#: src/shell/AboutDialog.tsx
+msgid "commit <0><1>{short}</1></0>"
+msgstr "commit <0><1>{short}</1></0>"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "Reiniciar um nó CAN (VEÍCULO > DroneCAN)"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Confirm {labelText}?"
+msgstr "Confirmar {labelText}?"
+
+#: src/shell/editMenu.ts
+msgctxt "edit menu"
+msgid "Cut"
+msgstr "Recortar"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Delete this screen and its layout"
+msgstr "Excluir esta tela e o layout dela"
+
+#: src/shell/ScreenMenu.tsx
+msgid "New screen"
+msgstr "Nova tela"
+
+#: src/shell/LogChip.tsx
+msgid "Open a flight log (.bin or .tlog) for the log panels"
+msgstr "Abrir um log de voo (.bin ou .tlog) para os painéis de log"
+
+#: src/shell/confirmStyles.ts
+msgid "Makes mission item 1 the current one"
+msgstr "Torna o item 1 da missão o item atual"
+
+#: src/shell/SystemView.tsx
+msgid "Controls"
+msgstr "Controles"
+
+#: src/shell/ConfirmButton.tsx
+msgid "{name}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{name}: não executado, só funciona com o veículo desarmado (CONFIGURAÇÕES › Confirmações)"
+
+#: src/shell/LogChip.tsx
+msgid "No log"
+msgstr "Nenhum log"
+
+#: src/shell/SystemView.tsx
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "Programas que ampliam o MCS: adicione a pasta deles, configure-os e execute-os"
+
+#: src/shell/AboutDialog.tsx
+msgid "Bundled simulators"
+msgstr "Simuladores incluídos"
+
+#: src/shell/ColorPicker.tsx
+msgctxt "color"
+msgid "Default"
+msgstr "Padrão"
+
+#: src/shell/confirmStyles.ts
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "Após alterações que exigem reinício; o piloto automático recusa quando armado"
+
+#: src/shell/VehicleView.tsx
+msgid "Servo Output"
+msgstr "Saída de servos"
+
+#: src/shell/ScreenMenu.tsx
+msgid "From the {layout}"
+msgstr "A partir do {layout}"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Download?"
+msgstr "Baixar?"
+
+#: src/shell/ConnectionControls.tsx
+msgid "CONNECT"
+msgstr "CONECTAR"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Listen port"
+msgstr "Porta de escuta"
+
+#: src/shell/VehicleTitle.tsx
+msgid "{name} · ID {sysid}"
+msgstr "{name} · ID {sysid}"
+
+#: src/shell/SystemView.tsx
+msgid "This program on this PC, not the vehicle"
+msgstr "Este programa neste PC, não o veículo"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Requests are failing: the network seems down."
+msgstr "As solicitações estão falhando: a rede parece estar fora do ar."
+
+#: src/shell/confirmStyles.ts
+msgid "The small delete / remove buttons in editors"
+msgstr "Os pequenos botões de excluir / remover nos editores"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Show {name}"
+msgstr "Mostrar {name}"
+
+#: src/shell/Workspace.tsx
+msgid "Return to MCS"
+msgstr "Devolver ao MCS"
+
+#: src/shell/confirmStyles.ts
+msgid "Switch to SLCAN?"
+msgstr "Mudar para SLCAN?"
+
+#: src/shell/SystemView.tsx
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Download"
+msgstr "Baixar"
+
+#: src/shell/screens.ts
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "Vazia"
+
+#: src/shell/confirmStyles.ts
+msgid "Full control"
+msgstr "Controle total"
+
+#: src/shell/SystemView.tsx
+msgid "Save, load, import and export your whole setup (or parts of it)"
+msgstr "Salvar, carregar, importar e exportar toda a sua configuração (ou partes dela)"
+
+#: src/shell/AboutDialog.tsx
+msgid "Created by"
+msgstr "Criado por"
+
+#: src/shell/Workspace.tsx
+msgid "Add another {title} here"
+msgstr "Adicionar outro {title} aqui"
+
+#: src/shell/buttonColor.ts
+msgid "Light green (Fence)"
+msgstr "Verde-claro (Cerca)"
+
+#: src/shell/VehicleView.tsx
+msgid "Full Parameter Tree"
+msgstr "Árvore completa de parâmetros"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "backup presets share"
+msgstr "backup presets compartilhar"
+
+#: src/shell/VehicleTitle.tsx
+msgid "No vehicle connected"
+msgstr "Nenhum veículo conectado"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Connect failed: {error}"
+msgstr "Falha ao conectar: {error}"
+
+#: src/shell/Workspace.tsx
+msgid "Move {title} here (only one per screen)"
+msgstr "Mover {title} para cá (só um por tela)"
+
+#: src/shell/VehicleView.tsx
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "Arquivos no veículo: logs, scripts, relatórios do sistema"
+
+#: src/shell/VehicleView.tsx
+msgid "Test"
+msgstr "Testar"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "ANÁLISE"
+
+#: src/shell/buttonColor.ts
+msgid "Dark green (Servos Active)"
+msgstr "Verde-escuro (Servos ativos)"
+
+#: src/shell/confirmStyles.ts
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "O ArduPilot regrava o bootloader; se faltar energia durante a gravação, a placa vai precisar do modo DFU"
+
+#: src/shell/confirmStyles.ts
+msgid "Screens and settings"
+msgstr "Telas e configurações"
+
+#: src/shell/VehicleView.tsx
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "Função, reversão, mín. / trim / máx. e posição ao vivo de cada saída"
+
+#: src/shell/SystemView.tsx
+msgid "Plugins"
+msgstr "Plugins"
+
+#: src/shell/AboutDialog.tsx
+msgid "+ local changes"
+msgstr "+ alterações locais"
+
+#: src/shell/SystemView.tsx
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "A grade de botões da aba (bloqueável); como os botões dela pedem confirmação"
+
+#: src/shell/buttonColor.ts
+msgid "Bright red (asking to confirm)"
+msgstr "Vermelho vivo (pedindo confirmação)"
+
+#: src/shell/onTop.ts
+msgid "Couldn't keep the window on top: {error}"
+msgstr "Não foi possível manter a janela no topo: {error}"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "metered"
+msgstr "limitada"
+
+#: src/shell/VehicleTitle.tsx
+msgid "{shown} on {board}"
+msgstr "{shown} em {board}"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Network"
+msgstr "Rede"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/SystemView.tsx
+msgid "Actions tab"
+msgstr "Aba Ações"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin all? Props off?"
+msgstr "Girar todos? Sem hélices?"
+
+#: src/shell/Workspace.tsx
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "As telas estão bloqueadas (🔒 em ⚙ no canto superior direito): desbloqueie para adicionar painéis."
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "Limpar"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Not now"
+msgstr "Agora não"
+
+#: src/shell/ScreenMenu.tsx
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "Uma página integrada: ainda não pode ser renomeada, alterada nem excluída."
+
+#: src/shell/VehicleView.tsx
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "Girar cada motor: ordem e sentido, com o diagrama do frame"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Sobrescreve os itens e as posições da tela no veículo"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart Mission"
+msgstr "Reiniciar missão"
+
+#: src/shell/ColorPicker.tsx
+msgid "Button color"
+msgstr "Cor do botão"
+
+#: src/shell/App.tsx
+#: src/shell/SystemView.tsx
+#: src/shell/VehicleView.tsx
+msgid "Loading…"
+msgstr "Carregando…"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Reset {shownName} layout"
+msgstr "Redefinir layout de {shownName}"
+
+#: src/shell/confirmStyles.ts
+msgid "Fly here? Click again"
+msgstr "Voar para cá? Clique de novo"
+
+#: src/shell/confirmStyles.ts
+msgid "Turns the safety switch off"
+msgstr "Desliga a chave de segurança"
+
+#: src/shell/confirmStyles.ts
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "Sobrescreve os itens e as posições da outra tela no veículo"
+
+#: src/shell/ColorPicker.tsx
+msgctxt "color"
+msgid "Custom"
+msgstr "Personalizada"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Click to change."
+msgstr "Clique para mudar."
+
+#: src/shell/confirmStyles.ts
+msgid "Reset all UI (⚙ menu)"
+msgstr "Redefinir toda a interface (menu ⚙)"
+
+#: src/shell/screens.ts
+msgid "FLIGHT layout"
+msgstr "Layout de VOO"
+
+#: src/shell/screens.ts
+msgid "SIMULATE layout"
+msgstr "Layout de SIMULAÇÃO"
+
+#: src/shell/SetupScreen.tsx
+msgid "Find a page in {screenTitle}"
+msgstr "Buscar uma página em {screenTitle}"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Press and hold for {holdSecs} s (letting go cancels)"
+msgstr "Pressione e segure por {holdSecs} s (soltar cancela)"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "SIMULAÇÃO"
+
+#: src/shell/SystemView.tsx
+msgid "ADS-B traffic"
+msgstr "Tráfego ADS-B"
+
+#: src/shell/SystemView.tsx
+msgid "Confirmations"
+msgstr "Confirmações"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Hide {shownName}"
+msgstr "Ocultar {shownName}"
+
+#: src/shell/confirmStyles.ts
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "Liga a chave de segurança: servos e motores param. Perigoso em voo, por isso é preciso segurar por padrão."
+
+#: src/shell/SystemView.tsx
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "Como cada botão de risco pergunta: clicar duas vezes, segurar, janela…"
+
+#: src/shell/editMenu.ts
+msgctxt "edit menu"
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/shell/NotInDemo.tsx
+msgid "It needs the MCS desktop app: <0>get MCS</0>"
+msgstr "Precisa do aplicativo MCS para desktop: <0>obter o MCS</0>"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Kept on top of MCS: click to let it go behind"
+msgstr "Mantida acima do MCS: clique para deixá-la ir para trás"
+
+#: src/shell/confirmStyles.ts
+msgid "Install bootloader"
+msgstr "Instalar bootloader"
+
+#: src/shell/SettingsMenu.tsx
+msgctxt "developer tools"
+msgid "Inspect"
+msgstr "Inspecionar"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "Atualizar"
+
+#: src/shell/VehicleView.tsx
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "Tipo de monitor, escala e calibração do sensor, failsafes"
+
+#: src/shell/SystemView.tsx
+msgid "GCS Relay"
+msgstr "Retransmissão GCS"
+
+#: src/shell/confirmStyles.ts
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "Voar para cá, alt: botão Voar na janela de altitude"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "voltage current power"
+msgstr "tensão corrente potência"
+
+#: src/shell/Workspace.tsx
+msgid "Add panel…"
+msgstr "Adicionar painel…"
+
+#: src/shell/confirmStyles.ts
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "Ligar o joystick (aba Ações, painel Joystick)"
+
+#: src/shell/confirmStyles.ts
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "Digitar uma altitude já é uma ação deliberada, então por padrão executa no primeiro clique"
+
+#: src/shell/VehicleView.tsx
+msgid "Every parameter, grouped by prefix"
+msgstr "Todos os parâmetros, agrupados por prefixo"
+
+#: src/shell/AboutDialog.tsx
+msgid "Ground control station for ArduPilot and PX4 vehicles."
+msgstr "Estação de controle de solo para veículos ArduPilot e PX4."
+
+#: src/shell/VehicleView.tsx
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "Malhas de PID, atitude, navegação (L1), velocidade e altura (TECS), controle de posição, sensação de pilotagem"
+
+#: src/shell/buttonColor.ts
+msgid "Cyan (Overlay)"
+msgstr "Ciano (Sobreposição)"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/ConnectionControls.tsx
+msgid "DISCONNECT"
+msgstr "DESCONECTAR"
+
+#: src/shell/Workspace.tsx
+msgid "{title} is in this group: show it"
+msgstr "{title} está neste grupo: mostrar"
+
+#: src/shell/confirmStyles.ts
+msgid "Bind now?"
+msgstr "Fazer bind agora?"
+
+#: src/shell/confirmStyles.ts
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "Mudar o ID desta GCS (CONFIGURAÇÕES > Geral, VEÍCULO > Failsafes)"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Turn it On: not asked again"
+msgstr "Mudar para Ligado: não pergunta de novo"
+
+#: src/shell/ConfirmButton.tsx
+msgid "Works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "Só funciona com o veículo desarmado (CONFIGURAÇÕES › Confirmações)"
+
+#: src/shell/SystemView.tsx
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "Aeronaves no Mapa de voo: ligar / desligar, ícones, alcance, altitude, tipos"
+
+#: src/shell/confirmStyles.ts
+msgid "Flight map"
+msgstr "Mapa de voo"
+
+#: src/shell/ConnectionControls.tsx
+msgid "{port} (not found)"
+msgstr "{port} (não encontrada)"
+
+#: src/shell/SystemView.tsx
+msgid "Online, mirrors only or offline; each outside service, its mirror and what was sent"
+msgstr "Online, só espelhos ou offline; cada serviço externo, o espelho dele e o que foi enviado"
+
+#: src/shell/PanelErrorBoundary.tsx
+msgid "Reload panel"
+msgstr "Recarregar painel"
+
+#: src/shell/uiLock.tsx
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "Telas e painéis estão bloqueados. Clique para desbloquear."
+
+#: src/shell/SettingsMenu.tsx
+#: src/shell/SystemView.tsx
+msgid "Settings"
+msgstr "Configurações"
+
+#: src/shell/AboutDialog.tsx
+msgid "commit <0>{hash}</0>"
+msgstr "commit <0>{hash}</0>"
+
+#: src/shell/buttonColor.ts
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "Roxo (Reiniciar veículo, Rally)"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Screens"
+msgstr "Telas"
+
+#: src/shell/editMenu.ts
+msgctxt "edit menu"
+msgid "Paste"
+msgstr "Colar"
+
+#: src/shell/confirmStyles.ts
+msgid "Install it?"
+msgstr "Instalá-lo?"
+
+#: src/shell/screens.ts
+msgid "MISSION layout"
+msgstr "Layout de MISSÃO"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "CONFIGURAÇÕES"
+
+#: src/shell/confirmStyles.ts
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "Fecha o MAVLink nessa porta até o DroneCAN desconectar"
+
+#: src/shell/VehicleView.tsx
+msgid "Your own parameter groups, to tune together"
+msgstr "Seus próprios grupos de parâmetros, para sintonizar juntos"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "settings tuning"
+msgstr "configurações sintonia ajuste"
+
+#: src/shell/screens.ts
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "VEÍCULO"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart from 1?"
+msgstr "Reiniciar do 1?"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "The connection is metered: large downloads ask first."
+msgstr "A conexão é limitada: downloads grandes perguntam antes."
+
+#: src/shell/confirmStyles.ts
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "O joystick ou gamepad passa a controlar o veículo. Desligá-lo nunca pergunta."
+
+#: src/shell/AboutDialog.tsx
+msgid "ArduPilot source:"
+msgstr "Código-fonte do ArduPilot:"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Take it off the top menu; + shows it again"
+msgstr "Tirar do menu superior; + mostra de novo"
+
+#: src/shell/GroupActions.tsx
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "Destacar em uma janela própria (arraste-a para qualquer lugar, até outro monitor)"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Pull params on connect"
+msgstr "Ler parâmetros ao conectar"
+
+#: src/shell/SystemView.tsx
+msgid "Profiles"
+msgstr "Perfis"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "propeller esc"
+msgstr "hélice esc"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: src/shell/buttonColor.ts
+msgid "Black (input boxes)"
+msgstr "Preto (caixas de texto)"
+
+#: src/shell/confirmStyles.ts
+msgid "Reboot now?"
+msgstr "Reiniciar agora?"
+
+#: src/shell/confirmStyles.ts
+msgid "ARMED: write?"
+msgstr "ARMADO: gravar?"
+
+#: src/shell/AboutDialog.tsx
+msgid "commit unknown"
+msgstr "commit desconhecido"
+
+#: src/shell/SystemView.tsx
+msgid "General"
+msgstr "Geral"
+
+#: src/shell/VehicleView.tsx
+msgid "Tuning"
+msgstr "Sintonia"
+
+#: src/shell/Workspace.tsx
+msgid "Pop out this tab"
+msgstr "Destacar esta aba"
+
+#: src/shell/ColorPicker.tsx
+msgctxt "color"
+msgid "(default)"
+msgstr "(padrão)"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "Armar"
+
+#: src/shell/Workspace.tsx
+msgid "Closing the window does the same"
+msgstr "Fechar a janela faz o mesmo"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "magnetometer"
+msgstr "magnetômetro"
+
+#: src/shell/VehicleTitle.tsx
+msgid "Firmware"
+msgstr "Firmware"
+
+#: src/shell/confirmStyles.ts
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "Atualizar o firmware de um nó CAN (VEÍCULO > DroneCAN)"
+
+#: src/shell/ScreenMenu.tsx
+msgid "Icon"
+msgstr "Ícone"
+
+#: src/shell/confirmStyles.ts
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "Reinicia o piloto automático, que recusa quando armado"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "No connection"
+msgstr "Sem conexão"
+
+#: src/shell/confirmStyles.ts
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "Reiniciar o survey-in da base RTK ou defini-la em uma posição salva (CONFIGURAÇÕES > RTK / Injeção de GPS)"
+
+#: src/shell/confirmStyles.ts
+msgid "Fly To Here (map right-click)"
+msgstr "Voar para cá (botão direito no mapa)"
+
+#: src/shell/confirmStyles.ts
+msgid "Click twice"
+msgstr "Clicar duas vezes"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/ScreenMenu.tsx
+msgid "RESET SCREENS"
+msgstr "REDEFINIR TELAS"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "pwm"
+msgstr "pwm"
+
+#: src/shell/SystemView.tsx
+msgid "Display"
+msgstr "Exibição"
+
+#: src/shell/confirmStyles.ts
+#: src/shell/ConnectionControls.tsx
+msgid "DISCONNECT?"
+msgstr "DESCONECTAR?"
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "internet network proxy tile servers maps terrain downloads parameter dictionaries"
+msgstr "internet rede proxy servidores de tiles mapas terreno downloads dicionários de parâmetros"
+
+#: src/shell/SystemView.tsx
+msgid "This program, not the vehicle"
+msgstr "Este programa, não o veículo"
+
+#: src/shell/toast.ts
+msgid "Click to close"
+msgstr "Clique para fechar"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "Downloads grandes (simuladores, firmware, animações de radar) perguntam antes em uma conexão limitada."
+
+#: src/shell/confirmStyles.ts
+msgid "Restart survey-in"
+msgstr "Reiniciar survey-in"
+
+#: src/shell/buttonColor.ts
+msgid "Dark red (Arm)"
+msgstr "Vermelho-escuro (Armar)"
+
+#: src/shell/VehicleView.tsx
+msgid "Install Firmware"
+msgstr "Instalar firmware"
+
+#: src/shell/confirmStyles.ts
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "O dispositivo (GPS, bússola, ESC…) para de funcionar enquanto reinicia"
+
+#: src/shell/SystemView.tsx
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "Seus próprios botões e chaves: modos, comandos, reinício…"
+
+#: src/shell/VehicleView.tsx
+msgid "Hardware ID"
+msgstr "ID de hardware"
+
+#: src/shell/PopoutTitleBar.tsx
+msgid "Restore"
+msgstr "Restaurar"
+
+#: src/shell/VehicleView.tsx
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "Faixas de sticks e chaves, reversão, chave de modo, opções de canal"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Just this once"
+msgstr "Só desta vez"
+
+#: src/shell/confirmStyles.ts
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "Carregar firmware na controladora de voo (VEÍCULO > Instalar firmware)"
+
+#: src/shell/confirmStyles.ts
+msgid "Load firmware"
+msgstr "Carregar firmware"
+
+#: src/shell/confirmStyles.ts
+msgid "Spin A? Props off?"
+msgstr "Girar A? Sem hélices?"
+
+#: src/shell/AboutDialog.tsx
+#: src/shell/SettingsMenu.tsx
+msgid "Close"
+msgstr "Fechar"
+
+#: src/shell/AboutDialog.tsx
+msgid "Built with changes that weren't committed yet"
+msgstr "Compilado com alterações que ainda não tinham commit"
+
+#: src/shell/screens.ts
+msgid "REVIEW layout"
+msgstr "Layout de ANÁLISE"
+
+#: src/shell/confirmStyles.ts
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "As correções param ou mudam enquanto a base recomeça: um veículo que as usa perde o RTK Fixed"
+
+#: src/shell/confirmStyles.ts
+msgid "Safe the servos (Servos Active)"
+msgstr "Bloquear os servos (Servos ativos)"
+
+#: src/shell/confirmStyles.ts
+msgid "Change id?"
+msgstr "Mudar ID?"
+
+#: src/shell/SystemView.tsx
+msgid "Connections"
+msgstr "Conexões"
+
+#: src/shell/confirmStyles.ts
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "Reiniciar piloto automático (páginas de VEÍCULO)"
+
+#: src/shell/NetworkIndicator.tsx
+msgid "Vehicle links are never affected."
+msgstr "Os links com veículos nunca são afetados."
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "forward udp tcp serial"
+msgstr "encaminhar udp tcp serial"
+
+#: src/shell/confirmStyles.ts
+msgctxt "button"
+msgid "Delete"
+msgstr "Excluir"
+
+#: src/shell/buttonColor.ts
+msgid "Brown (fence tools)"
+msgstr "Marrom (ferramentas de cerca)"
+
+#: src/shell/ConnectionControls.tsx
+msgid "RECONNECTING"
+msgstr "RECONECTANDO"
+
+#: src/shell/VehicleView.tsx
+msgid "Preflight check"
+msgstr "Verificação pré-voo"
+
+#: src/shell/ConnectionControls.tsx
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "Ler todos os parâmetros do veículo quando o MCS conecta (se ele estiver armado, espera até desarmar). Desmarcado, os parâmetros só são lidos quando você pressiona Atualizar parâmetros em VEÍCULO."
+
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+msgstr "rtcm ntrip estação base survey in gps injeção inject dgps caster mountpoint u-blox f9p m8p"
+
+#: src/shell/SetupScreen.tsx
+msgid "No page matches."
+msgstr "Nenhuma página corresponde."
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "pre-arm prearm ready arming ekf vibration battery checklist"
+msgstr "pre-arm prearm pré-armamento pronto armar ekf vibração bateria checklist"

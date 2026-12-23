@@ -937,14 +937,19 @@ input[type="range"] {
   width: 22px;
   height: 22px;
 }
+/* A name too long for one line (translations) takes two, then an ellipsis. */
 .map-tool-label {
   font-size: 10px;
   line-height: 1.15;
   color: var(--text-muted);
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+  white-space: normal;
+  text-align: center;
 }
 /* Synthetic Vision's one Layers button: half the size, the icon only (its name in the tooltip). */
 .map-tools.map-tools-mini {

@@ -1,0 +1,313 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Hand the sticks back to the RC radio (never asks)"
+msgstr "Devolver los sticks a la radio RC (nunca pide confirmación)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "+ Add button"
+msgstr "+ Añadir botón"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Then move the stick, lever or pedal this row should use, on any device"
+msgstr "Luego mueve el stick, palanca o pedal que debe usar esta fila, en cualquier dispositivo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Connect a vehicle of this kind"
+msgstr "Conecta un vehículo de este tipo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Start sending the sticks to the vehicle"
+msgstr "Empezar a enviar los sticks al vehículo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Joystick not turned on: {why}"
+msgstr "Joystick no activado: {why}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "what a joystick axis drives"
+msgid "Drives"
+msgstr "Controla"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "+ Add axis"
+msgstr "+ Añadir eje"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Give the button a job (press a button on a device to pick it first)"
+msgstr "Asignar una función al botón (primero pulsa un botón de un dispositivo para elegirlo)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "a joystick axis that rests at one end"
+msgid "Lever"
+msgstr "Palanca"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
+msgstr "Luego pulsa el botón en cualquier dispositivo (o elíjalo en la nueva fila) y elige lo que hace"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Off. Connect a vehicle of this kind to drive it."
+msgstr "Apagado. Conecta un vehículo de este tipo para controlarlo."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Plug a device with buttons in"
+msgstr "Conecta un dispositivo con botones"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Off. Ready."
+msgstr "Apagado. Listo."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "no buttons held"
+msgid "none"
+msgstr "ninguno"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Turn joystick on"
+msgstr "Activar joystick"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Device and button"
+msgstr "Dispositivo y botón"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Driving vehicle {active}. It turns off by itself if any of its devices, the link or the vehicle goes."
+msgstr "Controlando el vehículo {active}. Se apaga solo si alguno de sus dispositivos, el enlace o el vehículo se pierde."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Joystick ON · Turn off"
+msgstr "Joystick ACTIVADO · Desactivar"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "PWM sent (vehicle's RCn_MIN / TRIM / MAX)"
+msgstr "PWM enviado (RCn_MIN / TRIM / MAX del vehículo)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Expo"
+msgstr "Expo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Remove this axis"
+msgstr "Quitar este eje"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Deadzone %"
+msgstr "Zona muerta %"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "range not read"
+msgstr "rango no leído"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "{name} (not plugged in)"
+msgstr "{name} (no conectado)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Percent of the travel near rest that counts as rest"
+msgstr "Porcentaje del recorrido cerca del reposo que cuenta como reposo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "What would be sent if it were on (nothing goes out while it is off): PWM in the vehicle's RCn_MIN / TRIM / MAX"
+msgstr "Lo que se enviaría si estuviera activado (no sale nada mientras está desactivado): PWM en el RCn_MIN / TRIM / MAX del vehículo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Remove this button"
+msgstr "Quitar este botón"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Back to MCS's {presetLabel} setup for the devices plugged in"
+msgstr "Volver a la configuración {presetLabel} de MCS para los dispositivos conectados"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "live value"
+msgid "Live"
+msgstr "En vivo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Drive with the joystick?"
+msgstr "¿Pilotar con el joystick?"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Value sent"
+msgstr "Valor enviado"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Button {n}"
+msgstr "Botón {n}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "{min} to {max}"
+msgstr "{min} a {max}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "a joystick button does nothing"
+msgid "Nothing"
+msgstr "Nada"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Press a button on any device to pick it"
+msgstr "Pulsa un botón en cualquier dispositivo para elegirlo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Detect"
+msgstr "Detectar"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Off: {blocked}."
+msgstr "Apagado: {blocked}."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Reset to MCS's default"
+msgstr "Restablecer a los valores predeterminados de MCS"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "no devices"
+msgid "none"
+msgstr "ninguno"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "No vehicle connected: pick the kind of vehicle to set up"
+msgstr "Ningún vehículo conectado: elige el tipo de vehículo que configurar"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Plug a device in to see its axes"
+msgstr "Conecta un dispositivo para ver sus ejes"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Actions tab buttons (their confirmation applies)"
+msgstr "Botones de la pestaña Acciones (se aplica su confirmación)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Joystick off"
+msgstr "Joystick desactivado"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Axis {n}"
+msgstr "Eje {n}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Devices plugged in: {plugged}. Each axis and button below can use any of them."
+msgstr "Dispositivos conectados: {plugged}. Cada eje y botón de abajo puede usar cualquiera de ellos."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Move the stick, lever or pedal this row should use (click again or Esc to cancel)"
+msgstr "Mueve el stick, palanca o pedal que debe usar esta fila (haz clic de nuevo o Esc para cancelar)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Flight modes (set at once; RTL asks as set for it)"
+msgstr "Modos de vuelo (se establecen al instante; RTL pide confirmación según su ajuste)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Setup for"
+msgstr "Configuración para"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Move it…"
+msgstr "Muévalo…"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Channel {channel}"
+msgstr "Canal {channel}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "What would be sent if it were on (nothing goes out while it is off)"
+msgstr "Lo que se enviaría si estuviera activado (no sale nada mientras está desactivado)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "The connected vehicle's kind"
+msgstr "El tipo del vehículo conectado"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Preview"
+msgstr "Vista previa"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Loading the joystick setup…"
+msgstr "Cargando la configuración del joystick…"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "a button that sets this flight mode"
+msgid "Mode {savedModeName}"
+msgstr "Modo {savedModeName}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
+msgstr "Luego mueve el stick, palanca o pedal que debe usar (o elíjalo en la nueva fila)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \"Click, then hold\" = hold it."
+msgstr "Dispositivos: mandos tipo Xbox y cualquier otro joystick, acelerador, pedales o mando que Windows liste como controlador de juegos, leídos incluso cuando MCS no es la ventana activa. Con varios, el joystick se apaga si se desconecta cualquiera de los que usa. Los botones de la pestaña Acciones piden confirmación según AJUSTES › Confirmaciones: \"Hacer clic dos veces\" = pulsar el botón dos veces, \"Clic y mantener\" = mantenerlo pulsado."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Sub: the vehicle's button (BTNn_FUNCTION)"
+msgstr "Sub: el botón del vehículo (BTNn_FUNCTION)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Deleted button"
+msgstr "Botón eliminado"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "value sent to the vehicle"
+msgid "Sent"
+msgstr "Enviado"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Does (while the joystick is on)"
+msgstr "Hace (mientras el joystick está activado)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Don't add a button"
+msgstr "No añadir un botón"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Reverse"
+msgstr "Invertir"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgctxt "a button that sets this flight mode"
+msgid "Mode {m}"
+msgstr "Modo {m}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Last stop: {lastStop}."
+msgstr "Última parada: {lastStop}."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Device and axis"
+msgstr "Dispositivo y eje"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
+msgstr "-100 a 100: 0 lineal, 100 suave en el centro y rápido en los extremos"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Held now: {heldNow}"
+msgstr "Pulsados ahora: {heldNow}"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Vehicle button {n} (BTN{n}_FUNCTION)"
+msgstr "Botón del vehículo {n} (BTN{n}_FUNCTION)"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Stick: the other way. Lever: its idle end is the other one."
+msgstr "Stick: al revés. Palanca: su extremo de reposo es el otro."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim."
+msgstr "Reposa en un extremo (gatillo, palanca de acelerador, deslizador, pedal): en reposo envía el mínimo del canal. Desactivado: un stick, centrado envía el trim."
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "The vehicle's RCn_MIN / TRIM / MAX"
+msgstr "RCn_MIN / TRIM / MAX del vehículo"
+
+#: src/panels/joystick/JoystickPanel.tsx
+msgid "Reset this setup?"
+msgstr "¿Restablecer esta configuración?"

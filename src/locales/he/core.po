@@ -1,0 +1,516 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "שרתי מראה בלבד"
+
+#: src/core/theme.ts
+msgid "Badges"
+msgstr "תגים"
+
+#: src/core/logPicker.ts
+msgid "Telemetry logs (.tlog)"
+msgstr "יומני טלמטריה (.tlog)"
+
+#: src/core/theme.ts
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "טקסט אדום על פקד, לדוגמה שירות שמוגדר ככבוי"
+
+#: src/core/telemetry.ts
+msgid "Vehicle found: system id {sysid}"
+msgstr "נמצא כלי: מזהה מערכת {sysid}"
+
+#: src/core/units.ts
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "מיילים יבשתיים (mi, 5280 ft)"
+
+#: src/core/logPicker.ts
+msgid "Open a flight log"
+msgstr "פתיחת יומן טיסה"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} mile} other {{shown} miles}}"
+msgstr "{n, plural, one {{shown} מייל} other {{shown} מיילים}}"
+
+#: src/core/logPicker.ts
+msgid "All files"
+msgstr "כל הקבצים"
+
+#: src/core/theme.ts
+msgid "Primary and active buttons"
+msgstr "לחצנים ראשיים ופעילים"
+
+#: src/core/relay.ts
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "במחשב זה, התחבר ב-TCP אל 127.0.0.1, יציאה {port} (Mission Planner: TCP)."
+
+#: src/core/theme.ts
+msgid "Danger text"
+msgstr "טקסט סכנה"
+
+#: src/core/spokenAlerts.ts
+msgid "Battery low, {volts} volts"
+msgstr "סוללה חלשה, {volts} וולט"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "מצב {mode}"
+
+#: src/core/theme.ts
+msgid "Antenna LOS overlap"
+msgstr "חפיפת קו ראייה לאנטנה"
+
+#: src/core/theme.ts
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "קטעי DO_JUMP בגרף המשימה"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "חמוש"
+
+#: src/core/theme.ts
+msgid "Lights off"
+msgstr "נורות כבויות"
+
+#: src/core/relay.ts
+msgid "UDP to {host}:{port}"
+msgstr "UDP אל {host}:{port}"
+
+#: src/core/spokenAlerts.ts
+msgid "Notice and worse"
+msgstr "הודעה וחמור יותר"
+
+#: src/core/theme.ts
+msgid "Secondary text"
+msgstr "טקסט משני"
+
+#: src/core/theme.ts
+msgid "this isn't an MCS theme file"
+msgstr "זה אינו קובץ ערכת נושא של MCS"
+
+#: src/core/rtk.ts
+msgid "NTRIP caster"
+msgstr "caster של NTRIP"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "נקודת ציון {wp}"
+
+#: src/core/telemetry.ts
+msgid "Link lost ({link}): {error}. Reconnecting when the port is back…"
+msgstr "הקישור אבד ({link}): {error}. יתחבר מחדש כשהיציאה תחזור…"
+
+#: src/core/telemetry.ts
+msgid "Link lost ({link}): {error}"
+msgstr "הקישור אבד ({link}): {error}"
+
+#: src/core/logPicker.ts
+msgid "DataFlash logs (.bin)"
+msgstr "יומני DataFlash (.bin)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "גובה {length}"
+
+#: src/core/units.ts
+msgid "Miles per hour (mph)"
+msgstr "מייל לשעה (mph)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "חירום"
+
+#: src/core/theme.ts
+msgid "Row separators"
+msgstr "מפרידי שורות"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Online"
+msgstr "מקוון"
+
+#: src/core/theme.ts
+msgid "Text boxes"
+msgstr "תיבות טקסט"
+
+#: src/core/theme.ts
+msgid "Borders"
+msgstr "מסגרות"
+
+#: src/core/theme.ts
+msgid "Text and lines"
+msgstr "טקסט וקווים"
+
+#: src/core/theme.ts
+msgid "Accent background"
+msgstr "רקע הדגשה"
+
+#: src/core/spokenAlerts.ts
+msgid "Link regained"
+msgstr "הקישור חזר"
+
+#: src/core/relay.ts
+msgid "Serial port"
+msgstr "יציאה טורית"
+
+#: src/core/relay.ts
+msgid "UDP to an address"
+msgstr "UDP לכתובת"
+
+#: src/core/units.ts
+msgid "Meters (m)"
+msgstr "מטרים (m)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "מרחק {length}"
+
+#: src/core/coords.ts
+msgid "UTM (zone and band, easting, northing)"
+msgstr "UTM (אזור ורצועה, ערך מזרחי, ערך צפוני)"
+
+#: src/core/units.ts
+msgid "Feet (ft)"
+msgstr "רגל (ft)"
+
+#: src/core/theme.ts
+msgid "Accent"
+msgstr "צבע הדגשה"
+
+#: src/core/theme.ts
+msgid "Indicator lights that are off"
+msgstr "נוריות חיווי כבויות"
+
+#: src/core/openLog.ts
+msgid "A vehicle is connected: disconnect it to play a log."
+msgstr "כלי מחובר: נתק אותו כדי להפעיל יומן."
+
+#: src/core/theme.ts
+msgid "Buttons and controls"
+msgstr "לחצנים ופקדים"
+
+#: src/core/theme.ts
+msgid "Mission loiters"
+msgstr "שיוט במעגל במשימה"
+
+#: src/core/theme.ts
+msgid "Panels"
+msgstr "חלוניות"
+
+#: src/core/theme.ts
+msgid "Errors, confirm-to-click buttons"
+msgstr "שגיאות, לחצנים הדורשים אישור"
+
+#: src/core/externalLinks.ts
+msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
+msgstr "MCS במצב לא מקוון, לכן הקישור לא נפתח. הכתובת שלו הועתקה: {url}"
+
+#: src/core/relay.ts
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "במחשב זה, התחבר ב-UDP אל 127.0.0.1, יציאה {port} (Mission Planner: UDPCl). הוא יופיע למטה לאחר שישלח את פעימת הלב (heartbeat) הראשונה."
+
+#: src/core/spokenAlerts.ts
+msgid "Fence breached"
+msgstr "הגדר נפרצה"
+
+#: src/core/theme.ts
+msgid "MCS Default"
+msgstr "ברירת המחדל של MCS"
+
+#: src/core/theme.ts
+msgid "Tab bars, table headers"
+msgstr "סרגלי לשוניות, כותרות טבלה"
+
+#: src/core/relay.ts
+msgid "{port} at {baud} baud"
+msgstr "{port} ב-{baud} baud"
+
+#: src/core/coords.ts
+msgid "Degrees, minutes, seconds (latitude, longitude)"
+msgstr "מעלות, דקות, שניות (רוחב, אורך)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "לא חמוש"
+
+#: src/core/theme.ts
+msgid "The DISCONNECT button (connected)"
+msgstr "לחצן התנתק (מחובר)"
+
+#: src/core/units.ts
+msgid "Feet per second (ft/s)"
+msgstr "רגל לשנייה (ft/s)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} foot} other {{shown} feet}}"
+msgstr "{n, plural, one {{shown} רגל} other {{shown} רגל}}"
+
+#: src/core/theme.ts
+msgid "Top menu (top)"
+msgstr "תפריט עליון (למעלה)"
+
+#: src/core/theme.ts
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "לשוניות נבחרות, מסגרות ממוקדות, מצבי תקין / טוב"
+
+#: src/core/theme.ts
+msgid "Give the preset a name."
+msgstr "תן שם לתבנית."
+
+#: src/core/relay.ts
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS שולח לכתובת זו; תחנת הקרקע שם מאזינה ל-UDP ביציאה {port} (Mission Planner: UDP, יציאה {port})."
+
+#: src/core/units.ts
+msgid "Knots (kts)"
+msgstr "קשרים (kts)"
+
+#: src/core/theme.ts
+msgid "Disconnect button"
+msgstr "לחצן התנתקות"
+
+#: src/core/webviewSupport.ts
+msgid "This browser is too old for MCS: some screens will look wrong. Update it, or use a current Edge, Chrome or Firefox."
+msgstr "הדפדפן הזה ישן מדי עבור MCS: חלק מהמסכים ייראו שגויים. עדכן אותו, או השתמש בגרסה עדכנית של Edge, Chrome או Firefox."
+
+#: src/core/relay.ts
+msgid "UDP server"
+msgstr "שרת UDP"
+
+#: src/core/theme.ts
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "\"{n}\" היא ערכת נושא מובנית: בחר שם אחר."
+
+#: src/core/units.ts
+msgid "Feet per minute (ft/min)"
+msgstr "רגל לדקה (ft/min)"
+
+#: src/core/spokenAlerts.ts
+msgid "Link lost"
+msgstr "הקישור אבד"
+
+#: src/core/theme.ts
+msgid "Small status badges"
+msgstr "תגי מצב קטנים"
+
+#: src/core/relay.ts
+msgid "TCP server"
+msgstr "שרת TCP"
+
+#: src/core/telemetry.ts
+msgid "Disconnected: {link}"
+msgstr "מנותק: {link}"
+
+#: src/core/theme.ts
+msgid "Loiter circles on the Mission Graph"
+msgstr "מעגלי שיוט (Loiter) בגרף המשימה"
+
+#: src/core/spokenAlerts.ts
+msgid "Battery low, {percent} percent"
+msgstr "סוללה חלשה, {percent} אחוז"
+
+#: src/core/theme.ts
+msgid "Backgrounds"
+msgstr "רקעים"
+
+#: src/core/rtk.ts
+msgid "Base GPS (serial)"
+msgstr "GPS בסיס (טורי)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} meter} other {{shown} meters}}"
+msgstr "{n, plural, one {{shown} מטר} other {{shown} מטרים}}"
+
+#: src/core/theme.ts
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "מסלול המשימה במקום שבו שתי תחנות קרקע או יותר רואות את הכלי (קו ראייה לאנטנה, מפה בתלת-ממד)"
+
+#: src/core/theme.ts
+msgid "Highlights"
+msgstr "הדגשות"
+
+#: src/core/theme.ts
+msgid "Connect button"
+msgstr "לחצן התחברות"
+
+#: src/core/coords.ts
+msgid "Decimal degrees (latitude, longitude)"
+msgstr "מעלות עשרוניות (רוחב, אורך)"
+
+#: src/core/theme.ts
+msgid "Warning"
+msgstr "אזהרה"
+
+#: src/core/theme.ts
+msgid "Top menu (bottom)"
+msgstr "תפריט עליון (למטה)"
+
+#: src/core/spokenAlerts.ts
+msgid "Warning and worse"
+msgstr "אזהרה וחמור יותר"
+
+#: src/core/externalLinks.ts
+msgid "MCS is offline, so the link wasn't opened: {url}"
+msgstr "MCS במצב לא מקוון, לכן הקישור לא נפתח: {url}"
+
+#: src/core/theme.ts
+msgid "SETTINGS screen"
+msgstr "מסך הגדרות"
+
+#: src/core/coords.ts
+msgid "MGRS (grid zone, 100 km square, 1 m)"
+msgstr "MGRS (אזור רשת, ריבוע 100 km, 1 m)"
+
+#: src/core/theme.ts
+msgid "Window background"
+msgstr "רקע החלון"
+
+#: src/core/platform.ts
+msgid "{what} needs the MCS desktop app ({url})"
+msgstr "{what} דורש את אפליקציית MCS לשולחן העבודה ({url})"
+
+#: src/core/units.ts
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "מיילים ימיים (nm, 1852 m)"
+
+#: src/core/platform.ts
+msgid "Not available in the web demo"
+msgstr "לא זמין בגרסת ההדגמה לדפדפן"
+
+#: src/core/relay.ts
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "במחשב האחר, התחבר ב-UDP לכתובת של מחשב זה, יציאה {port} (Mission Planner: UDPCl). הוא יופיע למטה לאחר שישלח את פעימת הלב (heartbeat) הראשונה."
+
+#: src/core/spokenAlerts.ts
+msgid "Error and worse"
+msgstr "שגיאה וחמור יותר"
+
+#: src/core/theme.ts
+msgid "Danger"
+msgstr "סכנה"
+
+#: src/core/theme.ts
+msgid "Survey areas"
+msgstr "אזורי סקר"
+
+#: src/core/theme.ts
+msgid "Mission jumps"
+msgstr "קפיצות במשימה"
+
+#: src/core/theme.ts
+msgid "The CONNECT button (not connected)"
+msgstr "לחצן התחבר (לא מחובר)"
+
+#: src/core/webviewSupport.ts
+msgid "This PC's WebView2 ({version}) is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
+msgstr "WebView2 במחשב זה ({version}) ישן מדי עבור MCS: חלק מהמסכים ייראו שגויים. עדכן את Microsoft Edge WebView2 Runtime (Windows Update, או המתקין העצמאי של Microsoft במחשב ללא אינטרנט)."
+
+#: src/core/theme.ts
+msgid "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)"
+msgstr "מצב הסקר של משימה: הסקרים במשימה (נקודה ברשימה, לחצני תבנית)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "ללא"
+
+#: src/core/relay.ts
+msgid "{kind}, port {port}"
+msgstr "{kind}, יציאה {port}"
+
+#: src/core/telemetry.ts
+msgid "Connected: {link}"
+msgstr "מחובר: {link}"
+
+#: src/core/terrainSource.ts
+msgid "Terrain: {credits}"
+msgstr "פני שטח: {credits}"
+
+#: src/core/units.ts
+msgid "Meters per second (m/s)"
+msgstr "מטר לשנייה (m/s)"
+
+#: src/core/logPicker.ts
+msgid "Flight logs (.bin, .tlog)"
+msgstr "יומני טיסה (.bin, .tlog)"
+
+#: src/core/relay.ts
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "במחשב האחר, התחבר ב-TCP לכתובת של מחשב זה, יציאה {port} (Mission Planner: TCP)."
+
+#: src/core/theme.ts
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "הצבע שלו, בנפרד מזה של כלי (צבע ההדגשה)"
+
+#: src/core/theme.ts
+msgid "Disarm and other danger buttons"
+msgstr "ניטרול חימוש ולחצני סכנה אחרים"
+
+#: src/core/theme.ts
+msgid "Text"
+msgstr "טקסט"
+
+#: src/core/theme.ts
+msgid "Danger background"
+msgstr "רקע סכנה"
+
+#: src/core/units.ts
+msgid "Kilometers per hour (kph)"
+msgstr "קילומטר לשעה (kph)"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Offline"
+msgstr "לא מקוון"
+
+#: src/core/spokenAlerts.ts
+msgid "Info and worse"
+msgstr "מידע וחמור יותר"
+
+#: src/core/spokenAlerts.ts
+msgid "Critical and worse"
+msgstr "קריטי וחמור יותר"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Failsafe"
+msgstr "מצב כשל בטוח"
+
+#: src/core/webviewSupport.ts
+msgid "This PC's WebView2 is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
+msgstr "WebView2 במחשב זה ישן מדי עבור MCS: חלק מהמסכים ייראו שגויים. עדכן את Microsoft Edge WebView2 Runtime (Windows Update, או המתקין העצמאי של Microsoft במחשב ללא אינטרנט)."
+
+#: src/core/theme.ts
+msgid "High Contrast (Sunlight)"
+msgstr "ניגודיות גבוהה (אור שמש)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} nautical mile} other {{shown} nautical miles}}"
+msgstr "{n, plural, one {{shown} מייל ימי} other {{shown} מיילים ימיים}}"
+
+#: src/core/relay.ts
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}, יציאה {port} (מחשב זה בלבד)"
+
+#: src/core/relay.ts
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "חבר את המחשב האחר בכבל טורי או בזוג מכשירי רדיו, ופתח את היציאה שלו באותו קצב baud."
+
+#: src/core/spokenAlerts.ts
+msgid "Vehicle {sysid}, {line}"
+msgstr "כלי {sysid}, {line}"

@@ -1,0 +1,3101 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/system/SystemSettings.tsx
+#: src/system/TlogSetting.tsx
+msgid "Browse…"
+msgstr "עיון…"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Armed\", \"Disarmed\""
+msgstr "\"חמוש\", \"לא חמוש\""
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "E"
+msgstr "מז'"
+
+#: src/system/RtkInject.tsx
+msgid "{notSent, plural, one {# not sent} other {# not sent}}"
+msgstr "{notSent, plural, one {# לא נשלחה} other {# לא נשלחו}}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Active now"
+msgstr "פעיל כעת"
+
+#: src/system/ThemeSettings.tsx
+msgid "Saved to {file}."
+msgstr "נשמר ב-{file}."
+
+#: src/system/ThemeSettings.tsx
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "שמירת הצבעים האלה בקובץ .mcstheme, למשל לשימוש במחשב אחר"
+
+#: src/system/RtkInject.tsx
+msgctxt "heading: corrections received"
+msgid "Received"
+msgstr "התקבל"
+
+#: src/system/GpsPlot.tsx
+msgid "Waiting for a position…"
+msgstr "ממתין למיקום…"
+
+#: src/system/ThemeSettings.tsx
+msgid "Built-in"
+msgstr "מובנית"
+
+#: src/system/netSettings.tsx
+msgid "Downloads from {service}"
+msgstr "הורדות מ-{service}"
+
+#: src/system/LogicFunctions.tsx
+msgid "{name} (copy)"
+msgstr "{name} (עותק)"
+
+#: src/system/TileServersEditor.tsx
+msgid "Unix seconds (1796442000)"
+msgstr "שניות Unix (1796442000)"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Where the ground heights come from: the Ground readout, the Terrain overlay, mission ground checks, the terrain the vehicle asks for and the simulator's home. Plugins always get SRTM."
+msgstr "מהיכן מגיעים גובהי הקרקע: קריאת הקרקע, שכבת-העל של פני השטח, בדיקות הקרקע של המשימה, פני השטח שהכלי מבקש ומיקום הבית של הסימולטור. תוספים תמיד מקבלים SRTM."
+
+#. table column: what the message holds
+#: src/system/RtkInject.tsx
+msgid "What"
+msgstr "מה"
+
+#: src/system/RtkInject.tsx
+msgid "Send corrections to the vehicle"
+msgstr "שליחת תיקונים לכלי"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "הג'ויסטיק נותק, הקישור אבד או שאחד הלחצנים שלו כיבה אותו (חלונית ג'ויסטיק)"
+
+#: src/system/SystemSettings.tsx
+msgid "Record every flight, and where"
+msgstr "הקלטת כל טיסה, והיכן"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "הודעות מהטייס האוטומטי (כמו בלשונית ההודעות) בחומרה הזו ומעלה; אותה הודעה לכל היותר פעם בדקה"
+
+#: src/system/PluginsSettings.tsx
+msgid "Draw on the maps"
+msgstr "ציור על המפות"
+
+#: src/system/TileServersEditor.tsx
+msgid "Frames <0/>"
+msgstr "פריימים <0/>"
+
+#: src/system/paramDictFile.ts
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "לפרופיל UI זה אין מילון פרמטרים (הוא יוצא בלעדיו)"
+
+#: src/system/ThemeSettings.tsx
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "הצבעים שונו: שמור אותם כתבנית כדי לשמור אותם תחת שם"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "select all"
+msgid "All"
+msgstr "הכול"
+
+#: src/system/LogicFunctions.tsx
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}; כשהיא נעצרת: {stops}."
+
+#. an example address: the words user, password, caster and MOUNT and the note may be translated, keep the rest
+#: src/system/RtkInject.tsx
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://user:password@caster:2101/MOUNT (ממלא את השדות)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Turned on"
+msgstr "מופעל"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "גבהים שנשלחים למסד נתוני פני השטח של הטייס האוטומטי (מעקב פני שטח)"
+
+#: src/system/TileServersEditor.tsx
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "תחת איזה תפריט מפה הוא מופיע (השם שלו הוא המקור), או שכבת-על: בתפריט שכבות-העל של המפות"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Relay switch"
+msgstr "מתג ממסר"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "לא רלוונטי: אין כלי רב-רוטורי מחובר"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Back to {defaultId}"
+msgstr "חזרה ל-{defaultId}"
+
+#: src/system/SystemSettings.tsx
+msgid "No terrain here (no srtm folder)."
+msgstr "אין כאן פני שטח (אין תיקיית srtm)."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "נשאר מופעל או כבוי: פעולות להפעלה ופעולות לכיבוי"
+
+#: src/system/netSettings.tsx
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "קישורי כלי (טורי, UDP, TCP, ממסר ה-GCS) לעולם אינם מושפעים."
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "פורט"
+
+#: src/system/GcsRelay.tsx
+msgctxt "disconnect a ground station"
+msgid "Disconnect"
+msgstr "ניתוק"
+
+#: src/system/LogicFunctions.tsx
+msgid "No"
+msgstr "לא"
+
+#: src/system/netSettings.tsx
+msgid "{service}: downloads"
+msgstr "{service}: הורדות"
+
+#: src/system/PluginsSettings.tsx
+msgid "…also while armed"
+msgstr "…גם כשהכלי חמוש"
+
+#: src/system/TlogSetting.tsx
+msgid "Back to {defaultDir}"
+msgstr "חזרה אל {defaultDir}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle {vehicleSelect}"
+msgstr "כלי {vehicleSelect}"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Baud rate"
+msgstr "קצב באוד"
+
+#: src/system/netSettings.tsx
+#: src/system/OnlineServices.tsx
+msgid "Set by your organization's policy"
+msgstr "נקבע במדיניות הארגון שלך"
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin is a program outside MCS, in any language, described by an <0>mcs-plugin.json</0> in its folder. MCS runs it in its own process (no window, low priority, stopped if it takes too long or when MCS closes) and shows its page in a panel under the plugin's name, where it can't reach MCS, your files or the network. A plugin you add is turned on: only add programs you trust. Plugins in <1>{folder}</1> are listed too, turned off until you turn them on."
+msgstr "תוסף הוא תוכנה מחוץ ל-MCS, בכל שפה, שמתוארת על ידי <0>mcs-plugin.json</0> בתיקייה שלו. MCS מריץ אותו בתהליך משלו (בלי חלון, בעדיפות נמוכה, נעצר אם הוא נמשך זמן רב מדי או כש-MCS נסגר) ומציג את הדף שלו בחלונית תחת שם התוסף, שם אין לו גישה ל-MCS, לקבצים שלך או לרשת. תוסף שאתה מוסיף מופעל: הוסף רק תוכנות שאתה סומך עליהן. תוספים ב-<1>{folder}</1> מוצגים גם הם, כבויים עד שתפעיל אותם."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "שמירת מילונים מהמחשב הזה בקובץ אחד, עבור מחשב אחר: בחר אילו"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Stopped"
+msgstr "נעצר"
+
+#: src/system/LogicFunctions.tsx
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "נשלח מיד (בקשת אישור כבויה לפונקציה זו)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "מופעל כמה שניות אחרי ש-MCS נפתח, כל עוד התוסף מופעל"
+
+#: src/system/GcsRelay.tsx
+msgid "{seconds} s ago"
+msgstr "לפני {seconds} s"
+
+#: src/system/RtkInject.tsx
+msgid "Caster address to paste"
+msgstr "כתובת caster להדבקה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Logic Functions"
+msgstr "פונקציות לוגיות"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Flight mode button"
+msgstr "לחצן מצב טיסה"
+
+#: src/system/LogicFunctions.tsx
+msgid "{rules, plural, one {# function} other {# functions}}"
+msgstr "{rules, plural, one {פונקציה אחת} two {שתי פונקציות} other {# פונקציות}}"
+
+#: src/system/TileServersEditor.tsx
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "כמה זמן אחרי זמן הפריים השרת מחזיק בו: הפריים החדש ביותר שמתבקש הוא לפחות בגיל הזה"
+
+#: src/system/netSettings.tsx
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "רק שרתי המראה ושרתי האריחים שאתה או הארגון שלך הגדרתם"
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror (optional): https://…"
+msgstr "שרת מראה (אופציונלי): https://…"
+
+#: src/system/PluginsSettings.tsx
+msgid "Defaults"
+msgstr "ברירות מחדל"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go to a waypoint"
+msgstr "מעבר לנקודת ציון"
+
+#: src/system/RtkInject.tsx
+msgid "Disconnect to change the source"
+msgstr "יש להתנתק כדי לשנות את המקור"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Vehicle"
+msgstr "כלי"
+
+#: src/system/GcsRelay.tsx
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "שום דבר שהם שולחים לא מגיע לכלי: הפקודות שלהם נדחות מיד."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't disconnect: {error}"
+msgstr "לא ניתן להתנתק: {error}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "(unnamed)"
+msgstr "(ללא שם)"
+
+#: src/system/LogicFunctions.tsx
+msgid "RC & servos"
+msgstr "RC וסרוו"
+
+#: src/system/TileServersEditor.tsx
+msgid "Add a tile server…"
+msgstr "הוספת שרת אריחים…"
+
+#: src/system/PluginsSettings.tsx
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "רק לתוסף שאתה סומך עליו בטיסה: הפקודות שלו מגיעות לכלי החמוש בלי שאלה"
+
+#: src/system/RtkInject.tsx
+msgid "Position is valid"
+msgstr "המיקום תקף"
+
+#: src/system/GcsRelay.tsx
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "נתק אותה; הכתובת שלה לא תוכל להתחבר שוב עד שנקודת הקצה תכובה ותופעל"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "{defaultId} by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "{defaultId} כברירת מחדל, כמו Mission Planner. תן לכל תחנת קרקע על אותו כלי מזהה משלה. ArduPilot מקבל עקיפות ג'ויסטיק / RC וסופר פעימות לב של מצב הכשל הבטוח של GCS רק מהמזהה שבפרמטר SYSID_MYGCS שלו (MAV_GCS_SYSID בקושחה חדשה יותר): שנה אותו בהתאם. שינוי חל מיד על קישור פתוח."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery at"
+msgstr "סוללה חלשה ב-"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Back to the default caution distance"
+msgstr "חזרה למרחק הזהירות המוגדר כברירת מחדל"
+
+#: src/system/LogicFunctions.tsx
+msgid "{added}. Switched off (made by a newer MCS): {off}"
+msgstr "{added}. כובו (נוצרו ב-MCS חדש יותר): {off}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Speaking rate"
+msgstr "קצב דיבור"
+
+#: src/system/SpokenAlertsSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Spoken alerts"
+msgstr "התראות קוליות"
+
+#: src/system/GpsPlot.tsx
+msgid "Vehicle GPS"
+msgstr "GPS של הכלי"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Watched by {watcherList}."
+msgstr "במעקב של {watcherList}."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Ask first"
+msgstr "לשאול קודם"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "select none"
+msgid "None"
+msgstr "ללא"
+
+#: src/system/TileServersEditor.tsx
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "צילומי מפה מכל שרת אריחים שמותר לך להשתמש בו (של הארגון שלך, או אחד ברשת שלך): מקור לסוג המפה שאתה בוחר בכל מפה, נשמר במטמון לשימוש לא מקוון כמו האחרים, או שכבת-על. ודא שתנאי השרת מתירים שימוש זה."
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Takes effect when a vehicle connects."
+msgstr "נכנס לתוקף כשכלי מתחבר."
+
+#: src/system/LogicFunctions.tsx
+msgid "Turned off"
+msgstr "כבויה"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "פרופיל UI של MCS (עם מילון פרמטרים)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "קריאה מחדש של mcs-plugin.json של כל תוסף"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "כלי"
+
+#: src/system/LogicFunctions.tsx
+msgid "Prompt for confirmation"
+msgstr "בקשת אישור"
+
+#: src/system/RtkInject.tsx
+msgid "{messages, plural, one {# message} other {# messages}}"
+msgstr "{messages, plural, one {הודעה אחת} other {# הודעות}}"
+
+#: src/system/OnlineServices.tsx
+msgid "Asks first on a metered connection"
+msgstr "שואל קודם בחיבור מוגבל נפח"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Delete it?"
+msgstr "למחוק?"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgctxt "serial port"
+msgid "Port"
+msgstr "יציאה"
+
+#: src/system/RtkInject.tsx
+msgid "Surveying in…"
+msgstr "מבצע survey-in…"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover וסירה"
+
+#: src/system/RtkInject.tsx
+msgid "Connected to {source}"
+msgstr "מחובר אל {source}"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go to WP 1"
+msgstr "מעבר ל-WP 1"
+
+#: src/system/ParamDictDialog.tsx
+msgid "already on this PC"
+msgstr "כבר במחשב הזה"
+
+#: src/system/RtkInject.tsx
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "דורש את מיקום הכלי (זרם רשת)"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "הרצה"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "live value"
+msgid "unknown"
+msgstr "לא ידוע"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "עד כמה רחוק סביב הכלי (או הבית) תצוגות התלת-ממד מציגות פני שטח, מ-{min} עד {max}; מעבר לכך הקרקע שטוחה. רדיוס גדול יותר קורא, ובמצב מקוון גם מוריד, יותר נתוני פני שטח, ולוקח יותר זמן להתמלא."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "installed"
+msgstr "מותקן"
+
+#: src/system/RtkInject.tsx
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "הפיכת הבסיס לתחנה קבועה כאן: התיקונים מתחילים מיד"
+
+#: src/system/PluginsSettings.tsx
+msgid "Page"
+msgstr "דף"
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Export failed: {error}"
+msgstr "הייצוא נכשל: {error}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Name"
+msgstr "שם"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "downloading…"
+msgstr "מוריד…"
+
+#. a sentence ending
+#: src/system/LogicFunctions.tsx
+msgid "{main}."
+msgstr "{main}."
+
+#: src/system/LogicFunctions.tsx
+msgid "When {matchSelect} of these are true"
+msgstr "כאשר {matchSelect} מאלה מתקיימים"
+
+#: src/system/RtkInject.tsx
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "נדרש לזרמי רשת (תחנת ייחוס וירטואלית, הבסיס הקרוב ביותר): בלעדיו הם לא שולחים דבר. ה-caster יודע אז היכן הכלי. נשלח כל 10 s."
+
+#: src/system/RtkInject.tsx
+msgid "{observations, plural, one {# observation} other {# observations}}"
+msgstr "{observations, plural, one {תצפית אחת} other {# תצפיות}}"
+
+#: src/system/ThemeSettings.tsx
+msgid "Back to the colors of \"{presetName}\""
+msgstr "חזרה לצבעים של \"{presetName}\""
+
+#: src/system/GcsRelay.tsx
+msgid "{bad} is not an IP address"
+msgstr "{bad} אינה כתובת IP"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{type} latest"
+msgstr "{type} האחרון"
+
+#: src/system/SystemSettings.tsx
+msgid "Radius / short distance"
+msgstr "רדיוס / מרחק קצר"
+
+#: src/system/ParamDictDialog.tsx
+msgid "file"
+msgstr "קובץ"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Say a sample line in the chosen voice"
+msgstr "השמעת שורת דוגמה בקול שנבחר"
+
+#: src/system/ThemeSettings.tsx
+msgid "Text size"
+msgstr "גודל טקסט"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "The ground height the simulator starts at"
+msgstr "גובה הקרקע שבו הסימולטור מתחיל"
+
+#: src/system/RtkInject.tsx
+msgid "Username"
+msgstr "שם משתמש"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "אף פונקציה לוגית אינה עוקבת אחריו (פונקציה יכולה: \"{name}\" הוא אחד התנאים שלה)."
+
+#. a point's distance east or west, then north or south, of the average
+#: src/system/GpsPlot.tsx
+msgid "{east} {ew}, {north} {ns}"
+msgstr "{east} {ew}, {north} {ns}"
+
+#: src/system/netSettings.tsx
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that. <0>You are responsible for complying with Google's and Microsoft's terms.</0> These downloads may also stop working at any time."
+msgstr "Google ו-Microsoft מציעות את צילומי המפה שלהן לתוכנות אחרות רק דרך ממשקי API בתשלום ועם מפתח משלהן. MCS יוריד משרתי האריחים שהמפות שלהן עצמן משתמשות בהם, כמו Mission Planner; תנאי השירות שלהן אינם מתירים זאת. <0>אתה אחראי לעמידה בתנאים של Google ו-Microsoft.</0> ההורדות האלה גם עלולות להפסיק לעבוד בכל עת."
+
+#: src/system/PluginsSettings.tsx
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "פני שטח SRTM סביב המשימה (מורדים קודם כשהמפות מקוונות)"
+
+#: src/system/GcsRelay.tsx
+msgid "Answered by MCS"
+msgstr "נענה על ידי MCS"
+
+#: src/system/PluginsSettings.tsx
+msgid "Gets"
+msgstr "מקבל"
+
+#: src/system/AutoReconnectSetting.tsx
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "כשהטייס האוטומטי מאותחל מחדש או שהכבל שלו מנותק, MCS ממתין עד דקה שאותה יציאת COM תחזור ומתחבר שוב. לחיצה על התנתק לעולם אינה מתחברת מחדש. קישורי רשת (UDP, TCP) אינם כלולים."
+
+#: src/system/OnlineServices.tsx
+msgid "Online services"
+msgstr "שירותים מקוונים"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Start from an example…"
+msgstr "התחלה מדוגמה…"
+
+#: src/system/netSettings.tsx
+msgid "{service} is off (above)."
+msgstr "{service} כבוי (למעלה)."
+
+#: src/system/SystemSettings.tsx
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "אין אריחי פני שטח (.hgt) בתיקיית srtm."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "כשמופעל, המתג הזה חוזר למצב כבוי אם בקר הטיסה מסרב (או אינו עונה) למה שההפעלה שולחת, וחוזר למצב מופעל אם הוא מסרב לכיבוי. כשמושבת, הוא נשאר היכן ששמת אותו; הסירוב עדיין מוצג עליו."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Vehicle messages"
+msgstr "הודעות הכלי"
+
+#: src/system/PluginsSettings.tsx
+msgid "No plugins yet."
+msgstr "עדיין אין תוספים."
+
+#: src/system/PluginsSettings.tsx
+msgid "Program"
+msgstr "תוכנה"
+
+#: src/system/PluginsSettings.tsx
+msgid "{timeout} s a run (its service has none)"
+msgstr "{timeout} s להרצה (לשירות שלו אין מגבלה)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Speech isn't available on this PC."
+msgstr "דיבור אינו זמין במחשב הזה."
+
+#: src/system/SystemSettings.tsx
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "מרחק לנקודת ציון / לבית, מקטעי משימה ואורכה, מדידה במפה"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: from the vehicle"
+msgid "Distance"
+msgstr "מרחק"
+
+#: src/system/RtkInject.tsx
+msgid "Satellite systems"
+msgstr "מערכות לוויינים"
+
+#: src/system/RtkInject.tsx
+msgid "Password"
+msgstr "סיסמה"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: RTCM message number"
+msgid "Message"
+msgstr "הודעה"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Default for the language"
+msgstr "ברירת המחדל של השפה"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Test voice"
+msgstr "בדיקת קול"
+
+#: src/system/netSettings.tsx
+msgid "Set by your organization's policy."
+msgstr "נקבע על ידי מדיניות הארגון שלך."
+
+#: src/system/PluginsSettings.tsx
+msgid "Permissions"
+msgstr "הרשאות"
+
+#: src/system/netSettings.tsx
+msgid "{service} is off by your organization's policy."
+msgstr "{service} כבוי לפי מדיניות הארגון שלך."
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin that is off isn't offered as a panel and can't run"
+msgstr "תוסף כבוי אינו מוצע כחלונית ואינו יכול לרוץ"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix type and satellite count over time"
+msgstr "סוג קיבוע ומספר לוויינים לאורך זמן"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "לא ניתן היה להגיע לשרת של ArduPilot: מוצגים רק המילונים שבמחשב הזה."
+
+#: src/system/GcsRelay.tsx
+msgid "No endpoints yet: add one below."
+msgstr "עדיין אין נקודות קצה: הוסף אחת למטה."
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "אין GPS"
+
+#: src/system/PluginsSettings.tsx
+msgid "{dir} (installed)"
+msgstr "{dir} (מותקן)"
+
+#: src/system/netSettings.tsx
+msgid "Online services: {error}"
+msgstr "שירותים מקוונים: {error}"
+
+#: src/system/GcsRelay.tsx
+msgctxt "relay endpoint state"
+msgid "Open"
+msgstr "פתוחה"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "הפעולות רצות לפי הסדר, כל אחת ממתינה עד 1.5 s לתשובת הכלי (מוצגת על המתג ובלשונית ההודעות), ונשלחות לכלי שנבחר בסרגל החיבור."
+
+#: src/system/LogicFunctions.tsx
+msgid "(missing input)"
+msgstr "(קלט חסר)"
+
+#: src/system/TileServersEditor.tsx
+msgid "(over satellite)"
+msgstr "(מעל לוויין)"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D Flight Map"
+msgstr "מפת טיסה תלת-ממדית"
+
+#: src/system/GcsRelay.tsx
+msgid "System id"
+msgstr "מזהה מערכת"
+
+#: src/system/PluginsSettings.tsx
+msgid "What it asks for. Its service and pages are refused what isn't ticked; a change stops its service."
+msgstr "מה הוא מבקש. השירות והדפים שלו מקבלים סירוב למה שלא מסומן; שינוי עוצר את השירות שלו."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "הצגה"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Mode Loiter\""
+msgstr "\"מצב Loiter\""
+
+#: src/system/RtkInject.tsx
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "הוא מתבקש לשלוח תיקוני RTCM 3 (מיקום הבסיס, MSM4 של GPS, GLONASS, Galileo ו-BeiDou) ואת התקדמות ה-survey-in, ומתחיל survey-in. כבוי: הבסיס שולח את מה שהוגדר לו לשלוח."
+
+#: src/system/PluginsSettings.tsx
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "צורות וסמנים במפות המשימה והטיסה, סמנים שאפשר לגרור"
+
+#: src/system/OnlineServices.tsx
+msgid "Proxy: <0>{proxy}</0> from {from}"
+msgstr "פרוקסי: <0>{proxy}</0> מתוך {from}"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't start the survey-in: {error}"
+msgstr "לא ניתן להתחיל survey-in: {error}"
+
+#: src/system/LogicFunctions.tsx
+msgid "MCS logic functions"
+msgstr "פונקציות לוגיות של MCS"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "זה המתג האמיתי: הוא שולח לכלי."
+
+#: src/system/GcsSysidSetting.tsx
+msgid "This GCS ID"
+msgstr "מזהה GCS זה"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "כלי {vehicle}: {param} הוא {value}, אותו ערך."
+
+#: src/system/RtkInject.tsx
+msgid "Saved base positions"
+msgstr "מיקומי בסיס שמורים"
+
+#: src/system/SystemSettings.tsx
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "בחר את התיקייה שמכילה את gmapcache ואת srtm, לא אחת מהן."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "בעיה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Added {functions} and {buttons}"
+msgstr "נוספו {functions} ו-{buttons}"
+
+#: src/system/TileServersEditor.tsx
+msgid "What the address may hold"
+msgstr "מה הכתובת יכולה להכיל"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "Ask first"
+msgstr "לשאול קודם"
+
+#: src/system/TileServersEditor.tsx
+msgid "Unix milliseconds (1796442000000)"
+msgstr "אלפיות שנייה Unix (1796442000000)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Save as preset…"
+msgstr "שמירה כתבנית…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "עדיין אין כלום (פונקציה לוגית עדיין יכולה לעקוב אחריו): הוסף פעולה למטה."
+
+#: src/system/GcsRelay.tsx
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "כבוי: אף נקודת קצה אינה פתוחה (ההגדרות שלהן נשמרות). יומני טלמטריה שמושמעים אינם משותפים."
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "A leg that comes closer than this to the terrain (as chosen under Map and terrain data; SRTM includes buildings and trees, the Terrain Tiles are bare ground in places such as the US; never towers or wires) is marked yellow in the mission table, one that goes into it red. The Mission Graph draws its clearance line here. 0: only legs into the terrain are marked. Up to {max}."
+msgstr "מקטע שמתקרב לפני השטח יותר מזה (לפי מה שנבחר תחת נתוני מפה ופני שטח; SRTM כולל בניינים ועצים, אריחי פני השטח הם קרקע חשופה במקומות כמו ארה\"ב; אף פעם לא תרנים או כבלים) מסומן בצהוב בטבלת המשימה, ומקטע שנכנס לתוכם באדום. גרף המשימה משרטט כאן את קו המרווח שלו. 0: רק מקטעים שנכנסים לפני השטח מסומנים. עד {max}."
+
+#: src/system/SystemSettings.tsx
+#: src/system/TlogSetting.tsx
+msgid "Telemetry logs"
+msgstr "יומני טלמטריה"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "לא בלשונית הפעולות: הוסף אותו ממאגר הלחצנים בהגדרות › לשונית הפעולות."
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "מ-{date}; חדש יותר מזה שבמחשב הזה ({mine})"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius ({unit})"
+msgstr "רדיוס פני השטח של {label} ({unit})"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery volts"
+msgstr "מתח סוללה חלשה (וולט)"
+
+#: src/system/SystemSettings.tsx
+msgid "Armed, mode, battery, failsafes and messages, read out"
+msgstr "חימוש, מצב, סוללה, מצבי כשל בטוח והודעות, בהקראה"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "משימה"
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "מניעת שינה/נעילה של Windows כל עוד כלי מחובר"
+
+#: src/system/TileServersEditor.tsx
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "דקות בין פריימים (הפריימים נופלים על צעד זה מחצות UTC)"
+
+#: src/system/netSettings.tsx
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "שרתי מראה בלבד, ול-{service} אין שרת מראה (למעלה)."
+
+#: src/system/LogicFunctions.tsx
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "בחר פקודה נפוצה כדי למלא את המספר והפרמטרים"
+
+#: src/system/RtkInject.tsx
+msgid "Use it?"
+msgstr "להשתמש בו?"
+
+#: src/system/LogicFunctions.tsx
+msgid "asks first"
+msgstr "שואלת קודם"
+
+#: src/system/PluginsSettings.tsx
+msgid "Every setting back to the plugin's default"
+msgstr "כל ההגדרות חזרה לברירת המחדל של התוסף"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "The Actions tab: {presetList}."
+msgstr "לשונית הפעולות: {presetList}."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "הורדת מילון הפרמטרים הנוכחי (master) של ArduPilot"
+
+#: src/system/OnlineServices.tsx
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "חיבור מוגבל נפח: הורדות גדולות (סימולטורים, קושחה, לולאות מכ\"ם) שואלות קודם."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "כל"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "אחוזים שנותרו ו / או וולט; 0 מכבה את אותו ערך"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "שימוש"
+
+#: src/system/RtkInject.tsx
+msgid "Restart it?"
+msgstr "להפעיל אותו מחדש?"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Mission planning"
+msgstr "תכנון משימה"
+
+#. table column: satellite systems (GPS, GLONASS…)
+#: src/system/RtkInject.tsx
+msgid "Systems"
+msgstr "מערכות"
+
+#: src/system/OnlineServices.tsx
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "גדול"
+
+#: src/system/LogicFunctions.tsx
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "גרום ל-MCS להגיב למה שהכלי עושה"
+
+#: src/system/LogicFunctions.tsx
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "ב-{vehicle}, כאשר {when} במשך {hold} s: {actions}"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Export parameter dictionaries"
+msgstr "ייצוא מילוני פרמטרים"
+
+#: src/system/SystemSettings.tsx
+msgid "The map cache is empty."
+msgstr "מטמון המפות ריק."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Reboot autopilot"
+msgstr "אתחול הטייס האוטומטי"
+
+#: src/system/SystemSettings.tsx
+msgid "Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "בשימוש בכל מקום שבו MCS מציג או מקבל ערך: נתונים, תכנון, ה-HUD והמפות. מה שנשלח לכלי (משימות, גדרות, נקודות התכנסות, פקודות) תמיד ביחידות של הכלי עצמו, מטרים ו-m/s, ופרמטרים לעולם אינם מומרים."
+
+#: src/system/OnlineServices.tsx
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "המשתנים HTTPS_PROXY / HTTP_PROXY"
+
+#: src/system/TileServersEditor.tsx
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "כמה פריימים הלולאה מציגה (2 עד 48)"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Logic Functions…"
+msgstr "פונקציות לוגיות…"
+
+#: src/system/TlogSetting.tsx
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "הקלט יומן טלמטריה (.tlog) בזמן חיבור"
+
+#: src/system/LogicFunctions.tsx
+msgid "Selected vehicle"
+msgstr "הכלי הנבחר"
+
+#: src/system/PluginsSettings.tsx
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "רק לתוסף שאתה סומך עליו: הפקודות שלו מגיעות לכלי בלי שאלה"
+
+#: src/system/SystemSettings.tsx
+msgid "Bing Hybrid"
+msgstr "Bing Hybrid"
+
+#: src/system/PluginsSettings.tsx
+msgid "{page}: right-click a tab bar, Mission > {name}"
+msgstr "{page}: לחיצה ימנית על סרגל לשוניות, משימה > {name}"
+
+#: src/system/SystemSettings.tsx
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} עדיין לא קיימת: היא נוצרת כשמורדים אריחי מפה."
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Serial port"
+msgstr "יציאה טורית"
+
+#. short for mountpoint: the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mount"
+msgstr "נקודה"
+
+#: src/system/SystemSettings.tsx
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Apply"
+msgstr "החלה"
+
+#: src/system/netSettings.tsx
+#: src/system/ParamDictDialog.tsx
+#: src/system/PluginsSettings.tsx
+#: src/system/ThemeSettings.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/system/RtkInject.tsx
+msgid "{tooLong, plural, one {# too long} other {# too long}}"
+msgstr "{tooLong, plural, one {# ארוכה מדי} other {# ארוכות מדי}}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "either value"
+msgid "or"
+msgstr "או"
+
+#: src/system/GpsPlot.tsx
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "ניקוי"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Failsafes"
+msgstr "מצבי כשל בטוח"
+
+#: src/system/LogicFunctions.tsx
+msgid "Custom command"
+msgstr "פקודה מותאמת אישית"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "קריאות"
+
+#. scatter plot: only the positions since the fix type last changed
+#: src/system/GpsPlot.tsx
+msgid "This fix"
+msgstr "קיבוע זה"
+
+#: src/system/LogicFunctions.tsx
+msgid "True now"
+msgstr "מתקיים עכשיו"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "כלי (נשלח פעם אחת בכל פעם שהיא נעשית פעילה)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "ערכת הנושא \"{name}\" נטענה ונוספה לתבניות שלך."
+
+#: src/system/PluginsSettings.tsx
+msgid "Add plugin folder…"
+msgstr "הוספת תיקיית תוסף…"
+
+#: src/system/ParamDocsSettings.tsx
+msgctxt "no releases"
+msgid "none"
+msgstr "ללא"
+
+#: src/system/TileServersEditor.tsx
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "({frames} פריימים, {step} דק' ביניהם, השהיה של {delay} דק')"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "no actions"
+msgid "nothing"
+msgstr "כלום"
+
+#. an NTRIP caster: the server that sends the corrections
+#. an NTRIP caster: the server that sends the corrections
+#: src/system/RtkInject.tsx
+msgid "Caster"
+msgstr "Caster"
+
+#: src/system/SystemSettings.tsx
+msgid "{dir} doesn't exist."
+msgstr "{dir} לא קיימת."
+
+#: src/system/SystemSettings.tsx
+msgid "In the desktop app"
+msgstr "באפליקציה השולחנית"
+
+#: src/system/GcsRelay.tsx
+msgid "Allow control?"
+msgstr "לאפשר שליטה?"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "צליל"
+
+#: src/system/GcsRelay.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Address"
+msgstr "כתובת"
+
+#: src/system/GcsRelay.tsx
+msgid "Ground station"
+msgstr "תחנת קרקע"
+
+#: src/system/TileServersEditor.tsx
+msgid "Time {timeSelect}"
+msgstr "זמן {timeSelect}"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Synthetic Vision"
+msgstr "ראייה סינתטית"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: connect to the RTK source"
+msgid "Connect"
+msgstr "התחברות"
+
+#: src/system/LogicFunctions.tsx
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "הוספת פונקציות לוגיות (והלחצנים / המתגים שלהן) מקובץ, למשל ממחשב אחר"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved position's name"
+msgid "Name"
+msgstr "שם"
+
+#: src/system/GcsRelay.tsx
+msgid "{current} (not present)"
+msgstr "{current} (לא קיים)"
+
+#: src/system/GpsPlot.tsx
+msgid "Position scatter: half the positions within {half} of the average, 95% within {most}"
+msgstr "פיזור מיקומים: מחצית המיקומים בטווח {half} מהממוצע, 95% בטווח {most}"
+
+#: src/system/GcsRelay.tsx
+msgid "Could not open: {error}"
+msgstr "לא ניתן לפתוח: {error}"
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Import failed: {error}"
+msgstr "הייבוא נכשל: {error}"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (ברירת מחדל)"
+
+#: src/system/TlogSetting.tsx
+msgid "Folder for telemetry logs (empty: the default, {defaultDir})"
+msgstr "תיקייה ליומני טלמטריה (ריק: ברירת המחדל, {defaultDir})"
+
+#: src/system/RtkInject.tsx
+msgid "{port} (not present)"
+msgstr "{port} (לא קיים)"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS first"
+msgstr "יש לחבר קודם את GPS הבסיס"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Update"
+msgstr "עדכון"
+
+#: src/system/LogicFunctions.tsx
+msgid "This input no longer exists"
+msgstr "הקלט הזה כבר לא קיים"
+
+#: src/system/LogicFunctions.tsx
+msgid "Buttons & switches"
+msgstr "לחצנים ומתגים"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "This ground station's MAVLink system id"
+msgstr "מזהה מערכת MAVLink של תחנת הקרקע הזו"
+
+#: src/system/SystemSettings.tsx
+msgid "Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATE start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees."
+msgstr "קריאת סמן המפה ותפריט הלחיצה הימנית, טבלת המשימה (DMS / UTM / MGRS: עמודת מיקום אחת במקום Lat ו-Lon), טוס לכאן, יעד מונחה, מיקום ההתחלה בהדמיה. לחיצה ימנית על מיקום בטבלת המשימה להזנה או העתקה בפורמט אחר. תוכניות, קבצים והכלי תמיד משתמשים במעלות."
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "On"
+msgstr "מופעל"
+
+#: src/system/LogicFunctions.tsx
+msgid "Duplicate"
+msgstr "שכפול"
+
+#: src/system/RtkInject.tsx
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "מקור"
+
+#: src/system/LogicFunctions.tsx
+msgid "New logic function"
+msgstr "פונקציה לוגית חדשה"
+
+#: src/system/AutoReconnectSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Connection"
+msgstr "חיבור"
+
+#: src/system/SystemSettings.tsx
+msgid "Checking the folder…"
+msgstr "בודק את התיקייה…"
+
+#: src/system/LogicFunctions.tsx
+msgid "when it becomes active"
+msgstr "כשהיא נעשית פעילה"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Export…"
+msgstr "ייצוא…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "לא רלוונטי: אין כלי כנף קבועה מחובר"
+
+#: src/system/netSettings.tsx
+msgid "Network status not known yet."
+msgstr "מצב הרשת עדיין לא ידוע."
+
+#: src/system/LogicFunctions.tsx
+msgid "Another logic function is active"
+msgstr "פונקציה לוגית אחרת פעילה"
+
+#: src/system/GcsRelay.tsx
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "היא משתמשת במזהה המערכת של MCS עצמו (הגדרות > כללי > מזהה GCS זה): תשובות הכלי לכל אחת מתחנות הקרקע מגיעות לשתיהן. תן לה מזהה מערכת MAVLink אחר בהגדרות שלה."
+
+#: src/system/GcsRelay.tsx
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקודות ההתכנסות ש-MCS קרא או כתב, בלי לשאול שוב את הכלי דרך הרדיו. מה ש-MCS עדיין לא קרא (קרא קודם את הפרמטרים במסך כלי) מתבקש מהכלי."
+
+#: src/system/RtkInject.tsx
+msgid "{damaged, plural, one {# damaged} other {# damaged}}"
+msgstr "{damaged, plural, one {# פגומה} other {# פגומות}}"
+
+#: src/system/RtkInject.tsx
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "לא נשלח לכלי (שליחת תיקונים לכלי כבויה)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "מרחק מהבית כשהכלי חמוש (\"מרחק 500 מטר\"); ריק או 0: כבוי"
+
+#: src/system/ThemeSettings.tsx
+msgid "Theme"
+msgstr "ערכת נושא"
+
+#: src/system/LogicFunctions.tsx
+msgid "Conditions met, waiting {hold} s"
+msgstr "התנאים מתקיימים, ממתין {hold} s"
+
+#: src/system/LogicFunctions.tsx
+msgid "When {when} for {hold} s: {actions}"
+msgstr "כאשר {when} במשך {hold} s: {actions}"
+
+#: src/system/TileServersEditor.tsx
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "מוצג על המפה, למשל © Example Imagery"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Use it"
+msgstr "שימוש בה"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Terrain caution distance"
+msgstr "מרחק זהירות מפני השטח"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "1 is normal"
+msgstr "1 הוא רגיל"
+
+#: src/system/LogicFunctions.tsx
+msgid "when it stops"
+msgstr "כשהיא נעצרת"
+
+#: src/system/GcsRelay.tsx
+msgid "To vehicle"
+msgstr "אל הכלי"
+
+#: src/system/paramDictFile.ts
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "זה אינו קובץ מילון פרמטרים או פרופיל UI"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "all on this PC"
+msgstr "כל מה שבמחשב הזה"
+
+#: src/system/SystemSettings.tsx
+msgid "Climb / descent rate"
+msgstr "קצב טיפוס / ירידה"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "לחצן יכול לשנות את מצב הטיסה, לעבור לנקודת ציון, לקבוע סרוו או ממסר, לשנות פרמטר, לאתחל מחדש את הטייס האוטומטי או לשלוח כל פקודת MAVLink. מתג עושה דבר אחד כשהוא מופעל ודבר אחר כשהוא כבוי. לחץ עליהם בלשונית בקרות לוגיקה, או הצב אותם בלשונית הפעולות (הגדרות › לשונית הפעולות, מאגר הלחצנים)."
+
+#: src/system/OnlineServices.tsx
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "אין חיבור: הבקשות נכשלות (נראה שהרשת מנותקת)."
+
+#: src/system/TileServersEditor.tsx
+msgid "Every <0/> min"
+msgstr "כל <0/> דק'"
+
+#: src/system/ThemeSettings.tsx
+msgid "Updated the preset \"{name}\"."
+msgstr "התבנית \"{name}\" עודכנה."
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "כל ריבוע של 1° תופס עד 25 MB. מעבר למגבלה, הריבועים שלא היו בשימוש הזמן הרב ביותר מוסרים ונקראים שוב מתיקיית הנתונים בעת הצורך. כדאי להגדיל אם משימות או טיסות חוצות ריבועים רבים."
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Default ({fallback})"
+msgstr "ברירת מחדל ({fallback})"
+
+#: src/system/LogicFunctions.tsx
+msgid "Switch: off"
+msgstr "מתג: כבוי"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "התיאורים, האפשרויות והטווחים של כל פרמטר, מ-ArduPilot, מילון אחד לכל גרסת קושחה. כשכלי מתחבר, MCS משתמש במילון של הגרסה שהוא מריץ, ומוריד אותו בפעם הראשונה. עבור מחשב שמשמש בלי אינטרנט, הורד כאן את הגרסאות שהכלים שלך מריצים, ואז ייצא… אותן לקובץ וייבא… אותו במחשב האחר (גם פרופיל UI שיוצא כש\"מילון פרמטרים\" מסומן נושא אותן). מילון שהוסר מורד שוב כשכלי שמריץ את הגרסה הזו מתחבר במצב מקוון."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{what}: {error}"
+msgstr "{what}: {error}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "S"
+msgstr "דר'"
+
+#: src/system/GcsRelay.tsx
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "מותרות"
+
+#: src/system/OnlineServices.tsx
+msgid "none (direct)"
+msgstr "ללא (ישיר)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "שמירת הצבעים האלה תחת שם, כדי לבחור בהם שוב מאוחר יותר"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "new logic function"
+msgid "New"
+msgstr "חדשה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this action"
+msgstr "הסרת הפעולה הזו"
+
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy"
+msgid "Accuracy"
+msgstr "דיוק"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Vehicle terrain data"
+msgstr "נתוני פני שטח לכלי"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "תצוגת התלת-ממד של כל לשונית מפה (הלחצן 3D שלה)"
+
+#: src/system/SystemSettings.tsx
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: <0>gmapcache\\TileDBv3\\…</0> for map tiles and <1>srtm\\*.hgt</1> for terrain (MCS keeps the AWS Terrain Tiles in <2>terrarium\\</2> beside them)."
+msgstr "מהיכן נקראים אריחי המפה וגובהי פני השטח, והיכן נשמרים אריחי מפה שהורדו במצב מקוון. תיקייה מותאמת אישית חייבת להיות מאורגנת כמו זו של Mission Planner, כפי ש-MPDataFetcher אורז אותה: <0>gmapcache\\TileDBv3\\…</0> לאריחי מפה ו-<1>srtm\\*.hgt</1> לפני שטח (MCS שומר את אריחי פני השטח של AWS ב-<2>terrarium\\</2> לצידן)."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Button {n}"
+msgstr "לחצן {n}"
+
+#: src/system/SystemSettings.tsx
+msgid "Distance"
+msgstr "מרחק"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "עצירה"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "ריבועים של 1° מ-terrain.ardupilot.org, כמו ש-Mission Planner משתמש (נשמרים ב-{folder}). משטח מכ\"ם: בניינים ועצים כלולים בו."
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "not on this PC"
+msgstr "לא במחשב הזה"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: type a number"
+msgstr "{setting}: הקלד מספר"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Map"
+msgstr "Google Map"
+
+#: src/system/LanguageSetting.tsx
+msgid "Parameter names and descriptions, flight modes and the vehicle's messages stay as the vehicle sends them."
+msgstr "שמות ותיאורים של פרמטרים, מצבי טיסה וההודעות של הכלי נשארים כפי שהכלי שולח אותם."
+
+#: src/system/RtkInject.tsx
+msgid "Fixed base at <0/>"
+msgstr "בסיס קבוע ב-<0/>"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle here"
+msgstr "הכלי כאן"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: {min} to {max} {symbol}"
+msgstr "{setting}: {min} עד {max} {symbol}"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "מופעל"
+
+#. 95% of the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "95% within"
+msgstr "95% בטווח"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "הפעולות רצות לפי הסדר, כל אחת ממתינה עד 1.5 s לתשובת הכלי (מוצגת על הלחצן ובלשונית ההודעות), ונשלחות לכלי שנבחר בסרגל החיבור."
+
+#: src/system/RtkInject.tsx
+msgid "List mountpoints"
+msgstr "הצגת נקודות עגינה"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When turned on"
+msgstr "בהפעלה"
+
+#: src/system/SystemSettings.tsx
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "מהירות אוויר ומהירות קרקע, רוח, שינויי מהירות במשימה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "באיזה כלי הפונקציה הזו עוקבת, ואליו היא שולחת את הפקודות שלה"
+
+#: src/system/PluginsSettings.tsx
+msgid "Save settings"
+msgstr "שמירת ההגדרות"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "between two values"
+msgid "and"
+msgstr "לבין"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle {id}"
+msgstr "כלי {id}"
+
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
+msgstr "הבסיס ממצע את מיקומו עד שהוא בתוך הדיוק ועבר את הזמן; אז מתחילים התיקונים. u-blox ממליצה על 5 m או פחות; 2 m ו-60 s מקובלים. שמרו את המיקום כדי להשתמש בו שוב במקום הזה בלי להמתין."
+
+#: src/system/RtkInject.tsx
+msgid "RTK / GPS Inject"
+msgstr "RTK / הזרקת GPS"
+
+#: src/system/PluginsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Undo changes"
+msgstr "ביטול השינויים"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections received"
+msgstr "תיקונים שהתקבלו"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Buttons & Switches"
+msgstr "לחצנים ומתגים"
+
+#: src/system/LogicFunctions.tsx
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "המיקום, כקו רוחב, קו אורך במעלות (למשל 41.8594, -87.6085)"
+
+#: src/system/LogicFunctions.tsx
+msgid "lat, lon (degrees)"
+msgstr "lat, lon (מעלות)"
+
+#: src/system/SystemSettings.tsx
+msgid "Example"
+msgstr "דוגמה"
+
+#: src/system/GpsPlot.tsx
+msgid "{count, plural, one {# position} other {# positions}}"
+msgstr "{count, plural, one {מיקום אחד} other {# מיקומים}}"
+
+#: src/system/GpsPlot.tsx
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "הכול"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "כלי {vehicle}: {param} הוא {value}, לא {id}. הוא מתעלם מעקיפות ה-RC של GCS זה, ומצב הכשל הבטוח GCS שלו אינו סופר את פעימות הלב של GCS זה."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} לבין {high}"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "no page"
+msgid "none"
+msgstr "ללא"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "לא רלוונטי: כלי {id} אינו מחובר"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Button"
+msgstr "לחצן"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "מצב Loiter. סוללה חלשה, 20 אחוז"
+
+#: src/system/LogicFunctions.tsx
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n"
+"Unticked: they are sent straight away. Arm and disarm always ask."
+msgstr "מסומן: פקודות לכלי מהפונקציה הזו שואלות קודם שליחה / אל תשלח (מומלץ).\n"
+"לא מסומן: הן נשלחות מיד. חימוש וניטרול חימוש תמיד שואלים."
+
+#. label: a box to paste a whole caster address into
+#: src/system/RtkInject.tsx
+msgid "Paste"
+msgstr "הדבקה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Vehicle commands are sent without asking."
+msgstr "פקודות לכלי נשלחות בלי לשאול."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery"
+msgstr "סוללה חלשה"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "offline"
+msgstr "לא מקוון"
+
+#: src/system/LogicFunctions.tsx
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "צור לחצנים ומתגים, ומה הם עושים (גם פונקציה יכולה לעקוב אחריהם)"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "SRTM squares kept in memory"
+msgstr "ריבועי SRTM שנשמרים בזיכרון"
+
+#: src/system/TlogSetting.tsx
+msgid "Recording now: {recording}"
+msgstr "מקליט כעת: {recording}"
+
+#: src/system/LogicFunctions.tsx
+msgid "No vehicle position"
+msgstr "אין מיקום כלי"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Running"
+msgstr "פועל"
+
+#: src/system/GcsRelay.tsx
+msgid "Fill in where it connects first"
+msgstr "מלא קודם לאן היא מתחברת"
+
+#: src/system/RtkInject.tsx
+msgid "Send the vehicle's position to the caster"
+msgstr "שליחת מיקום הכלי ל-caster"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "הסרת מילון הפרמטרים {what} מהמחשב הזה"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: disconnect from the RTK source"
+msgid "Disconnect"
+msgstr "התנתקות"
+
+#: src/system/SystemSettings.tsx
+msgid "Map and terrain data"
+msgstr "נתוני מפה ופני שטח"
+
+#: src/system/netSettings.tsx
+msgid "I understand, turn on"
+msgstr "הבנתי, הפעל"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Add these to this PC:"
+msgstr "הוספת אלה למחשב הזה:"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Use a whole number from 1 to 255."
+msgstr "השתמש במספר שלם מ-1 עד 255."
+
+#: src/system/LogicFunctions.tsx
+msgid "No conditions yet: add one below."
+msgstr "עדיין אין תנאים: הוסף אחד למטה."
+
+#: src/system/ParamDictDialog.tsx
+msgid "downloaded {date}"
+msgstr "הורד ב-{date}"
+
+#: src/system/ParamDictDialog.tsx
+msgid "There are no dictionaries on this PC."
+msgstr "אין מילונים במחשב הזה."
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "אחרון"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this condition"
+msgstr "הסרת התנאי הזה"
+
+#: src/system/RtkInject.tsx
+msgid "Connect the base GPS to survey in."
+msgstr "חברו את GPS הבסיס כדי לבצע survey-in."
+
+#: src/system/GcsRelay.tsx
+msgid "Last heard"
+msgstr "נשמע לאחרונה"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "גובה מעל הבית כשהכלי חמוש (\"גובה 400 רגל\"); ריק או 0: כבוי"
+
+#: src/system/LogicFunctions.tsx
+msgid "Edit on Buttons & Switches…"
+msgstr "עריכה בלחצנים ומתגים…"
+
+#: src/system/AutoReconnectSetting.tsx
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "התחברות מחדש אוטומטית לאחר נפילת קישור USB / טורי"
+
+#: src/system/LogicFunctions.tsx
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n"
+"it stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "לאיזה סוג כלי מיועדת הפונקציה הזו. כשאין כלי מחובר מהסוג הזה היא לא רלוונטית:\n"
+"היא נשארת כבויה, כאילו כובתה, כך שאותה קבוצת פונקציות משרתת גם Plane וגם Copter."
+
+#: src/system/RtkInject.tsx
+msgid "Country"
+msgstr "מדינה"
+
+#: src/system/TlogSetting.tsx
+msgid "Not recording."
+msgstr "לא מקליט."
+
+#: src/system/TlogSetting.tsx
+msgctxt "button: show the folder"
+msgid "Show"
+msgstr "הצגה"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "Back to the default radius"
+msgstr "חזרה לרדיוס ברירת המחדל"
+
+#: src/system/PluginsSettings.tsx
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: {min} עד {max}"
+
+#: src/system/GcsRelay.tsx
+msgid "Allowed addresses"
+msgstr "כתובות מותרות"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "only when it sends something to the vehicle (also on SETTINGS › Confirmations)"
+msgstr "רק כשהוא שולח משהו לכלי (גם בהגדרות › אישורים)"
+
+#: src/system/GcsRelay.tsx
+msgid "Kept back"
+msgstr "עוכבו"
+
+#: src/system/ThemeSettings.tsx
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: SETTINGS › AHRS / HUD)."
+msgstr "הצבעים של החלונות, התפריטים והחלוניות של MCS. שינויים מוצגים מיד ונשמרים. ה-HUD והמפות שומרים על הצבעים שלהם (צבעי HUD: הגדרות › AHRS / HUD)."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Voice"
+msgstr "קול"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+#: src/system/SystemSettings.tsx
+msgid "Sentinel-2 satellite"
+msgstr "לוויין Sentinel-2"
+
+#: src/system/OnlineServices.tsx
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "מיקום"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Delete this button"
+msgstr "מחיקת הלחצן הזה"
+
+#: src/system/MissionPlanningSetting.tsx
+msgid "Default ({standard})"
+msgstr "ברירת מחדל ({standard})"
+
+#: src/system/PluginsSettings.tsx
+msgid "Start with MCS"
+msgstr "הפעלה עם MCS"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Runs its actions each time it is pressed"
+msgstr "מריץ את הפעולות שלו בכל לחיצה"
+
+#: src/system/SystemSettings.tsx
+msgid "Keep Windows awake while a vehicle is connected"
+msgstr "השארת Windows ער כל עוד כלי מחובר"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "לא רלוונטי: כלי {id} אינו כלי כנף קבועה"
+
+#: src/system/PluginsSettings.tsx
+msgid "Folder"
+msgstr "תיקייה"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The Synthetic Vision panel"
+msgstr "חלונית הראייה הסינתטית"
+
+#: src/system/TerrainMemorySetting.tsx
+msgid "Terrain memory"
+msgstr "זיכרון פני שטח"
+
+#: src/system/ThemeSettings.tsx
+msgid "Controls"
+msgstr "פקדים"
+
+#: src/system/netSettings.tsx
+msgid "No connection: the network seems down."
+msgstr "אין חיבור: נראה שהרשת מנותקת."
+
+#: src/system/RtkInject.tsx
+msgid "The caster listed no streams"
+msgstr "ה-caster לא הציג זרמים"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Import"
+msgstr "ייבוא"
+
+#: src/system/LogicFunctions.tsx
+msgid "Yes"
+msgstr "כן"
+
+#: src/system/SystemSettings.tsx
+msgid "Speed"
+msgstr "מהירות"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
+msgstr "נאמרות כשהן קורות, לכל כלי מחובר (\"כלי 2, חמוש\" כשיש יותר מאחד). לא בזמן השמעת יומן טלמטריה. פעולת \"אמירה\" של פונקציות לוגיות נאמרת בכל מקרה."
+
+#: src/system/PluginsSettings.tsx
+msgid "Refresh"
+msgstr "רענון"
+
+#: src/system/PluginsSettings.tsx
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "המשימה במסך המשימה כפי שאתה עורך אותה (כולל עריכות שלא נשמרו)"
+
+#. placeholder {0}: s.stats.refused
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# held back}}"
+msgstr "{0, plural, other {# עוכבו}}"
+
+#: src/system/RtkInject.tsx
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+#: src/system/RtkInject.tsx
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "שואל…"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "joins conditions"
+msgid "and"
+msgstr "וגם"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Parameter dictionaries"
+msgstr "מילוני פרמטרים"
+
+#: src/system/GcsSysidSetting.tsx
+#: src/system/TlogSetting.tsx
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: no vehicle connected"
+msgstr "לא רלוונטי: אין כלי מחובר"
+
+#: src/system/GcsRelay.tsx
+msgid "Access"
+msgstr "גישה"
+
+#: src/system/SystemSettings.tsx
+msgid "Altitude"
+msgstr "גובה"
+
+#: src/system/SystemSettings.tsx
+msgid "{tiles, plural, one {Terrain: # tile (.hgt)} other {Terrain: # tiles (.hgt)}}"
+msgstr "{tiles, plural, one {פני שטח: אריח אחד (.hgt)} two {פני שטח: שני אריחים (.hgt)} other {פני שטח: # אריחים (.hgt)}}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "הוסף קודם מתג (הגדרות › לחצנים ומתגים)"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Delete this switch"
+msgstr "מחיקת המתג הזה"
+
+#: src/system/ThemeSettings.tsx
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "כהה"
+
+#: src/system/netSettings.tsx
+msgid "The outside services, each by its setting below"
+msgstr "השירותים החיצוניים, כל אחד לפי ההגדרה שלו למטה"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{type} {version}"
+msgstr "{type} {version}"
+
+#. a condition: input, comparison, value (Altitude is above 100 m)
+#: src/system/LogicFunctions.tsx
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Switch"
+msgstr "מתג"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Put these in the file:"
+msgstr "הכנסת אלה לקובץ:"
+
+#: src/system/TileServersEditor.tsx
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "שכבה שקופה (תוויות, מפות תעופה) המצוירת מעל תצלומי הלוויין הפתוחים"
+
+#: src/system/OnlineServices.tsx
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "לא מוצע לתוכנות אחרות: האריחים השמורים שלהם במטמון (מ-Mission Planner או MPDataFetcher) תמיד מוצגים, והם מופיעים בתפריטי המפה רק כשהם במטמון או כשההורדה מופעלת. ההפעלה תבקש ממך לקבל את התנאים שלהם."
+
+#: src/system/LogicFunctions.tsx
+msgid "Not active"
+msgstr "לא פעיל"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "ההורדות כבויות: {blocked} ייצוא… וייבוא… עדיין עובדים."
+
+#: src/system/PluginsSettings.tsx
+msgid "The last run's output shows here."
+msgstr "הפלט של ההרצה האחרונה מוצג כאן."
+
+#: src/system/OnlineServices.tsx
+msgid "Services"
+msgstr "שירותים"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{n, plural, one {Exported # dictionary to {path}} other {Exported # dictionaries to {path}}}"
+msgstr "{n, plural, one {יוצא מילון אחד אל {path}} two {יוצאו שני מילונים אל {path}} other {יוצאו # מילונים אל {path}}}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "כניסת הטייס האוטומטי למצב כשל בטוח (מצב קריטי או חירום), חריגה מגדר, וכל הודעת כלי על מצב כשל בטוח"
+
+#: src/system/RtkInject.tsx
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "שרת TCP שמזרים RTCM 3 (בסיס ברשת, תוכנה אחרת)."
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "Examples…"
+msgstr "דוגמאות…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Take a picture"
+msgstr "צילום תמונה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Added {functions}"
+msgstr "נוספו {functions}"
+
+#: src/system/ButtonsSwitches.tsx
+#: src/system/LogicFunctions.tsx
+msgid "＋ Add an action…"
+msgstr "＋ הוספת פעולה…"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "There are no dictionaries on this PC to export."
+msgstr "אין במחשב הזה מילונים לייצוא."
+
+#: src/system/LogicFunctions.tsx
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "כבויה"
+
+#: src/system/PluginsSettings.tsx
+msgid "Send vehicle commands"
+msgstr "שליחת פקודות לכלי"
+
+#: src/system/RtkInject.tsx
+msgid "{naks, plural, one {The base refused # setting: it may not have some messages (an M8P has no Galileo).} other {The base refused # settings: it may not have some messages (an M8P has no Galileo).}}"
+msgstr "{naks, plural, one {הבסיס דחה הגדרה אחת: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo).} other {הבסיס דחה # הגדרות: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo).}}"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Download"
+msgstr "הורדה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Export all…"
+msgstr "ייצוא הכול…"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "This is the real button: it sends to the vehicle."
+msgstr "זה הלחצן האמיתי: הוא שולח לכלי."
+
+#: src/system/RtkInject.tsx
+msgid "{error}: trying again…"
+msgstr "{error}: מנסה שוב…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Also match another phrase"
+msgstr "התאמה גם לביטוי נוסף"
+
+#: src/system/GcsRelay.tsx
+msgid "Full control"
+msgstr "שליטה מלאה"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "סטטי"
+
+#: src/system/LogicFunctions.tsx
+msgid "Choose a switch…"
+msgstr "בחירת מתג…"
+
+#. half the positions are within this distance of their average
+#: src/system/GpsPlot.tsx
+msgid "Half within"
+msgstr "מחצית בטווח"
+
+#: src/system/RtkInject.tsx
+msgctxt "no user name"
+msgid "(none)"
+msgstr "(אין)"
+
+#: src/system/ButtonsSwitches.tsx
+msgctxt "switch name"
+msgid "Lights"
+msgstr "אורות"
+
+#: src/system/LanguageSetting.tsx
+msgid "The language of MCS's menus, settings and messages"
+msgstr "השפה של התפריטים, ההגדרות וההודעות של MCS"
+
+#: src/system/LogicFunctions.tsx
+msgid "Watching vehicle {watching}"
+msgstr "עוקבת אחר כלי {watching}"
+
+#: src/system/TlogSetting.tsx
+msgid "the folder doesn't exist yet (it is made with the first log)"
+msgstr "התיקייה עדיין לא קיימת (היא נוצרת עם היומן הראשון)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Remove from list"
+msgstr "הסרה מהרשימה"
+
+#. an example name for a base position: the field (farmland, airfield) it stands in
+#: src/system/RtkInject.tsx
+msgid "Field name"
+msgstr "שם השדה"
+
+#: src/system/RtkInject.tsx
+msgid "last: {ago}"
+msgstr "אחרון: {ago}"
+
+#: src/system/LanguageSetting.tsx
+msgid "Same as Windows ({system})"
+msgstr "כמו ב-Windows ({system})"
+
+#: src/system/OnlineServices.tsx
+msgid "<0>Ask first</0> asks the first time a service is needed (allow it, or just until MCS closes). A <1>mirror</1> is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "<0>לשאול קודם</0> שואל בפעם הראשונה ששירות נדרש (לאשר אותו, או רק עד ש-MCS נסגר). <1>שרת מראה</1> הוא עותק משלך של שירות: הבקשות שלו נשלחות אליו במקום, עם אותם נתיבים, במצב מקוון ובמצב שרתי מראה בלבד. הספירות הן מאז ש-MCS הופעל."
+
+#: src/system/LogicFunctions.tsx
+msgid "no message just now"
+msgstr "אין הודעה כרגע"
+
+#: src/system/LogicFunctions.tsx
+msgid "Saved to {file}"
+msgstr "נשמר ב-{file}"
+
+#: src/system/RtkInject.tsx
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "תיקונים ל-GPS RTK שעל הכלי, הנשלחים בקישור הכלי (GPS_RTCM_DATA). הם מגיעים מ-GPS בסיס המחובר למחשב הזה, מ-caster של NTRIP באינטרנט, או מתוכנה אחרת ב-TCP או UDP. הכלי צריך קודם קיבוע 3D; אחר כך הוא עובר ל-RTK Float ול-RTK Fixed."
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Go back if the vehicle refuses"
+msgstr "חזרה אם הכלי מסרב"
+
+#: src/system/LogicFunctions.tsx
+msgid "Also accept another value"
+msgstr "קבלה גם של ערך נוסף"
+
+#: src/system/TileServersEditor.tsx
+msgid "The highest level is a whole number (e.g. 18)."
+msgstr "הרמה הגבוהה ביותר היא מספר שלם (למשל 18)."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Remove?"
+msgstr "להסיר?"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: a name to save the position as"
+msgid "Save as"
+msgstr "שמירה בשם"
+
+#: src/system/LogicFunctions.tsx
+msgid "Use the vehicle's position now"
+msgstr "שימוש במיקום הנוכחי של הכלי"
+
+#: src/system/PluginsSettings.tsx
+msgid "Plugins"
+msgstr "תוספים"
+
+#: src/system/ThemeSettings.tsx
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "התבנית \"{name}\" נמחקה (הצבעים שלה נשארים בשימוש עד שתבחר ערכת נושא אחרת)."
+
+#: src/system/OnlineServices.tsx
+msgid "Proxy: none"
+msgstr "פרוקסי: ללא"
+
+#: src/system/GcsRelay.tsx
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "מענה לקריאות הפרמטרים והמשימה שלהן מ-MCS"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Downloaded on this date"
+msgstr "הורד בתאריך זה"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "This PC only (127.0.0.1)"
+msgstr "המחשב הזה בלבד (127.0.0.1)"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "3D terrain radius"
+msgstr "רדיוס פני שטח בתלת-ממד"
+
+#: src/system/LogicFunctions.tsx
+msgid "Export this…"
+msgstr "ייצוא של זו…"
+
+#: src/system/RtkInject.tsx
+msgid "Name for this position"
+msgstr "שם למיקום הזה"
+
+#: src/system/netSettings.tsx
+msgid "Network"
+msgstr "רשת"
+
+#: src/system/LogicFunctions.tsx
+msgid "Save every logic function and button / switch to a file"
+msgstr "שמירת כל הפונקציות הלוגיות והלחצנים / המתגים לקובץ"
+
+#: src/system/GcsRelay.tsx
+msgid "Share the vehicle link with other ground stations"
+msgstr "שיתוף קישור הכלי עם תחנות קרקע אחרות"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "N"
+msgstr "צ'"
+
+#: src/system/SystemSettings.tsx
+msgid "Position"
+msgstr "מיקום"
+
+#: src/system/GcsRelay.tsx
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "כל כתובת (או למשל 192.168.1.20, 192.168.1.21)"
+
+#: src/system/LogicFunctions.tsx
+msgid "Not true now"
+msgstr "לא מתקיים עכשיו"
+
+#: src/system/TileServersEditor.tsx
+msgid "Attribution"
+msgstr "ייחוס"
+
+#: src/system/GcsRelay.tsx
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקודות ההתכנסות ש-MCS קרא או כתב, בלי לשאול שוב את הכלי דרך הרדיו. למה ש-MCS עדיין לא קרא (קרא קודם את הפרמטרים במסך כלי) אין מענה."
+
+#: src/system/GpsPlot.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "עכשיו"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when … then …"
+msgid "Then"
+msgstr "אז"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "The Logic Controls tab (on FLIGHT: right-click a tab bar, Config column)."
+msgstr "לשונית בקרות לוגיקה (במסך טיסה: לחיצה ימנית על סרגל לשוניות, עמודת תצורה)."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Read out vehicle alerts"
+msgstr "הקראת התראות הכלי"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "MCS parameter dictionary"
+msgstr "מילון פרמטרים של MCS"
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "מ-{date}; זה שבמחשב הזה חדש באותה מידה ({mine})"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in"
+msgstr "Survey-in"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "כלי"
+
+#: src/system/TileServersEditor.tsx
+msgid "Over satellite"
+msgstr "מעל לוויין"
+
+#: src/system/ThemeSettings.tsx
+msgid "Your themes"
+msgstr "ערכות הנושא שלך"
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Every position of the last minute} other {Every position of the last # minutes}}"
+msgstr "{minutes, plural, one {כל המיקומים מהדקה האחרונה} other {כל המיקומים מ-# הדקות האחרונות}}"
+
+#: src/system/OnlineServices.tsx
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "למה MCS רשאי לגשת מחוץ למחשב הזה: אריחי מפה, מכ\"ם מזג אוויר, פני שטח, תיעוד הפרמטרים של ArduPilot, סימולטורים וקושחה. במצב לא מקוון, מפות ופני שטח מגיעים ממה שכבר נמצא במחשב הזה."
+
+#: src/system/GcsRelay.tsx
+msgid "Open this endpoint"
+msgstr "פתיחת נקודת הקצה הזו"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "הוא"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Remove it?"
+msgstr "להסיר?"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Baud"
+msgstr "קצב באוד"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "Off"
+msgstr "כבוי"
+
+#: src/system/LogicFunctions.tsx
+msgid "Common command…"
+msgstr "פקודה נפוצה…"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "פעילה"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Terrain heights"
+msgstr "גובהי פני שטח"
+
+#: src/system/PluginsSettings.tsx
+msgid "Time limit"
+msgstr "מגבלת זמן"
+
+#: src/system/GpsPlot.tsx
+msgctxt "compass point"
+msgid "W"
+msgstr "מע'"
+
+#: src/system/OnlineServices.tsx
+msgid "Loading…"
+msgstr "טוען…"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "עכשיו"
+
+#: src/system/PluginsSettings.tsx
+msgid "Mission (MISSION screen)"
+msgstr "משימה (מסך המשימה)"
+
+#: src/system/RtkInject.tsx
+msgid "Save position"
+msgstr "שמירת מיקום"
+
+#: src/system/TileServersEditor.tsx
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "רמת האריחים הגבוהה ביותר שיש לשרת; מעבר לה המפות מגדילות אותה"
+
+#: src/system/RtkInject.tsx
+msgctxt "network address"
+msgid "Address"
+msgstr "כתובת"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+msgid "Pick a port…"
+msgstr "בחירת יציאה…"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this phrase"
+msgstr "הסרת הביטוי הזה"
+
+#: src/system/SystemSettings.tsx
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "רדיוסי Loiter, קבלה וגדר, שגיאת סטייה מהמסלול, WP Radius"
+
+#: src/system/SystemSettings.tsx
+msgid "Folder that holds gmapcache and srtm"
+msgstr "התיקייה שמכילה את gmapcache ואת srtm"
+
+#: src/system/LogicFunctions.tsx
+msgid "＋ Add a condition…"
+msgstr "＋ הוספת תנאי…"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "The voices installed in Windows. By default, one that speaks the language MCS is shown in."
+msgstr "הקולות המותקנים ב-Windows. כברירת מחדל, קול שמדבר בשפה שבה MCS מוצג."
+
+#: src/system/OnlineServices.tsx
+msgid "Send this service's requests to your own copy of it"
+msgstr "שליחת הבקשות של השירות הזה לעותק משלך שלו"
+
+#: src/system/RtkInject.tsx
+msgid "Start the survey-in again with these limits"
+msgstr "התחלת survey-in מחדש עם המגבלות האלה"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Maps"
+msgstr "מפות"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "כמות"
+
+#: src/system/LogicFunctions.tsx
+msgid "Arming and disarming always ask first"
+msgstr "חימוש וניטרול חימוש תמיד שואלים קודם"
+
+#: src/system/PluginsSettings.tsx
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "המיקום, המצב המרחבי, המהירויות והמצב של כל כלי, עד 10 פעמים בשנייה"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Switch {n}"
+msgstr "מתג {n}"
+
+#. placeholder {0}: s.stats.requests
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# sent}}"
+msgstr "{0, plural, other {# נשלחו}}"
+
+#. a base position: where, height above the ellipsoid, accuracy
+#: src/system/RtkInject.tsx
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (אליפסואיד) · ±{accuracy}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "עבור {kindSelect}"
+
+#: src/system/RtkInject.tsx
+msgid "Connecting to {source}…"
+msgstr "מתחבר אל {source}…"
+
+#: src/system/SystemSettings.tsx
+msgid "Units"
+msgstr "יחידות"
+
+#: src/system/PluginsSettings.tsx
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "הפקודות שלו עוברות ישר לכלי כל עוד הוא לא חמוש (חימוש וניטרול חימוש עדיין שואלים)"
+
+#: src/system/netSettings.tsx
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "כבוי"
+
+#: src/system/SystemSettings.tsx
+msgid "Reset to metric"
+msgstr "איפוס למטרי"
+
+#: src/system/TileServersEditor.tsx
+msgid "to level {level}"
+msgstr "עד רמה {level}"
+
+#: src/system/GcsRelay.tsx
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "כבויה"
+
+#: src/system/TileServersEditor.tsx
+msgid "Delay <0/> min"
+msgstr "השהיה <0/> דק'"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "אריחי פני השטח של Mapzen ב-AWS Open Data (נשמרים ב-{folder}): SRTM בשילוב מודלי גובה לאומיים, קרקע חשופה במקומות כמו ארה\"ב (~10 m שם)."
+
+#: src/system/LogicFunctions.tsx
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(התנאים חייבים להתקיים כל הזמן הזה; 0 = מיד)"
+
+#: src/system/ParamDictDialog.tsx
+msgid "from {date}; not on this PC"
+msgstr "מ-{date}; לא במחשב הזה"
+
+#: src/system/PluginsSettings.tsx
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "מצב, RTL, נקודת ציון, סרוו / ממסר, פרמטרים, חימוש / ניטרול חימוש, המשימה; שואל אותך קודם אלא אם מסומן למטה"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "הוספת מילונים מקובץ (או מפרופיל UI שמכיל אותם) שחסרים במחשב הזה: בחר אילו"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "With {enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "כש-{enforced} מופעל הוא מתעלם מכל מה ש-GCS זה שולח, גם מכתיבת פרמטרים: החזר את המזהה הזה ל-{value} כדי לשנות אותם."
+
+#: src/system/TileServersEditor.tsx
+msgid "Max level"
+msgstr "רמה מרבית"
+
+#: src/system/TileServersEditor.tsx
+msgid "<0>{z}</0>, <1>{x}</1> and <2>{y}</2> (or <3>{quadkey}</3>, or <4>{bbox}</4>: the tile's box in web mercator, for WMS-style servers); <5>{sub}</5> becomes a, b or c. An <6>Overlay (loop)</6> server has time-stamped frames: its address holds <7>{time}</7>, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "<0>{z}</0>, <1>{x}</1> ו-<2>{y}</2> (או <3>{quadkey}</3>, או <4>{bbox}</4>: תיבת האריח ב-web mercator, לשרתים בסגנון WMS); <5>{sub}</5> הופך ל-a, b או c. לשרת <6>שכבת-על (לולאה)</6> יש פריימים עם חותמת זמן: הכתובת שלו מכילה <7>{time}</7>, והמפות מציגות בלולאה את הפריימים האחרונים שלו כמו המכ\"ם (נשמרים בזיכרון בלבד, לעולם לא במטמון)."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "כבוי"
+
+#: src/system/GcsRelay.tsx
+msgid "GCS Relay"
+msgstr "ממסר GCS"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Could not remove {what}: {error}"
+msgstr "לא ניתן להסיר את {what}: {error}"
+
+#: src/system/TileServersEditor.tsx
+msgid "Overlay (static)"
+msgstr "שכבת-על (סטטית)"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "אחד"
+
+#: src/system/RtkInject.tsx
+msgid "{sent, plural, one {# sent to the vehicle} other {# sent to the vehicle}}"
+msgstr "{sent, plural, one {# נשלחה לכלי} other {# נשלחו לכלי}}"
+
+#: src/system/RtkInject.tsx
+msgid "Not connected"
+msgstr "לא מחובר"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Checking which releases are available…"
+msgstr "בודק אילו גרסאות זמינות…"
+
+#: src/system/RtkInject.tsx
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "הגדרת בסיס u-blox (M8P, F9P) כשהוא מתחבר"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Send with this id from now on"
+msgstr "שליחה עם המזהה הזה מעכשיו"
+
+#: src/system/RtkInject.tsx
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3 שנשלח ליציאה הזו."
+
+#: src/system/LogicFunctions.tsx
+#: src/system/ParamDocsSettings.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Import…"
+msgstr "ייבוא…"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Releases on this PC"
+msgstr "גרסאות במחשב הזה"
+
+#: src/system/PluginsSettings.tsx
+msgid "nothing from MCS"
+msgstr "שום דבר מ-MCS"
+
+#: src/system/GcsRelay.tsx
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "תחנת קרקע אחרת (Mission Planner, QGroundControl, MAVProxy…) במחשב אחר מתחברת ל-MCS במקום לכלי ורואה כל מה שהכלי שולח. כל נקודת קצה קובעת אם תחנות הקרקע שעליה רשאיות לפקד על הכלי. MCS שומר על השליטה שלו בכל מקרה."
+
+#: src/system/LogicFunctions.tsx
+msgid "Turn this logic function on or off"
+msgstr "הפעלה או כיבוי של הפונקציה הלוגית הזו"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Your own buttons and switches"
+msgstr "הלחצנים והמתגים שלך"
+
+#: src/system/GcsRelay.tsx
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "כל מה שהן שולחות מגיע לכלי: חימוש, מצבים, משימות, פרמטרים."
+
+#: src/system/ParamDocsSettings.tsx
+msgid "Add a release"
+msgstr "הוספת גרסה"
+
+#: src/system/SystemSettings.tsx
+msgid "Vertical speed"
+msgstr "מהירות אנכית"
+
+#: src/system/RtkInject.tsx
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "שימוש"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Simulator home"
+msgstr "הבית של הסימולטור"
+
+#: src/system/OnlineServices.tsx
+msgid "Sent · failed · held back by MCS"
+msgstr "נשלחו · נכשלו · עוכבו על ידי MCS"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "שליחה עם המזהה הזה מעכשיו: הקישור הפתוח מתחלף מיד"
+
+#: src/system/GcsRelay.tsx
+#: src/system/RtkInject.tsx
+#: src/system/TileServersEditor.tsx
+msgid "Remove"
+msgstr "הסרה"
+
+#: src/system/AutoReconnectSetting.tsx
+#: src/system/GcsRelay.tsx
+#: src/system/GcsSysidSetting.tsx
+#: src/system/KeepAwakeSetting.tsx
+#: src/system/TerrainMemorySetting.tsx
+#: src/system/TerrainSourceSetting.tsx
+#: src/system/TlogSetting.tsx
+msgid "Could not change it: {error}"
+msgstr "לא ניתן לשנות: {error}"
+
+#: src/system/netSettings.tsx
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCS לא מקוון (לחצן הרשת למעלה)."
+
+#: src/system/OnlineServices.tsx
+msgid "your organization's policy"
+msgstr "מדיניות הארגון שלך"
+
+#: src/system/TerrainRadiusSetting.tsx
+msgid "{label} terrain radius"
+msgstr "רדיוס פני השטח של {label}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "פעימות לב מכלי נפסקות או חוזרות"
+
+#: src/system/LogicFunctions.tsx
+msgid "Wait <0/> seconds before it becomes active"
+msgstr "המתנה <0/> שניות לפני שהיא נעשית פעילה"
+
+#: src/system/LogicFunctions.tsx
+msgid "while active"
+msgstr "כל עוד היא פעילה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply now"
+msgstr "לא רלוונטי כרגע"
+
+#: src/system/OnlineServices.tsx
+#: src/system/ThemeSettings.tsx
+msgid "Save"
+msgstr "שמירה"
+
+#: src/system/LogicFunctions.tsx
+msgid "sent without asking"
+msgstr "נשלח בלי לשאול"
+
+#: src/system/SystemSettings.tsx
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "בחר תיקייה. עד אז נעשה שימוש בתיקיית ברירת המחדל."
+
+#: src/system/RtkInject.tsx
+msgid "Lost: trying again…"
+msgstr "אבד: מנסה שוב…"
+
+#: src/system/SystemSettings.tsx
+msgid "USGS imagery"
+msgstr "צילומי USGS"
+
+#: src/system/TileServersEditor.tsx
+msgid "Overlay (loop)"
+msgstr "שכבת-על (לולאה)"
+
+#: src/system/TileServersEditor.tsx
+msgid "A loop's minutes and number of frames are whole numbers."
+msgstr "הדקות ומספר הפריימים של לולאה הם מספרים שלמים."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't connect: {error}"
+msgstr "לא ניתן להתחבר: {error}"
+
+#: src/system/RtkInject.tsx
+msgid "Not surveying"
+msgstr "לא מבצע survey-in"
+
+#: src/system/SystemSettings.tsx
+msgid "Reconnect by itself after a serial link drops"
+msgstr "התחברות מחדש מעצמו לאחר נפילת קישור טורי"
+
+#: src/system/GpsPlot.tsx
+msgid "No vehicle connected."
+msgstr "אין כלי מחובר."
+
+#: src/system/TileServersEditor.tsx
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "סוג"
+
+#: src/system/PluginsSettings.tsx
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "המשימה (מסך המשימה, כולל עריכות שלא נשמרו)"
+
+#: src/system/LogicFunctions.tsx
+msgid "words in the message"
+msgstr "מילים בהודעה"
+
+#: src/system/RtkInject.tsx
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "ה-caster ממתין למיקום הכלי: עדיין אין (חברו את הכלי; הוא צריך קיבוע GPS)."
+
+#: src/system/PluginsSettings.tsx
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "MAVLink system id MCS sends with"
+msgstr "מזהה מערכת MAVLink שאיתו MCS שולח"
+
+#: src/system/SystemSettings.tsx
+msgid "The folder map tiles and terrain are kept in, for flying offline, SRTM or Terrain Tiles for ground heights, and how far the 3D views show terrain"
+msgstr "התיקייה שבה נשמרים אריחי מפה ופני שטח, לטיסה לא מקוונת, SRTM או אריחי פני שטח לגובהי קרקע, ועד כמה רחוק תצוגות התלת-ממד מציגות פני שטח"
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "לא ניתן לקבל את נקודות העגינה: {error}"
+
+#: src/system/LogicFunctions.tsx
+msgid "{controls, plural, one {# button / switch} other {# buttons / switches}}"
+msgstr "{controls, plural, one {לחצן / מתג אחד} two {שני לחצנים / מתגים} other {# לחצנים / מתגים}}"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Satellite"
+msgstr "Google Satellite"
+
+#: src/system/GpsPlot.tsx
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "התחלת הגרפים מחדש (למשל אחרי הזזת הכלי)"
+
+#: src/system/TlogSetting.tsx
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
+msgstr "כל הודעת MAVLink אל הכלי וממנו, כפי ש-Mission Planner מקליט אותן (כל תוכנה מנגנת את היומנים של האחרת). לכל חיבור קובץ משלו, הנקרא לפי שעת תחילתו, ומתויק לפי סוג הכלי ומזהה המערכת (למשל <0>QUADROTOR\\1\\</0>) כשהחיבור נסגר; חיבור שלא שמע אף כלי אינו משאיר קובץ. נגן אותם בנתונים > ניגון יומן. חל מהחיבור הבא."
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
+msgstr "{connected, plural, one {פעיל עכשיו: כלי אחד מחובר} two {פעיל עכשיו: שני כלים מחוברים} other {פעיל עכשיו: # כלים מחוברים}}"
+
+#: src/system/PluginsSettings.tsx
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "תוסף שאתה מוסיף מופעל: הוסף רק תוכנות שאתה סומך עליהן"
+
+#: src/system/RtkInject.tsx
+msgctxt "label: user name"
+msgid "User"
+msgstr "משתמש"
+
+#: src/system/OnlineServices.tsx
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows (הגדרות > רשת ואינטרנט > Proxy)"
+
+#: src/system/LogicFunctions.tsx
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "לא רלוונטי: כלי {id} אינו כלי רב-רוטורי"
+
+#: src/system/ThemeSettings.tsx
+msgid "MCS theme"
+msgstr "ערכת נושא של MCS"
+
+#: src/system/ThemeSettings.tsx
+msgid "Preset name"
+msgstr "שם התבנית"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "start the service"
+msgid "Start"
+msgstr "הפעלה"
+
+#: src/system/ButtonsSwitches.tsx
+msgctxt "button name"
+msgid "Camera"
+msgstr "מצלמה"
+
+#: src/system/RtkInject.tsx
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "עדיין אין: בצעו survey-in, ואז שמירת מיקום. השתמשו במיקום רק כשאנטנת הבסיס בדיוק באותה נקודה."
+
+#: src/system/ThemeSettings.tsx
+msgid "Saved the preset \"{name}\"."
+msgstr "התבנית \"{name}\" נשמרה."
+
+#: src/system/TileServersEditor.tsx
+msgid "Give the server a name."
+msgstr "תן שם לשרת."
+
+#: src/system/GpsPlot.tsx
+msgid "{minutes, plural, one {Fix type, satellites: last minute} other {Fix type, satellites: last # minutes}}"
+msgstr "{minutes, plural, one {סוג קיבוע, לוויינים: הדקה האחרונה} other {סוג קיבוע, לוויינים: # הדקות האחרונות}}"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "joins conditions"
+msgid "or"
+msgstr "או"
+
+#: src/system/LogicFunctions.tsx
+msgid "Unknown action \"{kind}\""
+msgstr "פעולה לא ידועה \"{kind}\""
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Ground clearance in the mission table and the Mission Graph, home altitude"
+msgstr "מרווח מהקרקע בטבלת המשימה ובגרף המשימה, גובה הבית"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Waypoint reached"
+msgstr "הגעה לנקודת ציון"
+
+#: src/system/PluginsSettings.tsx
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "גם בטיסה; לא מסומן, כל פקודה שואלת אותך כל עוד הכלי חמוש"
+
+#: src/system/OnlineServices.tsx
+msgid "Policy: {policy}"
+msgstr "מדיניות: {policy}"
+
+#: src/system/SystemSettings.tsx
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "אין כאן אריחי מפה (אין תיקיית gmapcache\\TileDBv3\\en)."
+
+#: src/system/RtkInject.tsx
+msgid "Couldn't set the base: {error}"
+msgstr "לא ניתן להגדיר את הבסיס: {error}"
+
+#: src/system/GpsPlot.tsx
+msgid "{min} min {sec} s ago"
+msgstr "לפני {min} min {sec} s"
+
+#: src/system/OnlineServices.tsx
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "הבקשות שלו מראות לספק היכן נמצאים המפה או הכלי"
+
+#: src/system/gpsTrack.ts
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "אין קיבוע"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "That file has no dictionaries."
+msgstr "בקובץ הזה אין מילונים."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "כשהיא יורדת לרמות שלמטה; שוב בכל דקה כשהכלי חמוש"
+
+#: src/system/LogicFunctions.tsx
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "שואלת קודם שליחה / אל תשלח (בקשת אישור מופעלת)"
+
+#: src/system/TileServersEditor.tsx
+msgid "How the server writes a frame's time where {timeTag} is in the address (UTC)"
+msgstr "כיצד השרת כותב את זמן הפריים במקום שבו {timeTag} מופיע בכתובת (UTC)"
+
+#: src/system/LanguageSetting.tsx
+msgid "Language"
+msgstr "שפה"
+
+#: src/system/PluginsSettings.tsx
+msgid "Send without asking"
+msgstr "שליחה בלי לשאול"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Mission checks"
+msgstr "בדיקות משימה"
+
+#: src/system/ParamDictDialog.tsx
+msgid "Import parameter dictionaries from {source}"
+msgstr "ייבוא מילוני פרמטרים מ-{source}"
+
+#: src/system/GpsPlot.tsx
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} לוויינים, HDOP {hdop}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Joystick off by itself"
+msgstr "הג'ויסטיק כבה מעצמו"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "service state"
+msgid "Not started"
+msgstr "לא הופעל"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When turned off"
+msgstr "בכיבוי"
+
+#: src/system/PluginsSettings.tsx
+msgid "Run now"
+msgstr "הרצה עכשיו"
+
+#: src/system/LogicFunctions.tsx
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "שמירה רק של \"{ruleName}\" (והלחצנים / המתגים שהיא משתמשת בהם)"
+
+#: src/system/PluginsSettings.tsx
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "הסרה מהרשימה (התיקייה שלו נשארת כפי שהיא)"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Link lost / regained"
+msgstr "קישור אבד / חזר"
+
+#: src/system/SystemSettings.tsx
+msgid "General"
+msgstr "כללי"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "היכן שאין ל-{chosen} נתונים, שימוש ב-{other} עבור:"
+
+#: src/system/SystemSettings.tsx
+msgid "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"
+msgstr "{a, plural, one {אריחי פני שטח (AWS): אריח אחד} two {אריחי פני שטח (AWS): שני אריחים} other {אריחי פני שטח (AWS): # אריחים}}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Low battery percent"
+msgstr "אחוז סוללה חלשה"
+
+#: src/system/KeepAwakeSetting.tsx
+#: src/system/SystemSettings.tsx
+msgid "Sleep and screen lock"
+msgstr "שינה ונעילת מסך"
+
+#: src/system/TerrainSourceSetting.tsx
+msgid "The Ground readout under the mouse and the Terrain overlay"
+msgstr "קריאת הקרקע מתחת לעכבר ושכבת-העל של פני השטח"
+
+#: src/system/SystemSettings.tsx
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "גבהים ב-HUD, בקריאות, גובהי משימה / התכנסות, קרקע SITL"
+
+#: src/system/paramDictFile.ts
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "זה אינו קובץ מילון פרמטרים (לא JSON)"
+
+#: src/system/GpsPlot.tsx
+#: src/system/RtkInject.tsx
+msgid "{s} s ago"
+msgstr "לפני {s} s"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "import / export"
+msgid "File"
+msgstr "קובץ"
+
+#: src/system/ThemeSettings.tsx
+msgid "{n} px (default)"
+msgstr "{n} px (ברירת מחדל)"
+
+#. the caster's name for one stream
+#. the caster's name for one stream
+#: src/system/RtkInject.tsx
+msgid "Mountpoint"
+msgstr "נקודת עגינה"
+
+#: src/system/RtkInject.tsx
+msgid "Survey-in time"
+msgstr "זמן survey-in"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "When pressed"
+msgstr "בלחיצה"
+
+#: src/system/LogicFunctions.tsx
+msgid "Nothing happens yet: add an action below."
+msgstr "עדיין לא קורה כלום: הוסף פעולה למטה."
+
+#: src/system/SystemSettings.tsx
+msgid "Meters and meters per second everywhere"
+msgstr "מטרים ומטרים לשנייה בכל מקום"
+
+#: src/system/GpsPlot.tsx
+msgid "Scatter shows"
+msgstr "הפיזור מציג"
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror…"
+msgstr "שרת מראה…"
+
+#: src/system/ParamDictDialog.tsx
+#: src/system/ParamDocsSettings.tsx
+msgid "Latest (development)"
+msgstr "אחרונה (פיתוח)"
+
+#: src/system/RtkInject.tsx
+msgid "No survey-in reported yet."
+msgstr "עדיין לא דווח survey-in."
+
+#: src/system/ThemeSettings.tsx
+msgid "Delete preset"
+msgstr "מחיקת תבנית"
+
+#. placeholder {0}: s.stats.failed
+#: src/system/OnlineServices.tsx
+msgid "{0, plural, other {# failed}}"
+msgstr "{0, plural, other {# נכשלו}}"
+
+#: src/system/SystemSettings.tsx
+msgid "Google Hybrid labels"
+msgstr "תוויות Google Hybrid"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "תבנית"
+
+#: src/system/PluginsSettings.tsx
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "רץ לצד MCS מרגע שהוא נפתח ועד שהוא נסגר"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Flight mode changes"
+msgstr "שינויי מצב טיסה"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "plugin state"
+msgid "running"
+msgstr "פועל"
+
+#: src/system/PluginsSettings.tsx
+msgid "(no manifest)"
+msgstr "(אין מניפסט)"
+
+#: src/system/ThemeSettings.tsx
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "נערכה"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Altitude callout every"
+msgstr "הכרזת גובה כל"
+
+#: src/system/SystemSettings.tsx
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "נבחרה כש-MCS הותקן; אחרת התיקייה של Mission Planner אם הוא מותקן, ואם לא, %ProgramData%\\MCS."
+
+#: src/system/ParamDictDialog.tsx
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "שום דבר במחשב הזה לא מוסר או מוחלף בעותק ישן יותר."
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Armed / disarmed"
+msgstr "חמוש / לא חמוש"
+
+#: src/system/SystemSettings.tsx
+msgid "USGS Topo"
+msgstr "USGS Topo"
+
+#: src/system/LogicFunctions.tsx
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "עכשיו: {nowValue}"
+
+#: src/system/LogicFunctions.tsx
+msgid "Remove this choice"
+msgstr "הסרת הבחירה הזו"
+
+#: src/system/GpsPlot.tsx
+msgid "Satellites"
+msgstr "לוויינים"
+
+#: src/system/RtkInject.tsx
+msgid "Time (s)"
+msgstr "זמן (שנ')"
+
+#: src/system/TileServersEditor.tsx
+msgid "Add server"
+msgstr "הוספת שרת"
+
+#: src/system/GcsRelay.tsx
+msgid "Monitor only"
+msgstr "ניטור בלבד"
+
+#. after a mountpoint's name: a network stream
+#: src/system/RtkInject.tsx
+msgid "(network)"
+msgstr "(רשת)"
+
+#: src/system/ThemeSettings.tsx
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "טעינת ערכת נושא מקובץ .mcstheme (היא גם מתווספת לתבניות שלך)"
+
+#: src/system/RtkInject.tsx
+msgid "Restart survey-in"
+msgstr "התחלת survey-in מחדש"
+
+#: src/system/LogicFunctions.tsx
+msgid "Switch: on"
+msgstr "מתג: מופעל"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Distance callout every"
+msgstr "הכרזת מרחק כל"
+
+#: src/system/LogicFunctions.tsx
+msgid "When {when}: {actions}"
+msgstr "כאשר {when}: {actions}"
+
+#: src/system/OnlineServices.tsx
+msgid "{service}: mirror"
+msgstr "{service}: שרת מראה"
+
+#: src/system/GcsRelay.tsx
+msgctxt "last heard"
+msgid "now"
+msgstr "עכשיו"
+
+#. an example mountpoint name
+#: src/system/RtkInject.tsx
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+#: src/system/RtkInject.tsx
+msgid "Caster port"
+msgstr "יציאת ה-caster"
+
+#: src/system/GpsPlot.tsx
+msgid "Fix types"
+msgstr "סוגי קיבוע"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Where it is"
+msgstr "היכן הוא נמצא"
+
+#: src/system/ParamDocsSettings.tsx
+msgid "{added, plural, one {Imported # dictionary.} other {Imported # dictionaries.}}"
+msgstr "{added, plural, one {יובא מילון אחד.} two {יובאו שני מילונים.} other {יובאו # מילונים.}}"
+
+#: src/system/PluginsSettings.tsx
+msgid "Vehicle telemetry"
+msgstr "טלמטריית הכלי"
+
+#: src/system/GcsRelay.tsx
+msgid "same as MCS"
+msgstr "כמו MCS"
+
+#: src/system/SystemSettings.tsx
+msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
+msgstr "מפות, טבלת משימה, טוס לכאן, התחלת הדמיה (למשל {example})"
+
+#: src/system/LogicFunctions.tsx
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "פונקציה לוגית עוקבת אחר דברים כמו מצב הטיסה, פקודת המשימה שמבוצעת או הסוללה, וכשהתנאים שלה מתקיימים היא מציגה טקסט ב-HUD, מדברת, משמיעה צליל או שולחת פקודה לכלי. התחל מדוגמה ושנה אותה, או צור חדשה."
+
+#: src/system/RtkInject.tsx
+msgid "Ask the caster for its source table"
+msgstr "בקשת טבלת המקורות מה-caster"
+
+#: src/system/SystemSettings.tsx
+msgid "Custom folder"
+msgstr "תיקייה מותאמת אישית"
+
+#. table column: the place a stream comes from
+#: src/system/RtkInject.tsx
+msgid "Where"
+msgstr "איפה"
+
+#: src/system/LogicFunctions.tsx
+msgid "(no position set)"
+msgstr "(לא נקבע מיקום)"
+
+#: src/system/SystemSettings.tsx
+msgid "Bing Satellite"
+msgstr "Bing Satellite"
+
+#: src/system/PluginsSettings.tsx
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "שירות"
+
+#: src/system/GcsSysidSetting.tsx
+msgid "Change id?"
+msgstr "לשנות מזהה?"
+
+#: src/system/KeepAwakeSetting.tsx
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "משאיר את המסך דולק ואת המחשב ער, כך שלא ייכנס לשינה ולא יינעל בגלל חוסר פעילות במהלך טיסה (גם סימולטור נחשב כלי). Windows חוזר לזמני השינה והנעילה הרגילים שלו כשהכלי האחרון מתנתק או כש-MCS נסגר. נעילה ידנית (Windows+L) עדיין עובדת, וזמן נעילה שנקבע במדיניות הארגון שלך עדיין חל."
+
+#: src/system/ThemeSettings.tsx
+msgctxt "color scheme"
+msgid "Light"
+msgstr "בהירה"
+
+#: src/system/GpsPlot.tsx
+msgid "The positions since the fix type last changed"
+msgstr "המיקומים מאז שסוג הקיבוע השתנה לאחרונה"
+
+#: src/system/SystemSettings.tsx
+msgid "Map tiles: {names}"
+msgstr "אריחי מפה: {names}"
+
+#: src/system/LogicFunctions.tsx
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "ב-{vehicle}, כאשר {when}: {actions}"
+
+#: src/system/RtkInject.tsx
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "מיקום"
+
+#: src/system/ParamDictDialog.tsx
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter ומסוק"
+
+#: src/system/ThemeSettings.tsx
+msgid "How Windows draws drop-down lists, scroll bars and similar controls"
+msgstr "איך Windows מצייר רשימות נפתחות, פסי גלילה ופקדים דומים"
+
+#: src/system/ButtonsSwitches.tsx
+msgid "Nothing yet: add an action below."
+msgstr "עדיין אין כלום: הוסף פעולה למטה."
+
+#: src/system/OnlineServices.tsx
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "מארחי שרתי מראה מותרים: {mirrorHosts}"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "\"Waypoint 3\""
+msgstr "\"נקודת ציון 3\""
+
+#: src/system/SystemSettings.tsx
+msgid "Could not switch folder: {error}"
+msgstr "לא ניתן להחליף תיקייה: {error}"
+
+#: src/system/SystemSettings.tsx
+msgid "Default folder"
+msgstr "תיקיית ברירת מחדל"
+
+#: src/system/PluginsSettings.tsx
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "התיקייה של התוסף (עם ה-mcs-plugin.json שלו)"
+
+#: src/system/ParamDictDialog.tsx
+msgid "{count, plural, other {# selected}}"
+msgstr "{count, plural, other {# נבחרו}}"
+
+#: src/system/netSettings.tsx
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "שום דבר לא יוצא מהמחשב הזה: מפות ופני שטח ממה שכבר נמצא עליו"
+
+#: src/system/TlogSetting.tsx
+msgid "Logs go to {folder}"
+msgstr "היומנים נשמרים ב-{folder}"
+
+#: src/system/ThemeSettings.tsx
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "\"{name}\" נטענה בשם \"{imported}\" (לערכת נושא מובנית יש את השם הזה)."

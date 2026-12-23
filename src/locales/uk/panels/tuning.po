@@ -1,0 +1,358 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accel"
+msgstr "Аксел."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1, 2, 3: IMU. Числа — середні за {averageS} s."
+
+#: src/panels/tuning/series.ts
+msgid "Roll PID: desired and achieved"
+msgstr "PID крену: бажане й досягнуте"
+
+#: src/panels/tuning/controls.tsx
+msgid "How much time the graph shows. The last 10 minutes are kept"
+msgstr "Який проміжок часу показує графік. Зберігаються останні 10 хвилин"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove every value from the graph"
+msgstr "Прибрати всі значення з графіка"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "{name} {axis}"
+msgstr "{name} {axis}"
+
+#: src/panels/tuning/controls.tsx
+msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
+msgstr "Як часто апарат просять надсилати показані тут значення. Його власні частоти низькі (від 2 до 10 на секунду): для тюнінгу через USB або Wi-Fi виберіть 25 або 50 Hz. Якщо апарат відмовляє в такій частоті (ArduPlane дозволяє 25 Hz, якщо не підвищено SCHED_LOOP_RATE), у нього запитують половину. Повільний радіомодем телеметрії може не встигати. Власна частота апарата повертається, коли графік сховано або закрито."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels: nothing to compare"
+msgstr "Акселерометри: немає з чим порівнювати"
+
+#: src/panels/tuning/controls.tsx
+msgid "Go on with the live values"
+msgstr "Продовжити з поточними значеннями"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n"
+"\n"
+"Unticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's {averageS} s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n"
+"\n"
+"Ticked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for {consistentS} s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n"
+"\n"
+"MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "Порівнювати IMU так, як це робить перевірка перед армінгом ArduPilot («Gyros inconsistent», «Accels inconsistent»).\n"
+"\n"
+"Без позначки (власний погляд MCS, щоб знайти датчик, який дрейфує або дає хибні показання): кожна вісь окремо; середнє кожного IMU за {averageS} s порівнюється із середнім за величиною; ⚠, коли найбільше й найменше різняться більш ніж на 5 °/s або 0.75 m/s². Усереднення приховує короткі піки.\n"
+"\n"
+"З позначкою (правило ArduPilot): кожен відлік, без усереднення; кожен IMU порівнюється з основним (IMU 1, якщо він не відмовив) як одна різниця всіх трьох осей разом; складова Z цієї різниці в акселерометрів ділиться навпіл; межі: 5 °/s для гіроскопів, ARMING_ACCTHRESH (типово 0.75 m/s²) для акселерометрів і втричі більше для IMU 3. Один відлік понад межу — і перевірку не пройдено, і так лишається, доки всі відліки не узгоджуватимуться протягом {consistentS} s, тож поштовх або вібрація показує повідомлення щонайменше стільки часу. Після перезавантаження ArduPilot повідомляє про це приблизно стільки ж, навіть якщо IMU узгоджені.\n"
+"\n"
+"MCS бачить лише відліки, які надсилає апарат (щонайбільше 50 на секунду; підвищте частоту повідомлень), а плата перевіряє кожен, тож пік між ними видно лише у власному лозі плати."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyro"
+msgstr "Гіро"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros consistent"
+msgstr "Гіроскопи узгоджені"
+
+#: src/panels/tuning/series.ts
+msgid "Pitch and demanded pitch"
+msgstr "Тангаж і заданий тангаж"
+
+#: src/panels/tuning/series.ts
+msgid "Roll and demanded roll"
+msgstr "Крен і заданий крен"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros inconsistent"
+msgstr "Гіроскопи неузгоджені"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels inconsistent"
+msgstr "Акселерометри неузгоджені"
+
+#: src/panels/tuning/series.ts
+msgid "Vibration"
+msgstr "Вібрація"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Click a value to add it, again to remove it."
+msgstr "Клацніть значення, щоб додати його, ще раз — щоб прибрати."
+
+#: src/panels/tuning/series.ts
+msgid "Velocity north PID: terms"
+msgstr "PID швидкості на північ: складові"
+
+#: src/panels/tuning/series.ts
+msgid "Velocity north PID: desired and achieved"
+msgstr "PID швидкості на північ: бажане й досягнуте"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Done"
+msgstr "Готово"
+
+#: src/panels/tuning/series.ts
+msgid "Yaw PID: desired and achieved"
+msgstr "PID рискання: бажане й досягнуте"
+
+#: src/panels/tuning/series.ts
+msgid "Roll, pitch and yaw rates"
+msgstr "Кутові швидкості крену, тангажа й рискання"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "Показання: що вимірює кожен датчик. Різниці: відхилення кожного відліку від основного IMU, без усереднення"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "Значення"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "Апарат повідомляє лише про IMU {only}: немає з чим порівняти."
+
+#: src/panels/tuning/series.ts
+msgid "Pitch PID: terms"
+msgstr "PID тангажа: складові"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Not received from the vehicle yet: {names}."
+msgstr "Ще не отримано від апарата: {names}."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Pick the values to graph with ＋ Values, or a set."
+msgstr "Виберіть значення для графіка через «＋ Значення» або виберіть набір."
+
+#: src/panels/tuning/series.ts
+msgid "Battery sag: voltage, current, throttle"
+msgstr "Просідання акумулятора: напруга, струм, газ"
+
+#: src/panels/tuning/controls.tsx
+msgid "Time shown"
+msgstr "Показаний час"
+
+#: src/panels/tuning/controls.tsx
+msgid "Vehicle's rate"
+msgstr "Частота апарата"
+
+#: src/panels/tuning/series.ts
+msgid "Airspeed, target and throttle"
+msgstr "Повітряна швидкість, ціль і газ"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove {name}"
+msgstr "Прибрати {name}"
+
+#: src/panels/tuning/controls.tsx
+msgid "Message rate"
+msgstr "Частота повідомлень"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Gyros: nothing to compare"
+msgstr "Гіроскопи: немає з чим порівнювати"
+
+#: src/panels/tuning/controls.tsx
+msgid "Pause"
+msgstr "Призупинити"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Remove from the graph"
+msgstr "Прибрати з графіка"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "spread {spread} (IMU {odd})"
+msgstr "розкид {spread} (IMU {odd})"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Accels consistent"
+msgstr "Акселерометри узгоджені"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Values at {time}"
+msgstr "Значення на {time}"
+
+#: src/panels/tuning/series.ts
+msgid "Steering PID: desired and achieved"
+msgstr "PID кермування: бажане й досягнуте"
+
+#: src/panels/tuning/controls.tsx
+msgid "Hold the graph still to look at it (recording goes on)"
+msgstr "Зупинити графік, щоб роздивитися його (запис триває)"
+
+#: src/panels/tuning/series.ts
+msgid "Yaw PID: terms"
+msgstr "PID рискання: складові"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "Показання: що вимірює кожен датчик. Різниці: наскільки кожен відхиляється від середнього за величиною (якщо їх два — від середини між ними), усереднено за 1 s, що показує дрейф"
+
+#: src/panels/tuning/series.ts
+msgid "Roll PID: terms"
+msgstr "PID крену: складові"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "{names} over time"
+msgstr "{names} у часі"
+
+#: src/panels/tuning/series.ts
+msgid "Servo / motor outputs 1-4"
+msgstr "Виходи серво / моторів 1-4"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "Значень гіроскопа чи акселерометра від апарата ще не отримано."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot надсилає значення PID лише для контурів, позначених у «Потік» (GCS_PID_MASK)."
+
+#: src/panels/tuning/LivePlot.tsx
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "зараз"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "Показати один із цих наборів замість значень, які зараз на графіку"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ArduPilot check"
+msgstr "Перевірка ArduPilot"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "Коли їх два, лише за цим не можна визначити, який із них хибний."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Readings"
+msgstr "Показання"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "{MAX_LINES, plural, one {# value at most: remove one, or add another copy of this panel.} other {# values at most: remove one, or add another copy of this panel.}}"
+msgstr "{MAX_LINES, plural, one {Щонайбільше # значення: приберіть якесь або додайте ще одну копію цієї панелі.} few {Щонайбільше # значення: приберіть якесь або додайте ще одну копію цієї панелі.} many {Щонайбільше # значень: приберіть якесь або додайте ще одну копію цієї панелі.} other {Щонайбільше # значення: приберіть якесь або додайте ще одну копію цієї панелі.}}"
+
+#: src/panels/tuning/LivePlot.tsx
+msgctxt "graph's right edge while paused"
+msgid "paused"
+msgstr "призупинено"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "spread {spread}"
+msgstr "розкид {spread}"
+
+#: src/panels/tuning/series.ts
+msgid "Velocity east PID: terms"
+msgstr "PID швидкості на схід: складові"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "Найбільше відхилення кожного IMU від основного (IMU {imu}) за останні {seconds} s порівняно з межею ArduPilot, {unit}."
+
+#: src/panels/tuning/series.ts
+msgid "Pitch PID: desired and achieved"
+msgstr "PID тангажа: бажане й досягнуте"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "What is graphed"
+msgstr "Що побудовано на графіку"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "{sensorAxis} of each IMU over time"
+msgstr "{sensorAxis} кожного IMU в часі"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "Між найбільшим і найменшим. ⚠ понад {limit}"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1, 2, 3: IMU. Числа — окремі відліки, порівняні так, як це робить перевірка перед армінгом ArduPilot."
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Show a set"
+msgstr "Показати набір"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "Differences"
+msgstr "Різниці"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "ARMING_ACCTHRESH з апарата не прочитано: використано типове значення, {defaultThreshold} m/s²."
+
+#: src/panels/tuning/series.ts
+msgid "Velocity east PID: desired and achieved"
+msgstr "PID швидкості на схід: бажане й досягнуте"
+
+#: src/panels/tuning/controls.tsx
+msgid "Resume"
+msgstr "Продовжити"
+
+#: src/panels/tuning/series.ts
+msgid "Steering PID: terms"
+msgstr "PID кермування: складові"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "Набори…"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "passes {seconds} s after they agree"
+msgstr "буде пройдено через {seconds} s після узгодження"
+
+#: src/panels/tuning/series.ts
+msgid "Vertical accel / speed PID: terms"
+msgstr "PID вертикального прискорення / швидкості: складові"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+#: src/panels/tuning/series.ts
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "PID вертикального прискорення / швидкості: бажане й досягнуте"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s², з апарата."
+
+#: src/panels/tuning/series.ts
+msgid "Altitude and target"
+msgstr "Висота й ціль"
+
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Choose the values to graph"
+msgstr "Вибрати значення для графіка"
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}, {difference} від основного"
+
+#: src/panels/tuning/ImuPanel.tsx
+#: src/panels/tuning/TuningPanel.tsx
+msgid "Not connected."
+msgstr "Не під’єднано."
+
+#: src/panels/tuning/ImuPanel.tsx
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}, {difference} від середнього"

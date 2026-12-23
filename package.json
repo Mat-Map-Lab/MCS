@@ -27,9 +27,10 @@
     "build:demo": "node scripts/build-wasm.mjs && tsc && vite build --mode demo && node -e \"for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('fs').copyFileSync(f, 'dist-demo/' + f)\"",
     "dev:demo": "node scripts/build-wasm.mjs && vite --mode demo --port 1431",
     "prepare": "node scripts/install-hooks.mjs",
-    "i18n:extract": "lingui extract --clean",
+    "i18n:extract": "node scripts/i18n-extract.mjs",
     "i18n:missing": "node scripts/i18n-missing.mjs",
-    "check:i18n": "lingui check sync && lingui check missing --mode catalog --locale es,he,zh-Hans",
+    "check:i18n": "lingui check sync && node scripts/i18n-extract.mjs --check",
+    "check:i18n:release": "node scripts/i18n-missing.mjs --require",
     "e2e": "playwright test -c e2e",
     "e2e:fakes": "cargo build -p mcs-vehicle -p mcs-rtk --example sim_vehicle --example fake_base",
     "check:e2e": "tsc --noEmit -p e2e && npm run build:demo && npm run build:web && npm run e2e -- --grep @smoke"

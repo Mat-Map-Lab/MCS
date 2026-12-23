@@ -17,6 +17,7 @@ import { startNetwork } from "./core/network";
 import { installLinkGuard } from "./core/externalLinks";
 import { applyDataDir } from "./core/dataDir";
 import { applyTerrainSettings } from "./core/terrainSource";
+import { applyTerrainMemory } from "./core/terrainMemory";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
@@ -164,6 +165,7 @@ window.addEventListener("unhandledrejection", (e) => console.error("Unhandled pr
 const mapsReady = Promise.all([
   applyDataDir().catch((e) => console.error("data folder setting failed", e)),
   applyTerrainSettings().catch((e) => console.error("terrain setting failed", e)),
+  applyTerrainMemory().catch((e) => console.error("terrain memory setting failed", e)),
   applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
   applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
 ]);

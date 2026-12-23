@@ -262,6 +262,7 @@ export interface Commands {
   set_mission_current: { args: { sysid: number; seq: number }; result: void };
   set_mode: { args: { sysid: number; mode: number }; result: void };
   set_popout_on_top: { args: { label: string; on: boolean }; result: void };
+  set_terrain_memory: { args: { megabytes: number }; result: void };
   set_terrain_settings: { args: { settings: TerrainSettings }; result: void };
   set_tlog_recording: { args: { enabled: boolean; dir?: string | null }; result: TlogFolderInfo };
   setup_command: { args: { sysid: number; command: SetupCommand }; result: string };

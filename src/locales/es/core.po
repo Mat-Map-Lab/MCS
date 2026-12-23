@@ -1,0 +1,516 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "Solo espejos"
+
+#: src/core/theme.ts
+msgid "Badges"
+msgstr "Insignias"
+
+#: src/core/logPicker.ts
+msgid "Telemetry logs (.tlog)"
+msgstr "Registros de telemetría (.tlog)"
+
+#: src/core/theme.ts
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "Texto rojo en un control, p. ej. un servicio en Desactivado"
+
+#: src/core/telemetry.ts
+msgid "Vehicle found: system id {sysid}"
+msgstr "Vehículo encontrado: ID de sistema {sysid}"
+
+#: src/core/units.ts
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "Millas terrestres (mi, 5280 ft)"
+
+#: src/core/logPicker.ts
+msgid "Open a flight log"
+msgstr "Abrir un registro de vuelo"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} mile} other {{shown} miles}}"
+msgstr "{n, plural, one {{shown} milla} other {{shown} millas}}"
+
+#: src/core/logPicker.ts
+msgid "All files"
+msgstr "Todos los archivos"
+
+#: src/core/theme.ts
+msgid "Primary and active buttons"
+msgstr "Botones principales y activos"
+
+#: src/core/relay.ts
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "En este PC, conéctate por TCP a 127.0.0.1, puerto {port} (Mission Planner: TCP)."
+
+#: src/core/theme.ts
+msgid "Danger text"
+msgstr "Texto de peligro"
+
+#: src/core/spokenAlerts.ts
+msgid "Battery low, {volts} volts"
+msgstr "Batería baja, {volts} voltios"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "Modo {mode}"
+
+#: src/core/theme.ts
+msgid "Antenna LOS overlap"
+msgstr "Solapamiento de LOS de antenas"
+
+#: src/core/theme.ts
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "Tramos DO_JUMP en la Gráfica de misión"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "Armado"
+
+#: src/core/theme.ts
+msgid "Lights off"
+msgstr "Luces apagadas"
+
+#: src/core/relay.ts
+msgid "UDP to {host}:{port}"
+msgstr "UDP a {host}:{port}"
+
+#: src/core/spokenAlerts.ts
+msgid "Notice and worse"
+msgstr "Aviso y más graves"
+
+#: src/core/theme.ts
+msgid "Secondary text"
+msgstr "Texto secundario"
+
+#: src/core/theme.ts
+msgid "this isn't an MCS theme file"
+msgstr "este no es un archivo de tema de MCS"
+
+#: src/core/rtk.ts
+msgid "NTRIP caster"
+msgstr "Caster NTRIP"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "Waypoint {wp}"
+
+#: src/core/telemetry.ts
+msgid "Link lost ({link}): {error}. Reconnecting when the port is back…"
+msgstr "Enlace perdido ({link}): {error}. Se reconectará cuando vuelva el puerto…"
+
+#: src/core/telemetry.ts
+msgid "Link lost ({link}): {error}"
+msgstr "Enlace perdido ({link}): {error}"
+
+#: src/core/logPicker.ts
+msgid "DataFlash logs (.bin)"
+msgstr "Registros DataFlash (.bin)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "Altitud {length}"
+
+#: src/core/units.ts
+msgid "Miles per hour (mph)"
+msgstr "Millas por hora (mph)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "Emergencia"
+
+#: src/core/theme.ts
+msgid "Row separators"
+msgstr "Separadores de filas"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Online"
+msgstr "En línea"
+
+#: src/core/theme.ts
+msgid "Text boxes"
+msgstr "Cuadros de texto"
+
+#: src/core/theme.ts
+msgid "Borders"
+msgstr "Bordes"
+
+#: src/core/theme.ts
+msgid "Text and lines"
+msgstr "Texto y líneas"
+
+#: src/core/theme.ts
+msgid "Accent background"
+msgstr "Fondo de acento"
+
+#: src/core/spokenAlerts.ts
+msgid "Link regained"
+msgstr "Enlace recuperado"
+
+#: src/core/relay.ts
+msgid "Serial port"
+msgstr "Puerto serie"
+
+#: src/core/relay.ts
+msgid "UDP to an address"
+msgstr "UDP a una dirección"
+
+#: src/core/units.ts
+msgid "Meters (m)"
+msgstr "Metros (m)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "Distancia {length}"
+
+#: src/core/coords.ts
+msgid "UTM (zone and band, easting, northing)"
+msgstr "UTM (zona y banda, este, norte)"
+
+#: src/core/units.ts
+msgid "Feet (ft)"
+msgstr "Pies (ft)"
+
+#: src/core/theme.ts
+msgid "Accent"
+msgstr "Acento"
+
+#: src/core/theme.ts
+msgid "Indicator lights that are off"
+msgstr "Luces indicadoras apagadas"
+
+#: src/core/openLog.ts
+msgid "A vehicle is connected: disconnect it to play a log."
+msgstr "Hay un vehículo conectado: desconéctalo para reproducir un registro."
+
+#: src/core/theme.ts
+msgid "Buttons and controls"
+msgstr "Botones y controles"
+
+#: src/core/theme.ts
+msgid "Mission loiters"
+msgstr "Loiters de la misión"
+
+#: src/core/theme.ts
+msgid "Panels"
+msgstr "Paneles"
+
+#: src/core/theme.ts
+msgid "Errors, confirm-to-click buttons"
+msgstr "Errores, botones de confirmar con clic"
+
+#: src/core/externalLinks.ts
+msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
+msgstr "MCS está sin conexión, así que el enlace no se abrió. Se copió su dirección: {url}"
+
+#: src/core/relay.ts
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "En este PC, conéctate por UDP a 127.0.0.1, puerto {port} (Mission Planner: UDPCl). Aparece abajo en cuanto envía su primer heartbeat."
+
+#: src/core/spokenAlerts.ts
+msgid "Fence breached"
+msgstr "Geovalla traspasada"
+
+#: src/core/theme.ts
+msgid "MCS Default"
+msgstr "MCS predeterminado"
+
+#: src/core/theme.ts
+msgid "Tab bars, table headers"
+msgstr "Barras de pestañas, encabezados de tablas"
+
+#: src/core/relay.ts
+msgid "{port} at {baud} baud"
+msgstr "{port} a {baud} baudios"
+
+#: src/core/coords.ts
+msgid "Degrees, minutes, seconds (latitude, longitude)"
+msgstr "Grados, minutos, segundos (latitud, longitud)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "Desarmado"
+
+#: src/core/theme.ts
+msgid "The DISCONNECT button (connected)"
+msgstr "El botón DESCONECTAR (conectado)"
+
+#: src/core/units.ts
+msgid "Feet per second (ft/s)"
+msgstr "Pies por segundo (ft/s)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} foot} other {{shown} feet}}"
+msgstr "{n, plural, one {{shown} pie} other {{shown} pies}}"
+
+#: src/core/theme.ts
+msgid "Top menu (top)"
+msgstr "Menú superior (arriba)"
+
+#: src/core/theme.ts
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "Pestañas seleccionadas, bordes con foco, estados OK / correctos"
+
+#: src/core/theme.ts
+msgid "Give the preset a name."
+msgstr "Ponle un nombre al preajuste."
+
+#: src/core/relay.ts
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS envía a esa dirección; la estación de tierra allí escucha UDP en el puerto {port} (Mission Planner: UDP, puerto {port})."
+
+#: src/core/units.ts
+msgid "Knots (kts)"
+msgstr "Nudos (kts)"
+
+#: src/core/theme.ts
+msgid "Disconnect button"
+msgstr "Botón Desconectar"
+
+#: src/core/webviewSupport.ts
+msgid "This browser is too old for MCS: some screens will look wrong. Update it, or use a current Edge, Chrome or Firefox."
+msgstr "Este navegador es demasiado antiguo para MCS: algunas pantallas se verán mal. Actualízalo, o usa un Edge, Chrome o Firefox actual."
+
+#: src/core/relay.ts
+msgid "UDP server"
+msgstr "Servidor UDP"
+
+#: src/core/theme.ts
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "\"{n}\" es un tema integrado: elige otro nombre."
+
+#: src/core/units.ts
+msgid "Feet per minute (ft/min)"
+msgstr "Pies por minuto (ft/min)"
+
+#: src/core/spokenAlerts.ts
+msgid "Link lost"
+msgstr "Enlace perdido"
+
+#: src/core/theme.ts
+msgid "Small status badges"
+msgstr "Insignias de estado pequeñas"
+
+#: src/core/relay.ts
+msgid "TCP server"
+msgstr "Servidor TCP"
+
+#: src/core/telemetry.ts
+msgid "Disconnected: {link}"
+msgstr "Desconectado: {link}"
+
+#: src/core/theme.ts
+msgid "Loiter circles on the Mission Graph"
+msgstr "Círculos de loiter en la Gráfica de misión"
+
+#: src/core/spokenAlerts.ts
+msgid "Battery low, {percent} percent"
+msgstr "Batería baja, {percent} por ciento"
+
+#: src/core/theme.ts
+msgid "Backgrounds"
+msgstr "Fondos"
+
+#: src/core/rtk.ts
+msgid "Base GPS (serial)"
+msgstr "GPS base (serie)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} meter} other {{shown} meters}}"
+msgstr "{n, plural, one {{shown} metro} other {{shown} metros}}"
+
+#: src/core/theme.ts
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "La ruta de la misión donde dos o más estaciones de tierra ven el vehículo (LOS de antenas, un mapa en 3D)"
+
+#: src/core/theme.ts
+msgid "Highlights"
+msgstr "Resaltados"
+
+#: src/core/theme.ts
+msgid "Connect button"
+msgstr "Botón Conectar"
+
+#: src/core/coords.ts
+msgid "Decimal degrees (latitude, longitude)"
+msgstr "Grados decimales (latitud, longitud)"
+
+#: src/core/theme.ts
+msgid "Warning"
+msgstr "Advertencia"
+
+#: src/core/theme.ts
+msgid "Top menu (bottom)"
+msgstr "Menú superior (abajo)"
+
+#: src/core/spokenAlerts.ts
+msgid "Warning and worse"
+msgstr "Advertencia y más graves"
+
+#: src/core/externalLinks.ts
+msgid "MCS is offline, so the link wasn't opened: {url}"
+msgstr "MCS está sin conexión, así que el enlace no se abrió: {url}"
+
+#: src/core/theme.ts
+msgid "SETTINGS screen"
+msgstr "Pantalla AJUSTES"
+
+#: src/core/coords.ts
+msgid "MGRS (grid zone, 100 km square, 1 m)"
+msgstr "MGRS (zona de cuadrícula, cuadrado de 100 km, 1 m)"
+
+#: src/core/theme.ts
+msgid "Window background"
+msgstr "Fondo de la ventana"
+
+#: src/core/platform.ts
+msgid "{what} needs the MCS desktop app ({url})"
+msgstr "{what} necesita la aplicación de escritorio de MCS ({url})"
+
+#: src/core/units.ts
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "Millas náuticas (nm, 1852 m)"
+
+#: src/core/platform.ts
+msgid "Not available in the web demo"
+msgstr "No disponible en la demo web"
+
+#: src/core/relay.ts
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "En el otro PC, conéctate por UDP a la dirección de este PC, puerto {port} (Mission Planner: UDPCl). Aparece abajo en cuanto envía su primer heartbeat."
+
+#: src/core/spokenAlerts.ts
+msgid "Error and worse"
+msgstr "Error y más graves"
+
+#: src/core/theme.ts
+msgid "Danger"
+msgstr "Peligro"
+
+#: src/core/theme.ts
+msgid "Survey areas"
+msgstr "Áreas de levantamiento"
+
+#: src/core/theme.ts
+msgid "Mission jumps"
+msgstr "Saltos de la misión"
+
+#: src/core/theme.ts
+msgid "The CONNECT button (not connected)"
+msgstr "El botón CONECTAR (sin conectar)"
+
+#: src/core/webviewSupport.ts
+msgid "This PC's WebView2 ({version}) is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
+msgstr "El WebView2 de este PC ({version}) es demasiado antiguo para MCS: algunas pantallas se verán mal. Actualiza Microsoft Edge WebView2 Runtime (Windows Update, o el instalador independiente de Microsoft en un PC sin internet)."
+
+#: src/core/theme.ts
+msgid "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)"
+msgstr "Modo Levantamiento de MISIÓN: los levantamientos de la misión (punto de la lista, botones de patrón)"
+
+#: src/core/spokenAlerts.ts
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "Ninguno"
+
+#: src/core/relay.ts
+msgid "{kind}, port {port}"
+msgstr "{kind}, puerto {port}"
+
+#: src/core/telemetry.ts
+msgid "Connected: {link}"
+msgstr "Conectado: {link}"
+
+#: src/core/terrainSource.ts
+msgid "Terrain: {credits}"
+msgstr "Terreno: {credits}"
+
+#: src/core/units.ts
+msgid "Meters per second (m/s)"
+msgstr "Metros por segundo (m/s)"
+
+#: src/core/logPicker.ts
+msgid "Flight logs (.bin, .tlog)"
+msgstr "Registros de vuelo (.bin, .tlog)"
+
+#: src/core/relay.ts
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "En el otro PC, conéctate por TCP a la dirección de este PC, puerto {port} (Mission Planner: TCP)."
+
+#: src/core/theme.ts
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "Su color, distinto del de VEHÍCULO (el acento)"
+
+#: src/core/theme.ts
+msgid "Disarm and other danger buttons"
+msgstr "Desarmar y otros botones de peligro"
+
+#: src/core/theme.ts
+msgid "Text"
+msgstr "Texto"
+
+#: src/core/theme.ts
+msgid "Danger background"
+msgstr "Fondo de peligro"
+
+#: src/core/units.ts
+msgid "Kilometers per hour (kph)"
+msgstr "Kilómetros por hora (kph)"
+
+#: src/core/network.ts
+msgctxt "network state"
+msgid "Offline"
+msgstr "Sin conexión"
+
+#: src/core/spokenAlerts.ts
+msgid "Info and worse"
+msgstr "Información y más graves"
+
+#: src/core/spokenAlerts.ts
+msgid "Critical and worse"
+msgstr "Crítico y más graves"
+
+#: src/core/spokenAlerts.ts
+msgctxt "spoken alert"
+msgid "Failsafe"
+msgstr "Failsafe"
+
+#: src/core/webviewSupport.ts
+msgid "This PC's WebView2 is too old for MCS: some screens will look wrong. Update the Microsoft Edge WebView2 Runtime (Windows Update, or Microsoft's standalone installer on a PC without internet)."
+msgstr "El WebView2 de este PC es demasiado antiguo para MCS: algunas pantallas se verán mal. Actualiza Microsoft Edge WebView2 Runtime (Windows Update, o el instalador independiente de Microsoft en un PC sin internet)."
+
+#: src/core/theme.ts
+msgid "High Contrast (Sunlight)"
+msgstr "Alto contraste (luz solar)"
+
+#: src/core/spokenAlerts.ts
+msgid "{n, plural, one {{shown} nautical mile} other {{shown} nautical miles}}"
+msgstr "{n, plural, one {{shown} milla náutica} other {{shown} millas náuticas}}"
+
+#: src/core/relay.ts
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}, puerto {port} (solo este PC)"
+
+#: src/core/relay.ts
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "Conecta el otro PC con un cable serie o un par de radios, y abre su puerto a la misma velocidad en baudios."
+
+#: src/core/spokenAlerts.ts
+msgid "Vehicle {sysid}, {line}"
+msgstr "Vehículo {sysid}, {line}"

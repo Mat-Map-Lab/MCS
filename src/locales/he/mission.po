@@ -1,0 +1,668 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "NW"
+msgstr "צ\"מ"
+
+#: src/mission/planStore.ts
+msgid "That conflicts with the locked values: unlock one of them first."
+msgstr "זה מתנגש עם הערכים הנעולים: בטל קודם את נעילת אחד מהם."
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "E"
+msgstr "מז'"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points written to vehicle: {what}"
+msgstr "נקודות ההתכנסות נכתבו לכלי: {what}"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points read from vehicle: {what}"
+msgstr "נקודות ההתכנסות נקראו מהכלי: {what}"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence read from vehicle: {what}"
+msgstr "הגדר נקראה מהכלי: {what}"
+
+#: src/mission/fence.ts
+msgid "{inCircles, plural, one {# inclusion circle} other {# inclusion circles}}"
+msgstr "{inCircles, plural, one {מעגל הכלה #} other {# מעגלי הכלה}}"
+
+#: src/mission/groundCheck.ts
+msgid "Flown above home"
+msgstr "טיסה מעל הבית"
+
+#. placeholder {0}: p.fence.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# fence item} other {# fence items}}"
+msgstr "{0, plural, one {פריט גדר #} other {# פריטי גדר}}"
+
+#: src/mission/groundCheck.ts
+msgid "The vehicle's rally points aren't read yet: it may return to one of them instead of home."
+msgstr "נקודות ההתכנסות של הכלי טרם נקראו: הוא עשוי לחזור לאחת מהן במקום הביתה."
+
+#: src/mission/kmlImport.ts
+msgid "{holes, plural, one {# hole made an exclusion zone} other {# holes made exclusion zones}}"
+msgstr "{holes, plural, one {חור # הפך לאזור החרגה} other {# חורים הפכו לאזורי החרגה}}"
+
+#. Ground check: the first of several places the path goes into the ground
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (first) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} חודר אל {surface} {place} (ראשון) (מגדלים וכבלים אינם נבדקים); {depth} מתחתיו בנקודה העמוקה ביותר. הגבה את נקודות הציון."
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
+msgstr "תלול יותר ממה שהכלי הזה יכול לטוס: טיפוס של {angle}°, מגבלה {limit}° ({source}). הרחק את נקודות הציון זו מזו או שנה את הגבהים."
+
+#: src/mission/surveyStore.ts
+msgid "Fence exclusion polygon {number} ({corners} corners)"
+msgstr "מצולע החרגה של הגדר {number} ({corners} פינות)"
+
+#: src/mission/kmlImport.ts
+msgid "Load as overlay"
+msgstr "טעינה כשכבת-על"
+
+#: src/mission/kmlImport.ts
+msgid "{polygons, plural, one {Fence: the vehicle must stay inside this polygon} other {Fence: the vehicle must stay inside these # polygons}}"
+msgstr "{polygons, plural, one {גדר: הכלי חייב להישאר בתוך מצולע זה} other {גדר: הכלי חייב להישאר בתוך # מצולעים אלה}}"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "קרקע"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "SE"
+msgstr "דר\"מז"
+
+#: src/mission/groundCheck.ts
+msgid "on its south side"
+msgstr "בצדו הדרומי"
+
+#: src/mission/overlays.ts
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "כלום"
+
+#. placeholder {0}: m.items.length
+#: src/mission/vehicleMission.ts
+msgid "{0, plural, one {# item} other {# items}}"
+msgstr "{0, plural, one {פריט #} other {# פריטים}}"
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read the mission of vehicle {sysid} from the log: {error}"
+msgstr "לא ניתן לקרוא מהיומן את המשימה של כלי {sysid}: {error}"
+
+#. placeholder {0}: p.rally.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# rally item} other {# rally items}}"
+msgstr "{0, plural, one {פריט התכנסות #} other {# פריטי התכנסות}}"
+
+#: src/mission/terrainOff.ts
+msgid "Terrain following is off on this plane (TERRAIN_ENABLE = 0): it won't arm with Terrain waypoints (\"terrain disabled\") unless its PARAMETERS arming check is off, and then flies their altitudes above home in a straight line. Set TERRAIN_ENABLE to 1, or give these waypoints Absolute or Relative altitudes."
+msgstr "מעקב פני שטח כבוי במטוס זה (TERRAIN_ENABLE = 0): הוא לא יחומש עם נקודות ציון במצב פני שטח (\"terrain disabled\") אלא אם בדיקת החימוש PARAMETERS שלו כבויה, ואז הוא טס בגבהים שלהן מעל הבית בקו ישר. קבע את TERRAIN_ENABLE ל-1, או תן לנקודות ציון אלה גובה מוחלט או יחסי."
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read rally points from vehicle {sysid}: {error}"
+msgstr "לא ניתן לקרוא נקודות התכנסות מכלי {sysid}: {error}"
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read mission from vehicle {sysid}: {error}"
+msgstr "לא ניתן לקרוא משימה מכלי {sysid}: {error}"
+
+#: src/mission/fence.ts
+msgid "{exCircles, plural, one {# exclusion circle} other {# exclusion circles}}"
+msgstr "{exCircles, plural, one {מעגל החרגה #} other {# מעגלי החרגה}}"
+
+#: src/mission/overlays.ts
+msgid "{points, plural, one {# point} other {# points}}"
+msgstr "{points, plural, one {נקודה #} other {# נקודות}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "התכנסות"
+
+#: src/mission/groundCheck.ts
+msgid "the SRTM surface (ground, buildings or trees)"
+msgstr "משטח ה-SRTM (קרקע, מבנים או עצים)"
+
+#: src/mission/catalog.ts
+msgid "Rover / Boat"
+msgstr "Rover / סירה"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence from the telemetry log: {what}"
+msgstr "גדר מיומן הטלמטריה: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground."
+msgstr "ל-MCS אין נתוני פני שטח סביב מעגל השיוט הזה, או במקום שממנו מגיעים אליו (לא מקוון, או שאין לאזור זה), ולכן אינו יכול לבדוק את כולו מול הקרקע."
+
+#: src/mission/vehicleMission.ts
+msgid "Mission from the telemetry log: {what}"
+msgstr "משימה מיומן הטלמטריה: {what}"
+
+#: src/mission/fallbacks.ts
+msgid "{name}'s default ({fallback}), assumed until the vehicle's is read"
+msgstr "ברירת המחדל של {name} ({fallback}), מונחת עד שערך הכלי נקרא"
+
+#: src/mission/vehicleMission.ts
+msgid "Mission written to vehicle: {what}"
+msgstr "המשימה נכתבה לכלי: {what}"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "יחסי"
+
+#: src/mission/kmlImport.ts
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/mission/planStore.ts
+msgid "Already the shortest order for these rows"
+msgstr "זה כבר הסדר הקצר ביותר לשורות אלה"
+
+#: src/mission/groundCheck.ts
+msgid "the leg to this waypoint"
+msgstr "הקטע אל נקודת ציון זו"
+
+#: src/mission/planAutosave.ts
+msgid "not an MCS plan"
+msgstr "אינה תוכנית של MCS"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly where it follows the ground: a {angle}° climb over {window}, limit {limit}° ({source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it."
+msgstr "תלול יותר ממה שהכלי הזה יכול לטוס במקום שבו הוא עוקב אחר הקרקע: טיפוס של {angle}° לאורך {window}, מגבלה {limit}° ({source}). נתב את הקטע סביב המדרון, או תן לנקודת הציון גובה מוחלט שעובר מעליו."
+
+#: src/mission/spline.ts
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "ה-Copter עוצר כאן: מסגרת הגובה משתנה בין פני שטח לבין אחרת, ו-ArduCopter אינו יכול לטוס spline דרך שינוי זה. כדי לטוס דרכו, השתמש בפני שטח משני הצדדים, או במוחלט / יחסי משני הצדדים."
+
+#. Separator between the items of a list
+#. Separator between the items of a list
+#. Separator between the items of a list
+#: src/mission/fence.ts
+#: src/mission/overlays.ts
+#: src/mission/planFile.ts
+msgid ", "
+msgstr ", "
+
+#: src/mission/survey.ts
+msgid "Spacing must be at least {MIN_SPACING} m"
+msgstr "המרווח חייב להיות לפחות {MIN_SPACING} m"
+
+#: src/mission/kmlImport.ts
+msgid "Draw it on the maps as fixed lines, for reference only (not sent to the vehicle)"
+msgstr "שרטט אותו במפות כקווים קבועים, לעיון בלבד (לא נשלח לכלי)"
+
+#: src/mission/groundCheck.ts
+msgid "the return home"
+msgstr "החזרה הביתה"
+
+#: src/mission/groundCheck.ts
+msgid "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
+msgstr "פני השטח (Mapzen Terrain Tiles: קרקע חשופה באזורים מסוימים, כמו ארה\"ב, כך שייתכן שמבנים ועצים אינם כלולים)"
+
+#: src/mission/planFile.ts
+msgid "Exported the mission to {path}"
+msgstr "המשימה יוצאה אל {path}"
+
+#. placeholder {0}: p.overlays.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# overlay} other {# overlays}}"
+msgstr "{0, plural, one {שכבת-על #} other {# שכבות-על}}"
+
+#: src/mission/groundCheck.ts
+msgid "on its southwest side"
+msgstr "בצדו הדרום-מערבי"
+
+#. Ground check: a later one of several places the path goes into the ground
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} חודר אל {surface} {place} (ושוב, {number} מתוך {total}) (מגדלים וכבלים אינם נבדקים); {depth} מתחתיו בנקודה העמוקה ביותר. הגבה את נקודות הציון."
+
+#. placeholder {0}: m.items.length
+#: src/mission/vehicleMission.ts
+msgid "{0, plural, one {# point} other {# points}}"
+msgstr "{0, plural, one {נקודה #} other {# נקודות}}"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "S"
+msgstr "דר'"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly: a {angle}° descent, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
+msgstr "תלול יותר ממה שהכלי הזה יכול לטוס: הנמכה של {angle}°, מגבלה {limit}° ({source}). הרחק את נקודות הציון זו מזו או שנה את הגבהים."
+
+#: src/mission/planFile.ts
+msgid "Exported the fence to {path}"
+msgstr "הגדר יוצאה אל {path}"
+
+#: src/mission/fence.ts
+msgid "return point"
+msgstr "נקודת חזרה"
+
+#: src/mission/terrainOff.ts
+msgid "Terrain following is off on this copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): at a Terrain waypoint it triggers its terrain failsafe (\"Failsafe: Terrain data missing\") and returns home (RTL) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these waypoints Absolute or Relative altitudes."
+msgstr "מעקב פני שטח כבוי ב-Copter זה (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): בנקודת ציון במצב פני שטח הוא מפעיל את מצב הכשל הבטוח של פני השטח (\"Failsafe: Terrain data missing\") וחוזר הביתה (RTL) או נוחת. הפעל את TERRAIN_ENABLE או מד טווח, או תן לנקודות ציון אלה גובה מוחלט או יחסי."
+
+#: src/mission/kmlImport.ts
+msgid "{skipped, plural, one {# line/point shape left out (load as an overlay to see them)} other {# line/point shapes left out (load as an overlay to see them)}}"
+msgstr "{skipped, plural, one {צורת קו/נקודה # הושמטה (טען כשכבת-על כדי לראות אותן)} other {# צורות קו/נקודה הושמטו (טען כשכבת-על כדי לראות אותן)}}"
+
+#: src/mission/kmlImport.ts
+msgid "the file has no polygons to use as fence zones"
+msgstr "בקובץ אין מצולעים לשימוש כאזורי גדר"
+
+#: src/mission/groundCheck.ts
+msgid "Loitering"
+msgstr "בשיוט במעגל"
+
+#: src/mission/planAutosave.ts
+msgid "{path} couldn't be opened: {error}"
+msgstr "לא ניתן היה לפתוח את {path}: {error}"
+
+#: src/mission/planStore.ts
+msgid "Shortest order: the path is {percent}% shorter"
+msgstr "הסדר הקצר ביותר: המסלול קצר ב-{percent}%"
+
+#: src/mission/vehicleMission.ts
+msgid "Mission read from vehicle: {what}"
+msgstr "המשימה נקראה מהכלי: {what}"
+
+#: src/mission/pitchLimits.ts
+msgid "Steeper than this vehicle can fly where it follows the ground: a {angle}° descent over {window}, limit {limit}° ({source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it."
+msgstr "תלול יותר ממה שהכלי הזה יכול לטוס במקום שבו הוא עוקב אחר הקרקע: הנמכה של {angle}° לאורך {window}, מגבלה {limit}° ({source}). נתב את הקטע סביב המדרון, או תן לנקודת הציון גובה מוחלט שעובר מעליו."
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "מוחלט"
+
+#: src/mission/kmlImport.ts
+msgid "{file}: loaded as a map overlay ({described})"
+msgstr "{file}: נטען כשכבת-על במפה ({described})"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "יחסי"
+
+#: src/mission/extraLines.ts
+msgid "DO_JUMP (item {row}): back to item {targetRow}, forever"
+msgstr "DO_JUMP (פריט {row}): חזרה לפריט {targetRow}, לעולם"
+
+#: src/mission/groundCheck.ts
+msgid "on its east side"
+msgstr "בצדו המזרחי"
+
+#. placeholder {0}: j.repeat
+#: src/mission/extraLines.ts
+msgid "{0, plural, one {DO_JUMP (item {row}): back to item {targetRow}, # time} other {DO_JUMP (item {row}): back to item {targetRow}, # times}}"
+msgstr "{0, plural, one {DO_JUMP (פריט {row}): חזרה לפריט {targetRow}, פעם #} other {DO_JUMP (פריט {row}): חזרה לפריט {targetRow}, # פעמים}}"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "מוחלט (AMSL)"
+
+#: src/mission/vehicleMission.ts
+msgid "Fence written to vehicle: {what}"
+msgstr "הגדר נכתבה לכלי: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "(Its radius is ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)"
+msgstr "(הרדיוס שלו הוא WP_LOITER_RAD המוגדר כברירת מחדל ב-ArduPlane, {radius}, עד שערך הכלי נקרא.)"
+
+#: src/mission/kmlImport.ts
+msgid "No polygons in this file"
+msgstr "אין מצולעים בקובץ זה"
+
+#. Ground check. {flown}: how it is flown (e.g. 'Flown straight'); {leg}: which leg (e.g. 'the leg to this waypoint'); {surface}: the terrain data; {place}: where along it
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} comes within {distance} of {surface} {place} (towers and wires aren't checked)."
+msgstr "{flown}, {leg} מתקרב עד {distance} אל {surface} {place} (מגדלים וכבלים אינם נבדקים)."
+
+#: src/mission/groundCheck.ts
+msgid "on its northeast side"
+msgstr "בצדו הצפון-מזרחי"
+
+#: src/mission/planAutosave.ts
+msgid "The plan couldn't be kept for the next run: {error}"
+msgstr "לא ניתן היה לשמור את התוכנית להפעלה הבאה: {error}"
+
+#: src/mission/fallbacks.ts
+msgid "ArduPlane's default abort altitude (no takeoff in this mission; a takeoff earlier in the flight is used instead)"
+msgstr "גובה הביטול המוגדר כברירת מחדל ב-ArduPlane (אין המראה במשימה זו; משמשת המראה קודמת בטיסה במקומה)"
+
+#: src/mission/catalog.ts
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "פני שטח"
+
+#: src/mission/kmlImport.ts
+msgid "{polygons, plural, one {Fence: the vehicle must stay out of this polygon} other {Fence: the vehicle must stay out of these # polygons}}"
+msgstr "{polygons, plural, one {גדר: הכלי חייב להישאר מחוץ למצולע זה} other {גדר: הכלי חייב להישאר מחוץ ל-# מצולעים אלה}}"
+
+#. A vertical-rate parameter at an airspeed parameter, e.g. TECS_CLMB_MAX at AIRSPEED_CRUISE
+#: src/mission/pitchLimits.ts
+msgid "{rateName} at {speedName}"
+msgstr "{rateName} ב-{speedName}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "fence"
+msgstr "גדר"
+
+#: src/mission/planStore.ts
+msgid "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked."
+msgstr "קטע שקצהו במצב פני שטח עוקב אחר הקרקע, ולכן לא ניתן לקבוע או לנעול את זווית הטיפוס שלו."
+
+#: src/mission/catalog.ts
+msgid "Copter / Heli"
+msgstr "Copter / מסוק"
+
+#. placeholder {0}: p.surveys.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# survey} other {# surveys}}"
+msgstr "{0, plural, one {סקר #} other {# סקרים}}"
+
+#: src/mission/survey.ts
+msgid "Nothing fits inside the area: lower the edge margin"
+msgstr "שום דבר לא נכנס בתוך האזור: הקטן את שולי הקצה"
+
+#. placeholder {0}: dropped.length
+#: src/mission/planStore.ts
+msgid "{0, plural, one {A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked row {rows}.} other {A survey's waypoints are made from its settings, so the legs into and out of it can't be locked: unlocked rows {rows}.}}"
+msgstr "{0, plural, one {נקודות הציון של סקר נוצרות מההגדרות שלו, ולכן לא ניתן לנעול את הקטעים הנכנסים אליו והיוצאים ממנו: בוטלה נעילת שורה {rows}.} other {נקודות הציון של סקר נוצרות מההגדרות שלו, ולכן לא ניתן לנעול את הקטעים הנכנסים אליו והיוצאים ממנו: בוטלה נעילת שורות {rows}.}}"
+
+#: src/mission/fence.ts
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "ריקה"
+
+#: src/mission/extraLines.ts
+msgid "RETURN_TO_LAUNCH (item {row}): back to home."
+msgstr "RETURN_TO_LAUNCH (פריט {row}): חזרה הביתה."
+
+#: src/mission/groundCheck.ts
+msgid "(Where it meets the loiter circle assumes ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)"
+msgstr "(נקודת המפגש עם מעגל השיוט מניחה את WP_LOITER_RAD המוגדר כברירת מחדל ב-ArduPlane, {radius}, עד שערך הכלי נקרא.)"
+
+#: src/mission/groundCheck.ts
+msgid "the jump from the waypoint before it to its target"
+msgstr "הקפיצה מנקודת הציון שלפניו אל היעד שלה"
+
+#: src/mission/groundCheck.ts
+msgctxt "a loiter circle"
+msgid "the circle"
+msgstr "המעגל"
+
+#: src/mission/planFile.ts
+msgid "Exported for Mission Planner: {files}"
+msgstr "יוצא עבור Mission Planner: {files}"
+
+#: src/mission/overlays.ts
+msgid "{polygons, plural, one {# polygon} other {# polygons}}"
+msgstr "{polygons, plural, one {מצולע #} other {# מצולעים}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "rally points"
+msgstr "נקודות התכנסות"
+
+#: src/mission/extraLines.ts
+msgid "RETURN_TO_LAUNCH (item {row}): back to rally point {rally}."
+msgstr "RETURN_TO_LAUNCH (פריט {row}): חזרה לנקודת התכנסות {rally}."
+
+#: src/mission/overlays.ts
+msgid "{lines, plural, one {# line} other {# lines}}"
+msgstr "{lines, plural, one {קו #} other {# קווים}}"
+
+#: src/mission/planStore.ts
+msgid "Can't compare these altitude frames without home: set home first."
+msgstr "לא ניתן להשוות בין מסגרות גובה אלה בלי בית: קבע קודם את הבית."
+
+#: src/mission/fallbacks.ts
+msgid "ArduPlane's default takeoff pitch"
+msgstr "זווית העלרוד להמראה המוגדרת כברירת מחדל ב-ArduPlane"
+
+#: src/mission/kmlImport.ts
+msgid "{zones, plural, one {added # inclusion zone to the fence ({corners} corners)} other {added # inclusion zones to the fence ({corners} corners)}}"
+msgstr "{zones, plural, one {נוסף אזור הכלה # לגדר ({corners} פינות)} other {נוספו # אזורי הכלה לגדר ({corners} פינות)}}"
+
+#. Two terrain datasets: the first one, and the second where the first has no data
+#: src/mission/groundCheck.ts
+msgid "{primary}, or where that has none {secondary}"
+msgstr "{primary}, או היכן שאין בו נתונים {secondary}"
+
+#: src/mission/planAutosave.ts
+msgid "The file MCS was started with couldn't be opened: {error}"
+msgstr "לא ניתן היה לפתוח את הקובץ שאיתו הופעל MCS: {error}"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints: widen the spacing"
+msgstr "יותר מ-{MAX_POINTS} נקודות ציון: הגדל את המרווח"
+
+#: src/mission/kmlImport.ts
+msgid "Load KML"
+msgstr "טעינת KML"
+
+#. placeholder {0}: p.mission.length
+#: src/mission/planFile.ts
+msgid "{0, plural, one {# mission item} other {# mission items}}"
+msgstr "{0, plural, one {פריט משימה #} other {# פריטי משימה}}"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "N"
+msgstr "צ'"
+
+#: src/mission/kmlImport.ts
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth (KML / KMZ)"
+
+#. placeholder {0}: dropped.length
+#: src/mission/planStore.ts
+msgid "{0, plural, one {A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on row {rows}.} other {A leg with a Terrain end follows the ground, so its climb angle can't be set or locked: unlocked the climb angle on rows {rows}.}}"
+msgstr "{0, plural, one {קטע שקצהו במצב פני שטח עוקב אחר הקרקע, ולכן לא ניתן לקבוע או לנעול את זווית הטיפוס שלו: בוטלה נעילת זווית הטיפוס בשורה {rows}.} other {קטע שקצהו במצב פני שטח עוקב אחר הקרקע, ולכן לא ניתן לקבוע או לנעול את זווית הטיפוס שלו: בוטלה נעילת זווית הטיפוס בשורות {rows}.}}"
+
+#: src/mission/kmlImport.ts
+msgid "Load as exclusion zone"
+msgstr "טעינה כאזור החרגה"
+
+#: src/mission/planAutosave.ts
+msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings were saved to {where}: open it to use them."
+msgstr "אזורי הסקר, שכבות-העל במפה ותחנות הקרקע של קו ראייה לאנטנה שגרסה ישנה של MCS שמרה בהגדרות שלה נשמרו אל {where}: פתח אותו כדי להשתמש בהם."
+
+#. Ground check, as 'comes within': {depth} is how far below the ground the path goes
+#: src/mission/groundCheck.ts
+msgid "{flown}, {leg} goes into {surface} {place} (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
+msgstr "{flown}, {leg} חודר אל {surface} {place} (מגדלים וכבלים אינם נבדקים); {depth} מתחתיו בנקודה העמוקה ביותר. הגבה את נקודות הציון."
+
+#. Where on a mission leg: a distance from its start
+#: src/mission/groundCheck.ts
+msgid "{distance} along it"
+msgstr "{distance} לאורכו"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "W"
+msgstr "מע'"
+
+#: src/mission/planFile.ts
+msgid "Ground stations (Antenna LOS) aren't in .waypoints files."
+msgstr "תחנות קרקע (קו ראייה לאנטנה) אינן נכללות בקובצי .waypoints."
+
+#: src/mission/vehicleMission.ts
+msgid "Could not read fence from vehicle {sysid}: {error}"
+msgstr "לא ניתן לקרוא גדר מכלי {sysid}: {error}"
+
+#: src/mission/groundCheck.ts
+msgid "on its west side"
+msgstr "בצדו המערבי"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "גדר"
+
+#: src/mission/planFile.ts
+msgid "Exported the rally points to {path}"
+msgstr "נקודות ההתכנסות יוצאו אל {path}"
+
+#: src/mission/fence.ts
+msgid "{inPolys, plural, one {# inclusion polygon} other {# inclusion polygons}}"
+msgstr "{inPolys, plural, one {מצולע הכלה #} other {# מצולעי הכלה}}"
+
+#: src/mission/planStore.ts
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "פקודה"
+
+#: src/mission/surveyStore.ts
+msgid "polygon {number}"
+msgstr "מצולע {number}"
+
+#: src/mission/planFile.ts
+msgid "Opened {path}: {what}"
+msgstr "נפתח {path}: {what}"
+
+#: src/mission/survey.ts
+msgid "The area has no size"
+msgstr "לאזור אין גודל"
+
+#: src/mission/gcsEdit.ts
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "בית"
+
+#: src/mission/planFile.ts
+msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
+msgstr "התוכנית נשמרה אל {path}: {what} (מאז נפתחה תוכנית אחרת)"
+
+#: src/mission/planFile.ts
+msgid "Exported the plan to {path}"
+msgstr "התוכנית יוצאה אל {path}"
+
+#: src/mission/groundCheck.ts
+msgid "the loiter circle"
+msgstr "מעגל השיוט"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "SW"
+msgstr "דר\"מ"
+
+#: src/mission/survey.ts
+msgid "Draw at least 3 corners"
+msgstr "שרטט לפחות 3 פינות"
+
+#: src/mission/catalog.ts
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+#: src/mission/groundCheck.ts
+msgid "on its northwest side"
+msgstr "בצדו הצפון-מערבי"
+
+#: src/mission/groundCheck.ts
+msgid "Flown straight"
+msgstr "טיסה בקו ישר"
+
+#: src/mission/surveyStore.ts
+msgid "Fence inclusion polygon {number} ({corners} corners)"
+msgstr "מצולע הכלה של הגדר {number} ({corners} פינות)"
+
+#: src/mission/catalog.ts
+msgctxt "vehicle type: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/mission/planAutosave.ts
+msgid "The plan from the last run couldn't be read: {error}"
+msgstr "לא ניתן היה לקרוא את התוכנית מההפעלה הקודמת: {error}"
+
+#: src/mission/groundCheck.ts
+msgid "on its southeast side"
+msgstr "בצדו הדרום-מזרחי"
+
+#: src/mission/survey.ts
+msgctxt "compass point"
+msgid "NE"
+msgstr "צ\"מז"
+
+#: src/mission/fallbacks.ts
+msgid "the vehicle's {name} ({current})"
+msgstr "{name} של הכלי ({current})"
+
+#: src/mission/kmlImport.ts
+msgid "Load as inclusion zone"
+msgstr "טעינה כאזור הכלה"
+
+#: src/mission/planAutosave.ts
+msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
+msgstr "לא ניתן היה לשמור לקובץ נפרד את אזורי הסקר, שכבות-העל במפה ותחנות הקרקע של קו ראייה לאנטנה שגרסה ישנה של MCS שמרה בהגדרות שלה ({error}); הם נשארים בהגדרות להפעלה הבאה."
+
+#: src/mission/planFile.ts
+msgid "Saved the plan to {path}: {what}"
+msgstr "התוכנית נשמרה אל {path}: {what}"
+
+#: src/mission/groundCheck.ts
+msgid "the return to rally point {rally}"
+msgstr "החזרה לנקודת התכנסות {rally}"
+
+#: src/mission/kmlImport.ts
+msgid "{file} has no polygons, lines or points"
+msgstr "ב-{file} אין מצולעים, קווים או נקודות"
+
+#: src/mission/groundCheck.ts
+msgid "on its north side"
+msgstr "בצדו הצפוני"
+
+#: src/mission/kmlImport.ts
+msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
+msgstr "{zones, plural, one {נוסף אזור החרגה # לגדר ({corners} פינות)} other {נוספו # אזורי החרגה לגדר ({corners} פינות)}}"
+
+#: src/mission/planFile.ts
+msgid "Imported {path}: {what}"
+msgstr "יובא {path}: {what}"
+
+#: src/mission/fallbacks.ts
+msgid "the altitude of the TAKEOFF before it (row {row}), above home"
+msgstr "הגובה של ה-TAKEOFF שלפניו (שורה {row}), מעל הבית"
+
+#: src/mission/fence.ts
+msgid "{exPolys, plural, one {# exclusion polygon} other {# exclusion polygons}}"
+msgstr "{exPolys, plural, one {מצולע החרגה #} other {# מצולעי החרגה}}"
+
+#. {leg}: which leg (e.g. 'the leg to this waypoint')
+#: src/mission/groundCheck.ts
+msgid "MCS has no terrain data along {leg} (offline, or none for this area), so it can't check it against the ground."
+msgstr "ל-MCS אין נתוני פני שטח לאורך {leg} (לא מקוון, או שאין לאזור זה), ולכן אינו יכול לבדוק אותו מול הקרקע."
+
+#: src/mission/planStore.ts
+msgctxt "plan list, in a sentence"
+msgid "mission"
+msgstr "משימה"
+
+#: src/mission/vehicleMission.ts
+msgid "Rally points from the telemetry log: {what}"
+msgstr "נקודות התכנסות מיומן הטלמטריה: {what}"
+
+#: src/mission/planStore.ts
+msgid "This row has no leg there."
+msgstr "לשורה זו אין קטע שם."

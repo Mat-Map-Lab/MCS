@@ -1,0 +1,794 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/logic/engine.ts
+msgid "write the mission to the vehicle"
+msgstr "לכתוב את המשימה לכלי"
+
+#: src/logic/engine.ts
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "התוסף \"{rule}\" רוצה:"
+
+#: src/logic/model.ts
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "זווית התקפה של 9° ומעלה: \"High AOA\" בצהוב ב-HUD כל עוד היא נמשכת"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION, P1 = 1. השאר את הכלי ללא תנועה."
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "קטן מ-"
+
+#: src/logic/ControlButton.tsx
+msgid "… sending"
+msgstr "… שולח"
+
+#: src/logic/commonCommands.ts
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: מעבר לטיסה קדימה"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE, P1 = 1"
+
+#: src/logic/commonCommands.ts
+msgid "Loiter here"
+msgstr "שיוט במעגל כאן"
+
+#: src/logic/ControlButton.tsx
+msgid "Waiting for the vehicle's answer"
+msgstr "ממתין לתשובת הכלי"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL, P1 = 0"
+
+#: src/logic/commonCommands.ts
+msgid "Format the SD card"
+msgstr "פרמוט כרטיס ה-SD"
+
+#: src/logic/model.ts
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "חמוש, במצב Auto ומבצע פקודת המראה: \"המראה אוטומטית\" ב-HUD עד סיום ההמראה"
+
+#: src/logic/commonCommands.ts
+msgid "Flight termination"
+msgstr "סיום טיסה"
+
+#: src/logic/model.ts
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "מחוץ לגדר הגאוגרפית: \"פריצת גדר\" באדום ב-HUD והתראה"
+
+#: src/logic/model.ts
+msgid "Auto Takeoff"
+msgstr "המראה אוטומטית"
+
+#: src/logic/model.ts
+msgid "Outside two kilometers"
+msgstr "מחוץ לשני קילומטרים"
+
+#: src/logic/commonCommands.ts
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING (ArduPilot), P1 = 2: עוצר את סקריפטי ה-Lua"
+
+#: src/logic/ControlButton.tsx
+msgid "Turn on?"
+msgstr "להפעיל?"
+
+#: src/logic/model.ts
+msgid "Critical battery RTL"
+msgstr "RTL בסוללה קריטית"
+
+#: src/logic/model.ts
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "הטייס האוטומטי מדווח שחיישן מהירות אוויר 1 נכשל / אינו תקין: קביעת ARSPD_AUTOCAL ל-1 (לאחר שאלה) והודעה על כך"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not save the buttons / switches: {error}"
+msgstr "פונקציות לוגיות: לא ניתן לשמור את הלחצנים / המתגים: {error}"
+
+#: src/logic/ControlButton.tsx
+#: src/logic/model.ts
+msgid "(unnamed)"
+msgstr "(ללא שם)"
+
+#: src/logic/engine.ts
+#: src/logic/model.ts
+msgid "Button \"{name}\""
+msgstr "לחצן \"{name}\""
+
+#: src/logic/model.ts
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "חמוש עם פחות מ-15 % סוללה במשך 5 שניות: שואל אם לשלוח RTL"
+
+#: src/logic/ControlButton.tsx
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: כבוי, לחץ להפעלה"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (אתחול). ArduPilot מסרב כשהכלי חמוש."
+
+#: src/logic/model.ts
+msgid "White"
+msgstr "לבן"
+
+#: src/logic/engine.ts
+msgid "set parameter {name} to {value}"
+msgstr "לקבוע את הפרמטר {name} ל-{value}"
+
+#: src/logic/model.ts
+msgid "Altitude limit (400 ft)"
+msgstr "מגבלת גובה (400 ft)"
+
+#: src/logic/engine.ts
+msgid "play the {sound} sound"
+msgstr "להשמיע את הצליל {sound}"
+
+#: src/logic/commonCommands.ts
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER, P1 = תופסן 1, P2 = 0 (שחרור)"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate barometer (ground pressure)"
+msgstr "כיול ברומטר (לחץ קרקע)"
+
+#: src/logic/commonCommands.ts
+msgid "VTOL: transition to hover"
+msgstr "VTOL: מעבר לריחוף"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE, P1 = 2 (שחרור)"
+
+#: src/logic/engine.ts
+msgid "ARM the vehicle"
+msgstr "לחמש את הכלי"
+
+#: src/logic/engine.ts
+msgid "say \"{text}\""
+msgstr "לומר \"{text}\""
+
+#: src/logic/engine.ts
+msgid "this isn't an MCS logic functions file"
+msgstr "זה אינו קובץ פונקציות לוגיות של MCS"
+
+#: src/logic/commonCommands.ts
+msgid "Parachute: release"
+msgstr "מצנח: שחרור"
+
+#: src/logic/engine.ts
+msgid "action \"{kind}\""
+msgstr "פעולה \"{kind}\""
+
+#: src/logic/engine.ts
+msgid "set servo {servo} to {pwm} µs"
+msgstr "לקבוע את סרוו {servo} ל-{pwm} µs"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor failed"
+msgstr "חיישן מהירות אוויר נכשל"
+
+#: src/logic/model.ts
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "סוללה מתחת ל-25 % במשך 5 שניות: \"סוללה חלשה\" באדום ב-HUD, נאמר פעם אחת"
+
+#: src/logic/commonCommands.ts
+msgid "Go to the landing sequence"
+msgstr "מעבר לרצף הנחיתה"
+
+#: src/logic/engine.ts
+msgid "turn on the switch \"{name}\""
+msgstr "להפעיל את המתג \"{name}\""
+
+#: src/logic/commonCommands.ts
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 1"
+
+#: src/logic/model.ts
+msgid "Airspeed failure → ARSPD_AUTOCAL"
+msgstr "כשל מהירות אוויר ← ARSPD_AUTOCAL"
+
+#: src/logic/commonCommands.ts
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+#: src/logic/commonCommands.ts
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER, P1 = תופסן 1, P2 = 1 (תפיסה)"
+
+#: src/logic/commonCommands.ts
+msgid "Reboot autopilot"
+msgstr "אתחול הטייס האוטומטי"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL, P1 = 1"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid}"
+msgstr "כלי {sysid}"
+
+#: src/logic/engine.ts
+msgid "show the message \"{text}\""
+msgstr "להציג את ההודעה \"{text}\""
+
+#: src/logic/model.ts
+msgid "High AOA"
+msgstr "High AOA"
+
+#: src/logic/engine.ts
+msgid "show \"{text}\" on the HUD"
+msgstr "להציג \"{text}\" ב-HUD"
+
+#: src/logic/model.ts
+msgid "Low battery warning"
+msgstr "אזהרת סוללה חלשה"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+
+#. placeholder {0}: rules.length
+#: src/logic/engine.ts
+msgid "{0, plural, one {Logic functions: # moved to MCS's own file (they now run in the background, beside the link)} other {Logic functions: # moved to MCS's own file (they now run in the background, beside the link)}}"
+msgstr "{0, plural, one {פונקציות לוגיות: # הועברה לקובץ של MCS (הן פועלות כעת ברקע, לצד הקישור)} other {פונקציות לוגיות: # הועברו לקובץ של MCS (הן פועלות כעת ברקע, לצד הקישור)}}"
+
+#: src/logic/model.ts
+msgid "Fixed wing (incl. VTOL)"
+msgstr "כנף קבועה (כולל VTOL)"
+
+#: src/logic/commonCommands.ts
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET, P1 = מסכת סוללות (1 = הראשונה), P2 = 100 %"
+
+#: src/logic/model.ts
+msgid "Loiter hold switch"
+msgstr "מתג החזקה ב-Loiter"
+
+#: src/logic/commonCommands.ts
+msgid "Gripper: grab"
+msgstr "תופסן: תפיסה"
+
+#: src/logic/model.ts
+msgid "WEAK LINK"
+msgstr "קישור חלש"
+
+#: src/logic/model.ts
+msgid "Loiter hold"
+msgstr "החזקה ב-Loiter"
+
+#: src/logic/model.ts
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "מוסיף מתג \"החזקה\": הפעלתו עוברת ל-Loiter, כיבויו חוזר ל-Auto (כל אחד שואל קודם)"
+
+#: src/logic/model.ts
+msgid "Auto Landing on the HUD and spoken"
+msgstr "נחיתה אוטומטית ב-HUD ובהקראה"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "כלי {sysid} (אם כנף קבועה)"
+
+#: src/logic/model.ts
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "מעל 400 ft: טקסט אדום ב-HUD וצליל התראה"
+
+#: src/logic/model.ts
+msgid "New logic function"
+msgstr "פונקציה לוגית חדשה"
+
+#: src/logic/commonCommands.ts
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 0"
+
+#: src/logic/engine.ts
+msgid "switch to {screen}"
+msgstr "לעבור אל {screen}"
+
+#: src/logic/model.ts
+msgid "Multirotor / heli"
+msgstr "רב-מסוק / מסוק"
+
+#: src/logic/model.ts
+msgid "OUTSIDE 2 KM"
+msgstr "מחוץ ל-2 KM"
+
+#: src/logic/model.ts
+msgid "Cyan"
+msgstr "ציאן"
+
+#: src/logic/engine.ts
+msgid "toggle the switch \"{name}\""
+msgstr "להחליף את מצב המתג \"{name}\""
+
+#: src/logic/model.ts
+msgid "HOLD"
+msgstr "החזקה"
+
+#: src/logic/commonCommands.ts
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "פונקציית עזר (RCx_OPTION)"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "מכיל"
+
+#: src/logic/commonCommands.ts
+msgid "Battery 1: reset to full"
+msgstr "סוללה 1: איפוס למלאה"
+
+#: src/logic/commonCommands.ts
+msgid "Geofence on"
+msgstr "גדר גאוגרפית פעילה"
+
+#: src/logic/engine.ts
+msgid "go to waypoint {seq}"
+msgstr "לעבור לנקודת ציון {seq}"
+
+#: src/logic/commonCommands.ts
+msgid "Return to launch"
+msgstr "חזרה לנקודת השיגור"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate airspeed"
+msgstr "כיול מהירות אוויר"
+
+#: src/logic/commonCommands.ts
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION (ArduPilot): P1 = מספר ה-RCx_OPTION של הפונקציה, P2 = 0 נמוך / 1 אמצע / 2 גבוה"
+
+#: src/logic/model.ts
+msgid "Release"
+msgstr "שחרור"
+
+#: src/logic/commonCommands.ts
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING (ArduPilot), P1 = 3: עוצר את סקריפטי ה-Lua ומפעיל אותם מחדש"
+
+#: src/logic/model.ts
+msgid "Outside 2 km"
+msgstr "מחוץ ל-2 km"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "הוא"
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} off"
+msgstr "לכבות את ממסר {relay}"
+
+#: src/logic/engine.ts
+msgid "Imported"
+msgstr "מיובא"
+
+#: src/logic/model.ts
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "כבוי"
+
+#: src/logic/model.ts
+msgid "Low battery"
+msgstr "סוללה חלשה"
+
+#: src/logic/model.ts
+msgid "Failsafe"
+msgstr "מצב כשל בטוח"
+
+#: src/logic/model.ts
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "מוסיף לחצן \"שחרור\" (לשונית בקרות לוגיקה במסך טיסה): לחיצה עליו קובעת את סרוו 9 ל-1900 µs, לאחר שאלה"
+
+#: src/logic/commonCommands.ts
+msgid "Reboot autopilot to bootloader"
+msgstr "אתחול הטייס האוטומטי למטען האתחול"
+
+#: src/logic/model.ts
+msgid "Critical battery: offer RTL"
+msgstr "סוללה קריטית: הצעת RTL"
+
+#: src/logic/engine.ts
+msgid "{count, plural, one {Mission read from vehicle: # item} other {Mission read from vehicle: # items}}"
+msgstr "{count, plural, one {המשימה נקראה מהכלי: פריט #} other {המשימה נקראה מהכלי: # פריטים}}"
+
+#: src/logic/ControlButton.tsx
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "בוצע"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE, P1 = 0"
+
+#: src/logic/engine.ts
+msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission written to vehicle: # items}}"
+msgstr "{count, plural, one {המשימה נכתבה לכלי: פריט #} other {המשימה נכתבה לכלי: # פריטים}}"
+
+#: src/logic/model.ts
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "פועל"
+
+#: src/logic/engine.ts
+msgid "operator \"{op}\""
+msgstr "אופרטור \"{op}\""
+
+#: src/logic/ControlButton.tsx
+msgid "{name}?"
+msgstr "{name}?"
+
+#: src/logic/commonCommands.ts
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: שיוט במעגל במיקום הנוכחי (ArduPilot: עובר ל-Loiter)"
+
+#: src/logic/model.ts
+msgid "Payload release"
+msgstr "שחרור מטען"
+
+#: src/logic/model.ts
+msgid "Failsafe alarm"
+msgstr "התראת מצב כשל בטוח"
+
+#: src/logic/commonCommands.ts
+msgid "Engine stop"
+msgstr "עצירת מנוע"
+
+#: src/logic/model.ts
+msgid "Battery critical"
+msgstr "סוללה קריטית"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate gyros"
+msgstr "כיול ג'ירוסקופים"
+
+#: src/logic/commonCommands.ts
+msgid "Set home here"
+msgstr "קביעת הבית כאן"
+
+#: src/logic/model.ts
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "איכות קישור מתחת ל-60 % במשך 3 שניות: טקסט צהוב ב-HUD"
+
+#: src/logic/ControlButton.tsx
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: פועל, לחץ לכיבוי"
+
+#: src/logic/model.ts
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "יותר מ-2 km ממיקום שקבעת (בהתחלה Meigs Field): אזהרה ב-HUD, בהקראה"
+
+#: src/logic/commonCommands.ts
+msgid "Scripting: stop and restart"
+msgstr "סקריפטים: עצירה והפעלה מחדש"
+
+#: src/logic/engine.ts
+msgid "input \"{input}\""
+msgstr "קלט \"{input}\""
+
+#: src/logic/commonCommands.ts
+msgid "Gripper: release"
+msgstr "תופסן: שחרור"
+
+#: src/logic/commonCommands.ts
+msgid "Take a picture"
+msgstr "צילום תמונה"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "כלי {sysid} (אם מולטירוטור)"
+
+#: src/logic/commonCommands.ts
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME, P1 = 1 (המיקום הנוכחי של הכלי)"
+
+#: src/logic/engine.ts
+msgid "read the mission from the vehicle"
+msgstr "לקרוא את המשימה מהכלי"
+
+#: src/logic/model.ts
+msgid "BATTERY LOW"
+msgstr "סוללה חלשה"
+
+#: src/logic/model.ts
+msgid "the selected vehicle"
+msgstr "הכלי הנבחר"
+
+#: src/logic/engine.ts
+msgid "turn {state} the switch \"{name}\""
+msgstr "להעביר את המתג \"{name}\" למצב {state}"
+
+#: src/logic/commonCommands.ts
+msgid "High latency telemetry off"
+msgstr "טלמטריה בהשהיה גבוהה כבויה"
+
+#: src/logic/model.ts
+msgid "Fence breach"
+msgstr "פריצת גדר"
+
+#: src/logic/engine.ts
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "שליחה"
+
+#: src/logic/model.ts
+msgid "FENCE BREACH"
+msgstr "פריצת גדר"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "כשל חיישן מהירות אוויר: הפעלת כיול אוטומטי של מהירות האוויר"
+
+#: src/logic/engine.ts
+msgid "Don't send ({left})"
+msgstr "אל תשלח ({left})"
+
+#: src/logic/model.ts
+msgid "the fixed-wing vehicle"
+msgstr "כלי הכנף הקבועה"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "בין"
+
+#: src/logic/commonCommands.ts
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL, P5 = 1 (צילום)"
+
+#: src/logic/engine.ts
+msgid "change mode to {mode}"
+msgstr "לשנות מצב ל-{mode}"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "לכל היותר"
+
+#: src/logic/commonCommands.ts
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 4 (מצב כנף קבועה)"
+
+#: src/logic/model.ts
+msgid "Weak link"
+msgstr "קישור חלש"
+
+#: src/logic/commonCommands.ts
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: קופץ לפריט DO_LAND_START של המשימה"
+
+#: src/logic/engine.ts
+msgid "return to launch (RTL)"
+msgstr "חזרה לנקודת השיגור (RTL)"
+
+#: src/logic/commonCommands.ts
+msgid "ADS-B out: ident"
+msgstr "ADS-B out: זיהוי (ident)"
+
+#: src/logic/model.ts
+msgid "High angle of attack"
+msgstr "זווית התקפה גבוהה"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (מטען אתחול, לטעינת קושחה)"
+
+#: src/logic/model.ts
+msgid "Yellow"
+msgstr "צהוב"
+
+#: src/logic/model.ts
+msgid "ABOVE 400 FT"
+msgstr "מעל 400 FT"
+
+#: src/logic/model.ts
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "ביצוע פקודת נחיתה במצב Auto: \"נחיתה אוטומטית\" ב-HUD, ואמירת \"נוחת\" פעם אחת"
+
+#: src/logic/commonCommands.ts
+msgid "High latency telemetry on"
+msgstr "טלמטריה בהשהיה גבוהה פעילה"
+
+#: src/logic/engine.ts
+msgid "DISARM the vehicle"
+msgstr "לנטרל את חימוש הכלי"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not save the functions: {error}"
+msgstr "פונקציות לוגיות: לא ניתן לשמור את הפונקציות: {error}"
+
+#: src/logic/commonCommands.ts
+msgid "Start mission"
+msgstr "התחלת משימה"
+
+#: src/logic/model.ts
+msgid "True for a moment each time the button is pressed"
+msgstr "אמת לרגע בכל לחיצה על הלחצן"
+
+#: src/logic/model.ts
+msgid "FAILSAFE"
+msgstr "מצב כשל בטוח"
+
+#: src/logic/engine.ts
+msgid "turn off the switch \"{name}\""
+msgstr "לכבות את המתג \"{name}\""
+
+#: src/logic/commonCommands.ts
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE, P1 = 1"
+
+#: src/logic/model.ts
+msgid "Auto Takeoff on the HUD"
+msgstr "המראה אוטומטית ב-HUD"
+
+#: src/logic/engine.ts
+#: src/logic/model.ts
+msgid "Switch \"{name}\""
+msgstr "מתג \"{name}\""
+
+#: src/logic/engine.ts
+msgid "the button"
+msgstr "הלחצן"
+
+#: src/logic/engine.ts
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "הפונקציה הלוגית \"{rule}\" רוצה:"
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} {state}"
+msgstr "להעביר את ממסר {relay} למצב {state}"
+
+#: src/logic/model.ts
+msgid "the multirotor vehicle"
+msgstr "כלי המולטירוטור"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor 1 failed (disabled by the autopilot)"
+msgstr "חיישן מהירות אוויר 1 נכשל (הושבת על ידי הטייס האוטומטי)"
+
+#: src/logic/commonCommands.ts
+msgid "Geofence off"
+msgstr "גדר גאוגרפית כבויה"
+
+#: src/logic/commonCommands.ts
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT, P1 = 1 (כרטיס ראשון), P2 = 1. מוחק את כל מה שעליו, כולל היומנים."
+
+#: src/logic/model.ts
+msgid "BATTERY CRITICAL"
+msgstr "סוללה קריטית"
+
+#: src/logic/model.ts
+msgid "Green"
+msgstr "ירוק"
+
+#: src/logic/model.ts
+msgid "Any vehicle"
+msgstr "כל כלי"
+
+#: src/logic/commonCommands.ts
+msgid "Engine start"
+msgstr "התנעת מנוע"
+
+#: src/logic/model.ts
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "הטייס האוטומטי מדווח על מצב כשל בטוח: \"מצב כשל בטוח\" באדום ב-HUD, צליל התראה והקראה"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION, P3 = 1. על הקרקע בלבד."
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} on"
+msgstr "להפעיל את ממסר {relay}"
+
+#: src/logic/model.ts
+msgid "Red"
+msgstr "אדום"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not read the planned mission: {error}"
+msgstr "פונקציות לוגיות: לא ניתן לקרוא את המשימה המתוכננת: {error}"
+
+#: src/logic/ControlButton.tsx
+msgid "Turn off?"
+msgstr "לכבות?"
+
+#: src/logic/model.ts
+msgid "Above 400 ft"
+msgstr "מעל 400 ft"
+
+#: src/logic/commonCommands.ts
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: מהפריט הראשון (Copter / Rover במצב Auto, לאחר חימוש)"
+
+#: src/logic/commonCommands.ts
+msgid "Continue"
+msgstr "המשך"
+
+#: src/logic/model.ts
+msgid "Payload release button"
+msgstr "לחצן שחרור מטען"
+
+#: src/logic/engine.ts
+msgid "send MAV_CMD {command} ({params})"
+msgstr "לשלוח MAV_CMD {command} ({params})"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT. רק כשבקרת התעבורה האווירית מבקשת זאת."
+
+#: src/logic/model.ts
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "לא לחוץ"
+
+#: src/logic/model.ts
+msgid "Landing"
+msgstr "נוחת"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "גדול מ-"
+
+#: src/logic/commonCommands.ts
+msgid "Pause (hold position)"
+msgstr "השהיה (החזקת מיקום)"
+
+#: src/logic/commonCommands.ts
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 3 (מצב רב-מסוק)"
+
+#: src/logic/model.ts
+msgid "Battery low"
+msgstr "סוללה חלשה"
+
+#: src/logic/model.ts
+msgid "Hold"
+msgstr "החזקה"
+
+#: src/logic/model.ts
+msgid "Stay within 2 km of a point"
+msgstr "הישאר בטווח 2 km מנקודה"
+
+#: src/logic/model.ts
+msgid "Auto Land"
+msgstr "נחיתה אוטומטית"
+
+#: src/logic/commonCommands.ts
+msgid "Scripting: stop"
+msgstr "סקריפטים: עצירה"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "אינו"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "לפחות"
+
+#: src/logic/model.ts
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "לחוץ"
+
+#: src/logic/commonCommands.ts
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION, P1 = 1. עוצר את המנועים בטיסה: הכלי נופל."
+
+#: src/logic/commonCommands.ts
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE, P1 = 0"

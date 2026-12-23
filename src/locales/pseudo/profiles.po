@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/profiles/profile.ts
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "(unnamed)"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Screen list"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Screens"
+msgstr ""
+
+#: src/profiles/presets.ts
+msgid "Preset"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # button not in this version ({items}) left out.} other {{label}: # buttons not in this version ({items}) left out.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Colors in use and your saved themes"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Mission planning"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary: {error}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr ""
+
+#. placeholder {0}: unknownKeys.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # setting this version doesn't have ({keys}) left out.} other {{name}: # settings this version doesn't have ({keys}) left out.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Theme"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Map settings"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Map and terrain data folder"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # Actions tile not in this version ({items}) left out.} other {{label}: # Actions tiles not in this version ({items}) left out.}}"
+msgstr ""
+
+#: src/profiles/presets.ts
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "A folder on this PC: the other PC may not have it"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "MCS defaults"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Parameter groups and favorites"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Settings"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr ""
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name}: # panel not in this version ({panels}) is left out of it.} other {{name}: # panels not in this version ({panels}) are left out of it.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{n, plural, one {{label}: # HUD element not in this version ({items}) left out.} other {{label}: # HUD elements not in this version ({items}) left out.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Parameter dictionary (for offline use)"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Simulator options"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Joystick"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr ""
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without it.} other {Logic function \"{name}\" uses {what}, not in this version: it comes in switched off, without them.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "panels, layout, Quick fields, table columns…"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Other system settings"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Actions tab"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr ""
+
+#: src/profiles/presets.ts
+msgid "there isn't enough room to save this preset (a HUD background picture takes a lot); export it to a file instead, or delete a preset"
+msgstr ""
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile: it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile: they show as \"Deleted button\".}}"
+msgstr ""
+
+#. placeholder {0}: d.unknown.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{name} has {what}, not in this version: it comes in without it.} other {{name} has {what}, not in this version: it comes in without them.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Telemetry log folder"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Units"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "ADS-B traffic"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Logic functions"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Confirmations"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{screen} screen"
+msgstr ""
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "RTK base positions"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{q} in \"{id}\""
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Profile"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgctxt "profile part group"
+msgid "This computer"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr ""
+
+#. placeholder {0}: notHere.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped.} other {Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped.}}"
+msgstr ""
+
+#. placeholder {0}: bad.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{label}: {units} isn't in this version; yours is kept.} other {{label}: {units} aren't in this version; yours are kept.}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Connection fields"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "HUD layout"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr ""
+
+#. placeholder {0}: missing.length
+#: src/profiles/profile.ts
+msgid "{0, plural, one {{tab}: # button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\".} other {{tab}: # buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\".}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr ""
