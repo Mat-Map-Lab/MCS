@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr "航向"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr "在每条消息时载具所在位置显示一个点（即日志图表显示的级别）；指向某点以查看"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "无载具：显示计划"
 
@@ -60,10 +56,6 @@ msgstr "所选载具的任务路径，按其高度显示"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "在此地图上"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
-msgstr "日志的 {track} 轨迹，按其高度显示（按日志记录）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fog"
@@ -157,10 +149,6 @@ msgstr "适应"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
 msgstr "遮挡 {amount}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
-msgstr "任务航点处的编号标记，每个都有一条连到地面的线"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layers section"
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr "环绕"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr "消息"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr "重新环绕载具（环绕相机）"
 
@@ -352,10 +335,6 @@ msgstr "围栏"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "所选载具在地面上的电子围栏（无载具时：计划的围栏）：包含区域为绿色，排除区域为红色"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
-msgstr "日志中的任务（载具存储的，或 .tlog 中最后发送的），按其高度显示；也显示在日志图表和 2D 日志地图上"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station to check from: home isn't known yet and none is placed"

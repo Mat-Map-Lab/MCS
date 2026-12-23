@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr "Курс"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr "Крапка там, де був апарат у момент кожного повідомлення (рівні, які показує графік логу); наведіть вказівник, щоб прочитати"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "Немає апарата: показано план"
 
@@ -60,10 +56,6 @@ msgstr "Шлях місії вибраного апарата на її висо
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "На цій карті"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
-msgstr "Трек {track} з логу на його висотах (як записано)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fog"
@@ -157,10 +149,6 @@ msgstr "Умістити"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
 msgstr "Перекрито {amount}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
-msgstr "Пронумеровані маркери на точках маршруту місії, кожен на лінії до землі"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layers section"
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr "Обліт"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr "Повідомлення"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr "Знову облітати апарат (камера «Обліт»)"
 
@@ -352,10 +335,6 @@ msgstr "Геозона"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "Геозона вибраного апарата на землі (без апарата — з плану): дозволені ділянки зелені, заборонені червоні"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
-msgstr "Місія з логу (збережена в апараті або востаннє надіслана у .tlog) на її висотах; також на графіку логу й 2D-карті логу"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station to check from: home isn't known yet and none is placed"

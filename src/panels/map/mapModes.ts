@@ -66,6 +66,8 @@ export const MAP_KEYS = {
   follow: "omniMap.follow",
   flightHidden: "omniMap.flightHidden",
   planHidden: "omniMap.planHidden",
+  /** The Log Map's hidden layers, in 2D and 3D (logReview/logLayers.tsx). */
+  reviewHidden: "omniMap.reviewHidden",
   /** Flight shown in 3D (the 3D button; Map3dView). */
   threeD: "omniMap.3d",
 } as const;

@@ -138,6 +138,8 @@ import { PlanMenu, type PlanMenuAt } from "../plan/PlanMenu";
 import { PlanToolbar, SelectionChips, planPoints, selectInside, selectLeg, usePlanTools } from "../plan/planTools";
 import { SIM_START_LAYER, SimStartMenuItem, useSimStartFlag, useSimStartLayer } from "../sim/simStart";
 import { BookmarkTool } from "../../logReview/BookmarkTool";
+import { LogLayerSections, useLogLayers } from "../../logReview/logLayers";
+import { lightLatest, missionHitEl, missionHits } from "../../logReview/missionHits";
 import { bookmarkMarkEl, useBookmarkMarks } from "../../logReview/bookmarkMarks";
 import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
 import { useLineColors } from "../tuning/LivePlot";
@@ -688,6 +690,8 @@ export function Map3dView({
   );
 }
 
+/** The layers of the terrain itself (the Layers panel's Terrain section), in every mode. */
+const TERRAIN_LAYERS = ["grid", "contours"];
 const NO_TRACK = ["trail"];
 const NO_ITEMS: MissionItem[] = [];
 
@@ -775,7 +779,7 @@ function View3d({
     exag: [exag, setExag],
     fog: [fog, setFog],
     ground: [ground, setGround],
-    showMarks: [showMarks, setShowMarks],
+    showMarks: [marksSetting, setShowMarks],
     hidden: [hiddenList, setHiddenList],
     typeKey,
     overlayKey,
@@ -799,7 +803,11 @@ function View3d({
   /** The obstructed stretches' time labels (Antenna LOS), then the overlaps' and the loiters' too
    *  tight to fly (Expected path), placed every frame. */
   const losLabelEls = useRef<(HTMLDivElement | null)[]>([]);
-  const hidden = new Set(hiddenList);
+  // Review: the Log Map's layers, the 2D map's own setting (logLayers.tsx); the terrain's (grid,
+  // contours) stay this view's.
+  const logLayers = useLogLayers();
+  const showMarks = review ? logLayers.shown("waypoints") : marksSetting;
+  const hidden = new Set(review ? [...hiddenList.filter((id) => TERRAIN_LAYERS.includes(id)), ...logLayers.hidden] : hiddenList);
   const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
   const kmlRef = useRef<KmlLayers | null>(null);
   const fenceRef = useRef<Fence3d | null>(null);
@@ -907,18 +915,21 @@ function View3d({
   const [marking, setMarking] = useState(false);
   const markingRef = useRef(marking);
   markingRef.current = marking;
-  const logMarks = useBookmarkMarks(review);
+  // (Shown while the Bookmark tool is down, whatever the layer says: what it adds is seen.)
+  const logMarks = useBookmarkMarks(review && (logLayers.shown("bookmarks") || marking));
   const logMarksKey = logMarks.map((b) => `${b.n}@${b.time}`).join();
   // Review: the log's mission (as the vehicle stored or was sent it) and messages, shown as on the
   // Log Graph and the 2D Log Map (the same settings).
-  const [logMissionOn, setLogMissionOn] = useSetting(MISSION_KEY, true);
-  const [logMessagesOn, setLogMessagesOn] = useSetting(MESSAGES_KEY, true);
+  const [logMissionOn] = useSetting(MISSION_KEY, true);
+  const [logMessagesOn] = useSetting(MESSAGES_KEY, true);
   const [logLevels] = useSetting(LEVELS_KEY, ALL_LEVELS);
   const themeColors = useStore(themeStore).colors;
   const logDots = useMemo(
     () => (review && logMessagesOn ? messageDots(logSummary, logLevels, themeColors) : []),
     [review, logMessagesOn, logSummary, logLevels, themeColors],
   );
+  const logEventsOn = review && logMissionOn && logLayers.shown("events");
+  const logHits = useMemo(() => (logEventsOn ? missionHits(logSummary) : []), [logEventsOn, logSummary]);
   const logDotsBox = useRef<HTMLDivElement>(null);
   const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
   const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
@@ -1537,7 +1548,7 @@ function View3d({
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.showMarks = showMarks;
   }, [showMarks]);
-  const hiddenKey = hiddenList.join(",");
+  const hiddenKey = [...hidden].join(",");
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
   const terrainRef = useRef<TerrainFollower | null>(null);
@@ -1672,6 +1683,39 @@ function View3d({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logMarksKey, mapInstance]);
+  // Review: where each mission item started or was reached, as on the 2D Log Map (a flag off its
+  // point, clear of the waypoint's own marker), placed every frame.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const box = logDotsBox.current;
+    if (!scene || !box) return;
+    const placed = logHits.filter((h) => h.alt !== null);
+    const els = placed.map((h) => {
+      const el = missionHitEl(box.ownerDocument, h, setLogMenu);
+      el.classList.add("log-wp-hit-3d");
+      el.style.display = "none";
+      box.appendChild(el);
+      return el;
+    });
+    scene.logHits = placed.map((h): Point3 => [h.lon, h.lat, h.alt!]);
+    scene.onLogHits = (xy) =>
+      els.forEach((el, i) => {
+        const at = xy[i];
+        el.style.display = at ? "" : "none";
+        if (at) el.style.transform = `translate(${(at[0] + 6).toFixed(1)}px, ${(at[1] - 6).toFixed(1)}px) translate(0, -100%)`;
+      });
+    const stop = lightLatest(
+      placed.map((h) => h.time),
+      (i) => els[i],
+    );
+    mapRef.current?.triggerRepaint();
+    return () => {
+      stop();
+      scene.logHits = [];
+      scene.onLogHits = null;
+      els.forEach((el) => el.remove());
+    };
+  }, [logHits, mapInstance]);
   // The Bookmark tool's crosshair over the view.
   useEffect(() => {
     const c = mapRef.current?.getCanvas();
@@ -3090,46 +3134,7 @@ function View3d({
         }
         layers={
           review ? (
-            <LayersSection title={t`On this map`}>
-              <LayerToggle
-                label={t({ message: "Mission", context: "map layer: mission path" })}
-                swatch={missionCss}
-                checked={logMissionOn}
-                onChange={setLogMissionOn}
-                title={t`The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map`}
-              />
-              <LayerToggle
-                label={t`Waypoints`}
-                checked={showMarks}
-                onChange={setShowMarks}
-                title={t`Numbered markers at the mission's waypoints, each on a line down to the ground`}
-              />
-              <LayerToggle
-                label={t({ message: "Messages", context: "map layer: log messages" })}
-                checked={logMessagesOn}
-                onChange={setLogMessagesOn}
-                title={t`A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it`}
-              />
-              {logTracks.map(({ p, css }) => {
-                const track = p.label;
-                return (
-                  <LayerToggle
-                    key={p.name}
-                    label={p.label}
-                    swatch={css}
-                    checked={!hidden.has(`log:${p.name}`)}
-                    onChange={(on) => showLayer(`log:${p.name}`, on)}
-                    title={t`The log's ${track} track, at its altitudes (as logged)`}
-                  />
-                );
-              })}
-              <LayerToggle
-                label={t`Overlays`}
-                checked={!hidden.has("kml")}
-                onChange={(on) => showLayer("kml", on)}
-                title={t`The overlay files (MISSION > Overlay), on the ground and at altitude`}
-              />
-            </LayersSection>
+            <LogLayerSections layers={logLayers} />
           ) : (
             <LayersSection title={t`On this map`}>
               <LayerToggle

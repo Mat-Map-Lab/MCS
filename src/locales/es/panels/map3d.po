@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr "Rumbo"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr "Un punto donde estaba el vehículo en cada mensaje (los niveles que muestra la Gráfica de registro); señala uno para leerlo"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "Sin vehículo: se muestra el plan"
 
@@ -60,10 +56,6 @@ msgstr "La ruta de la misión del vehículo seleccionado, a sus altitudes"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "En este mapa"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
-msgstr "La traza {track} del registro, a sus altitudes (tal como se registraron)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fog"
@@ -157,10 +149,6 @@ msgstr "Ajustar"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
 msgstr "Bloqueado {amount}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
-msgstr "Marcadores numerados en los waypoints de la misión, cada uno en una línea hasta el suelo"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layers section"
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr "Órbita"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr "Mensajes"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr "Orbitar de nuevo el vehículo (cámara Órbita)"
 
@@ -352,10 +335,6 @@ msgstr "Valla"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "La geovalla del vehículo seleccionado en el suelo (sin vehículo: la del plan): áreas de inclusión en verde, de exclusión en rojo"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
-msgstr "La misión del registro (tal como la guardó el vehículo, o como se envió por última vez en un .tlog), a sus altitudes; también en la Gráfica de registro y en el Mapa de registro 2D"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station to check from: home isn't known yet and none is placed"
