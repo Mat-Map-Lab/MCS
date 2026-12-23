@@ -241,6 +241,10 @@ msgid "Terrain blocked"
 msgstr "被地形遮挡"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "点击地形放置测绘中心（任务 > 测绘）· Esc 取消"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "路径中有 {length} 的菲涅耳区受阻：以 {speed} 约需 {time}"
 

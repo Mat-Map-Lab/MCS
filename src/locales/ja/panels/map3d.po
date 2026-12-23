@@ -241,6 +241,10 @@ msgid "Terrain blocked"
 msgstr "地形で遮断"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "地形をクリックしてサーベイの中心を配置します(ミッション > サーベイ) · Escでキャンセル"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "経路の{length}でフレネルゾーンに障害物があります({speed}で約{time})"
 

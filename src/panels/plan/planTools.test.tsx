@@ -93,6 +93,49 @@ describe("plan tools", () => {
     expect(screen.getByRole("button", { name: "Waypoint" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("the survey tools are a group of their own", () => {
+    render(<Map />);
+    const names = (g: string) => [...screen.getByRole("group", { name: g }).querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+    expect(names("Add")).toEqual(["Home", "Waypoint", "Rally point", "GCS"]);
+    expect(names("Survey")).toEqual(["Survey polygon", "Survey circle", "Survey line"]);
+  });
+
+  it("Survey circle: a click places one, a click on an area selects it", () => {
+    render(<Map />);
+    pick("Survey circle");
+    click(1, 1);
+    click(2, 2);
+    const [a, b] = ss.getSurveys();
+    expect([a.circle, b.circle]).toMatchObject([
+      { lat: 1, lon: 1 },
+      { lat: 2, lon: 2 },
+    ]);
+    act(() => void tools.click(1, 1, () => a.id, true));
+    expect(ss.getSurveys()).toHaveLength(2);
+    expect(ss.surveySelStore.get()).toBe(a.id);
+  });
+
+  it("Survey line: counts points until Esc; the polygon tool ends it", () => {
+    render(<Map />);
+    pick("Survey line");
+    expect(ps.planModeStore.get()).toBe("survey");
+    click(1, 1);
+    expect(screen.getByText(/1 point \(needs 2\+\)/)).toBeTruthy();
+    click(1, 1.01);
+    expect(ss.getSurveys().map((v) => v.line?.points)).toEqual([
+      [
+        [1, 1],
+        [1, 1.01],
+      ],
+    ]);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(ss.surveyDrawingStore.get()).toBeNull();
+    click(2, 2);
+    expect(ss.getSurveys()).toHaveLength(2);
+    pick("Survey polygon");
+    expect(ss.surveyDrawingStore.get()).toBeNull();
+  });
+
   it("a map that doesn't edit leaves a survey area being drawn elsewhere alone", () => {
     act(() => ss.surveyDrawingStore.set(ss.newSurvey([[1, 1]])));
     const drawn = ss.surveyDrawingStore.get();
@@ -145,5 +188,29 @@ describe("the right-click menu", () => {
     fireEvent.click(screen.getByText("Set home here"));
     expect(ps.planStore.get().home).toMatchObject({ x: 4, y: 5 });
     expect(open).toBe(false);
+  });
+
+  it("a survey line's point: not deleted from the last two", () => {
+    act(
+      () =>
+        void ss.newLineSurvey([
+          [1, 1],
+          [1, 1.01],
+          [1, 1.02],
+        ]),
+    );
+    const v = ss.getSurveys()[0];
+    function Menu() {
+      tools = pt.usePlanTools({ current: document.body });
+      const at = { x: 0, y: 0, lat: 1, lon: 1, index: null, kind: null, corner: { survey: v.id, i: 0 } };
+      return <pm.PlanMenu menu={at} tools={tools} container={null} onClose={() => {}} />;
+    }
+    render(<Menu />);
+    expect(screen.getByText(/point 1$/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Delete this point"));
+    expect(ss.getSurvey(v.id)?.line?.points).toHaveLength(2);
+    cleanup();
+    render(<Menu />);
+    expect(screen.getByText("Delete this point").closest("button")?.disabled).toBe(true);
   });
 });

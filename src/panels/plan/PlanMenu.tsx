@@ -36,7 +36,18 @@ import {
   setPolygonInclusion,
   setReturnPoint,
 } from "../../mission/planStore";
-import { addCorner, getSurvey, newSurvey, removeCorner, selectSurvey, surveyDrawingStore } from "../../mission/surveyStore";
+import { surveyHandles } from "../../mission/survey";
+import {
+  addCorner,
+  getSurvey,
+  minCorners,
+  newCircleSurvey,
+  newLineSurvey,
+  newSurvey,
+  removeCorner,
+  selectSurvey,
+  surveyDrawingStore,
+} from "../../mission/surveyStore";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { MISSION_KINDS, type PlanTools, kindName } from "./planTools";
 
@@ -53,7 +64,7 @@ export interface PlanMenuAt {
   /** Mission: the leg under the cursor, as the index of the item it goes to (its locks are on
    *  that item's row, as in the table). */
   leg?: number;
-  /** Survey mode: the survey corner right-clicked. */
+  /** Survey mode: the survey corner (a line: its point) right-clicked. */
   corner?: { survey: number; i: number };
 }
 
@@ -70,7 +81,7 @@ export function PlanMenu({
   onClose: () => void;
   children?: ReactNode;
 }) {
-  const { drawing, surveyDrawing } = tools;
+  const { drawing, surveyDrawing, surveyLine } = tools;
   const menuAction = (fn: () => void) => {
     fn();
     onClose();
@@ -151,16 +162,17 @@ export function PlanMenu({
           const c = menu.corner;
           const corner = c.i + 1;
           const surveyName = v?.name ?? "";
+          const last = !!v && surveyHandles(v).length <= minCorners(v);
           return (
             v && (
               <>
-                <div className="menu-coords">{t`${surveyName}, corner ${corner}`}</div>
+                <div className="menu-coords">{v.line ? t`${surveyName}, point ${corner}` : t`${surveyName}, corner ${corner}`}</div>
                 <MenuItem
-                  disabled={v.area.length <= 3}
-                  title={v.area.length <= 3 ? t`An area needs at least 3 corners` : undefined}
+                  disabled={last}
+                  title={!last ? undefined : v.line ? t`A line needs at least 2 points` : t`An area needs at least 3 corners`}
                   onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
                 >
-                  <Trans>Delete this corner</Trans>
+                  {v.line ? <Trans>Delete this point</Trans> : <Trans>Delete this corner</Trans>}
                 </MenuItem>
                 <MenuItem
                   onClick={() =>
@@ -170,7 +182,7 @@ export function PlanMenu({
                     })
                   }
                 >
-                  <Trans>Add corners to this area</Trans>
+                  {v.line ? <Trans>Add points to this line</Trans> : <Trans>Add corners to this area</Trans>}
                 </MenuItem>
                 <hr />
               </>
@@ -194,10 +206,10 @@ export function PlanMenu({
           {surveyDrawing !== null && (
             <>
               <MenuItem onClick={() => menuAdd("survey", () => addCorner(surveyDrawing, menu.lat, menu.lon))}>
-                <Trans>Add corner here</Trans>
+                {surveyLine ? <Trans>Add point here</Trans> : <Trans>Add corner here</Trans>}
               </MenuItem>
               <MenuItem onClick={() => menuAction(() => surveyDrawingStore.set(null))}>
-                <Trans>Finish area</Trans>
+                {surveyLine ? <Trans>Finish line</Trans> : <Trans>Finish area</Trans>}
               </MenuItem>
               <hr />
             </>
@@ -254,6 +266,12 @@ export function PlanMenu({
           </MenuItem>
           <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>
             <Trans>Start a survey area here</Trans>
+          </MenuItem>
+          <MenuItem onClick={() => menuAdd("survey", () => newCircleSurvey(menu.lat, menu.lon))}>
+            <Trans>Survey circle here</Trans>
+          </MenuItem>
+          <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newLineSurvey([[menu.lat, menu.lon]])))}>
+            <Trans>Start a survey line here</Trans>
           </MenuItem>
           <hr />
         </>

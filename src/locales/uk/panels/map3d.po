@@ -241,6 +241,10 @@ msgid "Terrain blocked"
 msgstr "Перекрито рельєфом"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "Клацніть рельєф, щоб розмістити центр зйомки (МІСІЯ > Зйомка) · Esc — скасувати"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "Зону Френеля перекрито на {length} шляху: приблизно {time} за {speed}"
 

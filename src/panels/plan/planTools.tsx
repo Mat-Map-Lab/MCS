@@ -1,5 +1,5 @@
 // The tools that edit the plan on a map, the same on the 2D map (PlanMode.tsx) and the 3D view
-// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Fence, Select), what a click with each
+// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Survey, Fence, Select), what a click with each
 // does, the area being drawn, and the selection across lists. Each map only says where a click
 // landed and which points an outline holds. The right-click menu is PlanMenu.tsx.
 import { plural, t } from "@lingui/core/macro";
@@ -38,7 +38,8 @@ import {
   setReturnPoint,
 } from "../../mission/planStore";
 import { circleRing } from "../../mission/radii";
-import { addCorner, getSurvey, getSurveys, newSurvey, selectSurvey, surveyDrawingStore } from "../../mission/surveyStore";
+import { surveyHandles } from "../../mission/survey";
+import { addCorner, getSurvey, getSurveys, newCircleSurvey, newLineSurvey, newSurvey, selectSurvey, surveyDrawingStore } from "../../mission/surveyStore";
 import type { AreaTool } from "../map/areaSelect";
 import {
   IconAntenna,
@@ -51,6 +52,8 @@ import {
   IconRally,
   IconReturn,
   IconSurvey,
+  IconSurveyCircle,
+  IconSurveyLine,
   IconWaypoint,
   ToolButton,
 } from "../map/MapControls";
@@ -58,12 +61,14 @@ import {
 /** What a click on the map adds with a fence tool. */
 export type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 /** The add tool picked (setting plan.tool; null: none, a click adds nothing). */
-export type AddTool = "home" | "waypoint" | "rally" | "survey" | "gcs" | FenceTool;
+export type AddTool = "home" | "waypoint" | "rally" | SurveyTool | "gcs" | FenceTool;
+export type SurveyTool = "survey" | "surveyCircle" | "surveyLine";
+const isSurveyTool = (t: AddTool | null): t is SurveyTool => t === "survey" || t === "surveyCircle" || t === "surveyLine";
 const FENCE_TOOL_IDS: readonly string[] = ["polyIn", "polyOut", "circleIn", "circleOut", "return"];
 const isFenceTool = (t: AddTool | null): t is FenceTool => t !== null && FENCE_TOOL_IDS.includes(t);
 /** The list a tool adds to, shown in the Mission panel when it is picked. */
 const toolMode = (t: AddTool): PlanMode =>
-  t === "waypoint" || t === "home" ? "mission" : t === "rally" ? "rally" : t === "survey" ? "survey" : t === "gcs" ? "gcs" : "fence";
+  t === "waypoint" || t === "home" ? "mission" : t === "rally" ? "rally" : isSurveyTool(t) ? "survey" : t === "gcs" ? "gcs" : "fence";
 /** The tool before every tool was on the map (settings plan.clickAdds, plan.fenceTool, read once):
  *  the one the list shown then had, if Click adds was on. */
 const OLD_CLICK_ADDS = "plan.clickAdds";
@@ -194,14 +199,40 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; t
   {
     id: "survey",
     get label() {
-      return t({ message: "Survey area", context: "map tool" });
+      return t({ message: "Survey polygon", context: "map tool" });
     },
     icon: <IconSurvey />,
     get title() {
-      return t`Survey area tool: click the map for each corner, then Finish; a click on an area selects it`;
+      return t`Survey polygon: click the map for each corner, then Finish; a click on an area selects it`;
     },
     get title3d() {
-      return t`Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
+      return t`Survey polygon: click the terrain for each corner, then Finish (or Esc); drag a corner to change it`;
+    },
+  },
+  {
+    id: "surveyCircle",
+    get label() {
+      return t({ message: "Survey circle", context: "map tool" });
+    },
+    icon: <IconSurveyCircle />,
+    get title() {
+      return t`Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it`;
+    },
+    get title3d() {
+      return t`Survey circle: click its center on the terrain, then drag its edge or type the radius`;
+    },
+  },
+  {
+    id: "surveyLine",
+    get label() {
+      return t({ message: "Survey line", context: "map tool" });
+    },
+    icon: <IconSurveyLine />,
+    get title() {
+      return t`Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it`;
+    },
+    get title3d() {
+      return t`Survey line: click the terrain along a road, river or shore, then Finish (or Esc); drag a point to change it`;
     },
   },
   {
@@ -292,7 +323,8 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
   /** The survey new clicks add corners to (shared with the Survey editor's "Add corners"). */
   const surveyDrawing = useStore(surveyDrawingStore);
   const surveys = useThrottledStore(planStore, 100).surveys;
-  const surveyCorners = surveys?.find((v) => v.id === surveyDrawing)?.area.length ?? 0;
+  const surveyDrawn = surveys?.find((v) => v.id === surveyDrawing);
+  const surveyCorners = surveyDrawn ? surveyHandles(surveyDrawn).length : 0;
   // Event handlers registered once read the latest values through this.
   const live = useRef({ tool, drawing, areaTool });
   live.current = { tool, drawing, areaTool };
@@ -302,11 +334,12 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
   };
 
   // A polygon being drawn ends when the tool changes, or it disappears (undo, delete); a survey
-  // area when another add tool is picked.
+  // area or line when another add tool is picked.
   useEffect(() => {
     if (!active) return;
     setDrawing(null);
-    if (tool !== null && tool !== "survey") surveyDrawingStore.set(null);
+    const drawn = getSurvey(surveyDrawingStore.get());
+    if (tool !== null && !(drawn && tool === (drawn.line ? "surveyLine" : "survey"))) surveyDrawingStore.set(null);
   }, [tool, active]);
   useEffect(() => {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
@@ -373,16 +406,16 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
   const click = (lat: number, lon: number, surveyAt: () => number | null, atEnd: boolean) => {
     const a = live.current.tool;
     // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
-    // tool) or, with the survey tool, a new one is started.
+    // tool) or, with a survey tool, a new one is started.
     const surveyId = surveyDrawingStore.get();
-    if (surveyId !== null || a === "survey") {
+    if (surveyId !== null || isSurveyTool(a)) {
       if (surveyId !== null && getSurvey(surveyId)) return addCorner(surveyId, lat, lon);
       const under = surveyAt();
       if (under !== null) return selectSurvey(under);
-      if (a === "survey") {
-        showList("survey");
-        surveyDrawingStore.set(newSurvey([[lat, lon]]));
-      }
+      if (!isSurveyTool(a)) return;
+      showList("survey");
+      if (a === "surveyCircle") newCircleSurvey(lat, lon);
+      else surveyDrawingStore.set(a === "surveyLine" ? newLineSurvey([[lat, lon]]) : newSurvey([[lat, lon]]));
       return;
     }
     // So does a fence polygon (one started from the right-click menu too, whatever the tool).
@@ -411,6 +444,8 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     drawingCorners,
     setDrawing,
     surveyDrawing,
+    /** The survey being drawn goes along a line: it has points, not corners. */
+    surveyLine: !!surveyDrawn?.line,
     surveyCorners,
     areaTool,
     setAreaTool,
@@ -426,11 +461,17 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
 }
 export type PlanTools = ReturnType<typeof usePlanTools>;
 
-/** How many corners the area being drawn has, and Finish. */
-function DrawingStatus({ corners, title, onFinish }: { corners: number; title: string; onFinish: () => void }) {
+/** How many corners the area being drawn has (`line`: the line's points), and Finish. */
+function DrawingStatus({ corners, line = false, title, onFinish }: { corners: number; line?: boolean; title: string; onFinish: () => void }) {
   return (
     <span className="drawing-status">
-      {corners < 3 ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" }) : plural(corners, { one: "# corner", other: "# corners" })}
+      {line
+        ? corners < 2
+          ? plural(corners, { one: "# point (needs 2+)", other: "# points (needs 2+)" })
+          : plural(corners, { one: "# point", other: "# points" })
+        : corners < 3
+          ? plural(corners, { one: "# corner (needs 3+)", other: "# corners (needs 3+)" })
+          : plural(corners, { one: "# corner", other: "# corners" })}
       <button onClick={onFinish} title={title}>
         <Trans context="button: finish drawing an area">Finish</Trans>
       </button>
@@ -443,27 +484,35 @@ function DrawingStatus({ corners, title, onFinish }: { corners: number; title: s
  *  shows on. `threeD`: the 3D view's hints. */
 export function PlanToolbar({ tools, threeD = false }: { tools: PlanTools; threeD?: boolean }) {
   const { tool, areaTool, setAreaTool, drawing, surveyDrawing, toolsOpen, setToolsOpen, pickAddTool } = tools;
+  const addButton = (a: (typeof ADD_TOOLS)[number]) => {
+    const on = tool === a.id && !areaTool;
+    return (
+      <ToolButton
+        key={a.id}
+        icon={a.icon}
+        label={a.label}
+        className={isSurveyTool(a.id) ? "survey" : undefined}
+        active={on}
+        title={`${threeD ? a.title3d : a.title}. ${t`Click again to put it down.`}`}
+        onClick={() => pickAddTool(on ? null : a.id)}
+      />
+    );
+  };
   return (
     <>
       <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
-        {ADD_TOOLS.map((a) => {
-          const on = tool === a.id && !areaTool;
-          return (
-            <ToolButton
-              key={a.id}
-              icon={a.icon}
-              label={a.label}
-              active={on}
-              title={`${threeD ? a.title3d : a.title}. ${t`Click again to put it down.`}`}
-              onClick={() => pickAddTool(on ? null : a.id)}
-            />
-          );
-        })}
+        {ADD_TOOLS.filter((a) => !isSurveyTool(a.id)).map(addButton)}
+      </div>
+      <div className="tool-group survey-tools" role="group" aria-label={t({ message: "Survey", context: "plan mode tab: survey areas" })}>
+        {ADD_TOOLS.filter((a) => isSurveyTool(a.id)).map(addButton)}
       </div>
       {surveyDrawing !== null && (
         <DrawingStatus
           corners={tools.surveyCorners}
-          title={t`Finish this survey area (Esc); drag its corners to change it`}
+          line={tools.surveyLine}
+          title={
+            tools.surveyLine ? t`Finish this survey line (Esc); drag its points to change it` : t`Finish this survey area (Esc); drag its corners to change it`
+          }
           onFinish={() => surveyDrawingStore.set(null)}
         />
       )}

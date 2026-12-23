@@ -82,6 +82,10 @@ msgstr "כיוון"
 msgid "zoom in for terrain"
 msgstr "התקרב לנתוני פני שטח"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "הוסף נקודה כאן (לחץ, או גרור כדי למקם)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "כדורים פורחים וספינות אוויר"
@@ -259,6 +263,10 @@ msgstr "ללא"
 #: src/panels/map/adsb.ts
 msgid "Ground vehicles, obstacles, space"
 msgstr "כלי קרקע, מכשולים, חלל"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "מרכז הסקר: גרור להזזה"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
@@ -898,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "הכלי עובר ל-Guided, טס לכאן ומחזיק כאן."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "גרור כדי לשנות את הרדיוס"
 
@@ -929,6 +938,10 @@ msgstr "דאונים, קלים במיוחד, מצנחים"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "מכ״ם מבוקר האיכות (MRMS) של שירות מזג האוויר הלאומי לארה״ב היבשתית, אלסקה, הוואי, הקריביים וגואם, תמונה כל 6-8 דקות."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "נקודה {corner} של קו הסקר: גרור להזזה, לחץ לחיצה ימנית לתפריט"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

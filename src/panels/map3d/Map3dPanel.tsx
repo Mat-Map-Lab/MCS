@@ -78,7 +78,19 @@ import {
   type PlanItem,
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
-import { getSurvey, moveCorner, selectSurvey, surveyDrawingStore, surveySelStore } from "../../mission/surveyStore";
+import { surveyHandles } from "../../mission/survey";
+import {
+  dragHandle,
+  dropHandle,
+  getSurvey,
+  placeSurveyCenter,
+  selectSurvey,
+  shownSurveys,
+  surveyDraftStore,
+  surveyDrawingStore,
+  surveyPickStore,
+  surveySelStore,
+} from "../../mission/surveyStore";
 import { fenceShapes } from "../../mission/fence";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
@@ -243,7 +255,7 @@ const JUMP_DIST_M = 1500;
 const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
 
 /** What a handle on the ground edits (areaShown): a fence item (by its index in the fence list) or
- *  a survey area's corner. */
+ *  a survey area's corner (a circle's center or edge: surveyHandles). */
 type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number };
 
 /** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
@@ -564,9 +576,14 @@ function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
   return best && [lon, lat, best[2]];
 }
 
-/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). */
-function groupMarks(marks: Mark[], group: LayerGroup): Mark[] {
-  return marks.map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
+/** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). A survey's
+ *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles. */
+function groupMarks(marks: Mark[], group: LayerGroup, items: readonly MissionItem[] = []): Mark[] {
+  return marks.map((m) => ({
+    ...m,
+    hidden: (items[m.index] as { survey?: number } | undefined)?.survey !== undefined,
+    cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}`,
+  }));
 }
 
 /** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
@@ -786,11 +803,13 @@ function View3d({
   const losShown = losSetting?.[0] ?? false;
   /** The plan's ground stations and radio (PLAN > GCS). */
   const gcs = useStore(gcsStore);
-  /** Pick on map (PLAN > GCS): the next click on the terrain places that ground station (the
-   *  Synthetic Vision view has no Antenna LOS: it doesn't pick). */
-  const picking = useStore(gcsPickStore) !== null && !synthetic;
+  /** Pick on map (PLAN > GCS, Survey): the next click on the terrain places that ground station
+   *  or a survey's center (the Synthetic Vision view has no Antenna LOS: it doesn't pick). */
+  const gcsPicking = useStore(gcsPickStore) !== null;
+  const surveyPicking = useStore(surveyPickStore) !== null;
+  const picking = (gcsPicking || surveyPicking) && !synthetic;
   const pickRef = useRef<((lat: number, lon: number) => void) | null>(null);
-  pickRef.current = picking ? placePicked : null;
+  pickRef.current = picking ? (gcsPicking ? placePicked : placeSurveyCenter) : null;
   /** The antennas' markers (as the stations are listed), placed every frame. */
   const antennaEls = useRef<(HTMLDivElement | null)[]>([]);
   /** The obstructed stretches' time labels (Antenna LOS), then the overlaps' and the loiters' too
@@ -878,7 +897,9 @@ function View3d({
    *  reach there). */
   const viewRef = useRef<{ fit(): boolean; jump(lat: number, lon: number): boolean } | null>(null);
   const fenceState = useStore(fenceStore);
-  const planSurveys = useStore(planStore).surveys;
+  const planned = useStore(planStore).surveys;
+  const surveyDraft = useStore(surveyDraftStore);
+  const planSurveys = useMemo(() => planned && shownSurveys(planned, surveyDraft), [planned, surveyDraft]);
   const surveySel = useStore(surveySelStore);
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
@@ -1821,7 +1842,7 @@ function View3d({
         setMissionPts(sceneRef.current.mission);
         sceneRef.current.missionColor = missionRgba(missionGroup);
         // Each group's markers in its color (mapView.css .lg-plan, .lg-vehicle).
-        marksRef.current?.set(groupMarks(marks, missionGroup));
+        marksRef.current?.set(groupMarks(marks, missionGroup, mission?.items));
         setStraight({ path, partial });
         return true;
       }),
@@ -1972,24 +1993,28 @@ function View3d({
         if (src.kind === "survey") {
           selectSurvey(src.id);
           if (planModeStore.get() !== "survey") setPlanMode("survey");
-          const corner = getSurvey(src.id)?.area[src.i];
+          const handle = () => {
+            const v = getSurvey(src.id);
+            return v && surveyHandles(shownSurveys([v])[0])[src.i];
+          };
+          const corner = handle();
           if (!corner) return;
           return go(e, {
             now: () => {
-              const c = getSurvey(src.id)?.area[src.i];
+              const c = handle();
               return c ? [c[1], c[0]] : null;
             },
             alt: groundAt(corner[1], corner[0]),
             // One undo step (the survey's rows in the mission are made again as it moves).
             move: (lat, lon, first) => {
               if (first) checkpoint("mission");
-              moveCorner(src.id, src.i, lat, lon, { record: false });
+              dragHandle(src.id, src.i, lat, lon);
               return true;
             },
             liftBase: () => 0,
             lift: false,
             liftText: () => "",
-            end: () => {},
+            end: dropHandle,
           });
         }
         const uid = fenceStore.get().items[src.index]?.uid;
@@ -2030,7 +2055,8 @@ function View3d({
         const src = areaRef.current[mark.index]?.src;
         if (!src) return;
         if (src.kind === "fence") return listMenu("fence", src.index, e);
-        const c = getSurvey(src.id)?.area[src.i];
+        const v = getSurvey(src.id);
+        const c = v && surveyHandles(v)[src.i];
         if (c) setMenu({ x: e.clientX, y: e.clientY, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: src.id, i: src.i } });
       },
     );
@@ -2300,7 +2326,14 @@ function View3d({
       for (const v of poly.vertices) push(v.lon, v.lat, "", `fence-vertex${poly.inclusion ? "" : " excl"}`, { kind: "fence", index: v.index });
     for (const c of shapes.circles) push(c.lon, c.lat, "", `fence-center${c.inclusion ? "" : " excl"}`, { kind: "fence", index: c.index });
     if (shapes.returnPoint) push(shapes.returnPoint.lon, shapes.returnPoint.lat, "R", "fence-return", { kind: "fence", index: shapes.returnPoint.index });
-    for (const v of planSurveys ?? []) v.area.forEach(([lat, lon], i) => push(lon, lat, "", "survey-corner", { kind: "survey", id: v.id, i }));
+    for (const v of planSurveys ?? [])
+      surveyHandles(v).forEach(([lat, lon], i) =>
+        push(lon, lat, "", !v.circle ? "survey-corner" : i === 0 ? "survey-corner survey-center" : "survey-corner survey-radius", {
+          kind: "survey",
+          id: v.id,
+          i,
+        }),
+      );
     return out;
   }, [editing, fenceState.items, planSurveys]);
   const areaRef = useRef(areaShown);
@@ -2415,7 +2448,7 @@ function View3d({
         if (!sceneRef.current) return false;
         sceneRef.current.otherMission = other ? marks.map((m) => m.p) : [];
         setOtherPts(sceneRef.current.otherMission);
-        otherMarksRef.current?.set(other ? groupMarks(marks, other.group) : []);
+        otherMarksRef.current?.set(other ? groupMarks(marks, other.group, other.mission.items) : []);
         mapRef.current?.triggerRepaint();
         return true;
       }),
@@ -2761,7 +2794,9 @@ function View3d({
     el.style.cursor = "crosshair";
     const win = el.ownerDocument.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") gcsPickStore.set(null);
+      if (e.key !== "Escape") return;
+      gcsPickStore.set(null);
+      surveyPickStore.set(null);
     };
     win.addEventListener("keydown", onKey);
     return () => {
@@ -2782,7 +2817,9 @@ function View3d({
           ? t`Terrain downloading…`
           : null
     : picking
-      ? t`Click the terrain to place the ground station (MISSION > GCS) · Esc cancels`
+      ? gcsPicking
+        ? t`Click the terrain to place the ground station (MISSION > GCS) · Esc cancels`
+        : t`Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels`
       : !hasPose && !planning
         ? synthetic
           ? null

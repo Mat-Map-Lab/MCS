@@ -4367,6 +4367,7 @@ button.fav.on {
 }
 .survey-pattern {
   justify-self: start;
+  flex-wrap: wrap;
 }
 .survey-pattern button.active {
   background: var(--survey);

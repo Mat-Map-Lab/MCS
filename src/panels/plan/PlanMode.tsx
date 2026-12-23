@@ -1,13 +1,13 @@
 // The map's Plan mode (panels/map/MapView.tsx; the Planner Map is a map locked to it). Everything
 // it adds to the map is taken off again when the map leaves Plan mode.
 // Every list is editable at once, whatever the Mission panel shows: every tool is in the Tools
-// column (planTools.tsx, the same in the 3D view; Add: home, waypoint, rally point, survey area,
-// ground station; Fence: the shapes and the return point; Select:
+// column (planTools.tsx, the same in the 3D view; Add: home, waypoint, rally point,
+// ground station; Survey: a polygon, a circle, along a line; Fence: the shapes and the return point; Select:
 // Box, Lasso). The map drives the table: picking a tool, or selecting or dragging an item, shows
 // that list in the Mission panel (planModeStore); its switch still works by hand.
 // Home tool: click sets the plan's home. Waypoint tool: click adds a waypoint. Fence shapes: click (a polygon gets a corner per click
 // until Finish / Esc); drag corners, circle centers and radius handles; ⊕ on an edge inserts a
-// corner. Rally: click adds a rally point. Survey: click each corner, then Finish. Right-click for
+// corner. Rally: click adds a rally point. Survey: click each corner (a line's points), then Finish, or a circle's center. Right-click for
 // menus (PlanMenu.tsx). Click a leg to select its two waypoints (Ctrl: add them), as in the table; right-click a
 // waypoint or a leg to lock / unlock what the table's padlocks do.
 // Selecting (shared with the Mission panel's table): click a marker, Ctrl+click adds / removes one
@@ -74,8 +74,21 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
 import { gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
 import { GcsOverlay } from "../map/gcsOverlay";
-import type { LatLonPair } from "../../mission/survey";
-import { addCorner, getSurvey, inMission, moveCorner, pathOf, selectSurvey, surveySelStore } from "../../mission/surveyStore";
+import { type LatLonPair, surveyHandles } from "../../mission/survey";
+import {
+  addCorner,
+  dragHandle,
+  dropHandle,
+  getSurvey,
+  inMission,
+  pathOf,
+  placeSurveyCenter,
+  selectSurvey,
+  shownSurveys,
+  surveyDraftStore,
+  surveyPickStore,
+  surveySelStore,
+} from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
 import { vehicleSvg } from "../map/vehicleIcon";
 import { Motion } from "../map/motion";
@@ -213,27 +226,31 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
 
   // The select tools: crosshair cursor while one is picked.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);
-  // Pick on map (PLAN > GCS): the next click places the ground station; a crosshair meanwhile, Esc
-  // cancels. The tools that take clicks are put down first (a measurement drawn stays), so the
+  // Pick on map (PLAN > GCS, Survey): the next click places the ground station or a survey's
+  // center; a crosshair meanwhile, Esc cancels. The tools that take clicks are put down first (a measurement drawn stays), so the
   // click reaches the pick.
   const gcsPicking = useStore(gcsPickStore);
+  const surveyPicking = useStore(surveyPickStore);
+  const picking = gcsPicking !== null || surveyPicking !== null;
   useEffect(() => {
     const m = mapRef.current;
-    if (gcsPicking === null || !m) return;
+    if (!picking || !m) return;
     measureRef.current?.finish();
     setAreaTool(null);
     const el = m.getCanvasContainer();
     el.style.cursor = "crosshair";
     const win = el.ownerDocument.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") gcsPickStore.set(null);
+      if (e.key !== "Escape") return;
+      gcsPickStore.set(null);
+      surveyPickStore.set(null);
     };
     win.addEventListener("keydown", onKey);
     return () => {
       el.style.cursor = "";
       win.removeEventListener("keydown", onKey);
     };
-  }, [gcsPicking, map]);
+  }, [picking, map]);
   useEffect(() => {
     const m = map;
     // The map's own events this mode listens to (unsubscribed when it leaves the mode).
@@ -357,23 +374,27 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
           selectSurvey(id);
           return checkpoint("mission");
         }
-        moveCorner(id, i, lat, wrapLon(lon), { record: false });
+        dragHandle(id, i, lat, wrapLon(lon));
+        if (phase === "end") dropHandle();
       },
       onInsert: (id, after, lat, lon) => {
         setMenu(null);
         addCorner(id, lat, wrapLon(lon), after);
       },
       onContextMenu: (id, i, x, y) => {
-        const c = getSurvey(id)?.area[i];
+        const v = getSurvey(id);
+        const c = v && surveyHandles(v)[i];
         if (c) setMenu({ x, y, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: id, i } });
       },
     });
     const redrawSurveys = () => {
       const s = planStore.get();
-      const surveys = s.surveys ?? [];
-      // Previews: surveys not in the mission (one in it is drawn as the mission's path).
+      const draft = surveyDraftStore.get();
+      const surveys = shownSurveys(s.surveys ?? [], draft);
+      // Previews: surveys not in the mission (one in it is drawn as the mission's path), and one
+      // dragged ahead of it.
       const paths = new Map<number, LatLonPair[]>();
-      for (const v of surveys) if (!inMission(v.id, s.items)) paths.set(v.id, pathOf(v, s).points);
+      for (const v of surveys) if (v === draft || !inMission(v.id, s.items)) paths.set(v.id, pathOf(v, s).points);
       surveyOverlay.update(surveys, surveySelStore.get(), paths);
     };
 
@@ -403,7 +424,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     // ---- box / lasso select: the points of every list inside the outline drawn.
     const area = new AreaSelect(m, {
       tool: () => plan.live.current.areaTool,
-      enabled: () => !measure.measuring && gcsPickStore.get() === null,
+      enabled: () => !measure.measuring && gcsPickStore.get() === null && surveyPickStore.get() === null,
       onSelect: (outline, add) => {
         if (!outline.length) {
           if (!add) selectInside({}, false); // a click with the tool: clear the selection
@@ -453,6 +474,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       planStore.subscribe(redrawMission),
       planStore.subscribe(redrawSurveys),
       surveySelStore.subscribe(redrawSurveys),
+      surveyDraftStore.subscribe(redrawSurveys),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
@@ -482,6 +504,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         if (onMarker(e) || measure.measuring) return;
         // Pick on map (PLAN > GCS): the ground station goes here, whatever the tool (a leg too).
         if (gcsPickStore.get() !== null) return placePicked(e.lngLat.lat, wrapLon(e.lngLat.lng));
+        // So does a survey's center (PLAN > Survey).
+        if (surveyPickStore.get() !== null) return placeSurveyCenter(e.lngLat.lat, wrapLon(e.lngLat.lng));
         // A click on a leg selects its two waypoints (home isn't a row to select), as in the table.
         const leg = legUnder(e);
         if (leg !== null) return selectLeg(leg, e.originalEvent.ctrlKey || e.originalEvent.metaKey);
@@ -580,6 +604,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       measure.remove();
       measureRef.current = null;
       rallyOverlay.remove();
+      surveyDraftStore.set(null);
       surveyOverlay.remove();
       pluginOverlay.remove();
       gcsOverlay.remove();

@@ -1,11 +1,12 @@
 // Survey areas on the PLAN map (mission/surveyStore.ts): each area's outline, and the path of a
 // survey not in the mission yet (dashed: a preview; once added, its waypoints are the mission's).
 // In Survey mode the selected survey's corners are markers: drag to move, ⊕ on an edge inserts a
-// corner, right-click for the menu. Other modes: drawn faded, clicks pass through.
+// corner, right-click for the menu; a circular one has its center and a radius handle on its
+// east edge instead, one along a line the line's points. Other modes: drawn faded, clicks pass through.
 import { t } from "@lingui/core/macro";
 import { type GeoJSONSource, type Map as MlMap, type PointLike, Marker, MercatorCoordinate } from "maplibre-gl";
 import { unwrapLon } from "../../mission/greatCircle";
-import type { LatLonPair, Survey } from "../../mission/survey";
+import { type LatLonPair, type Survey, surveyHandles } from "../../mission/survey";
 import { onStyleReady } from "./styleReady";
 
 /** Map layers take a color, not a CSS variable: the theme's --survey, read when the layers are made. */
@@ -16,7 +17,7 @@ const MIN_EDGE_PX = 40;
 export interface SurveyOverlayOptions {
   id: string;
   editable: boolean;
-  /** A corner dragged (`i`: its place in the area). */
+  /** A corner dragged (`i`: its place in the area; a circle: 0 its center, 1 its edge). */
   onDrag?: (survey: number, i: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   /** Insert a corner after corner `after` (an edge's ⊕ clicked or dragged). */
   onInsert?: (survey: number, after: number, lat: number, lon: number) => void;
@@ -33,7 +34,11 @@ export class SurveyOverlay {
   private structure = "";
   private ready = false;
   private pending: (() => void) | null = null;
+  /** The selected survey's handles (surveyHandles). */
   private area: LatLonPair[] = [];
+  private circle = false;
+  /** The selected survey goes along a line: its handles are the line's points. */
+  private along = false;
   private selected: number | null = null;
   private onZoom = () => this.updateEdgeVisibility();
   private src: string;
@@ -52,7 +57,7 @@ export class SurveyOverlay {
           id: `${this.src}-fill`,
           type: "fill",
           source: this.src,
-          filter: ["==", ["get", "kind"], "area"],
+          filter: ["all", ["==", ["get", "kind"], "area"], ["==", ["geometry-type"], "Polygon"]],
           paint: { "fill-color": COLOR, "fill-opacity": ["case", ["get", "selected"], 0.16, 0.07] },
         });
         map.addLayer({
@@ -111,6 +116,14 @@ export class SurveyOverlay {
             geometry:
               v.area.length >= 3 ? { type: "Polygon" as const, coordinates: [ring(v.area)] } : { type: "LineString" as const, coordinates: ring(v.area) },
           })),
+        // The line a survey goes along, down the middle of its strip.
+        ...surveys
+          .filter((v) => v.line && v.line.points.length >= 2)
+          .map((v) => ({
+            type: "Feature" as const,
+            properties: { kind: "area", id: v.id, selected: v.id === selected },
+            geometry: { type: "LineString" as const, coordinates: line(v.line!.points) },
+          })),
         ...[...paths]
           .filter(([, p]) => p.length >= 2)
           .map(([id, p]) => ({
@@ -124,8 +137,10 @@ export class SurveyOverlay {
     // (otherwise moved, so a marker being dragged is never replaced mid-drag).
     const sel = this.opts.editable ? surveys.find((v) => v.id === selected) : undefined;
     this.selected = sel?.id ?? null;
-    this.area = sel?.area ?? [];
-    const structure = JSON.stringify([this.opts.editable, this.selected, this.area.length]);
+    this.area = sel ? surveyHandles(sel) : [];
+    this.circle = !!sel?.circle;
+    this.along = !!sel?.line;
+    const structure = JSON.stringify([this.opts.editable, this.selected, this.area.length, this.circle, this.along]);
     if (structure !== this.structure) {
       this.structure = structure;
       this.build();
@@ -156,33 +171,50 @@ export class SurveyOverlay {
     const n = this.area.length;
     for (let i = 0; i < n; i++) {
       const el = document.createElement("div");
-      el.className = "survey-corner";
+      const { circle } = this;
+      el.className = !circle ? "survey-corner" : i === 0 ? "survey-corner survey-center" : "survey-corner survey-radius";
       const corner = i + 1;
-      el.title = t`Survey corner ${corner}: drag to move, right-click for the menu`;
+      el.title = !circle
+        ? this.along
+          ? t`Survey line point ${corner}: drag to move, right-click for the menu`
+          : t`Survey corner ${corner}: drag to move, right-click for the menu`
+        : i === 0
+          ? t`Survey center: drag to move`
+          : t`Drag to change the radius`;
       const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
-      this.placers.push((a) => a[i] && marker.setLngLat([a[i][1], a[i][0]]));
+      // The radius handle follows the cursor while dragged, and goes back east when let go.
+      let dragging = false;
+      const place = (a: LatLonPair[]) => a[i] && !(circle && dragging) && marker.setLngLat([a[i][1], a[i][0]]);
+      this.placers.push(place);
       el.addEventListener("click", (e) => e.stopPropagation());
       el.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        this.opts.onContextMenu?.(id, i, e.clientX, e.clientY);
+        if (!circle) this.opts.onContextMenu?.(id, i, e.clientX, e.clientY);
       });
       const report = (phase: "start" | "move" | "end") => {
         const p = marker.getLngLat();
         this.opts.onDrag?.(id, i, p.lat, p.lng, phase);
       };
-      marker.on("dragstart", () => report("start"));
+      marker.on("dragstart", () => {
+        dragging = true;
+        report("start");
+      });
       marker.on("drag", () => report("move"));
-      marker.on("dragend", () => report("end"));
+      marker.on("dragend", () => {
+        report("end");
+        dragging = false;
+        place(this.area);
+      });
     }
-    if (n < 2 || !this.opts.onInsert) return;
+    if (n < 2 || this.circle || !this.opts.onInsert) return;
     // ⊕ on every edge, the closing one too once it is an area.
-    for (let i = 0; i < (n >= 3 ? n : n - 1); i++) {
+    for (let i = 0; i < (n >= 3 && !this.along ? n : n - 1); i++) {
       const el = document.createElement("div");
       el.className = "wp-insert survey-insert";
       el.textContent = "+";
-      el.title = t`Insert a corner here (click, or drag to place)`;
+      el.title = this.along ? t`Insert a point here (click, or drag to place)` : t`Insert a corner here (click, or drag to place)`;
       const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
       this.markers.push(marker);
       const edge = { el, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };

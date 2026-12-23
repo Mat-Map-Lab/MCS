@@ -119,6 +119,37 @@ describe("WaypointMarks while editing", () => {
     expect(marks.inside(([x]) => x < 15).map((m) => m.label)).toEqual(["H"]);
   });
 
+  it("a hidden mark (a survey's waypoint) has no marker, but the box finds it, and the next marker keeps its own place", () => {
+    const box = document.createElement("div");
+    const marks = new WaypointMarks(box);
+    marks.set([
+      { p: [0, 0, 0], label: "1", index: 0, uid: 1 },
+      { p: [0, 0, 0], label: "2", index: 1, uid: 2, hidden: true },
+      { p: [0, 0, 0], label: "3", index: 2, uid: 3 },
+    ]);
+    const down = vi.fn();
+    marks.setEditable(down);
+    marks.setSelected(new Set([2]));
+    marks.place(
+      [
+        [10, 10],
+        [20, 20],
+        [30, 30],
+      ],
+      2,
+    );
+    const els = [...box.children] as HTMLElement[];
+    expect(els.map((e) => e.textContent)).toEqual(["1", "3"]);
+    expect(els[1].style.transform).toContain("translate(30px, 30px)");
+    expect(els.map((e) => [e.classList.contains("selected"), e.classList.contains("current")])).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    els[1].dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    expect(down.mock.calls[0][0].uid).toBe(3);
+    expect(marks.inside(([x]) => x > 15).map((m) => m.uid)).toEqual([2, 3]);
+  });
+
   it("a right-click opens the marker's menu only while editable", () => {
     const { box, marks } = setup();
     const menu = vi.fn();

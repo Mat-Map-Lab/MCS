@@ -22,6 +22,7 @@ import { OverlayListPanel } from "./OverlayListPanel";
 import { lazyRetry } from "../../core/lazyRetry";
 import { SurveyPanel } from "./SurveyPanel";
 import { TableRow } from "./TableRow";
+import { CAM_TRIGG_DIST } from "../../mission/survey";
 import { convertSurvey, selectSurvey, updateSurvey } from "../../mission/surveyStore";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
@@ -1377,7 +1378,7 @@ function ListTable() {
     const v = plan.surveys?.find((x) => x.id === it.survey);
     const block = plan.items.slice(i, last + 1);
     const wps = block.filter(isPositional).length;
-    const cams = block.length - wps;
+    const cams = block.filter((x) => x.command === CAM_TRIGG_DIST).length;
     const st = v?.settings;
     const frame = ALT_FRAMES.find((f) => f.id === st?.frame);
     const surveyFrame = st?.frame ?? 0;
@@ -1391,7 +1392,17 @@ function ListTable() {
         ? t({ message: "Lines", context: "survey pattern" })
         : st.pattern === "crosshatch"
           ? t({ message: "Crosshatch", context: "survey pattern" })
-          : t`Concentric rings`;
+          : st.pattern === "zigzag"
+            ? t({ message: "Zigzag", context: "survey pattern" })
+            : st.pattern === "spiral"
+              ? t({ message: "Spiral", context: "survey pattern" })
+              : st.pattern === "sector"
+                ? t({ message: "Sector", context: "survey pattern" })
+                : st.pattern === "square"
+                  ? t({ message: "Expanding square", context: "survey pattern" })
+                  : st.pattern === "loops"
+                    ? t({ message: "Loops", context: "survey pattern" })
+                    : t`Concentric rings`;
     const firstItem = i + 1;
     const lastItem = last + 1;
     const surveyName = v?.name ?? t({ message: "Survey", context: "a survey in the mission" });

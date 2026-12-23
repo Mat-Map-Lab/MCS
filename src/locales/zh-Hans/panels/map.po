@@ -82,6 +82,10 @@ msgstr "航向"
 msgid "zoom in for terrain"
 msgstr "放大以查看地形"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "在此插入点（点击，或拖动以放置）"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "气球和飞艇"
@@ -259,6 +263,10 @@ msgstr "无"
 #: src/panels/map/adsb.ts
 msgid "Ground vehicles, obstacles, space"
 msgstr "地面车辆、障碍物、航天器"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "测绘中心：拖动以移动"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
@@ -898,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "载具将切换到 Guided，飞到这里并在此保持位置。"
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "拖动以更改半径"
 
@@ -929,6 +938,10 @@ msgstr "滑翔机、超轻型机、降落伞"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "美国国家气象局经质量控制的雷达（MRMS），覆盖美国本土、阿拉斯加、夏威夷、加勒比和关岛，每 6-8 分钟一帧。"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "测绘线点 {corner}：拖动以移动，右键点击打开菜单"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"

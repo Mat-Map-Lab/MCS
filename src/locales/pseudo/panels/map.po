@@ -82,6 +82,10 @@ msgstr ""
 msgid "zoom in for terrain"
 msgstr ""
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr ""
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr ""
@@ -258,6 +262,10 @@ msgstr ""
 
 #: src/panels/map/adsb.ts
 msgid "Ground vehicles, obstacles, space"
+msgstr ""
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
 msgstr ""
 
 #: src/panels/map/FlyTo.tsx
@@ -898,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr ""
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr ""
 
@@ -928,6 +937,10 @@ msgstr ""
 
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr ""
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
 msgstr ""
 
 #: src/panels/map/loopOverlay.ts

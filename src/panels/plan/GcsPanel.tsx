@@ -7,8 +7,8 @@
 // All of it is in the plan (.mission), never sent to the vehicle.
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
-import { formatPosition, parsePosition, useCoordFormat } from "../../core/coords";
+import { useRef, useState } from "react";
+import { formatPosition, useCoordFormat } from "../../core/coords";
 import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
@@ -32,6 +32,7 @@ import {
 } from "../map3d/antennaLos";
 import { NameCell } from "./OverlayListPanel";
 import { PlanModeSwitch } from "./PlanModeSwitch";
+import { PositionInput } from "./PositionInput";
 
 export function GcsPanel() {
   const units = useUnits();
@@ -327,66 +328,6 @@ function Findings({
         </>
       )}
     </>
-  );
-}
-
-/** A ground station's position, in any format MCS reads (taken on Enter or blur; a bad one is
- *  marked, not taken). */
-function PositionInput(props: { name: string; at: { lat: number; lon: number }; onSet: (lat: number, lon: number) => void }) {
-  const name = props.name;
-  const format = useCoordFormat();
-  const shownText = formatPosition(props.at.lat, props.at.lon, 6, format);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [bad, setBad] = useState(false);
-  const cancelled = useRef(false);
-  // Another position (picked, dragged): what was being typed goes.
-  useEffect(() => {
-    setDraft(null);
-    setBad(false);
-  }, [shownText]);
-  const commit = () => {
-    // Escape blurs before its draft is cleared: the blur that follows isn't a commit.
-    if (cancelled.current) {
-      cancelled.current = false;
-      return;
-    }
-    if (draft === null) return;
-    const typed = draft.trim();
-    if (typed === shownText || typed === "") {
-      setDraft(null);
-      setBad(false);
-      return;
-    }
-    const p = parsePosition(typed);
-    if (!p) return setBad(true);
-    props.onSet(p.lat, p.lon);
-    setDraft(null);
-    setBad(false);
-  };
-  return (
-    <input
-      type="text"
-      aria-label={t`${name} position`}
-      aria-invalid={bad || undefined}
-      className={bad ? "invalid" : undefined}
-      title={t`The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it`}
-      value={draft ?? shownText}
-      onFocus={() => setDraft(shownText)}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        setBad(false);
-      }}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") commit();
-        if (e.key === "Escape") {
-          cancelled.current = true;
-          setDraft(null);
-          setBad(false);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-    />
   );
 }
 

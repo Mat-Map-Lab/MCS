@@ -241,6 +241,10 @@ msgid "Terrain blocked"
 msgstr "Terrain blocked"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+msgstr "Click the terrain to place the survey's center (MISSION > Survey) · Esc cancels"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 
