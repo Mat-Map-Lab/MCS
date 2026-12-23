@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sharedFiles } from "./lib/shared-files.mjs";
+import { languageFiles, sharedFiles } from "./lib/shared-files.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const budget = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "startup-budget.json"), "utf8")).bundle;
@@ -47,9 +47,9 @@ try {
     over ||= !ok;
     console.log(`bundle: ${what}: ${kb(n)} of ${kb(max)} (${((n / max) * 100).toFixed(0)} %)${ok ? "" : "  OVER BUDGET"}`);
   }
-  // No limit, only a number to follow; `npm run analyze` lists what it is made of.
+  // No limits, only numbers to follow; `npm run analyze` shows what they are made of.
   const shared = sharedFiles(out);
-  for (const line of shared?.lines ?? []) console.log(`bundle: ${line}`);
+  for (const line of [...(shared?.lines ?? []), languageFiles(out).line]) console.log(`bundle: ${line}`);
   if (over) {
     console.error(
       "bundle: over the startup budget. Load what the first screen doesn't need with import(), or raise the\n" +

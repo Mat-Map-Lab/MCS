@@ -29,7 +29,7 @@ npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1
 npx tsc --noEmit                       # type-check the UI
 npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
-npm run analyze                        # what is in the UI bundle (treemap), and which file loads which (tree)
+npm run analyze                        # what is in the UI bundle (treemaps), and which file loads which (tree)
 npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
 npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
 npm run format                         # format the files you changed (rustfmt, Prettier)
