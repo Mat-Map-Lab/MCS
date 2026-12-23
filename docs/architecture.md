@@ -461,7 +461,9 @@ src/                    web UI (TypeScript/React)
                         paging along; the player counts on the log's axis); PlaybackGraph (the Log Graph panel: the
                         graph, its timeline while its log plays; FLIGHT's old playbackGraph is an alias); BookmarkMenu
                         (the Log Graph's and Log Map's right-click: Play from here, Add / Remove bookmark, a submenu of passes);
-                        bookmarkMarks (the bookmarks on the Log Map, 2D and 3D), BookmarkTool (the map's Bookmark tool)
+                        bookmarkMarks (the bookmarks on the Log Map, 2D and 3D), BookmarkTool (the map's Bookmark tool);
+                        logLayers (the Log Map's Layers switches, one list and setting for 2D and 3D), missionHits (the
+                        flags where mission items started or were reached, 2D and 3D)
   vehicle/              VEHICLE pages (everything set on the vehicle): Preflight (pre-arm failures,
                         each page's status, battery, vibration, EKF) + prearmFixes (the page that
                         fixes a failure); ServoOutput

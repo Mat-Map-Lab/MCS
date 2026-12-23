@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr "כיוון"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr "נקודה היכן שהכלי היה בכל הודעה (הרמות שגרף היומן מציג); הצבע על אחת כדי לקרוא אותה"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "אין כלי: מוצגת התוכנית"
 
@@ -60,10 +56,6 @@ msgstr "מסלול המשימה של הכלי הנבחר, בגבהים שלו"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "במפה זו"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
-msgstr "מסלול {track} של היומן, בגבהים שלו (כפי שנרשם)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fog"
@@ -157,10 +149,6 @@ msgstr "התאמה"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
 msgstr "חסום {amount}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
-msgstr "סמנים ממוספרים בנקודות הציון של המשימה, כל אחד על קו עד הקרקע"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layers section"
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr "הקפה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr "הודעות"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr "הקפת הכלי שוב (מצלמת הקפה)"
 
@@ -352,10 +335,6 @@ msgstr "גדר"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "הגדר הגאוגרפית של הכלי הנבחר על הקרקע (ללא כלי: של התוכנית): אזורי הכללה בירוק, אזורי החרגה באדום"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
-msgstr "המשימה ביומן (כפי שהכלי שמר אותה, או כפי שנשלחה לאחרונה ב-.tlog), בגבהים שלה; גם בגרף היומן ובמפת היומן הדו-ממדית"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station to check from: home isn't known yet and none is placed"

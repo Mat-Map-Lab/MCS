@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr "機首方位"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr "各メッセージの時点の機体位置に点を表示します(ロググラフに表示中のレベル)。点を指すと内容が読めます"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr "機体なし: プランを表示中"
 
@@ -60,10 +56,6 @@ msgstr "選択中の機体のミッション経路(それぞれの高度で表�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
 msgstr "このマップ"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
-msgstr "ログの{track}の飛行経路(記録された高度で表示)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Fog"
@@ -157,10 +149,6 @@ msgstr "全体表示"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
 msgstr "遮断{amount}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
-msgstr "ミッションのウェイポイントに番号付きマーカーを表示し、それぞれ地面まで線を下ろします"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "map layers section"
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr "周回"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr "メッセージ"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr "再び機体を周回(周回カメラ)"
 
@@ -352,10 +335,6 @@ msgstr "フェンス"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "選択中の機体のジオフェンスを地面に表示(機体がない場合はプランのもの): 包含範囲は緑、除外範囲は赤"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
-msgstr "ログのミッション(機体が保存したもの、.tlogでは最後に送信されたもの)をそれぞれの高度で表示。ロググラフと2Dのログマップにも表示します"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station to check from: home isn't known yet and none is placed"

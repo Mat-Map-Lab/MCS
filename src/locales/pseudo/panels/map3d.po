@@ -33,10 +33,6 @@ msgid "Heading"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "No vehicle: showing the plan"
 msgstr ""
 
@@ -59,10 +55,6 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "On this map"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's {track} track, at its altitudes (as logged)"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -156,10 +148,6 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Numbered markers at the mission's waypoints, each on a line down to the ground"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
@@ -336,11 +324,6 @@ msgid "Orbit"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "map layer: log messages"
-msgid "Messages"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
 msgstr ""
 
@@ -351,10 +334,6 @@ msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
-msgstr ""
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
 msgstr ""
 
 #: src/panels/map3d/Map3dPanel.tsx

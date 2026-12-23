@@ -9,7 +9,7 @@
 // The log's bookmarks are numbered marks where the vehicle was (bookmarkMarks.ts); with the
 // Bookmark tool (Tools column) a click on a track or a dot bookmarks its moment (where the track
 // passes more than once, a menu asks which pass).
-import { plural, t } from "@lingui/core/macro";
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import type { Feature, FeatureCollection } from "geojson";
@@ -17,7 +17,13 @@ import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent
 import { useSetting } from "../core/settings";
 import { themeStore } from "../core/theme";
 import { useStore } from "../core/store";
-import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapControls";
+import type { MissionItem } from "../core/types";
+import { useGroundCheck } from "../mission/groundCheck";
+import { firstSeq, usePlanFamily } from "../mission/planStore";
+import { type DataLayer, applyHiddenLayers } from "../panels/map/dataLayers";
+import { GroundMarkers } from "../panels/map/groundMarks";
+import { MapControls } from "../panels/map/MapControls";
+import { OverlayLayer } from "../panels/map/overlayLayer";
 import type { ModeChrome } from "../panels/map/MapView";
 import { onStyleReady } from "../panels/map/styleReady";
 import { rightDragGuard } from "../panels/map/rightDrag";
@@ -35,7 +41,6 @@ import {
   indexAtOrBefore,
   keptMoment,
   latestAt,
-  missionEventText,
   missionItemLabel,
   showMoment,
 } from "./reviewStore";
@@ -43,6 +48,8 @@ import { passesNear, pathColor } from "./logGeometry";
 import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
 import { bookmarkMarkEl, useBookmarkMarks } from "./bookmarkMarks";
 import { BookmarkTool } from "./BookmarkTool";
+import { LogLayerSections, useLogLayers } from "./logLayers";
+import { lightLatest, missionEventsByTime, missionHitEl, missionHits, pointAtMoment } from "./missionHits";
 import { fittedTo } from "./logShown";
 import { bookmarkHere } from "./timeline";
 import { type MessageDot, MessageTip, messageDots, tipLines } from "./messageDots";
@@ -52,13 +59,9 @@ import "./logReview.css";
 const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-cursor"];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** A track's tooltip: how many points it has. */
-function pointsTitle(n: number): string {
-  const count = n.toLocaleString();
-  return plural(n, { one: `${count} point`, other: `${count} points` });
-}
-/** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
-const MAX_HITS = 500;
+/** The overlay files' style layers, hidden with the Overlays layer. */
+const KML_LAYER: DataLayer[] = [{ id: "kml", label: "", layers: ["kml-overlays-"] }];
+const NO_ITEMS: MissionItem[] = [];
 
 /** The messages under the pointer, where it is in the map and the map's size (px). */
 interface Tip {
@@ -76,7 +79,8 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   const theme = useStore(themeStore);
   const colors = useLineColors();
   const [ready, setReady] = useState(false);
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const layers = useLogLayers();
+  const hiddenKey = layers.hidden.join();
   const [tip, setTip] = useState<Tip | null>(null);
   // Right-click: a menu for the moment there (a track's point, a message dot), as the Log Graph's.
   const [menu, setMenu] = useState<BookmarkMenuAt | null>(null);
@@ -84,15 +88,17 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   const [marking, setMarking] = useState(false);
   const markingRef = useRef(marking);
   markingRef.current = marking;
-  const marks = useBookmarkMarks();
+  const marks = useBookmarkMarks(layers.shown("bookmarks") || marking);
   const paths = summary?.paths ?? [];
-  const shown = paths.map((p, i) => ({ p, color: pathColor(paths, i, colors) })).filter(({ p }) => !hidden.has(p.name));
+  const shown = paths.map((p, i) => ({ p, color: pathColor(paths, i, colors) })).filter(({ p }) => layers.shown(`log:${p.name}`));
   const shownRef = useRef(shown);
   shownRef.current = shown;
 
   useEffect(() => {
     const m = map;
     const subs: { unsubscribe(): void }[] = [];
+    // The overlay files first, so they are drawn under the log.
+    const overlays = new OverlayLayer(m);
     const cancel = onStyleReady(m, () => {
       m.addSource("log-paths", { type: "geojson", data: EMPTY });
       m.addLayer({
@@ -257,6 +263,7 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
         if (m.getLayer(id)) m.removeLayer(id);
         if (m.getSource(id)) m.removeSource(id);
       }
+      overlays.remove();
     };
   }, [map]);
 
@@ -284,86 +291,106 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
     }
   });
 
-  // The mission (as stored) and where each item started.
+  const showKml = layers.shown("kml");
+  useEffect(() => applyHiddenLayers(map, KML_LAYER, new Set(showKml ? [] : ["kml"])), [map, showKml]);
+
+  // The mission's path, as stored.
   const [mission] = useSetting(MISSION_KEY, true);
   useEffect(() => {
     if (!map || !ready) return;
-    const items = mission ? (summary?.mission ?? []).filter((i) => i.lat !== null && i.lon !== null) : [];
-    const route = items.filter((i) => !i.home);
+    const route = mission ? (summary?.mission ?? []).filter((i) => i.lat !== null && i.lon !== null && !i.home) : [];
     (map.getSource("log-mission") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features:
         route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
     });
+  }, [map, ready, summary, mission]);
+
+  // Its waypoints; the one the vehicle was on at the moment pointed at is lit.
+  const showWaypoints = mission && layers.shown("waypoints");
+  useEffect(() => {
+    if (!ready || !showWaypoints) return;
     const doc = map.getContainer().ownerDocument;
-    // By time (a .bin keeps file order, which can step back after a clock reset); equal times
-    // keep their order.
-    const events = mission ? [...(summary?.missionEvents ?? [])].sort((a, b) => a.time - b.time) : [];
-    /** Point at `t` while the pointer is on `el`; a click keeps it (and not the map's click). */
-    const pointable = (el: HTMLElement, t: () => number) => {
-      el.addEventListener("mouseenter", () => hoverMoment(t()));
-      el.addEventListener("mouseleave", () => hoverMoment(null));
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        showMoment(t());
-      });
-    };
+    const events = missionEventsByTime(summary);
     const itemEls = new Map<number, HTMLElement>();
-    const markers: Marker[] = items.map((i) => {
-      const el = doc.createElement("div");
-      el.className = `wp-marker ${i.home ? "home" : ""}`;
-      el.textContent = i.home ? "H" : String(i.seq);
-      // The times it started: pointing at it shows the next after the moment kept, a click keeps
-      // that one (click again: the time after; a loiter mission starts the same items many times).
-      const times = events.filter((e) => e.seq === i.seq).map((e) => e.time);
-      const name = i.home ? t({ message: "Home", context: "mission home position" }) : missionItemLabel(i);
-      if (times.length) {
-        const reached = events.find((e) => e.seq === i.seq)!.reached;
-        const timeList = `${times
-          .slice(0, 8)
-          .map((time) => fmtTime(time))
-          .join(", ")}${times.length > 8 ? ", …" : ""}`;
-        const said = reached ? t`${name} (the mission as stored), reached at ${timeList}` : t`${name} (the mission as stored), started at ${timeList}`;
-        el.title = times.length > 1 ? `${said}\n${t`Click: each time in turn`}` : said;
-        pointable(el, () => times.find((time) => time > (keptMoment() ?? -Infinity)) ?? times[0]);
-        itemEls.set(i.seq, el);
-      } else el.title = i.home ? t`${name} (the mission as stored)` : t`${name} (the mission as stored), never started in this log`;
-      return new Marker({ element: el }).setLngLat([i.lon!, i.lat!]).addTo(map);
-    });
-    const hits = events.filter((e) => e.lat !== null && e.lon !== null).slice(0, MAX_HITS);
-    const hitEls = hits.map((e) => {
-      const el = doc.createElement("div");
-      el.className = "log-wp-hit";
-      el.textContent = String(e.seq);
-      const event = missionEventText(e);
-      const time = fmtTime(e.time);
-      el.title = t({ message: `${event} at ${time}`, comment: "event: e.g. WP 3 WAYPOINT reached; time: when in the log" });
-      pointable(el, () => e.time);
-      // A flag off its point (its corner there), clear of the mission's own marker, which an item
-      // usually starts on: both can be pointed at.
-      markers.push(new Marker({ element: el, anchor: "bottom-left", offset: [6, -6] }).setLngLat([e.lon!, e.lat!]).addTo(map));
-      return el;
-    });
-    // The item the vehicle was on at the moment pointed at: its last start and its marker lit.
-    const hitTimes = hits.map((e) => e.time);
-    const eventTimes = events.map((e) => e.time);
-    let lit: HTMLElement[] = [];
-    const follow = () => {
-      const at = cursorStore.get();
-      const h = latestAt(hitTimes, at);
-      const e = latestAt(eventTimes, at);
-      const now = [h >= 0 ? hitEls[h] : undefined, e >= 0 ? itemEls.get(events[e].seq) : undefined].filter((x): x is HTMLElement => !!x);
-      for (const el of lit) if (!now.includes(el)) el.classList.remove("current");
-      for (const el of now) el.classList.add("current");
-      lit = now;
-    };
-    follow();
-    const stop = cursorStore.subscribe(follow);
+    const markers = (summary?.mission ?? [])
+      .filter((i) => i.lat !== null && i.lon !== null)
+      .map((i) => {
+        const el = doc.createElement("div");
+        el.className = `wp-marker ${i.home ? "home" : ""}`;
+        el.textContent = i.home ? "H" : String(i.seq);
+        // The times it started: pointing at it shows the next after the moment kept, a click keeps
+        // that one (click again: the time after; a loiter mission starts the same items many times).
+        const times = events.filter((e) => e.seq === i.seq).map((e) => e.time);
+        const name = i.home ? t({ message: "Home", context: "mission home position" }) : missionItemLabel(i);
+        if (times.length) {
+          const reached = events.find((e) => e.seq === i.seq)!.reached;
+          const timeList = `${times
+            .slice(0, 8)
+            .map((time) => fmtTime(time))
+            .join(", ")}${times.length > 8 ? ", …" : ""}`;
+          const said = reached ? t`${name} (the mission as stored), reached at ${timeList}` : t`${name} (the mission as stored), started at ${timeList}`;
+          el.title = times.length > 1 ? `${said}\n${t`Click: each time in turn`}` : said;
+          pointAtMoment(el, () => times.find((time) => time > (keptMoment() ?? -Infinity)) ?? times[0]);
+          itemEls.set(i.seq, el);
+        } else el.title = i.home ? t`${name} (the mission as stored)` : t`${name} (the mission as stored), never started in this log`;
+        return new Marker({ element: el }).setLngLat([i.lon!, i.lat!]).addTo(map);
+      });
+    const stop = lightLatest(
+      events.map((e) => e.time),
+      (i) => itemEls.get(events[i].seq),
+    );
     return () => {
       stop();
       markers.forEach((m) => m.remove());
     };
-  }, [map, ready, summary, mission]);
+  }, [map, ready, summary, showWaypoints]);
+
+  // Where each item started or was reached.
+  const showEvents = mission && layers.shown("events");
+  useEffect(() => {
+    if (!ready || !showEvents) return;
+    const doc = map.getContainer().ownerDocument;
+    const hits = missionHits(summary);
+    const els = hits.map((e) => missionHitEl(doc, e, setMenu));
+    // A flag off its point (its corner there), clear of the mission's own marker, which an item
+    // usually starts on: both can be pointed at.
+    const markers = hits.map((e, i) => new Marker({ element: els[i], anchor: "bottom-left", offset: [6, -6] }).setLngLat([e.lon, e.lat]).addTo(map));
+    const stop = lightLatest(
+      hits.map((e) => e.time),
+      (i) => els[i],
+    );
+    return () => {
+      stop();
+      markers.forEach((m) => m.remove());
+    };
+  }, [map, ready, summary, showEvents]);
+
+  // The mission's ground check, as in the 3D view.
+  const showGround = mission && layers.shown("groundCheck");
+  const plan = showGround ? (summary?.missionPlan ?? null) : null;
+  const items = plan?.items ?? NO_ITEMS;
+  const { family } = usePlanFamily();
+  const { marks: groundMarks } = useGroundCheck(plan?.home ?? null, items, family, firstSeq(), plan !== null, null);
+  const groundMarkers = useRef<GroundMarkers | null>(null);
+  useEffect(() => {
+    // No group: Flight mode's hidden vehicle mission must not hide them here.
+    const g = new GroundMarkers(map, () => {});
+    groundMarkers.current = g;
+    return () => {
+      g.remove();
+      groundMarkers.current = null;
+    };
+  }, [map]);
+  useEffect(
+    () =>
+      groundMarkers.current?.set(
+        groundMarks,
+        items.map((it, i) => ({ uid: i, x: it.x, y: it.y })),
+        (i) => String(i + 1),
+      ),
+    [groundMarks, items, map],
+  );
 
   // The texts, where the vehicle was at each, by level.
   const [messages] = useSetting(MESSAGES_KEY, true);
@@ -406,9 +433,10 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
     };
     update();
     return cursorStore.subscribe(update);
-  }, [map, ready, hidden, colors, summary]);
+  }, [map, ready, hiddenKey, colors, summary]);
 
   // The bookmarks: a numbered mark each where the vehicle was.
+  // (Shown while the Bookmark tool is down, whatever the layer says: what it adds is seen.)
   const marksKey = marks.map((b) => `${b.n}@${b.time}`).join();
   useEffect(() => {
     const doc = map.getContainer().ownerDocument;
@@ -441,28 +469,7 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
         }
         view={chrome.view}
         layersTop={chrome.layersTop}
-        layers={
-          paths.length > 0 && (
-            <LayersSection title={t`Log tracks`}>
-              {paths.map((p, i) => (
-                <LayerToggle
-                  key={p.name}
-                  label={p.label}
-                  swatch={pathColor(paths, i, colors)}
-                  title={pointsTitle(p.time.length)}
-                  checked={!hidden.has(p.name)}
-                  onChange={() =>
-                    setHidden((h) => {
-                      const n = new Set(h);
-                      if (!n.delete(p.name)) n.add(p.name);
-                      return n;
-                    })
-                  }
-                />
-              ))}
-            </LayersSection>
-          )
-        }
+        layers={<LogLayerSections layers={layers} />}
       >
         {!summary && (
           <div className="map-status">
