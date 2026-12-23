@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr "{count, plural, other {已应用配置文件“{name}”；# 项无法导入（设置 > 配置文件）}}"
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr "以默认布局重新加载（恢复页面）"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr "依次转动全部"
 
@@ -89,6 +93,10 @@ msgstr "转动单个电机（载具 > 电机测试）"
 #: src/shell/confirmStyles.ts
 msgid "Do Action"
 msgstr "执行动作"
+
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "与飞行器的连接一直在运行。详细信息见系统日志。"
 
 #: src/shell/SystemView.tsx
 msgid "Logic Functions"
@@ -677,6 +685,16 @@ msgstr "系统 {sysid}，组件 {compid}"
 msgid "Confirm window"
 msgstr "确认窗口"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "崩溃"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "已终止"
+
 #: src/shell/buttonColor.ts
 msgid "Yellow (Mission)"
 msgstr "黄色（任务）"
@@ -688,6 +706,11 @@ msgstr "当前链路立即切换：SYSID_MYGCS 为旧 ID 的载具将不再计�
 #: src/shell/VehicleView.tsx
 msgid "Compass"
 msgstr "罗盘"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "意外错误"
 
 #: src/shell/SetupScreen.tsx
 msgid "Find a page…"
@@ -876,6 +899,11 @@ msgstr "已锁定"
 msgid "Copy of {currentName}"
 msgstr "{currentName} 的副本"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "启动失败"
+
 #: src/shell/VehicleView.tsx
 msgid "Radio Calibration"
 msgstr "遥控器校准"
@@ -928,6 +956,11 @@ msgstr "协议（或串口）"
 msgid "Pick a vehicle"
 msgstr "选择载具"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "无响应"
+
 #: src/shell/SettingsMenu.tsx
 msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
 msgstr "屏幕已锁定（⚙ 下的 🔒）：解锁后才能重置布局。"
@@ -976,6 +1009,10 @@ msgstr "重试"
 #: src/shell/AboutDialog.tsx
 msgid "commit <0><1>{short}</1></0>"
 msgstr "提交 <0><1>{short}</1></0>"
+
+#: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr "再次点击：重置布局"
 
 #: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
@@ -1050,6 +1087,10 @@ msgstr "下载？"
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
 msgstr "连接"
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
+msgstr "以默认布局重新加载"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Listen port"
@@ -1149,6 +1190,10 @@ msgstr "测试"
 msgctxt "screen name"
 msgid "REVIEW"
 msgstr "回放"
+
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "MCS 窗口停止工作（{why}），已重新加载。"
 
 #: src/shell/buttonColor.ts
 msgid "Dark green (Servos Active)"
@@ -1329,6 +1374,11 @@ msgstr "复制"
 msgid "It needs the MCS desktop app: <0>get MCS</0>"
 msgstr "需要 MCS 桌面应用：<0>获取 MCS</0>"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "其数据文件夹已被删除"
+
 #: src/shell/PopoutTitleBar.tsx
 msgid "Kept on top of MCS: click to let it go behind"
 msgstr "已置于 MCS 之上：点击以允许其退到后方"
@@ -1498,6 +1548,10 @@ msgstr "你自己的参数组，便于一起调参"
 msgid "settings tuning"
 msgstr "设置 调参 settings tuning"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "MCS 窗口停止工作，已重新加载。"
+
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "VEHICLE"
@@ -1526,6 +1580,11 @@ msgstr "从顶部菜单移除；点击 + 可再次显示"
 #: src/shell/GroupActions.tsx
 msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
 msgstr "弹出为独立窗口（可拖到任意位置，包括另一台显示器）"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "内存不足"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
@@ -1779,6 +1838,10 @@ msgstr "MCS 连接时从载具读取所有参数（若已解锁则等到上锁�
 #: src/shell/SystemView.tsx
 msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
 msgstr "rtcm ntrip 基准站 survey in gps 注入 dgps caster 挂载点 mountpoint u-blox f9p m8p"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "已连续发生 {n} 次：每次重新加载都会等待更久。"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

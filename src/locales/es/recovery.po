@@ -1,0 +1,173 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 01:47-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Altitude above home"
+msgstr "Altitud sobre Home"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No vehicle."
+msgstr "Ningún vehículo."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Vehicle"
+msgstr "Vehículo"
+
+#: src/recovery/Hud.tsx
+msgid "ARMED"
+msgstr "ARMADO"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Ground speed"
+msgstr "Velocidad respecto al suelo"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Quick"
+msgstr "Rápido"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
+msgstr "{times, plural, one {Falló # vez seguida.} other {Falló # veces seguidas.}}"
+
+#: src/recovery/Hud.tsx
+msgid "Roll {r}°, pitch {p}°"
+msgstr "Alabeo {r}°, cabeceo {p}°"
+
+#: src/recovery/Hud.tsx
+msgid "DISARMED"
+msgstr "DESARMADO"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "No puede volver a armar desde esta página."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Link lost, reconnecting…"
+msgstr "Enlace perdido, reconectando…"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+msgstr "Los detalles están en el registro: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Desarmar"
+
+#: src/recovery/commands.tsx
+msgid "Sent: {what}"
+msgstr "Enviado: {what}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload MCS"
+msgstr "Recargar MCS"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "¿Confirmar desarmar vehículo {sysid}?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Messages since this page opened"
+msgstr "Mensajes desde que se abrió esta página"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
+msgstr "Devuelve los paneles de las pantallas integradas a sus lugares predeterminados y todos los mapas a 2D. Se conservan las pantallas que creó y los demás ajustes."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Playing a log: not a live vehicle"
+msgstr "Reproduciendo un registro: no es un vehículo en vivo"
+
+#: src/recovery/commands.tsx
+msgid "RTL vehicle {sysid}"
+msgstr "RTL vehículo {sysid}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "MCS recovery page"
+msgstr "Página de recuperación de MCS"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Click again: resets the layouts"
+msgstr "Otro clic: restablece los diseños"
+
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "Aún no hay posición."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload with default layouts"
+msgstr "Recargar con los diseños predeterminados"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "Desarmar vehículo {sysid}"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "¿Confirmar desarmar?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Position"
+msgstr "Posición"
+
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "El vehículo alrededor de Home, norte arriba"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "¿Confirmar RTL vehículo {sysid}?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Climb rate"
+msgstr "Velocidad de ascenso"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No messages."
+msgstr "No hay mensajes."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Not connected"
+msgstr "Sin conexión"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to home"
+msgstr "Distancia a Home"
+
+#: src/recovery/commands.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} falló: {error}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Last reason: {why}."
+msgstr "Último motivo: {why}."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No data from the vehicle for {silent} s. These are the last values received."
+msgstr "Sin datos del vehículo desde hace {silent} s. Estos son los últimos valores recibidos."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to waypoint"
+msgstr "Distancia al waypoint"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL?"
+msgstr "¿Confirmar RTL?"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "The MCS window kept crashing, so this simple page opened instead. The vehicle link is still handled in the background."
+msgstr "La ventana de MCS fallaba una y otra vez, así que se abrió esta página sencilla. El enlace con el vehículo sigue funcionando en segundo plano."
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Heading"
+msgstr "Rumbo"

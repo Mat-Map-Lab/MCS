@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "起始位置 <0>（或右键点击地图）</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "物理模型"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "浏览…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "起始经度"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "来自地形缓存"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "测试版"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "起始纬度"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,17 +80,13 @@ msgstr "使用 RealFlight 时，航向由 RealFlight 的飞机决定：此值不
 msgid "Download the simulator again even if it is already cached"
 msgstr "即使已缓存也重新下载模拟器"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "就绪：MCS 已连接到模拟器。切换到飞行屏幕即可飞行。"
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "模拟器起始位置（右键点击地图或在“模拟器”面板中输入来移动）"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlight 位于 {realFlight}。RealFlight 8：需 8.00.055 或更新版本（链接始终开启）。RealFlight 9：在 Settings > Physics 中开启 RealFlight Link；Evolution：Esc > Settings > Physics > Quality。将两个“Pause Sim…”选项都设为 No。点击“启动”后，在 RealFlight 中重置飞行器（空格键），然后在 载具 > 完整参数树 中加载该模型的 .parm 文件。"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "模拟器起始位置（右键地图以移动）"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr "自定义 SITL 程序 <0>（可选）</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "起始位置 <0>（点击模拟器起点地图）</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "地面高度（{altUnit} AMSL）"
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr "版本"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "就绪：MCS 已连接到模拟器。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "使用已下载的模拟器"
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "模拟器起始位置：拖动旗标或点击地图以移动"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "版本选择被忽略；运行时文件仍来自稳定版。"
@@ -218,6 +222,10 @@ msgstr "版本选择被忽略；运行时文件仍来自稳定版。"
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "起始位置"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."

@@ -1,8 +1,9 @@
-// SIMULATE options shared by its panels (Simulator, Simulator Start map): saved under
+// SIMULATE options shared by its panels (Simulator, the maps' start flag): saved under
 // `sim.options`, so every panel (and every screen showing one) edits the same values.
 import { useEffect } from "react";
 import { t } from "@lingui/core/macro";
 import { getSetting, setSetting, useSetting } from "../../core/settings";
+import { wrapLon } from "../../mission/greatCircle";
 import type { SitlChannel, SitlOptions, SitlVehicle } from "../../core/types";
 
 // Labels are getters: `t` runs where they are shown, in the language of the moment. QuadPlane is
@@ -130,6 +131,14 @@ export function useSimOptions(): [SimOptions, (patch: Partial<SimOptions>) => vo
   return [opts, setSimOptions];
 }
 
+/** The options as saved now (not a render's). */
+export const getSimOptions = () => getSetting<SimOptions>(SIM_OPTIONS_KEY, DEFAULTS);
+
 export function setSimOptions(patch: Partial<SimOptions>) {
-  setSetting(SIM_OPTIONS_KEY, { ...getSetting<SimOptions>(SIM_OPTIONS_KEY, DEFAULTS), ...patch });
+  setSetting(SIM_OPTIONS_KEY, { ...getSimOptions(), ...patch });
+}
+
+/** Moves the start: a new spot takes its ground altitude from terrain. */
+export function setSimStart(lat: number, lon: number) {
+  setSimOptions({ homeLat: lat, homeLon: wrapLon(lon), homeAlt: null });
 }

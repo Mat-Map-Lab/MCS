@@ -82,6 +82,10 @@ msgstr "機首方位"
 msgid "zoom in for terrain"
 msgstr "拡大すると地形を表示"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "ここに点を挿入(クリック、またはドラッグして配置)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "気球と飛行船"
@@ -260,6 +264,10 @@ msgstr "なし"
 msgid "Ground vehicles, obstacles, space"
 msgstr "地上車両、障害物、宇宙機"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "サーベイの中心: ドラッグで移動"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "ここへ飛行"
@@ -411,10 +419,6 @@ msgstr "座標"
 #: src/panels/map/overlaySetting.ts
 msgid "NOAA Radar"
 msgstr "NOAAレーダー"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "シミュレーター開始位置"
 
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
@@ -610,6 +614,7 @@ msgstr "マップの表示"
 msgid "Go online to load the current edition."
 msgstr "現行版を読み込むにはオンラインにしてください。"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "プランを編集: このマップをプランモードに切り替え、ミッション、ジオフェンス、ラリーポイントを変更します(「完了」で戻ります)"
@@ -867,6 +872,7 @@ msgstr "セクショナル"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "計測を終了し、線をマップに残します(またはダブルクリック / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "プランを編集"
@@ -900,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "機体はGuidedに切り替わり、ここへ飛行してその場で待機します。"
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "ドラッグで半径を変更"
 
@@ -931,6 +938,10 @@ msgstr "グライダー、超軽量動力機、パラシュート"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "National Weather Serviceの品質管理済みレーダー(MRMS)。米国本土、アラスカ、ハワイ、カリブ海、グアム、6〜8分ごとに1フレーム。"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "サーベイ線の点 {corner}: ドラッグで移動、右クリックでメニュー"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"
@@ -1030,10 +1041,6 @@ msgstr "高度"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "マウス位置の地面の標高(SRTM地形、平均海面基準)。"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "シミュレーター開始位置: シミュレーション機が開始する場所(シミュレーション画面)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

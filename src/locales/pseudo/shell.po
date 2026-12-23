@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr ""
 
@@ -88,6 +92,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Do Action"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
 msgstr ""
 
 #: src/shell/SystemView.tsx
@@ -677,6 +685,16 @@ msgstr ""
 msgid "Confirm window"
 msgstr ""
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr ""
+
 #: src/shell/buttonColor.ts
 msgid "Yellow (Mission)"
 msgstr ""
@@ -687,6 +705,11 @@ msgstr ""
 
 #: src/shell/VehicleView.tsx
 msgid "Compass"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
 msgstr ""
 
 #: src/shell/SetupScreen.tsx
@@ -876,6 +899,11 @@ msgstr ""
 msgid "Copy of {currentName}"
 msgstr ""
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr ""
+
 #: src/shell/VehicleView.tsx
 msgid "Radio Calibration"
 msgstr ""
@@ -928,6 +956,11 @@ msgstr ""
 msgid "Pick a vehicle"
 msgstr ""
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr ""
+
 #: src/shell/SettingsMenu.tsx
 msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
 msgstr ""
@@ -975,6 +1008,10 @@ msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0><1>{short}</1></0>"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
@@ -1049,6 +1086,10 @@ msgstr ""
 
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
 msgstr ""
 
 #: src/shell/ConnectionControls.tsx
@@ -1148,6 +1189,10 @@ msgstr ""
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "REVIEW"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
 msgstr ""
 
 #: src/shell/buttonColor.ts
@@ -1329,6 +1374,11 @@ msgstr ""
 msgid "It needs the MCS desktop app: <0>get MCS</0>"
 msgstr ""
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr ""
+
 #: src/shell/PopoutTitleBar.tsx
 msgid "Kept on top of MCS: click to let it go behind"
 msgstr ""
@@ -1498,6 +1548,10 @@ msgstr ""
 msgid "settings tuning"
 msgstr ""
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr ""
+
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "VEHICLE"
@@ -1525,6 +1579,11 @@ msgstr ""
 
 #: src/shell/GroupActions.tsx
 msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
 msgstr ""
 
 #: src/shell/ConnectionControls.tsx
@@ -1778,6 +1837,10 @@ msgstr ""
 #. search words for Find (not shown)
 #: src/shell/SystemView.tsx
 msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
+msgstr ""
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr ""
 
 #: src/shell/SetupScreen.tsx

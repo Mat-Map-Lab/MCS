@@ -82,6 +82,10 @@ msgstr ""
 msgid "zoom in for terrain"
 msgstr ""
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr ""
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr ""
@@ -260,6 +264,10 @@ msgstr ""
 msgid "Ground vehicles, obstacles, space"
 msgstr ""
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr ""
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr ""
@@ -410,10 +418,6 @@ msgstr ""
 
 #: src/panels/map/overlaySetting.ts
 msgid "NOAA Radar"
-msgstr ""
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
 msgstr ""
 
 #: src/panels/map/baseMap.tsx
@@ -610,6 +614,7 @@ msgstr ""
 msgid "Go online to load the current edition."
 msgstr ""
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr ""
@@ -867,6 +872,7 @@ msgstr ""
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr ""
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr ""
@@ -900,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr ""
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr ""
 
@@ -930,6 +937,10 @@ msgstr ""
 
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr ""
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
 msgstr ""
 
 #: src/panels/map/loopOverlay.ts
@@ -1029,10 +1040,6 @@ msgstr ""
 
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
-msgstr ""
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
 msgstr ""
 
 #: src/panels/map/cachedOnly.ts

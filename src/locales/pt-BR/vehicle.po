@@ -2921,6 +2921,10 @@ msgstr "Baixando {file}…"
 msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
 msgstr "Apagar os parâmetros salvos do nó: ele começa com os padrões após reiniciar"
 
+#: src/vehicle/paramWarnings.tsx
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr ""
+
 #: src/vehicle/pidLoops.ts
 msgid "Right wheel rate"
 msgstr "Taxa da roda direita"

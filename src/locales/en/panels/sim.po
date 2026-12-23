@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "Start position <0>(or right-click the map)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "Physics model"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "Browse…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "Start longitude"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "from terrain cache"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "Beta"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "Start latitude"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,17 +80,13 @@ msgstr "With RealFlight, the heading comes from RealFlight's aircraft: this has 
 msgid "Download the simulator again even if it is already cached"
 msgstr "Download the simulator again even if it is already cached"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "Simulator start position (right-click the map to move it)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr "Custom SITL program <0>(optional)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "Start position <0>(click the Simulator Start map)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "Ground altitude ({altUnit} AMSL)"
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr "Release"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Ready: MCS is connected to the simulator."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Use the downloaded simulator"
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "Simulator start position: drag the flag, or click the map, to move it"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "Release is ignored; runtime files still come from the stable release."
@@ -218,6 +222,10 @@ msgstr "Release is ignored; runtime files still come from the stable release."
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "Start position"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."

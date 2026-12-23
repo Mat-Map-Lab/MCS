@@ -1,4 +1,4 @@
-// The controls every map has, in the same places on every map (Flight Map, PLAN, Simulator Start,
+// The controls every map has, in the same places on every map (Flight Map, PLAN,
 // Log Review, 3D):
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart
@@ -440,6 +440,13 @@ export const IconHud = () => (
 
 // ---- tool icons (same 18 px grid; the Tools column draws them at 22 px)
 
+/** The plan's home: a house. */
+export const IconHome = () => (
+  <Svg>
+    <path d="M2.5 8.5 9 3l6.5 5.5M4.5 7v8h9V7" />
+    <path d="M7.5 15v-4h3v4" />
+  </Svg>
+);
 /** Add a waypoint: a map pin with a plus. */
 export const IconWaypoint = () => (
   <Svg>
@@ -472,6 +479,20 @@ export const IconSurvey = () => (
   <Svg>
     <path d="M3 5.5 10 2.5l5.5 5-2 8h-9Z" />
     <path d="M5 5v10M8 4v11.5M11 4.5v11M14 8v5" strokeWidth="1" />
+  </Svg>
+);
+/** Add a circular survey area: a circle with its lines. */
+export const IconSurveyCircle = () => (
+  <Svg>
+    <circle cx="9" cy="9" r="6.5" />
+    <path d="M5.5 3.8v10.4M9 2.5v13M12.5 3.8v10.4" strokeWidth="1" />
+  </Svg>
+);
+/** Add a survey along a line: the line in the strip it covers. */
+export const IconSurveyLine = () => (
+  <Svg>
+    <path d="M2.5 13.5 7 8l4 2 4.5-6" />
+    <path d="M2 9.8 6 4.8l4.2 2L13 2.8M4.8 15.5l3-4L12 13.6l4-5.6" strokeWidth="1" />
   </Svg>
 );
 /** A fence polygon (crossed out: exclusion). */

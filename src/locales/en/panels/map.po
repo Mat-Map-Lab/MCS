@@ -82,6 +82,10 @@ msgstr "Heading"
 msgid "zoom in for terrain"
 msgstr "zoom in for terrain"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Insert a point here (click, or drag to place)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Balloons and airships"
@@ -260,6 +264,10 @@ msgstr "None"
 msgid "Ground vehicles, obstacles, space"
 msgstr "Ground vehicles, obstacles, space"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "Survey center: drag to move"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "Fly To Here"
@@ -411,10 +419,6 @@ msgstr "Coordinates"
 #: src/panels/map/overlaySetting.ts
 msgid "NOAA Radar"
 msgstr "NOAA Radar"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "Simulator Start"
 
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
@@ -610,6 +614,7 @@ msgstr "Map view"
 msgid "Go online to load the current edition."
 msgstr "Go online to load the current edition."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
@@ -867,6 +872,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Stop measuring and keep the line on the map (or double-click / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Edit plan"
@@ -900,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "The vehicle switches to Guided, flies here and holds here."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "Drag to change the radius"
 
@@ -931,6 +938,10 @@ msgstr "Gliders, ultralights, parachutes"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Survey line point {corner}: drag to move, right-click for the menu"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"
@@ -1030,10 +1041,6 @@ msgstr "altitude"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "Simulator Start: where the simulated vehicle starts (SIMULATE)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

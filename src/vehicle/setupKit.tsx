@@ -22,6 +22,7 @@ import {
   refreshParams,
   type ParamState,
 } from "./paramStore";
+import { ParamWarning, editedParamWarning } from "./paramWarnings";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { clearReboot, rebootAutopilot, rebootStore, writeSetupParam } from "./setupParams";
@@ -302,12 +303,16 @@ export function ParamField(props: {
   }
   // Check boxes have their own labels (a label can't hold labels).
   const Outer = props.bits && meta?.bitmask.length ? "div" : "label";
+  const warning = editedParamWarning(name, p?.value, value);
   return (
-    <Outer className={`setup-field ${props.className ?? ""}`} title={title}>
-      {props.label !== undefined && <span className="setup-field-label">{props.label}</span>}
-      {box}
-      {unit && p && <span className="muted setup-unit">{unit}</span>}
-    </Outer>
+    <>
+      <Outer className={`setup-field ${warning ? "param-danger" : ""} ${props.className ?? ""}`} title={title}>
+        {props.label !== undefined && <span className="setup-field-label">{props.label}</span>}
+        {box}
+        {unit && p && <span className="muted setup-unit">{unit}</span>}
+      </Outer>
+      <ParamWarning text={warning} />
+    </>
   );
 }
 

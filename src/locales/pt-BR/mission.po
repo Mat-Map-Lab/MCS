@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr "NO"
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "Desenhe pelo menos 2 pontos"
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr "Isso conflita com os valores bloqueados: desbloqueie um deles primeiro."
@@ -161,6 +165,10 @@ msgstr "padrão de {name} ({fallback}), presumido até o do veículo ser lido"
 msgid "Mission written to vehicle: {what}"
 msgstr "Missão gravada no veículo: {what}"
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "A deriva deve ser mais lenta que a velocidade de busca"
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -295,6 +303,10 @@ msgstr "Abs"
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
 msgstr "{file}: carregado como sobreposição do mapa ({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "Mais de {MAX_POINTS} waypoints até o fim da linha: aumente a velocidade da deriva ou a largura"
 
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home"
@@ -601,6 +613,10 @@ msgid "on its southeast side"
 msgstr "no lado sudeste dele"
 
 #: src/mission/survey.ts
+msgid "The area's center is outside it: draw an area that surrounds its center"
+msgstr "O centro da área está fora dela: desenhe uma área que envolva seu centro"
+
+#: src/mission/survey.ts
 msgctxt "compass point"
 msgid "NE"
 msgstr "NE"
@@ -612,6 +628,10 @@ msgstr "{name} do veículo ({current})"
 #: src/mission/kmlImport.ts
 msgid "Load as inclusion zone"
 msgstr "Carregar como zona de inclusão"
+
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "Os dois primeiros trechos não cabem na área: reduza o espaçamento ou a margem da borda"
 
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
@@ -636,6 +656,10 @@ msgstr "no lado norte dele"
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, one {# zona de exclusão adicionada à cerca ({corners} vértices)} other {# zonas de exclusão adicionadas à cerca ({corners} vértices)}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "linha {number}"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
@@ -666,3 +690,7 @@ msgstr "Pontos de rally do log de telemetria: {what}"
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
 msgstr "Esta linha não tem trecho aí."
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "Defina a velocidade de busca: dela depende até onde o centro derivou"

@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "Startposition <0>(oder Rechtsklick auf die Karte)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "Physikmodell"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "Durchsuchen…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "Längengrad des Starts"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "aus dem Gelände-Cache"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "Beta"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "Breitengrad des Starts"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,17 +80,13 @@ msgstr ""
 msgid "Download the simulator again even if it is already cached"
 msgstr "Den Simulator erneut herunterladen, auch wenn er bereits im Cache ist"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "Bereit: MCS ist mit dem Simulator verbunden. Wechseln Sie zum Fliegen zu FLUG."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "Startposition des Simulators (zum Verschieben Rechtsklick auf die Karte oder im Simulator-Panel eingeben)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlight unter {realFlight}. RealFlight 8: Version 8.00.055 oder neuer (der Link ist immer an). RealFlight 9: RealFlight Link unter Settings > Physics einschalten; Evolution: Esc > Settings > Physics > Quality. Beide Optionen „Pause Sim…“ auf No stellen. Nach „Starten“ das Flugzeug in RealFlight zurücksetzen (Leertaste), dann die .parm-Datei des Modells unter FAHRZEUG > Vollständiger Parameterbaum laden."
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "Startposition des Simulators (Rechtsklick auf die Karte, um sie zu verschieben)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr "Eigenes SITL-Programm <0>(optional)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "Startposition <0>(auf die Karte „Simulator-Start“ klicken)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "Bodenhöhe ({altUnit} AMSL)"
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr "Release"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Bereit: MCS ist mit dem Simulator verbunden."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Den heruntergeladenen Simulator verwenden"
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "Startposition des Simulators: die Flagge ziehen oder auf die Karte klicken, um sie zu verschieben"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "Das Release wird ignoriert; Laufzeitdateien stammen weiterhin aus dem stabilen Release."
@@ -218,6 +222,10 @@ msgstr "Das Release wird ignoriert; Laufzeitdateien stammen weiterhin aus dem st
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "Startposition"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."

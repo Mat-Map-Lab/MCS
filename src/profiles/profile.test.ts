@@ -184,6 +184,7 @@ describe("every setting has a place", () => {
       "omniMap.follow",
       "omniMap.mode",
       "omniMap.planHidden",
+      "omniMap.reviewHidden",
       "omniMap.type",
       "omniMap.view",
       "profiles.presets.v1",

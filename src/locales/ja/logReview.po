@@ -19,6 +19,10 @@ msgstr "再生用に{name}を読み込めませんでした: {error}"
 msgid "Take it off the graph"
 msgstr "グラフから外す"
 
+#: src/logReview/logLayers.tsx
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "ミッションの地面チェックです。経路が地形の注意距離(システム > 設定 > ミッション計画)以内に地面へ近づく場所に黄色の「!」、地面にぶつかる場所に赤い「!」を表示します。指すと理由が表示されます。"
+
 #: src/logReview/LogReview.tsx
 msgid "Filter messages"
 msgstr "メッセージを絞り込み"
@@ -56,6 +60,15 @@ msgstr "<0>.bin</0>: 機体がSDカードに書き込む機体側のログ(「MA
 msgid "WP {seq}"
 msgstr "WP {seq}"
 
+#: src/logReview/logLayers.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "各メッセージの時点の機体位置に点を表示します(ロググラフに表示中のレベル)。点を指すと内容が読めます"
+
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: the log's bookmarks"
+msgid "Bookmarks"
+msgstr "ブックマーク"
+
 #: src/logReview/LogReview.tsx
 msgid "Unlink"
 msgstr "関連付けを解除"
@@ -69,10 +82,18 @@ msgstr "絞り込み"
 msgid "Telemetry log"
 msgstr "テレメトリログ"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "ログの各ブックマークの時点の機体位置に番号付きの印を表示します"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: maximum"
 msgid "Max"
 msgstr "最大"
+
+#: src/logReview/logLayers.tsx
+msgid "On this map"
+msgstr "このマップ"
 
 #: src/logReview/LogReview.tsx
 msgid "Opening {opening}…"
@@ -135,6 +156,10 @@ msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "最近"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "各ミッション項目に到達した時点の機体位置に番号付きの旗を表示します"
+
 #: src/logReview/LogReview.tsx
 msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
 msgstr "このログのメッセージの大半がその.tlogにありません。別の飛行かもしれません"
@@ -156,6 +181,10 @@ msgstr "名前"
 #: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "この接続は記録していません"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints reached"
+msgstr "到達したウェイポイント"
 
 #: src/logReview/LogReview.tsx
 msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
@@ -200,6 +229,10 @@ msgstr "この時点からログを再生します。すべてのパネルに記
 msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
 msgstr "ブックマーク{n}({time}): クリックで表示、右クリックでそこから再生または削除"
 
+#: src/logReview/logLayers.tsx
+msgid "Waypoints"
+msgstr "ウェイポイント"
+
 #. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
 #: src/logReview/reviewStore.ts
 msgid "WP {seq} {name}"
@@ -214,6 +247,10 @@ msgstr "絞り込み"
 msgid "few matched"
 msgstr "一致が少ない"
 
+#: src/logReview/logLayers.tsx
+msgid "Overlays"
+msgstr "オーバーレイ"
+
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
 msgstr "ここにブックマークを追加"
@@ -221,6 +258,10 @@ msgstr "ここにブックマークを追加"
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "デフォルト以外、または飛行中に変更"
+
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "各ミッション項目を開始した時点の機体位置に番号付きの旗を表示します"
 
 #: src/logReview/LogReview.tsx
 msgid "Linking…"
@@ -254,6 +295,10 @@ msgstr "{name}(保存されたミッション)"
 msgid "When the log started (from GPS time), this PC's time zone"
 msgstr "ログの開始時刻(GPS時刻から算出)、このPCのタイムゾーン"
 
+#: src/logReview/logLayers.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "ミッション画面で読み込んだオーバーレイファイル(オーバーレイ)"
+
 #: src/logReview/LogReview.tsx
 msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
 msgstr "この飛行のうち{overlap}を記録しています。そのメッセージの重大度(エラー、警告、情報)がこのログのメッセージに付きます。"
@@ -268,9 +313,13 @@ msgid "Recording {name}"
 msgstr "{name}を記録中"
 
 #. event: e.g. WP 3 WAYPOINT reached; time: when in the log
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/missionHits.ts
 msgid "{event} at {time}"
 msgstr "{time}に{event}"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints started"
+msgstr "開始したウェイポイント"
 
 #: src/logReview/reviewStore.ts
 msgctxt "message level"
@@ -338,6 +387,10 @@ msgstr "この飛行の.tlogを探しています…"
 msgid "Play from here"
 msgstr "ここから再生"
 
+#: src/logReview/logLayers.tsx
+msgid "Terrain warnings"
+msgstr "地形の警告"
+
 #: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "ログフォルダーを表示: {dir}"
@@ -373,7 +426,7 @@ msgstr "クリックで左軸、右クリックで右軸"
 msgid "Selection ({selLength})"
 msgstr "選択範囲({selLength})"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "Log tracks"
 msgstr "ログの飛行経路"
 
@@ -389,6 +442,10 @@ msgstr ".bin(機体側のログ)または.tlog(MCSかMission Plannerが記録し
 msgctxt "button: show the log's field list"
 msgid "Fields"
 msgstr "フィールド"
+
+#: src/logReview/logLayers.tsx
+msgid "Numbered markers at the mission's waypoints"
+msgstr "ミッションのウェイポイントに番号付きのマーカーを表示します"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Click: each time in turn"
@@ -472,6 +529,11 @@ msgstr "メッセージの重大度の取得元: {path}"
 msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 msgstr "クリック: そこから再生 · ドラッグ: 選択 · Shift+ドラッグ: 移動 · ホイール: 拡大縮小 · ダブルクリック: 全体"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "メッセージ"
+
 #: src/logReview/LogReview.tsx
 msgctxt "button: show the whole log"
 msgid "All"
@@ -493,6 +555,10 @@ msgstr "ログ内を移動できませんでした: {error}"
 msgctxt "map tool"
 msgid "Bookmark"
 msgstr "ブックマーク"
+
+#: src/logReview/logLayers.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph"
+msgstr "ログのミッション(機体に保存されたもの、または .tlog で最後に送信されたもの)。ロググラフにも表示されます"
 
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: fitted line's value at the selection's start"
@@ -537,7 +603,7 @@ msgstr "検索(GPS.Alt、高度、エレベーター…)"
 msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
 msgstr "{0, plural, other {{messages}件のメッセージ}}"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "{n, plural, one {{count} point} other {{count} points}}"
 msgstr "{n, plural, other {{count}点}}"
 
@@ -573,10 +639,19 @@ msgstr "{bestName}を関連付け"
 msgid "No field matches."
 msgstr "一致するフィールドはありません。"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "ミッション"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column"
 msgid "Samples"
 msgstr "サンプル数"
+
+#: src/logReview/logLayers.tsx
+msgid "Switch Mission on to show it"
+msgstr "表示するには「ミッション」をオンにしてください"
 
 #: src/logReview/LogFields.tsx
 #: src/logReview/LogReview.tsx

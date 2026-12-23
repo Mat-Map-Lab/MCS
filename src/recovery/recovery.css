@@ -1,0 +1,274 @@
+/* The recovery page (RecoveryPage.tsx): FLIGHT's default layout, fixed. */
+.recovery {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.recovery-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  min-height: 62px;
+  padding: 6px 12px;
+  background: linear-gradient(var(--topbar-top), var(--topbar-bottom));
+  border-bottom: 2px solid var(--warn);
+}
+.recovery-top h1 {
+  margin: 0;
+  font-size: 17px;
+}
+.recovery-link {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-inline-end: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-input);
+}
+.recovery-link i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+.recovery-link i.on {
+  background: var(--accent);
+}
+.recovery-note {
+  padding: 5px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  user-select: text;
+}
+.recovery-alert {
+  padding: 6px 12px;
+  background: var(--danger-dim);
+  border-bottom: 1px solid var(--danger);
+  font-size: 15px;
+  font-weight: 600;
+}
+.recovery-alert.warn {
+  background: var(--warn-tint);
+  border-color: var(--warn);
+}
+.recovery-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: min(520px, 45%) minmax(0, 1fr);
+  min-height: 0;
+}
+.recovery-body.stale .recovery-panel-body {
+  opacity: 0.5;
+}
+.recovery-side,
+.recovery-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.recovery-side {
+  border-inline-end: 1px solid var(--border);
+}
+
+.recovery-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+.recovery-panel > h2 {
+  flex: none;
+  margin: 0;
+  padding: 8px;
+  background: var(--bg-bar);
+  font-size: 13px;
+  font-weight: 400;
+}
+.recovery-panel-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.recovery-hud-panel {
+  flex: 1.15;
+}
+.recovery-quick-panel {
+  flex: 1;
+}
+.recovery-plot-panel {
+  flex: 1;
+}
+.recovery-messages-panel {
+  flex: 0 0 26%;
+  border-top: 1px solid var(--border);
+}
+
+/* The HUD, white on its own sky and ground whatever the theme. */
+.recovery-hud {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 0 3px #000;
+}
+.recovery-hud > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.recovery-hud-heading,
+.recovery-hud-box {
+  position: absolute;
+  padding: 1px 8px;
+  border: 1px solid #fff;
+  background: #000;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.recovery-hud-heading {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.recovery-hud-box {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.recovery-hud-box.start {
+  left: 0;
+}
+.recovery-hud-box.end {
+  right: 0;
+}
+.recovery-hud-corner {
+  position: absolute;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.recovery-hud-corner.start {
+  left: 8px;
+}
+.recovery-hud-corner.end {
+  right: 8px;
+  text-align: right;
+}
+.recovery-hud-corner b {
+  font-size: 18px;
+}
+.recovery-hud-armed {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 18px;
+}
+.recovery-hud-armed.armed {
+  color: #ff5a5a;
+}
+
+/* Two equal buttons, tall enough for a question and its warning on a line each: they never change
+   size when clicked. */
+.recovery-commands {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  background: var(--bg-panel);
+  border-block: 1px solid var(--border);
+}
+.recovery-commands button {
+  min-height: 44px;
+  padding: 4px 6px;
+}
+.recovery-commands .confirm-stack {
+  align-items: center;
+}
+.recovery-commands .confirm-stack > span {
+  white-space: pre-line;
+}
+
+.recovery-quick {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(44px, 1fr));
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 100%;
+  margin: 0;
+  padding: 4px 8px 8px;
+}
+.recovery-quick > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--row-line);
+  text-align: center;
+}
+.recovery-quick dt {
+  font-size: clamp(11px, 1.7vh, 16px);
+}
+.recovery-quick dd {
+  margin: 0;
+  font-size: clamp(18px, 4.6vh, 52px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Where the map is on FLIGHT: dark in every theme, as the marks on it expect. */
+.recovery-plot {
+  position: absolute;
+  inset: 0;
+  background: #14202b;
+  color: #cfd8e0;
+}
+.recovery-plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.recovery-plot .ring {
+  fill: none;
+  stroke: #3d5366;
+  stroke-width: 0.4;
+}
+.recovery-plot .track {
+  fill: none;
+  stroke: #c084fc;
+  stroke-width: 1;
+}
+.recovery-plot text {
+  fill: #9fb2c2;
+  font-size: 4px;
+}
+.recovery-plot text.north {
+  fill: #fff;
+  font-size: 6px;
+  font-weight: 700;
+}
+.recovery-plot text.home {
+  fill: #c02020;
+  font-size: 5px;
+  font-weight: 700;
+}
+.recovery-plot-position {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  padding: 1px 6px;
+  background: rgba(0, 0, 0, 0.6);
+  user-select: text;
+}
+.recovery-messages .msg {
+  /* A time and a text only: not the Messages tab's four columns. */
+  display: flex;
+  gap: 12px;
+}

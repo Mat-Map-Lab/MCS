@@ -2921,6 +2921,10 @@ msgstr "正在下载 {file}…"
 msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
 msgstr "擦除节点已保存的参数：重启后使用默认值"
 
+#: src/vehicle/paramWarnings.tsx
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "越过围栏后您将无法控制飞行器：此参数为 {value} 时，在飞行器返回围栏内之前，所有模式切换都会被拒绝。强烈建议将其设为 {safe}。"
+
 #: src/vehicle/pidLoops.ts
 msgid "Right wheel rate"
 msgstr "右轮速率"

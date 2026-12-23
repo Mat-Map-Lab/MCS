@@ -12,6 +12,10 @@ msgctxt "compass point"
 msgid "NW"
 msgstr "צ\"מ"
 
+#: src/mission/survey.ts
+msgid "Draw at least 2 points"
+msgstr "צייר לפחות 2 נקודות"
+
 #: src/mission/planStore.ts
 msgid "That conflicts with the locked values: unlock one of them first."
 msgstr "זה מתנגש עם הערכים הנעולים: בטל קודם את נעילת אחד מהם."
@@ -161,6 +165,10 @@ msgstr "ברירת המחדל של {name} ({fallback}), מונחת עד שערך
 msgid "Mission written to vehicle: {what}"
 msgstr "המשימה נכתבה לכלי: {what}"
 
+#: src/mission/survey.ts
+msgid "The drift must be slower than the search speed"
+msgstr "הסחיפה חייבת להיות איטית ממהירות החיפוש"
+
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -295,6 +303,10 @@ msgstr "מוחלט"
 #: src/mission/kmlImport.ts
 msgid "{file}: loaded as a map overlay ({described})"
 msgstr "{file}: נטען כשכבת-על במפה ({described})"
+
+#: src/mission/survey.ts
+msgid "Over {MAX_POINTS} waypoints to the end of the line: raise the drift speed or the width"
+msgstr "יותר מ-{MAX_POINTS} נקודות ציון עד סוף הקו: הגדל את מהירות הסחיפה או את הרוחב"
 
 #: src/mission/catalog.ts
 msgctxt "altitude frame: above home"
@@ -601,6 +613,10 @@ msgid "on its southeast side"
 msgstr "בצדו הדרום-מזרחי"
 
 #: src/mission/survey.ts
+msgid "The area's center is outside it: draw an area that surrounds its center"
+msgstr "מרכז האזור נמצא מחוצה לו: צייר אזור שמקיף את מרכזו"
+
+#: src/mission/survey.ts
 msgctxt "compass point"
 msgid "NE"
 msgstr "צ\"מז"
@@ -612,6 +628,10 @@ msgstr "{name} של הכלי ({current})"
 #: src/mission/kmlImport.ts
 msgid "Load as inclusion zone"
 msgstr "טעינה כאזור הכלה"
+
+#: src/mission/survey.ts
+msgid "The first two legs don't fit inside the area: lower the spacing or the edge margin"
+msgstr "שני המקטעים הראשונים אינם נכנסים באזור: הקטן את המרווח או את שולי הקצה"
 
 #: src/mission/planAutosave.ts
 msgid "The survey areas, map overlays and Antenna LOS ground stations an older MCS kept in its settings couldn't be saved to a file of their own ({error}); they stay in the settings for the next run."
@@ -636,6 +656,10 @@ msgstr "בצדו הצפוני"
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
 msgstr "{zones, plural, one {נוסף אזור החרגה # לגדר ({corners} פינות)} other {נוספו # אזורי החרגה לגדר ({corners} פינות)}}"
+
+#: src/mission/surveyStore.ts
+msgid "line {number}"
+msgstr "קו {number}"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
@@ -666,3 +690,7 @@ msgstr "נקודות התכנסות מיומן הטלמטריה: {what}"
 #: src/mission/planStore.ts
 msgid "This row has no leg there."
 msgstr "לשורה זו אין קטע שם."
+
+#: src/mission/survey.ts
+msgid "Set the search speed: where the center has drifted to depends on it"
+msgstr "הגדר את מהירות החיפוש: המקום שאליו נסחף המרכז תלוי בה"
