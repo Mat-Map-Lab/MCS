@@ -75,6 +75,18 @@ jobs:
           Start-Process $setup.FullName -ArgumentList '/S', '/D=C:\mcs-e2e' -Wait
           if (-not (Test-Path C:\mcs-e2e\mcs.exe)) { Get-ChildItem C:\mcs-e2e -ErrorAction SilentlyContinue; throw "the installer put no mcs.exe in C:\mcs-e2e" }
           Get-ChildItem C:\mcs-e2e
+      # The runner's account is elevated, and from an elevated program WebView2 (150 and newer)
+      # ignores the WEBVIEW2_* variables the launcher sets (e2e/driver/launch.ts): without this the
+      # debug port never opens. It still takes a machine-wide policy, here for mcs.exe only:
+      # https://learn.microsoft.com/microsoft-edge/webview2/concepts/security
+      # The port is RELEASE_PORT in e2e/global-setup.ts.
+      - name: WebView2 debug port (elevated runner)
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name 'mcs.exe' -Value '--remote-debugging-port=9335' -PropertyType String -Force | Out-Null
+          Get-ItemProperty $key | Select-Object 'mcs.exe'
       - name: End-to-end tests
         shell: bash
         env:

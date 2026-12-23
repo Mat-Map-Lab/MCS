@@ -1,0 +1,260 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pt-BR\n"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Physics model"
+msgstr "Modelo físico"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Browse…"
+msgstr "Procurar…"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "stop the simulator"
+msgid "Stop"
+msgstr "Parar"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "from terrain cache"
+msgstr "do cache de terreno"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot release channel"
+msgid "Beta"
+msgstr "Beta"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "All files"
+msgstr "Todos os arquivos"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Failed: {error}"
+msgstr "Falhou: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the downloaded simulator again"
+msgstr "Usar de novo o simulador baixado"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+msgstr "Com o RealFlight, a aeronave do RealFlight fornece a física; isto ainda escolhe os parâmetros padrão."
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Boat"
+msgstr "Barco"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Download the simulator again even if it is already cached"
+msgstr "Baixar o simulador de novo mesmo que já esteja no cache"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
+msgstr "Pronto: o MCS está conectado ao simulador. Mude para VOO para voar."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
+msgstr "RealFlight em {realFlight}. RealFlight 8: versão 8.00.055 ou mais nova (o link está sempre ligado). RealFlight 9: ligue o RealFlight Link em Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Coloque as duas opções \"Pause Sim…\" em No. Após Iniciar, reinicie a aeronave no RealFlight (barra de espaço) e depois carregue o arquivo .parm do modelo em VEÍCULO > Árvore completa de parâmetros."
+
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map to move it)"
+msgstr "Posição inicial do simulador (clique com o botão direito no mapa para movê-la)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Extra arguments <0>(optional)</0>"
+msgstr "Argumentos extras <0>(opcional)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Browse failed: {error}"
+msgstr "Falha ao procurar: {error}"
+
+#: src/panels/sim/simOptions.ts
+msgid "Stable (latest release)"
+msgstr "Estável (última versão)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "no terrain data here: 0 {altUnit}"
+msgstr "sem dados de terreno aqui: 0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Starting {vehicle} simulator"
+msgstr "Iniciando o simulador de {vehicle}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
+msgstr "p. ex. --serial1 udpclient:127.0.0.1:14560"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "{height} (terrain)"
+msgstr "{height} (terreno)"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "O primeiro início usa o simulador que veio com o MCS (Plane, Copter, Rover estáveis) ou o baixa (cerca de 15 MB) de firmware.ardupilot.org. Os inícios seguintes funcionam offline."
+
+#: src/panels/sim/simStart.tsx
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "Onde a SIMULAÇÃO inicia o veículo simulado (clique com o botão direito no mapa: Definir início do simulador aqui)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+msgstr "Voar com a física do RealFlight (RealFlight 8.00.055 ou mais novo, 9 ou Evolution, com o RealFlight Link ligado): adiciona --model flightaxis:127.0.0.1. Para o RealFlight em outro PC, troque 127.0.0.1 pelo endereço IP dele."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Could not list the physics models: {error}"
+msgstr "Não foi possível listar os modelos físicos: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Custom SITL program <0>(optional)</0>"
+msgstr "Programa SITL personalizado <0>(opcional)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(click the Simulator Start map)</0>"
+msgstr "Posição inicial <0>(clique no mapa Início do simulador)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Ground altitude ({altUnit} AMSL)"
+msgstr "Altitude do solo ({altUnit} AMSL)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Reset parameters"
+msgstr "Redefinir parâmetros"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "start the simulator"
+msgid "Start"
+msgstr "Iniciar"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL failed: {error}"
+msgstr "O SITL falhou: {error}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Reset the simulated vehicle's parameters to defaults"
+msgstr "Redefinir os parâmetros do veículo simulado para o padrão"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Heading (°)"
+msgstr "Proa (°)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "ArduPilot release channel"
+msgid "Release"
+msgstr "Versão"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the downloaded simulator"
+msgstr "Usar o simulador baixado"
+
+#: src/panels/sim/simStart.tsx
+msgid "Set simulator start here"
+msgstr "Definir início do simulador aqui"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+msgstr "Adicionado ao fim da linha de comando do simulador, como o 'Extra command line' do Mission Planner. Use aspas duplas em valores com espaços."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+msgstr "Executar sua própria compilação do SITL (um .exe do Windows ou um .elf do ArduPilot) em vez da baixada. Os botões de veículo ainda escolhem o modelo e os parâmetros padrão."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Flying site (RealFlight)"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "ground altitude typed by the user"
+msgid "manual"
+msgstr "manual"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgctxt "restart the simulator"
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+#: src/panels/sim/SimMode.tsx
+msgid "Simulator start position: drag the flag, or click the map, to move it"
+msgstr "Posição inicial do simulador: arraste a bandeira, ou clique no mapa, para movê-la"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Release is ignored; runtime files still come from the stable release."
+msgstr "Versão é ignorada; os arquivos de execução ainda vêm da versão estável."
+
+#: src/panels/sim/simOptions.ts
+msgctxt "ArduPilot vehicle type: helicopter"
+msgid "Heli"
+msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight runs in real time"
+msgstr "O RealFlight roda em tempo real"
+
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start"
+msgstr "Início do simulador"
+
+#: src/panels/sim/simStart.tsx
+msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+msgstr "Iniciar o veículo simulado aqui (SIMULAÇÃO; um simulador em execução usa isto na próxima vez que iniciar)"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Speed-up"
+msgstr "Aceleração"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr "O modelo físico integrado do SITL para este veículo (o nome do frame no ArduPilot entre parênteses). Cada modelo mantém seus próprios parâmetros."
+
+#: src/panels/sim/simOptions.ts
+msgid "Latest (development)"
+msgstr "Última (desenvolvimento)"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."
+msgstr "A demo web simula o avião dela neste navegador: Iniciar o coloca na posição inicial, no solo e desarmado."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Re-download simulator"
+msgstr "Baixar o simulador de novo"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "SITL program"
+msgstr "Programa SITL"

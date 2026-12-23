@@ -17,6 +17,7 @@ import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords
 import { UnitInput } from "../../shell/UnitInput";
 import { sitlLog, sitlStore } from "../../sim/sitlStore";
 import { vehicleSvg } from "../map/vehicleIcon";
+import { FLYING_SITES, siteOf, siteStart } from "./flyingSites";
 import { CHANNELS, VEHICLES, realFlightHost, useSimOptions, withRealFlight } from "./simOptions";
 import { WEB } from "../../core/platform";
 
@@ -54,6 +55,7 @@ export function SimSetupPanel() {
   const vehicles = WEB ? VEHICLES.filter((v) => allFrames.some((f) => f.vehicle === v.id)) : VEHICLES;
   const frame = opts.frame ?? frames.find((f) => f.default)?.frame ?? "";
   const realFlight = realFlightHost(opts.extraArgs ?? "");
+  const site = siteOf(opts);
   const units = useUnits();
   const coords = useCoordFormat();
   const altUnit = unit("alt", units).label;
@@ -161,6 +163,27 @@ export function SimSetupPanel() {
         </label>
       )}
 
+      <label className="field" title={t`Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below.`}>
+        <Trans>Flying site (RealFlight)</Trans>
+        <select
+          value={site?.id ?? ""}
+          disabled={busy}
+          onChange={(e) => {
+            const picked = FLYING_SITES.find((f) => f.id === e.target.value);
+            if (picked) set(siteStart(picked));
+          }}
+        >
+          <option value="" disabled>
+            {t({ message: "Custom", context: "simulator start position: not one of the listed flying sites" })}
+          </option>
+          {FLYING_SITES.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div className="field">
         <Trans>
           Start position <span className="muted">(click the Simulator Start map)</span>
@@ -190,7 +213,10 @@ export function SimSetupPanel() {
         </div>
       </label>
       <div className="row">
-        <label className="field">
+        <label
+          className="field"
+          title={realFlight !== null ? t`With RealFlight, the heading comes from RealFlight's aircraft: this has no effect.` : undefined}
+        >
           <Trans>Heading (°)</Trans>
           <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }} onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
         </label>
@@ -294,6 +320,10 @@ export function SimSetupPanel() {
                   RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings
                   &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set both "Pause Sim…" options to No. After Start, reset the aircraft in
                   RealFlight (spacebar), then load the model's .parm file on VEHICLE &gt; Full Parameter Tree.
+                </Trans>{" "}
+                <Trans>
+                  To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the
+                  aircraft. Its heading comes from RealFlight.
                 </Trans>
               </span>
             )}

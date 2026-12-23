@@ -2,8 +2,8 @@
 // .agents/skills/mcs-i18n/SKILL.md).
 //
 // The English text stays in the code as each message's default, so English needs no catalog; another
-// language's catalog (src/locales/<locale>/messages.po, compiled by @lingui/vite-plugin) loads with
-// import() before the first render (main.tsx) and when the language is changed. The whole UI is
+// language's catalogs (src/locales/<locale>/**/*.po, compiled by @lingui/vite-plugin; its index.ts
+// makes them one chunk) load with import() before the first render (main.tsx) and when the language is changed. The whole UI is
 // drawn again on a change (main.tsx keys the root on the locale), so text from `t` in plain
 // functions changes too, in the main window and every pop-out.
 //
@@ -14,7 +14,7 @@ import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { useSyncExternalStore } from "react";
 import { getSetting, setSetting } from "./settings";
 
-export type Locale = "en" | "es" | "he" | "zh-Hans" | "pseudo";
+export type Locale = "en" | "es" | "he" | "zh-Hans" | "pt-BR" | "uk" | "ja" | "de" | "pseudo";
 
 /** The languages offered, each named in itself (a user who can't read the current language still
  *  finds theirs). Keep in step with `locales` in lingui.config.ts. */
@@ -23,6 +23,10 @@ export const LANGUAGES: { id: Locale; name: string; english: string; rtl?: boole
   { id: "es", name: "Español", english: "Spanish" },
   { id: "he", name: "עברית", english: "Hebrew", rtl: true },
   { id: "zh-Hans", name: "简体中文", english: "Chinese (Simplified)" },
+  { id: "pt-BR", name: "Português (Brasil)", english: "Brazilian Portuguese" },
+  { id: "uk", name: "Українська", english: "Ukrainian" },
+  { id: "ja", name: "日本語", english: "Japanese" },
+  { id: "de", name: "Deutsch", english: "German" },
   { id: "pseudo", name: "Pseudo (testing)", english: "Pseudo-locale", devOnly: true },
 ];
 
@@ -37,7 +41,7 @@ export function offeredLanguages() {
 const known = (id: unknown): id is Locale => offeredLanguages().some((l) => l.id === id);
 
 /** The locale a setting stands for: "system" picks from navigator.languages (zh-CN, zh-SG and
- *  plain zh read as Simplified Chinese; iw is Hebrew's old code). */
+ *  plain zh read as Simplified Chinese; iw is Hebrew's old code; any Portuguese is read as Brazilian). */
 export function resolveLocale(setting: LanguageSetting, preferred: readonly string[] = navigator.languages ?? [navigator.language]): Locale {
   if (setting !== "system") return known(setting) ? setting : "en";
   for (const tag of preferred) {
@@ -45,7 +49,8 @@ export function resolveLocale(setting: LanguageSetting, preferred: readonly stri
     const lang = lower.split("-")[0];
     if (lang === "zh" && !/-(hant|tw|hk|mo)\b/.test(lower)) return "zh-Hans";
     if (lang === "iw" || lang === "he") return "he";
-    if (lang === "es") return "es";
+    if (lang === "pt") return "pt-BR";
+    if (lang === "es" || lang === "uk" || lang === "ja" || lang === "de") return lang;
     if (lang === "en") return "en";
   }
   return "en";
@@ -70,20 +75,32 @@ i18n.setMessagesCompiler((message: string) => {
 i18n.loadAndActivate({ locale: "en", messages: {} });
 applyDirection(document, "en");
 
+/** A language's catalogs as one. A message in several of them has one translation (check:i18n). */
+const merged = (language: { catalogs: Record<string, Record<string, unknown>> }): Record<string, unknown> =>
+  Object.assign({}, ...Object.values(language.catalogs));
+
 async function loadCatalog(locale: Locale): Promise<Record<string, unknown>> {
   switch (locale) {
     case "en":
       return {};
     case "es":
-      return (await import("../locales/es/messages.po")).messages;
+      return merged(await import("../locales/es"));
     case "he":
-      return (await import("../locales/he/messages.po")).messages;
+      return merged(await import("../locales/he"));
     case "zh-Hans":
-      return (await import("../locales/zh-Hans/messages.po")).messages;
+      return merged(await import("../locales/zh-Hans"));
+    case "pt-BR":
+      return merged(await import("../locales/pt-BR"));
+    case "uk":
+      return merged(await import("../locales/uk"));
+    case "ja":
+      return merged(await import("../locales/ja"));
+    case "de":
+      return merged(await import("../locales/de"));
     case "pseudo":
       // Dev only: the check keeps the 0.5 MB catalog out of the shipped build.
       if (!import.meta.env.DEV) return {};
-      return (await import("../locales/pseudo/messages.po")).messages;
+      return merged(await import("../locales/pseudo"));
   }
 }
 

@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not open the folder"
+msgstr "לא ניתן לפתוח את התיקייה"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgctxt "message id column"
+msgid "ID"
+msgstr "מזהה"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Filter by name or id…"
+msgstr "סינון לפי שם או מזהה…"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Info"
+msgstr "מידע"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Comp {compid}"
+msgstr "רכיב {compid}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{component} (comp {compid})"
+msgstr "{component} (רכיב {compid})"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not copy"
+msgstr "לא ניתן להעתיק"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "שורות מוצגות / נשמרות (2000 האחרונות; MCS_LOG=debug לפרטים נוספים)"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "הודעות מתחנות קרקע: מה ש-MCS שולח, וכל GCS אחר על הקישור"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "System {sysid}"
+msgstr "מערכת {sysid}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hiddenGcs, plural, one {# ground station component hidden} other {# ground station components hidden}}"
+msgstr "{hiddenGcs, plural, one {# רכיב תחנת קרקע מוסתר} other {# רכיבי תחנת קרקע מוסתרים}}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No fields"
+msgstr "אין שדות"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Copy"
+msgstr "העתקה"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "ניקוי"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Filter…"
+msgstr "סינון…"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Debug"
+msgstr "ניפוי באגים"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "GCS traffic"
+msgstr "תעבורת GCS"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "הסתרת השורות המוצגות כעת (הן נשארות בקובץ היומן)"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "אין עדיין הודעות MAVLink. התחבר לכלי: כל סוג הודעה שהוא שולח מופיע כאן עם הקצב שלו; לחץ על אחד כדי לראות את ערכיו."
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lowest level shown: it and everything more serious"
+msgstr "הרמה הנמוכה ביותר המוצגת: היא וכל מה שחמור ממנה"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Bandwidth"
+msgstr "רוחב פס"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{shownTypes, plural, one {# type} other {# types}}"
+msgstr "{shownTypes, plural, one {# סוג} other {# סוגים}}"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Warning"
+msgstr "אזהרה"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Collapse all"
+msgstr "כיווץ הכול"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "MCS (sent)"
+msgstr "MCS (נשלח)"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Nothing logged yet."
+msgstr "עדיין לא נרשם דבר."
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Show file"
+msgstr "הצגת הקובץ"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{count} received · last {age}"
+msgstr "{count} התקבלו · אחרון {age}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hours} h ago"
+msgstr "לפני {hours} h"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Error"
+msgstr "שגיאה"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Trace"
+msgstr "מעקב"
+
+#. placeholder {0}: shown.length
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "{0, plural, one {Copied # line} other {Copied # lines}}"
+msgstr "{0, plural, one {הועתקה # שורה} other {הועתקו # שורות}}"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "No lines match."
+msgstr "אין שורות תואמות."
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{secs} s ago"
+msgstr "לפני {secs} s"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Message"
+msgstr "הודעה"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{mins} min ago"
+msgstr "לפני {mins} min"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Close every open message"
+msgstr "סגירת כל ההודעות הפתוחות"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No messages match."
+msgstr "אין הודעות תואמות."

@@ -1,0 +1,325 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/joystick/padActions.ts
+msgid "Reboot Vehicle"
+msgstr "אתחול הכלי"
+
+#: src/joystick/checks.ts
+msgid "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else."
+msgstr "מצב כשל בטוח לקלט טייס כבוי (FS_PILOT_INPUT 0): אם MCS מפסיק לשלוח, המדחפים נעצרים אך הכלי אינו עושה דבר נוסף."
+
+#: src/joystick/joystick.ts
+msgid "the game controller was unplugged"
+msgstr "בקר המשחק נותק"
+
+#: src/joystick/checks.ts
+msgid "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0."
+msgstr "הכלי מתעלם מעקיפות RC: RC_OVERRIDE_TIME הוא 0."
+
+#: src/joystick/padActions.ts
+msgid "(unnamed)"
+msgstr "(ללא שם)"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+msgstr "הכלי לא שלח את {modeParam} (ערוץ מצב הטיסה שלו), לכן MCS אינו יכול לוודא שהמקלות אינם משפיעים עליו: נסה שוב"
+
+#: src/joystick/padActions.ts
+msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
+msgstr "{name}: לא בוצע, הג'ויסטיק מפעיל את כלי {active}, לא את הכלי הנבחר"
+
+#: src/joystick/padActions.ts
+msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{label}: לא בוצע, זה פועל רק כשהכלי לא חמוש (הגדרות › אישורים)"
+
+#: src/joystick/padActions.ts
+msgid "Servos active (safety off)"
+msgstr "סרוואים פעילים (בטיחות כבויה)"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי רק מזהיר (FS_PILOT_INPUT)."
+
+#: src/joystick/joystick.ts
+msgid "Lateral (y)"
+msgstr "צידי (y)"
+
+#: src/joystick/padActions.ts
+msgid "{label}: not done, the joystick is off or drives another vehicle now"
+msgstr "{label}: לא בוצע, הג'ויסטיק כבוי או מפעיל כעת כלי אחר"
+
+#: src/joystick/padActions.ts
+msgid "Safe the servos?"
+msgstr "סרוואים למצב בטוח?"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+#: src/joystick/padActions.ts
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
+#: src/joystick/checks.ts
+msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
+msgstr "הכלי מתעלם מעקיפות RC: ב-RC_OPTIONS מסומן \"Ignore MAVLink Overrides\" (ביט 1)."
+
+#: src/joystick/joystick.ts
+msgid "the setup changed"
+msgstr "ההגדרה השתנתה"
+
+#: src/joystick/joystick.ts
+msgid "Yaw (r)"
+msgstr "סבסוב (r)"
+
+#: src/joystick/padActions.ts
+msgid "{firmware} has no such mode"
+msgstr "ל-{firmware} אין מצב כזה"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי מבצע את פעולה {fs} (FS_PILOT_INPUT)."
+
+#: src/joystick/joystick.ts
+msgid "Joystick setup isn't valid: {error}"
+msgstr "הגדרת הג'ויסטיק אינה תקינה: {error}"
+
+#: src/joystick/padActions.ts
+msgid "{name}: not done, {a}"
+msgstr "{name}: לא בוצע, {a}"
+
+#: src/joystick/padActions.ts
+msgid "Make servos live?"
+msgstr "להפעיל את הסרוואים?"
+
+#: src/joystick/padActions.ts
+msgid "Servos safed (safety on)"
+msgstr "סרוואים במצב בטוח (בטיחות פעילה)"
+
+#: src/joystick/checks.ts
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי מנטרל את החימוש (FS_PILOT_INPUT)."
+
+#: src/joystick/joystick.ts
+msgid "the setup changed while MCS read the parameters: try again"
+msgstr "ההגדרה השתנתה בזמן ש-MCS קרא את הפרמטרים: נסה שוב"
+
+#: src/joystick/joystick.ts
+msgid "MCS's joystick loop failed"
+msgstr "לולאת הג'ויסטיק של MCS נכשלה"
+
+#: src/joystick/padActions.ts
+msgid "{firmware} has no {name} mode"
+msgstr "ל-{firmware} אין מצב {name}"
+
+#: src/joystick/padActions.ts
+msgctxt "action"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {reason} ({detail})"
+msgstr "ג'ויסטיק כבוי: {reason} ({detail})"
+
+#: src/joystick/joystick.ts
+msgid "no vehicle connected"
+msgstr "אין כלי מחובר"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off, {why}"
+msgstr "ג'ויסטיק כבוי, {why}"
+
+#: src/joystick/checks.ts
+msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+msgstr "אם MCS מפסיק לשלוח, הכלי חוזר לשלט ה-RC שלו לאחר {time} s (RC_OVERRIDE_TIME); MCS מחזיר את הערוצים מיד כשהוא יכול."
+
+#: src/joystick/padActions.ts
+msgid "Make servos live"
+msgstr "הפעלת הסרוואים"
+
+#: src/joystick/padActions.ts
+msgid "{confirmLabel} Keep holding {name} for {seconds} s"
+msgstr "{confirmLabel} המשך להחזיק את {name} למשך {seconds} s"
+
+#: src/joystick/checks.ts
+msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
+msgstr "RC_OVERRIDE_TIME הוא -1: העקיפות אף פעם לא פגות. אם הקישור נופל, הכלי שומר על מיקומי המקלות האחרונים עד שהקישור חוזר."
+
+#: src/joystick/padActions.ts
+msgid "no mission read from the vehicle"
+msgstr "לא נקראה משימה מהכלי"
+
+#: src/joystick/joystick.ts
+msgid "Joystick on: {devices} drives the vehicle"
+msgstr "ג'ויסטיק פעיל: {devices} מפעיל את הכלי"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Copter"
+
+#: src/joystick/joystick.ts
+msgid "Joystick on: {devices} drive the vehicle"
+msgstr "ג'ויסטיק פעיל: {devices} מפעילים את הכלי"
+
+#: src/joystick/joystick.ts
+msgid "MCS can't drive {firmware} with a joystick yet"
+msgstr "MCS עדיין אינו יכול להפעיל את {firmware} עם ג'ויסטיק"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Rover / Boat"
+msgstr "Rover / סירה"
+
+#: src/joystick/padActions.ts
+msgid "{confirmLabel} Press {name} again"
+msgstr "{confirmLabel} לחץ שוב על {name}"
+
+#: src/joystick/joystick.ts
+msgid "the joystick setup isn't loaded yet"
+msgstr "הגדרת הג'ויסטיק עדיין לא נטענה"
+
+#: src/joystick/padActions.ts
+msgid "{name} let go: cancelled"
+msgstr "{name} שוחרר: בוטל"
+
+#: src/joystick/checks.ts
+msgid "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID)."
+msgstr "הכלי מקבל מקלות רק מתחנת הקרקע {vehicleGcs} ({gcsParam}); MCS הוא {gcsId} (הגדרות > כללי > מזהה GCS זה)."
+
+#: src/joystick/joystick.ts
+msgid "Forward (x)"
+msgstr "קדימה (x)"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle link was lost"
+msgstr "הקישור לכלי אבד"
+
+#: src/joystick/joystick.ts
+msgid "turned off by a joystick button"
+msgstr "כובה על ידי לחצן בג'ויסטיק"
+
+#: src/joystick/joystick.ts
+msgid "the game controller"
+msgstr "בקר המשחק"
+
+#: src/joystick/padActions.ts
+msgid "Restart Mission"
+msgstr "הפעלת המשימה מחדש"
+
+#: src/joystick/padActions.ts
+msgctxt "action"
+msgid "Arm"
+msgstr "חימוש"
+
+#: src/joystick/padActions.ts
+msgid "a joystick button can't press that button"
+msgstr "לחצן ג'ויסטיק אינו יכול ללחוץ על הלחצן הזה"
+
+#: src/joystick/padActions.ts
+msgid "already at the last item"
+msgstr "כבר בפריט האחרון"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {why}"
+msgstr "ג'ויסטיק כבוי: {why}"
+
+#: src/joystick/joystick.ts
+msgid "turned off"
+msgstr "כובה"
+
+#: src/joystick/padActions.ts
+msgid "Disarm?"
+msgstr "לנטרל חימוש?"
+
+#: src/joystick/padActions.ts
+msgctxt "a button that sets this flight mode"
+msgid "Mode {mode}"
+msgstr "מצב {mode}"
+
+#: src/joystick/padActions.ts
+msgid "Set current to {n} - {command}?"
+msgstr "להגדיר כנוכחי את {n} - {command}?"
+
+#: src/joystick/checks.ts
+msgid "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead."
+msgstr "ערוץ {modeCh} הוא ערוץ מצב הטיסה ({modeParam}): הסר אותו מהג'ויסטיק והשתמש בלחצן מצב במקום."
+
+#: src/joystick/joystick.ts
+msgid "Vertical (z)"
+msgstr "אנכי (z)"
+
+#: src/joystick/joystick.ts
+msgid "Joystick off: {reason}"
+msgstr "ג'ויסטיק כבוי: {reason}"
+
+#: src/joystick/joystick.ts
+msgid "another vehicle is selected now: confirm again"
+msgstr "כלי אחר נבחר כעת: אשר שוב"
+
+#: src/joystick/padActions.ts
+msgid "Restart from 1?"
+msgstr "להתחיל מחדש מ-1?"
+
+#: src/joystick/padActions.ts
+msgid "Deleted button"
+msgstr "לחצן שנמחק"
+
+#: src/joystick/padActions.ts
+msgid "Reboot now?"
+msgstr "לאתחל עכשיו?"
+
+#: src/joystick/padActions.ts
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "חימוש"
+
+#: src/joystick/padActions.ts
+msgid "Arm?"
+msgstr "לחמש?"
+
+#: src/joystick/joystick.ts
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "Plane"
+
+#: src/joystick/padActions.ts
+msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "הלחצן / המתג שלו נמחק (הגדרות > לחצנים ומתגים)"
+
+#: src/joystick/padActions.ts
+msgid "the vehicle doesn't report a safety switch"
+msgstr "הכלי אינו מדווח על מתג בטיחות"
+
+#: src/joystick/padActions.ts
+msgid "Set mode {modeName}"
+msgstr "הגדרת מצב {modeName}"
+
+#: src/joystick/joystick.ts
+msgid "the vehicle changed while MCS read its parameters"
+msgstr "הכלי השתנה בזמן ש-MCS קרא את הפרמטרים שלו"
+
+#: src/joystick/padActions.ts
+msgid "Safe the servos"
+msgstr "העברת הסרוואים למצב בטוח"
+
+#: src/joystick/padActions.ts
+msgid "Set current to {n} - {command}"
+msgstr "הגדרה כנוכחי: {n} - {command}"
+
+#: src/joystick/joystick.ts
+msgid "Xbox-style gamepad {n}"
+msgstr "בקר בסגנון Xbox {n}"
+
+#: src/joystick/padActions.ts
+msgid "already at the first item"
+msgstr "כבר בפריט הראשון"

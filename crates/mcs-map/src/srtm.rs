@@ -25,9 +25,19 @@ const SRTM3_URL: &str = "https://terrain.ardupilot.org/SRTM3/";
 /// Saved server listings are reused this long (as Mission Planner).
 const LISTING_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
 
+/// Memory the loaded squares may take unless the user picks another limit (SETTINGS > General;
+/// a 1" square is 24.7 MB, so 8 of them).
+pub const DEFAULT_CACHE_BYTES: usize = 200 << 20;
+
 struct Tile {
     size: usize,
     data: Vec<i16>,
+}
+
+impl Tile {
+    fn bytes(&self) -> usize {
+        std::mem::size_of_val(self.data.as_slice())
+    }
 }
 
 /// What a lookup found.
@@ -57,9 +67,28 @@ pub struct Srtm {
 struct Inner {
     dir: PathBuf,
     /// Loaded tiles. Missing files are not remembered (a lookup checks the folder again, so
-    /// tiles copied in or downloaded later are found); unreadable ones are, in `bad`.
-    cache: HashMap<Square, Arc<Tile>>,
+    /// tiles copied in or downloaded later are found); unreadable ones are, in `bad`. Each with
+    /// the `tick` it was last used at: over `limit` bytes the least recently used go.
+    cache: HashMap<Square, (Arc<Tile>, u64)>,
+    tick: u64,
+    limit: usize,
     bad: HashSet<Square>,
+}
+
+impl Inner {
+    /// Drop the least recently used squares until the rest fit the limit. The newest always
+    /// stays, whatever its size, or every lookup would read its file again.
+    fn trim(&mut self) {
+        let mut bytes: usize = self.cache.values().map(|(t, _)| t.bytes()).sum();
+        while bytes > self.limit && self.cache.len() > 1 {
+            let Some(oldest) = self.cache.iter().min_by_key(|(_, (_, used))| *used).map(|(sq, _)| *sq) else {
+                return;
+            };
+            if let Some((t, _)) = self.cache.remove(&oldest) {
+                bytes -= t.bytes();
+            }
+        }
+    }
 }
 
 struct Fetcher {
@@ -99,7 +128,13 @@ impl Srtm {
 
     fn with_servers(dir: PathBuf, srtm1: &str, srtm3: &str, gap: Duration) -> Self {
         Self {
-            inner: Mutex::new(Inner { dir: dir.clone(), cache: HashMap::new(), bad: HashSet::new() }),
+            inner: Mutex::new(Inner {
+                dir: dir.clone(),
+                cache: HashMap::new(),
+                tick: 0,
+                limit: DEFAULT_CACHE_BYTES,
+                bad: HashSet::new(),
+            }),
             fetch: Arc::new(Fetcher {
                 state: Mutex::new(FetchState {
                     dir,
@@ -140,6 +175,14 @@ impl Srtm {
         }
     }
 
+    /// How much memory the loaded squares may take; what is over it is dropped at once (and read
+    /// from the folder again when needed).
+    pub fn set_cache_limit(&self, bytes: usize) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.limit = bytes;
+        inner.trim();
+    }
+
     /// Allow downloading missing tiles (MCS is online). Turning it on also ends the
     /// pause after a network failure.
     pub fn set_online(&self, enabled: bool) {
@@ -154,7 +197,10 @@ impl Srtm {
 
     fn tile(&self, sq: Square) -> Option<Arc<Tile>> {
         let mut inner = self.inner.lock().unwrap();
-        if let Some(t) = inner.cache.get(&sq) {
+        inner.tick += 1;
+        let tick = inner.tick;
+        if let Some((t, used)) = inner.cache.get_mut(&sq) {
+            *used = tick;
             return Some(t.clone());
         }
         if inner.bad.contains(&sq) {
@@ -165,7 +211,8 @@ impl Srtm {
         match parse_hgt(&bytes) {
             Some(tile) => {
                 let tile = Arc::new(tile);
-                inner.cache.insert(sq, tile.clone());
+                inner.cache.insert(sq, (tile.clone(), tick));
+                inner.trim();
                 Some(tile)
             }
             None => {
@@ -277,8 +324,8 @@ impl Fetcher {
                 (f.queue[0], f.dir.clone())
             };
             let name = tile_name(sq.0, sq.1);
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.fetch(&name, &dir)))
-                .unwrap_or_else(|_| Err("panic while downloading".into()));
+            let result =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.fetch(&name, &dir))).unwrap_or_else(|_| Err("panic while downloading".into()));
             {
                 let mut f = self.state.lock().unwrap();
                 f.queue.retain(|q| *q != sq);
@@ -341,7 +388,11 @@ impl Fetcher {
         let name = url.trim_end_matches('/').rsplit('/').next().unwrap_or("listing").to_string();
         let path = dir.join(&name);
         let fresh = std::fs::metadata(&path).ok().is_some_and(|m| {
-            m.len() > 0 && m.modified().ok().and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < LISTING_MAX_AGE)
+            m.len() > 0
+                && m.modified()
+                    .ok()
+                    .and_then(|t| SystemTime::now().duration_since(t).ok())
+                    .is_some_and(|age| age < LISTING_MAX_AGE)
         });
         if fresh {
             if let Ok(text) = std::fs::read_to_string(&path) {
@@ -373,7 +424,10 @@ impl Fetcher {
     }
 
     fn get(&self, url: &str, limit: u64) -> Result<Vec<u8>, String> {
-        mcs_net::get(mcs_net::Service::SrtmTerrain, url).limit(limit).bytes().map_err(|e| format!("{url}: {e}"))
+        mcs_net::get(mcs_net::Service::SrtmTerrain, url)
+            .limit(limit)
+            .bytes()
+            .map_err(|e| format!("{url}: {e}"))
     }
 }
 
@@ -417,10 +471,7 @@ pub fn count_tiles(dir: &Path) -> Option<usize> {
     Some(
         entries
             .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("hgt"))
-                    && e.file_type().is_ok_and(|t| t.is_file())
-            })
+            .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("hgt")) && e.file_type().is_ok_and(|t| t.is_file()))
             .count(),
     )
 }
@@ -488,6 +539,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(base);
     }
 
+    #[test]
+    fn the_least_recently_used_squares_go_over_the_limit() {
+        let dir = std::env::temp_dir().join(format!("mcs-srtm-limit-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for lon in 0..4 {
+            std::fs::write(dir.join(format!("{}.hgt", tile_name(10, lon))), flat_tile(1201, 100 + lon as i16)).unwrap();
+        }
+        let s = Srtm::new(dir.clone());
+        let read = |lon: i32| assert_eq!(s.elevation(10.5, f64::from(lon) + 0.5), Some(100.0 + f64::from(lon)));
+        let loaded = || {
+            let mut l: Vec<i32> = s.inner.lock().unwrap().cache.keys().map(|sq| sq.1).collect();
+            l.sort();
+            l
+        };
+        let square = 1201 * 1201 * 2;
+        s.set_cache_limit(3 * square);
+        for lon in [0, 1, 2] {
+            read(lon);
+        }
+        assert_eq!(loaded(), [0, 1, 2], "exactly the limit fits");
+        // 0 is used again, so 1 is the oldest when 3 comes in.
+        read(0);
+        read(3);
+        assert_eq!(loaded(), [0, 2, 3]);
+        // A dropped square is read from the folder again.
+        read(1);
+        assert_eq!(loaded(), [0, 1, 3]);
+        // A lower limit counts at once; the newest square stays even when it alone is over it.
+        s.set_cache_limit(1);
+        assert_eq!(loaded(), [1]);
+        read(2);
+        assert_eq!(loaded(), [2]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     /// A tiny HTTP server on 127.0.0.1: fixed paths, 404 otherwise. Returns its base URL and the
     /// paths requested so far.
     fn serve(files: HashMap<String, Vec<u8>>) -> (String, Arc<Mutex<Vec<String>>>) {
@@ -552,7 +638,10 @@ mod tests {
         files.insert("/SRTM3/".to_string(), page(&["Africa/", "North_America/", "filelist_python"]));
         files.insert("/SRTM3/Africa/".to_string(), page(&["N10E010.hgt.zip"]));
         files.insert("/SRTM3/North_America/".to_string(), page(&["N40W088.hgt.zip"]));
-        files.insert("/SRTM3/North_America/N40W088.hgt.zip".to_string(), mcs_util::zip::build("N40W088.hgt", &flat_tile(1201, 200)));
+        files.insert(
+            "/SRTM3/North_America/N40W088.hgt.zip".to_string(),
+            mcs_util::zip::build("N40W088.hgt", &flat_tile(1201, 200)),
+        );
         let (base, log) = serve(files);
 
         let dir = std::env::temp_dir().join(format!("mcs-srtm-dl-{}", std::process::id()));
