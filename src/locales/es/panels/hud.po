@@ -1,0 +1,493 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Air / ground speed"
+msgstr "Velocidad aerodinámica / respecto al suelo"
+
+#: src/panels/hud/terrainNote.ts
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "Descargando terreno para {areaNames}; MCS lo envía al vehículo cuando llega."
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}.} other {The vehicle lacks # terrain blocks and holds {loaded}.}}"
+msgstr "{pending, plural, one {Al vehículo le falta # bloque de terreno y tiene {loaded}.} other {Al vehículo le faltan # bloques de terreno y tiene {loaded}.}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-check"
+msgstr "Volver a comprobar"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "GPS glitching"
+msgstr "Fallos de GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude tape"
+msgstr "Cinta de altitud"
+
+#: src/panels/hud/drawHud.ts
+msgid "No heartbeat for {seconds} s"
+msgstr "Sin heartbeat desde hace {seconds} s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "Texto grande DESARMADO mientras está desarmado; ARMADO durante 5 s tras armar"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "GPS status"
+msgstr "Estado del GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "Icono de batería, voltaje, corriente y % restante"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (absolute)"
+msgstr "Posición vertical (absoluta)"
+
+#: src/panels/hud/userItems.ts
+msgid "Main readouts"
+msgstr "Lecturas principales"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Clock"
+msgstr "Reloj"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AS and GS readouts"
+msgstr "Lecturas de AS y GS"
+
+#: src/panels/hud/drawHud.ts
+msgid "LINK LOST"
+msgstr "ENLACE PERDIDO"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "Sin datos del vehículo: no se sabe si está listo para armar."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "ARMED"
+msgstr "ARMADO"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named values"
+msgstr "Valores con nombre"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical position (above ground)"
+msgstr "Posición vertical (sobre el suelo)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight mode"
+msgstr "Modo de vuelo"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "Sin GPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "PreArm: example status message"
+msgstr "PreArm: mensaje de estado de ejemplo"
+
+#: src/panels/hud/terrainNote.ts
+msgid "The terrain data has no height in {areaNames}."
+msgstr "Los datos de terreno no tienen altura en {areaNames}."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Speed tape"
+msgstr "Cinta de velocidad"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (relative)"
+msgstr "Posición horizontal (relativa)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "Recuadro rojo sin fix 3D; si no, tipo de fix y satélites"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Not Ready to Arm"
+msgstr "No listo para armar"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Sin fix"
+
+#: src/panels/hud/drawHud.ts
+msgid "Position lost: attitude only"
+msgstr "Posición perdida: solo actitud"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "EKF"
+msgstr "EKF"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "Lo que usa el controlador de velocidad / altura de ArduPlane (TECS) como velocidad aerodinámica: AIR = el sensor de velocidad aerodinámica, SYN = sintética (velocidad respecto al suelo menos el viento, TECS_SYNAIRSPEED; ámbar cuando un sensor instalado no se está usando), NO SRC = ninguna (acelerador desde THR_CRUISE). Qué velocidad aerodinámica muestra la cinta de velocidad se ajusta en \"Cinta de velocidad\". Oculto para otros vehículos"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "DISARMED"
+msgstr "DESARMADO"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready / Not Ready to Arm"
+msgstr "Listo / No listo para armar"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "% de calidad del enlace, más el RSSI de la radio (local/remoto) cuando una radio de telemetría lo informa"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "El vehículo no está ejecutando comprobaciones previas al armado, así que nada aquí indica que esté listo."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Heading tape"
+msgstr "Cinta de rumbo"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "Esperando el estado previo al armado del vehículo…"
+
+#: src/panels/hud/drawHud.ts
+msgid "NO POSITION"
+msgstr "SIN POSICIÓN"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Clipping"
+msgstr "Saturación"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value"
+msgstr "Valor con nombre"
+
+#: src/panels/hud/horizonStyle.ts
+msgid "Please choose a .png or .jpg image"
+msgstr "Elige una imagen .png o .jpg"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Compass"
+msgstr "Brújula"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (relative)"
+msgstr "Posición horizontal prevista (relativa)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "Altitud sobre Home, sobre el nivel del mar (MSL) o sobre el terreno (AGL), según se elija en \"Cinta de altitud\"; barra verde en el borde exterior = la altitud hacia la que vuela el autopiloto (estilo en \"Cinta de altitud\")"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Terrain alt"
+msgstr "Alt. terreno"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Nothing matches."
+msgstr "Nada coincide."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "Texto de las funciones lógicas activas (AJUSTES > Funciones lógicas), apilado desde la parte superior del recuadro"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vibration data received from the vehicle yet."
+msgstr "Aún no se han recibido datos de vibración del vehículo."
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "Tiene todos los bloques que pidió. El autopiloto también necesita su propia posición y Home (un fix de GPS) antes de que pase esta comprobación."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Logic function text"
+msgstr "Texto de funciones lógicas"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "VIBE"
+msgstr "VIBE"
+
+#: src/panels/hud/terrainNote.ts
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "Aún no tiene terreno bajo su posición: lo pedirá."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Angle of attack"
+msgstr "Ángulo de ataque"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (horiz)"
+msgstr "Posición (horiz.)"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK fijo"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "Por debajo de 30 es bueno, por encima de 60 es un problema. Los recuentos de saturación son desde que arrancó el vehículo y deberían seguir en 0; +N en {recentSeconds} s significa que esa IMU se está saturando ahora."
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Constant position mode"
+msgstr "Modo de posición constante"
+
+#: src/panels/hud/hudWidgets.ts
+#: src/panels/hud/userItems.ts
+msgid "New item"
+msgstr "Nuevo elemento"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source"
+msgstr "Buscar una fuente"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "Último mensaje del vehículo, durante unos segundos"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal position (absolute)"
+msgstr "Posición horizontal (absoluta)"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "Un valor que el vehículo envía por nombre (NAMED_VALUE_FLOAT, por ejemplo desde un script Lua). Escribe su nombre exactamente; los recibidos desde la conexión están en la lista de arriba"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "Círculo rojo con alas donde realmente va el vehículo (deriva y ángulo de ascenso), alineado con el horizonte; manténgalo en el centro. Oculto por debajo de 1 m/s"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Distance to the current waypoint > its number"
+msgstr "Distancia al waypoint actual > su número"
+
+#: src/panels/hud/HudPopups.tsx
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "Corregir ›"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Climb rate bar"
+msgstr "Barra de tasa de ascenso"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Predicted horizontal position (absolute)"
+msgstr "Posición horizontal prevista (absoluta)"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Estático"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "+{rise} in {seconds} s"
+msgstr "+{rise} en {seconds} s"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "{count, plural, one {IMU{imu}: clipped # time since the vehicle started, {rise} in the last {seconds} s} other {IMU{imu}: clipped # times since the vehicle started, {rise} in the last {seconds} s}}"
+msgstr "{count, plural, one {IMU{imu}: saturada # vez desde que arrancó el vehículo, {rise} en los últimos {seconds} s} other {IMU{imu}: saturada # veces desde que arrancó el vehículo, {rise} en los últimos {seconds} s}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "The vehicle is armed."
+msgstr "El vehículo está armado."
+
+#: src/panels/hud/drawHud.ts
+msgid "NO VEHICLE"
+msgstr "SIN VEHÍCULO"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Position (vert)"
+msgstr "Posición (vert.)"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Your own text and value"
+msgstr "Su propio texto y valor"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "Nivel de vibración (umbrales de 30 / 60 m/s²); haz clic para ver detalles"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Vertical velocity"
+msgstr "Velocidad vertical"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK flotante"
+
+#: src/panels/hud/terrainNote.ts
+msgid "{pending, plural, one {The vehicle lacks # terrain block and holds {loaded}; MCS has sent {sent}.} other {The vehicle lacks # terrain blocks and holds {loaded}; MCS has sent {sent}.}}"
+msgstr "{pending, plural, one {Al vehículo le falta # bloque de terreno y tiene {loaded}; MCS ha enviado {sent}.} other {Al vehículo le faltan # bloques de terreno y tiene {loaded}; MCS ha enviado {sent}.}}"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "Las comprobaciones previas al armado fallan. Esperando los motivos del vehículo…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "EKF not initialized"
+msgstr "EKF no inicializado"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Ask the autopilot to run its checks now"
+msgstr "Pedir al autopiloto que ejecute sus comprobaciones ahora"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Battery"
+msgstr "Batería"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Local time; while a log plays, the time in the log"
+msgstr "Hora local; mientras se reproduce un registro, la hora del registro"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Velocity"
+msgstr "Velocidad"
+
+#: src/panels/hud/SourcePicker.tsx
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "Usar"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "Fix 3D"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Named value…"
+msgstr "Valor con nombre…"
+
+#: src/panels/hud/terrainNote.ts
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS no puede enviar terreno para {areaNames}: no está en la carpeta de terreno y MCS no puede descargarlo (MCS está sin conexión, el terreno de ArduPilot está desactivado en AJUSTES > Servicios en línea o no hay internet)."
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Roll indicator"
+msgstr "Indicador de alabeo"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Open the VEHICLE page for this"
+msgstr "Abrir la página VEHÍCULO para esto"
+
+#: src/panels/hud/SourcePicker.tsx
+msgid "Find a source…"
+msgstr "Buscar una fuente…"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "All pre-arm checks pass."
+msgstr "Todas las comprobaciones previas al armado son correctas."
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No vehicle connected."
+msgstr "No hay ningún vehículo conectado."
+
+#: src/panels/hud/horizonStyle.ts
+msgid "That file isn't a readable image"
+msgstr "Ese archivo no es una imagen legible"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Telemetry link"
+msgstr "Enlace de telemetría"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Ready to Arm"
+msgstr "Listo para armar"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "Vuelve a comprobar cada {recheckSeconds} s mientras está abierto"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Waypoint"
+msgstr "Waypoint"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Horizontal velocity"
+msgstr "Velocidad horizontal"
+
+#: src/panels/hud/userItems.ts
+msgctxt "sample value of a text source"
+msgid "Text"
+msgstr "Texto"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "Velocidad aerodinámica (aviones) o velocidad respecto al suelo. Qué velocidad aerodinámica (la del autopiloto, tal como se informa, o la sintética), los colores de velocidad en el borde interior y el marcador de objetivo en el borde exterior se ajustan en \"Cinta de velocidad\". Un número atenuado es uno con el que el autopiloto no está volando"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Estimator health (worst variance); click for details"
+msgstr "Salud del estimador (peor varianza); haz clic para ver detalles"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Compass heading along the top"
+msgstr "Rumbo de la brújula a lo largo de la parte superior"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Status message"
+msgstr "Mensaje de estado"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "No EKF status received from the vehicle yet."
+msgstr "Aún no se ha recibido el estado del EKF del vehículo."
+
+#: src/panels/hud/drawHud.ts
+msgid "Connect using the controls at the top right"
+msgstr "Conéctese con los controles de arriba a la derecha"
+
+#: src/panels/hud/hudWidgets.ts
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "Fix 2D"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Armed state"
+msgstr "Estado de armado"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Bank angle arc with a fixed pointer"
+msgstr "Arco de ángulo de alabeo con un puntero fijo"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "Mientras está desarmado: rojo No listo para armar mientras fallan las comprobaciones previas al armado, verde Listo para armar cuando pasan; oculto cuando está armado. Haz clic para ver los motivos"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Flight path marker"
+msgstr "Marcador de trayectoria de vuelo"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "Velocidad vertical, ±5 m/s a escala completa"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "Indicador AOA: zonas azul / verde / amarilla / roja (ángulos ajustados en \"Indicador de ángulo de ataque\" más abajo); se muestra cuando el vehículo envía AOA"
+
+#: src/panels/hud/HudPopups.tsx
+msgid "Attitude"
+msgstr "Actitud"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Current mode name"
+msgstr "Nombre del modo actual"
+
+#: src/panels/hud/hudWidgets.ts
+msgid "Airspeed source"
+msgstr "Fuente de velocidad aerodinámica"

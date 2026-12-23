@@ -1,0 +1,794 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#: src/logic/engine.ts
+msgid "write the mission to the vehicle"
+msgstr "die Mission auf das Fahrzeug schreiben"
+
+#: src/logic/engine.ts
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "Plugin „{rule}“ möchte:"
+
+#: src/logic/model.ts
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "Anstellwinkel 9° oder mehr: gelbes „AOA hoch“ im HUD, solange es andauert"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION, P1 = 1. Das Fahrzeug nicht bewegen."
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "ist unter"
+
+#: src/logic/ControlButton.tsx
+msgid "… sending"
+msgstr "… wird gesendet"
+
+#: src/logic/commonCommands.ts
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: Transition in den Vorwärtsflug"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE, P1 = 1"
+
+#: src/logic/commonCommands.ts
+msgid "Loiter here"
+msgstr "Hier kreisen (Loiter)"
+
+#: src/logic/ControlButton.tsx
+msgid "Waiting for the vehicle's answer"
+msgstr "Warten auf die Antwort des Fahrzeugs"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL, P1 = 0"
+
+#: src/logic/commonCommands.ts
+msgid "Format the SD card"
+msgstr "SD-Karte formatieren"
+
+#: src/logic/model.ts
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "Scharf, in Auto und bei einem Startbefehl: „Auto-Start“ im HUD, bis der Start abgeschlossen ist"
+
+#: src/logic/commonCommands.ts
+msgid "Flight termination"
+msgstr "Flugabbruch (Termination)"
+
+#: src/logic/model.ts
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "Außerhalb des Geofence: rotes GEOFENCE VERLETZT im HUD und ein Alarm"
+
+#: src/logic/model.ts
+msgid "Auto Takeoff"
+msgstr "Auto-Start"
+
+#: src/logic/model.ts
+msgid "Outside two kilometers"
+msgstr "Außerhalb von zwei Kilometern"
+
+#: src/logic/commonCommands.ts
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING (ArduPilot), P1 = 2: stoppt die Lua-Skripte"
+
+#: src/logic/ControlButton.tsx
+msgid "Turn on?"
+msgstr "Einschalten?"
+
+#: src/logic/model.ts
+msgid "Critical battery RTL"
+msgstr "RTL bei kritischem Akku"
+
+#: src/logic/model.ts
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "Der Autopilot meldet, dass Airspeed-Sensor 1 ausgefallen / fehlerhaft ist: ARSPD_AUTOCAL auf 1 setzen (nach Rückfrage) und es ansagen"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not save the buttons / switches: {error}"
+msgstr "Logikfunktionen: Buttons / Schalter konnten nicht gespeichert werden: {error}"
+
+#: src/logic/ControlButton.tsx
+#: src/logic/model.ts
+msgid "(unnamed)"
+msgstr "(unbenannt)"
+
+#: src/logic/engine.ts
+#: src/logic/model.ts
+msgid "Button \"{name}\""
+msgstr "Button „{name}“"
+
+#: src/logic/model.ts
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "Scharf mit weniger als 15 % Akku für 5 Sekunden: fragt, ob RTL gesendet werden soll"
+
+#: src/logic/ControlButton.tsx
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: AUS, zum Einschalten klicken"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (Neustart). ArduPilot verweigert dies im scharfen Zustand."
+
+#: src/logic/model.ts
+msgid "White"
+msgstr "Weiß"
+
+#: src/logic/engine.ts
+msgid "set parameter {name} to {value}"
+msgstr "Parameter {name} auf {value} setzen"
+
+#: src/logic/model.ts
+msgid "Altitude limit (400 ft)"
+msgstr "Höhengrenze (400 ft)"
+
+#: src/logic/engine.ts
+msgid "play the {sound} sound"
+msgstr "den Ton {sound} abspielen"
+
+#: src/logic/commonCommands.ts
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER, P1 = Greifer 1, P2 = 0 (loslassen)"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate barometer (ground pressure)"
+msgstr "Barometer kalibrieren (Bodendruck)"
+
+#: src/logic/commonCommands.ts
+msgid "VTOL: transition to hover"
+msgstr "VTOL: Transition in den Schwebeflug"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE, P1 = 2 (auslösen)"
+
+#: src/logic/engine.ts
+msgid "ARM the vehicle"
+msgstr "das Fahrzeug SCHARFSCHALTEN"
+
+#: src/logic/engine.ts
+msgid "say \"{text}\""
+msgstr "„{text}“ sagen"
+
+#: src/logic/engine.ts
+msgid "this isn't an MCS logic functions file"
+msgstr "dies ist keine MCS-Datei mit Logikfunktionen"
+
+#: src/logic/commonCommands.ts
+msgid "Parachute: release"
+msgstr "Fallschirm: auslösen"
+
+#: src/logic/engine.ts
+msgid "action \"{kind}\""
+msgstr "Aktion „{kind}“"
+
+#: src/logic/engine.ts
+msgid "set servo {servo} to {pwm} µs"
+msgstr "Servo {servo} auf {pwm} µs setzen"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor failed"
+msgstr "Airspeed-Sensor ausgefallen"
+
+#: src/logic/model.ts
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "Akku unter 25 % für 5 Sekunden: rotes AKKU SCHWACH im HUD, einmal angesagt"
+
+#: src/logic/commonCommands.ts
+msgid "Go to the landing sequence"
+msgstr "Zur Landesequenz gehen"
+
+#: src/logic/engine.ts
+msgid "turn on the switch \"{name}\""
+msgstr "den Schalter „{name}“ einschalten"
+
+#: src/logic/commonCommands.ts
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 1"
+
+#: src/logic/model.ts
+msgid "Airspeed failure → ARSPD_AUTOCAL"
+msgstr "Airspeed-Ausfall → ARSPD_AUTOCAL"
+
+#: src/logic/commonCommands.ts
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+#: src/logic/commonCommands.ts
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER, P1 = Greifer 1, P2 = 1 (greifen)"
+
+#: src/logic/commonCommands.ts
+msgid "Reboot autopilot"
+msgstr "Autopilot neu starten"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL, P1 = 1"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid}"
+msgstr "Fahrzeug {sysid}"
+
+#: src/logic/engine.ts
+msgid "show the message \"{text}\""
+msgstr "die Meldung „{text}“ anzeigen"
+
+#: src/logic/model.ts
+msgid "High AOA"
+msgstr "AOA hoch"
+
+#: src/logic/engine.ts
+msgid "show \"{text}\" on the HUD"
+msgstr "„{text}“ im HUD anzeigen"
+
+#: src/logic/model.ts
+msgid "Low battery warning"
+msgstr "Warnung bei schwachem Akku"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+
+#. placeholder {0}: rules.length
+#: src/logic/engine.ts
+msgid "{0, plural, one {Logic functions: # moved to MCS's own file (they now run in the background, beside the link)} other {Logic functions: # moved to MCS's own file (they now run in the background, beside the link)}}"
+msgstr "{0, plural, one {Logikfunktionen: # in die eigene Datei von MCS verschoben (sie laufen jetzt im Hintergrund, neben der Verbindung)} other {Logikfunktionen: # in die eigene Datei von MCS verschoben (sie laufen jetzt im Hintergrund, neben der Verbindung)}}"
+
+#: src/logic/model.ts
+msgid "Fixed wing (incl. VTOL)"
+msgstr "Starrflügler (inkl. VTOL)"
+
+#: src/logic/commonCommands.ts
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET, P1 = Akku-Bitmaske (1 = erster), P2 = 100 %"
+
+#: src/logic/model.ts
+msgid "Loiter hold switch"
+msgstr "Schalter „Loiter halten“"
+
+#: src/logic/commonCommands.ts
+msgid "Gripper: grab"
+msgstr "Greifer: greifen"
+
+#: src/logic/model.ts
+msgid "WEAK LINK"
+msgstr "SCHWACHE VERBINDUNG"
+
+#: src/logic/model.ts
+msgid "Loiter hold"
+msgstr "Loiter halten"
+
+#: src/logic/model.ts
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "Fügt einen Schalter „Halten“ hinzu: Einschalten wechselt zu Loiter, Ausschalten geht zurück zu Auto (jeweils mit Rückfrage)"
+
+#: src/logic/model.ts
+msgid "Auto Landing on the HUD and spoken"
+msgstr "Auto-Landung im HUD und als Ansage"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "Fahrzeug {sysid} (falls Starrflügler)"
+
+#: src/logic/model.ts
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "Über 400 ft: roter Text im HUD und ein Alarmton"
+
+#: src/logic/model.ts
+msgid "New logic function"
+msgstr "Neue Logikfunktion"
+
+#: src/logic/commonCommands.ts
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 0"
+
+#: src/logic/engine.ts
+msgid "switch to {screen}"
+msgstr "zu {screen} wechseln"
+
+#: src/logic/model.ts
+msgid "Multirotor / heli"
+msgstr "Multirotor / Heli"
+
+#: src/logic/model.ts
+msgid "OUTSIDE 2 KM"
+msgstr "AUSSERHALB 2 KM"
+
+#: src/logic/model.ts
+msgid "Cyan"
+msgstr "Cyan"
+
+#: src/logic/engine.ts
+msgid "toggle the switch \"{name}\""
+msgstr "den Schalter „{name}“ umschalten"
+
+#: src/logic/model.ts
+msgid "HOLD"
+msgstr "HALTEN"
+
+#: src/logic/commonCommands.ts
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "Zusatzfunktion (RCx_OPTION)"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "enthält"
+
+#: src/logic/commonCommands.ts
+msgid "Battery 1: reset to full"
+msgstr "Akku 1: auf voll zurücksetzen"
+
+#: src/logic/commonCommands.ts
+msgid "Geofence on"
+msgstr "Geofence ein"
+
+#: src/logic/engine.ts
+msgid "go to waypoint {seq}"
+msgstr "zu Wegpunkt {seq} gehen"
+
+#: src/logic/commonCommands.ts
+msgid "Return to launch"
+msgstr "Rückkehr zum Startpunkt (RTL)"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate airspeed"
+msgstr "Airspeed kalibrieren"
+
+#: src/logic/commonCommands.ts
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION (ArduPilot): P1 = RCx_OPTION-Nummer der Funktion, P2 = 0 niedrig / 1 Mitte / 2 hoch"
+
+#: src/logic/model.ts
+msgid "Release"
+msgstr "Abwurf"
+
+#: src/logic/commonCommands.ts
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING (ArduPilot), P1 = 3: stoppt die Lua-Skripte und startet sie neu"
+
+#: src/logic/model.ts
+msgid "Outside 2 km"
+msgstr "Außerhalb 2 km"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "ist"
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} off"
+msgstr "Relais {relay} ausschalten"
+
+#: src/logic/engine.ts
+msgid "Imported"
+msgstr "Importiert"
+
+#: src/logic/model.ts
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "aus"
+
+#: src/logic/model.ts
+msgid "Low battery"
+msgstr "Akku schwach"
+
+#: src/logic/model.ts
+msgid "Failsafe"
+msgstr "Failsafe"
+
+#: src/logic/model.ts
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "Fügt einen Button „Abwurf“ hinzu (Tab „Logik-Bedienung“ auf FLUG): Drücken setzt Servo 9 auf 1900 µs, nach Rückfrage"
+
+#: src/logic/commonCommands.ts
+msgid "Reboot autopilot to bootloader"
+msgstr "Autopilot in den Bootloader neu starten"
+
+#: src/logic/model.ts
+msgid "Critical battery: offer RTL"
+msgstr "Kritischer Akku: RTL anbieten"
+
+#: src/logic/engine.ts
+msgid "{count, plural, one {Mission read from vehicle: # item} other {Mission read from vehicle: # items}}"
+msgstr "{count, plural, one {Mission vom Fahrzeug gelesen: # Element} other {Mission vom Fahrzeug gelesen: # Elemente}}"
+
+#: src/logic/ControlButton.tsx
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "fertig"
+
+#: src/logic/commonCommands.ts
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE, P1 = 0"
+
+#: src/logic/engine.ts
+msgid "{count, plural, one {Mission written to vehicle: # item} other {Mission written to vehicle: # items}}"
+msgstr "{count, plural, one {Mission auf das Fahrzeug geschrieben: # Element} other {Mission auf das Fahrzeug geschrieben: # Elemente}}"
+
+#: src/logic/model.ts
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "ein"
+
+#: src/logic/engine.ts
+msgid "operator \"{op}\""
+msgstr "Operator „{op}“"
+
+#: src/logic/ControlButton.tsx
+msgid "{name}?"
+msgstr "{name}?"
+
+#: src/logic/commonCommands.ts
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: Loiter an der aktuellen Position (ArduPilot: wechselt zu Loiter)"
+
+#: src/logic/model.ts
+msgid "Payload release"
+msgstr "Nutzlastabwurf"
+
+#: src/logic/model.ts
+msgid "Failsafe alarm"
+msgstr "Failsafe-Alarm"
+
+#: src/logic/commonCommands.ts
+msgid "Engine stop"
+msgstr "Motor stoppen"
+
+#: src/logic/model.ts
+msgid "Battery critical"
+msgstr "Akku kritisch"
+
+#: src/logic/commonCommands.ts
+msgid "Calibrate gyros"
+msgstr "Gyros kalibrieren"
+
+#: src/logic/commonCommands.ts
+msgid "Set home here"
+msgstr "Home hier setzen"
+
+#: src/logic/model.ts
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "Verbindungsqualität unter 60 % für 3 Sekunden: gelber Text im HUD"
+
+#: src/logic/ControlButton.tsx
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: EIN, zum Ausschalten klicken"
+
+#: src/logic/model.ts
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "Weiter als 2 km von einer von Ihnen gesetzten Position (anfangs Meigs Field): Warnung im HUD, mit Ansage"
+
+#: src/logic/commonCommands.ts
+msgid "Scripting: stop and restart"
+msgstr "Scripting: stoppen und neu starten"
+
+#: src/logic/engine.ts
+msgid "input \"{input}\""
+msgstr "Eingang „{input}“"
+
+#: src/logic/commonCommands.ts
+msgid "Gripper: release"
+msgstr "Greifer: loslassen"
+
+#: src/logic/commonCommands.ts
+msgid "Take a picture"
+msgstr "Foto aufnehmen"
+
+#: src/logic/model.ts
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "Fahrzeug {sysid} (falls Multirotor)"
+
+#: src/logic/commonCommands.ts
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME, P1 = 1 (die aktuelle Position des Fahrzeugs)"
+
+#: src/logic/engine.ts
+msgid "read the mission from the vehicle"
+msgstr "die Mission vom Fahrzeug lesen"
+
+#: src/logic/model.ts
+msgid "BATTERY LOW"
+msgstr "AKKU SCHWACH"
+
+#: src/logic/model.ts
+msgid "the selected vehicle"
+msgstr "das ausgewählte Fahrzeug"
+
+#: src/logic/engine.ts
+msgid "turn {state} the switch \"{name}\""
+msgstr "den Schalter „{name}“ auf {state} stellen"
+
+#: src/logic/commonCommands.ts
+msgid "High latency telemetry off"
+msgstr "High-Latency-Telemetrie aus"
+
+#: src/logic/model.ts
+msgid "Fence breach"
+msgstr "Geofence verletzt"
+
+#: src/logic/engine.ts
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "Senden"
+
+#: src/logic/model.ts
+msgid "FENCE BREACH"
+msgstr "GEOFENCE VERLETZT"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "Ausfall des Airspeed-Sensors: automatische Airspeed-Kalibrierung einschalten"
+
+#: src/logic/engine.ts
+msgid "Don't send ({left})"
+msgstr "Nicht senden ({left})"
+
+#: src/logic/model.ts
+msgid "the fixed-wing vehicle"
+msgstr "das Starrflügel-Fahrzeug"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "ist zwischen"
+
+#: src/logic/commonCommands.ts
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL, P5 = 1 (auslösen)"
+
+#: src/logic/engine.ts
+msgid "change mode to {mode}"
+msgstr "in den Modus {mode} wechseln"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "ist höchstens"
+
+#: src/logic/commonCommands.ts
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 4 (Starrflügler-Zustand)"
+
+#: src/logic/model.ts
+msgid "Weak link"
+msgstr "Schwache Verbindung"
+
+#: src/logic/commonCommands.ts
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: springt zum DO_LAND_START-Element der Mission"
+
+#: src/logic/engine.ts
+msgid "return to launch (RTL)"
+msgstr "zum Startpunkt zurückkehren (RTL)"
+
+#: src/logic/commonCommands.ts
+msgid "ADS-B out: ident"
+msgstr "ADS-B Out: Ident"
+
+#: src/logic/model.ts
+msgid "High angle of attack"
+msgstr "Hoher Anstellwinkel"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (Bootloader, zum Laden von Firmware)"
+
+#: src/logic/model.ts
+msgid "Yellow"
+msgstr "Gelb"
+
+#: src/logic/model.ts
+msgid "ABOVE 400 FT"
+msgstr "ÜBER 400 FT"
+
+#: src/logic/model.ts
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "Ausführung eines Landebefehls in Auto: „Auto-Landung“ im HUD und einmal „Landung“ sagen"
+
+#: src/logic/commonCommands.ts
+msgid "High latency telemetry on"
+msgstr "High-Latency-Telemetrie ein"
+
+#: src/logic/engine.ts
+msgid "DISARM the vehicle"
+msgstr "das Fahrzeug ENTSCHÄRFEN"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not save the functions: {error}"
+msgstr "Logikfunktionen: Funktionen konnten nicht gespeichert werden: {error}"
+
+#: src/logic/commonCommands.ts
+msgid "Start mission"
+msgstr "Mission starten"
+
+#: src/logic/model.ts
+msgid "True for a moment each time the button is pressed"
+msgstr "Bei jedem Drücken des Buttons für einen Moment wahr"
+
+#: src/logic/model.ts
+msgid "FAILSAFE"
+msgstr "FAILSAFE"
+
+#: src/logic/engine.ts
+msgid "turn off the switch \"{name}\""
+msgstr "den Schalter „{name}“ ausschalten"
+
+#: src/logic/commonCommands.ts
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE, P1 = 1"
+
+#: src/logic/model.ts
+msgid "Auto Takeoff on the HUD"
+msgstr "Auto-Start im HUD"
+
+#: src/logic/engine.ts
+#: src/logic/model.ts
+msgid "Switch \"{name}\""
+msgstr "Schalter „{name}“"
+
+#: src/logic/engine.ts
+msgid "the button"
+msgstr "der Button"
+
+#: src/logic/engine.ts
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "Logikfunktion „{rule}“ möchte:"
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} {state}"
+msgstr "Relais {relay} auf {state} stellen"
+
+#: src/logic/model.ts
+msgid "the multirotor vehicle"
+msgstr "das Multirotor-Fahrzeug"
+
+#: src/logic/model.ts
+msgid "Airspeed sensor 1 failed (disabled by the autopilot)"
+msgstr "Airspeed-Sensor 1 ausgefallen (vom Autopiloten deaktiviert)"
+
+#: src/logic/commonCommands.ts
+msgid "Geofence off"
+msgstr "Geofence aus"
+
+#: src/logic/commonCommands.ts
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT, P1 = 1 (erste Karte), P2 = 1. Löscht alles darauf, auch die Logs."
+
+#: src/logic/model.ts
+msgid "BATTERY CRITICAL"
+msgstr "AKKU KRITISCH"
+
+#: src/logic/model.ts
+msgid "Green"
+msgstr "Grün"
+
+#: src/logic/model.ts
+msgid "Any vehicle"
+msgstr "Beliebiges Fahrzeug"
+
+#: src/logic/commonCommands.ts
+msgid "Engine start"
+msgstr "Motor starten"
+
+#: src/logic/model.ts
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "Der Autopilot meldet einen Failsafe: rotes FAILSAFE im HUD, Alarmton und Ansage"
+
+#: src/logic/commonCommands.ts
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION, P3 = 1. Nur am Boden."
+
+#: src/logic/engine.ts
+msgid "turn relay {relay} on"
+msgstr "Relais {relay} einschalten"
+
+#: src/logic/model.ts
+msgid "Red"
+msgstr "Rot"
+
+#: src/logic/engine.ts
+msgid "Logic functions: could not read the planned mission: {error}"
+msgstr "Logikfunktionen: Die geplante Mission konnte nicht gelesen werden: {error}"
+
+#: src/logic/ControlButton.tsx
+msgid "Turn off?"
+msgstr "Ausschalten?"
+
+#: src/logic/model.ts
+msgid "Above 400 ft"
+msgstr "Über 400 ft"
+
+#: src/logic/commonCommands.ts
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: ab dem ersten Element (Copter / Rover in Auto, nach dem Scharfschalten)"
+
+#: src/logic/commonCommands.ts
+msgid "Continue"
+msgstr "Fortsetzen"
+
+#: src/logic/model.ts
+msgid "Payload release button"
+msgstr "Button für Nutzlastabwurf"
+
+#: src/logic/engine.ts
+msgid "send MAV_CMD {command} ({params})"
+msgstr "MAV_CMD {command} senden ({params})"
+
+#: src/logic/commonCommands.ts
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT. Nur, wenn die Flugsicherung es verlangt."
+
+#: src/logic/model.ts
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "nicht gedrückt"
+
+#: src/logic/model.ts
+msgid "Landing"
+msgstr "Landung"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "ist über"
+
+#: src/logic/commonCommands.ts
+msgid "Pause (hold position)"
+msgstr "Pause (Position halten)"
+
+#: src/logic/commonCommands.ts
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 3 (Multicopter-Zustand)"
+
+#: src/logic/model.ts
+msgid "Battery low"
+msgstr "Akku schwach"
+
+#: src/logic/model.ts
+msgid "Hold"
+msgstr "Halten"
+
+#: src/logic/model.ts
+msgid "Stay within 2 km of a point"
+msgstr "Innerhalb von 2 km um einen Punkt bleiben"
+
+#: src/logic/model.ts
+msgid "Auto Land"
+msgstr "Auto-Landung"
+
+#: src/logic/commonCommands.ts
+msgid "Scripting: stop"
+msgstr "Scripting: stoppen"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "ist nicht"
+
+#: src/logic/model.ts
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "ist mindestens"
+
+#: src/logic/model.ts
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "gedrückt"
+
+#: src/logic/commonCommands.ts
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION, P1 = 1. Stoppt die Motoren im Flug: Das Fahrzeug stürzt ab."
+
+#: src/logic/commonCommands.ts
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE, P1 = 0"

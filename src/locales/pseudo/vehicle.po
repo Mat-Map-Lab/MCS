@@ -1,0 +1,6559 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch trim"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Offsets"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Reverse channel {ch}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Resting cell voltage"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "@PARAM: packed parameters"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to the CAN bus"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Read this folder again (F5)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Decel max"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "{platform}, version {version}, board id {boardId}: <0>{url}</0>"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No EKF status reported"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose bootloader file…"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Second OSD"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Save the shown values to a .param file"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "No radio or GCS failsafe is on"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start calibrating every compass"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "waiting for a client"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for a DSMX transmitter"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reading parameters…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Not heard for more than 3 s"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "SLCAN (serial)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim slider of output {n}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "minimum value"
+msgid "Min"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Current pin"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Return altitude"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Max of output {n}"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Warning"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate level"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Disconnect"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgctxt "compass calibration status"
+msgid "Done"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source}'s copy"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acceleration limit"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Saved {label}'s parameters"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch max"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download logs from the vehicle"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: already runs {file}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle type…"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Delete # item} other {Delete # items}}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename the selected file or folder (F2)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "none for this component"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Could not look for boards in DFU mode."
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sideslip gain"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Warn only"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Attitude and input shaping"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "select all"
+msgid "All"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name}… {done} of {total}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin all in sequence"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Read {name}"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "■ Pause"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Interface IP (default)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{wrote, plural, one {{label}: wrote # parameter and saved it} other {{label}: wrote # parameters and saved them}}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "2 / 2 · Center the sticks"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derate factor"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Options"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr ""
+
+#. placeholder {0}: pending.size
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {Write # parameter to {label}} other {Write # parameters to {label}}}"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Roll rate"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Release"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Positions"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {id}"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch min"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{pickedName} is picked: Refresh Params reads its parameters"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr ""
+
+#. placeholder {0}: r.files
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Uploaded # file ({size})} other {Uploaded # files ({size})}}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reboot required"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The node whose parameters are shown"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Read-only, from the parameters ({source})."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Ask the vehicle for its logs again"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "RCn_TRIM: center / rest position"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "New folder {name}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{what}: cancelled"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Restarting the autopilot into its bootloader…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node with its latest published firmware"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "battery monitors"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node…"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Scale {scale}"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Open"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle up → PWM goes up"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derivative gain"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Screen on disarming"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical jerk"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "From a file"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "loading / not available"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Filter (Hz)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stats"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board list not available"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Above {LARGE_OFFSET} mG: metal, magnets or current-carrying wires near this compass?"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Accel filter"
+msgstr ""
+
+#. placeholder {0}: r.saved.length
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "{0, plural, one {Downloaded # log} other {Downloaded # logs}}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Compass {n}"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter speed gain"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC channels reported"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (closest to the vehicle's version)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Listing {path}…"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: no signal on channel {ch}"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Not on this vehicle: {missingList}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{name}: Vehicle not connected"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "▶ Rehearse lost link"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro r/p time const"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Circle radius"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart the selected node"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Close the view"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Defaults"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Vehicle"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Use this compass for navigation"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board in DFU mode: {dfuProduct}."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Horizontal offset"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload into {folder}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "current value"
+msgid "Current"
+msgstr ""
+
+#. placeholder {0}: r.changed
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {# value differs and is ready to write (highlighted).} other {# values differ and are ready to write (highlighted).}}"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "flight controller board"
+msgid "Board"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Nodes"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Field now"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "setup checks"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed roll gain ×"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Min must be below Max"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Confidence {confidence}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw damper"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Waiting…"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "log date"
+msgid "unknown"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "a reserved name on Windows"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Select a parameter to see its description and options."
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Large offsets"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed pitch gain ×"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Hide the messages shown so far"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integrator gain"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Min of output {n}"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose a bootloader file first"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Motors and thrust"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Load a .param file: its values become changes to write"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Crash check"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The install failed."
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "<0>{selName}</0>: column {column}, row {row}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "select none"
+msgid "None"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{rxErrors} bad"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "node id"
+msgid "ID"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader for"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "The PID loop graphed"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Connect a vehicle first"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete it?"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Review"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake accel"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle boost"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle slew rate"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+#: src/vehicle/paramStore.ts
+msgid "{name}: {error}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Cancel calibration"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Keep the amounts as they were (Esc)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pressure above"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Protocol"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "⟳ Reboot autopilot"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Screen on failsafe"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "PID loops streamed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll rate"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "compasses"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "No failsafe parameters in this vehicle's list."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch limit up"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Monitor type, sensor scaling and calibration"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not connected (values may be stale)"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Not this vehicle's parameters"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Sensor"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Airspeed {n}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Favorite"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Hide the live graph"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Motors and thrust"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Read-only"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick a message on the left to see its fields."
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "No groups: press ＋ New group."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Gyros"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Gyro {n}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "{frameName} motor layout"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll/pitch expo"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "Name"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No file chosen"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "GCS failsafe"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "not on node"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No GCS heartbeat"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical accel"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw target slew rate"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS joystick on: sticks sent"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch rate max down"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "button: cancel editing the arrow steps"
+msgid "Cancel"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+#: src/vehicle/paramStore.ts
+msgid "No vehicle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read every parameter of the node"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sink max"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Sidebar height"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sail angles, heel and tacking."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Save calibration"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "id {id}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "mAh the vehicle counted"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr ""
+
+#. placeholder {0}: r.files
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Downloaded # file ({size})} other {Downloaded # files ({size})}}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "DroneCAN node {node}, {chip}"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "button: cancel radio calibration"
+msgid "Cancel"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No joystick input from the GCS"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Continue by itself when in position and still"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Roll"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Thrust expo"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Could not list the logs: {error}"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Vehicle messages"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed max"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screen preview"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{count} selected"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Climb speed"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The autopilot now forwards everything"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "{letter} (Motor {n})"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sink min"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Autopilot USB, CAN1"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Min altitude"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "View {name}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Ground station (GCS)"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Connect a vehicle to see its servo outputs."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "New folder"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle min"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn: <0>↻ clockwise</0> <1>↺ counter-clockwise</1>."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name}… {done}"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "No / or \\ in a name"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Throttle (speed)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint speed"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Take the air pressure now as the ground's"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Function of output {n}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Vehicle's GCS id"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "D-term filter (Hz)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw expo"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (vehicle version unknown)"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "lost at T+0"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload files here…"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Arrow step {n}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Inspector"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Device ID"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {id}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise throttle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save a successful result without Accept"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{paramCount, plural, one {# parameter of {label}} other {# parameters of {label}}}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Undo"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Disarm first: this writes many parameters"
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "Restore ({old})"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal accel"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sensor filters"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Learn hover thrust"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pilot input lost"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Hover thrust"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Pitch rate"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical remaining"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration is above 0 and at most {maxDuration} s on a QuadPlane"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Not in this position yet"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Board in DFU mode: {dfuProduct} (and {dfuMore} more: unplug all but one)."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The vehicle is armed: disarm it first."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the chip…"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter bank limit"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint navigation"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Vibration (m/s²)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: below {volts} V"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "not found at the last boot"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch time constant"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Guessed from the voltage: type the real count"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Hold still: the autopilot is measuring…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Search message types…"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch limit down"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "{loopName} P, I, D and feed-forward over time"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label} has no parameters"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll, pitch and yaw rate"
+msgstr ""
+
+#. a parameter group the user hasn't renamed
+#: src/vehicle/paramGroups.ts
+msgid "Group {n}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Continues by itself once in position and still for {holdSeconds} s."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not available for PX4"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+#: src/vehicle/TuningPanels.tsx
+msgid "No tuning parameters in this vehicle's list."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "One position only: for vehicles too large to turn over"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: shown or not"
+msgid "Show"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Nothing heard yet."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save to file: {error}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSMX"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot angle"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: below {volts} V or {left} mAh left"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Velocity north"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Cell count (for the per-cell voltages)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "{loopName} desired and achieved over time"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Higher priority (reboot to apply)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Bus counters the nodes report"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Fitness {fitness}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Dead reckon for"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle gain boost"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{readCount, plural, one {Reading {label}… # parameter} other {Reading {label}… # parameters}}"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Ready to arm"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder above (Backspace)"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "{name}: not empty"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "SITL (simulated)"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Options and ranges may differ from the vehicle's."
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Onboard calibration"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Ground steering"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not on this vehicle ({count}): {names}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the bus counters."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Search name or description…"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose the board"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+#: src/vehicle/setupParams.ts
+msgid "Vehicle not connected"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Pitch (balance bot)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low action"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "1 (true)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Read the parameters to see the compasses."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Current offset"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Firmware update"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated: IMU {list}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent in every mode but MANUAL."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Position controller"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart it?"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix max"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Vehicle {sysid} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE)."
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery Monitor"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Multicast CAN1 (SITL)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose a firmware file first"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Max altitude"
+msgstr ""
+
+#: src/vehicle/setupParams.ts
+msgid "Set {name} to {value}?"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Chip"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "DroneCAN node {node}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed filter"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{remaining} % left"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Battery voltage max"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Save the parameters to a file first"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Go to its settings"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Spin when armed"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "bus type {busType}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint radius max"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Parameter dictionary: {error}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/OsdSetup.tsx
+msgid "Reset to defaults"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal position"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "radio channels"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage pin"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Turns on by itself ({autoLabel})."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Size"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal jerk"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Time constant"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/LOGS: flight logs"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix manual"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Progress"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Long after"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Folder name"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "⇪ Write ({pendingCount})"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Priority {priority}: not found at the last boot"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim of output {n}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw (Acro)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle error to rate gain"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete {selCount}?"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Could not read parameters from the log: {error}"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download via MAVLink…"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "the firmware"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update failed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed weight"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "VTOL vertical acceleration"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "True heading"
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No signal"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Outside the fence"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "CRC32 of {name}"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "parameter list"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: below {volts} V or {left} mAh left"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Add to {group}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Cancel"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Refresh to read its parameters."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafes"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC, or throttle below {value} µs"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Show only names containing this"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{label} up"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Your favorite parameters (★)"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Steering rate"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gain scaling speed"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgctxt "OSD font number"
+msgid "Font"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MAVLink options"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "Type a name"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Approach sink max"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update cancelled"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Needs a live reading."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stopping…"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Inside the fence"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Messages from the vehicle"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Corner accel"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical voltage"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Discard group changes"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "{shown} (not a listed option)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Collecting (step 1)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle mix min"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Address"
+msgstr ""
+
+#. EKF failsafe stage: variances high for 1 second
+#: src/vehicle/failsafeFlow.ts
+msgid "for 1 s"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Hardware ids copied (tab-separated)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "the bootloader"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "(no name)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derivative feed-forward gain"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "{chip} on {bus} bus {busNumber}, address {address}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Drag to resize · double-click to fit the names"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Temperature above"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading the firmware…"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the board on {port}…"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Other sensors"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Delete"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No published beta firmware for node {node}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Download # file…} other {Download # files…}}"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Read the parameters to see the OSD settings."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw rate"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Read the parameters to see the tuning."
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete it? Click again"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for {holdSeconds} s"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "file {file}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Rate controllers (roll, pitch, yaw)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{release} (beta)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{port} (not present)"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "＋ New group"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Load a .param file (its values become changes to write)"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Connect a vehicle to see its files."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Throttle and yaw on the left stick"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No published firmware for node {node}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{name} to {value}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Reading {label}…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read every parameter of {label}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward gain"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "clear the list"
+msgid "Clear"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log text"
+msgid "Text"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Write the highlighted changes to the vehicle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart node {node}"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Read the parameters to see the channels."
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Read all parameters from the vehicle"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Left side"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSM2"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "command being sent: stop the motor test"
+msgid "Stop"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Leave the CAN bus"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Flight modes"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "PID Tuning"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw in turns"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Parameters"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Parameter dictionary: {dictionary}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low voltage"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr ""
+
+#. failsafe stage: starts this long after the link was lost
+#: src/vehicle/failsafeFlow.ts
+msgid "after {time}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Spektrum bind"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafe flow"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Nothing received yet for {name}."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading the bootloader…"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "@ROMFS: firmware files"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Min speed"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Failsafe setup"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Highest PWM the output sends (µs)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "This file has an external flash image: not supported yet"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Every message on the bus, decoded; graph a field"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Takeoff integrator"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "latest ArduPilot"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "ESC shown"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Sort by size"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "button: stop the motor test"
+msgid "Stop"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "reading…"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Play a lost link at {SPEED}× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle P"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "New offsets (milligauss)"
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw rate"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware list not available"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "value in the file"
+msgid "File"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Create a folder here"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Checking the board…"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Reverse output {n}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{what}: {error}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Take {param} out of {group}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Lower priority (reboot to apply)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Move compass {n} up"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "How MCS reaches the CAN bus"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Copy the messages as text"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery Monitor ›"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Tuning sections"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake delay"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect DroneCAN"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Interface"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Find firmware"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward ticked only"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Low remaining"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery {n} <0>({p}_)</0>"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reboot the autopilot for these to take effect:\n"
+"{reboot}"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Yaw stick right → PWM goes up"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {first}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Simple accel calibration"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete?"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Outside {min} … {max}"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Cell voltage"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed min"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Download"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader file: {error}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint radius"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibrate every compass from this heading"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Link SNR"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "DroneCAN connected: {description}"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "view a file"
+msgid "View"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update bootloader"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Airspeed and throttle"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: asking it to update from {file}…"
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "No tuning sections"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overwrite?"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "MCS is node {localNode}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Read and edit the selected node's parameters"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Save to file"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "No compass in the parameter list."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Downloading {file}…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Right wheel rate"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name} is read-only"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Needs a 3D GPS fix"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params ({pendingCount})"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery monitor setup"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Battery voltage"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect the autopilot first (top bar)"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name}… {done} of {total}"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Erase them?"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle filter"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Hex"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Font (DisplayPort)"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Give screen {to} the same items at the same positions"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Arm only above"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load it?"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Units: {units}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Writing… keep the board powered."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Short action"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Error filter (Hz)"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "frame"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise airspeed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Sort by name"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "not calibrated"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Sail heel"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Saved"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Find an item…"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "IMU {n}: not calibrated"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Screen on arming"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot rate"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "(edit below)"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Start recording"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete \"{name}\"?"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{dirs, plural, one {# folder} other {# folders}}"
+msgstr ""
+
+#: src/vehicle/motorLayout.ts
+msgid "Test C moves the tail servo, not a motor."
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "not on this node: {unknown}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Radio Calibration"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "parameter with no value"
+msgid "(empty)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the bus."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Only ArduPilot updates its own bootloader"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll compensation"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Resting voltage"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update it?"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Stop speed"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{label} down"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Downloaded {fileDate}."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Beta"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: {left} mAh left"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {frameName}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Radio lost"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{vertical} / {horizontal} stick"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Write this channel's new range and trim"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Commit Params"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "log with no data"
+msgid "empty"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Nothing to check in these parameters."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "not moved: unchanged"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Navigation (L1)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle in turns"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params (8888)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Steering angle P"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD setup"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{count} selected, {size}"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Not calibrated (defaults)"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: updated from {file}"
+msgstr ""
+
+#. placeholder {0}: nodes.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {# node} other {# nodes}}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "id {devId}"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "No battery data received from the vehicle yet."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware: {error}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copied {text}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Writing {writeDone} / {writeTotal}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Internal temperature"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose file…"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download with folder contents…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Search names…"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Vehicle {targetSysid}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro yaw time const"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not in the {dictionary} dictionary"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Throttle and roll on the right stick"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Multicast CAN2 (SITL)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/OsdSetup.tsx
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save automatically when done"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update node {pickNode} ({pickName}) with <0>{pickLabel}</0>?"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr ""
+
+#. VEHICLE page list: how many setup pages or checks need a look
+#: src/vehicle/prearmFixes.ts
+msgid "{n} to check"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Rename \"{name}\""
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Edit the four amounts"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Seconds since the link was lost"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen already has its default layout"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete group"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{count, plural, one {<0>Reboot needed:</0> {reasons} takes effect after the autopilot restarts.} other {<1>Reboot needed:</1> {reasons} take effect after the autopilot restarts.}}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Proportional gain"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The filter is for MAVLink CAN connections."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "hardware version"
+msgid "HW"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter radius"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "{position} done"
+msgstr ""
+
+#. placeholder {0}: filter.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {Filter on: # type} other {Filter on: # types}}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No board in DFU mode now: MCS waits for one after you press Install bootloader."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "{volts} V now"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Level (board orientation)"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "⇧ Upload…"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Open every section"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "frame class not known"
+msgid "unknown"
+msgstr ""
+
+#. placeholder {0}: items.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Copied # path} other {Copied # paths}}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Trim must be between Min and Max"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Note"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compasses (in priority order)"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Priority {priority}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Loiter"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Transmitter mode"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Back to {defaults}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "update firmware"
+msgid "Update"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Add an empty group and name it"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle limit slew"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "{remote}: {bad}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Lean angle max"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD type"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Read the parameters to see the sensors."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle to pitch"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Large vehicle calibration (from a known heading)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed and steering rate"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle limit time const"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr ""
+
+#. placeholder {0}: r.skipped
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {# already there, kept} other {# already there, kept}}"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgctxt "onboard log"
+msgid "Log"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed and height (TECS)"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate gyros"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Terrain data lost"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Show in its folder: {saved}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Each amount must be a whole number, 1 … {MAX_STEP}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle can't compute a CRC32"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Port…"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Refresh"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "An ArduPilot <0>.apj</0> or PX4 <1>.px4</1> file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Battery cells"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Channels"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Commit to flash"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Only this GCS"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Descent speed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integrator limit"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Increment: {increment}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy paths"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot's for the board"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn radius"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Writing shortly…"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy folder path"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {from} copied to screen {to}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Vendor"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Reading {name}… {done}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal speed"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Roll and pitch together"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD type field"
+msgid "Type"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Servo Output"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "reading too small to calibrate from"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Monitor off"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr ""
+
+#. placeholder {0}: rows.length
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {Compare Params: # difference} other {Compare Params: # differences}}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Empty folder"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "Not a name"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Start the six-position calibration"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Max rate"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin {letter}? Props off?"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown up to (switch PWM)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The last 100 messages, newest first"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware release"
+msgid "Stable"
+msgstr ""
+
+#: src/vehicle/setupParams.ts
+msgid "{value} is outside {low} … {high}."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Next motor…"
+msgstr ""
+
+#. placeholder {0}: sources.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {Upload # file} other {Upload # files}}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Waypoint navigation"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Outside the screen: not drawn"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Only parameters with unwritten changes"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Balance (pitch)"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (closest to the vehicle's {version})"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "These parameters aren't from a connected vehicle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward everything"
+msgstr ""
+
+#: src/vehicle/paramTree.ts
+msgctxt "all parameters"
+msgid "All"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: {error}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Orientation"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Save these amounts (Enter)"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Calibrate Radio"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Accel max"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "allocating node ids"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Pick the serial port"
+msgstr ""
+
+#. placeholder {0}: take.size
+#: src/vehicle/FullParamTree.tsx
+msgid "{0, plural, one {Take # value from file} other {Take # values from file}}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Writing… {pct}%"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Open {label}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward speed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw slew rate"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "the vehicle kept {name} = {got}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Max accel"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Graph this field"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pilot steering"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC for"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Not started"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update (latest published)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Plane: the long stage only ({action})."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "no signal"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "still flying as before…"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgctxt "motor test section heading"
+msgid "Test"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "sensor {sensor}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Switch to SLCAN?"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Date"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source} (matches the vehicle)"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "{when} In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No nodes heard yet."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "TECS landing"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Live response"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Set {param} = {value}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {className}, type {type}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Amps per volt"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "from {node} · {count} heard"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Default: {defaultValue}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration (6 positions)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Writing {done} / {total}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Update the autopilot's bootloader"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Every node on the bus"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{component} is no longer on the link"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "No vehicle connected"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploaded {name} (checked)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/scripts: Lua scripts"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "maximum value"
+msgid "Max"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Nothing happens"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Copy layout to"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "☆ Add to favorites"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: downloading {file}…"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgctxt "no sensor"
+msgid "none"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS joystick off: no sticks from MCS"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Description"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gyro filter"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Fence breach"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll time constant"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Save the result"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Calibrate from a measurement"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{now} V now"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Looking for the board: plug in its USB cable…"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Rename {from}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Starting the bootloader…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node id"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Upload {name}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Stall airspeed"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Vertical offset"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Bank limit"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Enabled, but no fence type is ticked."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No filter: everything is forwarded"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "software version"
+msgid "SW"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle max"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "This vehicle has no PID loops to stream (no GCS_PID_MASK)."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Filter: {error}"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "⇩ Download…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Compare: {error}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy path"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Simple Accel Cal"
+msgstr ""
+
+#: src/vehicle/prearmFixes.ts
+msgid "Pre-arm checks not run"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "CAN adapter"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Go to…"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "vehicle {sysid} via {source}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Values at {moment}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rudder mix"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Load from file"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Downloaded {name}"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Expand all"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn lateral g max"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Brake jerk"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Published by ArduPilot"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, counter-clockwise"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "tuning"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "{action} at T+{at} s"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Set up another battery monitor"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {screen} reset to its default layout"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin all? Props off?"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "record to a log file"
+msgid "Log"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Attitude and limits"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "{shownCount} shown"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "CRC32 of {name}: {value}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Lowest PWM the output sends (µs)"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "The vehicle or its parameters changed: not written"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical velocity"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Only parameters that differ from the firmware default"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Throttle damping"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "L1 period"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "IMU {n}: calibrated"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware source"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS passthrough"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Range: {min} … {max}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{n, plural, one {Write # parameter?} other {Write # parameters?}}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Open on REVIEW: {saved}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Add to favorites"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery monitor: sensor settings"
+msgid "Sensor"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log level"
+msgid "Level"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Target filter (Hz)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro roll/pitch rate"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{component} via {source}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "★ Remove from favorites"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{what}: {text}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Copy the text"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node with its latest published beta"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test {letter}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate barometer"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Low: below {volts} V"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Enter the heading, 0 to 359°"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erasing the start of the chip's flash…"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Parameter file"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn decel max"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Calibration"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{perCell} V / cell"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "type {type}"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: update failed: {message}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Monitors that are off: pick one to set it up"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spinning {spinningLabel}…"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr ""
+
+#: src/vehicle/vehicleLogs.ts
+msgid "Log {id}: {error}"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Copy table"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Switch channel"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{cells}S (guess)"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "No output reported"
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "Put GCS_PID_MASK back to {old}, the value it had before you changed it here"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgctxt "OSD screen tab: this screen is off"
+msgid "(off)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Reading parameters… {loadPercent}%"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Left wheel rate"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "None yet."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Geofence"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Hover roll trim"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Debug log"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw damper and turn coordination"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "View as text"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Could not show {path}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Long action"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Disarm the vehicle first"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Baro"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Read the parameters to see the frame."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "class {cls}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle failsafe"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate feed-forward"
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install a bootloader through DFU mode"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Pack voltage or capacity runs low"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Calibrate from heading"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Use this screen"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "Read the parameters to check the setup."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/osd.ts
+msgid "Units"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "firmware version"
+msgid "unknown"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "A write is already running"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate accelerometers"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader source"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward every frame"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Collapse all"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "⟳ Refresh Params"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Nothing received yet for {name}. {when}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "No file chosen (the board's _bl.bin)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Waypoint speed min"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart it? Click again"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Start compass calibration"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download…"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "failsafes"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Autopilot USB, CAN2"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr ""
+
+#. placeholder {0}: r.edits.size
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {# value differs and is ready to write (highlighted)} other {# values differ and are ready to write (highlighted)}}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update from file…"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Return to"
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Barometer {n}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Read this vehicle's parameters first"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr ""
+
+#: src/vehicle/prearmFixes.ts
+msgid "Pre-arm checks pass"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware file: {error}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Each cell (the monitor measures them)"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Input now"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Spin min"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Dead reckoning action"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Height demand filter"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Compasses off"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test (all in sequence)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Copy name"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Turn the vehicle upside down (on its back)."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install bootloader"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "A node's parameters"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro trainer"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Radio calibration"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Link quality"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgid "EKF status"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Text resolution (DisplayPort)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Input time constant"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "No messages."
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Loop graphed"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind DSM8"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Crosstrack integrator"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "not on vehicle"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Battery voltage min"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "accelerometers"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "GCS lost"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "on channel"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Collecting (step 2)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw rate controller"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Stop the motor test now"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "0 (false)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Read the parameters to see the battery monitors."
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{selCount, plural, one {Delete # item? Click again} other {Delete # items? Click again}}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "id {id}, with node {peer}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Compare Params"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Cancelled."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "L1 damping"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Message time"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Save the parameters before loading firmware"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "attempt {attempt}"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Log {log}: {pct}% of {size}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Not connected"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "The folder shown changed: nothing was deleted"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Downloading log {id}: {pct}%"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Firmware file"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: the vehicle kept {got}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Piro compensation"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update the selected node from a .bin or .apj file"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgctxt "default value"
+msgid "Default"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Waiting to start"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Filter names…"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "{count, plural, one {Calibrated # channel ({list}).} other {Calibrated # channels ({list}).}}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Error notch filter index"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Detected and reported only: no failsafe action."
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Show the live graph"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate limit"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Warning levels (the item blinks)"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{source}, not the vehicle's {version}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Reading parameters… {progress}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "{fileText}, {folderText}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro turn rate"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Arrow step"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Right-click a node for more"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+#: src/vehicle/setupParams.ts
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Find beta firmware"
+msgstr ""
+
+#. accelerometer position picture: the vehicle's left side
+#: src/vehicle/AccelCalibration.tsx
+msgid "L"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin {motor}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "⇪ Write"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "EKF (position estimate)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Only parameters that differ from the node's default"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "No parameters read yet: Refresh Params."
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stable versions (reading…)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw time constant"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "client connected"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Remove all propellers before testing motors."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Acro pitch rate"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Level"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+#: src/vehicle/CompassCalibration.tsx
+msgid "Offsets {offsets}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "+ New folder"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Show file"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind now?"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Recent ({count})"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: the link dropped"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+#: src/vehicle/sensorIds.ts
+msgid "Parameter"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Downloaded {name} ({size})"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Remove from favorites"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Monitor on"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "DNA server"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Edit arrow steps"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{toBus} B in, {fromBus} B out"
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "PID streaming"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Spin max"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "/ (root)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Modified"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, clockwise"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Battery {n} ({prefix}_)"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Sent only in VTOL modes."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Uptime"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Integral gain"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Nose down"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "asking…"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No groups (Param Groups → ＋ New group)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgctxt "no bits set"
+msgid "none"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed (throttle)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Measured current"
+msgstr ""
+
+#: src/vehicle/setupStatus.ts
+msgid "Calibrated"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Climb max"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor test stopped"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{mah} mAh used<0> of {capacity}</0>"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Channel {ch} stick"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "⇪ Write Params"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node {node} (gone)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Connect to the vehicle first"
+msgstr ""
+
+#. accelerometer position picture: the vehicle's right side
+#: src/vehicle/AccelCalibration.tsx
+msgid "R"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Frame: {className}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Starting the new firmware…"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Duration is above 0 and at most {maxDuration} s"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Other failsafes"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "MSP OSD only: not drawn with this OSD type"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Restart this node"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No GCS for"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Large vehicle calibration"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Switching screens"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "board id {boardId}"
+msgstr ""
+
+#. failsafes: how many are on
+#: src/vehicle/failsafeFlow.ts
+msgid "{count} on"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{name} (the node kept {keptValue})"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {what}"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{paramCount, plural, one {# parameter} other {# parameters}}"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Forget all unwritten changes"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass calibration"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "telemetry log"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage used"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {what} into…"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install it?"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Unique id"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+#: src/vehicle/setupKit.tsx
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop the passthrough"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "None of this group's parameters are on this vehicle."
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No description available."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Disconnect DroneCAN"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn accel max"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Measured voltage"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Write Params"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Velocity east"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "RTL speed"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Internal pressure"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Node {node} restarting"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Radio (RC)"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "Double-click to rename"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "bit {bit} ({value})"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Refresh Params"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Target notch filter index"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "1 / 2 · Move everything to both ends"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupParams.ts
+msgid "The vehicle is ARMED."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Overshoot"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Position controller"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+#: src/vehicle/Preflight.tsx
+msgid "Battery {n}"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Height above terrain"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Equidistant"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "EKF bad"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate again"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "PD sum maximum"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD settings"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Reading ArduPilot's firmware list…"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The folder above"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration successful."
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "{name} (channel {ch}) didn't move"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Horizontal velocity"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Sideslip integrator"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "sensors"
+msgstr ""
+
+#. placeholder {0}: r.failed.length
+#: src/vehicle/VehicleFiles.tsx
+msgid "{0, plural, one {# failed:\n"
+"{failed}} other {# failed:\n"
+"{failed}}}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass heading now: {headingNow}° · no 3D fix"
+msgstr ""
+
+#: src/vehicle/dronecanUtil.ts
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Derate speed"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Terrain margin"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Sensors found at the last boot"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Writing 888 / 888"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/VehicleFiles.tsx
+msgid "⟳ Refresh"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Roll rate max"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Read the parameters to see the failsafes."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibrate Accel"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Failed: field strength far from expected here"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pivot delay"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Throttle is 0 to 100 %"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Overlaps {others}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Slew rate limit"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgid "Roll stick right → PWM goes up"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Non-default"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Compare with a .param file and pick values to take"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Reboot now?"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgctxt "load firmware section"
+msgid "Load"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "Motor {n}, test {letter}, either way"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Mode switch"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The connection changed: waiting for the vehicle"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Yaw expo"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Save arrow steps"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Install bootloader: {error}"
+msgstr ""
+
+#. placeholder {0}: ids.length
+#: src/vehicle/DroneCan.tsx
+msgid "{0, plural, one {The autopilot now forwards # message type} other {The autopilot now forwards # message types}}"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{min} … {max}, step {step}"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Move compass {n} down"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "{value} (not a listed option)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Loiter type"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "on the graph"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "Could not read parameters from vehicle {sysid}: {error}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr ""
+
+#: src/vehicle/sensorIds.ts
+msgid "Accelerometer {n}"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Select all"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+#: src/vehicle/TuningPanels.tsx
+msgid "Tuning"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Battery {n} <0>({prefix}_)</0>"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Height filter"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Changes are written to the vehicle straight away."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "OSD screens"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Synthetic airspeed"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Check for updates"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/FullParamTree.tsx
+msgid "Value"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Action on breach"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: another parameter list was loaded meanwhile"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "ArduPilot docs ↗"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch rate max up"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Failed: scaling out of range"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Take the attitude now as level"
+msgstr ""
+
+#: src/vehicle/Preflight.tsx
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No fence status reported"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Voltage multiplier"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Choose the board…"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Bootloader board"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Download {name}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Load from file: {error}"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "not a name a file on this PC can have"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop graphing"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "✓ In position: hold it still"
+msgstr ""
+
+#: src/vehicle/motorLayout.ts
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pilot feel"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Connect a vehicle to see its {what}."
+msgstr ""
+
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Right side"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "{pwm} µs: Min and Max move with it (Equidistant)"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Favorites"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "No reading"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "{summary} (board id {boardId})"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "node {node}"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Open this section"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass {n} progress"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Vehicle {pickedSysid} is picked: Refresh Params reads its parameters"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Cell count"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Critical action"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "…the vehicle counted"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "No logs on the vehicle."
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Couldn't copy to the clipboard"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Satellites"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch damping"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Only favorites (★)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Time (s)"
+msgstr ""
+
+#: src/vehicle/PidStream.tsx
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Switch method"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgctxt "button: cancel compass calibration"
+msgid "Cancel"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+#: src/vehicle/setupKit.tsx
+msgid "Refresh Params failed: {error}"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "Vertical acceleration"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Trim roll"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Upside down"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Short after"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "log source"
+msgid "Source"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "last {seconds} s"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "{speed} · {left} left"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "From a .bin file"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgctxt "verb"
+msgid "Upload"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "The file matches the shown values."
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Trim pitch"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Update beta"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Next: center the sticks"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "logging to {logName}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Done: vehicle is {lower}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgctxt "firmware update available"
+msgid "Update"
+msgstr ""
+
+#: src/vehicle/paramStore.ts
+msgid "{name}: written, but another parameter list was loaded meanwhile"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "✓ In position and still"
+msgstr ""
+
+#: src/vehicle/HardwareId.tsx
+msgid "Hardware ID"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The update failed."
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Cruise speed"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Stop"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Compare"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Stable versions"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "No names match the filter."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle below"
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "@SYS: system reports"
+msgstr ""
+
+#: src/vehicle/accelCal.ts
+msgid "Nose up"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "No parameters match."
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "saving to flash ({error})"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Not downloaded:\n"
+"{failed}"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Vibration failsafe"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "ArduPilot's guide: {doc}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Speed, turn rate and acceleration"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Set {list}?"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "Drag trim"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Vertical position"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Load firmware"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr ""
+
+#: src/vehicle/TuningPanels.tsx
+msgid "Tuning section"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Battery monitor"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "✓ In {group}: remove"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Reading {label}'s parameters: {error}"
+msgstr ""
+
+#: src/vehicle/osd.ts
+msgid "Sidebar spacing"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "{label}: parameters saved to flash"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Screen {n}"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Close"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "VTOL Attitude and input shaping"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr ""
+
+#: src/vehicle/Failsafes.tsx
+msgid "Back to the live view"
+msgstr ""
+
+#: src/vehicle/FullParamTree.tsx
+msgid "Not written:\n"
+"{failed}"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Close graph"
+msgstr ""
+
+#: src/vehicle/setupKit.tsx
+msgid "{busy}: waiting for the vehicle…"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Compass heading now: {headingNow}°"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "Accelerometer calibration"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Live response: {loopLabel}"
+msgstr ""
+
+#: src/vehicle/AccelCalibration.tsx
+msgid "{number} / 6: {position}"
+msgstr ""
+
+#: src/vehicle/ParamGroupsPanel.tsx
+msgid "At most {maxGroups} groups"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "I-term leak minimum"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "Charger put back"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Fix orientation"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{mah} mAh used"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Pitch feed-forward"
+msgstr ""
+
+#: src/vehicle/pidLoops.ts
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr ""
+
+#: src/vehicle/ftpStore.ts
+msgid "/APM/terrain: terrain data"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Off: {list}"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr ""
+
+#: src/vehicle/VehicleFiles.tsx
+msgid "Not deleted:\n"
+"{list}"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr ""
+
+#: src/vehicle/MotorTest.tsx
+msgid "A test is running: Stop it or wait for it to end"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Min wheel angle"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+msgid "Connect to see the nodes on the bus."
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Variance above"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "+ Another battery monitor…"
+msgstr ""
+
+#: src/vehicle/VehicleLogsButton.tsx
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Flare height"
+msgstr ""
+
+#: src/vehicle/BatteryMonitor.tsx
+msgid "{volts} V/cell"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Landed yaw gain ×"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "Fold this section to its title"
+msgstr ""
+
+#: src/vehicle/Tuning.tsx
+msgid "More PID terms"
+msgstr ""
+
+#: src/vehicle/ServoOutput.tsx
+msgid "PWM at the center / neutral position (µs)"
+msgstr ""
+
+#: src/vehicle/InstallFirmware.tsx
+msgid "Firmware update state: {error}"
+msgstr ""
+
+#: src/vehicle/compass.ts
+msgid "Failed: offsets too large (interference)"
+msgstr ""
+
+#: src/vehicle/failsafeFlow.ts
+msgid "Critical: {left} mAh left"
+msgstr ""
+
+#: src/vehicle/DroneCan.tsx
+#: src/vehicle/PidLiveGraph.tsx
+msgid "Not connected."
+msgstr ""
+
+#: src/vehicle/OsdSetup.tsx
+msgid "Shown from (switch PWM)"
+msgstr ""
+
+#: src/vehicle/CompassCalibration.tsx
+msgid "Not saved yet: Accept"
+msgstr ""
+
+#: src/vehicle/radioCal.ts
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr ""
+
+#: src/vehicle/tuningLayout.ts
+msgid "Turn rate max"
+msgstr ""
+
+#: src/vehicle/RadioCalibration.tsx
+msgid "Bind mode for a DSM2 transmitter"
+msgstr ""

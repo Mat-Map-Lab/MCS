@@ -1,0 +1,1230 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pt-BR\n"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Type"
+msgstr "Tipo"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: no data here"
+msgstr "Terreno: sem dados aqui"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's rally points (MISSION, the Mission panel)"
+msgstr "Os pontos de rally do plano (MISSÃO, o painel Missão)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "Seta"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Locked: {locked}"
+msgstr "Bloqueado: {locked}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "More than 500 m below sea level here, so sea: shown as sea level."
+msgstr "Mais de 500 m abaixo do nível do mar aqui, portanto é mar: mostrado como nível do mar."
+
+#. barometric altitude
+#: src/panels/map/adsb.ts
+msgid "{alt} baro"
+msgstr "{alt} baro"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "de {direction}°"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (Mapzen Terrain Tiles, above mean sea level; can differ from the desktop app's SRTM terrain)."
+msgstr "Elevação do solo sob o mouse (Mapzen Terrain Tiles, acima do nível médio do mar; pode diferir do terreno SRTM do aplicativo para desktop)."
+
+#: src/panels/map/adsb.ts
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "Aeronaves leves, pequenas e altamente manobráveis"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Glider"
+msgstr "Planador"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "Mapa"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "Polígono de inclusão {polygon}, vértice {corner}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Target bearing"
+msgstr "Rumo do alvo"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map"
+msgstr "Mapa de voo"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Heading"
+msgstr "Proa"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "zoom in for terrain"
+msgstr "aproxime para ver o terreno"
+
+#: src/panels/map/adsb.ts
+msgid "Balloons and airships"
+msgstr "Balões e dirigíveis"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "Aberto (Sentinel-2, USGS)"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Proa"
+
+#: src/panels/map/baseMap.tsx
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ Atenção: a carta VFR venceu hoje"
+
+#: src/panels/map/CursorReadout.tsx
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "Solo {elevation}"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "Centralizar"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "emergência"
+
+#: src/panels/map/adsb.ts
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "Aeronaves grandes, grandes de vórtice alto e pesadas"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Finish measuring"
+msgstr "Concluir medição"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "Obstáculo"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "Pequena"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, and the log's tracks and vehicle at their altitudes"
+msgstr "3D: o terreno, e os rastros e o veículo do log em suas altitudes"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); MISSION > GCS edits it"
+msgstr "{name}: uma estação de solo (Visada da antena); edite-a em MISSÃO > GCS"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: src/panels/map/baseMap.tsx
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "Nenhum tile da carta mostrado ainda: aproxime para o nível 8 ou mais sobre os EUA"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Inclusion circle (drag to move)"
+msgstr "Círculo de inclusão (arraste para mover)"
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "Vértice de mapeamento {corner}: arraste para mover, botão direito para o menu"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: back to the 2D map"
+msgstr "3D: voltar ao mapa 2D"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "Simulada"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "downloading…"
+msgstr "baixando…"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "O solo colorido do ponto mais baixo (roxo) ao mais alto (vermelho) à vista, com sombreamento de relevo, dos dados de terreno SRTM (nível de zoom 9 ou mais próximo; o terreno que falta é baixado quando Online). Não serve para avaliar folga do terreno."
+
+#: src/panels/map/FlightMode.tsx
+msgid "On this map"
+msgstr "Neste mapa"
+
+#: src/panels/map/adsb.ts
+msgid "The transponder doesn't say what it is"
+msgstr "O transponder não diz o que é"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pause the loop"
+msgstr "Pausar a animação"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign"
+msgstr "Indicativo de chamada"
+
+#: src/panels/map/baseMap.tsx
+#: src/panels/map/MapControls.tsx
+msgid "Base map"
+msgstr "Mapa base"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "Leve"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "Veículo espacial"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Radar: looking for the latest frame…"
+msgstr "Radar: procurando o quadro mais recente…"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear the flight track (on every map)"
+msgstr "Limpar o rastro de voo (em todos os mapas)"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "A geocerca do veículo selecionado, como lida dele"
+
+#: src/panels/map/overlaySetting.ts
+msgid "For situational awareness only, not a weather briefing."
+msgstr "Só para consciência situacional, não é um briefing meteorológico."
+
+#: src/panels/map/adsb.ts
+msgid "Unmanned aircraft"
+msgstr "Aeronave não tripulada"
+
+#: src/panels/map/overlaySetting.ts
+msgid "IEM Radar"
+msgstr "Radar IEM"
+
+#: src/panels/map/FlyTo.tsx
+msgid "frame {frame}"
+msgstr "referência {frame}"
+
+#: src/panels/map/FlyTo.tsx
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "Voar"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map overlay"
+msgstr "Sobreposição do mapa"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Plugin drawings"
+msgstr "Desenhos de plugins"
+
+#: src/panels/map/baseMap.tsx
+msgid "Opacity"
+msgstr "Opacidade"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "Nenhum"
+
+#: src/panels/map/adsb.ts
+msgid "Ground vehicles, obstacles, space"
+msgstr "Veículos de solo, obstáculos, espaço"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here"
+msgstr "Voar para cá"
+
+#: src/panels/map/adsb.ts
+msgid "Drones (UAV)"
+msgstr "Drones (UAV)"
+
+#: src/panels/map/listLayers.ts
+msgid "Rally points"
+msgstr "Pontos de rally"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's geofence (MISSION, the Mission panel)"
+msgstr "A geocerca do plano (MISSÃO, o painel Missão)"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Helicopter"
+msgstr "Helicóptero"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "compass: north"
+msgid "N"
+msgstr "N"
+
+#: src/panels/map/baseMap.tsx
+msgid "{late, plural, one {⚠ Caution: VFR chart is # day out of date} other {⚠ Caution: VFR chart is # days out of date}}"
+msgstr "{late, plural, one {⚠ Atenção: a carta VFR está vencida há # dia} other {⚠ Atenção: a carta VFR está vencida há # dias}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt"
+msgstr "Alt. rel."
+
+#: src/panels/map/TrackControls.tsx
+msgid "Track length"
+msgstr "Comprimento do rastro"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Callsign"
+msgstr "Indicativo"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level)."
+msgstr "Elevação do solo sob o mouse (AWS Terrain Tiles: Mapzen, com dados da USGS, NOAA e outras agências; acima do nível médio do mar)."
+
+#: src/panels/map/FlightMode.tsx
+#: src/panels/map/ListsLegend.tsx
+msgid "On vehicle"
+msgstr "No veículo"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "Paraquedas"
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle isn't connected"
+msgstr "O veículo não está conectado"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source}"
+msgstr "Fonte do mapa: {source}"
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off by your organization's policy"
+msgstr "os downloads estão desligados pela política da sua organização"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Fence return point"
+msgstr "Ponto de retorno da cerca"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "Vento de cauda {along}, vento cruzado {across} da esquerda"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay opacity"
+msgstr "Opacidade da sobreposição"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "Ponto"
+
+#: src/panels/map/JumpTo.tsx
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "Ir"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "Sobreposição"
+
+#: src/panels/map/mapTypes.ts
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+#: src/panels/map/FlyTo.tsx
+#: src/panels/map/JumpTo.tsx
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "Fonte do mapa: {source} (a única para este mapa base)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers"
+msgstr "Camadas"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "position"
+msgstr "posição"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical down {vertical}"
+msgstr "Vertical para baixo {vertical}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "Altamente manobrável"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "Polígono de exclusão {polygon}, vértice {corner}"
+
+#: src/panels/map/mapModes.ts
+msgid "Flight Map: the vehicles, their track, mission and traffic; nothing on the map can be edited"
+msgstr "Mapa de voo: os veículos, o rastro, a missão e o tráfego; nada no mapa pode ser editado"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Sent: {what}, Guided"
+msgstr "Enviado: {what}, Guided"
+
+#: src/panels/map/MapView.tsx
+msgid "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+msgstr "⚠ Veículo armado: você está editando o plano. Gravar o envia ao veículo."
+
+#: src/panels/map/JumpTo.tsx
+msgid "Coordinates"
+msgstr "Coordenadas"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NOAA Radar"
+msgstr "Radar NOAA"
+
+#: src/panels/map/mapModes.ts
+msgid "Simulator Start"
+msgstr "Início do simulador"
+
+#: src/panels/map/baseMap.tsx
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "Edição {edition}, válida até {validTo}. Edição atual: {current}."
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "A missão, a geocerca e os pontos de rally como lidos do veículo selecionado"
+
+#. track length: number of points
+#: src/panels/map/TrackControls.tsx
+msgid "{count} pts"
+msgstr "{count} pts"
+
+#: src/panels/map/baseMap.tsx
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "Fonte"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "The terrain server has no land tile for this square."
+msgstr "O servidor de terreno não tem tile de terra para este quadrado."
+
+#: src/panels/map/listLayers.ts
+msgid "Plan differs from vehicle"
+msgstr "O plano difere do veículo"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Mudar para Guided e voar para cá em uma altitude que você escolhe, depois ficar aqui"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; MISSION > GCS edits it"
+msgstr "{name}: uma estação de solo (Visada da antena), não verificada; edite-a em MISSÃO > GCS"
+
+#: src/panels/map/FlightMode.tsx
+msgid "System {sysid}"
+msgstr "Sistema {sysid}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium)."
+msgstr "Baixando este tile do AWS Terrain Tiles para a pasta de dados (terrarium)."
+
+#: src/panels/map/guidedOverlay.ts
+msgid "frame {frameId}"
+msgstr "referência {frameId}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ Atenção: o quadro de radar mais recente tem {age}"
+
+#: src/panels/map/measure.ts
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "Total {distance}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data"
+msgstr "sem dados de terreno"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map: edit the plan (mission, geofence, rally points, surveys) on the map"
+msgstr "Mapa da missão: editar o plano (missão, geocerca, pontos de rally, mapeamentos) no mapa"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Not a position MCS reads."
+msgstr "Não é uma posição que o MCS leia."
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ Radar: offline, nenhum quadro carregado"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Overlays"
+msgstr "Sobreposições"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: the terrain, the vehicle, its track and mission at their altitudes"
+msgstr "3D: o terreno, o veículo, o rastro e a missão dele em suas altitudes"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "falha de rádio"
+
+#: src/panels/map/overlaySetting.ts
+msgid "Your tile server: {url}"
+msgstr "Seu servidor de tiles: {url}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Vertical up {vertical}"
+msgstr "Vertical para cima {vertical}"
+
+#: src/panels/map/TrackControls.tsx
+msgid "How many points the flight track keeps, on every map; the oldest go first"
+msgstr "Quantos pontos o rastro de voo mantém, em todos os mapas; os mais antigos saem primeiro"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Zoom in to download it."
+msgstr "Aproxime para baixá-lo."
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart: zoom in to see it"
+msgstr "Carta VFR: aproxime para vê-la"
+
+#: src/panels/map/overlaySetting.ts
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
+msgstr "Mosaico de radar NEXRAD dos EUA continentais, do Iowa Environmental Mesonet, um quadro a cada 5 minutos."
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: o servidor está recusando solicitações, nova tentativa em {min} min"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Home (system {sysid})"
+msgstr "Home (sistema {sysid})"
+
+#: src/panels/map/WindIndicator.tsx
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "Calmo"
+
+#: src/panels/map/baseMap.tsx
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "Carta VFR {edition}, válida até {validToShort}"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "Vento de {direction}° a {windSpeed} (estimativa do piloto automático)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "Quadro mais recente: {name} às {time} ({local} hora local)."
+
+#: src/panels/map/adsb.ts
+msgid "{alt} GNSS"
+msgstr "{alt} GNSS"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Clear measurement"
+msgstr "Limpar medição"
+
+#: src/panels/map/FlightMode.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "Os arquivos de sobreposição carregados na tela MISSÃO (Sobreposição)"
+
+#: src/panels/map/MapControls.tsx
+msgid "Layers: the base map, an overlay, and what this map draws"
+msgstr "Camadas: o mapa base, uma sobreposição e o que este mapa desenha"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: procurando o quadro mais recente…"
+
+#: src/panels/map/adsb.ts
+msgid "Last heard"
+msgstr "Ouvida por último"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS); drag to move it"
+msgstr "{name}: uma estação de solo (Visada da antena); arraste para movê-la"
+
+#: src/panels/map/mapModes.ts
+msgid "Mission Map"
+msgstr "Mapa da missão"
+
+#: src/panels/map/MapView.tsx
+msgctxt "button: stop editing the plan"
+msgid "Done"
+msgstr "Concluir"
+
+#: src/panels/map/TrackControls.tsx
+msgid "Clear track"
+msgstr "Limpar rastro"
+
+#: src/panels/map/listLayers.ts
+msgid "The plan's mission (MISSION, the Mission panel)"
+msgstr "A missão do plano (MISSÃO, o painel Missão)"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Cancel measuring"
+msgstr "Cancelar medição"
+
+#: src/panels/map/loopOverlay.ts
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "Ele respondeu \"solicitações demais\": o MCS o deixa em paz por alguns minutos. Os quadros já carregados continuam aparecendo."
+
+#: src/panels/map/MapControls.tsx
+msgid "Map view"
+msgstr "Vista do mapa"
+
+#: src/panels/map/baseMap.tsx
+msgid "Go online to load the current edition."
+msgstr "Fique online para carregar a edição atual."
+
+#: src/panels/map/MapView.tsx
+msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
+msgstr "Editar plano: mudar este mapa para o modo Plano para alterar a missão, a geocerca e os pontos de rally (Concluir volta)"
+
+#: src/panels/map/gcsOverlay.ts
+msgid "{name}: a ground station (Antenna LOS), not checked; drag to move it"
+msgstr "{name}: uma estação de solo (Visada da antena), não verificada; arraste para movê-la"
+
+#: src/panels/map/cachedOnly.ts
+msgid "no connection: the network seems down"
+msgstr "sem conexão: a rede parece estar fora do ar"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Mission legend"
+msgstr "Legenda da missão"
+
+#: src/panels/map/baseMap.tsx
+msgid "Loop frame"
+msgstr "Quadro da animação"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Now: {nowText} {u} ({altFrame})."
+msgstr "Agora: {nowText} {u} ({altFrame})."
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: zoom in to level {level}"
+msgstr "Terreno: aproxime para o nível {level}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder. Zoom in to download it."
+msgstr "Não está na pasta de dados de terreno. Aproxime para baixá-lo."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude"
+msgstr "Altitude"
+
+#: src/panels/map/cachedOnly.ts
+msgid "MCS is offline (the network button at the top)"
+msgstr "o MCS está offline (o botão de rede no topo)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here."
+msgstr "Sem dados aqui."
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "Drone (UAV)"
+
+#: src/panels/map/loopOverlay.ts
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: o serviço está recusando solicitações, nova tentativa em {min} min"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "No data here (a gap in the tile, or an unreadable file)."
+msgstr "Sem dados aqui (uma lacuna no tile ou um arquivo ilegível)."
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "Vento de proa {along}, vento cruzado {across} da direita"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt…"
+msgstr "Voar para cá, alt…"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "Híbrido"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "Grande"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to"
+msgstr "Ir para"
+
+#: src/panels/map/baseMap.tsx
+msgid "{count, plural, one {Play the last # frame of {name}} other {Play the last # frames of {name}}}"
+msgstr "{count, plural, one {Reproduzir o último # quadro de {name}} other {Reproduzir os últimos # quadros de {name}}}"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Measure distance from here"
+msgstr "Medir distância daqui"
+
+#: src/panels/map/MapView.tsx
+msgid "Back to Flight mode"
+msgstr "Voltar ao modo Voo"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: o quadro mais recente tem {age}"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "A carta VFR sectional da FAA (só EUA; nível de zoom 8 ou mais próximo)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "Voar para cá só funciona com veículos ArduPilot por enquanto"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "Vento de proa {along}, vento cruzado {across} da esquerda"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Center on the selected vehicle"
+msgstr "Centralizar no veículo selecionado"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft"
+msgid "Speed"
+msgstr "Velocidade"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line ahead of each vehicle along its heading"
+msgstr "Uma linha à frente de cada veículo na direção da proa"
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source"
+msgstr "Fonte do mapa"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "Veículo de serviço (solo)"
+
+#: src/panels/map/baseMap.tsx
+msgid "{names}: cached only"
+msgstr "{names}: somente do cache"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Where the vehicles have flown (Clear track empties it)"
+msgstr "Por onde os veículos voaram (Limpar rastro o esvazia)"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "Mover o mapa para coordenadas (graus decimais, graus-minutos-segundos, UTM ou MGRS)"
+
+#: src/panels/map/missionOverlay.ts
+msgid "Insert a waypoint before {before} (click, or drag to place)"
+msgstr "Inserir um waypoint antes de {before} (clique, ou arraste para posicionar)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL (mar)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly To Here Alt"
+msgstr "Voar para cá, alt"
+
+#: src/panels/map/baseMap.tsx
+msgid "Your tile servers"
+msgstr "Seus servidores de tiles"
+
+#: src/panels/map/adsb.ts
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "Veículos de superfície de emergência e serviço, obstáculos fixos, veículos espaciais"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "downloading terrain…"
+msgstr "baixando terreno…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "Rastro"
+
+#: src/panels/map/MapView.tsx
+msgid "Editing the plan"
+msgstr "Editando o plano"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest radar frame is {age} old"
+msgstr "O quadro de radar mais recente tem {age}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Play the loop"
+msgstr "Reproduzir a animação"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly here? Click again"
+msgstr "Voar para cá? Clique de novo"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "Avião"
+
+#: src/panels/map/listLayers.ts
+msgid "Geofence"
+msgstr "Geocerca"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Altitude frame"
+msgstr "Referência de altitude"
+
+#: src/panels/map/adsb.ts
+msgid "Airliners and heavy"
+msgstr "Aviões comerciais e pesados"
+
+#: src/panels/map/FlightMode.tsx
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "O que os plugins com a permissão de mapa desenham (CONFIGURAÇÕES > Plugins)"
+
+#: src/panels/map/FlightMode.tsx
+msgid "ADS-B traffic"
+msgstr "Tráfego ADS-B"
+
+#: src/panels/map/baseMap.tsx
+msgid "No frames yet"
+msgstr "Nenhum quadro ainda"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "O plano em edição (MISSÃO, o painel Missão); Gravar o envia ao veículo"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "Pesada"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Starts as the Waypoints tab's altitude frame"
+msgstr "Começa como a referência de altitude da aba Waypoints"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "Os pontos de rally do veículo selecionado, como lidos dele"
+
+#: src/panels/map/baseMap.tsx
+msgid "How see-through {overlay} is"
+msgstr "Quão transparente é {overlay}"
+
+#: src/panels/map/adsb.ts
+msgid "Lighter than air"
+msgstr "Mais leve que o ar"
+
+#: src/panels/map/baseMap.tsx
+msgid "No overlay"
+msgstr "Sem sobreposição"
+
+#: src/panels/map/adsb.ts
+msgid "By aircraft type"
+msgstr "Por tipo de aeronave"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "Sectional"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "Parar de medir e manter a linha no mapa (ou clique duplo / Enter)"
+
+#: src/panels/map/MapView.tsx
+msgid "Edit plan"
+msgstr "Editar plano"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Offline: go online for newer frames."
+msgstr "Offline: fique online para quadros mais novos."
+
+#: src/panels/map/baseMap.tsx
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name} às {time} (o quadro mais recente)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Mudar para Guided e voar para cá na altitude atual, depois ficar aqui"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "Quadro mais recente: radar às {time} ({local} hora local)."
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "Clique para adicionar pontos; clique duplo ou Enter para concluir, Esc para cancelar"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving."
+msgstr "Cores do terreno: do solo mais baixo ao mais alto à vista (SRTM, acima do nível médio do mar). A escala muda quando o mapa para de se mover."
+
+#: src/panels/map/FlyTo.tsx
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "O veículo muda para Guided, voa para cá e fica aqui."
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Drag to change the radius"
+msgstr "Arraste para mudar o raio"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "Satélite"
+
+#: src/panels/map/loopOverlay.ts
+msgid "Go online to load it."
+msgstr "Fique online para carregá-lo."
+
+#: src/panels/map/cachedOnly.ts
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "os downloads estão desligados (CONFIGURAÇÕES > Serviços online)"
+
+#: src/panels/map/MapView.tsx
+msgid "3D: edit the mission's waypoints over the terrain, at their altitudes"
+msgstr "3D: editar os waypoints da missão sobre o terreno, em suas altitudes"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS, e.g. <0>{example}</0>."
+msgstr "Graus decimais, graus-minutos-segundos, UTM ou MGRS, p. ex. <0>{example}</0>."
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights, parachutes"
+msgstr "Planadores, ultraleves, paraquedas"
+
+#: src/panels/map/overlaySetting.ts
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
+msgstr "O radar com controle de qualidade (MRMS) do National Weather Service para os EUA continentais, Alasca, Havaí, Caribe e Guam, um quadro a cada 6-8 minutos."
+
+#: src/panels/map/loopOverlay.ts
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, one {# hora} other {# horas}}"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B transponder code"
+msgid "Squawk"
+msgstr "Squawk"
+
+#: src/panels/map/FlyTo.tsx
+msgid "{what} failed: {error}"
+msgstr "{what} falhou: {error}"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: offline, nenhum quadro carregado"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map layers: the mission plan being edited"
+msgid "Plan"
+msgstr "Plano"
+
+#: src/panels/map/listLayers.ts
+msgid "Mission"
+msgstr "Missão"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "Aeronaves dos receptores ADS-B dos veículos, em todos os Mapas de voo (mais em CONFIGURAÇÕES > Tráfego ADS-B)"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "no terrain data (offline)"
+msgstr "sem dados de terreno (offline)"
+
+#: src/panels/map/FlyTo.tsx
+msgid "Type an altitude"
+msgstr "Digite uma altitude"
+
+#: src/panels/map/baseMap.tsx
+msgid "{loopName} loop"
+msgstr "Animação de {loopName}"
+
+#: src/panels/map/MapControls.tsx
+msgid "Map tools"
+msgstr "Ferramentas do mapa"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map"
+msgstr "Mapa do log"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Couldn't download this terrain tile (offline, or the network failed; tried again after a minute)."
+msgstr "Não foi possível baixar este tile de terreno (offline, ou a rede falhou; nova tentativa após um minuto)."
+
+#: src/panels/map/baseMap.tsx
+msgid "Map source: {source} (the only one for this base map in the web demo)"
+msgstr "Fonte do mapa: {source} (a única para este mapa base na demo web)"
+
+#: src/panels/map/WindIndicator.tsx
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "Vento de cauda {along}, vento cruzado {across} da direita"
+
+#: src/panels/map/adsb.ts
+msgid "{age} s ago"
+msgstr "há {age} s"
+
+#: src/panels/map/JumpTo.tsx
+msgid "Jump to…"
+msgstr "Ir para…"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame})"
+msgstr "Alvo do Guided (sistema {sysid}): {position} a {alt} m ({frame})"
+
+#: src/panels/map/adsb.ts
+msgid "Light and small aircraft"
+msgstr "Aeronaves leves e pequenas"
+
+#: src/panels/map/mapTypes.ts
+msgid "Street map"
+msgstr "Mapa de ruas"
+
+#: src/panels/map/MeasureMenuItems.tsx
+msgid "Remove the measurement (Esc)"
+msgstr "Remover a medição (Esc)"
+
+#: src/panels/map/adsb.ts
+msgid "Rotorcraft"
+msgstr "Asa rotativa"
+
+#: src/panels/map/missionOverlay.ts
+msgctxt "a waypoint's locked attribute"
+msgid "altitude"
+msgstr "altitude"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
+msgstr "Elevação do solo sob o mouse (terreno SRTM, acima do nível médio do mar)."
+
+#: src/panels/map/mapModes.ts
+msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
+msgstr "Início do simulador: onde o veículo simulado começa (SIMULAÇÃO)"
+
+#: src/panels/map/cachedOnly.ts
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "Só espelhos, e não há espelho para ele (CONFIGURAÇÕES > Serviços online)"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Rally point {n}"
+msgstr "Ponto de rally {n}"
+
+#: src/panels/map/pluginOverlay.ts
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name} ({pluginTitle}): arraste para mover"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "Grande de vórtice alto"
+
+#: src/panels/map/terrainOverlay.ts
+msgid "Terrain: downloading…"
+msgstr "Terreno: baixando…"
+
+#: src/panels/map/FlightMode.tsx
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "Seguir"
+
+#: src/panels/map/adsb.ts
+msgid "Unknown type"
+msgstr "Tipo desconhecido"
+
+#: src/panels/map/listLayers.ts
+msgid "The selected vehicle's mission, as read from it"
+msgstr "A missão do veículo selecionado, como lida dele"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "Outro"
+
+#: src/panels/map/loopOverlay.ts
+msgid "{min, plural, one {# minute} other {# minutes}}"
+msgstr "{min, plural, one {# minuto} other {# minutos}}"
+
+#: src/panels/map/baseMap.tsx
+msgid "{overlay} opacity"
+msgstr "Opacidade de {overlay}"
+
+#: src/panels/map/baseMap.tsx
+msgid "Overlay: {overlayTitle}"
+msgstr "Sobreposição: {overlayTitle}"
+
+#: src/panels/map/mapModes.ts
+msgid "Log Map: the open log's flight paths (GPS and EKF), its mission and messages, at the moment pointed at on the Log Graph"
+msgstr "Mapa do log: as trajetórias de voo do log aberto (GPS e EKF), a missão e as mensagens dele, no momento apontado no Gráfico do log"
+
+#: src/panels/map/listLayers.ts
+msgid "Plan matches vehicle"
+msgstr "O plano é igual ao do veículo"
+
+#: src/panels/map/ListsLegend.tsx
+msgctxt "map legend: the mission plan being edited"
+msgid "Plan"
+msgstr "Plano"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), {group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s)."
+msgstr "Não está na pasta de dados de terreno e não pode ser baixado agora: o MCS está offline (o botão de rede no topo), {group} está desligado ou aguardando sua resposta (CONFIGURAÇÕES > Serviços online), ou a rede falhou (nova tentativa após 30 s)."
+
+#: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a corner here (click, or drag to place)"
+msgstr "Inserir um vértice aqui (clique, ou arraste para posicionar)"
+
+#: src/panels/map/groundMarks.ts
+msgid "Item {item}: {why}"
+msgstr "Item {item}: {why}"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "It fills a gap in the chosen terrain (SETTINGS > General > Map and terrain data)."
+msgstr "Ele preenche uma lacuna no terreno escolhido (CONFIGURAÇÕES > Geral > Dados de mapa e terreno)."
+
+#: src/panels/map/FlyTo.tsx
+msgid "Fly to {position} at {altText} ({altFrame})"
+msgstr "Voar para {position} a {altText} ({altFrame})"
+
+#: src/panels/map/FlyTo.tsx
+msgid "No vehicle selected"
+msgstr "Nenhum veículo selecionado"
+
+#: src/panels/map/MapTabSettings.tsx
+msgid "Map type"
+msgstr "Tipo de mapa"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "sequestro"
+
+#: src/panels/map/FlightMode.tsx
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "Seguir: manter o veículo selecionado centralizado (arrastar o mapa interrompe)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "Colocar cores de terreno, uma carta, radar meteorológico ou um dos seus servidores de sobreposição sobre este mapa"
+
+#: src/panels/map/baseMap.tsx
+msgid "{minsAgo, plural, one {{name} as of {time}, # minute before the latest frame} other {{name} as of {time}, # minutes before the latest frame}}"
+msgstr "{minsAgo, plural, one {{name} às {time}, # minuto antes do quadro mais recente} other {{name} às {time}, # minutos antes do quadro mais recente}}"
+
+#: src/panels/map/FlightMode.tsx
+msgid "A line toward the waypoint each armed vehicle is flying to"
+msgstr "Uma linha em direção ao waypoint para o qual cada veículo armado está voando"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "Veículo de emergência (solo)"
+
+#: src/panels/map/baseMap.tsx
+msgid "Only what is already in the cache is shown for:"
+msgstr "Só o que já está no cache é mostrado para:"
+
+#: src/panels/map/fenceOverlay.ts
+msgid "Exclusion circle (drag to move)"
+msgstr "Círculo de exclusão (arraste para mover)"
+
+#: src/panels/map/adsb.ts
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "Planadores, ultraleves / asas-deltas / parapentes, paraquedistas"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "Ultraleve"
+
+#: src/panels/map/baseMap.tsx
+msgid "Pick an overlay first"
+msgstr "Escolha uma sobreposição primeiro"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "Balão / dirigível"
+
+#: src/panels/map/adsb.ts
+msgid "Callsign and altitude"
+msgstr "Indicativo e altitude"
+
+#: src/panels/map/guidedOverlay.ts
+msgid "Guided target (system {sysid}): {position} at {alt} m ({frame}); loiter radius {loiter} m"
+msgstr "Alvo do Guided (sistema {sysid}): {position} a {alt} m ({frame}); raio de loiter {loiter} m"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "Downloading this 1° square from terrain.ardupilot.org into the terrain data folder."
+msgstr "Baixando este quadrado de 1° de terrain.ardupilot.org para a pasta de dados de terreno."
+
+#: src/panels/map/baseMap.tsx
+msgid "Zoom level (as Mission Planner and MPDataFetcher count it)"
+msgstr "Nível de zoom (como o Mission Planner e o MPDataFetcher o contam)"
+
+#: src/panels/map/adsb.ts
+msgid "Helicopters"
+msgstr "Helicópteros"
+
+#: src/panels/map/overlaySetting.ts
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "Terreno"
+
+#: src/panels/map/mapTypes.ts
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "Topográfico"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: from the vehicle"
+msgid "Distance"
+msgstr "Distância"
+
+#: src/panels/map/CursorReadout.tsx
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: altitude, short"
+msgid "Alt"
+msgstr "Alt"
+
+#: src/panels/map/adsb.ts
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed"
+msgstr "Vel. V"

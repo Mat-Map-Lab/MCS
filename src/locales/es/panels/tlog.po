@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: es\n"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "playback speed"
+msgid "Speed"
+msgstr "Velocidad"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "Marcador"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "Marcador {n} ({at}): reproducir desde aquí"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "Detener"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Playback speed (1× = as recorded)"
+msgstr "Velocidad de reproducción (1× = como se grabó)"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "Las funciones lógicas no actúan sobre el vuelo grabado (sin preguntas, nada enviado, sin sonidos ni textos de HUD). Desmarca para verlas ejecutarse sobre el registro como lo harían en vivo; los comandos al vehículo nunca se envían."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmarks"
+msgstr "Marcadores"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove this bookmark"
+msgstr "Quitar este marcador"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "Dejar de reproducir este registro (como hace DESCONECTAR)"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "The HUD glides between the logged values of the attitude (horizon, heading) and the flight path marker, instead of stepping at each one. Untick to see each value as logged."
+msgstr "El HUD se desliza suavemente entre los valores registrados de la actitud (horizonte, rumbo) y el marcador de trayectoria de vuelo, en lugar de saltar en cada uno. Desmarca para ver cada valor tal como se registró."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play from bookmark {n} ({at})"
+msgstr "Reproducir desde el marcador {n} ({at})"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change the speed: {error}"
+msgstr "No se pudo cambiar la velocidad: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start of the log"
+msgstr "Volver al inicio del registro"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause"
+msgstr "Pausa"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Drag to move in the log"
+msgstr "Arrastra para moverse por el registro"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n}"
+msgstr "Marcador {n}"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Position in the log"
+msgstr "Posición en el registro"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "Fin del registro. Reproducir lo empieza de nuevo; arrastra el control deslizante para ver otro momento."
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start"
+msgstr "Volver al inicio"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause logic functions"
+msgstr "Pausar funciones lógicas"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not play {name}: {error}"
+msgstr "No se pudo reproducir {name}: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Position / length of the log"
+msgstr "Posición / duración del registro"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not move in the log: {error}"
+msgstr "No se pudo mover en el registro: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play"
+msgstr "Reproducir"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change it: {error}"
+msgstr "No se pudo cambiar: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not play / pause: {error}"
+msgstr "No se pudo reproducir / pausar: {error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "{SKIP_BACK_S, plural, one {Back # second} other {Back # seconds}}"
+msgstr "{SKIP_BACK_S, plural, one {Retroceder # segundo} other {Retroceder # segundos}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "Marcar el momento mostrado para volver a él (se conserva mientras este registro esté abierto en REVISIÓN o reproduciéndose)"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "{count, plural, one {recorded {when} · {messages} message} other {recorded {when} · {messages} messages}}"
+msgstr "{count, plural, one {grabado {when} · {messages} mensaje} other {grabado {when} · {messages} mensajes}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Smooth playback"
+msgstr "Reproducción suave"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play again from the start"
+msgstr "Reproducir de nuevo desde el inicio"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove bookmark {n}"
+msgstr "Quitar el marcador {n}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not stop: {error}"
+msgstr "No se pudo detener: {error}"

@@ -1,0 +1,272 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "קפיצה (פריט {jumpItem}) אל {target}"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: climb angle"
+msgid "Angle"
+msgstr "זווית"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb / descent angle"
+msgstr "זווית טיפוס / ירידה"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(jump, item {item})"
+msgstr "(קפיצה, פריט {item})"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Set home to draw the mission along its route."
+msgstr "הגדר בית כדי לצייר את המשימה לאורך המסלול שלה."
+
+#: src/panels/graph/graphs.ts
+msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
+msgstr "בהנחה שמעקב פני שטח פעיל (TERRAIN_ENABLE = 1): כשהוא כבוי, נקודות ציון בגובה פני שטח (Terrain) אינן נטסות כפי שצוירו."
+
+#: src/panels/graph/graphs.ts
+msgid "How sharply the route turns at each waypoint (+ right, − left)"
+msgstr "עד כמה המסלול פונה בכל נקודת ציון (+ ימינה, − שמאלה)"
+
+#: src/panels/graph/graphs.ts
+msgid "Seen from home's ground (an antenna on a mast sees a little less)."
+msgstr "כפי שנראה מהקרקע בבית (אנטנה על תורן רואה מעט פחות)."
+
+#: src/panels/graph/graphs.ts
+msgid "The path's slope along the route, against the plane's pitch limits (once its parameters are read)"
+msgstr "שיפוע הנתיב לאורך המסלול, מול מגבלות העלרוד של המטוס (לאחר שהפרמטרים שלו נקראו)"
+
+#: src/panels/graph/graphs.ts
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Turn at each waypoint"
+msgstr "פנייה בכל נקודת ציון"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "נקודת ציון"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "(loiter circle)"
+msgstr "(מעגל שיוט)"
+
+#: src/panels/graph/graphs.ts
+msgid "Climb limit ({source})"
+msgstr "מגבלת טיפוס ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the horizon the vehicle is, seen from home: where a ground antenna points"
+msgstr "כמה גבוה מעל האופק נמצא הכלי, כפי שנראה מהבית: לאן אנטנת קרקע מכוונת"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> right"
+msgstr "<0>{angle}</0> ימינה"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM."
+msgstr "מעל פני הים הממוצעים; קרקע מ-SRTM."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Add waypoints to the mission to draw it."
+msgstr "הוסף נקודות ציון למשימה כדי לצייר אותה."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}, once round"
+msgstr "שיוט {item}, סיבוב אחד"
+
+#: src/panels/graph/graphs.ts
+msgid "Above terrain"
+msgstr "מעל פני השטח"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight on"
+msgstr "ישר"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "שיוט במעגל (פריט {item}): המעגל שלו נטס סיבוב אחד, מהמקום שבו הקטע הנכנס מגיע אליו."
+
+#: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
+msgstr "לאורך המסלול כפי שנטס, כל קפיצה מבוצעת פעם אחת (הלולאה שלה נטסת פעמיים); כל מעגל שיוט נטס סיבוב אחד."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgctxt "graph label: home (one letter)"
+msgid "H"
+msgstr "ב"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Waypoint {n}"
+msgstr "נקודת ציון {n}"
+
+#: src/panels/graph/graphs.ts
+msgid "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here."
+msgstr "ב-Copter הזה מעקב פני שטח כבוי: בנקודת ציון בגובה פני שטח (Terrain) הוא עובר למצב כשל בטוח (RTL או Land), ולא כפי שמצויר כאן."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter {item}"
+msgstr "שיוט {item}"
+
+#: src/panels/graph/graphs.ts
+msgid "Limits show for a plane once its parameters are read."
+msgstr "המגבלות מוצגות עבור מטוס לאחר שהפרמטרים שלו נקראו."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (פריט {jumpItem}): מפריט {fromItem} חזרה לפריט {target}. הלולאה מצוירת פעם נוספת אחריו."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Jump {target}"
+msgstr "קפיצה {target}"
+
+#: src/panels/graph/graphs.ts
+msgid "Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs."
+msgstr "על פני חלונות של 200 m; ללא זווית בקטעי המראה, VTOL ושיוט עד גובה."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Survey"
+msgstr "סקר"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (פריט {jumpItem}): מהבית חזרה לפריט {target}. הלולאה מצוירת פעם נוספת אחריו."
+
+#: src/panels/graph/graphs.ts
+msgid "The change of heading between the legs in and out of each waypoint."
+msgstr "שינוי הכיוון בין הקטע הנכנס לקטע היוצא בכל נקודת ציון."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Altitude {alt} AMSL"
+msgstr "גובה {alt} AMSL"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "אין פניות: המסלול צריך נקודת ציון בין שתיים אחרות."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: elevation angle from home"
+msgid "Elevation"
+msgstr "הגבהה"
+
+#: src/panels/graph/graphs.ts
+msgid "From home"
+msgstr "מהבית"
+
+#: src/panels/graph/graphs.ts
+msgid "Straight-line distance over the ground."
+msgstr "מרחק בקו ישר מעל הקרקע."
+
+#: src/panels/graph/graphs.ts
+msgid "Elevation angle from home"
+msgstr "זווית הגבהה מהבית"
+
+#: src/panels/graph/graphs.ts
+msgid "Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."
+msgstr "קרקע מ-SRTM; קו המרווח הוא {clearance} (הגדרות > כללי), כפי שטבלת המשימה מסמנת אותו."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "No terrain data for part of the route (offline?)"
+msgstr "אין נתוני פני שטח לחלק מהמסלול (לא מקוון?)"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: פריטים {first}–{last}"
+
+#: src/panels/graph/graphs.ts
+msgid "Horizon"
+msgstr "אופק"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Mission graph"
+msgstr "גרף משימה"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "{legIn} in, {legOut} out"
+msgstr "{legIn} נכנס, {legOut} יוצא"
+
+#: src/panels/graph/graphs.ts
+msgid "Distance from home"
+msgstr "מרחק מהבית"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Looking up terrain…"
+msgstr "מחפש נתוני פני שטח…"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> straight on"
+msgstr "<0>{angle}</0> ישר"
+
+#: src/panels/graph/graphs.ts
+msgid "The altitude flown (above mean sea level) over the ground below it"
+msgstr "הגובה הנטס (מעל פני הים הממוצעים) מעל הקרקע שמתחתיו"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Item {item}: {text}"
+msgstr "פריט {item}: {text}"
+
+#: src/panels/graph/graphs.ts
+msgid "Clearance"
+msgstr "מרווח"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: zero climb angle"
+msgid "Level"
+msgstr "אופקי"
+
+#: src/panels/graph/graphs.ts
+msgid "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+msgstr "במטוס הזה מעקב פני שטח כבוי (TERRAIN_ENABLE = 0): הוא טס בנקודות ציון בגובה פני שטח (Terrain) מעל הבית, ולא כפי שמצויר כאן."
+
+#: src/panels/graph/graphs.ts
+msgid "Altitude and terrain"
+msgstr "גובה ופני שטח"
+
+#: src/panels/graph/graphs.ts
+msgid "Height above terrain"
+msgstr "גובה מעל פני השטח"
+
+#: src/panels/graph/graphs.ts
+msgid "How far the vehicle is from home along the route: radio and visual range"
+msgstr "כמה רחוק הכלי מהבית לאורך המסלול: טווח רדיו וראייה"
+
+#: src/panels/graph/graphs.ts
+msgid "Above mean sea level; ground from SRTM. The clearance line is {clearance} above it (SETTINGS > General), as the mission table marks it."
+msgstr "מעל פני הים הממוצעים; קרקע מ-SRTM. קו המרווח נמצא {clearance} מעליה (הגדרות > כללי), כפי שטבלת המשימה מסמנת אותו."
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "שיוט במעגל (פריט {item}): המעגל שלו נטס סיבוב אחד, מהמקום שבו הקטע הנכנס מגיע אליו ועד המקום שבו הוא יוצא במשיק היציאה."
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the altitude flown"
+msgid "Flown"
+msgstr "נטס"
+
+#: src/panels/graph/graphs.ts
+msgctxt "graph line: the terrain"
+msgid "Ground"
+msgstr "קרקע"
+
+#: src/panels/graph/MissionGraphPanel.tsx
+msgid "<0>{angle}</0> left"
+msgstr "<0>{angle}</0> שמאלה"
+
+#: src/panels/graph/graphs.ts
+msgid "Terrain"
+msgstr "פני שטח"
+
+#: src/panels/graph/graphs.ts
+msgid "Descent limit ({source})"
+msgstr "מגבלת ירידה ({source})"
+
+#: src/panels/graph/graphs.ts
+msgid "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close"
+msgstr "כמה גבוה מעל הקרקע (SRTM) הכלי טס לאורך המסלול; קו המרווח מסמן קרבה יתרה"

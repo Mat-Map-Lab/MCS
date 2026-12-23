@@ -516,7 +516,8 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Translations:** the UI's text is Lingui messages (`lingui.config.ts`); `src/core/i18n.ts` loads
-  a language's catalog (`src/locales/<locale>/messages.po`) and sets each window's `dir` (Hebrew
+  a language's catalogs (`src/locales/<locale>/`, a file for each folder of `src/` and each panel
+  folder) as one chunk and sets each window's `dir` (Hebrew
   is right to left); the root is redrawn on a change. Rust's text is English.
 - **Settings:** persistent UI settings go through `src/core/settings.ts` (`mcs.` localStorage
   keys). Rust keeps its own files in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs,
