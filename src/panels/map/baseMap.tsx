@@ -94,6 +94,13 @@ const cursorSlots = new WeakMap<MlMap, HTMLElement>();
 /** Where a map's CursorReadout goes (see CursorSlotControl). */
 export const cursorSlotOf = (map: MlMap | null) => (map ? (cursorSlots.get(map) ?? null) : null);
 
+/** Adds a map's cursor slot, bottom left (createBaseMap does; the 3D map calls it itself). */
+export function addCursorSlot(map: MlMap) {
+  const slot = new CursorSlotControl();
+  map.addControl(slot, "bottom-left");
+  cursorSlots.set(map, slot.el);
+}
+
 /** An empty box in the top-right stack, under zoom and the compass, that MapControls fills with
  *  the map's view buttons and its Layers button (the same column on every map, 2D and 3D). */
 class SlotControl implements IControl {
@@ -204,9 +211,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   // The web planner's ground heights (cursor readout) come from another terrain source: credited
   // on its maps.
   map.addControl(new AttributionControl({ compact: false, ...(WEB ? { customAttribution: TERRAIN_ATTRIBUTION } : {}) }), "bottom-left");
-  const slot = new CursorSlotControl();
-  map.addControl(slot, "bottom-left");
-  cursorSlots.set(map, slot.el);
+  addCursorSlot(map);
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();

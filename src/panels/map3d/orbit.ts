@@ -21,6 +21,9 @@ const SPIN_DECAY = 0.02;
 const GLIDE_MS = 700;
 /** The home the view is around moved (a drag let go, a home typed): a slow glide there, ms. */
 export const HOME_GLIDE_MS = 2500;
+/** Fit: at least this radius is shown (a plan of one point), with this much room round it. */
+const FIT_MIN_M = 100;
+const FIT_MARGIN = 1.1;
 /** Degrees of turn per pixel dragged. */
 const DEG_PER_PX = 0.3;
 
@@ -55,6 +58,28 @@ export function panMeters(dx: number, dy: number, dist: number, pitch: number, h
   return [-dx * mPerPx, (dy * mPerPx) / Math.max(Math.cos(pitch * D2R), 0.2)];
 }
 
+/** Where to look, and from how far (m), to see all of `points` (lon, lat, m AMSL) in a view `fovDeg`
+ *  high and `aspect` wide per height, from any side: the sphere round them fits. The terrain is
+ *  drawn `exaggeration` times as tall. Null: no points. */
+export function fitView(points: readonly Pivot[], fovDeg: number, aspect: number, exaggeration = 1): { pivot: Pivot; dist: number } | null {
+  if (!points.length) return null;
+  // Longitudes near the first point's (a plan across the antimeridian stays small).
+  const lon0 = points[0][0];
+  const p = points.map(([lon, lat, alt]): Pivot => [lon0 + wrap180(lon - lon0), lat, alt]);
+  const mid = (i: 0 | 1 | 2) => {
+    let [lo, hi] = [Infinity, -Infinity];
+    for (const q of p) [lo, hi] = [Math.min(lo, q[i]), Math.max(hi, q[i])];
+    return (lo + hi) / 2;
+  };
+  const [lon, lat, alt] = [mid(0), mid(1), mid(2)];
+  const mPerLon = M_PER_DEG * Math.cos(lat * D2R);
+  let r = 0;
+  for (const q of p) r = Math.max(r, Math.hypot((q[0] - lon) * mPerLon, (q[1] - lat) * M_PER_DEG, (q[2] - alt) * exaggeration));
+  const half = (fovDeg * D2R) / 2;
+  const narrow = Math.min(half, Math.atan(Math.tan(half) * aspect));
+  return { pivot: [wrap180(lon), lat, alt], dist: clamp((Math.max(r, FIT_MIN_M) * FIT_MARGIN) / Math.sin(narrow), DIST_MIN, DIST_MAX) };
+}
+
 export class Orbit {
   bearing = 0;
   pitch = 60;
@@ -78,6 +103,24 @@ export class Orbit {
     if (this.started) return;
     this.started = true;
     this.bearing = this.goal.bearing = yaw;
+  }
+
+  /** At once at this place, distance and turn (the 2D map's view: viewLink.ts); what is left out
+   *  stays as it is. `fixed` null: the vehicle. */
+  place(to: { fixed: Pivot | null; dist: number; bearing?: number; pitch?: number }) {
+    this.fixed = to.fixed;
+    this.glide = null;
+    this.dist = this.goal.dist = clamp(to.dist, DIST_MIN, DIST_MAX);
+    if (to.bearing !== undefined) {
+      this.started = true;
+      this.bearing = this.goal.bearing = to.bearing;
+    }
+    if (to.pitch !== undefined) this.pitch = this.goal.pitch = clamp(to.pitch, PITCH_MIN, PITCH_MAX);
+  }
+
+  /** The distance the camera is going to. */
+  get goalDist() {
+    return this.goal.dist;
   }
 
   /** A drag of (dx, dy) pixels turns the view. */
@@ -130,6 +173,12 @@ export class Orbit {
   moveTo(p: Pivot | null, now: number, ms = GLIDE_MS) {
     if (this.last) this.glide = { from: this.last, start: now, ms };
     this.fixed = p;
+  }
+
+  /** Orbit `p` from `dist` m away (Fit, Jump to), gliding there. */
+  frame(p: Pivot, dist: number, now: number) {
+    this.moveTo(p, now);
+    this.goal.dist = clamp(dist, DIST_MIN, DIST_MAX);
   }
 
   /** Back to the vehicle (or the home shown instead of one) at once, without gliding: it is

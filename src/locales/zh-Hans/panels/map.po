@@ -412,10 +412,6 @@ msgstr "坐标"
 msgid "NOAA Radar"
 msgstr "NOAA 雷达"
 
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "模拟器起点"
-
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
 msgstr "版本 {edition}，有效期至 {validTo}。当前版本：{current}。"
@@ -610,6 +606,7 @@ msgstr "地图视图"
 msgid "Go online to load the current edition."
 msgstr "联网以加载当前版本。"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "编辑计划：将此地图切换到计划模式以更改任务、电子围栏和集结点（“完成”可切换回来）"
@@ -867,6 +864,7 @@ msgstr "区域航图"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "停止测量并将线保留在地图上（或双击 / Enter）"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "编辑计划"
@@ -1030,10 +1028,6 @@ msgstr "高度"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "鼠标下方的地面海拔（SRTM 地形，海拔高度）。"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "模拟器起点：模拟载具的起始位置（模拟）"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"

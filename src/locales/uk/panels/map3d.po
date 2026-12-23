@@ -8,10 +8,6 @@ msgstr ""
 "Language: uk\n"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this polygon (Esc); the next click starts a new one"
-msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "HUD"
 msgstr "HUD"
 
@@ -20,8 +16,21 @@ msgid "What covers the terrain: colors by elevation, or a map (the base maps of 
 msgstr "Чим вкрито рельєф: кольорами за висотою або картою (базові карти 2D-карт)"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "Target bearing"
+msgstr "Пеленг на ціль"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "A line ahead of the vehicle along its heading"
+msgstr "Лінія перед апаратом у напрямку його курсу"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Overlap {amount}"
 msgstr "Перекриття {amount}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Курс"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
@@ -32,10 +41,6 @@ msgid "No vehicle: showing the plan"
 msgstr "Немає апарата: показано план"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
-msgstr "Точка збору: клацніть рельєф, щоб додати (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту)"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title} (потрібна позиція апарата)"
 
@@ -43,14 +48,6 @@ msgstr "{title} (потрібна позиція апарата)"
 msgctxt "map layer: the vehicle's flown track"
 msgid "Track"
 msgstr "Трек"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{title}. Click again to put the tool down."
-msgstr "{title}. Клацніть ще раз, щоб відкласти інструмент."
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "Точка повернення геозони (ArduPlane летить сюди після порушення): клацніть, щоб розмістити або перемістити"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Radius {radius}"
@@ -97,10 +94,6 @@ msgid "The overlay files (MISSION > Overlay), on the ground and at altitude"
 msgstr "Файли оверлеїв (МІСІЯ > Оверлей), на землі й на висоті"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Excl. circle"
-msgstr "Забор. коло"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "In line of sight: {names}"
 msgstr "У прямій видимості: {names}"
 
@@ -121,10 +114,6 @@ msgid "Terrain not known"
 msgstr "Рельєф невідомий"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area: click the terrain for each corner, then Finish (or Esc); drag a corner to change it"
-msgstr "Ділянка зйомки: клацніть рельєф для кожного кута, потім «Завершити» (або Esc); перетягніть кут, щоб змінити її"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Haze toward the horizon"
 msgstr "Серпанок до горизонту"
 
@@ -137,12 +126,8 @@ msgid "An estimate of what the aircraft will fly of the mission, from its parame
 msgstr "Оцінка того, як літак пролетить місію, за його параметрами: повітряна швидкість, повороти (навігація L1, обмеження крену), набори й зниження (TECS). Це гіпотетичні характеристики, а не прогноз, на який можна покладатися: без вітру, і літак досягає всього, що задають параметри. Набір у крутих поворотах може тривати трохи довше, ніж показано. Не оцінюйте за цим запас висоти над рельєфом чи перешкодами."
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay out of: click the center (Shift+drag it to change the radius)"
-msgstr "Коло, поза яким має лишатися апарат: клацніть центр (Shift+перетягування змінює радіус)"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)"
-msgstr "GCS: клацніть рельєф, щоб розмістити наземну станцію для видимості антен (перетягніть, щоб перемістити, Shift+перетягування — змінити висоту антени)"
+msgid "A line toward the waypoint the vehicle is flying to, while it is armed"
+msgstr "Лінія до точки маршруту, до якої летить апарат, поки він заармлений"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Waiting for the vehicle's position"
@@ -165,8 +150,9 @@ msgid "Waypoints"
 msgstr "Точки маршруту"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay out of: click the terrain for each corner, then Finish (or Esc)"
-msgstr "Полігон, поза яким має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "Умістити"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Blocked {amount}"
@@ -185,15 +171,6 @@ msgstr "Рельєф"
 msgid "Overlays"
 msgstr "Оверлеї"
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner} other {# corners}}"
-msgstr "{corners, plural, one {# кут} few {# кути} many {# кутів} other {# кута}}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Exclusion"
-msgstr "Заборона"
-
 #: src/panels/map3d/antennaLos.ts
 msgid "Geometric line of sight"
 msgstr "Геометрична пряма видимість"
@@ -202,17 +179,9 @@ msgstr "Геометрична пряма видимість"
 msgid "Only for ArduPlane aircraft."
 msgstr "Лише для літаків ArduPlane."
 
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish this survey area (Esc); drag its corners to change it"
-msgstr "Завершити цю ділянку зйомки (Esc); перетягуйте її кути, щоб змінити"
-
 #: src/panels/map3d/AntennaLosSection.tsx
 msgid "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it. Hover the path to see each ground station's line there."
 msgstr "Пряма видимість із наземних станцій плану (МІСІЯ > GCS), за найкращою лінією з-поміж них: шлях місії фіолетовий там, де його чітко бачать дві або більше (вікно для передавання зв’язку), зелений — де одна, жовтий — де зону Френеля перекрито, червоний — де заважає рельєф. Наведіть вказівник на шлях, щоб побачити лінію кожної наземної станції."
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Finish"
-msgstr "Завершити"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map: what covers the terrain"
@@ -248,6 +217,10 @@ msgid "No vehicle and no home in the plan: set home on the Mission Map"
 msgstr "Немає ні апарата, ні домашньої точки в плані: задайте домашню точку на карті місії"
 
 #: src/panels/map3d/Map3dPanel.tsx
+msgid "No home in the plan yet: set it with the Home tool"
+msgstr "У плані ще немає домашньої точки: задайте її інструментом «Дім»"
+
+#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain warnings"
 msgstr "Попередження про рельєф"
 
@@ -266,10 +239,6 @@ msgstr "Облітати апарат"
 #: src/panels/map3d/antennaLos.ts
 msgid "Terrain blocked"
 msgstr "Перекрито рельєфом"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint: click the terrain to add one after the selected (drag a marker to move it over the ground, Shift+drag to change its altitude)"
-msgstr "Точка маршруту: клацніть рельєф, щоб додати точку після вибраної (перетягніть маркер, щоб перемістити над землею, Shift+перетягування — змінити висоту)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
@@ -354,8 +323,8 @@ msgid "Map"
 msgstr "Карта"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Survey area"
-msgstr "Ділянка зйомки"
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
+msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, наземні станції)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
@@ -366,10 +335,6 @@ msgstr "Обліт"
 msgctxt "map layer: log messages"
 msgid "Messages"
 msgstr "Повідомлення"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
-msgstr "{corners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit the vehicle again (Orbit camera)"
@@ -383,18 +348,6 @@ msgstr "Геозона"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The selected vehicle's geofence on the ground (with no vehicle: the plan's): inclusion areas green, exclusion areas red"
 msgstr "Геозона вибраного апарата на землі (без апарата — з плану): дозволені ділянки зелені, заборонені червоні"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "No home in the plan yet: set it in the Mission panel"
-msgstr "У плані ще немає домашньої точки: задайте її на панелі «Місія»"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Rally point"
-msgstr "Точка збору"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; Shift+drag its center to change it)"
-msgstr "Коло, всередині якого має лишатися апарат: клацніть центр (радіус — із типового «Радіус кола»; Shift+перетягування центру змінює його)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
@@ -442,15 +395,6 @@ msgid "Chase: behind and above the vehicle"
 msgstr "Слідом: позаду й вище апарата"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Waypoint"
-msgstr "Точка маршруту"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence return point"
-msgid "Return"
-msgstr "Поверн."
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "Рельєф перекриває пряму видимість на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
 
@@ -467,20 +411,12 @@ msgid "Terrain downloading…"
 msgstr "Рельєф завантажується…"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "GCS"
-msgstr "GCS"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Fresnel {amount}"
 msgstr "Френель {amount}"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Too tight: min ~{least}"
 msgstr "Затісно: мін. ~{least}"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Incl. circle"
-msgstr "Дозв. коло"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
@@ -499,11 +435,6 @@ msgid "Item {item}: {why}"
 msgstr "Елемент {item}: {why}"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgctxt "3D map tool: fence polygon"
-msgid "Inclusion"
-msgstr "Дозвіл"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgid "Draw the HUD over the cockpit view"
 msgstr "Малювати HUD поверх вигляду з кабіни"
 
@@ -511,10 +442,6 @@ msgstr "Малювати HUD поверх вигляду з кабіни"
 msgctxt "map layer: mission path"
 msgid "Mission"
 msgstr "Місія"
-
-#: src/panels/map3d/Map3dPanel.tsx
-msgid "Polygon the vehicle must stay inside: click the terrain for each corner, then Finish (or Esc)"
-msgstr "Полігон, усередині якого має лишатися апарат: клацніть рельєф для кожного кута, потім «Завершити» (або Esc)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
@@ -529,6 +456,10 @@ msgstr "Сітка"
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Not checked"
 msgstr "Не перевіряється"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "No terrain for {unknownPct}% of the {radius} around here"
+msgstr "Немає рельєфу для {unknownPct}% із {radius} навколо цього місця"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Orbit home again (Home)"

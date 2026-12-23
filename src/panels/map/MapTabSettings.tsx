@@ -1,5 +1,5 @@
 // A Map tab's settings, in the tab's right-click menu (PanelDef.tabSettings): its map type, the
-// mode it opens in, each named as the tab is titled by it (Flight Map, Mission Map, Simulator Start,
+// mode it opens in, each named as the tab is titled by it (Flight Map, Mission Map,
 // Log Map). The tab's title follows (mapModes.ts: the mode is the Map module's variant). Loaded at startup
 // with the registry: keep it small.
 import { t } from "@lingui/core/macro";

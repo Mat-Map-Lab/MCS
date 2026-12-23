@@ -2,7 +2,7 @@
 // is H, the current item green while armed), HTML over the map at each waypoint's altitude. The
 // scene projects the points every frame (Scene3d.onMarks) and they are moved there. Read-only
 // (clicks pass through to the camera controls) unless editable (the map in Plan mode): then a
-// marker takes the pointer (onDown) and the selected ones are highlighted.
+// marker takes the pointer (onDown; a right-click: onMenu) and the selected ones are highlighted.
 import type { Point3 } from "./scene3d";
 
 /** A mission point and its marker's label ("H", or the item number as in the table). */
@@ -37,13 +37,18 @@ export class WaypointMarks {
   private marks: Mark[] = [];
   /** Editable: a press on a marker (its mark, the event); null: read-only. */
   private onDown: ((mark: Mark, e: PointerEvent) => void) | null = null;
+  /** Editable: a right-click on a marker. */
+  private onMenu: ((mark: Mark, e: MouseEvent) => void) | null = null;
+  /** Where each marker is on screen, as last placed. */
+  private at: readonly ([number, number] | null)[] = [];
   private selected: ReadonlySet<number> = new Set();
 
   constructor(private box: HTMLElement) {}
 
-  /** Editable (`onDown` for a press on a marker) or read-only (null). */
-  setEditable(onDown: ((mark: Mark, e: PointerEvent) => void) | null) {
+  /** Editable (`onDown` for a press on a marker, `onMenu` for a right-click) or read-only (null). */
+  setEditable(onDown: ((mark: Mark, e: PointerEvent) => void) | null, onMenu: ((mark: Mark, e: MouseEvent) => void) | null = null) {
     this.onDown = onDown;
+    this.onMenu = onMenu;
     this.els.forEach((el, i) => this.style(el, this.marks[i]));
   }
 
@@ -76,6 +81,13 @@ export class WaypointMarks {
           e.stopPropagation();
           this.onDown(mark, e);
         });
+        el.addEventListener("contextmenu", (e) => {
+          const mark = this.marks[at];
+          if (!this.onDown || !mark) return;
+          e.preventDefault();
+          e.stopPropagation();
+          this.onMenu?.(mark, e);
+        });
         this.box.appendChild(el);
         this.els.push(el);
       }
@@ -89,6 +101,7 @@ export class WaypointMarks {
   /** Moves each marker to its point on screen (`xy`, by mark; null: hidden). `current`: the item
    * index the vehicle is flying to, or null. */
   place(xy: readonly ([number, number] | null)[], current: number | null) {
+    this.at = xy;
     this.els.forEach((el, i) => {
       const at = xy[i];
       if (!at) {
@@ -100,6 +113,14 @@ export class WaypointMarks {
       el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, ${up}%)`;
       // Not home: ArduPilot's current item 0 (home) comes as -1, home's index here.
       el.classList.toggle("current", current !== null && current >= 0 && this.marks[i]?.index === current);
+    });
+  }
+
+  /** The markers whose place on screen `hit` says is inside (a box or lasso drawn over them). */
+  inside(hit: (p: [number, number]) => boolean): Mark[] {
+    return this.marks.filter((_, i) => {
+      const p = this.at[i];
+      return !!p && hit(p);
     });
   }
 

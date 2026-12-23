@@ -388,12 +388,12 @@ src/                    web UI (TypeScript/React)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                MapView (one map for every job: makes the map once and runs its mode on it,
-                        mapModes: Flight = FlightMode, Plan = plan/PlanMode, Simulator start =
-                        sim/SimMode, Review = logReview/ReviewMode; each Map tab opens in its own
-                        mode, its variant: Flight Map, Mission Map, Simulator Start, Log Map, set in
+                        mapModes: Flight = FlightMode, Plan = plan/PlanMode, Review = logReview/ReviewMode; each Map tab opens in its own
+                        mode, its variant: Flight Map, Mission Map, Log Map, set in
                         its tab settings, MapTabSettings; in
                         Flight, Edit plan / Done; the 3D button, per tab, shows
-                        map3d/Map3dPanel Map3dView over the hidden 2D map; in Plan it
+                        map3d/Map3dPanel Map3dView over the hidden 2D map; map3d/viewLink keeps both at
+                        the same place and scale, so a switch never moves the view; in Plan it
                         edits the plan: waypoints, rally points, GCS, fence and survey
                         corners as waypoints3d markers, scene3d pins / toAltitude,
                         surveys3d),
@@ -409,8 +409,9 @@ src/                    web UI (TypeScript/React)
                         a missing square only at zoom level ≥ 9 (user choice; MP uses 7), re-asks every 1 s meanwhile). Zoom
                         levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
                         zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons;
-                        FlyTo (DATA map right-click "Fly To Here" / "Fly To Here Alt…" and its
-                        altitude window; Rust `mission::fly_to`)
+                        FlightMenu (the Flight Map's right-click menu, the same in 2D and 3D: Fly To
+                        Here, measure, Jump to, simulator start, Edit plan, Clear track); FlyTo (its
+                        "Fly To Here" / "Fly To Here Alt…" and the altitude window; Rust `mission::fly_to`)
                         overlaySetting + loopOverlay (the toolbar's overlay menu: VFR sectional, IEM /
                         NOAA radar, Terrain or a user's overlay server, its opacity; a loop overlay's frames,
                         play / pause, "latest frame is N minutes old" note); terrainOverlay (the
@@ -421,7 +422,8 @@ src/                    web UI (TypeScript/React)
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMode (the map's Plan mode: every list editable at once, every tool in
                         the Tools column; picking a tool or selecting an item shows its list in the
-                        Mission panel; Box / Lasso select across lists, with chips), WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
+                        Mission panel; Box / Lasso select across lists, with chips), planTools (those tools and what a
+                        click does) and PlanMenu (the right-click menu), shared with the 3D view, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
@@ -438,9 +440,9 @@ src/                    web UI (TypeScript/React)
                         back 10 s, speed, + Bookmark, Stop, the log's bookmarks (Log Playback's alone: the Log Graph
                         and Log Map have no controls, their right-click menu plays from a moment or bookmarks it)
     sim/                SIMULATE panels: SimSetupPanel ("Simulator": options, Start / Stop), flyingSites (RealFlight's real
-                        fields as start positions, with where each coordinate comes from), SimMode
-                        (the map's Simulator start mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
-                        simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps)
+                        fields as start positions, with where each coordinate comes from), SimLogPanel; simOptions (shared `sim.options`);
+                        simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps, 2D and
+                        3D, and the Flight Map's Simulator start tool; SIMULATE's map is a Flight Map showing it)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to
                         pick from, also DATA > Data Graph's), drawHud
