@@ -2797,7 +2797,7 @@ function View3d({
                 : t`No terrain for ${unknownPct}% of the ${radius} around the vehicle`
             : planning && !hasPose
               ? homePosition(null, mission?.home)
-                ? editing
+                ? editing || away
                   ? null
                   : t`No vehicle: showing the plan`
                 : editing
