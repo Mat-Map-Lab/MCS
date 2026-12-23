@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not open the folder"
+msgstr "Не вдалося відкрити папку"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgctxt "message id column"
+msgid "ID"
+msgstr "ID"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Filter by name or id…"
+msgstr "Фільтр за назвою або id…"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Info"
+msgstr "Інформація"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Comp {compid}"
+msgstr "Комп. {compid}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{component} (comp {compid})"
+msgstr "{component} (комп. {compid})"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Could not copy"
+msgstr "Не вдалося скопіювати"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "Рядків показано / збережено (останні 2000; MCS_LOG=debug — докладніше)"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "Повідомлення наземних станцій: те, що надсилає MCS, і будь-яка інша GCS на каналі зв’язку"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "System {sysid}"
+msgstr "Система {sysid}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hiddenGcs, plural, one {# ground station component hidden} other {# ground station components hidden}}"
+msgstr "{hiddenGcs, plural, one {приховано # компонент наземних станцій} few {приховано # компоненти наземних станцій} many {приховано # компонентів наземних станцій} other {приховано # компонента наземних станцій}}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No fields"
+msgstr "Немає полів"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Copy"
+msgstr "Копіювати"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Filter…"
+msgstr "Фільтр…"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Debug"
+msgstr "Налагодження"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "GCS traffic"
+msgstr "Трафік GCS"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "Сховати показані зараз рядки (вони лишаються у файлі журналу)"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "Повідомлень MAVLink ще немає. Під’єднайтеся до апарата: тут буде перелічено кожен тип повідомлень, які він надсилає, з частотою; клацніть тип, щоб побачити його значення."
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Lowest level shown: it and everything more serious"
+msgstr "Найнижчий показуваний рівень: він і все серйозніше"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Bandwidth"
+msgstr "Смуга пропускання"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{shownTypes, plural, one {# type} other {# types}}"
+msgstr "{shownTypes, plural, one {# тип} few {# типи} many {# типів} other {# типу}}"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Warning"
+msgstr "Попередження"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Collapse all"
+msgstr "Згорнути все"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "MCS (sent)"
+msgstr "MCS (надіслано)"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Nothing logged yet."
+msgstr "Журнал поки порожній."
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "Show file"
+msgstr "Показати файл"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{count} received · last {age}"
+msgstr "отримано {count} · останнє {age}"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{hours} h ago"
+msgstr "{hours} h тому"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Error"
+msgstr "Помилка"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgctxt "log level"
+msgid "Trace"
+msgstr "Трасування"
+
+#. placeholder {0}: shown.length
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "{0, plural, one {Copied # line} other {Copied # lines}}"
+msgstr "{0, plural, one {Скопійовано # рядок} few {Скопійовано # рядки} many {Скопійовано # рядків} other {Скопійовано # рядка}}"
+
+#: src/panels/debug/SystemLogPanel.tsx
+msgid "No lines match."
+msgstr "Немає відповідних рядків."
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{secs} s ago"
+msgstr "{secs} s тому"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Message"
+msgstr "Повідомлення"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "{mins} min ago"
+msgstr "{mins} min тому"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "Close every open message"
+msgstr "Закрити всі відкриті повідомлення"
+
+#: src/panels/debug/MavlinkInspectorPanel.tsx
+msgid "No messages match."
+msgstr "Немає відповідних повідомлень."

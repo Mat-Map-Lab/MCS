@@ -1,0 +1,609 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pt-BR\n"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection"
+msgstr "Limpar a seleção"
+
+#: src/logReview/reviewStore.ts
+msgid "Could not load {name} for playback: {error}"
+msgstr "Não foi possível carregar {name} para reprodução: {error}"
+
+#: src/logReview/LogReview.tsx
+msgid "Take it off the graph"
+msgstr "Tirar do gráfico"
+
+#: src/logReview/LogReview.tsx
+msgid "Filter messages"
+msgstr "Filtrar mensagens"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), never started in this log"
+msgstr "{name} (a missão como armazenada), nunca iniciado neste log"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry logs (.tlog)"
+msgstr "Logs de telemetria (.tlog)"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Description"
+msgstr "Descrição"
+
+#: src/logReview/LogParams.tsx
+msgid "This log recorded no parameters."
+msgstr "Este log não gravou parâmetros."
+
+#: src/logReview/LogGraph.tsx
+msgid "Zoom to selection"
+msgstr "Zoom na seleção"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "Marcar este momento, para reproduzir a partir dele depois (mantido enquanto este log está aberto ou em reprodução)"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>: o log de bordo que o veículo grava no cartão SD (obtenha-o com Baixar via MAVLink), ou de um simulador. Todos os campos, na taxa máxima."
+
+#: src/logReview/reviewStore.ts
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+#: src/logReview/LogReview.tsx
+msgid "Unlink"
+msgstr "Desvincular"
+
+#: src/logReview/LogParams.tsx
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "Filtrar"
+
+#: src/logReview/LogReview.tsx
+msgid "Telemetry log"
+msgstr "Log de telemetria"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "Máx."
+
+#: src/logReview/LogReview.tsx
+msgid "Opening {opening}…"
+msgstr "Abrindo {opening}…"
+
+#: src/logReview/LogFields.tsx
+msgid "Search fields"
+msgstr "Buscar campos"
+
+#: src/logReview/LogReview.tsx
+msgid "Show the whole log"
+msgstr "Mostrar o log inteiro"
+
+#: src/logReview/LogGraph.tsx
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "O quanto a linha se ajusta: 1 é todas as amostras sobre ela"
+
+#: src/logReview/reviewStore.ts
+msgid "{item} reached"
+msgstr "{item} alcançado"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "Padrão"
+
+#: src/logReview/LogReview.tsx
+msgid "Close the log (every log panel shows the one open)"
+msgstr "Fechar o log (todos os painéis de log mostram o que está aberto)"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "Não está gravando logs (CONFIGURAÇÕES > Geral)"
+
+#: src/logReview/LogReview.tsx
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "Um .bin registra a gravidade dos erros (ERR) e eventos (EV), não a das mensagens de texto: elas contam como Info até o .tlog do mesmo voo ser vinculado."
+
+#. a message level and how many messages have it
+#: src/logReview/LogReview.tsx
+msgid "{level} ({count})"
+msgstr "{level} ({count})"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Info"
+msgstr "Info"
+
+#: src/logReview/LogReview.tsx
+msgid "Remove {id}"
+msgstr "Remover {id}"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "<0>.tlog</0>: o log de telemetria que o MCS grava de cada conexão, em {dir}. O que a estação de solo recebeu, com a gravidade de cada mensagem."
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "Recentes"
+
+#: src/logReview/LogReview.tsx
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "A maioria das mensagens deste log não está nesse .tlog: pode ser outro voo"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Right-click a track or a message dot: its moment"
+msgstr "Clique com o botão direito em um rastro ou ponto de mensagem: o momento dele"
+
+#: src/logReview/LogReview.tsx
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "Mensagens"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "Nome"
+
+#: src/logReview/LogStart.tsx
+msgid "Not recording this connection"
+msgstr "Não está gravando esta conexão"
+
+#: src/logReview/LogReview.tsx
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "Escolha o log de telemetria (.tlog) do mesmo voo: as gravidades das mensagens dele vão para as mensagens deste log"
+
+#: src/logReview/PlaybackGraph.tsx
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "Mostrar ou ocultar os campos do log: clique em um para traçá-lo (eixo esquerdo), com o botão direito para o eixo direito"
+
+#: src/logReview/LogReview.tsx
+msgid "On the right axis: click for the left"
+msgstr "No eixo direito: clique para o esquerdo"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: right axis"
+msgid "R"
+msgstr "D"
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
+msgstr "Os itens da missão quando começaram (.bin) ou foram alcançados (.tlog) no gráfico, e a missão no mapa"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name} (a missão como armazenada), iniciado em {timeList}"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Units"
+msgstr "Unidades"
+
+#: src/logReview/LogReview.tsx
+msgid "Zoom out"
+msgstr "Diminuir zoom"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "Reproduzir o log a partir deste momento: todos os painéis mostram o voo gravado. Não com um veículo conectado."
+
+#: src/logReview/bookmarkMarks.ts
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "Marcador {n} ({time}): clique para mostrá-lo; clique com o botão direito para reproduzir a partir dele ou removê-lo"
+
+#. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
+#: src/logReview/reviewStore.ts
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+#: src/logReview/LogReview.tsx
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "Filtrar"
+
+#: src/logReview/LogReview.tsx
+msgid "few matched"
+msgstr "poucas coincidem"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Add bookmark here"
+msgstr "Adicionar marcador aqui"
+
+#: src/logReview/LogParams.tsx
+msgid "Not default or changed in flight"
+msgstr "Fora do padrão ou alterado em voo"
+
+#: src/logReview/LogReview.tsx
+msgid "Linking…"
+msgstr "Vinculando…"
+
+#: src/logReview/LogReview.tsx
+msgid "On the left axis: click for the right"
+msgstr "No eixo esquerdo: clique para o direito"
+
+#: src/logReview/LogReview.tsx
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Arrastar: selecionar · Shift+arrastar: deslocar · Roda: zoom · Clique duplo: tudo"
+
+#: src/logReview/LogStart.tsx
+msgid "A log is recorded while a vehicle is connected"
+msgstr "Um log é gravado enquanto um veículo está conectado"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "Abra um log de voo para traçar gráficos, reproduzi-lo e ver a trajetória, os parâmetros e as mensagens. O HUD, os mapas e os outros painéis mostram o voo como foi; nada é enviado a nenhum veículo."
+
+#: src/logReview/reviewStore.ts
+msgid "{item} started"
+msgstr "{item} iniciado"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored)"
+msgstr "{name} (a missão como armazenada)"
+
+#: src/logReview/LogReview.tsx
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "Quando o log começou (pela hora do GPS), no fuso horário deste PC"
+
+#: src/logReview/LogReview.tsx
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "Gravando durante {overlap} deste voo. As gravidades das mensagens dele (erro, aviso, info) vão para as mensagens deste log."
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Warning"
+msgstr "Aviso"
+
+#: src/logReview/LogStart.tsx
+msgid "Recording {name}"
+msgstr "Gravando {name}"
+
+#. event: e.g. WP 3 WAYPOINT reached; time: when in the log
+#: src/logReview/ReviewMode.tsx
+msgid "{event} at {time}"
+msgstr "{event} em {time}"
+
+#: src/logReview/reviewStore.ts
+msgctxt "message level"
+msgid "Error"
+msgstr "Erro"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name} (a missão como armazenada), alcançado em {timeList}"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play the log: {error}"
+msgstr "Não foi possível reproduzir o log: {error}"
+
+#: src/logReview/LogParams.tsx
+msgid "Filter parameters"
+msgstr "Filtrar parâmetros"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass"
+msgstr "Marcar qual passagem"
+
+#: src/logReview/LogFields.tsx
+msgid "Click: left axis · right-click: right axis"
+msgstr "Clique: eixo esquerdo · botão direito: eixo direito"
+
+#: src/logReview/LogParams.tsx
+msgid "(was {first})"
+msgstr "(era {first})"
+
+#: src/logReview/LogReview.tsx
+msgid "Close log"
+msgstr "Fechar log"
+
+#: src/logReview/LogStart.tsx
+msgid "Forget {name}"
+msgstr "Esquecer {name}"
+
+#: src/logReview/LogFields.tsx
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "Nomes, unidades e o que cada campo é; erros de digitação e abreviações são aceitos"
+
+#: src/logReview/LogStart.tsx
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "Não foi possível abrir a pasta de logs (nenhum log gravado lá ainda?)"
+
+#: src/logReview/LogParams.tsx
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} de {totalCount}"
+
+#: src/logReview/LogReview.tsx
+msgid "Link a .tlog…"
+msgstr "Vincular um .tlog…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "Campo"
+
+#: src/logReview/LogReview.tsx
+msgid "Looking for this flight's .tlog…"
+msgstr "Procurando o .tlog deste voo…"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Play from here"
+msgstr "Reproduzir daqui"
+
+#: src/logReview/LogStart.tsx
+msgid "Show the logs folder: {dir}"
+msgstr "Mostrar a pasta de logs: {dir}"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "Inclinação (/s)"
+
+#: src/logReview/LogReview.tsx
+#: src/logReview/LogStart.tsx
+msgid "Open log…"
+msgstr "Abrir log…"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "Média"
+
+#: src/logReview/LogReview.tsx
+msgid "Other .tlog…"
+msgstr "Outro .tlog…"
+
+#: src/logReview/LogStart.tsx
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "Abriu um .bin? Vincule o .tlog do mesmo voo para dar às mensagens a gravidade delas: o MCS procura por ele."
+
+#: src/logReview/LogFields.tsx
+msgid "Click for the left axis, right-click for the right"
+msgstr "Clique para o eixo esquerdo, botão direito para o direito"
+
+#: src/logReview/LogGraph.tsx
+msgid "Selection ({selLength})"
+msgstr "Seleção ({selLength})"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Log tracks"
+msgstr "Rastros do log"
+
+#: src/logReview/LogStart.tsx
+msgid "Logs folder"
+msgstr "Pasta de logs"
+
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Abrir um .bin (o log de bordo) ou um .tlog (o log de telemetria que o MCS ou o Mission Planner gravou): traçar gráficos e reproduzi-lo; todos os painéis mostram o voo gravado"
+
+#: src/logReview/PlaybackGraph.tsx
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "Campos"
+
+#: src/logReview/ReviewMode.tsx
+msgid "Click: each time in turn"
+msgstr "Clique: cada momento, um de cada vez"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Could not play {name}: {error}"
+msgstr "Não foi possível reproduzir {name}: {error}"
+
+#: src/logReview/messageDots.tsx
+msgid "and {more} more"
+msgstr "e mais {more}"
+
+#: src/logReview/LogReview.tsx
+msgid "A .tlog recorded during this flight"
+msgstr "Um .tlog gravado durante este voo"
+
+#: src/logReview/LogReview.tsx
+msgid "Show twice as much"
+msgstr "Mostrar o dobro"
+
+#: src/logReview/LogReview.tsx
+msgid "No log open."
+msgstr "Nenhum log aberto."
+
+#: src/logReview/LogReview.tsx
+msgid "Waypoints ({eventCount})"
+msgstr "Waypoints ({eventCount})"
+
+#: src/logReview/BookmarkTool.tsx
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "Marcador: clique em um rastro ou ponto de mensagem para marcar o momento dele (onde o rastro passa mais de uma vez, escolha a passagem). Clique de novo para largar a ferramenta."
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit line"
+msgstr "Ajustar reta"
+
+#: src/logReview/ReviewMode.tsx
+msgctxt "mission home position"
+msgid "Home"
+msgstr "Home"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "Mín."
+
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Abrir um .bin (o log de bordo) ou um .tlog (o log de telemetria que o MCS gravou)"
+
+#: src/logReview/ReviewMode.tsx
+msgid "No positions in this log"
+msgstr "Nenhuma posição neste log"
+
+#: src/logReview/LogGraph.tsx
+msgid "Clear the selection (or click the graph)"
+msgstr "Limpar a seleção (ou clique no gráfico)"
+
+#: src/logReview/LogGraph.tsx
+msgid "Show only the stretch selected"
+msgstr "Mostrar só o trecho selecionado"
+
+#: src/logReview/LogReview.tsx
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "Dados danificados ou cortados no arquivo foram ignorados"
+
+#: src/logReview/LogReview.tsx
+msgid "No messages."
+msgstr "Nenhuma mensagem."
+
+#: src/logReview/LogStart.tsx
+msgid "Take it off this list (the file stays)"
+msgstr "Tirar desta lista (o arquivo permanece)"
+
+#: src/logReview/LogReview.tsx
+msgid "Message severities from {path}"
+msgstr "Gravidades das mensagens de {path}"
+
+#: src/logReview/LogReview.tsx
+msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Clique: reproduzir daí · Arrastar: selecionar · Shift+arrastar: deslocar · Roda: zoom · Clique duplo: tudo"
+
+#: src/logReview/LogReview.tsx
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "Tudo"
+
+#: src/logReview/LogGraph.tsx
+msgid "Log graph"
+msgstr "Gráfico do log"
+
+#: src/logReview/LogReview.tsx
+msgid "The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)"
+msgstr "As mensagens do veículo no gráfico e no mapa (os níveis mostrados são escolhidos no painel Mensagens)"
+
+#: src/logReview/timeline.ts
+msgid "Could not move in the log: {error}"
+msgstr "Não foi possível navegar no log: {error}"
+
+#: src/logReview/BookmarkTool.tsx
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "Marcador"
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "No início"
+
+#: src/logReview/LogReview.tsx
+msgid "{skipped} bytes skipped"
+msgstr "{skipped} bytes ignorados"
+
+#: src/logReview/LogParams.tsx
+msgid "Changed during the log"
+msgstr "Alterado durante o log"
+
+#: src/logReview/LogStart.tsx
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "Conectado a um veículo: um log abre para gráficos e é reproduzido depois que você desconectar."
+
+#: src/logReview/LogGraph.tsx
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "Clique em um campo à esquerda para traçá-lo no eixo esquerdo, com o botão direito para o eixo direito."
+
+#: src/logReview/ReviewMode.tsx
+msgid "No log open: LOG in the top bar opens one"
+msgstr "Nenhum log aberto: LOG na barra superior abre um"
+
+#: src/logReview/LogGraph.tsx
+msgid "no samples"
+msgstr "sem amostras"
+
+#: src/logReview/LogParams.tsx
+msgctxt "table column"
+msgid "Value"
+msgstr "Valor"
+
+#: src/logReview/LogFields.tsx
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "Buscar (GPS.Alt, altitude, profundor…)"
+
+#. placeholder {0}: m.count
+#: src/logReview/LogFields.tsx
+msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
+msgstr "{0, plural, one {{messages} mensagem} other {{messages} mensagens}}"
+
+#: src/logReview/ReviewMode.tsx
+msgid "{n, plural, one {{count} point} other {{count} points}}"
+msgstr "{n, plural, one {{count} ponto} other {{count} pontos}}"
+
+#: src/logReview/LogReview.tsx
+msgid "No .tlog of this flight found"
+msgstr "Nenhum .tlog deste voo encontrado"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Remove bookmark {bookmarkN}"
+msgstr "Remover marcador {bookmarkN}"
+
+#: src/logReview/LogGraph.tsx
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "Ajustar uma reta a cada campo traçado na seleção (mínimos quadrados): mín., máx., média, inclinação"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark which pass?"
+msgstr "Marcar qual passagem?"
+
+#: src/logReview/BookmarkMenu.tsx
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "Marcador {bookmarkN}, {bookmarkTime}"
+
+#: src/logReview/LogStart.tsx
+msgid "Reading…"
+msgstr "Lendo…"
+
+#: src/logReview/LogReview.tsx
+msgid "Link {bestName}"
+msgstr "Vincular {bestName}"
+
+#: src/logReview/LogFields.tsx
+msgid "No field matches."
+msgstr "Nenhum campo corresponde."
+
+#: src/logReview/LogGraph.tsx
+msgctxt "table column"
+msgid "Samples"
+msgstr "Amostras"
+
+#: src/logReview/LogFields.tsx
+#: src/logReview/LogReview.tsx
+msgctxt "graph axis tag: left axis"
+msgid "L"
+msgstr "E"
+
+#: src/logReview/LogReview.tsx
+msgid "Severities from <0>{name}</0> ({matched} of {total} messages)"
+msgstr "Gravidades de <0>{name}</0> ({matched} de {total} mensagens)"
+
+#: src/logReview/LogGraph.tsx
+msgid "min <0>{min}</0> · max <1>{max}</1> · mean <2>{mean}</2>"
+msgstr "mín. <0>{min}</0> · máx. <1>{max}</1> · média <2>{mean}</2>"
+
+#: src/logReview/LogParams.tsx
+msgid "Parameter groups"
+msgstr "Grupos de parâmetros"
+
+#: src/logReview/LogReview.tsx
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "Voltar às gravidades do próprio log (somente os erros e eventos dele)"
+
+#: src/logReview/LogReview.tsx
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "Vincular o log de telemetria (.tlog) do mesmo voo"
+
+#: src/logReview/LogReview.tsx
+msgid "DataFlash log"
+msgstr "Log DataFlash"

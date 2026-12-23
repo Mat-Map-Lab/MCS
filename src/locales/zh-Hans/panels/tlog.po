@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 19:10-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "playback speed"
+msgid "Speed"
+msgstr "速度"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "书签"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "书签 {n}（{at}）：从此处播放"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "停止"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Playback speed (1× = as recorded)"
+msgstr "播放速度（1× = 按录制速度）"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "逻辑功能不会作用于录制的飞行（不提问、不发送任何内容、不产生声音或 HUD 文字）。取消勾选可查看它们像实时一样在日志上运行；载具命令仍永不发送。"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmarks"
+msgstr "书签"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove this bookmark"
+msgstr "删除此书签"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "停止播放此日志（与“断开”相同）"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "The HUD glides between the logged values of the attitude (horizon, heading) and the flight path marker, instead of stepping at each one. Untick to see each value as logged."
+msgstr "HUD 在记录的姿态值（地平线、航向）和飞行路径标记之间平滑过渡，而不是逐值跳变。取消勾选可按记录查看每个值。"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play from bookmark {n} ({at})"
+msgstr "从书签 {n}（{at}）播放"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change the speed: {error}"
+msgstr "无法更改速度：{error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start of the log"
+msgstr "回到日志开头"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause"
+msgstr "暂停"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Drag to move in the log"
+msgstr "拖动以在日志中移动"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark {n}"
+msgstr "书签 {n}"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Position in the log"
+msgstr "日志中的位置"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "日志结束。“播放”会从头开始；拖动滑块可查看其他时刻。"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Back to the start"
+msgstr "回到开头"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Pause logic functions"
+msgstr "暂停逻辑功能"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not play {name}: {error}"
+msgstr "无法播放 {name}：{error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Position / length of the log"
+msgstr "日志位置 / 长度"
+
+#: src/panels/tlog/PlaybackControls.tsx
+#: src/panels/tlog/TlogPanel.tsx
+msgid "Could not move in the log: {error}"
+msgstr "无法在日志中跳转：{error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play"
+msgstr "播放"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not change it: {error}"
+msgstr "无法更改：{error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not play / pause: {error}"
+msgstr "无法播放 / 暂停：{error}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "{SKIP_BACK_S, plural, one {Back # second} other {Back # seconds}}"
+msgstr "{SKIP_BACK_S, plural, other {后退 # 秒}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "为当前显示的时刻添加书签，以便返回（在回放屏幕中打开或播放此日志期间保留）"
+
+#: src/panels/tlog/TlogPanel.tsx
+msgid "{count, plural, one {recorded {when} · {messages} message} other {recorded {when} · {messages} messages}}"
+msgstr "{count, plural, other {录制于 {when} · {messages} 条消息}}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Smooth playback"
+msgstr "平滑播放"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Play again from the start"
+msgstr "从头重新播放"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Remove bookmark {n}"
+msgstr "删除书签 {n}"
+
+#: src/panels/tlog/PlaybackControls.tsx
+msgid "Could not stop: {error}"
+msgstr "无法停止：{error}"
