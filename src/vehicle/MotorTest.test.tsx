@@ -63,7 +63,7 @@ const sent = () =>
   app
     .commands()
     .filter((c) => c.cmd === "setup_command")
-    .map((c) => c.args.command);
+    .map((c) => c.args.command as SetupCommand);
 const copter = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduCopter", vehicleClass: "copter", mavType: 2, ...over });
 const QUAD_X = { FRAME_CLASS: 1, FRAME_TYPE: 1 };
 const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
