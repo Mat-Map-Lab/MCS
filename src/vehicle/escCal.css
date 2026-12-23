@@ -1,0 +1,74 @@
+/* VEHICLE > ESC Calibration */
+.setup-banner.bad {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.setup-banner.bad b {
+  color: var(--danger-text);
+}
+.esc-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2px 24px;
+  margin-bottom: 8px;
+}
+.esc-fields .setup-field {
+  display: flex;
+  min-width: 0;
+}
+.esc-fields .setup-field-label {
+  width: 128px;
+  flex: none;
+}
+.esc-steps {
+  margin: 8px 0;
+  padding-inline-start: 24px;
+  max-width: 900px;
+  line-height: 1.6;
+}
+.setup-section > .setup-banner {
+  margin: 6px 0;
+}
+.setup-section > .servo-scroll {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.setup-section > .setup-messages,
+.esc-checks {
+  margin-top: 8px;
+}
+.esc-wizard .esc-steps {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.esc-step {
+  display: block;
+  padding: 2px 6px;
+  border-inline-start: 3px solid transparent;
+}
+.esc-step-mark {
+  display: inline-block;
+  width: 18px;
+  font-weight: bold;
+}
+.esc-step.done {
+  color: var(--text-muted);
+}
+.esc-step.done .esc-step-mark {
+  color: var(--accent);
+}
+.esc-step.now {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-tint);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.esc-step.todo {
+  opacity: 0.6;
+}
+.esc-step-now {
+  margin: 4px 0 2px 18px;
+}
+.esc-readout span {
+  white-space: nowrap;
+}

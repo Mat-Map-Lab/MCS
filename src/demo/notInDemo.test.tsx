@@ -63,6 +63,7 @@ describe("the web demo's pages it can't run", () => {
       "Accelerometer",
       "Compass",
       "Radio Calibration",
+      "ESC Calibration",
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
@@ -83,7 +84,7 @@ describe("the web demo's pages it can't run", () => {
     }
     expect(navButton("Motor Test").disabled).toBe(false);
     expect(navButton("Motor Test").textContent).toContain("Not available in the web demo");
-    for (const label of ["Accelerometer", "Compass", "Radio Calibration"]) {
+    for (const label of ["Accelerometer", "Compass", "Radio Calibration", "ESC Calibration"]) {
       expect(navButton(label).disabled).toBe(false);
       expect(navButton(label).textContent).toContain("Not available in the web demo");
     }

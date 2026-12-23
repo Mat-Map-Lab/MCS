@@ -857,8 +857,8 @@ impl Inner {
                 }
                 Ok("set".into())
             }
-            ActionKind::Arm => command(Hub::arm_command(true, false)),
-            ActionKind::Disarm => command(Hub::arm_command(false, false)),
+            ActionKind::Arm => command(hub.arm_command(sysid, true, false)),
+            ActionKind::Disarm => command(hub.arm_command(sysid, false, false)),
             ActionKind::ReadMission => {
                 let m = self.transfer(|| mission::download(hub, sysid, MissionKind::Mission, &|_, _| {}))?;
                 (self.ui)(LogicEvent::MissionRead {

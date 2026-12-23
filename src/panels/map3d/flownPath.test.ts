@@ -8,7 +8,7 @@ import { flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { COPTER } from "../../mission/catalog";
 import { distanceM } from "../../core/fields";
 import { bearingDeg } from "../../mission/geo";
-import { TURN_HEIGHT_DEFAULT_M, flownPath, turnHeight } from "./flownPath";
+import { TURN_HEIGHT_DEFAULT_M, flownLegs, flownPath, legNear, turnHeight } from "./flownPath";
 
 const H = [41.86, -87.6];
 const item = (command: number, dLat: number, dLon: number, z: number, p: Partial<MissionItem> = {}): MissionItem => ({
@@ -253,5 +253,34 @@ describe("joining and leaving a plane's loiter (ArduPlane)", () => {
     const [, into, out] = visits(COPTER);
     expect(into.b).toEqual(expect.objectContaining({ lat: c.lat, lon: c.lon }));
     expect(out.a).toEqual(expect.objectContaining({ lat: into.b.lat, lon: into.b.lon }));
+  });
+});
+
+describe("flownLegs, legNear (picking a leg)", () => {
+  const legsOf = (items: MissionItem[]) => {
+    const param = () => undefined;
+    const loiters = loiterPaths(items, PLANE, missionRadii(items, PLANE, param));
+    const legs = routeLegs(home, items, missionJumps(home, items, PLANE, 1), loiters, { family: PLANE, param });
+    return flownLegs(routeProfile(legs, 200, flat, null), loiters);
+  };
+  // North up, 1 px per 0.0001 degree.
+  const toScreen = ([lon, lat]: number[]): [number, number] => [(lon - H[1]) * 1e4, -(lat - H[0]) * 1e4];
+
+  it("has each leg once, by the item it goes to, without loiter laps and jumps", () => {
+    const items = [item(16, 0.01, 0, 300), item(17, 0.01, 0.02, 300, { param3: 100 }), item(177, 0, 0, 0, { param1: 1, param2: 1 }), item(16, 0, 0.02, 300)];
+    const ends = legsOf(items).map((l) => l.end);
+    expect([...new Set(ends)].sort()).toEqual([0, 1, 3]);
+  });
+
+  it("picks the nearest leg within reach, and the point of it there", () => {
+    const legs = legsOf([item(16, 0.01, 0, 300), item(16, 0.01, 0.02, 400)]);
+    expect(legNear(legs, toScreen, 3, -50, 6)?.end).toBe(0);
+    const hit = legNear(legs, toScreen, 100, -103, 6)!;
+    expect(hit.end).toBe(1);
+    expect(hit.at[0]).toBeCloseTo(H[1] + 0.01, 3);
+    expect(hit.at[2]).toBeGreaterThan(330);
+    expect(hit.at[2]).toBeLessThan(370);
+    expect(legNear(legs, toScreen, 100, -50, 6)).toBeNull();
+    expect(legNear(legs, () => null, 100, -100, 6)).toBeNull();
   });
 });

@@ -55,6 +55,10 @@ msgid "{count, plural, one {Profile \"{name}\" applied; # thing could not be imp
 msgstr "{count, plural, one {הפרופיל \"{name}\" הוחל; פריט # לא יובא (הגדרות > פרופילים)} other {הפרופיל \"{name}\" הוחל; # פריטים לא יובאו (הגדרות > פרופילים)}}"
 
 #: src/shell/confirmStyles.ts
+msgid "Reload with default layouts (recovery page)"
+msgstr "טען מחדש עם פריסות ברירת המחדל (דף השחזור)"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin all in sequence"
 msgstr "סיבוב כולם ברצף"
 
@@ -93,6 +97,10 @@ msgstr "סובב מנוע אחד (כלי > בדיקת מנועים)"
 #: src/shell/confirmStyles.ts
 msgid "Do Action"
 msgstr "ביצוע פעולה"
+
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "הקישור לכלי המשיך לפעול. הפרטים ביומן המערכת."
 
 #: src/shell/SystemView.tsx
 msgid "Logic Functions"
@@ -313,6 +321,10 @@ msgstr "⟲ אישור"
 msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
 msgstr "{description} נפל: MCS יתחבר שוב כשהיציאה שלו תחזור. לחץ כדי להפסיק להמתין."
 
+#: src/shell/VehicleView.tsx
+msgid "ESC Calibration"
+msgstr "כיול ESC"
+
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"
@@ -502,6 +514,10 @@ msgstr "יציאה טורית"
 #: src/shell/confirmStyles.ts
 msgid "MCS forgets the values the parameters had before"
 msgstr "MCS שוכח את הערכים שהיו לפרמטרים קודם"
+
+#: src/shell/confirmStyles.ts
+msgid "Props off? Set it?"
+msgstr "מדחפים הוסרו? להגדיר?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -693,6 +709,16 @@ msgstr "מערכת {sysid}, רכיב {compid}"
 msgid "Confirm window"
 msgstr "חלון אישור"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "קרס"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "הופסק"
+
 #: src/shell/buttonColor.ts
 msgid "Yellow (Mission)"
 msgstr "צהוב (משימה)"
@@ -704,6 +730,11 @@ msgstr "הקישור הפתוח מתחלף מיד: כלי שה-SYSID_MYGCS של�
 #: src/shell/VehicleView.tsx
 msgid "Compass"
 msgstr "מצפן"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "שגיאה לא צפויה"
 
 #: src/shell/SetupScreen.tsx
 msgid "Find a page…"
@@ -892,9 +923,18 @@ msgstr "נעול"
 msgid "Copy of {currentName}"
 msgstr "עותק של {currentName}"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "ההפעלה נכשלה"
+
 #: src/shell/VehicleView.tsx
 msgid "Radio Calibration"
 msgstr "כיול רדיו"
+
+#: src/shell/VehicleView.tsx
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "לימוד טווח המצערת לבקרי ESC מסוג PWM:‏ Copter,‏ QuadPlane, מנוע של מטוס"
 
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
@@ -939,6 +979,11 @@ msgstr "פרוטוקול (או יציאה טורית)"
 #: src/shell/ConnectionControls.tsx
 msgid "Pick a vehicle"
 msgstr "בחירת כלי"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "לא מגיב"
 
 #: src/shell/SettingsMenu.tsx
 msgid "Screens are locked (🔒 under ⚙): unlock to reset layouts."
@@ -988,6 +1033,10 @@ msgstr "ניסיון חוזר"
 #: src/shell/AboutDialog.tsx
 msgid "commit <0><1>{short}</1></0>"
 msgstr "קומיט <0><1>{short}</1></0>"
+
+#: src/shell/confirmStyles.ts
+msgid "Click again: resets the layouts"
+msgstr "לחץ שוב: מאפס את הפריסות"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS disconnects and leaves the autopilot's USB port to another program"
@@ -1066,6 +1115,10 @@ msgstr "להוריד?"
 #: src/shell/ConnectionControls.tsx
 msgid "CONNECT"
 msgstr "התחבר"
+
+#: src/shell/confirmStyles.ts
+msgid "Reload with default layouts"
+msgstr "טען מחדש עם פריסות ברירת המחדל"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Listen port"
@@ -1165,6 +1218,10 @@ msgstr "בדיקה"
 msgctxt "screen name"
 msgid "REVIEW"
 msgstr "סקירה"
+
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "חלון MCS הפסיק לעבוד ({why}) ונטען מחדש."
 
 #: src/shell/buttonColor.ts
 msgid "Dark green (Servos Active)"
@@ -1288,6 +1345,10 @@ msgid "Click to change."
 msgstr "לחץ כדי לשנות."
 
 #: src/shell/confirmStyles.ts
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "המנועים מקבלים מצערת מלאה בעת הכיול: הסירו קודם את המדחפים"
+
+#: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
 msgstr "איפוס כל הממשק (תפריט ⚙)"
 
@@ -1345,6 +1406,11 @@ msgstr "העתקה"
 msgid "It needs the MCS desktop app: <0>get MCS</0>"
 msgstr "זה דורש את אפליקציית MCS למחשב: <0>הורד את MCS</0>"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "תיקיית הנתונים שלו נמחקה"
+
 #: src/shell/PopoutTitleBar.tsx
 msgid "Kept on top of MCS: click to let it go behind"
 msgstr "נשאר מעל MCS: לחץ כדי לאפשר לו לרדת מאחור"
@@ -1395,6 +1461,10 @@ msgstr "הקלדת גובה היא כבר צעד מכוון, ולכן זה מב�
 #: src/shell/VehicleView.tsx
 msgid "Every parameter, grouped by prefix"
 msgstr "כל הפרמטרים, מקובצים לפי קידומת"
+
+#: src/shell/confirmStyles.ts
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "הגדרת כיול ESC‏ (כלי > כיול ESC)"
 
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
@@ -1467,6 +1537,11 @@ msgstr "המסכים והחלוניות נעולים. לחץ לביטול הנע
 msgid "Settings"
 msgstr "הגדרות"
 
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "motor speed controller throttle pwm range endpoints"
+msgstr "מנוע בקר מהירות מצערת pwm טווח esc"
+
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
 msgstr "קומיט <0>{hash}</0>"
@@ -1510,6 +1585,10 @@ msgstr "קבוצות הפרמטרים שלך, לכוונון יחד"
 msgid "settings tuning"
 msgstr "הגדרות כוונון settings tuning"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "חלון MCS הפסיק לעבוד ונטען מחדש."
+
 #: src/shell/screens.ts
 msgctxt "screen name"
 msgid "VEHICLE"
@@ -1538,6 +1617,11 @@ msgstr "הסר אותו מהתפריט העליון; + מציג אותו שוב"
 #: src/shell/GroupActions.tsx
 msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
 msgstr "הוצאה לחלון נפרד (ניתן לגרור אותו לכל מקום, אפילו למסך אחר)"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "אין מספיק זיכרון"
 
 #: src/shell/ConnectionControls.tsx
 msgid "Pull params on connect"
@@ -1568,6 +1652,10 @@ msgstr "לאתחל עכשיו?"
 #: src/shell/confirmStyles.ts
 msgid "ARMED: write?"
 msgstr "חמוש: לכתוב?"
+
+#: src/shell/confirmStyles.ts
+msgid "Calibrate at next start"
+msgstr "כיול בהפעלה הבאה"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"
@@ -1791,6 +1879,10 @@ msgstr "קרא את כל הפרמטרים מהכלי כש-MCS מתחבר (ממת
 #: src/shell/SystemView.tsx
 msgid "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"
 msgstr "rtcm ntrip תחנת בסיס survey in gps הזרקה dgps caster mountpoint נקודת עגינה u-blox f9p m8p"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "זה קרה {n} פעמים ברצף: כל טעינה מחדש ממתינה זמן רב יותר."
 
 #: src/shell/confirmStyles.ts
 msgid "Leave them as they are"

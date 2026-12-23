@@ -343,6 +343,22 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     },
   },
   {
+    id: "recoveryDefaultLayouts",
+    get label() {
+      return t`Reload with default layouts (recovery page)`;
+    },
+    where: "Screens and settings",
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Reload with default layouts`;
+      },
+      get confirmLabel() {
+        return t`Click again: resets the layouts`;
+      },
+    },
+  },
+  {
     id: "deleteScreen",
     get label() {
       return t`Delete a screen`;
@@ -448,6 +464,26 @@ export const CONFIRMABLE: ConfirmableDef[] = [
       },
       get confirmLabel() {
         return t`Spin all? Props off?`;
+      },
+      className: "danger",
+    },
+  },
+  {
+    id: "escCalibration",
+    get label() {
+      return t`Set an ESC calibration (VEHICLE > ESC Calibration)`;
+    },
+    where: "Vehicle setup",
+    get hint() {
+      return t`The motors get full throttle when it runs: propellers off first`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Calibrate at next start`;
+      },
+      get confirmLabel() {
+        return t`Props off? Set it?`;
       },
       className: "danger",
     },

@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "開始位置<0>(またはマップを右クリック)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "物理モデル"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "参照…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "開始位置の経度"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "地形キャッシュから"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "ベータ"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "開始位置の緯度"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,17 +80,13 @@ msgstr ""
 msgid "Download the simulator again even if it is already cached"
 msgstr "キャッシュにあってもシミュレーターを再度ダウンロードします"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "準備完了: MCSはシミュレーターに接続しました。フライト画面に切り替えて飛行してください。"
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "シミュレーター開始位置(マップの右クリック、またはシミュレーターパネルでの入力で移動)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットし(スペースキー)、モデルの.parmファイルを「機体 > 全パラメータツリー」で読み込んでください。"
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "シミュレーター開始位置(マップを右クリックで移動)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr "カスタムSITLプログラム<0>(任意)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "開始位置<0>(シミュレーター開始位置マップをクリック)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "地面の高度({altUnit} AMSL)"
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr "リリース"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "準備完了: MCSはシミュレーターに接続しました。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "ダウンロードしたシミュレーターを使用"
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "シミュレーター開始位置: 旗をドラッグするか、マップをクリックして移動します"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "「リリース」は無視されます。ランタイムファイルは引き続き安定版のものを使います。"
@@ -218,6 +222,10 @@ msgstr "「リリース」は無視されます。ランタイムファイルは
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "ヘリ"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "開始位置"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."

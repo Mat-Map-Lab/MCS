@@ -1,0 +1,229 @@
+---
+description: Choose a base map, add charts, radar and terrain, follow the vehicle, measure, watch ADS-B traffic, and switch to 3D.
+---
+
+# Maps and layers
+
+The **Flight Map** on FLIGHT shows where your vehicle is, where it has been and where it is going.
+The **Mission Map** on MISSION is the same map with planning tools. Base maps, overlays and most
+controls work the same on both.
+
+![Flight Map with the vehicle, its purple track, the numbered mission, three aircraft, the wind indicator and the map buttons](./images/maps/flight-map.webp)
+
+## What is on the Flight Map
+
+| On the map              | What it means                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Red vehicle icon        | The selected vehicle. Others are yellow: click one to select it. Gray means the connection to it is lost. |
+| Red line                | The vehicle's heading.                                                                                    |
+| Orange line             | The direction to the waypoint it is flying to, while armed.                                               |
+| Purple line             | The track it has flown.                                                                                   |
+| Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is green.                                        |
+| **H**                   | Home.                                                                                                     |
+| Dial at the top right   | The wind (see [Wind](#wind)).                                                                             |
+
+Nothing on the Flight Map can be dragged by accident. To change the mission there, press **Edit
+plan**: the map gets a frame and the planning tools, and **Done** switches back. See
+[Missions](/guide/missions).
+
+The boxes at the bottom left show the scale, the ground elevation under the mouse (above mean sea
+level) and its coordinates. If the elevation says **zoom in for terrain**, zoom in to level 9 or
+closer to download it. The zoom level is the number under the **+** and **−** buttons.
+
+## Follow, center and jump
+
+- **Follow** (the arrow button) keeps the selected vehicle centered. Dragging the map turns it off.
+- **Center** (the target button) moves to the vehicle once.
+- **Fit**, on the Mission Map, zooms to the whole plan.
+- Right-click the map and choose **Jump to…** to go to typed coordinates: decimal degrees,
+  degrees-minutes-seconds, UTM or MGRS.
+
+::: tip
+With **Follow** on and the vehicle moving, zoom with the mouse wheel. The **+** and **−** buttons may
+do nothing until you turn **Follow** off.
+:::
+
+## The Layers panel
+
+Press the **Layers** button (the stack of sheets, last in the column at the top right).
+
+![Layers panel of the Flight Map: base map, overlay and opacity, then switches for what the map draws](./images/maps/layers.webp)
+
+| Section         | What you set                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| **Base map**    | The kind of map, its source, and one overlay with its opacity.                                           |
+| **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                            |
+| **Plan**        | The same three lists as you are editing them in MCS.                                                     |
+| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start and ADS-B traffic. |
+
+When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
+vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.
+
+::: warning
+The vehicle flies the mission that is on the vehicle, not the plan on your screen. If the map says the
+two differ, press **Write** on MISSION before you rely on your changes.
+:::
+
+### Choose a base map
+
+1. Open **Layers**.
+2. Pick the kind under **Map**.
+3. Pick a **Source**, if there is more than one.
+
+| Map                   | Source offered by default   | Coverage                                       |
+| --------------------- | --------------------------- | ---------------------------------------------- |
+| **Satellite**         | **Open (Sentinel-2, USGS)** | Worldwide, with sharper USGS imagery in the US |
+| **Street map**        | **OpenStreetMap**           | Worldwide                                      |
+| **Topographic**       | **USGS (US)**               | US; elsewhere it shows OpenStreetMap           |
+| **FAA VFR Sectional** | **FAA**                     | US, from zoom level 8                          |
+
+You can add your own tile servers in SETTINGS > **Online services**. Outside the US, that is the usual
+way to get sharper imagery than Sentinel-2.
+
+The line at the bottom of the map credits whoever made the data on screen. The providers ask for that
+credit, so leave it in when you share a screenshot.
+
+### Google and Bing maps
+
+Google and Bing are off when you install MCS, and are not in the menus. Google and Microsoft offer their
+imagery to other programs only through paid services, and their terms don't allow a program like MCS to
+download it the way their own maps do.
+
+They appear as sources, with a **Hybrid** kind of map, in two cases:
+
+- Your map folder already holds their tiles, for example from Mission Planner. MCS shows those tiles
+  without downloading more.
+- Someone turned their downloads on in SETTINGS > **Online services** and accepted a notice that says
+  complying with the terms is their own responsibility. An organization can lock this off.
+
+### Map data without a connection
+
+MCS keeps the tiles you have looked at. If something on the map can't be downloaded now, a **cached
+only** note at the bottom right names it; hover the note to see why. Before a day in the field, look over
+the area at the zoom levels you will use. More in
+[Online, offline and map data](/guide/online-offline).
+
+## Overlays
+
+An overlay is laid over the base map. Pick one under **Overlay** in Layers and set how see-through it is
+with **Opacity**. One shows at a time, and the choice applies to every 2D map.
+
+### FAA sectional chart
+
+**Sectional** lays the FAA VFR chart over any base map. It covers the US, from zoom level 8.
+
+![FAA sectional chart of Chicago over the satellite map, with a note giving the chart's edition and last valid day](./images/maps/sectional.webp)
+
+The note at the top left gives the edition and the last day it is valid. The FAA replaces charts every
+56 days. If the note turns into **Caution: VFR chart is … out of date**, go online to load the current
+edition.
+
+::: warning
+The chart doesn't show temporary flight restrictions or authorizations. Check those with the FAA or an
+approved service before you fly.
+:::
+
+### Weather radar
+
+| Overlay        | Coverage                                               | New frame            |
+| -------------- | ------------------------------------------------------ | -------------------- |
+| **IEM Radar**  | Continental US                                         | Every 5 minutes      |
+| **NOAA Radar** | Continental US, Alaska, Hawaii, the Caribbean and Guam | Every 6 to 8 minutes |
+
+![NOAA weather radar over the Midwest, with the age of the latest frame and the loop player at the top left](./images/maps/radar.webp)
+
+Press play to loop the last hour, or drag the slider to one frame. Times are UTC (**Z**). The note above
+the player gives the age of the latest frame and becomes a caution at 15 minutes.
+
+::: warning Not a weather briefing
+Radar is for situational awareness only. It is always minutes old, it shows precipitation rather than
+wind, cloud or visibility, and a gap in coverage looks the same as clear sky. Get a proper briefing, and
+don't use radar to pick a way between storms.
+:::
+
+### Terrain
+
+**Terrain** colors the ground from the lowest point in view (purple) to the highest (red), from zoom level 9. The scale changes when you move the map, so the same color can mean a different height. It is not for
+judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) for that.
+
+### KML files
+
+To draw a field boundary or a site plan from a KML or KMZ file, open **Overlay** in the Mission panel on
+MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
+Hide them with **Overlays** in Layers. To turn shapes into waypoints or fences instead, see
+[Missions](/guide/missions) and [Fence and rally points](/guide/fence-rally).
+
+## Vehicle track
+
+The track keeps the last 500 points. Choose from 50 to 20,000 beside **Track** in Layers; the oldest points
+go first. A point is added for each meter or more the vehicle moves. **Clear track** empties it on every map.
+
+## Measure a distance
+
+1. Right-click the starting point and choose **Measure distance from here**.
+2. Click each point along the way. Each leg shows its distance and bearing, and the end shows the total.
+3. Double-click or press Enter to finish, or Esc to cancel.
+
+![A two-leg measurement over the lake, with each leg's distance and bearing and the total](./images/maps/measure.webp)
+
+The line stays on the map until you right-click and choose **Clear measurement**.
+
+::: warning
+**Fly To Here** is in the same right-click menu. It sends the vehicle to that spot. See
+[Actions and modes](/guide/actions).
+:::
+
+## Wind
+
+The dial at the top right shows the autopilot's own estimate of the wind. The arrow points the way the wind
+is **blowing**; the number under it is the direction it comes **from**. Hover it for the headwind and
+crosswind on the present heading. The dial appears once the vehicle reports wind.
+
+It is an estimate made at the vehicle's altitude, and can be wrong until the vehicle has flown for a while.
+
+## ADS-B traffic
+
+If your vehicle has an ADS-B receiver, the Flight Map shows the aircraft it hears. Hover one for its details.
+
+![A simulated helicopter on the map with its callsign, type, altitude, speed, heading and distance](./images/maps/traffic.webp)
+
+An aircraft turns red when it is within 2 nautical miles **and** 1,000 ft of your vehicle's altitude, or when
+it sends an emergency code (7500, 7600 or 7700). Others are orange. Change these limits, the icons, the labels
+and which aircraft show in SETTINGS > **ADS-B traffic**. An aircraft not heard for 30 seconds disappears.
+
+The receiver is set up on the vehicle: see
+[ADS-B receivers](https://ardupilot.org/plane/docs/common-ads-b-receiver.html) in ArduPilot's documentation.
+
+::: warning
+Many aircraft don't send ADS-B, and your receiver may not hear those that do. An empty map doesn't mean an
+empty sky. Keep watching and listening, and give way to crewed aircraft.
+:::
+
+## 3D view
+
+Press **3D**, first of the buttons under the zoom level, to see the terrain, the vehicle, its track and the
+mission at their altitudes. Press it again to go back; you stay at the same place.
+
+![3D view of the mission: the vehicle, its track and numbered waypoints on lines down to the ground](./images/maps/3d.webp)
+
+| Button      | View                                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Orbit**   | Around the vehicle. Drag to turn, right-drag or Shift-drag to move, wheel to zoom, double-click to orbit that point. |
+| **Chase**   | From behind and above the vehicle.                                                                                   |
+| **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                   |
+
+In 3D, **Layers** also has a **Terrain** section. **Ground** switches between colors by elevation and the base
+map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, see
+[3D view](/guide/view-3d).
+
+### Synthetic Vision
+
+**Synthetic Vision** is a panel of its own: the terrain as seen from the vehicle, with the HUD over it. Add it
+from the **▾** menu of any window, under **FLIGHT**.
+
+![Synthetic Vision: the HUD over 3D terrain, with the mission path ahead](./images/maps/synthetic-vision.webp)
+
+::: warning
+The 3D views draw stored terrain data, not what is there now. Trees, buildings, towers and wires can be missing.
+Never use them to fly close to the ground or to avoid obstacles.
+:::

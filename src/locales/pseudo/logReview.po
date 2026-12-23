@@ -19,6 +19,10 @@ msgstr ""
 msgid "Take it off the graph"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr ""
+
 #: src/logReview/LogReview.tsx
 msgid "Filter messages"
 msgstr ""
@@ -56,6 +60,15 @@ msgstr ""
 msgid "WP {seq}"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: the log's bookmarks"
+msgid "Bookmarks"
+msgstr ""
+
 #: src/logReview/LogReview.tsx
 msgid "Unlink"
 msgstr ""
@@ -69,9 +82,17 @@ msgstr ""
 msgid "Telemetry log"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr ""
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: maximum"
 msgid "Max"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "On this map"
 msgstr ""
 
 #: src/logReview/LogReview.tsx
@@ -135,6 +156,10 @@ msgctxt "recently opened logs"
 msgid "Recent"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr ""
+
 #: src/logReview/LogReview.tsx
 msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
 msgstr ""
@@ -155,6 +180,10 @@ msgstr ""
 
 #: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints reached"
 msgstr ""
 
 #: src/logReview/LogReview.tsx
@@ -200,6 +229,10 @@ msgstr ""
 msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "Waypoints"
+msgstr ""
+
 #. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
 #: src/logReview/reviewStore.ts
 msgid "WP {seq} {name}"
@@ -214,12 +247,20 @@ msgstr ""
 msgid "few matched"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "Overlays"
+msgstr ""
+
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
 msgstr ""
 
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it started each mission item"
 msgstr ""
 
 #: src/logReview/LogReview.tsx
@@ -254,6 +295,10 @@ msgstr ""
 msgid "When the log started (from GPS time), this PC's time zone"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr ""
+
 #: src/logReview/LogReview.tsx
 msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
 msgstr ""
@@ -268,8 +313,12 @@ msgid "Recording {name}"
 msgstr ""
 
 #. event: e.g. WP 3 WAYPOINT reached; time: when in the log
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/missionHits.ts
 msgid "{event} at {time}"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints started"
 msgstr ""
 
 #: src/logReview/reviewStore.ts
@@ -338,6 +387,10 @@ msgstr ""
 msgid "Play from here"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgid "Terrain warnings"
+msgstr ""
+
 #: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr ""
@@ -373,7 +426,7 @@ msgstr ""
 msgid "Selection ({selLength})"
 msgstr ""
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "Log tracks"
 msgstr ""
 
@@ -388,6 +441,10 @@ msgstr ""
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "Numbered markers at the mission's waypoints"
 msgstr ""
 
 #: src/logReview/ReviewMode.tsx
@@ -472,6 +529,11 @@ msgstr ""
 msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr ""
+
 #: src/logReview/LogReview.tsx
 msgctxt "button: show the whole log"
 msgid "All"
@@ -492,6 +554,10 @@ msgstr ""
 #: src/logReview/BookmarkTool.tsx
 msgctxt "map tool"
 msgid "Bookmark"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph"
 msgstr ""
 
 #: src/logReview/LogGraph.tsx
@@ -537,7 +603,7 @@ msgstr ""
 msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
 msgstr ""
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "{n, plural, one {{count} point} other {{count} points}}"
 msgstr ""
 
@@ -573,9 +639,18 @@ msgstr ""
 msgid "No field matches."
 msgstr ""
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr ""
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column"
 msgid "Samples"
+msgstr ""
+
+#: src/logReview/logLayers.tsx
+msgid "Switch Mission on to show it"
 msgstr ""
 
 #: src/logReview/LogFields.tsx

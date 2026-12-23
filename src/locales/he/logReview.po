@@ -19,6 +19,10 @@ msgstr "לא ניתן לטעון את {name} לניגון: {error}"
 msgid "Take it off the graph"
 msgstr "הסרה מהגרף"
 
+#: src/logReview/logLayers.tsx
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "בדיקת הקרקע של המשימה: ! צהוב היכן שהמסלול מתקרב לקרקע יותר ממרחק הזהירות מפני שטח (מערכת > הגדרות > תכנון משימה), ! אדום היכן שהוא חודר אליה. הצבע על אחד כדי לראות למה."
+
 #: src/logReview/LogReview.tsx
 msgid "Filter messages"
 msgstr "סינון הודעות"
@@ -56,6 +60,15 @@ msgstr "<0>.bin</0>: היומן המובנה שהכלי כותב לכרטיס ה
 msgid "WP {seq}"
 msgstr "WP {seq}"
 
+#: src/logReview/logLayers.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "נקודה היכן שהכלי היה בכל הודעה (הרמות שגרף היומן מציג); הצבע על אחת כדי לקרוא אותה"
+
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: the log's bookmarks"
+msgid "Bookmarks"
+msgstr "סימניות"
+
 #: src/logReview/LogReview.tsx
 msgid "Unlink"
 msgstr "ביטול קישור"
@@ -69,10 +82,18 @@ msgstr "סינון"
 msgid "Telemetry log"
 msgstr "יומן טלמטריה"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "סימן ממוספר היכן שהכלי היה בכל אחת מסימניות היומן"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: maximum"
 msgid "Max"
 msgstr "מקס'"
+
+#: src/logReview/logLayers.tsx
+msgid "On this map"
+msgstr "במפה זו"
 
 #: src/logReview/LogReview.tsx
 msgid "Opening {opening}…"
@@ -135,6 +156,10 @@ msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "אחרונים"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "דגל ממוספר היכן שהכלי היה כשהגיע לכל פריט במשימה"
+
 #: src/logReview/LogReview.tsx
 msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
 msgstr "רוב ההודעות של יומן זה אינן ב-.tlog הזה: ייתכן שזו טיסה אחרת"
@@ -156,6 +181,10 @@ msgstr "שם"
 #: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "לא מקליט חיבור זה"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints reached"
+msgstr "נקודות ציון שהושגו"
 
 #: src/logReview/LogReview.tsx
 msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
@@ -200,6 +229,10 @@ msgstr "נגן את היומן מרגע זה: כל החלוניות מציגות
 msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
 msgstr "סימנייה {n} ({time}): לחץ להצגתה; לחיצה ימנית לניגון ממנה או להסרתה"
 
+#: src/logReview/logLayers.tsx
+msgid "Waypoints"
+msgstr "נקודות ציון"
+
 #. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
 #: src/logReview/reviewStore.ts
 msgid "WP {seq} {name}"
@@ -214,6 +247,10 @@ msgstr "סינון"
 msgid "few matched"
 msgstr "מעט התאמות"
 
+#: src/logReview/logLayers.tsx
+msgid "Overlays"
+msgstr "שכבות-על"
+
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
 msgstr "הוספת סימנייה כאן"
@@ -221,6 +258,10 @@ msgstr "הוספת סימנייה כאן"
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "לא ברירת מחדל או שונה בטיסה"
+
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "דגל ממוספר היכן שהכלי היה כשהתחיל כל פריט במשימה"
 
 #: src/logReview/LogReview.tsx
 msgid "Linking…"
@@ -254,6 +295,10 @@ msgstr "{name} (המשימה כפי שנשמרה)"
 msgid "When the log started (from GPS time), this PC's time zone"
 msgstr "מתי התחיל היומן (לפי זמן GPS), באזור הזמן של מחשב זה"
 
+#: src/logReview/logLayers.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "קובצי שכבות-העל שנטענו במסך המשימה (שכבת-על)"
+
 #: src/logReview/LogReview.tsx
 msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
 msgstr "הקלטה של {overlap} מטיסה זו. חומרות ההודעות שלה (שגיאה, אזהרה, מידע) יוחלו על הודעות יומן זה."
@@ -268,9 +313,13 @@ msgid "Recording {name}"
 msgstr "מקליט את {name}"
 
 #. event: e.g. WP 3 WAYPOINT reached; time: when in the log
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/missionHits.ts
 msgid "{event} at {time}"
 msgstr "{event} ב-{time}"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints started"
+msgstr "נקודות ציון שהתחילו"
 
 #: src/logReview/reviewStore.ts
 msgctxt "message level"
@@ -338,6 +387,10 @@ msgstr "מחפש את ה-.tlog של טיסה זו…"
 msgid "Play from here"
 msgstr "ניגון מכאן"
 
+#: src/logReview/logLayers.tsx
+msgid "Terrain warnings"
+msgstr "אזהרות פני שטח"
+
 #: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "הצגת תיקיית היומנים: {dir}"
@@ -373,7 +426,7 @@ msgstr "לחץ לציר השמאלי, לחיצה ימנית לימני"
 msgid "Selection ({selLength})"
 msgstr "בחירה ({selLength})"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "Log tracks"
 msgstr "מסלולי יומן"
 
@@ -389,6 +442,10 @@ msgstr "פתיחת .bin (היומן המובנה) או .tlog (יומן הטלמ�
 msgctxt "button: show the log's field list"
 msgid "Fields"
 msgstr "שדות"
+
+#: src/logReview/logLayers.tsx
+msgid "Numbered markers at the mission's waypoints"
+msgstr "סמנים ממוספרים בנקודות הציון של המשימה"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Click: each time in turn"
@@ -472,6 +529,11 @@ msgstr "חומרות הודעות מתוך {path}"
 msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 msgstr "לחיצה: ניגון משם · גרירה: בחירה · Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הכול"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "הודעות"
+
 #: src/logReview/LogReview.tsx
 msgctxt "button: show the whole log"
 msgid "All"
@@ -493,6 +555,10 @@ msgstr "לא ניתן לנוע ביומן: {error}"
 msgctxt "map tool"
 msgid "Bookmark"
 msgstr "סימנייה"
+
+#: src/logReview/logLayers.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph"
+msgstr "המשימה של היומן (כפי שהכלי שמר אותה, או כפי שנשלחה לאחרונה ב-.tlog); גם בגרף היומן"
 
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: fitted line's value at the selection's start"
@@ -537,7 +603,7 @@ msgstr "חיפוש (GPS.Alt, גובה, הגה גובה…)"
 msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
 msgstr "{0, plural, one {הודעה {messages}} other {{messages} הודעות}}"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "{n, plural, one {{count} point} other {{count} points}}"
 msgstr "{n, plural, one {נקודה {count}} other {{count} נקודות}}"
 
@@ -573,10 +639,19 @@ msgstr "קישור {bestName}"
 msgid "No field matches."
 msgstr "אין שדה תואם."
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "משימה"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column"
 msgid "Samples"
 msgstr "דגימות"
+
+#: src/logReview/logLayers.tsx
+msgid "Switch Mission on to show it"
+msgstr "הפעל את המשימה כדי להציג זאת"
 
 #: src/logReview/LogFields.tsx
 #: src/logReview/LogReview.tsx

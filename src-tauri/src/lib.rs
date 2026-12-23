@@ -18,6 +18,7 @@ mod joystick;
 mod keep_awake;
 mod logic;
 mod net;
+mod page_crash;
 mod passthrough;
 mod plan;
 mod plugin_commands;
@@ -724,6 +725,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .on_page_load(move |window, payload| {
             if payload.event() == PageLoadEvent::Started {
                 startup::mark("rust:page-started");
+                let page = page_crash::Page::at(payload.url().path());
+                page_crash::RECOVERY.lock().unwrap_or_else(|e| e.into_inner()).loading(page, Instant::now());
             }
             if payload.event() == PageLoadEvent::Finished {
                 startup::mark("rust:page-loaded");
@@ -738,6 +741,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     no_default_context_menu(&main)?;
     #[cfg(windows)]
     no_smartscreen(&main)?;
+    #[cfg(windows)]
+    reload_after_page_crash(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
     if !background {
@@ -883,6 +888,92 @@ fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
             log::warn!("SmartScreen setting: {e}");
         }
     })
+}
+
+/// A process behind the main window's page failed (WebView2's `ProcessFailed`): logged, and a dead
+/// page renderer reloaded instead of leaving the window frozen, or replaced by the recovery page
+/// when it keeps dying (`page_crash.rs`); the reloaded page says so (a toast). Pop-outs are
+/// closed first: their pages are driven by the main window's, which is gone (the reloaded page
+/// opens them again from the saved layout).
+#[cfg(windows)]
+fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_REASON, ICoreWebView2ProcessFailedEventArgs2,
+    };
+    use windows_core::Interface;
+    let main = window.clone();
+    // Raised about every 15 s while the page hangs: one line a minute.
+    let unresponsive = mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(60));
+    window.with_webview(move |webview| {
+        let main = main.clone();
+        let handler = webview2_com::ProcessFailedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+            // SAFETY: COM calls on the WebView's own thread, in its event callback.
+            unsafe { args.ProcessFailedKind(&mut kind)? };
+            let kind = kind.0;
+            // Reason and exit code: WebView2 1.0.1108+ (an older runtime: left out of the line).
+            let (reason, exit_code) = match args.cast::<ICoreWebView2ProcessFailedEventArgs2>() {
+                Ok(a) => {
+                    let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
+                    let mut code = 0;
+                    // SAFETY: as above.
+                    let reason = unsafe { a.Reason(&mut reason) }.ok().map(|_| reason.0);
+                    let code = unsafe { a.ExitCode(&mut code) }.ok().map(|_| code);
+                    (reason, code)
+                }
+                Err(_) => (None, None),
+            };
+            if kind == page_crash::kind::RENDER_PROCESS_UNRESPONSIVE && unresponsive.allow().is_none() {
+                return Ok(());
+            }
+            let dead = kind == page_crash::kind::RENDER_PROCESS_EXITED;
+            let next = dead.then(|| page_crash::RECOVERY.lock().unwrap_or_else(|e| e.into_inner()).crash(Instant::now()));
+            let r = page_crash::respond(kind, reason, exit_code, next);
+            match r.level {
+                syslog::LogLevel::Error => log::error!("{}", r.text),
+                _ => log::warn!("{}", r.text),
+            }
+            if let Some(reload) = r.reload {
+                page_crash::record(page_crash::PageCrash {
+                    reason: reason.and_then(page_crash::PageCrashReason::from_webview2),
+                    in_a_row: next.map_or(1, |(_, n)| n),
+                });
+                // Not from inside the WebView2 callback (destroying a pop-out closes its WebView).
+                let main = main.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(reload.delay);
+                    for (label, w) in main.app_handle().webview_windows() {
+                        if label.starts_with(POPOUT_PREFIX) {
+                            let _ = w.destroy();
+                        }
+                    }
+                    let loaded = match reload.page {
+                        page_crash::Page::Main => main.reload(),
+                        page_crash::Page::Recovery => main.navigate(recovery_url(main.app_handle())),
+                    };
+                    if let Err(e) = loaded {
+                        log::error!("reloading the main window's page failed: {e}");
+                    }
+                });
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let added = unsafe { webview.controller().CoreWebView2().and_then(|w| w.add_ProcessFailed(&handler, &mut token)) };
+        if let Err(e) = added {
+            log::error!("page crash handler: {e}");
+        }
+    })
+}
+
+/// The recovery page's URL: from the Vite dev server in dev, else the bundled app's.
+#[cfg(windows)]
+fn recovery_url(app: &AppHandle) -> tauri::Url {
+    let dev = app.config().build.dev_url.clone().filter(|_| tauri::is_dev());
+    let base = dev.unwrap_or_else(|| "http://tauri.localhost/".parse().expect("valid url"));
+    base.join(page_crash::RECOVERY_FILE).expect("valid url")
 }
 
 /// On `window.close()` wry destroys only the WebView inside the window, leaving an empty frame
@@ -1165,6 +1256,7 @@ pub fn run() {
             startup::startup_report,
             syslog::system_log,
             syslog::system_log_write,
+            page_crash::take_page_crash,
             syslog::debug_info,
             logic::logic_state,
             logic::logic_set_rules,

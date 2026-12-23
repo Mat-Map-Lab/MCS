@@ -19,6 +19,10 @@ msgstr "无法加载 {name} 进行回放：{error}"
 msgid "Take it off the graph"
 msgstr "从图表中移除"
 
+#: src/logReview/logLayers.tsx
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "任务的地面检查：路径距地面小于地形警戒距离（系统 > 设置 > 任务规划）处显示黄色 !；进入地面处显示红色 !。指向它查看原因。"
+
 #: src/logReview/LogReview.tsx
 msgid "Filter messages"
 msgstr "筛选消息"
@@ -56,6 +60,15 @@ msgstr "<0>.bin</0>：载具写入其 SD 卡的机载日志（通过“通过 MA
 msgid "WP {seq}"
 msgstr "WP {seq}"
 
+#: src/logReview/logLayers.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "在每条消息时载具所在位置显示一个点（即日志图表显示的级别）；指向某点以查看"
+
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: the log's bookmarks"
+msgid "Bookmarks"
+msgstr "书签"
+
 #: src/logReview/LogReview.tsx
 msgid "Unlink"
 msgstr "取消关联"
@@ -69,10 +82,18 @@ msgstr "筛选"
 msgid "Telemetry log"
 msgstr "遥测日志"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "在日志每个书签时载具所在位置显示带编号的标记"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: maximum"
 msgid "Max"
 msgstr "最大值"
+
+#: src/logReview/logLayers.tsx
+msgid "On this map"
+msgstr "在此地图上"
 
 #: src/logReview/LogReview.tsx
 msgid "Opening {opening}…"
@@ -135,6 +156,10 @@ msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "最近"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "在载具到达每个任务项时所在位置显示带编号的旗标"
+
 #: src/logReview/LogReview.tsx
 msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
 msgstr "此日志的大部分消息不在该 .tlog 中：可能是另一次飞行"
@@ -156,6 +181,10 @@ msgstr "名称"
 #: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "未录制此连接"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints reached"
+msgstr "已到达的航点"
 
 #: src/logReview/LogReview.tsx
 msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
@@ -200,6 +229,10 @@ msgstr "从此时刻播放日志：所有面板显示记录的飞行。连接载
 msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
 msgstr "书签 {n}（{time}）：点击显示；右键从此处播放或删除"
 
+#: src/logReview/logLayers.tsx
+msgid "Waypoints"
+msgstr "航点"
+
 #. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
 #: src/logReview/reviewStore.ts
 msgid "WP {seq} {name}"
@@ -214,6 +247,10 @@ msgstr "筛选"
 msgid "few matched"
 msgstr "匹配较少"
 
+#: src/logReview/logLayers.tsx
+msgid "Overlays"
+msgstr "叠加层"
+
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
 msgstr "在此添加书签"
@@ -221,6 +258,10 @@ msgstr "在此添加书签"
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "非默认值或在飞行中更改"
+
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "在载具开始每个任务项时所在位置显示带编号的旗标"
 
 #: src/logReview/LogReview.tsx
 msgid "Linking…"
@@ -254,6 +295,10 @@ msgstr "{name}（存储的任务）"
 msgid "When the log started (from GPS time), this PC's time zone"
 msgstr "日志开始时间（来自 GPS 时间），本机时区"
 
+#: src/logReview/logLayers.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "在任务屏幕上加载的叠加文件（叠加层）"
+
 #: src/logReview/LogReview.tsx
 msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
 msgstr "记录了此次飞行的 {overlap}。其消息的严重程度（错误、警告、信息）将应用到此日志的消息上。"
@@ -268,9 +313,13 @@ msgid "Recording {name}"
 msgstr "正在录制 {name}"
 
 #. event: e.g. WP 3 WAYPOINT reached; time: when in the log
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/missionHits.ts
 msgid "{event} at {time}"
 msgstr "{time} {event}"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints started"
+msgstr "已开始的航点"
 
 #: src/logReview/reviewStore.ts
 msgctxt "message level"
@@ -338,6 +387,10 @@ msgstr "正在查找此次飞行的 .tlog…"
 msgid "Play from here"
 msgstr "从此处播放"
 
+#: src/logReview/logLayers.tsx
+msgid "Terrain warnings"
+msgstr "地形警告"
+
 #: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "显示日志文件夹：{dir}"
@@ -373,7 +426,7 @@ msgstr "点击用左轴，右键用右轴"
 msgid "Selection ({selLength})"
 msgstr "选区（{selLength}）"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "Log tracks"
 msgstr "日志轨迹"
 
@@ -389,6 +442,10 @@ msgstr "打开 .bin（机载日志）或 .tlog（MCS 或 Mission Planner 录制�
 msgctxt "button: show the log's field list"
 msgid "Fields"
 msgstr "字段"
+
+#: src/logReview/logLayers.tsx
+msgid "Numbered markers at the mission's waypoints"
+msgstr "任务航点处带编号的标记"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Click: each time in turn"
@@ -472,6 +529,11 @@ msgstr "消息严重程度来自 {path}"
 msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 msgstr "点击：从此处播放 · 拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "消息"
+
 #: src/logReview/LogReview.tsx
 msgctxt "button: show the whole log"
 msgid "All"
@@ -493,6 +555,10 @@ msgstr "无法在日志中跳转：{error}"
 msgctxt "map tool"
 msgid "Bookmark"
 msgstr "书签"
+
+#: src/logReview/logLayers.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph"
+msgstr "日志中的任务（载具存储的，或 .tlog 中最后发送的）；也显示在日志图表上"
 
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: fitted line's value at the selection's start"
@@ -537,7 +603,7 @@ msgstr "搜索（GPS.Alt、高度、升降舵…）"
 msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
 msgstr "{0, plural, other {{messages} 条消息}}"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "{n, plural, one {{count} point} other {{count} points}}"
 msgstr "{n, plural, other {{count} 个点}}"
 
@@ -573,10 +639,19 @@ msgstr "关联 {bestName}"
 msgid "No field matches."
 msgstr "没有匹配的字段。"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "任务"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column"
 msgid "Samples"
 msgstr "样本数"
+
+#: src/logReview/logLayers.tsx
+msgid "Switch Mission on to show it"
+msgstr "打开“任务”以显示"
 
 #: src/logReview/LogFields.tsx
 #: src/logReview/LogReview.tsx

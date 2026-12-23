@@ -256,12 +256,12 @@ PACKAGES
   Source: https://github.com/DefinitelyTyped/DefinitelyTyped.git
   License files: LICENSE [T23]
 
-@types/node 26.6.11 (npm package)
+@types/node 26.6.12 (npm package)
   License: MIT
   Source: https://github.com/DefinitelyTyped/DefinitelyTyped.git
   License files: LICENSE [T23]
 
-@types/react 19.3.3 (npm package)
+@types/react 19.3.4 (npm package)
   License: MIT
   Source: https://github.com/DefinitelyTyped/DefinitelyTyped.git
   License files: LICENSE [T23]
@@ -441,7 +441,7 @@ lru-cache 5.1.1 (npm package)
   Source: git://github.com/isaacs/node-lru-cache.git
   License files: LICENSE [T48]
 
-maplibre-gl 6.21.0 (npm package)
+maplibre-gl 6.22.0 (npm package)
   License: BSD-3-Clause
   Source: https://github.com/maplibre/maplibre-gl-js
   License files: LICENSE.txt [T49]

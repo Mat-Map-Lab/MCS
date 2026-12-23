@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Orbit, PITCH_MAX, PITCH_MIN, orbitCamera, panMeters, panOffset, type Pivot } from "./orbit";
+import { DIST_MAX, Orbit, PITCH_MAX, PITCH_MIN, fitView, orbitCamera, panMeters, panOffset, type Pivot } from "./orbit";
 
 const P: Pivot = [-112.1, 36.08, 6000];
 const metersBetween = (a: Pivot, b: Pivot) => {
-  const n = (b[1] - a[1]) * 111_320, e = (b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180);
+  const n = (b[1] - a[1]) * 111_320,
+    e = (b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180);
   return { n, e, up: b[2] - a[2] };
 };
 
@@ -148,5 +149,46 @@ describe("panMeters", () => {
   });
   it("never divides by a view with no height", () => {
     expect(Number.isFinite(panMeters(10, 10, 1000, 60, 0, 36.87)[0])).toBe(true);
+  });
+});
+
+describe("fitView (Fit)", () => {
+  const at = (n: number, e: number, up = 0): Pivot => [P[0] + e / (111_320 * Math.cos((P[1] * Math.PI) / 180)), P[1] + n / 111_320, P[2] + up];
+
+  it("looks at the middle, from far enough that the sphere round the points fits the view", () => {
+    const v = fitView([at(1000, 0), at(-1000, 0), at(0, 300)], 40, 2)!;
+    expect(v.pivot[1]).toBeCloseTo(P[1], 6);
+    // At least 1000 m seen under half of the 40° view.
+    expect(v.dist * Math.sin((20 * Math.PI) / 180)).toBeGreaterThan(1000);
+    expect(v.dist * Math.sin((20 * Math.PI) / 180)).toBeLessThan(1300);
+  });
+  it("steps back for a narrow view, and for heights drawn taller", () => {
+    const pts = [at(0, 0), at(0, 0, 1000)];
+    const wide = fitView(pts, 40, 2)!.dist;
+    expect(fitView(pts, 40, 0.5)!.dist).toBeGreaterThan(wide * 1.5);
+    expect(fitView(pts, 40, 2, 3)!.dist).toBeCloseTo(wide * 3, 0);
+  });
+  it("has nothing to show without points, keeps off a lone one, stays small across the antimeridian", () => {
+    expect(fitView([], 40, 1)).toBeNull();
+    expect(fitView([P], 40, 1)!.dist).toBeGreaterThan(200);
+    const v = fitView(
+      [
+        [179.99, 0, 0],
+        [-179.99, 0, 0],
+      ],
+      40,
+      1,
+    )!;
+    expect(Math.abs(v.pivot[0])).toBeCloseTo(180, 6);
+    expect(v.dist).toBeLessThan(DIST_MAX / 5);
+  });
+  it("frame orbits the point from that distance", () => {
+    const o = new Orbit();
+    o.frame(P, 5000, 0);
+    let r = null;
+    for (let ms = 0; ms < 3000; ms += 16) r = o.step(16, ms, null);
+    expect(o.following).toBe(false);
+    expect(r!.pivot[0]).toBeCloseTo(P[0], 9);
+    expect(o.dist).toBeCloseTo(5000, 0);
   });
 });

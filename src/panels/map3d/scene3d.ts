@@ -73,6 +73,11 @@ const TRAIL = [0xa9 / 255, 0x70 / 255, 1.0, 0.9];
 /** The expected path (expectedPath.ts). */
 export const EXPECTED_CSS = "#d933bf";
 const EXPECTED = [0.85, 0.2, 0.75, 0.95];
+/** The 2D Flight Map's lines ahead of the vehicle and toward its target (--nav-heading, --nav-target). */
+const NAV_HEADING = [1.0, 0x20 / 255, 0x20 / 255, 1.0];
+const NAV_TARGET = [1.0, 0x9a / 255, 0, 1.0];
+/** Their length: about this many pixels at the vehicle, as there. */
+const NAV_PX = 200;
 const DROP = [1.0, 0.85, 0.1, 0.6];
 /** The missions' dashed orange lines (2D: missionOverlay.ts JUMP_COLOR). */
 const JUMP = [1.0, 0x9f / 255, 0x43 / 255, 0.95];
@@ -141,6 +146,10 @@ export class Scene3d implements CustomLayerInterface {
   vehicleClass: VehicleClass = "plane";
   /** Off in the cockpit view (the camera is inside it). */
   showVehicle = true;
+  /** Level lines from the vehicle: ahead along its heading, and toward its target (degrees, or
+   *  null). Drawn with the vehicle. */
+  navHeading = false;
+  navTarget: number | null = null;
   /** The flight track (panels/map/track.ts): one polyline per segment, never joined. */
   trail: Point3[][] = [];
   /** The mission's points (markers and their stalks). */
@@ -192,6 +201,10 @@ export class Scene3d implements CustomLayerInterface {
   /** The log's bookmarks: where the vehicle was at each, m AMSL; placed as logDots, to onLogMarks. */
   logMarks: Point3[] = [];
   onLogMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** Where the log's mission items started or were reached (missionHits.ts), m AMSL; placed as
+   *  logDots, to onLogHits. */
+  logHits: Point3[] = [];
+  onLogHits: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
   /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
@@ -308,6 +321,7 @@ export class Scene3d implements CustomLayerInterface {
       this.onGroundMarks?.(this.groundMarks.map(() => null));
       this.onLogDots?.(this.logDots.map(() => null));
       this.onLogMarks?.(this.logMarks.map(() => null));
+      this.onLogHits?.(this.logHits.map(() => null));
       this.onJumpPoints?.(this.jumpPoints.map(() => null));
       this.onCursor?.(null);
       return;
@@ -488,6 +502,10 @@ export class Scene3d implements CustomLayerInterface {
       const canvas = map.getCanvas();
       this.onLogMarks(this.logMarks.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
     }
+    if (this.onLogHits) {
+      const canvas = map.getCanvas();
+      this.onLogHits(this.logHits.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
     if (this.onGroundMarks) {
       const canvas = map.getCanvas();
       // On the terrain as drawn (queryTerrainElevation: already exaggerated), the path's height
@@ -547,6 +565,21 @@ export class Scene3d implements CustomLayerInterface {
           DROP,
           DROP_PX,
         );
+      if (this.showVehicle) {
+        const len = NAV_PX * mpp * unit;
+        const z = v.alt * ex * unit;
+        const ray = (deg: number): [number, number, number][][] => {
+          const a = (deg * Math.PI) / 180;
+          return [
+            [
+              [0, 0, z],
+              [Math.sin(a) * len, -Math.cos(a) * len, z], // Mercator y grows southward
+            ],
+          ];
+        };
+        if (this.navHeading) addFrame(ray(v.yaw), NAV_HEADING, LINE_PX);
+        if (this.navTarget !== null) addFrame(ray(this.navTarget), NAV_TARGET, LINE_PX);
+      }
     }
     g.bindBuffer(g.ARRAY_BUFFER, this.buf);
     g.bufferData(g.ARRAY_BUFFER, new Float32Array(frameVerts), g.DYNAMIC_DRAW);
@@ -633,19 +666,39 @@ export function dashed(polylines: Point3[][], len: number): Point3[][] {
   return dashPattern(polylines, [len, len])[0];
 }
 
+/** At most this many repeats of a dash pattern in one cut. Dashes are sized for the screen (under a
+ *  meter zoomed in), so a leg thousands of km long (a home left on another continent) would be cut
+ *  into millions of pieces: more vertices than a JavaScript array holds ("Invalid array length"),
+ *  and the page runs out of memory. Past this the pattern is stretched to fit. */
+export const MAX_DASH_PERIODS = 20_000;
+
+const M_PER_DEG = 111_320;
+
+/** Length in m of the segment from a to b, in 3D. */
+function segmentLength(a: Point3, b: Point3): number {
+  const k = Math.cos((a[1] * Math.PI) / 180);
+  return Math.hypot((b[0] - a[0]) * M_PER_DEG * k, (b[1] - a[1]) * M_PER_DEG, b[2] - a[2]);
+}
+
 /** `polylines` cut by a repeating pattern of lengths (m, along the line in 3D): the pieces of
- *  each part of it, the first part's at [0] (a part drawn as a gap is left out by its caller). */
-export function dashPattern(polylines: Point3[][], lens: readonly number[]): Point3[][][] {
-  const out: Point3[][][] = lens.map(() => []);
-  const M_PER_DEG = 111_320;
+ *  each part of it, the first part's at [0] (a part drawn as a gap is left out by its caller).
+ *  At most MAX_DASH_PERIODS repeats: longer lines get a pattern stretched to fit. */
+export function dashPattern(polylines: Point3[][], pattern: readonly number[]): Point3[][][] {
+  const out: Point3[][][] = pattern.map(() => []);
+  let total = 0;
+  for (const pts of polylines) for (let i = 0; i + 1 < pts.length; i++) total += segmentLength(pts[i], pts[i + 1]);
+  const period = pattern.reduce((s, x) => s + x, 0);
+  // Not a usable pattern (zero, NaN): the lines whole, as one part.
+  if (!(period > 0) || !Number.isFinite(total)) return pattern.map((_, i) => (i === 0 ? polylines.filter((l) => l.length > 1) : []));
+  const stretch = Math.max(1, total / period / MAX_DASH_PERIODS);
+  const lens = pattern.map((x) => x * stretch);
   for (const pts of polylines) {
     let part = 0;
     let left = lens[0]; // m to the end of this part
     let piece: Point3[] = [pts[0]];
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i], pts[i + 1]];
-      const k = Math.cos((a[1] * Math.PI) / 180);
-      const d = Math.hypot((b[0] - a[0]) * M_PER_DEG * k, (b[1] - a[1]) * M_PER_DEG, b[2] - a[2]);
+      const d = segmentLength(a, b);
       let at = 0; // m along this segment
       // Strictly: a part ending at the line's end leaves no empty piece after it.
       while (d - at > left) {

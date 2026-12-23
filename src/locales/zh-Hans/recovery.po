@@ -1,0 +1,173 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 01:47-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "HUD"
+msgstr "HUD"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Altitude above home"
+msgstr "相对 Home 点高度"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No vehicle."
+msgstr "没有载具。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Vehicle"
+msgstr "载具"
+
+#: src/recovery/Hud.tsx
+msgid "ARMED"
+msgstr "已解锁"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Ground speed"
+msgstr "地速"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Quick"
+msgstr "快速"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "{times, plural, one {Crashed # time in a row.} other {Crashed # times in a row.}}"
+msgstr "{times, plural, other {已连续崩溃 # 次。}}"
+
+#: src/recovery/Hud.tsx
+msgid "Roll {r}°, pitch {p}°"
+msgstr "横滚 {r}°，俯仰 {p}°"
+
+#: src/recovery/Hud.tsx
+msgid "DISARMED"
+msgstr "已上锁"
+
+#: src/recovery/commands.tsx
+msgid "You cannot re-arm from this page."
+msgstr "无法在此页面重新解锁。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Link lost, reconnecting…"
+msgstr "链路丢失，正在重新连接…"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Details are in the log: <0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+msgstr "详情见日志：<0>%LOCALAPPDATA%\\MCS\\mcs.log</0>"
+
+#: src/recovery/commands.tsx
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "上锁"
+
+#: src/recovery/commands.tsx
+msgid "Sent: {what}"
+msgstr "已发送：{what}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload MCS"
+msgstr "重新加载 MCS"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm vehicle {sysid}?"
+msgstr "确认上锁载具 {sysid}？"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Messages since this page opened"
+msgstr "此页面打开后的消息"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D. Screens you made and all other settings are kept."
+msgstr "将内置屏幕的面板恢复到默认位置，并将所有地图恢复为 2D。您创建的屏幕和其他所有设置都会保留。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Playing a log: not a live vehicle"
+msgstr "正在回放日志：不是实时载具"
+
+#: src/recovery/commands.tsx
+msgid "RTL vehicle {sysid}"
+msgstr "RTL 载具 {sysid}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "MCS recovery page"
+msgstr "MCS 恢复页面"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Click again: resets the layouts"
+msgstr "再次点击：重置布局"
+
+#: src/recovery/PositionPlot.tsx
+msgid "No position yet."
+msgstr "尚无位置。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Reload with default layouts"
+msgstr "以默认布局重新加载"
+
+#: src/recovery/commands.tsx
+msgid "Disarm vehicle {sysid}"
+msgstr "上锁载具 {sysid}"
+
+#: src/recovery/commands.tsx
+msgid "Confirm disarm?"
+msgstr "确认上锁？"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Position"
+msgstr "位置"
+
+#: src/recovery/PositionPlot.tsx
+msgid "The vehicle around home, north up"
+msgstr "载具相对 Home 的位置，北朝上"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "确认 RTL 载具 {sysid}？"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Climb rate"
+msgstr "爬升率"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No messages."
+msgstr "无消息。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Not connected"
+msgstr "未连接"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to home"
+msgstr "到 Home 点的距离"
+
+#: src/recovery/commands.tsx
+msgid "{what} failed: {error}"
+msgstr "{what}失败：{error}"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Last reason: {why}."
+msgstr "最近一次原因：{why}。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "No data from the vehicle for {silent} s. These are the last values received."
+msgstr "已有 {silent} 秒未收到载具数据。以下是最后收到的值。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Distance to waypoint"
+msgstr "到航点的距离"
+
+#: src/recovery/commands.tsx
+msgid "Confirm RTL?"
+msgstr "确认 RTL？"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "The MCS window kept crashing, so this simple page opened instead. The vehicle link is still handled in the background."
+msgstr "MCS 窗口反复崩溃，因此改为打开此简易页面。载具链路仍在后台运行。"
+
+#: src/recovery/RecoveryPage.tsx
+msgid "Heading"
+msgstr "航向"

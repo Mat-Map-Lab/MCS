@@ -13,12 +13,20 @@ msgid "Plane"
 msgstr "Plane"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr "Стартова позиція <0>(або клацніть карту правою кнопкою)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr "Фізична модель"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
 msgstr "Огляд…"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
+msgstr "Довгота старту"
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"
@@ -38,6 +46,10 @@ msgstr "із кешу рельєфу"
 msgctxt "ArduPilot release channel"
 msgid "Beta"
 msgstr "Бета"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
+msgstr "Широта старту"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "All files"
@@ -68,17 +80,13 @@ msgstr ""
 msgid "Download the simulator again even if it is already cached"
 msgstr "Завантажити симулятор знову, навіть якщо він уже є в кеші"
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
-msgstr "Готово: MCS під’єднано до симулятора. Перейдіть на ПОЛІТ, щоб літати."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
+msgstr "Стартова позиція симулятора (щоб перемістити її, клацніть карту правою кнопкою або введіть її на панелі «Симулятор»)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr "RealFlight за адресою {realFlight}. RealFlight 8: версія 8.00.055 або новіша (зв’язок увімкнено завжди). RealFlight 9: увімкніть RealFlight Link у Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Встановіть обидва параметри «Pause Sim…» на No. Після запуску скиньте літальний апарат у RealFlight (пробіл), а потім завантажте файл .parm моделі в АПАРАТ > Повне дерево параметрів."
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
-msgstr "Стартова позиція симулятора (клацніть карту правою кнопкою, щоб перемістити)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr "Власна програма SITL <0>(необов’язково)</0>"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr "Стартова позиція <0>(клацніть карту «Старт симулятора»)</0>"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr "Висота землі ({altUnit} AMSL)"
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr "Випуск"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Готово: MCS під’єднано до симулятора."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr "Використовувати завантажений симулятор"
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr "Rover"
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr "Стартова позиція симулятора: перетягніть прапорець або клацніть карту, щоб перемістити її"
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "Вибір випуску ігнорується; файли середовища виконання і далі беруться зі стабільного випуску."
@@ -218,6 +222,10 @@ msgstr "Вибір випуску ігнорується; файли серед�
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
 msgstr "Heli"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
+msgstr "Стартова позиція"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."

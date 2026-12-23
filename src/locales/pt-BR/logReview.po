@@ -19,6 +19,10 @@ msgstr "Não foi possível carregar {name} para reprodução: {error}"
 msgid "Take it off the graph"
 msgstr "Tirar do gráfico"
 
+#: src/logReview/logLayers.tsx
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+msgstr "A verificação de solo da missão: um ! amarelo onde o trajeto chega a menos que a distância de atenção do terreno em relação ao solo (SISTEMA > Configurações > Planejamento de missão), um ! vermelho onde entra nele. Aponte para um para ver o motivo."
+
 #: src/logReview/LogReview.tsx
 msgid "Filter messages"
 msgstr "Filtrar mensagens"
@@ -56,6 +60,15 @@ msgstr "<0>.bin</0>: o log de bordo que o veículo grava no cartão SD (obtenha-
 msgid "WP {seq}"
 msgstr "WP {seq}"
 
+#: src/logReview/logLayers.tsx
+msgid "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+msgstr "Um ponto onde o veículo estava em cada mensagem (os níveis que o Gráfico do log mostra); aponte para um para lê-la"
+
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: the log's bookmarks"
+msgid "Bookmarks"
+msgstr "Marcadores"
+
 #: src/logReview/LogReview.tsx
 msgid "Unlink"
 msgstr "Desvincular"
@@ -69,10 +82,18 @@ msgstr "Filtrar"
 msgid "Telemetry log"
 msgstr "Log de telemetria"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "Uma marca numerada onde o veículo estava em cada marcador do log"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: maximum"
 msgid "Max"
 msgstr "Máx."
+
+#: src/logReview/logLayers.tsx
+msgid "On this map"
+msgstr "Neste mapa"
 
 #: src/logReview/LogReview.tsx
 msgid "Opening {opening}…"
@@ -135,6 +156,10 @@ msgctxt "recently opened logs"
 msgid "Recent"
 msgstr "Recentes"
 
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "Uma bandeira numerada onde o veículo estava ao alcançar cada item da missão"
+
 #: src/logReview/LogReview.tsx
 msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
 msgstr "A maioria das mensagens deste log não está nesse .tlog: pode ser outro voo"
@@ -156,6 +181,10 @@ msgstr "Nome"
 #: src/logReview/LogStart.tsx
 msgid "Not recording this connection"
 msgstr "Não está gravando esta conexão"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints reached"
+msgstr "Waypoints alcançados"
 
 #: src/logReview/LogReview.tsx
 msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
@@ -200,6 +229,10 @@ msgstr "Reproduzir o log a partir deste momento: todos os painéis mostram o voo
 msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
 msgstr "Marcador {n} ({time}): clique para mostrá-lo; clique com o botão direito para reproduzir a partir dele ou removê-lo"
 
+#: src/logReview/logLayers.tsx
+msgid "Waypoints"
+msgstr "Waypoints"
+
 #. WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT
 #: src/logReview/reviewStore.ts
 msgid "WP {seq} {name}"
@@ -214,6 +247,10 @@ msgstr "Filtrar"
 msgid "few matched"
 msgstr "poucas coincidem"
 
+#: src/logReview/logLayers.tsx
+msgid "Overlays"
+msgstr "Sobreposições"
+
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
 msgstr "Adicionar marcador aqui"
@@ -221,6 +258,10 @@ msgstr "Adicionar marcador aqui"
 #: src/logReview/LogParams.tsx
 msgid "Not default or changed in flight"
 msgstr "Fora do padrão ou alterado em voo"
+
+#: src/logReview/logLayers.tsx
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "Uma bandeira numerada onde o veículo estava ao iniciar cada item da missão"
 
 #: src/logReview/LogReview.tsx
 msgid "Linking…"
@@ -254,6 +295,10 @@ msgstr "{name} (a missão como armazenada)"
 msgid "When the log started (from GPS time), this PC's time zone"
 msgstr "Quando o log começou (pela hora do GPS), no fuso horário deste PC"
 
+#: src/logReview/logLayers.tsx
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "Os arquivos de sobreposição carregados na tela MISSÃO (Sobreposição)"
+
 #: src/logReview/LogReview.tsx
 msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
 msgstr "Gravando durante {overlap} deste voo. As gravidades das mensagens dele (erro, aviso, info) vão para as mensagens deste log."
@@ -268,9 +313,13 @@ msgid "Recording {name}"
 msgstr "Gravando {name}"
 
 #. event: e.g. WP 3 WAYPOINT reached; time: when in the log
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/missionHits.ts
 msgid "{event} at {time}"
 msgstr "{event} em {time}"
+
+#: src/logReview/logLayers.tsx
+msgid "Waypoints started"
+msgstr "Waypoints iniciados"
 
 #: src/logReview/reviewStore.ts
 msgctxt "message level"
@@ -338,6 +387,10 @@ msgstr "Procurando o .tlog deste voo…"
 msgid "Play from here"
 msgstr "Reproduzir daqui"
 
+#: src/logReview/logLayers.tsx
+msgid "Terrain warnings"
+msgstr "Avisos de terreno"
+
 #: src/logReview/LogStart.tsx
 msgid "Show the logs folder: {dir}"
 msgstr "Mostrar a pasta de logs: {dir}"
@@ -373,7 +426,7 @@ msgstr "Clique para o eixo esquerdo, botão direito para o direito"
 msgid "Selection ({selLength})"
 msgstr "Seleção ({selLength})"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "Log tracks"
 msgstr "Rastros do log"
 
@@ -389,6 +442,10 @@ msgstr "Abrir um .bin (o log de bordo) ou um .tlog (o log de telemetria que o MC
 msgctxt "button: show the log's field list"
 msgid "Fields"
 msgstr "Campos"
+
+#: src/logReview/logLayers.tsx
+msgid "Numbered markers at the mission's waypoints"
+msgstr "Marcadores numerados nos waypoints da missão"
 
 #: src/logReview/ReviewMode.tsx
 msgid "Click: each time in turn"
@@ -472,6 +529,11 @@ msgstr "Gravidades das mensagens de {path}"
 msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 msgstr "Clique: reproduzir daí · Arrastar: selecionar · Shift+arrastar: deslocar · Roda: zoom · Clique duplo: tudo"
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "Mensagens"
+
 #: src/logReview/LogReview.tsx
 msgctxt "button: show the whole log"
 msgid "All"
@@ -493,6 +555,10 @@ msgstr "Não foi possível navegar no log: {error}"
 msgctxt "map tool"
 msgid "Bookmark"
 msgstr "Marcador"
+
+#: src/logReview/logLayers.tsx
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph"
+msgstr "A missão do log (como o veículo a armazenou, ou como enviada por último em um .tlog); também no Gráfico do log"
 
 #: src/logReview/LogGraph.tsx
 msgctxt "table column: fitted line's value at the selection's start"
@@ -537,7 +603,7 @@ msgstr "Buscar (GPS.Alt, altitude, profundor…)"
 msgid "{0, plural, one {{messages} message} other {{messages} messages}}"
 msgstr "{0, plural, one {{messages} mensagem} other {{messages} mensagens}}"
 
-#: src/logReview/ReviewMode.tsx
+#: src/logReview/logLayers.tsx
 msgid "{n, plural, one {{count} point} other {{count} points}}"
 msgstr "{n, plural, one {{count} ponto} other {{count} pontos}}"
 
@@ -573,10 +639,19 @@ msgstr "Vincular {bestName}"
 msgid "No field matches."
 msgstr "Nenhum campo corresponde."
 
+#: src/logReview/logLayers.tsx
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "Missão"
+
 #: src/logReview/LogGraph.tsx
 msgctxt "table column"
 msgid "Samples"
 msgstr "Amostras"
+
+#: src/logReview/logLayers.tsx
+msgid "Switch Mission on to show it"
+msgstr "Ative Missão para mostrar"
 
 #: src/logReview/LogFields.tsx
 #: src/logReview/LogReview.tsx

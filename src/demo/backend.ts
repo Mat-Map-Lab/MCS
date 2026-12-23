@@ -193,7 +193,7 @@ const handlers: Handlers = {
     const name = ACK_NAMES[command] ?? `COMMAND_${command}`;
     switch (command) {
       case 400:
-        return arm(sysid, params[0] === 1, params[1] === 21196);
+        return arm(sysid, params[0] === 1, params[1] === 21196 || (params[0] === 1 && params[1] === 2989));
       case 176:
         return setMode(sysid, params[1]);
       case 20:
@@ -216,7 +216,8 @@ const handlers: Handlers = {
   // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations and motor test are marked
   // "Not available in the web demo": the pretend plane has no sensors to calibrate, no motors to spin).
   setup_command: ({ sysid, command }) => {
-    if (command.kind === "motorTest" || command.kind === "motorTestStop") throw t`Motor test is not available in the web demo: it needs the MCS desktop app`;
+    if (command.kind === "motorTest" || command.kind === "motorPwm" || command.kind === "motorTestStop")
+      throw t`Motor test is not available in the web demo: it needs the MCS desktop app`;
     if (command.kind !== "reboot") throw t`Calibration is not available in the web demo: it needs the MCS desktop app`;
     reboot(sysid);
     return "accepted";

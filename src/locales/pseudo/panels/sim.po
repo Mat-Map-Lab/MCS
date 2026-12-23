@@ -13,11 +13,19 @@ msgid "Plane"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position <0>(or right-click the map)</0>"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Physics model"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Browse…"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start longitude"
 msgstr ""
 
 #: src/panels/sim/simOptions.ts
@@ -37,6 +45,10 @@ msgstr ""
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start latitude"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -68,16 +80,12 @@ msgstr ""
 msgid "Download the simulator again even if it is already cached"
 msgstr ""
 
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "Ready: MCS is connected to the simulator. Switch to FLIGHT to fly."
+#: src/panels/sim/simStart.tsx
+msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr ""
-
-#: src/panels/sim/simStart.tsx
-msgid "Simulator start position (right-click the map to move it)"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -129,10 +137,6 @@ msgid "Custom SITL program <0>(optional)</0>"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "Start position <0>(click the Simulator Start map)</0>"
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Ground altitude ({altUnit} AMSL)"
 msgstr ""
 
@@ -172,6 +176,10 @@ msgid "Release"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Ready: MCS is connected to the simulator."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Use the downloaded simulator"
 msgstr ""
 
@@ -206,10 +214,6 @@ msgctxt "ArduPilot vehicle type"
 msgid "Rover"
 msgstr ""
 
-#: src/panels/sim/SimMode.tsx
-msgid "Simulator start position: drag the flag, or click the map, to move it"
-msgstr ""
-
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr ""
@@ -217,6 +221,10 @@ msgstr ""
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type: helicopter"
 msgid "Heli"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Start position"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx

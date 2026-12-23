@@ -1093,16 +1093,21 @@ impl Hub {
 
     // ---------------------------------------------------------------- commands
 
-    /// The COMMAND_LONG that arms / disarms (`force`: bypass the checks).
-    pub fn arm_command(arm: bool, force: bool) -> (MavCmd, [f32; 7]) {
-        // 21196 is the "force" value ArduPilot and PX4 accept to bypass arming checks.
-        let p2 = if force { 21196.0 } else { 0.0 };
+    /// The COMMAND_LONG that arms / disarms this vehicle (`force`: bypass the checks).
+    pub fn arm_command(&self, sysid: u8, arm: bool, force: bool) -> (MavCmd, [f32; 7]) {
+        // MAVLink's "force" value is 21196, but ArduPilot up to 4.5 takes it only to disarm: with it
+        // Arm still runs the checks. Every ArduPilot version arms on 2989, which PX4 doesn't know.
+        let p2 = match (force, arm, self.firmware_of(sysid)) {
+            (false, ..) => 0.0,
+            (true, true, Firmware::ArduPlane | Firmware::ArduCopter | Firmware::ArduRover | Firmware::ArduSub) => 2989.0,
+            (true, ..) => 21196.0,
+        };
         let p1 = if arm { 1.0 } else { 0.0 };
         (MavCmd::MAV_CMD_COMPONENT_ARM_DISARM, [p1, p2, 0., 0., 0., 0., 0.])
     }
 
     pub fn arm(&self, sysid: u8, arm: bool, force: bool) -> Result<(), String> {
-        let (cmd, p) = Self::arm_command(arm, force);
+        let (cmd, p) = self.arm_command(sysid, arm, force);
         self.command_long(sysid, cmd, p)
     }
 

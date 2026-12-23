@@ -423,6 +423,14 @@
   z-index: 3;
 }
 
+/* In the 3D view: placed by its transform (Map3dPanel.tsx). */
+.log-wp-hit-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+
 /* Linking a .bin to the .tlog of the same flight (toolbar and Messages panel). */
 .log-link {
   display: inline-flex;

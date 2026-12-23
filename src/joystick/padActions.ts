@@ -25,7 +25,7 @@ import { askInWindow } from "../shell/ConfirmButton";
 import { joystickOffs, joystickStore } from "./joystick";
 import { type ConfirmStyle, allowsArmed, getConfirmStyle } from "../shell/confirmStyles";
 import { toast } from "../shell/toast";
-import { clearReboot } from "../vehicle/setupParams";
+import { rebootAutopilot } from "../vehicle/setupParams";
 
 /** Bank buttons a joystick button can press (the others need a value typed or picked). */
 export const PAD_TYPES = new Set<TileType>(["arm", "safety", "reboot", "mode", "wpPrev", "wpNext", "restartMission", "control"]);
@@ -90,7 +90,11 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
       label: t`Reboot Vehicle`,
       confirmLabel: t`Reboot now?`,
       style: style("rebootVehicle"),
-      run: () => void run(t`Reboot Vehicle`, api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot)),
+      run: () =>
+        void run(
+          t`Reboot Vehicle`,
+          rebootAutopilot(v.sysid).then(() => {}),
+        ),
     };
   }
   if (item.startsWith("mode:")) {

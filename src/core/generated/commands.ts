@@ -63,6 +63,7 @@ import type { NetAsk } from "./NetAsk";
 import type { NetOverview } from "./NetOverview";
 import type { NetStatus } from "./NetStatus";
 import type { NetworkState } from "./NetworkState";
+import type { PageCrash } from "./PageCrash";
 import type { ParamSet } from "./ParamSet";
 import type { PassthroughOptions } from "./PassthroughOptions";
 import type { PassthroughPorts } from "./PassthroughPorts";
@@ -283,6 +284,7 @@ export interface Commands {
   stop_reconnecting: { args: { }; result: void };
   system_log: { args: { after?: number | null }; result: Array<LogLine> };
   system_log_write: { args: { level: LogLevel; text: string }; result: void };
+  take_page_crash: { args: { }; result: PageCrash | null };
   terrain_at: { args: { lat: number; lon: number; fetch: boolean; purpose: TerrainUse }; result: TerrainAt };
   terrain_elevations: { args: { points: Array<[number, number]>; purpose: TerrainUse }; result: Array<number | null> };
   terrain_range: { args: { west: number; south: number; east: number; north: number; level: number }; result: TerrainRange };

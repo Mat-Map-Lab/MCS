@@ -436,6 +436,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
     "omniMap.follow",
     "omniMap.flightHidden",
     "omniMap.planHidden",
+    "omniMap.reviewHidden",
     "omniMap.3d",
     // Its 3D view's (map3d/Map3dPanel.tsx Map3dView; the map type is the tab's).
     "map3d.antennaLos",

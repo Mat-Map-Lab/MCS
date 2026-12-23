@@ -82,6 +82,10 @@ msgstr "Курс"
 msgid "zoom in for terrain"
 msgstr "наблизьте, щоб побачити рельєф"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Insert a point here (click, or drag to place)"
+msgstr "Вставити точку тут (клацніть або перетягніть, щоб розмістити)"
+
 #: src/panels/map/adsb.ts
 msgid "Balloons and airships"
 msgstr "Аеростати й дирижаблі"
@@ -260,6 +264,10 @@ msgstr "Немає"
 msgid "Ground vehicles, obstacles, space"
 msgstr "Наземний транспорт, перешкоди, космос"
 
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey center: drag to move"
+msgstr "Центр зйомки: перетягніть, щоб перемістити"
+
 #: src/panels/map/FlyTo.tsx
 msgid "Fly To Here"
 msgstr "Летіти сюди"
@@ -411,10 +419,6 @@ msgstr "Координати"
 #: src/panels/map/overlaySetting.ts
 msgid "NOAA Radar"
 msgstr "Радар NOAA"
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start"
-msgstr "Старт симулятора"
 
 #: src/panels/map/baseMap.tsx
 msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
@@ -610,6 +614,7 @@ msgstr "Вигляд карти"
 msgid "Go online to load the current edition."
 msgstr "Перейдіть в онлайн, щоб завантажити поточне видання."
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)"
 msgstr "Редагувати план: перемкнути цю карту в режим плану, щоб змінити місію, геозону й точки збору («Готово» повертає назад)"
@@ -867,6 +872,7 @@ msgstr "Sectional"
 msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
 msgstr "Припинити вимірювання й залишити лінію на карті (або подвійне клацання / Enter)"
 
+#: src/panels/map/FlightMenu.tsx
 #: src/panels/map/MapView.tsx
 msgid "Edit plan"
 msgstr "Змінити план"
@@ -900,6 +906,7 @@ msgid "The vehicle switches to Guided, flies here and holds here."
 msgstr "Апарат переходить у Guided, летить сюди й утримує тут позицію."
 
 #: src/panels/map/fenceOverlay.ts
+#: src/panels/map/surveyOverlay.ts
 msgid "Drag to change the radius"
 msgstr "Перетягніть, щоб змінити радіус"
 
@@ -931,6 +938,10 @@ msgstr "Планери, надлегкі судна, парашути"
 #: src/panels/map/overlaySetting.ts
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes."
 msgstr "Радар із контролем якості Національної метеослужби США (MRMS): континентальна частина США, Аляска, Гаваї, Кариби й Гуам, кадр кожні 6-8 хвилин."
+
+#: src/panels/map/surveyOverlay.ts
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Точка {corner} лінії зйомки: перетягніть, щоб перемістити, клацніть правою кнопкою для меню"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"
@@ -1030,10 +1041,6 @@ msgstr "висота"
 #: src/panels/map/CursorReadout.tsx
 msgid "Ground elevation under the mouse (SRTM terrain, above mean sea level)."
 msgstr "Висота землі під вказівником миші (рельєф SRTM, над середнім рівнем моря)."
-
-#: src/panels/map/mapModes.ts
-msgid "Simulator Start: where the simulated vehicle starts (SIMULATE)"
-msgstr "Старт симулятора: де починає симульований апарат (СИМУЛЯЦІЯ)"
 
 #: src/panels/map/cachedOnly.ts
 msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
