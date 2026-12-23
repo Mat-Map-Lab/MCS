@@ -36,6 +36,7 @@ import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 import { afterStartup, reportFirstFrame, startupMark } from "../core/startup";
 import { missingFeatures, oldWebViewWarning, webviewVersion } from "../core/webviewSupport";
 import { toast } from "./toast";
+import { showPageCrashNote } from "./pageCrashNote";
 
 refuseFileDrops(window);
 
@@ -63,6 +64,9 @@ afterStartup(() => {
   const warning = oldWebViewWarning(missingFeatures(), webviewVersion(), WEB);
   if (warning) toast(warning, { severity: "warn", ms: 30000 });
 });
+
+/** A reload after the page's renderer died (page_crash.rs): told once the first screen is up. */
+afterStartup(() => void showPageCrashNote());
 
 /** Back on SETTINGS > Profiles after the reload that applied a profile, with what came in and
  *  what didn't (here, not in SystemView: that isn't loaded until SETTINGS is shown). */

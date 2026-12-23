@@ -1589,6 +1589,10 @@ msgstr "כתובת caster להדבקה"
 msgid "\"{name}\" is in the way: move or remove it first."
 msgstr "\"{name}\" חוסם את הדרך: הזז או הסר אותו תחילה."
 
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "הקישור לכלי המשיך לפעול. הפרטים ביומן המערכת."
+
 #: src/shell/SystemView.tsx
 #: src/system/LogicFunctions.tsx
 msgid "Logic Functions"
@@ -8445,6 +8449,11 @@ msgstr "הגדר יוצאה אל {path}"
 msgid "none (direct)"
 msgstr "ללא (ישיר)"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "קרס"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Bytes/s"
 msgstr "בתים/s"
@@ -8472,6 +8481,11 @@ msgstr "העתקת ההודעות כטקסט"
 #: src/layout/TapesEditor.tsx
 msgid "Airspeed shown"
 msgstr "מהירות האוויר המוצגת"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "הופסק"
 
 #: src/vehicle/Failsafes.tsx
 msgid "Battery Monitor ›"
@@ -8533,6 +8547,11 @@ msgstr "השהיית בלימה"
 #: src/vehicle/DroneCan.tsx
 msgid "Connect DroneCAN"
 msgstr "חיבור DroneCAN"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "שגיאה לא צפויה"
 
 #: src/core/theme.ts
 msgid "Panels"
@@ -10115,6 +10134,11 @@ msgstr "תחזוקה"
 msgid "A log is recorded while a vehicle is connected"
 msgstr "יומן מוקלט כל עוד כלי מחובר"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "ההפעלה נכשלה"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז"
@@ -10773,6 +10797,11 @@ msgstr "גובה מעל הבית כשהכלי חמוש (\"גובה 400 רגל\")
 #: src/vehicle/InstallFirmware.tsx
 msgid "Load firmware: {error}"
 msgstr "טעינת קושחה: {error}"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "לא מגיב"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
@@ -13759,6 +13788,10 @@ msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: אזו�
 msgid "Calibrate from a measurement"
 msgstr "כיול לפי מדידה"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "חלון MCS הפסיק לעבוד ({why}) ונטען מחדש."
+
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Flight modes (set at once; RTL asks as set for it)"
 msgstr "מצבי טיסה (נקבעים מיד; RTL מבקש אישור כפי שהוגדר עבורו)"
@@ -16239,6 +16272,11 @@ msgstr "פונקציות לוגיות: לא ניתן לשמור את הפונק�
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD. רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD. הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "תיקיית הנתונים שלו נמחקה"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Copy name"
 msgstr "העתקת שם"
@@ -18562,6 +18600,10 @@ msgstr "הגדרות כוונון settings tuning"
 msgid "Can't compare these altitude frames"
 msgstr "לא ניתן להשוות בין מסגרות גובה אלה"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "חלון MCS הפסיק לעבוד ונטען מחדש."
+
 #: src/vehicle/tuningLayout.ts
 msgid "Position controller"
 msgstr "בקר מיקום"
@@ -19091,6 +19133,11 @@ msgstr "החרגה"
 #: src/layout/HudPresets.tsx
 msgid "Load HUD preset"
 msgstr "טעינת תבנית HUD"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "אין מספיק זיכרון"
 
 #: src/logic/model.ts
 msgid "Green"
@@ -21923,6 +21970,10 @@ msgstr "חזרה לחומרות של יומן זה עצמו (השגיאות וה
 #: src/profiles/profile.ts
 msgid "Every logic function and its buttons / switches (replaces the ones here)"
 msgstr "כל הפונקציות הלוגיות והלחצנים / המתגים שלהן (מחליף את אלה שכאן)"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "זה קרה {n} פעמים ברצף: כל טעינה מחדש ממתינה זמן רב יותר."
 
 #: src/panels/hud/hudWidgets.ts
 msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"

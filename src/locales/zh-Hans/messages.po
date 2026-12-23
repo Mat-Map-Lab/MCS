@@ -1589,6 +1589,10 @@ msgstr "要粘贴的 caster 地址"
 msgid "\"{name}\" is in the way: move or remove it first."
 msgstr "“{name}”挡住了位置：请先移动或移除它。"
 
+#: src/shell/pageCrashNote.ts
+msgid "The vehicle link kept running. Details are in the System Log."
+msgstr "与飞行器的连接一直在运行。详细信息见系统日志。"
+
 #: src/shell/SystemView.tsx
 #: src/system/LogicFunctions.tsx
 msgid "Logic Functions"
@@ -8445,6 +8449,11 @@ msgstr "已将围栏导出到 {path}"
 msgid "none (direct)"
 msgstr "无（直连）"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "crashed"
+msgstr "崩溃"
+
 #: src/panels/linkStats/LinkStatsPanel.tsx
 msgid "Bytes/s"
 msgstr "字节/秒"
@@ -8472,6 +8481,11 @@ msgstr "以文本形式复制消息"
 #: src/layout/TapesEditor.tsx
 msgid "Airspeed shown"
 msgstr "显示的空速"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "terminated"
+msgstr "已终止"
 
 #: src/vehicle/Failsafes.tsx
 msgid "Battery Monitor ›"
@@ -8533,6 +8547,11 @@ msgstr "刹车延迟"
 #: src/vehicle/DroneCan.tsx
 msgid "Connect DroneCAN"
 msgstr "连接 DroneCAN"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "unexpected error"
+msgstr "意外错误"
 
 #: src/core/theme.ts
 msgid "Panels"
@@ -10115,6 +10134,11 @@ msgstr "维护"
 msgid "A log is recorded while a vehicle is connected"
 msgstr "连接载具时会录制日志"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "failed to start"
+msgstr "启动失败"
+
 #: src/panels/plan/PlanMode.tsx
 msgid "Circle the vehicle must stay out of: click the center"
 msgstr "载具必须保持在外的圆：点击圆心"
@@ -10773,6 +10797,11 @@ msgstr "解锁期间相对家的高度（“高度 400 英尺”）；留空或 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Load firmware: {error}"
 msgstr "加载固件：{error}"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "not responding"
+msgstr "无响应"
 
 #: src/vehicle/failsafeFlow.ts
 msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
@@ -13759,6 +13788,10 @@ msgstr "没有地面站能清晰看到载具：路径中有 {length} 的菲涅�
 msgid "Calibrate from a measurement"
 msgstr "根据测量值校准"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working ({why}) and was reloaded."
+msgstr "MCS 窗口停止工作（{why}），已重新加载。"
+
 #: src/panels/joystick/JoystickPanel.tsx
 msgid "Flight modes (set at once; RTL asks as set for it)"
 msgstr "飞行模式（立即设置；RTL 按其设置询问）"
@@ -16239,6 +16272,11 @@ msgstr "逻辑功能：无法保存功能：{error}"
 msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
 msgstr "ArduPlane 忽略 LOITER_TIME 的半径：它始终按 WP_LOITER_RAD 飞行。只使用其符号：负数 = 逆时针，0 或正数 = WP_LOITER_RAD 的方向。请输入 0 或 WP_LOITER_RAD 的值，逆时针时取负。"
 
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "its data folder was deleted"
+msgstr "其数据文件夹已被删除"
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Copy name"
 msgstr "复制名称"
@@ -18562,6 +18600,10 @@ msgstr "设置 调参 settings tuning"
 msgid "Can't compare these altitude frames"
 msgstr "无法比较这些高度参考系"
 
+#: src/shell/pageCrashNote.ts
+msgid "The MCS window stopped working and was reloaded."
+msgstr "MCS 窗口停止工作，已重新加载。"
+
 #: src/vehicle/tuningLayout.ts
 msgid "Position controller"
 msgstr "位置控制器"
@@ -19089,6 +19131,11 @@ msgstr "排除"
 #: src/layout/HudPresets.tsx
 msgid "Load HUD preset"
 msgstr "加载 HUD 预设"
+
+#: src/shell/pageCrashNote.ts
+msgctxt "why the MCS window's page stopped"
+msgid "out of memory"
+msgstr "内存不足"
 
 #: src/logic/model.ts
 msgid "Green"
@@ -21921,6 +21968,10 @@ msgstr "恢复此日志自身的严重程度（仅其错误和事件）"
 #: src/profiles/profile.ts
 msgid "Every logic function and its buttons / switches (replaces the ones here)"
 msgstr "所有逻辑功能及其按钮 / 开关（替换此处现有的）"
+
+#: src/shell/pageCrashNote.ts
+msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr "已连续发生 {n} 次：每次重新加载都会等待更久。"
 
 #: src/panels/hud/hudWidgets.ts
 msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"

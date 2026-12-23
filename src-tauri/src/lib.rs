@@ -885,7 +885,8 @@ fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 /// A process behind the main window's page failed (WebView2's `ProcessFailed`): logged, and a dead
-/// page renderer reloaded instead of leaving the window frozen (`page_crash.rs`). Pop-outs are
+/// page renderer reloaded instead of leaving the window frozen, later and later while it keeps
+/// dying (`page_crash.rs`); the reloaded page says so (a toast). Pop-outs are
 /// closed first: their pages are driven by the main window's, which is gone (the reloaded page
 /// opens them again from the saved layout).
 #[cfg(windows)]
@@ -896,7 +897,7 @@ fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
     };
     use windows_core::Interface;
     let main = window.clone();
-    let limit = Mutex::new(page_crash::ReloadLimit::default());
+    let backoff = Mutex::new(page_crash::ReloadBackoff::default());
     // Raised about every 15 s while the page hangs: one line a minute.
     let unresponsive = mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(60));
     window.with_webview(move |webview| {
@@ -922,16 +923,26 @@ fn reload_after_page_crash(window: &WebviewWindow) -> tauri::Result<()> {
             if kind == page_crash::kind::RENDER_PROCESS_UNRESPONSIVE && unresponsive.allow().is_none() {
                 return Ok(());
             }
-            let may_reload = kind == page_crash::kind::RENDER_PROCESS_EXITED && limit.lock().unwrap_or_else(|e| e.into_inner()).take(std::time::Instant::now());
-            let r = page_crash::respond(kind, reason, exit_code, may_reload);
+            let dead = kind == page_crash::kind::RENDER_PROCESS_EXITED;
+            let streak = if dead {
+                backoff.lock().unwrap_or_else(|e| e.into_inner()).crash(std::time::Instant::now())
+            } else {
+                (Duration::ZERO, 0)
+            };
+            let r = page_crash::respond(kind, reason, exit_code, streak);
             match r.level {
                 syslog::LogLevel::Error => log::error!("{}", r.text),
                 _ => log::warn!("{}", r.text),
             }
-            if r.reload {
+            if let Some(delay) = r.reload {
+                page_crash::record(page_crash::PageCrash {
+                    reason: reason.and_then(page_crash::PageCrashReason::from_webview2),
+                    in_a_row: streak.1,
+                });
                 // Not from inside the WebView2 callback (destroying a pop-out closes its WebView).
                 let main = main.clone();
                 std::thread::spawn(move || {
+                    std::thread::sleep(delay);
                     for (label, w) in main.app_handle().webview_windows() {
                         if label.starts_with(POPOUT_PREFIX) {
                             let _ = w.destroy();
@@ -1227,6 +1238,7 @@ pub fn run() {
             startup::startup_report,
             syslog::system_log,
             syslog::system_log_write,
+            page_crash::take_page_crash,
             syslog::debug_info,
             logic::logic_state,
             logic::logic_set_rules,

@@ -68,6 +68,8 @@ const handlers: Handlers = {
   set_keep_awake: () => undefined,
   set_auto_reconnect: () => undefined,
   plugins_mission: () => undefined,
+  // The browser has no WebView2 to recover (page_crash.rs).
+  take_page_crash: () => null,
   system_log_write: ({ level, text }) => {
     (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(text);
   },

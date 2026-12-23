@@ -161,6 +161,8 @@ export type { OutputKind } from "./OutputKind";
 export type { PadInfo } from "./PadInfo";
 export type { PadKind } from "./PadKind";
 export type { PadState } from "./PadState";
+export type { PageCrash } from "./PageCrash";
+export type { PageCrashReason } from "./PageCrashReason";
 export type { Param } from "./Param";
 export type { ParamDef } from "./ParamDef";
 export type { ParamMap } from "./ParamMap";
