@@ -924,6 +924,7 @@ msgid "The overlay files (Overlay)"
 msgstr "Los archivos de superposición (Superposición)"
 
 #: src/panels/plan/PlanModeSwitch.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "plan mode tab: survey areas"
 msgid "Survey"
 msgstr "Levantamiento"

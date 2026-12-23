@@ -924,6 +924,7 @@ msgid "The overlay files (Overlay)"
 msgstr "The overlay files (Overlay)"
 
 #: src/panels/plan/PlanModeSwitch.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "plan mode tab: survey areas"
 msgid "Survey"
 msgstr "Survey"

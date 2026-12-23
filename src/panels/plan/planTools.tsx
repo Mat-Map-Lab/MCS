@@ -1,5 +1,5 @@
 // The tools that edit the plan on a map, the same on the 2D map (PlanMode.tsx) and the 3D view
-// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Fence, Select), what a click with each
+// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Survey, Fence, Select), what a click with each
 // does, the area being drawn, and the selection across lists. Each map only says where a click
 // landed and which points an outline holds. The right-click menu is PlanMenu.tsx.
 import { plural, t } from "@lingui/core/macro";
@@ -156,7 +156,7 @@ const FENCE_TOOLS: { id: FenceTool; label: string; icon: ReactNode; title: strin
 ];
 
 /** The tools that add to the mission, the rally points and the survey areas. */
-const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; title3d: string; cls?: string }[] = [
+const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; title3d: string }[] = [
   {
     id: "home",
     get label() {
@@ -202,7 +202,6 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; t
       return t({ message: "Survey polygon", context: "map tool" });
     },
     icon: <IconSurvey />,
-    cls: "survey",
     get title() {
       return t`Survey polygon: click the map for each corner, then Finish; a click on an area selects it`;
     },
@@ -216,7 +215,6 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; t
       return t({ message: "Survey circle", context: "map tool" });
     },
     icon: <IconSurveyCircle />,
-    cls: "survey",
     get title() {
       return t`Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it`;
     },
@@ -230,7 +228,6 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; t
       return t({ message: "Survey line", context: "map tool" });
     },
     icon: <IconSurveyLine />,
-    cls: "survey",
     get title() {
       return t`Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it`;
     },
@@ -487,23 +484,27 @@ function DrawingStatus({ corners, line = false, title, onFinish }: { corners: nu
  *  shows on. `threeD`: the 3D view's hints. */
 export function PlanToolbar({ tools, threeD = false }: { tools: PlanTools; threeD?: boolean }) {
   const { tool, areaTool, setAreaTool, drawing, surveyDrawing, toolsOpen, setToolsOpen, pickAddTool } = tools;
+  const addButton = (a: (typeof ADD_TOOLS)[number]) => {
+    const on = tool === a.id && !areaTool;
+    return (
+      <ToolButton
+        key={a.id}
+        icon={a.icon}
+        label={a.label}
+        className={isSurveyTool(a.id) ? "survey" : undefined}
+        active={on}
+        title={`${threeD ? a.title3d : a.title}. ${t`Click again to put it down.`}`}
+        onClick={() => pickAddTool(on ? null : a.id)}
+      />
+    );
+  };
   return (
     <>
       <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
-        {ADD_TOOLS.map((a) => {
-          const on = tool === a.id && !areaTool;
-          return (
-            <ToolButton
-              key={a.id}
-              icon={a.icon}
-              label={a.label}
-              className={a.cls}
-              active={on}
-              title={`${threeD ? a.title3d : a.title}. ${t`Click again to put it down.`}`}
-              onClick={() => pickAddTool(on ? null : a.id)}
-            />
-          );
-        })}
+        {ADD_TOOLS.filter((a) => !isSurveyTool(a.id)).map(addButton)}
+      </div>
+      <div className="tool-group survey-tools" role="group" aria-label={t({ message: "Survey", context: "plan mode tab: survey areas" })}>
+        {ADD_TOOLS.filter((a) => isSurveyTool(a.id)).map(addButton)}
       </div>
       {surveyDrawing !== null && (
         <DrawingStatus

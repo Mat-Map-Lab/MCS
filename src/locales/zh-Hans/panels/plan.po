@@ -924,6 +924,7 @@ msgid "The overlay files (Overlay)"
 msgstr "叠加文件（叠加层）"
 
 #: src/panels/plan/PlanModeSwitch.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "plan mode tab: survey areas"
 msgid "Survey"
 msgstr "测绘"

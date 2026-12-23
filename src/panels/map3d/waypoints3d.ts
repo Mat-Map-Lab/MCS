@@ -21,6 +21,8 @@ export interface Mark {
   color?: string;
   /** Stands on its point (a ground station's tag on its antenna) rather than centered on it. */
   bottom?: boolean;
+  /** Has a place, so a box or lasso finds it, but no marker (a survey's waypoint). */
+  hidden?: boolean;
 }
 
 /** Column-major 4×4 `m` (Mercator units relative to the scene's origin → clip space) applied to
@@ -35,6 +37,8 @@ export function project(m: ArrayLike<number>, p: readonly [number, number, numbe
 export class WaypointMarks {
   private els: HTMLDivElement[] = [];
   private marks: Mark[] = [];
+  /** Which mark each element is for: all but the hidden ones. */
+  private shown: number[] = [];
   /** Editable: a press on a marker (its mark, the event); null: read-only. */
   private onDown: ((mark: Mark, e: PointerEvent) => void) | null = null;
   /** Editable: a right-click on a marker. */
@@ -49,13 +53,18 @@ export class WaypointMarks {
   setEditable(onDown: ((mark: Mark, e: PointerEvent) => void) | null, onMenu: ((mark: Mark, e: MouseEvent) => void) | null = null) {
     this.onDown = onDown;
     this.onMenu = onMenu;
-    this.els.forEach((el, i) => this.style(el, this.marks[i]));
+    this.els.forEach((el, i) => this.style(el, this.markOf(i)));
   }
 
   /** The selected items (their indexes in the mission; -1: home). */
   setSelected(indexes: ReadonlySet<number>) {
     this.selected = indexes;
-    this.els.forEach((el, i) => this.style(el, this.marks[i]));
+    this.els.forEach((el, i) => this.style(el, this.markOf(i)));
+  }
+
+  /** The mark element `i` is for. */
+  private markOf(i: number): Mark | undefined {
+    return this.marks[this.shown[i]];
   }
 
   private style(el: HTMLDivElement, m: Mark | undefined) {
@@ -66,8 +75,10 @@ export class WaypointMarks {
 
   set(marks: Mark[]) {
     this.marks = marks;
-    while (this.els.length > marks.length) this.els.pop()!.remove();
-    marks.forEach((m, i) => {
+    this.shown = marks.flatMap((m, k) => (m.hidden ? [] : [k]));
+    while (this.els.length > this.shown.length) this.els.pop()!.remove();
+    this.shown.forEach((k, i) => {
+      const m = marks[k];
       let el = this.els[i];
       if (!el) {
         el = this.box.ownerDocument.createElement("div");
@@ -76,13 +87,13 @@ export class WaypointMarks {
         el.style.display = "none";
         const at = this.els.length;
         el.addEventListener("pointerdown", (e) => {
-          const mark = this.marks[at];
+          const mark = this.markOf(at);
           if (!this.onDown || !mark) return;
           e.stopPropagation();
           this.onDown(mark, e);
         });
         el.addEventListener("contextmenu", (e) => {
-          const mark = this.marks[at];
+          const mark = this.markOf(at);
           if (!this.onDown || !mark) return;
           e.preventDefault();
           e.stopPropagation();
@@ -103,20 +114,21 @@ export class WaypointMarks {
   place(xy: readonly ([number, number] | null)[], current: number | null) {
     this.at = xy;
     this.els.forEach((el, i) => {
-      const at = xy[i];
+      const at = xy[this.shown[i]];
+      const mark = this.markOf(i);
       if (!at) {
         el.style.display = "none";
         return;
       }
       el.style.display = "";
-      const up = this.marks[i]?.bottom ? -100 : -50;
+      const up = mark?.bottom ? -100 : -50;
       el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, ${up}%)`;
       // Not home: ArduPilot's current item 0 (home) comes as -1, home's index here.
-      el.classList.toggle("current", current !== null && current >= 0 && this.marks[i]?.index === current);
+      el.classList.toggle("current", current !== null && current >= 0 && mark?.index === current);
     });
   }
 
-  /** The markers whose place on screen `hit` says is inside (a box or lasso drawn over them). */
+  /** The marks (hidden ones too) whose place on screen `hit` says is inside (a box or lasso drawn over them). */
   inside(hit: (p: [number, number]) => boolean): Mark[] {
     return this.marks.filter((_, i) => {
       const p = this.at[i];

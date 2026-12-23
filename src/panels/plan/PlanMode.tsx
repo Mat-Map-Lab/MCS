@@ -1,8 +1,8 @@
 // The map's Plan mode (panels/map/MapView.tsx; the Planner Map is a map locked to it). Everything
 // it adds to the map is taken off again when the map leaves Plan mode.
 // Every list is editable at once, whatever the Mission panel shows: every tool is in the Tools
-// column (planTools.tsx, the same in the 3D view; Add: home, waypoint, rally point, survey area,
-// ground station; Fence: the shapes and the return point; Select:
+// column (planTools.tsx, the same in the 3D view; Add: home, waypoint, rally point,
+// ground station; Survey: a polygon, a circle, along a line; Fence: the shapes and the return point; Select:
 // Box, Lasso). The map drives the table: picking a tool, or selecting or dragging an item, shows
 // that list in the Mission panel (planModeStore); its switch still works by hand.
 // Home tool: click sets the plan's home. Waypoint tool: click adds a waypoint. Fence shapes: click (a polygon gets a corner per click

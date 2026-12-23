@@ -924,6 +924,7 @@ msgid "The overlay files (Overlay)"
 msgstr "קובצי שכבת-העל (שכבת-על)"
 
 #: src/panels/plan/PlanModeSwitch.tsx
+#: src/panels/plan/planTools.tsx
 msgctxt "plan mode tab: survey areas"
 msgid "Survey"
 msgstr "סקר"

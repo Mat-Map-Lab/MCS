@@ -579,9 +579,11 @@ function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
 /** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). A survey's
  *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles. */
 function groupMarks(marks: Mark[], group: LayerGroup, items: readonly MissionItem[] = []): Mark[] {
-  return marks
-    .filter((m) => (items[m.index] as { survey?: number } | undefined)?.survey === undefined)
-    .map((m) => ({ ...m, cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}` }));
+  return marks.map((m) => ({
+    ...m,
+    hidden: (items[m.index] as { survey?: number } | undefined)?.survey !== undefined,
+    cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}`,
+  }));
 }
 
 /** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
