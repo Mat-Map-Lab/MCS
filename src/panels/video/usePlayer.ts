@@ -2,7 +2,7 @@
 // (soon, then less often), and stops it a while after the panel is hidden, so that an unseen
 // camera doesn't use up the radio link.
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { netAskStore, networkStore } from "../../core/network";
+import { netAskStore, netOverviewStore, networkStore } from "../../core/network";
 import type { VideoEnd } from "../../core/types";
 import { type Surface, startPlayer } from "./player";
 import { type VideoSettings, withDefaults } from "./source";
@@ -23,6 +23,8 @@ const LOOK_MS = 500;
 const ANSWERED_MS = 300;
 
 const asksAboutVideo = () => netAskStore.get().some((a) => a.group === "video");
+/** SETTINGS has the Video streams group on Off. */
+const videoOff = () => netOverviewStore.get()?.groups.find((g) => g.group === "video")?.setting.value === "off";
 
 /** The panel is on screen, or was a moment ago. Asked, not observed: an observer of the main
  *  window doesn't see a pop-out's panels. */
@@ -65,7 +67,27 @@ export function usePlayer(
     }
     let timer = 0;
     let playingSince = 0;
-    const unsubs: (() => void)[] = [];
+    /** Refused by the network gate. */
+    let refused = false;
+    /** The question about video was answered, or its group turned on. Followed from the start: that
+     *  can happen before the refusal gets here. */
+    let cleared = false;
+    let asked = asksAboutVideo();
+    let off = videoOff();
+    // A moment later, when Rust has the answer too.
+    const soon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(again, ANSWERED_MS);
+    };
+    const look = () => {
+      const was = { asked, off };
+      asked = asksAboutVideo();
+      off = videoOff();
+      if (!(was.asked && !asked) && !(was.off && !off)) return;
+      cleared = true;
+      if (refused) soon();
+    };
+    const unsubs = [netAskStore.subscribe(look), netOverviewStore.subscribe(look)];
     setState({ phase: "connecting" });
     const stop = startPlayer(
       JSON.parse(key) as VideoSettings,
@@ -73,6 +95,7 @@ export function usePlayer(
       {
         onPlaying: (surface) => {
           playingSince = Date.now();
+          cleared = false;
           setState({ phase: "playing", surface });
         },
         onEnd: (end) => {
@@ -80,21 +103,9 @@ export function usePlayer(
           if (end.reason === "lost") {
             timer = window.setTimeout(again, RETRY_MS[Math.min(losses.current++, RETRY_MS.length - 1)]);
           } else if (end.reason === "notAllowed") {
-            // Online again, or the question about video answered (core/network.ts); a moment later,
-            // when Rust has the answer too.
-            const soon = () => {
-              window.clearTimeout(timer);
-              timer = window.setTimeout(again, ANSWERED_MS);
-            };
-            let asked = asksAboutVideo();
-            unsubs.push(
-              networkStore.subscribe(soon),
-              netAskStore.subscribe(() => {
-                const now = asksAboutVideo();
-                if (asked && !now) soon();
-                asked = now;
-              }),
-            );
+            refused = true;
+            unsubs.push(networkStore.subscribe(soon)); // online again
+            if (cleared) soon();
           }
           setState({ phase: "ended", end, again: end.reason === "lost" });
         },

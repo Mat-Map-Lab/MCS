@@ -286,7 +286,11 @@ impl Videos {
 
     /// The server's answer to a WebRTC offer (WHEP).
     pub fn whep(&self, id: u32, offer: &str) -> Result<String, String> {
-        web::whep(&*self.needed(id)?, offer)
+        let (session, viewer) = {
+            let open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+            open.get(&id).map(|o| (o.session.clone(), o.viewer.clone())).ok_or(CLOSED)?
+        };
+        web::whep(&session, &viewer, offer)
     }
 
     /// Part of a video file, as its `Range` header asks.

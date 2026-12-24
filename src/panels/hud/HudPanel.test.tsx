@@ -9,6 +9,8 @@ vi.mock("./HudCanvas", () => ({
   HudCanvas: (p: { overlay?: boolean; noScene?: () => boolean }) => <i data-testid="hud" data-horizon={String(!p.overlay || !!p.noScene?.())} />,
 }));
 
+vi.mock("../map3d/Map3dPanel", () => ({ SyntheticVision: (p: { mainHud: boolean }) => <i data-testid="synthetic" data-main={String(p.mainHud)} /> }));
+
 const COPY = "hud~a1";
 let app: App;
 
@@ -84,28 +86,20 @@ describe("a HUD's background", () => {
   });
 });
 
-describe("Synthetic Vision panels of earlier versions", () => {
-  it("become HUD tabs with that background, keeping their settings; the next startup changes nothing", async () => {
-    const { getSetting, savedKeys, setSetting } = await import("../../core/settings");
-    const { migrateSynthVision } = await import("./hudBackground");
-    const layout = (...ids: string[]) => ({
-      grid: { views: ids },
-      panels: Object.fromEntries(ids.map((id) => [id, { id, contentComponent: id.split("~")[0] }])),
-    });
-    setSetting("layout.flightData.v3", layout("hud", "synthVision", "synthVision~b2"));
-    setSetting("layout.s1.v2", layout("synthVision"));
-    setSetting("synthVision.fog", true);
-    setSetting("synthVision.ground@synthVision~b2", "satellite");
-    migrateSynthVision();
-    const after = savedKeys().map((k) => [k, getSetting<unknown>(k, null)]);
-    migrateSynthVision();
-    expect(savedKeys().map((k) => [k, getSetting<unknown>(k, null)])).toEqual(after);
-    expect(getSetting("layout.flightData.v3", null)).toEqual(layout("hud", "hud~synthVision-flightData", "hud~b2"));
-    expect(getSetting("layout.s1.v2", null)).toEqual(layout("hud~synthVision-s1"));
-    for (const id of ["hud~synthVision-flightData", "hud~b2", "hud~synthVision-s1"]) expect(getSetting(`hud.background@${id}`, null)).toBe("synthetic");
-    expect(getSetting("synthVision.ground@hud~b2", null)).toBe("satellite");
-    expect(getSetting("synthVision.fog", null)).toBe(true); // a copy without its own starts from it
-    expect(savedKeys().filter((k) => k.includes("@synthVision"))).toEqual([]);
-    expect(getSetting("hud.background", null)).toBeNull();
+describe("Synthetic Vision as the background", () => {
+  it.each([
+    ["hud", "true"],
+    [COPY, "false"],
+  ])("%s: its HUD is the first one's: %s", async (id, main) => {
+    const { setSetting } = await import("../../core/settings");
+    const { PanelInstanceContext } = await import("../instances");
+    const { HudPanel } = await import("./HudPanel");
+    setSetting(id === "hud" ? "hud.background" : `hud.background@${id}`, "synthetic");
+    render(
+      <PanelInstanceContext value={id}>
+        <HudPanel />
+      </PanelInstanceContext>,
+    );
+    expect((await screen.findByTestId("synthetic")).dataset.main).toBe(main);
   });
 });

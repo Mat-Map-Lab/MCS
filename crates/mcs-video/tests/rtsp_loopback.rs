@@ -18,6 +18,13 @@ struct Camera {
 /// Serves one viewer. `encoding`: what its SDP names. Sends a key frame and two others, then waits
 /// for the viewer to leave.
 fn camera(encoding: &'static str, login: bool) -> Camera {
+    let (go, wait) = std::sync::mpsc::channel();
+    go.send(()).unwrap();
+    camera_that_waits(encoding, login, wait)
+}
+
+/// The same; its frames are sent once `go` says so.
+fn camera_that_waits(encoding: &'static str, login: bool, go: std::sync::mpsc::Receiver<()>) -> Camera {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let run = std::thread::spawn(move || {
@@ -69,6 +76,7 @@ fn camera(encoding: &'static str, login: bool) -> Camera {
             };
             let _ = write!(out, "RTSP/1.0 200 OK\r\nCSeq: {cseq}\r\n{headers}\r\n{body}");
             if method == "PLAY" {
+                go.recv().unwrap();
                 // Coded slices: IDR (type 5), then two others (type 1), each a frame of its own.
                 for (i, nal) in [&[0x65u8, 0x88, 1][..], &[0x41, 0x9a, 2], &[0x41, 0x9a, 3], &[0x41, 0x9a, 4]]
                     .iter()
@@ -216,10 +224,13 @@ async fn an_answer_that_is_no_stream_ends_it_without_naming_the_address() {
 /// The fake camera takes one connection: a second one would get nothing.
 #[tokio::test]
 async fn two_panels_share_one_connection() {
-    let cam = camera("H264", false);
+    // Both watch before it sends: it sends its key frame only once.
+    let (go, wait) = std::sync::mpsc::channel();
+    let cam = camera_that_waits("H264", false, wait);
     let videos = Videos::default();
     let url = format!("rtsp://127.0.0.1:{}/main", cam.port);
     let (a, b) = (videos.open(source(url.clone(), "")), videos.open(source(url, "")));
+    go.send(()).unwrap();
     for id in [a, b] {
         assert_eq!(records(&videos, id, 2).await[1], (2, true, vec![0, 0, 0, 3, 0x65, 0x88, 1]));
     }

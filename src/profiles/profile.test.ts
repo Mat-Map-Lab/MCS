@@ -310,23 +310,6 @@ describe("export and import", () => {
     expect(get("hud.background")).toBe("video:s1");
   });
 
-  it("an older MCS's Synthetic Vision panels come in as HUDs with that background", async () => {
-    await boot();
-    const settings = { "layout.flightData.v3": layout("hud", "synthVision", "synthVision~a1"), "synthVision.fog@synthVision~a1": true };
-    const plan = await importAll({
-      format: "mcs-ui-profile",
-      version: 1,
-      name: "x",
-      parts: [{ id: "screen:data", label: "FLY", screen: { id: "data", label: "FLY", kind: "workspace", builtIn: true, template: "data" }, settings }],
-    });
-    expect(plan.warnings).toEqual([]);
-    expect(get("layout.flightData.v3")).toEqual(layout("hud", "hud~synthVision-flightData", "hud~a1"));
-    expect(get("hud.background@hud~synthVision-flightData")).toBe("synthetic");
-    expect(get("hud.background@hud~a1")).toBe("synthetic");
-    expect(get("synthVision.fog@hud~a1")).toBe(true);
-    expect(get("hud.background")).toBeUndefined();
-  });
-
   it("carries screens, panel settings, categories and logic functions to another computer", async () => {
     put("hud.layout.v1", { roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
     put("units.v2", { speed: "kts", alt: "ft" });

@@ -106,6 +106,8 @@ export function VideoPanel() {
           saved={streams.some((s) => s.id === form.id)}
           submitLabel={t({ message: "Watch", comment: "start showing the video" })}
           onCancel={streams.length ? () => setEditing(null) : undefined}
+          // The first stream's form too, once begun: another panel may save a stream meanwhile.
+          onEdit={() => setEditing(form)}
           onDeleted={() => setEditing(null)}
           onSaved={(s) => {
             save({ stream: s.id, on: true });

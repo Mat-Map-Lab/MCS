@@ -699,7 +699,7 @@ const NO_ITEMS: MissionItem[] = [];
  *  background (hud/hudBackground.ts), apart from the Map's 3D view: no cameras, one Layers button where the Tools are (no
  *  Clear track), its own settings, the flight track off at first, the attribution folded into its
  *  ⓘ button (still there: a flight display without the clutter). */
-export function SyntheticVision({ hostPanel }: { hostPanel: string }) {
+export function SyntheticVision({ hostPanel, mainHud }: { hostPanel: string; mainHud: boolean }) {
   const settings: View3dSettings = {
     exag: usePanelSetting<number>("synthVision.exaggeration", 1),
     fog: usePanelSetting<boolean>("synthVision.fog", false),
@@ -710,7 +710,7 @@ export function SyntheticVision({ hostPanel }: { hostPanel: string }) {
     overlayKey: usePanelKey("synthVision.overlay"),
     terrainView: "synthVision",
   };
-  return <View3d settings={settings} camera="cockpit" showHud synthetic hostPanel={hostPanel} />;
+  return <View3d settings={settings} camera="cockpit" showHud synthetic hostPanel={hostPanel} mainHud={mainHud} />;
 }
 
 /** How often the ground under the pointer is looked up (each reads the drawn terrain back). */
@@ -754,6 +754,7 @@ function View3d({
   extraTools,
   extraView,
   hostPanel,
+  mainHud = false,
   onEditPlan,
   link,
   editing = false,
@@ -769,6 +770,8 @@ function View3d({
   extraTools?: ReactNode;
   extraView?: ReactNode;
   hostPanel: string;
+  /** Its HUD is the first HUD panel's (HudCanvas `main`). */
+  mainHud?: boolean;
   onEditPlan?: () => void;
   link?: ViewLink;
   editing?: boolean;
@@ -2998,6 +3001,7 @@ function View3d({
       {shownCamera === "cockpit" && showHud && (hasPose || synthetic) && (
         <HudCanvas
           overlay
+          main={mainHud}
           attitude={() => poseRef.current}
           positionNeeded={synthetic}
           noScene={synthetic ? noScene : undefined}

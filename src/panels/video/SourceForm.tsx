@@ -31,11 +31,17 @@ interface Props {
   /** It was saved. */
   onSaved: (s: VideoStream) => void;
   onDeleted?: () => void;
+  /** The user changed something in it. */
+  onEdit?: () => void;
   onCancel?: () => void;
 }
 
-export function SourceForm({ stream, saved, submitLabel, onSaved, onDeleted, onCancel }: Props) {
-  const [draft, setDraft] = useState(stream);
+export function SourceForm({ stream, saved, submitLabel, onSaved, onDeleted, onEdit, onCancel }: Props) {
+  const [draft, setDraftState] = useState(stream);
+  const setDraft = (s: VideoStream) => {
+    setDraftState(s);
+    onEdit?.();
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!hasSource(draft)) return;

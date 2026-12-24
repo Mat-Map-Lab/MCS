@@ -33,6 +33,8 @@ const MAX_WAIT: Duration = Duration::from_millis(50);
 const RECEIVE_BUFFER: usize = 4 << 20;
 /// Larger than any picture: what arrives isn't video.
 const MAX_FRAME: usize = 16 << 20;
+/// All parameter sets together, which go in front of a frame. Real ones are a few hundred bytes.
+const MAX_SETS: usize = 64 << 10;
 /// Packets that aren't RTP, before anything that is, until the user is told.
 const NOT_RTP: u32 = 20;
 
@@ -89,7 +91,18 @@ async fn receive(session: &Session, socket: UdpSocket) -> Result<(), VideoEnd> {
             None if any_rtp => opened + KEY_FRAME,
             None => opened + START,
         };
-        let Ok(got) = tokio::time::timeout_at(until, socket.recv_from(&mut buf)).await else {
+        // Packets held for a missing one don't wait for the next to arrive.
+        let due = shown.as_ref().and_then(|s| s.order.deadline()).filter(|due| *due < until);
+        let got = tokio::time::timeout_at(due.unwrap_or(until), socket.recv_from(&mut buf)).await;
+        if let (Err(_), Some(_), Some(sender)) = (&got, due, &mut shown) {
+            let now = Instant::now();
+            let packets = sender.order.due(now);
+            if !sender.show(packets, session, &mut last_frame, now) {
+                return Ok(());
+            }
+            continue;
+        }
+        let Ok(got) = got else {
             return Err(VideoEnd::lost(if last_frame.is_some() {
                 "The video stopped arriving.".to_string()
             } else if any_rtp {
@@ -130,21 +143,9 @@ async fn receive(session: &Session, socket: UdpSocket) -> Result<(), VideoEnd> {
         }
         let Some(sender) = &mut shown else { continue };
         sender.heard = now;
-        for (lost, p) in sender.order.push(packet.owned(), now) {
-            sender.video.push(&p, lost);
-        }
-        for out in sender.video.done.drain(..) {
-            match out {
-                Out::Config(c) => session.config(&c),
-                // Nothing can be shown before the first key frame.
-                Out::Frame { key, .. } if last_frame.is_none() && !key => {}
-                Out::Frame { key, time_us, data } => {
-                    last_frame = Some(now);
-                    if !session.frame(key, false, time_us, data) {
-                        return Ok(());
-                    }
-                }
-            }
+        let packets = sender.order.push(packet.owned(), now);
+        if !sender.show(packets, session, &mut last_frame, now) {
+            return Ok(());
         }
     }
 }
@@ -154,6 +155,29 @@ struct Sender {
     heard: Instant,
     order: Order,
     video: Unpacker,
+}
+
+impl Sender {
+    /// Pass on what these packets complete. False: nobody wants more.
+    fn show(&mut self, packets: Vec<Due>, session: &Session, last_frame: &mut Option<Instant>, now: Instant) -> bool {
+        for (lost, p) in packets {
+            self.video.push(&p, lost);
+        }
+        for out in self.video.done.drain(..) {
+            match out {
+                Out::Config(c) => session.config(&c),
+                // Nothing can be shown before the first key frame.
+                Out::Frame { key, .. } if last_frame.is_none() && !key => {}
+                Out::Frame { key, time_us, data } => {
+                    *last_frame = Some(now);
+                    if !session.frame(key, false, time_us, data) {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
+    }
 }
 
 struct Packet<P> {
@@ -197,6 +221,9 @@ impl<'a> Packet<&'a [u8]> {
     }
 }
 
+/// A packet whose turn it is, and whether some before it were lost.
+type Due = (bool, Packet<Vec<u8>>);
+
 /// Puts packets back in order.
 #[derive(Default)]
 struct Order {
@@ -206,8 +233,7 @@ struct Order {
 }
 
 impl Order {
-    /// The packets that are due, each with whether some before it were lost.
-    fn push(&mut self, p: Packet<Vec<u8>>, now: Instant) -> Vec<(bool, Packet<Vec<u8>>)> {
+    fn push(&mut self, p: Packet<Vec<u8>>, now: Instant) -> Vec<Due> {
         let next = *self.next.get_or_insert(p.seq);
         let ahead = p.seq.wrapping_sub(next) as i16;
         if ahead < -1000 {
@@ -218,13 +244,22 @@ impl Order {
             return Vec::new(); // late, or twice
         }
         self.held.push((p, now));
+        self.due(now)
+    }
+
+    /// When the packets held now are waited for no longer.
+    fn deadline(&self) -> Option<Instant> {
+        self.held.iter().map(|(_, at)| *at + MAX_WAIT).min()
+    }
+
+    fn due(&mut self, now: Instant) -> Vec<Due> {
         let mut due = Vec::new();
         while let Some(next) = self.next {
             let Some(i) = (0..self.held.len()).min_by_key(|&i| self.held[i].0.seq.wrapping_sub(next)) else {
                 break;
             };
             let lost = self.held[i].0.seq != next;
-            if lost && self.held.len() < MAX_HELD && !self.held.iter().any(|(_, at)| now - *at > MAX_WAIT) {
+            if lost && self.held.len() < MAX_HELD && self.deadline().is_some_and(|d| now < d) {
                 break;
             }
             let (p, _) = self.held.swap_remove(i);
@@ -379,7 +414,8 @@ enum Out {
 struct Unpacker {
     codec: Codec,
     name: String,
-    /// The parameter sets, in front of the next key frame, or of any frame when `new_sets`.
+    /// The parameter sets (at most [`MAX_SETS`], with their start codes), in front of the next key
+    /// frame, or of any frame when `new_sets`.
     sets: Vec<Vec<u8>>,
     new_sets: bool,
     /// The frame being put together.
@@ -476,6 +512,11 @@ impl Unpacker {
         match what {
             Unit::FirstSet | Unit::Set => {
                 self.beginning_lost = false;
+                let size = START_CODE.len() + unit.len();
+                if size > MAX_SETS {
+                    self.broken = true;
+                    return;
+                }
                 if let Some(name) = self.codec.name(unit)
                     && name != self.name
                 {
@@ -489,7 +530,8 @@ impl Unpacker {
                     return;
                 }
                 // A changed first set replaces them all: the others follow it.
-                if what == Unit::FirstSet || self.sets.len() >= 16 {
+                let held: usize = self.sets.iter().map(|s| START_CODE.len() + s.len()).sum();
+                if what == Unit::FirstSet || self.sets.len() >= 16 || held + size > MAX_SETS {
                     self.sets.clear();
                 }
                 self.sets.push(unit.to_vec());
@@ -513,7 +555,8 @@ impl Unpacker {
     }
 
     fn append(&mut self, unit: &[u8]) {
-        if self.frame.len() + unit.len() > MAX_FRAME {
+        // With the parameter sets that `finish` puts in front.
+        if self.frame.len() + START_CODE.len() + unit.len() > MAX_FRAME - MAX_SETS {
             self.broken = true;
             return;
         }
@@ -728,6 +771,44 @@ mod tests {
         assert_eq!(Packet::parse(&b).unwrap().payload, P);
         *b.last_mut().unwrap() = 200;
         assert!(Packet::parse(&b).is_none());
+    }
+
+    #[test]
+    fn parameter_sets_and_frames_have_a_size_limit() {
+        let mut video = Unpacker::new(Codec::H264);
+        video.unit(SPS);
+        // Sent in parts, a set can be far larger than a packet.
+        video.unit(&[&[0x68][..], &vec![1; MAX_FRAME / 2]].concat());
+        assert_eq!(video.sets, [SPS]);
+        for n in 0..15 {
+            video.unit(&[&[0x68, n][..], &vec![1; MAX_SETS / 4]].concat());
+            assert!(video.sets.iter().map(|s| 4 + s.len()).sum::<usize>() <= MAX_SETS);
+        }
+        // The largest frame that is let through, with the sets in front.
+        (video.broken, video.time) = (false, Some(0));
+        video.unit(&[&[0x65][..], &vec![0x88; MAX_FRAME - MAX_SETS - 5]].concat());
+        video.unit(P);
+        assert!(video.broken);
+        (video.broken, video.time) = (false, Some(0));
+        video.finish();
+        let sizes: Vec<_> = frames(&video.done).iter().map(|f| f.2.len()).collect();
+        assert!(sizes.len() == 1 && sizes[0] > MAX_FRAME - MAX_SETS && sizes[0] <= MAX_FRAME, "{sizes:?}");
+    }
+
+    #[tokio::test]
+    async fn a_frame_after_a_lost_packet_doesnt_wait_for_the_next() {
+        let (here, sender) = listening().await;
+        let session = Session::default();
+        let viewer = session.join().unwrap();
+        sender.send(&rtp(1, 0, false, &group(&[0x78], &[SPS, PPS]))).await.unwrap();
+        // 2 is lost, and nothing comes after 3.
+        sender.send(&rtp(3, 3000, true, IDR)).await.unwrap();
+        let mut got = Vec::new();
+        tokio::select! {
+            r = receive(&session, here) => panic!("{r:?}"),
+            () = async { while !got.ends_with(IDR) { got.extend(viewer.take().await) } } => {}
+            () = tokio::time::sleep(Duration::from_secs(5)) => panic!("still held"),
+        }
     }
 
     async fn listening() -> (UdpSocket, UdpSocket) {

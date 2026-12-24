@@ -41,7 +41,7 @@ export function HudPanel() {
   return (
     <div className="hud-host" ref={ref}>
       {shown.kind === "synthetic" ? (
-        <SyntheticVision hostPanel={panel} />
+        <SyntheticVision hostPanel={panel} mainHud={hud.main} />
       ) : shown.kind === "video" ? (
         <HudVideo stream={shown.stream} hud={hud} />
       ) : (

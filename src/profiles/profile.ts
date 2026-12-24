@@ -32,7 +32,6 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { foldSynthVision } from "../panels/hud/hudBackground";
 import { type ScreenEntry, defaultScreens, screenLabel, screensStore, withoutMergedScreens, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
@@ -713,9 +712,7 @@ export function parseProfile(text: string | unknown): Profile {
   if (!d || d.format !== PROFILE_FORMAT || !Array.isArray(d.parts)) throw new Error(t`this isn't an MCS UI profile`);
   const parts = d.parts
     .filter((p): p is ProfilePart => !!p && typeof p.id === "string")
-    .map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }))
-    // An older MCS's Synthetic Vision panels.
-    .map((p) => (isObj(p.settings) ? { ...p, settings: foldSynthVision(p.settings) } : p));
+    .map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }));
   return {
     format: PROFILE_FORMAT,
     version: Number(d.version) || 1,

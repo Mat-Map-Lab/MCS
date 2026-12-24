@@ -159,6 +159,62 @@ describe("Video panel", () => {
     expect(opened()).toHaveLength(2);
   });
 
+  it("the question answered before the refusal gets here: opened again, once", async () => {
+    const { netAskStore } = await import("../../core/network");
+    const refused = { reason: "notAllowed", message: "Video streams: not now" };
+    takes = [new ArrayBuffer(0), record(4, refused), record(4, refused)];
+    await open();
+    await watchCamera();
+    act(() => netAskStore.set([{ group: "video", label: "Video streams", metered: false }]));
+    act(() => netAskStore.set([]));
+    await pass(5000);
+    // Refused again, with no new answer: not in a loop.
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("is opened again when the Video streams group is turned on, not at every look at the settings", async () => {
+    const { netOverviewStore } = await import("../../core/network");
+    const set = (value: string) =>
+      act(() => netOverviewStore.set({ groups: [{ group: "video", label: "Video streams", setting: { value, locked: false }, services: [] }] } as never));
+    answers = [{ reason: "notAllowed", message: "Video streams is off" }];
+    set("off");
+    await open();
+    await watchCamera();
+    await pass(10);
+    set("off");
+    await pass(1000);
+    expect(opened()).toHaveLength(1);
+    set("on");
+    await pass(500);
+    expect(opened()).toHaveLength(2);
+    set("on");
+    await pass(1000);
+    expect(opened()).toHaveLength(2);
+  });
+
+  it("the first stream's form gives way to another panel's stream, unless the user began to fill it in", async () => {
+    const { deleteStream, saveStream, withDefaults } = await import("./source");
+    const other = { ...withDefaults({ udp: { port: 5601 }, kind: "udp" }), id: "o", name: "Other" };
+    await open();
+    act(() => saveStream(other));
+    expect(screen.queryByRole("textbox", { name: "Address" })).toBeNull();
+    act(() => deleteStream("o"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Address" }), { target: { value: "10.0.0.2/ma" } });
+    act(() => saveStream(other));
+    expect(screen.getByRole("textbox", { name: "Address" })).toHaveValue("10.0.0.2/ma");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("textbox", { name: "Address" })).toBeNull();
+  });
+
+  it("a saved stream of no known kind is an RTSP one", async () => {
+    const { hasSource, withDefaults } = await import("./source");
+    for (const kind of ["kind", "toString", 3]) {
+      const s = withDefaults({ kind } as never);
+      expect(s.kind).toBe("rtsp");
+      expect(hasSource(s)).toBe(false);
+    }
+  });
+
   it("stops a while after it is hidden, and plays when shown again", async () => {
     await open();
     await watchCamera();

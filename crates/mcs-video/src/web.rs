@@ -8,7 +8,7 @@ use mcs_net::{Download, NetError, Service, host_of, same_origin};
 use serde::Serialize;
 
 use crate::mjpeg::Parts;
-use crate::session::Session;
+use crate::session::{Session, Viewer};
 use crate::{Target, VideoAddress, VideoConfig, VideoEnd, VideoEndReason, WebStreamKind};
 
 const SERVICE: Service = Service::VideoStreams;
@@ -216,14 +216,15 @@ pub(crate) fn fetch(session: &Session, url: &str, first: Option<u64>, last: Opti
 
 /// WHEP (<https://datatracker.ietf.org/doc/draft-ietf-wish-whep/>): POST the offer, the answer is
 /// the server's. The media then flows between the WebView and that server directly.
-pub(crate) fn whep(session: &Session, offer: &str) -> Result<String, String> {
+pub(crate) fn whep(session: &Session, viewer: &Viewer, offer: &str) -> Result<String, String> {
     let target = target_of(session)?;
     let url = target.url.as_str();
     mcs_net::check_stream(SERVICE, url).map_err(|e| failed(session, e))?;
     let posted = mcs_net::post(SERVICE, url, "application/sdp", offer, target.login()).map_err(|e| failed(session, e))?;
-    // Ended when the panel closes the stream: some servers count viewers.
+    // Ended when this panel closes the stream (another may have joined before it was known to be
+    // WebRTC, and has a session of its own): some servers count viewers.
     if let Some(at) = posted.location.filter(|l| same_origin(l, &posted.url)) {
-        session.on_stop(move || {
+        viewer.on_leave(move || {
             // The offer may have been sent on to another server: the login isn't for that one.
             let login = target.login().filter(|_| same_origin(&at, target.url.as_str()));
             let _ = mcs_net::delete(SERVICE, &at, login);

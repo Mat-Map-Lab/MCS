@@ -12,7 +12,8 @@ export const VIDEO_STREAMS_KEY = "video.streams.v1";
 /** One Video panel's stream (per copy). */
 export const VIDEO_PANEL_KEY = "video.panel.v1";
 
-export type VideoKind = "rtsp" | "web" | "udp" | "device";
+const KINDS = ["rtsp", "web", "udp", "device"] as const;
+export type VideoKind = (typeof KINDS)[number];
 
 /** Filled in at first: the port most guides for companion computers send video to. */
 const UDP_PORT = 5600;
@@ -56,7 +57,7 @@ export const VIDEO_DEFAULT: VideoSettings = {
 export function withDefaults(s: Partial<VideoSettings> | null | undefined): VideoSettings {
   const d = VIDEO_DEFAULT;
   return {
-    kind: s?.kind && Object.hasOwn(d, s.kind) ? s.kind : "rtsp",
+    kind: KINDS.find((k) => k === s?.kind) ?? "rtsp",
     rtsp: { ...d.rtsp, ...s?.rtsp },
     web: { ...d.web, ...s?.web },
     udp: { ...d.udp, ...s?.udp },
