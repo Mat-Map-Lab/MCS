@@ -72,4 +72,14 @@ laps: number,
  * Racetrack, and a plane's loops, rings and spirals: flown into on a tangent, its first waypoint where the leg from the waypoint
  * before touches the first loiter's circle going its way round.
  */
-tangentEntry: boolean, };
+tangentEntry: boolean, 
+/**
+ * A plane's loops, rings and spirals over a circle, and turns between lines are LOITER_TURNS;
+ * false (the default): waypoints, as for other vehicles.
+ */
+loiterTurns: boolean, 
+/**
+ * The tightest of those turns (m): rings under it are waypoints, lines closer than two of it
+ * get a teardrop turn. 0 = the plane's WP_LOITER_RAD.
+ */
+turnRadius: number, };

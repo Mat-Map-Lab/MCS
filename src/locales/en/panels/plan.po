@@ -321,6 +321,11 @@ msgstr "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# pol
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr "Loiter turns"
+
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
@@ -630,6 +635,10 @@ msgstr "Add corners"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
 msgstr "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Min turn radius ({shortUnit})"
+msgstr "Min turn radius ({shortUnit})"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "along the line"
@@ -1625,6 +1634,10 @@ msgstr "Remove this ground station from the plan"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "Bearing from the previous waypoint (° true)"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "Show the selected waypoints in the Mission panel"
@@ -1885,6 +1898,10 @@ msgid "Frame {rowFrame}"
 msgstr "Frame {rowFrame}"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Concentric"
@@ -2100,6 +2117,10 @@ msgstr "Plan rally points: alternative places to return to instead of home"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Add on map"
 msgstr "Add on map"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"
@@ -2451,6 +2472,10 @@ msgstr "Lock every position ({n} of {total} locked)"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "Read fence"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"

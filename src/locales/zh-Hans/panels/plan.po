@@ -321,6 +321,11 @@ msgstr "{tooSmall, plural, other {# 个多边形少于 3 个角点}}"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "将整个计划（任务、围栏、集结点、测绘、叠加层）保存到 {planFile}"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr "集结点：点击地形添加（拖动以移动，Shift+拖动以改变高度）"
@@ -629,6 +634,10 @@ msgstr "添加角点"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Min turn radius ({shortUnit})"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
@@ -1625,6 +1634,10 @@ msgstr "从计划中移除此地面站"
 msgid "Bearing from the previous waypoint (° true)"
 msgstr "从前一航点开始的方位（° 真北）"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "在任务面板中显示所选航点"
@@ -1885,6 +1898,10 @@ msgid "Frame {rowFrame}"
 msgstr "参考系 {rowFrame}"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "同心环"
@@ -2100,6 +2117,10 @@ msgstr "规划集结点：代替家的备选返航地点"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Add on map"
 msgstr "在地图上添加"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr ""
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"
@@ -2451,6 +2472,10 @@ msgstr "锁定所有位置（已锁定 {n}/{total}）"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
 msgstr "读取围栏"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"

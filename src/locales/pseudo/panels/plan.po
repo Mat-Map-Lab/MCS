@@ -321,6 +321,11 @@ msgstr ""
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr ""
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr ""
@@ -629,6 +634,10 @@ msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Min turn radius ({shortUnit})"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
@@ -1625,6 +1634,10 @@ msgstr ""
 msgid "Bearing from the previous waypoint (° true)"
 msgstr ""
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr ""
@@ -1885,6 +1898,10 @@ msgid "Frame {rowFrame}"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey pattern"
 msgid "Concentric"
 msgstr ""
@@ -2099,6 +2116,10 @@ msgstr ""
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Add on map"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
 msgstr ""
 
 #: src/panels/plan/MissionButtons.tsx
@@ -2450,6 +2471,10 @@ msgstr ""
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx

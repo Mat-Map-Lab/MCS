@@ -19,6 +19,7 @@ import {
   endsOnly,
   isGrid,
   isRings,
+  lineItems,
   loopItems,
   pathFor,
   racetrackItems,
@@ -32,7 +33,8 @@ export interface RowMaker {
   family: Family;
   waypoint: (lat: number, lon: number) => MissionItem;
   row: (it: MissionItem, uid?: number) => PlanItem;
-  /** WP_LOITER_RAD (m): rings and spirals tighter than it stay waypoints. */
+  /** WP_LOITER_RAD (m): the tightest a plane is turned by rings, spirals and line ends, unless the
+   *  survey has its own (`turnRadius`). */
   loiterRadius: number;
 }
 
@@ -48,16 +50,21 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
   const path = pathFor(v, from);
-  const { pattern } = v.settings;
-  // Loops, and rings and spirals over a circle, are loiters for a plane; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
+  const { pattern, loiterTurns, turnRadius } = v.settings;
+  const byLoiter = mk.family === PLANE && loiterTurns;
+  // A radius of 0 or ±1 in an item is WP_LOITER_RAD's.
+  const tightest = turnRadius > 0 ? Math.max(2, turnRadius) : mk.loiterRadius;
+  // Loops, rings and spirals over a circle, and the turns between lines are loiters for a plane unless its survey says not; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
   const items =
     pattern === "racetrack"
       ? racetrackItems(path, v, mk.family, mk.waypoint, from)
-      : pattern === "loops" && mk.family === PLANE
+      : pattern === "loops" && byLoiter
         ? loopItems(path, v, mk.family, mk.waypoint, from)
-        : isRings(pattern) && v.circle && mk.family === PLANE && path.points.length
-          ? ringItems(v, mk.family, mk.waypoint, from, mk.loiterRadius)
-          : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
+        : isRings(pattern) && v.circle && byLoiter && path.points.length
+          ? ringItems(v, mk.family, mk.waypoint, from, tightest)
+          : path.lines && byLoiter
+            ? lineItems(path, v.settings, mk.family, mk.waypoint, tightest)
+            : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -168,14 +175,15 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     // are, with the altitude, frame and camera it has now.
     const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
     const made = surveyRowItems(v, from, mk);
-    // A racetrack or loops with no path keep their rows: loiters aren't waypoints to make again.
+    // Rows with loiters stay as they are but for the altitude: they aren't waypoints to make again.
     const loiters = v.settings.pattern === "racetrack" || old.some((r) => r.command === LOITER_TURNS);
     const want = made.length ? made : kept.length && !loiters ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
     // Its own DO_JUMP's target is the block's place (surveyJumps), not part of what it makes.
     const target = (w: MissionItem, o: MissionItem | undefined) =>
       o && o.command === w.command && getField(w, "jumpTo", mk.family) !== undefined ? setField(w, "jumpTo", getField(o, "jumpTo", mk.family)!, mk.family) : w;
+    const { alt, frame } = v.settings;
     const rows = !want.length
-      ? old
+      ? old.map((r) => (isPositional(r) && (r.z !== alt || r.frame !== frame) ? { ...r, z: alt, frame } : r))
       : want.map((made, k) => {
           const w = target(made, old[k]);
           return old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id };

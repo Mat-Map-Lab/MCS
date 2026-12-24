@@ -389,7 +389,7 @@ describe("loops of a plane", () => {
     ps.loadMission({ home: null, items: [wp(-900, -500)] }, false, "mission");
     ps.select(items()[0].uid, "mission");
     const id = ss.newSurvey([], undefined, { line: { points, width } });
-    ss.updateSurvey(id, { settings: { pattern: "loops", spacing: 300, turn: "cw", alt: 120, start: 0, ...settings } });
+    ss.updateSurvey(id, { settings: { pattern: "loops", loiterTurns: true, spacing: 300, turn: "cw", alt: 120, start: 0, ...settings } });
     return id;
   }
   const loiters = () => items().filter((i) => i.command === 18);
@@ -528,7 +528,7 @@ describe("rings and spirals of a plane over a circle", () => {
     const [lat, lon] = pt(0, 0);
     const circle = { lat, lon, radius };
     const id = ss.newSurvey(sv.circleArea(circle), undefined, { circle });
-    ss.updateSurvey(id, { settings: { alt: 120, spacing: 50, turn: "cw", rings: "inward", ...settings } });
+    ss.updateSurvey(id, { settings: { loiterTurns: true, alt: 120, spacing: 50, turn: "cw", rings: "inward", ...settings } });
     return id;
   }
   const loiters = () => items().filter((i) => i.command === 18);
@@ -635,7 +635,7 @@ describe("rings and spirals of a plane over a circle", () => {
     expect(loiters()).toHaveLength(0);
     expect(items().length).toBeGreaterThan(10);
     const id = ss.newSurvey([pt(-300, -300), pt(300, -300), pt(300, 300), pt(-300, 300)]);
-    ss.updateSurvey(id, { settings: { pattern: "concentric", spacing: 50 } });
+    ss.updateSurvey(id, { settings: { pattern: "concentric", loiterTurns: true, spacing: 50 } });
     expect(loiters()).toHaveLength(0);
     const { COPTER } = await import("./catalog");
     const { PLANE } = await import("./catalog");
@@ -645,5 +645,110 @@ describe("rings and spirals of a plane over a circle", () => {
     expect(loiters()).toHaveLength(0);
     ps.setManualFamily(PLANE);
     expect(loiters()).toHaveLength(4);
+  });
+});
+
+describe("the turns between a plane's lines", () => {
+  /** Lines north and south over an area `width` wide, 600 m long, its north edge slanted. */
+  function addLines(spacing: number, width: number, settings: Partial<import("./survey").SurveySettings> = {}) {
+    ps.loadMission({ home: null, items: [wp(-900, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([pt(0, 0), pt(width, 0), pt(width, 600 - width / 3), pt(0, 600)]);
+    ss.updateSurvey(id, { settings: { pattern: "lines", loiterTurns: true, spacing, alt: 120, start: 0, ...settings } });
+    return id;
+  }
+  const loiters = () => items().flatMap((l, i) => (l.command === 18 ? [i] : []));
+  /** Each loiter with the waypoint it is met at and the next line's first, all in m. */
+  const turns = () =>
+    loiters().map((i) => {
+      const all = places();
+      return { c: all[i]!, r: items()[i].param3, met: all[i - 1]!, next: all[i + 1]!, end: all[i + 2]! };
+    });
+
+  it("half a circle as wide as the gap, back before the next line begins", () => {
+    addLines(150, 600);
+    expect(commands().slice(0, 6)).toEqual([16, 16, 16, 18, 16, 16]);
+    expect(loiters()).toHaveLength(4);
+    turns().forEach(({ c, r, met, next }, k) => {
+      expect(Math.abs(r)).toBe(75);
+      // North end first, flown west to east: a right turn, then a left one.
+      expect(Math.sign(r)).toBe(k % 2 ? -1 : 1);
+      near(met[0], 150 * k, 1);
+      near(met[1], c[1], 1);
+      near(c[0], 150 * k + 75, 1);
+      // Past both lines' ends, the next one's by half the radius or more.
+      expect(k % 2 ? next[1] - c[1] : c[1] - next[1]).toBeGreaterThan(37);
+    });
+  });
+
+  it("a teardrop where the plane can't turn that tight: met on its tangent, touching the next line", () => {
+    addLines(30, 150);
+    expect(commands().slice(0, 7)).toEqual([16, 16, 16, 16, 18, 16, 16]);
+    expect(loiters()).toHaveLength(5);
+    const all = places();
+    loiters().forEach((i, k) => {
+      const { c, r, met, next } = turns()[k];
+      expect(Math.abs(r)).toBe(60);
+      near(Math.hypot(met[0] - c[0], met[1] - c[1]), 60, 1);
+      near(c[0] + 60, next[0], 1);
+      // The leg out to it runs along the circle there.
+      const left = all[i - 2]!;
+      near(((met[0] - left[0]) * (met[0] - c[0]) + (met[1] - left[1]) * (met[1] - c[1])) / 60, 0, 1);
+      // Out to the side away from the next line.
+      expect(met[0]).toBeLessThan(left[0]);
+    });
+  });
+
+  it("are waypoints until Loiter turns is on; the survey's own radius goes before WP_LOITER_RAD", () => {
+    const id = addLines(150, 600);
+    ss.updateSurvey(id, { settings: { loiterTurns: false } });
+    expect(commands()).toEqual(Array(1 + 2 * 5).fill(16));
+    // Under half the gap: the half circle stays; over it: a teardrop that wide.
+    ss.updateSurvey(id, { settings: { loiterTurns: true, turnRadius: 70 } });
+    expect(turns().map((x) => Math.abs(x.r))).toEqual([75, 75, 75, 75]);
+    ss.updateSurvey(id, { settings: { turnRadius: 90 } });
+    expect(turns().map((x) => Math.abs(x.r))).toEqual([90, 90, 90, 90]);
+    // Rings and loops too.
+    const [lat, lon] = pt(0, 0);
+    const circle = { lat, lon, radius: 250 };
+    ps.loadMission({ home: null, items: [] }, false, "mission");
+    const ring = ss.newSurvey(sv.circleArea(circle), undefined, { circle });
+    ss.updateSurvey(ring, { settings: { pattern: "concentric", loiterTurns: true, spacing: 50, turnRadius: 120 } });
+    expect(loiters()).toHaveLength(3);
+    ss.updateSurvey(ring, { settings: { loiterTurns: false } });
+    expect(loiters()).toHaveLength(0);
+    ps.loadMission({ home: null, items: [] }, false, "mission");
+    const loop = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(600, 0)], width: 200 } });
+    ss.updateSurvey(loop, { settings: { pattern: "loops", spacing: 300 } });
+    expect(loiters()).toHaveLength(0);
+    expect(items()).toHaveLength(27);
+  });
+
+  it("with no path, keep their rows, at the altitude it has now", () => {
+    const id = addLines(150, 600);
+    const n = items().length;
+    ss.updateSurvey(id, { settings: { spacing: 0.1 } });
+    ss.updateSurvey(id, { settings: { alt: 45 } });
+    expect(items()).toHaveLength(n);
+    expect(
+      items()
+        .slice(1)
+        .every((i) => i.z === 45),
+    ).toBe(true);
+  });
+
+  it("keep every line, along a survey line too; corners where the lines are far apart or cross", async () => {
+    // Along a bent line: its passes' bends stay.
+    const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(500, 0), pt(900, 300)], width: 100 } });
+    ss.updateSurvey(id, { settings: { pattern: "lines", loiterTurns: true, spacing: 50, start: 0 } });
+    expect(commands()).toEqual([16, 16, 16, 16, 18, 16, 16, 16, 16, 18, 16, 16, 16]);
+    addLines(300, 700);
+    expect(loiters()).toHaveLength(0);
+    expect(commands()).toEqual(Array(1 + 2 * 3).fill(16));
+    addLines(150, 600, { pattern: "crosshatch", camDist: 20 });
+    expect(commands().filter((c) => c === 206)).toHaveLength(2);
+    const { COPTER } = await import("./catalog");
+    ps.setManualFamily(COPTER);
+    expect(loiters()).toHaveLength(0);
   });
 });

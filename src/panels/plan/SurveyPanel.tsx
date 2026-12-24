@@ -13,7 +13,7 @@ import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, toSI, useUnits } from "../../core/units";
 import { ALT_FRAMES, PLANE } from "../../mission/catalog";
 import { overlayStore } from "../../mission/overlays";
-import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore, usePlanFamily } from "../../mission/planStore";
+import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore, planeLoiterRadius, usePlanFamily } from "../../mission/planStore";
 import {
   type SurveyPattern,
   type SurveySettings,
@@ -21,6 +21,7 @@ import {
   MAX_RADIUS,
   MAX_LAPS,
   MAX_SKIP,
+  MAX_TURN_RADIUS,
   MIN_RADIUS,
   MIN_SPACING,
   type LatLonPair,
@@ -345,8 +346,11 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const altUnit = units.alt;
   const lastRow = firstRow + rows.length - 1;
   const { family } = usePlanFamily();
-  // A plane's loops, and its rings over a circle, are loiters: only the waypoints between them count.
-  const loiters = family === PLANE && (loops || (rings && !!v.circle));
+  // A plane's loops, and its rings over a circle, are loiters, and so are its turns between lines:
+  // only the waypoints between them count.
+  const betweenLines = s.pattern === "lines" || s.pattern === "crosshatch";
+  const canLoiter = family === PLANE && (loops || betweenLines || (rings && !!v.circle));
+  const loiters = canLoiter && s.loiterTurns;
   const waypoints = loiters ? rows.filter((r) => r.command === 16).length : path.points.length;
   const passes = path.passes;
   const lengthText = formatTotal(length, units);
@@ -359,6 +363,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const timeText = formatDuration(seconds);
   const driftText = s.driftSpeed > 0 ? formatTotal(Math.min(s.driftSpeed * seconds, pathLength(v.line?.points) ?? Infinity), units) : null;
   const speedUnit = units.speed;
+  const loiterRadiusText = `${Math.round(convert("short", planeLoiterRadius(), units))} ${shortUnit}`;
 
   return (
     <div className="survey-editor">
@@ -512,7 +517,50 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         )}
 
-        {(racetrack || loiters) && (
+        {canLoiter && (
+          <>
+            <label>
+              <Trans context="survey: a plane's turns flown as loiters">Loiter turns</Trans>
+            </label>
+            <span>
+              <input
+                type="checkbox"
+                checked={s.loiterTurns}
+                onChange={(e) => set({ loiterTurns: e.target.checked })}
+                aria-label={t({ message: "Loiter turns", context: "survey: a plane's turns flown as loiters" })}
+                title={
+                  betweenLines
+                    ? t`Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line`
+                    : t`Fly the circles as LOITER_TURNS. Off: rings of waypoints`
+                }
+              />
+            </span>
+          </>
+        )}
+
+        {loiters && !loops && (
+          <>
+            <label>
+              <Trans>Min turn radius ({shortUnit})</Trans>
+            </label>
+            <span>
+              <LengthField
+                value={s.turnRadius}
+                units={units}
+                max={convert("short", MAX_TURN_RADIUS, units)}
+                onCommit={(si, c) => set({ turnRadius: si }, c)}
+                title={
+                  betweenLines
+                    ? t`The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good`
+                    : t`The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good`
+                }
+              />{" "}
+              {s.turnRadius === 0 && <span className="muted">WP_LOITER_RAD ({loiterRadiusText})</span>}
+            </span>
+          </>
+        )}
+
+        {(racetrack || (loiters && !betweenLines)) && (
           <>
             <label>
               <Trans context="mission table column">Entry tangent</Trans>

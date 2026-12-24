@@ -138,7 +138,9 @@
         "frame": 3,
         "camDist": 0.0,
         "laps": 1,
-        "tangentEntry": false
+        "tangentEntry": false,
+        "loiterTurns": false,
+        "turnRadius": 0.0
       }
     }
   ],

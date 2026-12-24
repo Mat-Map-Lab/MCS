@@ -275,6 +275,12 @@ pub struct SurveySettings {
     /// Racetrack, and a plane's loops, rings and spirals: flown into on a tangent, its first waypoint where the leg from the waypoint
     /// before touches the first loiter's circle going its way round.
     pub tangent_entry: bool,
+    /// A plane's loops, rings and spirals over a circle, and turns between lines are LOITER_TURNS;
+    /// false (the default): waypoints, as for other vehicles.
+    pub loiter_turns: bool,
+    /// The tightest of those turns (m): rings under it are waypoints, lines closer than two of it
+    /// get a teardrop turn. 0 = the plane's WP_LOITER_RAD.
+    pub turn_radius: f64,
 }
 
 impl Default for SurveySettings {
@@ -299,6 +305,8 @@ impl Default for SurveySettings {
             cam_dist: 0.0,
             laps: 1,
             tangent_entry: false,
+            loiter_turns: false,
+            turn_radius: 0.0,
         }
     }
 }
@@ -625,8 +633,11 @@ mod tests {
         let old = text
             .replace("        \"skip\": 0,\n        \"sectors\": 3,\n", "")
             .replace("        \"speed\": 0.0,\n        \"driftSpeed\": 0.0,\n        \"driftDir\": 0.0,\n", "")
-            .replace(",\n        \"laps\": 1,\n        \"tangentEntry\": false\n", "\n");
-        assert!(!old.contains("sectors") && !old.contains("drift") && !old.contains("laps") && !old.contains("tangentEntry"));
+            .replace(
+                ",\n        \"laps\": 1,\n        \"tangentEntry\": false,\n        \"loiterTurns\": false,\n        \"turnRadius\": 0.0\n",
+                "\n",
+            );
+        assert!(!old.contains("sectors") && !old.contains("drift") && !old.contains("laps") && !old.contains("tangentEntry") && !old.contains("loiterTurns"));
         assert_ne!(old, text);
         assert_eq!(parse(&old).unwrap(), sample());
     }

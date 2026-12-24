@@ -61,23 +61,25 @@ as **Sector**, and polygons as **Lines**.
 
 You see only the settings that the pattern uses.
 
-| Setting              | What it does                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Spacing**          | The distance between lines, rings or loops                                                                                          |
-| **Skip lines**       | Flies every second or third line first and comes back for the others, so turns are wider. Useful for planes                         |
-| **Passes**           | Sector only: how many times it crosses the center. 3 is the standard sector search                                                  |
-| **Angle**            | The direction of the lines, or of the first leg, in degrees true. **Along longest edge** usually gives the fewest turns             |
-| **Search speed**     | Sector and expanding square: the speed to fly, set at the first waypoint and **kept after the search**. 0 leaves the speed alone    |
-| **Drift**            | Moves the pattern along with something that drifts, such as a boat. Set how fast, and which way. It needs a search speed            |
-| **Overshoot**        | Carries each line past the edge, so the turn is made outside the area                                                               |
-| **Edge margin**      | Keeps the path this far inside the boundary                                                                                         |
-| **Start**            | Where to begin. By default, the place nearest the waypoint before it, or home                                                       |
-| **Rings**, **Turns** | From outside in or inside out, and clockwise or counterclockwise                                                                    |
-| **Turn radius**      | Racetrack: the radius of the loiter at each end                                                                                     |
-| **Laps**             | Racetrack: how many times round before the mission goes on. 0 flies it until you take over                                          |
-| **Entry tangent**    | Racetrack, and a plane's loops, rings and spirals: flies into the first loiter along its circle, from the waypoint before           |
-| **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                    |
-| **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands |
+| Setting              | What it does                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spacing**          | The distance between lines, rings or loops                                                                                                      |
+| **Skip lines**       | Flies every second or third line first and comes back for the others, so turns are wider. Useful for planes                                     |
+| **Passes**           | Sector only: how many times it crosses the center. 3 is the standard sector search                                                              |
+| **Angle**            | The direction of the lines, or of the first leg, in degrees true. **Along longest edge** usually gives the fewest turns                         |
+| **Search speed**     | Sector and expanding square: the speed to fly, set at the first waypoint and **kept after the search**. 0 leaves the speed alone                |
+| **Drift**            | Moves the pattern along with something that drifts, such as a boat. Set how fast, and which way. It needs a search speed                        |
+| **Overshoot**        | Carries each line past the edge, so the turn is made outside the area                                                                           |
+| **Edge margin**      | Keeps the path this far inside the boundary                                                                                                     |
+| **Start**            | Where to begin. By default, the place nearest the waypoint before it, or home                                                                   |
+| **Rings**, **Turns** | From outside in or inside out, and clockwise or counterclockwise                                                                                |
+| **Turn radius**      | Racetrack: the radius of the loiter at each end                                                                                                 |
+| **Laps**             | Racetrack: how many times round before the mission goes on. 0 flies it until you take over                                                      |
+| **Entry tangent**    | Racetrack, and a plane's loops, rings and spirals with **Loiter turns**: flies into the first loiter along its circle, from the waypoint before |
+| **Loiter turns**     | Planes: fly circles, and turns between lines, as loiters (on) or by waypoints (off, as it starts)                                               |
+| **Min turn radius**  | Planes: the tightest of those turns. 0 uses the plane's **WP_LOITER_RAD**                                                                       |
+| **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                                |
+| **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands             |
 
 MCS doesn't work out spacing from your camera. Get the spacing and photo distance from your camera's
 field of view, the height, and the overlap you want.
@@ -138,7 +140,7 @@ A turn radius over 255 m is rounded down to whole 10 m, as ArduPlane stores it.
 Loops fly a circle across the strip every **Spacing** along a survey line. The circles are as wide as the
 strip, less the **Edge margin** on each side.
 
-For ArduPlane, each loop is a **LOITER_TURNS** with **Exit tangent** 1, and a waypoint on its circle where
+For ArduPlane, tick **Loiter turns**. Each loop is then a **LOITER_TURNS** with **Exit tangent** 1, and a waypoint on its circle where
 the leg arrives, as in a racetrack. That takes two items for each loop, and the plane flies a true circle.
 
 - Each loop goes round about once and leaves where it's heading at the next waypoint. Its number of turns is often 0.95,
@@ -148,12 +150,13 @@ the leg arrives, as in a racetrack. That takes two items for each loop, and the 
 - The last waypoint is one radius straight on from the last loop, so the plane has somewhere to leave toward.
 - With **Entry tangent**, the first loop is entered along its circle from the waypoint before (or home).
 
-Other vehicles have no **Exit tangent**, so they fly each loop as a ring of waypoints.
+With **Loiter turns** off, each loop is a ring of waypoints. Other vehicles always fly it that way, as they have
+no **Exit tangent**.
 
 ## Rings and spirals with a plane
 
-Over a survey circle, ArduPlane flies **Concentric** and **Spiral** with **LOITER_TURNS** instead of a ring
-of waypoints, so it follows true curves with far fewer items.
+Over a survey circle, tick **Loiter turns** and ArduPlane flies **Concentric** and **Spiral** with
+**LOITER_TURNS** instead of a ring of waypoints, so it follows true curves with far fewer items.
 
 - **Concentric**: one loiter for each ring, joined by short straight legs. Going in, each leg runs onto the
   next ring along its edge; going out, the plane flies straight on until it reaches the next ring. So it
@@ -170,7 +173,28 @@ of waypoints, so it follows true curves with far fewer items.
 With **Entry tangent**, the plane joins the first circle along its edge. Without it, the plane arrives across
 the circle and can miss a short stretch where it begins.
 
-Polygons, and other vehicles, use waypoints.
+Polygons, other vehicles, and planes with **Loiter turns** off use waypoints.
+
+## Turns between lines with a plane
+
+A plane can't turn a square corner. On **Lines** and **Crosshatch**, tick **Loiter turns** and ArduPlane turns from one line to the next
+with a **LOITER_TURNS**, outside the area, and is back on the next line before it begins:
+
+- **Lines at least two WP_LOITER_RAD apart** (120 m with the default 60 m): half a circle as wide as the gap.
+- **Closer lines**: a teardrop. The plane angles out to the other side, then loops round onto the next line.
+- **Lines more than four WP_LOITER_RAD apart**, and from a crosshatch's first set of lines to its second: a
+  waypoint at each corner, as for other vehicles.
+
+::: warning
+These turns are flown outside the area: up to about three **WP_LOITER_RAD** past the end of a line. Check that
+your fence and the ground there leave room.
+:::
+
+Set your own radius with **Min turn radius**, or leave **Loiter turns** off to fly to a waypoint at each
+end of a line instead. Don't set a radius tighter than the plane can turn: it may circle there forever.
+
+Teardrops make a survey of close lines longer. **Skip lines** makes the turns wider, so there are fewer of
+them. The survey's **Length** counts the lines and the gaps between them, not the turns.
 
 ## A survey in the mission
 

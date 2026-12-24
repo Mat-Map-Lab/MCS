@@ -53,6 +53,8 @@ const SURVEY = {
     camDist: 0,
     laps: 1,
     tangentEntry: false,
+    loiterTurns: false,
+    turnRadius: 0,
   },
 } as const;
 const KEPT: PlanFile = {

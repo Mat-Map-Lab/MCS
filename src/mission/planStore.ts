@@ -217,13 +217,16 @@ export function checkpoint(kind: MissionKind = active(), whole = false) {
 const LOITER_TURNS = 18;
 const planeParam = (name: string) => autopilotParamValue(name) ?? ASSUMED_PARAMS[name];
 
+/** The radius a plane loiters at by its own WP_LOITER_RAD (ArduPlane's default until it is read), m. */
+export const planeLoiterRadius = () => Math.abs(paramRadius(LOITER_TURNS, "radius", PLANE, 0, planeParam) ?? ASSUMED_PARAMS.WP_LOITER_RAD);
+
 /** How survey rows are made: the plan's waypoint defaults, the vehicle family and a plane's own
  *  loiter radius (ArduPlane's default until the vehicle's is read) as they are now. */
 const rowMaker = (): RowMaker => ({
   family: currentFamily(),
   waypoint: newWaypoint,
   row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }),
-  loiterRadius: Math.abs(paramRadius(LOITER_TURNS, "radius", PLANE, 0, planeParam) ?? ASSUMED_PARAMS.WP_LOITER_RAD),
+  loiterRadius: planeLoiterRadius(),
 });
 
 /** How tangent entries are made: as survey rows, with the loiter radius the plane flies (its
