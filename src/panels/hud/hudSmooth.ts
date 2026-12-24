@@ -1,7 +1,7 @@
 // Smoothing of what the HUD draws, as the maps smooth the vehicle (map/motion.ts): each new value
 // is faded in over about BLEND_MS rather than jumped to.
-// - The flight path marker (always on a live link; while a log plays, if "Smooth playback" is
-//   ticked): its velocity comes a few times a second and is noisy. What is smoothed is where the
+// - The flight path marker (on a live link, if SETTINGS > General > Motion smoothing is on; while a
+//   log plays, if "Smooth playback" is ticked): its velocity comes a few times a second and is noisy. What is smoothed is where the
 //   vehicle goes against where it points (the drift, course - heading) and the flight path angle,
 //   so the marker stays with the horizon and pitch ladder.
 // - The attitude (roll, pitch, heading; only while a log plays, if "Smooth playback" is ticked: a

@@ -156,10 +156,6 @@ msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target mar
 msgstr "HUDの要素、AOAの領域、速度テープの対気速度と色、目標マーカー、水平儀のスタイル、HUDプリセット"
 
 #: src/profiles/profile.ts
-msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
-msgstr "接続時のパラメータ取得、シリアルリンク切断後の自動再接続、レイアウトのロック、接続中のWindowsのスリープ防止、音声アラートと声、テレメトリログの記録、再生中のロジック機能の一時停止、滑らかな再生"
-
-#: src/profiles/profile.ts
 msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
 msgstr "{added, plural, other {{a}: 新規または更新された辞書#件}}"
 
@@ -259,6 +255,10 @@ msgstr "{screen}画面"
 #: src/profiles/profile.ts
 msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
 msgstr "{0, plural, other {{tab}: ボタン / スイッチ#個({names})は「{logic}」に含まれます。そちらもチェックしないと「削除されたボタン」と表示されます。}}"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+msgstr "接続時のパラメータ取得、シリアルリンク切断後の自動再接続、レイアウトのロック、接続中のWindowsのスリープ防止、音声アラートと声、テレメトリログの記録、再生中のロジック機能の一時停止、滑らかな再生、動きの平滑化"
 
 #: src/profiles/profile.ts
 msgid "RTK base positions"

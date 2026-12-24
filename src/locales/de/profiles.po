@@ -156,10 +156,6 @@ msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target mar
 msgstr "HUD-Elemente, AOA-Zonen, Airspeed und Farben der Geschwindigkeitsskala, Zielmarker, Horizontstil, HUD-Presets"
 
 #: src/profiles/profile.ts
-msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
-msgstr "Parameter beim Verbinden holen; selbsttätige Neuverbindung nach Abbruch einer seriellen Verbindung; Layout-Sperre; Windows wach halten, solange verbunden; Sprachansagen und die Stimme; Aufzeichnung von Telemetrie-Logs; Logikfunktionen bei der Wiedergabe pausiert; flüssige Wiedergabe"
-
-#: src/profiles/profile.ts
 msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
 msgstr "{added, plural, one {{a}: # neuer oder neuerer Katalog} other {{a}: # neue oder neuere Kataloge}}"
 
@@ -259,6 +255,10 @@ msgstr "Bildschirm {screen}"
 #: src/profiles/profile.ts
 msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
 msgstr "{0, plural, one {{tab}: # Button / Schalter ({names}) gehört zu „{logic}“: Haken Sie dies auch an, sonst erscheint er als „Gelöschter Button“.} other {{tab}: # Buttons / Schalter ({names}) gehören zu „{logic}“: Haken Sie dies auch an, sonst erscheinen sie als „Gelöschter Button“.}}"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+msgstr "Parameter beim Verbinden holen; selbsttätige Neuverbindung nach Abbruch einer seriellen Verbindung; Layout-Sperre; Windows wach halten, solange verbunden; Sprachansagen und die Stimme; Aufzeichnung von Telemetrie-Logs; Logikfunktionen bei der Wiedergabe pausiert; flüssige Wiedergabe; Bewegungsglättung"
 
 #: src/profiles/profile.ts
 msgid "RTK base positions"

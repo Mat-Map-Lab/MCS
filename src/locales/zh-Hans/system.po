@@ -928,6 +928,10 @@ msgstr "所选载具"
 msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
 msgstr "仅适用于你信任的插件：其命令不经询问直接到达载具"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "在遥测消息之间平滑载具运动"
+
 #: src/system/SystemSettings.tsx
 msgid "Bing Hybrid"
 msgstr "Bing 混合"
@@ -2046,6 +2050,10 @@ msgstr "代理：无"
 msgid "Answer their parameter and mission reads from MCS"
 msgstr "由 MCS 应答他们的参数和任务读取"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Motion smoothing"
+msgstr "运动平滑"
+
 #: src/system/ParamDocsSettings.tsx
 msgid "Downloaded on this date"
 msgstr "下载日期"
@@ -2866,6 +2874,10 @@ msgstr "Survey-in 时间"
 #: src/system/ButtonsSwitches.tsx
 msgid "When pressed"
 msgstr "按下时"
+
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps. While a log plays, the HUD follows Smooth playback in Log Playback instead."
+msgstr "地图（2D 和 3D）上的载具和 HUD 的飞行路径标记会平滑移动；消息之间的位置根据最近的速度和转动速率估算。取消勾选可按报告逐步显示每个值。播放日志时，HUD 改为遵循“日志播放”中的“平滑播放”。"
 
 #: src/system/LogicFunctions.tsx
 msgid "Nothing happens yet: add an action below."

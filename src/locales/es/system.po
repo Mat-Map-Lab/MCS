@@ -928,6 +928,10 @@ msgstr "Vehículo seleccionado"
 msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
 msgstr "Solo para un complemento de confianza: sus comandos llegan al vehículo sin preguntar"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "Suavizar el movimiento del vehículo entre mensajes de telemetría"
+
 #: src/system/SystemSettings.tsx
 msgid "Bing Hybrid"
 msgstr "Bing Hybrid"
@@ -2046,6 +2050,10 @@ msgstr "Proxy: ninguno"
 msgid "Answer their parameter and mission reads from MCS"
 msgstr "Responder desde MCS a sus lecturas de parámetros y misión"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Motion smoothing"
+msgstr "Suavizado de movimiento"
+
 #: src/system/ParamDocsSettings.tsx
 msgid "Downloaded on this date"
 msgstr "Descargado en esta fecha"
@@ -2866,6 +2874,10 @@ msgstr "Tiempo de survey-in"
 #: src/system/ButtonsSwitches.tsx
 msgid "When pressed"
 msgstr "Al pulsar"
+
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps. While a log plays, the HUD follows Smooth playback in Log Playback instead."
+msgstr "Los vehículos en los mapas (2D y 3D) y el marcador de trayectoria de vuelo del HUD se deslizan; la posición entre mensajes se estima a partir de la última velocidad y velocidad de giro. Desmarca para ver cada valor tal como se recibió, a saltos. Mientras se reproduce un registro, el HUD sigue en su lugar la opción Reproducción suave de Reproducción de registro."
 
 #: src/system/LogicFunctions.tsx
 msgid "Nothing happens yet: add an action below."

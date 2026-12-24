@@ -156,10 +156,6 @@ msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target mar
 msgstr "HUD 元素、AOA 区间、速度带的空速和颜色、目标标记、地平线样式、HUD 预设"
 
 #: src/profiles/profile.ts
-msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
-msgstr "连接时拉取参数；串口链路断开后自动重连；布局锁定；连接时保持 Windows 唤醒；语音警报及语音；录制遥测日志；回放时暂停逻辑功能；平滑播放"
-
-#: src/profiles/profile.ts
 msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
 msgstr "{added, plural, other {{a}：# 个新的或更新的字典}}"
 
@@ -259,6 +255,10 @@ msgstr "{screen}屏幕"
 #: src/profiles/profile.ts
 msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
 msgstr "{0, plural, other {{tab}：# 个按钮 / 开关（{names}）随“{logic}”一起提供：请一并勾选，否则会显示为“已删除的按钮”。}}"
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+msgstr "连接时拉取参数；串口链路断开后自动重连；布局锁定；连接时保持 Windows 唤醒；语音警报及语音；录制遥测日志；回放时暂停逻辑功能；平滑播放；运动平滑"
 
 #: src/profiles/profile.ts
 msgid "RTK base positions"

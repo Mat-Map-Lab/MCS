@@ -2,7 +2,9 @@
 // attitude ~10 Hz) and the views draw every frame: between messages the pose is carried on with
 // the last ground velocity (position) and body rates (attitude), at most MAX_AHEAD_MS. When a
 // message arrives, the difference between what was carried on and what it says is not applied
-// at once (a visible jump) but faded out over BLEND_MS.
+// at once (a visible jump) but faded out over BLEND_MS. With SETTINGS > General > Motion smoothing
+// off, the last message is drawn as it is.
+import { motionSmoothing } from "../../core/motionSmoothing";
 import type { VehicleState } from "../../core/types";
 
 export interface Pose {
@@ -114,6 +116,11 @@ export class Motion {
   /** The pose to draw at `now`, or null before the first position. */
   at(now: number): Pose | null {
     if (!this.pos) return null;
+    if (!motionSmoothing()) {
+      const { lat, lon, alt } = this.pos;
+      const { roll, pitch, yaw } = this.att ?? { roll: 0, pitch: 0, yaw: 0 };
+      return { lat, lon, alt, roll, pitch, yaw: (yaw + 360) % 360 };
+    }
     const a = this.att ? this.shownAtt(now) : { roll: 0, pitch: 0, yaw: 0 };
     return { ...this.shownPos(now), roll: a.roll, pitch: a.pitch, yaw: (a.yaw + 360) % 360 };
   }
@@ -205,6 +212,7 @@ export class TargetBearing {
   /** Degrees, 0 = north, clockwise; null before the first message. */
   at(pose: Pose, now: number): number | null {
     if (!this.msg || !this.target) return null;
+    if (!motionSmoothing()) return (this.msg.bearing + 360) % 360;
     const cos = Math.cos(pose.lat * D2R);
     const n = (this.target.lat - pose.lat) * M_PER_DEG;
     const e = wrap180(this.target.lon - pose.lon) * M_PER_DEG * cos;

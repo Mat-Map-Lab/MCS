@@ -928,6 +928,10 @@ msgstr "Вибраний апарат"
 msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
 msgstr "Лише для плагіна, якому довіряєте: його команди надходять апарату без запиту"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "Згладжувати рух апарата між повідомленнями телеметрії"
+
 #: src/system/SystemSettings.tsx
 msgid "Bing Hybrid"
 msgstr "Гібрид Bing"
@@ -2046,6 +2050,10 @@ msgstr "Проксі: немає"
 msgid "Answer their parameter and mission reads from MCS"
 msgstr "Відповідати на їхні запити параметрів і місії з MCS"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Motion smoothing"
+msgstr "Згладжування руху"
+
 #: src/system/ParamDocsSettings.tsx
 msgid "Downloaded on this date"
 msgstr "Завантажено цієї дати"
@@ -2866,6 +2874,10 @@ msgstr "Час survey-in"
 #: src/system/ButtonsSwitches.tsx
 msgid "When pressed"
 msgstr "Після натискання"
+
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps. While a log plays, the HUD follows Smooth playback in Log Playback instead."
+msgstr "Апарати на картах (2D і 3D) та маркер вектора швидкості на HUD рухаються плавно; положення між повідомленнями оцінюється за останньою швидкістю та кутовою швидкістю. Зніміть позначку, щоб бачити кожне значення так, як його передано, стрибками. Під час відтворення логу HUD натомість керується параметром «Плавне відтворення» у «Відтворення логу»."
 
 #: src/system/LogicFunctions.tsx
 msgid "Nothing happens yet: add an action below."
