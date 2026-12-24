@@ -117,8 +117,14 @@ interface Constraint {
 export function distanceJet(p1: number, l1: number, p2: number, l2: number, g: Float64Array, h: Float64Array | null): number {
   const s = p2 - p1;
   const l = l2 - l1;
-  const c1 = Math.cos(p1), S1 = Math.sin(p1), c2 = Math.cos(p2), S2 = Math.sin(p2);
-  const sinS = Math.sin(s), cosS = Math.cos(s), sinL = Math.sin(l), cosL = Math.cos(l);
+  const c1 = Math.cos(p1),
+    S1 = Math.sin(p1),
+    c2 = Math.cos(p2),
+    S2 = Math.sin(p2);
+  const sinS = Math.sin(s),
+    cosS = Math.cos(s),
+    sinL = Math.sin(l),
+    cosL = Math.cos(l);
   const hl = Math.sin(l / 2) ** 2;
   const a = Math.sin(s / 2) ** 2 + c1 * c2 * hl;
   const d = 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
@@ -135,10 +141,22 @@ export function distanceJet(p1: number, l1: number, p2: number, l2: number, g: F
   const pp = 0.5 * cosS - c1 * c2 * hl;
   const ll = 0.5 * c1 * c2 * cosL;
   const ha = [
-    pp, 0.5 * S1 * c2 * sinL, -0.5 * cosS + S1 * S2 * hl, -0.5 * S1 * c2 * sinL,
-    0, ll, 0.5 * c1 * S2 * sinL, -ll,
-    0, 0, pp, -0.5 * c1 * S2 * sinL,
-    0, 0, 0, ll,
+    pp,
+    0.5 * S1 * c2 * sinL,
+    -0.5 * cosS + S1 * S2 * hl,
+    -0.5 * S1 * c2 * sinL,
+    0,
+    ll,
+    0.5 * c1 * S2 * sinL,
+    -ll,
+    0,
+    0,
+    pp,
+    -0.5 * c1 * S2 * sinL,
+    0,
+    0,
+    0,
+    ll,
   ];
   for (let i = 0; i < 4; i++) for (let j = i; j < 4; j++) h[i * 4 + j] = h[j * 4 + i] = d2 * ga[i] * ga[j] + d1 * ha[i * 4 + j];
   return d;
@@ -148,8 +166,12 @@ export function distanceJet(p1: number, l1: number, p2: number, l2: number, g: F
  *  its gradient and Hessian as distanceJet. */
 export function bearingJet(p1: number, l1: number, p2: number, l2: number, g: Float64Array, h: Float64Array | null): number {
   const l = l2 - l1;
-  const c1 = Math.cos(p1), S1 = Math.sin(p1), c2 = Math.cos(p2), S2 = Math.sin(p2);
-  const sinL = Math.sin(l), cosL = Math.cos(l);
+  const c1 = Math.cos(p1),
+    S1 = Math.sin(p1),
+    c2 = Math.cos(p2),
+    S2 = Math.sin(p2);
+  const sinL = Math.sin(l),
+    cosL = Math.cos(l);
   const y = sinL * c2;
   const x = c1 * S2 - S1 * c2 * cosL;
   const t = Math.atan2(y, x);
@@ -161,23 +183,29 @@ export function bearingJet(p1: number, l1: number, p2: number, l2: number, g: Fl
   const gx = [-S1 * S2 - c1 * c2 * cosL, -S1 * c2 * sinL, c1 * c2 + S1 * S2 * cosL, S1 * c2 * sinL];
   for (let i = 0; i < 4; i++) g[i] = (x * gy[i] - y * gx[i]) / q;
   if (!h) return t;
-  const hy = [
-    0, 0, 0, 0,
-    0, -c2 * sinL, cosL * S2, c2 * sinL,
-    0, 0, -sinL * c2, -cosL * S2,
-    0, 0, 0, -sinL * c2,
-  ];
+  const hy = [0, 0, 0, 0, 0, -c2 * sinL, cosL * S2, c2 * sinL, 0, 0, -sinL * c2, -cosL * S2, 0, 0, 0, -sinL * c2];
   const hx = [
-    -c1 * S2 + S1 * c2 * cosL, -c1 * c2 * sinL, -S1 * c2 + c1 * S2 * cosL, c1 * c2 * sinL,
-    0, S1 * c2 * cosL, S1 * S2 * sinL, -S1 * c2 * cosL,
-    0, 0, -c1 * S2 + S1 * c2 * cosL, -S1 * S2 * sinL,
-    0, 0, 0, S1 * c2 * cosL,
+    -c1 * S2 + S1 * c2 * cosL,
+    -c1 * c2 * sinL,
+    -S1 * c2 + c1 * S2 * cosL,
+    c1 * c2 * sinL,
+    0,
+    S1 * c2 * cosL,
+    S1 * S2 * sinL,
+    -S1 * c2 * cosL,
+    0,
+    0,
+    -c1 * S2 + S1 * c2 * cosL,
+    -S1 * S2 * sinL,
+    0,
+    0,
+    0,
+    S1 * c2 * cosL,
   ];
   const at = (m: number[], i: number, j: number) => (i <= j ? m[i * 4 + j] : m[j * 4 + i]);
   // ∂²atan2(y, x) = (x ∂²y − y ∂²x + ∂x_j ∂y_i − ∂x_i ∂y_j)/q − θ_i · 2(x ∂x_j + y ∂y_j)/q;
   // the antisymmetric parts cancel in the average of (i, j) and (j, i).
-  const one = (i: number, j: number) =>
-    (x * at(hy, i, j) - y * at(hx, i, j) + gx[j] * gy[i] - gx[i] * gy[j]) / q - (g[i] * 2 * (x * gx[j] + y * gy[j])) / q;
+  const one = (i: number, j: number) => (x * at(hy, i, j) - y * at(hx, i, j) + gx[j] * gy[i] - gx[i] * gy[j]) / q - (g[i] * 2 * (x * gx[j] + y * gy[j])) / q;
   for (let i = 0; i < 4; i++) for (let j = i; j < 4; j++) h[i * 4 + j] = h[j * 4 + i] = 0.5 * (one(i, j) + one(j, i));
   return t;
 }
@@ -188,31 +216,50 @@ export function bearingJet(p1: number, l1: number, p2: number, l2: number, g: Fl
  *  smooth everywhere, even where the points meet (the bearing itself turns ever faster there).
  *  `ahead` gets how far ahead along the bearing it is (negative behind). */
 export function crossTrackJet(
-  p1: number, l1: number, p2: number, l2: number, T: number, g: Float64Array, h: Float64Array | null, ahead?: { m: number },
+  p1: number,
+  l1: number,
+  p2: number,
+  l2: number,
+  T: number,
+  g: Float64Array,
+  h: Float64Array | null,
+  ahead?: { m: number },
 ): number {
   const l = l2 - l1;
-  const c1 = Math.cos(p1), S1 = Math.sin(p1), c2 = Math.cos(p2), S2 = Math.sin(p2);
-  const sinL = Math.sin(l), cosL = Math.cos(l);
+  const c1 = Math.cos(p1),
+    S1 = Math.sin(p1),
+    c2 = Math.cos(p2),
+    S2 = Math.sin(p2);
+  const sinL = Math.sin(l),
+    cosL = Math.cos(l);
   // As bearingDeg: y = sin δ·sin θ, x = sin δ·cos θ.
   const y = sinL * c2;
   const x = c1 * S2 - S1 * c2 * cosL;
-  const cT = Math.cos(T), sT = Math.sin(T);
+  const cT = Math.cos(T),
+    sT = Math.sin(T);
   if (ahead) ahead.m = R * (x * cT + y * sT);
   const gy = [0, -cosL * c2, -sinL * S2, cosL * c2];
   const gx = [-S1 * S2 - c1 * c2 * cosL, -S1 * c2 * sinL, c1 * c2 + S1 * S2 * cosL, S1 * c2 * sinL];
   for (let i = 0; i < 4; i++) g[i] = R * (gy[i] * cT - gx[i] * sT);
   if (h) {
-    const hy = [
-      0, 0, 0, 0,
-      0, -c2 * sinL, cosL * S2, c2 * sinL,
-      0, 0, -sinL * c2, -cosL * S2,
-      0, 0, 0, -sinL * c2,
-    ];
+    const hy = [0, 0, 0, 0, 0, -c2 * sinL, cosL * S2, c2 * sinL, 0, 0, -sinL * c2, -cosL * S2, 0, 0, 0, -sinL * c2];
     const hx = [
-      -c1 * S2 + S1 * c2 * cosL, -c1 * c2 * sinL, -S1 * c2 + c1 * S2 * cosL, c1 * c2 * sinL,
-      0, S1 * c2 * cosL, S1 * S2 * sinL, -S1 * c2 * cosL,
-      0, 0, -c1 * S2 + S1 * c2 * cosL, -S1 * S2 * sinL,
-      0, 0, 0, S1 * c2 * cosL,
+      -c1 * S2 + S1 * c2 * cosL,
+      -c1 * c2 * sinL,
+      -S1 * c2 + c1 * S2 * cosL,
+      c1 * c2 * sinL,
+      0,
+      S1 * c2 * cosL,
+      S1 * S2 * sinL,
+      -S1 * c2 * cosL,
+      0,
+      0,
+      -c1 * S2 + S1 * c2 * cosL,
+      -S1 * S2 * sinL,
+      0,
+      0,
+      0,
+      S1 * c2 * cosL,
     ];
     for (let i = 0; i < 4; i++) for (let j = i; j < 4; j++) h[i * 4 + j] = h[j * 4 + i] = R * (hy[i * 4 + j] * cT - hx[i * 4 + j] * sT);
   }
@@ -262,11 +309,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
   // ---- unknowns: x[3p] east, x[3p+1] north, x[3p+2] up (m, from where the point is now)
   const cosLat = points.map((p) => Math.max(1e-6, Math.cos(p.lat * RAD)));
   const x = new Float64Array(3 * n);
-  const pos: Pos = (p) => [
-    points[p].lat + x[3 * p + 1] / M_PER_DEG,
-    points[p].lon + x[3 * p] / (M_PER_DEG * cosLat[p]),
-    points[p].alt + x[3 * p + 2],
-  ];
+  const pos: Pos = (p) => [points[p].lat + x[3 * p + 1] / M_PER_DEG, points[p].lon + x[3 * p] / (M_PER_DEG * cosLat[p]), points[p].alt + x[3 * p + 2]];
   const fixed = new Uint8Array(3 * n);
   const w = new Float64Array(3 * n).fill(W_NORMAL);
   const x0 = new Float64Array(3 * n);
@@ -286,23 +329,28 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       [e3 + 1, edit.lat === undefined ? undefined : north(edit.lat)],
       [e3 + 2, edit.kind === "set" && edit.alt !== undefined ? edit.alt - P.alt : undefined],
     ];
-    for (const [v, val] of set) if (val !== undefined) {
-      fixed[v] = 1;
-      x[v] = val;
-    }
+    for (const [v, val] of set)
+      if (val !== undefined) {
+        fixed[v] = 1;
+        x[v] = val;
+      }
   } else if (edit.kind === "drag") {
     // On the cursor (or pulled hard towards it), but its own locks stay; its altitude gives way
     // first (a locked climb angle on a leg that got longer).
-    const targets: [number, number][] = [[e3, east(edit.lon)], [e3 + 1, north(edit.lat)]];
-    for (const [v, val] of targets) if (!fixed[v]) {
-      if (exactDrag) {
-        fixed[v] = 1;
-        x[v] = val;
-      } else {
-        w[v] = W_TARGET;
-        x0[v] = val;
+    const targets: [number, number][] = [
+      [e3, east(edit.lon)],
+      [e3 + 1, north(edit.lat)],
+    ];
+    for (const [v, val] of targets)
+      if (!fixed[v]) {
+        if (exactDrag) {
+          fixed[v] = 1;
+          x[v] = val;
+        } else {
+          w[v] = W_TARGET;
+          x0[v] = val;
+        }
       }
-    }
     w[e3 + 2] = W_CHEAP;
   }
 
@@ -311,25 +359,29 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
   type AngleJet = (p1: number, l1: number, p2: number, l2: number, g: Float64Array, h: Float64Array | null) => number;
   /** The jet of a leg constraint k·(a function of the two positions, `ang`) + dz·(up of b − up of
    *  a) + a constant: its value from f, its derivatives in the leg's six unknowns. */
-  const legJet = (a: number, b: number, ang: AngleJet, k: number, dz: number, f: (pos: Pos) => number) =>
-    (q: Pos, g: Float64Array, h: Float64Array | null) => {
-      const [la, lo] = q(a);
-      const [lb, lob] = q(b);
-      ang(la * RAD, lo * RAD, lb * RAD, lob * RAD, G4, h && H4);
-      const sc = [1 / (R * cosLat[a]), 1 / R, 1, 1 / (R * cosLat[b]), 1 / R, 1];
-      for (let i = 0; i < 6; i++) g[i] = LEG_ANGLE[i] < 0 ? (i < 3 ? -dz : dz) : k * G4[LEG_ANGLE[i]] * sc[i];
-      if (h) {
-        for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+  const legJet = (a: number, b: number, ang: AngleJet, k: number, dz: number, f: (pos: Pos) => number) => (q: Pos, g: Float64Array, h: Float64Array | null) => {
+    const [la, lo] = q(a);
+    const [lb, lob] = q(b);
+    ang(la * RAD, lo * RAD, lb * RAD, lob * RAD, G4, h && H4);
+    const sc = [1 / (R * cosLat[a]), 1 / R, 1, 1 / (R * cosLat[b]), 1 / R, 1];
+    for (let i = 0; i < 6; i++) g[i] = LEG_ANGLE[i] < 0 ? (i < 3 ? -dz : dz) : k * G4[LEG_ANGLE[i]] * sc[i];
+    if (h) {
+      for (let i = 0; i < 6; i++)
+        for (let j = 0; j < 6; j++) {
           h[i * 6 + j] = LEG_ANGLE[i] < 0 || LEG_ANGLE[j] < 0 ? 0 : k * H4[LEG_ANGLE[i] * 4 + LEG_ANGLE[j]] * sc[i] * sc[j];
         }
-      }
-      return f(q);
-    };
+    }
+    return f(q);
+  };
   const addLeg = (a: number, b: number, attr: LegAttr, value: number | null) => {
     const A = points[a];
     const B = points[b];
     const d0 = distanceM(A.lat, A.lon, B.lat, B.lon);
-    const length = (q: Pos) => { const [la, lo] = q(a); const [lb, lob] = q(b); return distanceM(la, lo, lb, lob); };
+    const length = (q: Pos) => {
+      const [la, lo] = q(a);
+      const [lb, lob] = q(b);
+      return distanceM(la, lo, lb, lob);
+    };
     if (attr === "dist") {
       const D = value ?? d0;
       const f = (q: Pos) => length(q) - D;
@@ -344,11 +396,11 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       const typed = value !== null;
       const side: AngleJet = typed
         ? (p1, l1, p2, l2, g, h) => {
-          const t = bearingJet(p1, l1, p2, l2, g, h);
-          for (let i = 0; i < 4; i++) g[i] *= d0;
-          if (h) for (let i = 0; i < 16; i++) h[i] *= d0;
-          return t;
-        }
+            const t = bearingJet(p1, l1, p2, l2, g, h);
+            for (let i = 0; i < 4; i++) g[i] *= d0;
+            if (h) for (let i = 0; i < 16; i++) h[i] *= d0;
+            return t;
+          }
         : (p1, l1, p2, l2, g, h) => crossTrackJet(p1, l1, p2, l2, T * RAD, g, h);
       const sideways = (q: Pos) => {
         const [la, lo] = q(a);
@@ -365,7 +417,11 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       // Checked as the bearing (on that circle but behind a is the opposite bearing): the miss as
       // meters sideways on a leg of at least BEARING_ARM_M, so even a short leg holds it closely.
       const arm = Math.max(d0, BEARING_ARM_M);
-      const f = (q: Pos) => { const [la, lo] = q(a); const [lb, lob] = q(b); return wrap180(bearingDeg(la, lo, lb, lob) - T) * RAD * arm; };
+      const f = (q: Pos) => {
+        const [la, lo] = q(a);
+        const [lb, lob] = q(b);
+        return wrap180(bearingDeg(la, lo, lb, lob) - T) * RAD * arm;
+      };
       constraints.push({ a, b, f, jet: legJet(a, b, side, 1, 0, sideways), reach });
     } else {
       const off = altOffsets(A, B, homeAlt);
@@ -414,14 +470,19 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
   const queue = [...start];
   for (const p of start) reached[p] = 1;
   const byPoint: number[][] = points.map(() => []);
-  constraints.forEach((c, k) => { byPoint[c.a].push(k); byPoint[c.b].push(k); });
+  constraints.forEach((c, k) => {
+    byPoint[c.a].push(k);
+    byPoint[c.b].push(k);
+  });
   while (queue.length) {
     const p = queue.pop()!;
     if (stuck(p) && !start.includes(p)) continue;
-    for (const k of byPoint[p]) for (const q of [constraints[k].a, constraints[k].b]) if (!reached[q]) {
-      reached[q] = 1;
-      queue.push(q);
-    }
+    for (const k of byPoint[p])
+      for (const q of [constraints[k].a, constraints[k].b])
+        if (!reached[q]) {
+          reached[q] = 1;
+          queue.push(q);
+        }
   }
   // Both ends reached: a lock between a point that can't move and one the edit doesn't reach has
   // nothing to change here.
@@ -441,7 +502,9 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     for (let p = 0; p < n; p++) {
       if (!reached[p]) continue;
       for (let j = 0; j < 3; j++) if (!fixed[3 * p + j]) order.push({ v: 3 * p + j });
-      active.forEach((c, k) => { if (last(c) === p) order.push({ k }); });
+      active.forEach((c, k) => {
+        if (last(c) === p) order.push({ k });
+      });
     }
   }
   const N = order.length;
@@ -454,11 +517,12 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     const local: number[] = [];
     const ws: number[] = [];
     [c.a, c.b].forEach((p, side) => {
-      for (let j = 0; j < 3; j++) if (!fixed[3 * p + j]) {
-        rows.push(rowOfVar.get(3 * p + j)!);
-        local.push(3 * side + j);
-        ws.push(w[3 * p + j]);
-      }
+      for (let j = 0; j < 3; j++)
+        if (!fixed[3 * p + j]) {
+          rows.push(rowOfVar.get(3 * p + j)!);
+          local.push(3 * side + j);
+          ws.push(w[3 * p + j]);
+        }
     });
     return { rows, local, ws };
   });
@@ -586,7 +650,12 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
  * `A`: lower triangle, key i·N + j; `damp`·`dampW` is added to its diagonal.
  */
 function solveQuasiDefinite(
-  N: number, A: Map<number, number>, b: Float64Array, isVar: (i: number) => boolean, damp: number, dampW: Float64Array,
+  N: number,
+  A: Map<number, number>,
+  b: Float64Array,
+  isVar: (i: number) => boolean,
+  damp: number,
+  dampW: Float64Array,
 ): Float64Array | null {
   let band = 0;
   for (const key of A.keys()) band = Math.max(band, Math.floor(key / N) - (key % N));
