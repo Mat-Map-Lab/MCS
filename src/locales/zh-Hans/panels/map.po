@@ -171,6 +171,10 @@ msgctxt "ADS-B: a simulated aircraft"
 msgid "Simulated"
 msgstr "模拟"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "Home matches"
+msgstr "家一致"
+
 #: src/panels/map/terrainOverlay.ts
 msgid "downloading…"
 msgstr "下载中…"
@@ -250,6 +254,10 @@ msgstr "地图叠加层"
 #: src/panels/map/FlightMode.tsx
 msgid "Plugin drawings"
 msgstr "插件绘制"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "载具的家距此 {distance}，高 {height}"
 
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
@@ -373,6 +381,10 @@ msgstr "FAA VFR 区域航图"
 #: src/panels/map/JumpTo.tsx
 msgid "Cancel"
 msgstr "取消"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "载具的家距此 {distance}，低 {height}"
 
 #: src/panels/map/baseMap.tsx
 msgid "Map source: {source} (the only one for this base map)"
@@ -523,6 +535,10 @@ msgstr "放大以下载。"
 #: src/panels/map/baseMap.tsx
 msgid "VFR chart: zoom in to see it"
 msgstr "VFR 航图：放大以查看"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "相对高度从载具的家算起，载具解锁时会重新设定家。“使用载具的家”（任务屏幕的任务面板）会把计划的家设在那里。"
 
 #: src/panels/map/overlaySetting.ts
 msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
@@ -846,6 +862,10 @@ msgstr "初始为航点标签页的高度坐标系"
 #: src/panels/map/listLayers.ts
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "所选载具的集结点，从载具读取"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet"
+msgstr "载具尚无家"
 
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"

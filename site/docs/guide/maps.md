@@ -59,6 +59,24 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.
 
+### Compare the plan with the vehicle
+
+The box in the corner of the map compares the two when both are shown. On FLIGHT, turn on the lists under
+**Plan**; on MISSION, the ones under **On vehicle**. It works the same in the 3D view.
+
+![The box on the Mission Map: Plan matches vehicle, and in amber that the vehicle's home is 220 m away and 15 m higher](./images/maps/plan-status.webp)
+
+| The box says                             | What it means                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Plan matches vehicle**                 | The vehicle holds the lists in your plan                                                                  |
+| **Plan differs from vehicle**            | You haven't written your changes, or the vehicle holds something else                                     |
+| **Home matches**                         | The vehicle's home is within 10 m of the plan's, and 5 m in height                                        |
+| **Vehicle home 220 m away, 15 m higher** | Altitudes in the **Rel** frame are measured from the vehicle's home, so the route is that much higher too |
+| **No vehicle home yet**                  | The vehicle hasn't set its home. It needs a GPS fix                                                       |
+
+The home line follows the vehicle. ArduPilot sets home again when it arms, so look at it once more after you
+arm. To move the plan's home there, press **Use vehicle home** on MISSION.
+
 ::: warning
 The vehicle flies the mission that is on the vehicle, not the plan on your screen. If the map says the
 two differ, press **Write** on MISSION before you rely on your changes.

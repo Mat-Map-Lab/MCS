@@ -3,14 +3,13 @@
 import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
-import { distanceM } from "../core/fields";
 import { createStore } from "../core/store";
-import { formatQ } from "../core/units";
-import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
+import { linkStore, logMessage, selectedSysidStore, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import type { Firmware, Mission, MissionKind, TransferProgress } from "../core/types";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { adoptVehicleHome, docStore, loadMission, markSaved, planStore, toMission } from "./planStore";
+import { type HomeMatch, matchHome, noHome } from "./homeMatch";
 import { vehicleHolds } from "./vehicleHolds";
 
 type VehicleList = { sysid: number; mission: Mission } | null;
@@ -66,32 +65,39 @@ export async function readFromVehicle(sysid: number, kind: MissionKind = "missio
 /** A vehicle's firmware, for `vehicleHolds`. */
 export const firmwareOf = (sysid: number | null): Firmware => snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? "Unknown";
 
-/** Homes this close count as the same: GPS wanders by a few meters, more in height. */
-const HOME_NEAR_M = 10;
-const HOME_NEAR_ALT_M = 5;
+/** The home a vehicle reports now (it sets it again as it arms), else null. */
+const reportedHome = (sysid: number | null) => {
+  const h = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.home;
+  return h ? { x: h.lat, y: h.lon, z: h.alt } : null;
+};
 
-/** What a Read says of a mission identical to the plan's. Its home is told apart from it: ArduPilot
- *  answers with the home it has now, not the one written (AP_Mission.cpp `read_cmd_from_storage`,
- *  command 0), and relative altitudes are measured from there. All zeros: not set yet. */
+/** How the selected vehicle's home compares with the plan's, live: the home it reports, else the one
+ *  last read. */
+export function homeMatchNow(): HomeMatch {
+  const sysid = selectedSysidStore.get();
+  const read = vehicleMissionStore.get();
+  return matchHome(planStore.get().home, reportedHome(sysid) ?? (read?.sysid === sysid ? read.mission.home : null));
+}
+
+/** What a Read says of a mission identical to the plan's, with how its home compares. */
 function identicalMission(sysid: number, mission: Mission): { text: string; severity: ToastSeverity } {
-  const plan = planStore.get().home;
   // PX4's mission has no home item: the home it reports.
-  const reported = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.home;
-  const home = !isZero(mission.home) ? mission.home : reported ? { x: reported.lat, y: reported.lon, z: reported.alt } : null;
-  if (!home || isZero(home)) return { text: t`The mission on the vehicle is identical. The vehicle has no home yet.`, severity: "warn" };
-  // A plan without a home takes the vehicle's (startVehicleMission).
-  if (!plan || isZero(plan)) return { text: t`The mission on the vehicle is identical: no changes`, severity: "info" };
-  const away = distanceM(plan.x, plan.y, home.x, home.y);
-  const up = home.z - plan.z;
-  if (away <= HOME_NEAR_M && Math.abs(up) <= HOME_NEAR_ALT_M)
-    return { text: t`The mission on the vehicle is identical: no changes. Home matches.`, severity: "info" };
-  const distance = formatQ("dist", away, 0);
-  const height = formatQ("alt", Math.abs(up), 0);
-  const text =
-    up >= 0
-      ? t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} higher.`
-      : t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} lower.`;
-  return { text, severity: "warn" };
+  const home = matchHome(planStore.get().home, noHome(mission.home) ? reportedHome(sysid) : mission.home);
+  switch (home.is) {
+    case "same":
+      return { text: t`The mission on the vehicle is identical: no changes. Home matches.`, severity: "info" };
+    case "noVehicle":
+      return { text: t`The mission on the vehicle is identical. The vehicle has no home yet.`, severity: "warn" };
+    case "noPlan":
+      return { text: t`The mission on the vehicle is identical: no changes`, severity: "info" };
+    case "off": {
+      const { distance, height } = home;
+      const text = home.higher
+        ? t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} higher.`
+        : t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} lower.`;
+      return { text, severity: "warn" };
+    }
+  }
 }
 
 /** Put a list just read from a vehicle in the plan. When it is what the plan already holds, the plan
@@ -120,8 +126,6 @@ export async function writeToVehicle(sysid: number, mission: Mission, kind: Miss
     transferStore.set(null);
   }
 }
-
-const isZero = (m: { x: number; y: number } | null) => !m || (m.x === 0 && m.y === 0);
 
 /** Read a vehicle's mission, fence and rally points one after another (one transfer at a time),
  *  showing each in its PLAN document unless the user is already working on that one. */
@@ -179,7 +183,7 @@ export async function startVehicleMission() {
   vehicleStore.subscribe(() => {
     const v = vehicleStore.get();
     const p = planStore.get();
-    if (v?.home && isZero(p.home) && (v.home.lat !== 0 || v.home.lon !== 0)) {
+    if (v?.home && noHome(p.home) && (v.home.lat !== 0 || v.home.lon !== 0)) {
       adoptVehicleHome(v.home.lat, v.home.lon, v.home.alt);
     }
   });
