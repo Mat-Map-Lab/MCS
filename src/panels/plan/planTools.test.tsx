@@ -83,6 +83,24 @@ describe("plan tools", () => {
     expect(tools.drawing).toBeNull();
   });
 
+  it("the count and Finish are beside the column, not among its tools; Finish ends the drawing", () => {
+    render(<Map />);
+    for (const [name, text] of [
+      ["Inclusion", /1 corner/],
+      ["Survey line", /1 point/],
+    ] as const) {
+      const before = document.querySelectorAll(".tool-group button").length;
+      pick(name);
+      click(1, 1);
+      expect(screen.getByText(text).className).toBe("tool-context");
+      expect(document.querySelectorAll(".tool-group button")).toHaveLength(before);
+      const finish = screen.getByRole("button", { name: "Finish" });
+      expect(finish.closest(".tool-group")).toBeNull();
+      fireEvent.click(finish);
+      expect(document.querySelector(".tool-context")).toBeNull();
+    }
+  });
+
   it("Box and Lasso replace the add tool while up, and Esc puts them down", () => {
     render(<Map />);
     act(() => tools.pickAddTool("waypoint"));

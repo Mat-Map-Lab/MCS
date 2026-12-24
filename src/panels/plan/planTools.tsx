@@ -463,10 +463,11 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
 }
 export type PlanTools = ReturnType<typeof usePlanTools>;
 
-/** How many corners the area being drawn has (`line`: the line's points), and Finish. */
+/** The box beside the Tools column while an area is drawn, level with its tools: how many corners it
+ *  has (`line`: the line's points), and Finish. Beside, not in the column: no tool moves. */
 function DrawingStatus({ corners, line = false, title, onFinish }: { corners: number; line?: boolean; title: string; onFinish: () => void }) {
   return (
-    <span className="drawing-status">
+    <div className="tool-context">
       {line
         ? corners < 2
           ? plural(corners, { one: "# point (needs 2+)", other: "# points (needs 2+)" })
@@ -477,7 +478,7 @@ function DrawingStatus({ corners, line = false, title, onFinish }: { corners: nu
       <button onClick={onFinish} title={title}>
         <Trans context="button: finish drawing an area">Finish</Trans>
       </button>
-    </span>
+    </div>
   );
 }
 
@@ -505,42 +506,48 @@ export function PlanToolbar({ tools, threeD = false }: { tools: PlanTools; three
       <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
         {ADD_TOOLS.filter((a) => !isSurveyTool(a.id)).map(addButton)}
       </div>
-      <div className="tool-group survey-tools" role="group" aria-label={t({ message: "Survey", context: "plan mode tab: survey areas" })}>
-        {ADD_TOOLS.filter((a) => isSurveyTool(a.id)).map(addButton)}
+      <div className="tool-section">
+        <div className="tool-group survey-tools" role="group" aria-label={t({ message: "Survey", context: "plan mode tab: survey areas" })}>
+          {ADD_TOOLS.filter((a) => isSurveyTool(a.id)).map(addButton)}
+        </div>
+        {surveyDrawing !== null && (
+          <DrawingStatus
+            corners={tools.surveyCorners}
+            line={tools.surveyLine}
+            title={
+              tools.surveyLine
+                ? t`Finish this survey line (Esc); drag its points to change it`
+                : t`Finish this survey area (Esc); drag its corners to change it`
+            }
+            onFinish={() => surveyDrawingStore.set(null)}
+          />
+        )}
       </div>
-      {surveyDrawing !== null && (
-        <DrawingStatus
-          corners={tools.surveyCorners}
-          line={tools.surveyLine}
-          title={
-            tools.surveyLine ? t`Finish this survey line (Esc); drag its points to change it` : t`Finish this survey area (Esc); drag its corners to change it`
-          }
-          onFinish={() => surveyDrawingStore.set(null)}
-        />
-      )}
-      <div className="tool-group fence-tools" role="radiogroup" aria-label={t({ message: "Fence", context: "group of fence tools" })}>
-        {FENCE_TOOLS.map((ft) => {
-          const on = tool === ft.id && !areaTool;
-          return (
-            <ToolButton
-              key={ft.id}
-              icon={ft.icon}
-              label={ft.label}
-              active={on}
-              className={ft.id.endsWith("Out") ? "excl" : ft.id === "return" ? "" : "incl"}
-              title={`${threeD ? ft.title3d : ft.title}. ${t`Click again to put the tool down.`}`}
-              onClick={() => pickAddTool(on ? null : ft.id)}
-            />
-          );
-        })}
+      <div className="tool-section">
+        <div className="tool-group fence-tools" role="radiogroup" aria-label={t({ message: "Fence", context: "group of fence tools" })}>
+          {FENCE_TOOLS.map((ft) => {
+            const on = tool === ft.id && !areaTool;
+            return (
+              <ToolButton
+                key={ft.id}
+                icon={ft.icon}
+                label={ft.label}
+                active={on}
+                className={ft.id.endsWith("Out") ? "excl" : ft.id === "return" ? "" : "incl"}
+                title={`${threeD ? ft.title3d : ft.title}. ${t`Click again to put the tool down.`}`}
+                onClick={() => pickAddTool(on ? null : ft.id)}
+              />
+            );
+          })}
+        </div>
+        {drawing !== null && (
+          <DrawingStatus
+            corners={tools.drawingCorners}
+            title={t`Finish this polygon (Esc); the next click starts a new one`}
+            onFinish={() => tools.setDrawing(null)}
+          />
+        )}
       </div>
-      {drawing !== null && (
-        <DrawingStatus
-          corners={tools.drawingCorners}
-          title={t`Finish this polygon (Esc); the next click starts a new one`}
-          onFinish={() => tools.setDrawing(null)}
-        />
-      )}
       <div className="tool-group area-tools" role="group" aria-label={t`Select on the map`}>
         <ToolButton
           icon={<IconBox />}

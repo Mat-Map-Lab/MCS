@@ -892,8 +892,8 @@ input[type="range"] {
   pointer-events: auto;
 }
 /* Tools: a narrow column of tools, each its icon with a short name under it; one width, so a
-   tool switched on or the corner count appearing never resizes the others. Groups are split by a
-   line. */
+   tool switched on never resizes the others (its count and Finish: .tool-context, beside).
+   Groups are split by a line. */
 .map-tools {
   display: flex;
   flex-direction: column;
@@ -911,7 +911,7 @@ input[type="range"] {
   flex-direction: column;
   gap: 2px;
 }
-.map-tools > * + :is(.fence-tools, .area-tools, .drawing-status, .tools-toggle) {
+.map-tools > * + :is(.fence-tools, .area-tools, .tools-toggle) {
   border-top: 1px solid var(--border);
   padding-top: 3px;
 }
@@ -994,17 +994,6 @@ input[type="range"] {
 .map-tools .fence-tools .map-tool.active:not(.incl):not(.excl) {
   background: #6b3a0c;
   border-color: #fbbf24;
-}
-.map-tools .drawing-status {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  font-size: 10px;
-  text-align: center;
-}
-.map-tools .drawing-status > button {
-  padding: 2px;
-  font-size: 11px;
 }
 /* A status line on the map ("waiting for position", "no positions in this log"). */
 .map-status {
@@ -2487,13 +2476,6 @@ input[type="range"] {
   background: #6b3a0c;
   border-color: #fbbf24;
   color: #fff3d6;
-}
-.drawing-status {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: #d7ffe6;
-  font-weight: 600;
 }
 
 /* Mission / Fence / Rally switch. */
