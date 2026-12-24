@@ -244,6 +244,10 @@ msgstr "{0, plural, other {# 个叠加层}}"
 msgid "on its southwest side"
 msgstr "在其西南侧"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "载具上的任务完全相同。载具尚无家。"
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "载具上的围栏完全相同：无更改"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, other {# 个多边形}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "载具上的任务完全相同，但载具的家距计划的家 {distance}，低 {height}。"
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "无法从载具 {sysid} 读取围栏：{error}"
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "在其西侧"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "载具上的任务完全相同：无更改。家一致。"
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "返回集结点 {rally} 的航段"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} 中没有多边形、线或点"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "载具上的任务完全相同，但载具的家距计划的家 {distance}，高 {height}。"
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

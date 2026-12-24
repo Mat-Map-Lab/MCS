@@ -244,6 +244,10 @@ msgstr "{0, plural, other {オーバーレイ#件}}"
 msgid "on its southwest side"
 msgstr "南西側"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "機体のミッションは同一です。機体のホームはまだ設定されていません。"
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "機体のフェンスは同一です: 変更なし"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, other {ポリゴン#個}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "機体のミッションは同一ですが、機体のホームはプランのホームから {distance} 離れており、{height} 低い位置にあります。"
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "機体{sysid}からフェンスを読み込めませんでした: {error
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "西側"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "機体のミッションは同一です: 変更なし。ホームも一致しています。"
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "ラリーポイント{rally}への帰還"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "{file}にポリゴン、線、点がありません"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "機体のミッションは同一ですが、機体のホームはプランのホームから {distance} 離れており、{height} 高い位置にあります。"
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

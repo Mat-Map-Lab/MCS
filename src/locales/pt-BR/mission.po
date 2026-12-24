@@ -244,6 +244,10 @@ msgstr "{0, plural, one {# sobreposição} other {# sobreposições}}"
 msgid "on its southwest side"
 msgstr "no lado sudoeste dele"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "A missão no veículo é idêntica. O veículo ainda não tem home."
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "A cerca no veículo é idêntica: sem alterações"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# polígono} other {# polígonos}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "A missão no veículo é idêntica, mas o home do veículo está a {distance} do home do plano e {height} mais baixo."
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "Não foi possível ler a cerca do veículo {sysid}: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "no lado oeste dele"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "A missão no veículo é idêntica: sem alterações. O home coincide."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "o retorno ao ponto de rally {rally}"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} não tem polígonos, linhas nem pontos"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "A missão no veículo é idêntica, mas o home do veículo está a {distance} do home do plano e {height} mais alto."
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

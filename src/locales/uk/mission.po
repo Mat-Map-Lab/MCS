@@ -244,6 +244,10 @@ msgstr "{0, plural, one {# оверлей} few {# оверлеї} many {# ове
 msgid "on its southwest side"
 msgstr "з південно-західного боку"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "Місія на апараті ідентична. Апарат ще не має домашньої точки."
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "Геозона на апараті ідентична: без змін"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# полігон} few {# полігони} many {# полігонів} other {# полігона}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки плану й на {height} нижче."
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "Не вдалося прочитати геозону з апарата 
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "із західного боку"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "Місія на апараті ідентична: без змін. Домашня точка збігається."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "повернення до точки збору {rally}"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} не містить полігонів, ліній чи точок"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки плану й на {height} вище."
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

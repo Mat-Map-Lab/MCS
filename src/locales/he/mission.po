@@ -244,6 +244,10 @@ msgstr "{0, plural, one {שכבת-על #} other {# שכבות-על}}"
 msgid "on its southwest side"
 msgstr "בצדו הדרום-מערבי"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "המשימה בכלי זהה. לכלי עדיין אין נקודת בית."
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "הגדר בכלי זהה: אין שינויים"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {מצולע #} other {# מצולעים}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "המשימה בכלי זהה, אבל נקודת הבית של הכלי נמצאת במרחק {distance} מזו של התוכנית ונמוכה ממנה ב-{height}."
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "לא ניתן לקרוא גדר מכלי {sysid}: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "בצדו המערבי"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "המשימה בכלי זהה: אין שינויים. נקודת הבית תואמת."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "החזרה לנקודת התכנסות {rally}"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "ב-{file} אין מצולעים, קווים או נקודות"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "המשימה בכלי זהה, אבל נקודת הבית של הכלי נמצאת במרחק {distance} מזו של התוכנית וגבוהה ממנה ב-{height}."
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

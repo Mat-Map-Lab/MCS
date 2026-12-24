@@ -244,6 +244,10 @@ msgstr "{0, plural, one {# Overlay} other {# Overlays}}"
 msgid "on its southwest side"
 msgstr "auf der Südwestseite"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "Die Mission auf dem Fahrzeug ist identisch. Das Fahrzeug hat noch keine Home-Position."
+
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
 msgid "{flown}, {leg} goes into {surface} {place} (then again, {number} of {total}) (towers and wires aren't checked); {depth} below it at the deepest. Raise the waypoints."
@@ -443,6 +447,10 @@ msgstr "Der Geofence auf dem Fahrzeug ist identisch: keine Änderungen"
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# Polygon} other {# Polygone}}"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "Die Mission auf dem Fahrzeug ist identisch, aber das Home des Fahrzeugs liegt {distance} von dem des Plans entfernt und {height} tiefer."
+
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
 msgid "rally points"
@@ -538,6 +546,10 @@ msgstr "Der Geofence von Fahrzeug {sysid} konnte nicht gelesen werden: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "auf der Westseite"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "Die Mission auf dem Fahrzeug ist identisch: keine Änderungen. Home stimmt überein."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -660,6 +672,10 @@ msgstr "die Rückkehr zu Rally-Punkt {rally}"
 #: src/mission/kmlImport.ts
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} enthält keine Polygone, Linien oder Punkte"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "Die Mission auf dem Fahrzeug ist identisch, aber das Home des Fahrzeugs liegt {distance} von dem des Plans entfernt und {height} höher."
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"

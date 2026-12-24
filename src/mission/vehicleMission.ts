@@ -3,11 +3,13 @@
 import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
+import { distanceM } from "../core/fields";
 import { createStore } from "../core/store";
+import { formatQ } from "../core/units";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import type { Firmware, Mission, MissionKind, TransferProgress } from "../core/types";
-import { toast } from "../shell/toast";
+import { type ToastSeverity, toast } from "../shell/toast";
 import { adoptVehicleHome, docStore, loadMission, markSaved, planStore, toMission } from "./planStore";
 import { vehicleHolds } from "./vehicleHolds";
 
@@ -64,6 +66,34 @@ export async function readFromVehicle(sysid: number, kind: MissionKind = "missio
 /** A vehicle's firmware, for `vehicleHolds`. */
 export const firmwareOf = (sysid: number | null): Firmware => snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? "Unknown";
 
+/** Homes this close count as the same: GPS wanders by a few meters, more in height. */
+const HOME_NEAR_M = 10;
+const HOME_NEAR_ALT_M = 5;
+
+/** What a Read says of a mission identical to the plan's. Its home is told apart from it: ArduPilot
+ *  answers with the home it has now, not the one written (AP_Mission.cpp `read_cmd_from_storage`,
+ *  command 0), and relative altitudes are measured from there. All zeros: not set yet. */
+function identicalMission(sysid: number, mission: Mission): { text: string; severity: ToastSeverity } {
+  const plan = planStore.get().home;
+  // PX4's mission has no home item: the home it reports.
+  const reported = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.home;
+  const home = !isZero(mission.home) ? mission.home : reported ? { x: reported.lat, y: reported.lon, z: reported.alt } : null;
+  if (!home || isZero(home)) return { text: t`The mission on the vehicle is identical. The vehicle has no home yet.`, severity: "warn" };
+  // A plan without a home takes the vehicle's (startVehicleMission).
+  if (!plan || isZero(plan)) return { text: t`The mission on the vehicle is identical: no changes`, severity: "info" };
+  const away = distanceM(plan.x, plan.y, home.x, home.y);
+  const up = home.z - plan.z;
+  if (away <= HOME_NEAR_M && Math.abs(up) <= HOME_NEAR_ALT_M)
+    return { text: t`The mission on the vehicle is identical: no changes. Home matches.`, severity: "info" };
+  const distance = formatQ("dist", away, 0);
+  const height = formatQ("alt", Math.abs(up), 0);
+  const text =
+    up >= 0
+      ? t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} higher.`
+      : t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} lower.`;
+  return { text, severity: "warn" };
+}
+
 /** Put a list just read from a vehicle in the plan. When it is what the plan already holds, the plan
  *  stays as it is (the vehicle has a survey's waypoints, not the survey) and a toast says so. */
 export function showInPlan(sysid: number, mission: Mission, kind: MissionKind = "mission", doc?: Document) {
@@ -72,12 +102,12 @@ export function showInPlan(sysid: number, mission: Mission, kind: MissionKind = 
     return;
   }
   markSaved(kind);
-  const text =
-    kind === "mission"
-      ? t`The mission on the vehicle is identical: no changes`
-      : kind === "fence"
-        ? t`The fence on the vehicle is identical: no changes`
-        : t`The rally points on the vehicle are identical: no changes`;
+  if (kind === "mission") {
+    const { text, severity } = identicalMission(sysid, mission);
+    toast(text, { severity, doc });
+    return;
+  }
+  const text = kind === "fence" ? t`The fence on the vehicle is identical: no changes` : t`The rally points on the vehicle are identical: no changes`;
   toast(text, { severity: "info", doc });
 }
 
