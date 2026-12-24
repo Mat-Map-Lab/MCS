@@ -312,10 +312,6 @@ msgid "The leg's two waypoints"
 msgstr "区間の両端のウェイポイント"
 
 #: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置または移動"
-
-#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "もう一度クリックすると終了します。"
 
@@ -901,10 +897,6 @@ msgstr "ホーム"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "このサーベイの範囲、パターン、間隔、高度、カメラを編集します(サーベイモード)"
-
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load file</1>."
-msgstr "マップをクリックしてウェイポイントを追加するか、<0>読み込み</0> / <1>ファイルを読み込む</1>を使ってください。"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -1660,6 +1652,10 @@ msgid "The Earth's bulge between the antenna and the vehicle, with the effective
 msgstr "アンテナと機体の間の地球の膨らみ。有効地球半径係数kを使います(標準大気では4/3)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load</1>."
+msgstr "マップをクリックしてウェイポイントを追加するか、<0>読み込み</0> / <1>開く</1>を使ってください。"
+
+#: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle"
 msgstr "すべての上昇角をロック"
 
@@ -1872,10 +1868,6 @@ msgstr "内容"
 msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
 msgstr "項目{firstItem}–{lastItem}(機体に送信される番号)。ドラッグでサーベイを移動します。"
 
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Load file</0>."
-msgstr "マップをクリックしてウェイポイントを追加するか、<0>ファイルを読み込む</0>を使ってください。"
-
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
 msgstr "拡大方形捜索: 範囲の中心から外へ、間隔の1、1、2、2、3、3…倍の長さの区間を90°ずつ旋回しながら、区間が範囲を出る手前まで飛びます"
@@ -1884,10 +1876,6 @@ msgstr "拡大方形捜索: 範囲の中心から外へ、間隔の1、1、2、2
 msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "種類"
-
-#: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
-msgstr "フェンス帰還地点(ArduPlaneは逸脱後ここへ飛行します): クリックで配置 / 移動"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -1927,6 +1915,10 @@ msgstr "ロック中: 前のウェイポイントからの方位"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "全一覧の選択中の項目すべて(Deleteキーと同じ)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "フェンス帰還地点: クリックで配置または移動。ArduPlaneが逸脱後ここへ飛行するのは、FENCE_ACTIONが6または7(Guided)で、FENCE_RET_RALLYが0のときだけです"
 
 #: src/panels/plan/planTools.tsx
 msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
@@ -2142,6 +2134,10 @@ msgstr "{0, plural, other {#区間、{distance}(巡航速度が不明のため�
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude frame of every survey waypoint"
 msgstr "全サーベイウェイポイントの高度基準"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Load</0>."
+msgstr "マップをクリックしてウェイポイントを追加するか、<0>開く</0>を使ってください。"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"

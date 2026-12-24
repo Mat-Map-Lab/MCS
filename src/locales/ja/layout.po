@@ -44,10 +44,6 @@ msgstr "なし"
 msgid "Loaded: {loaded}."
 msgstr "読み込み済み: {loaded}。"
 
-#: src/layout/AdsbEditor.tsx
-msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
-msgstr "機体のADS-B受信機が捉えた航空機(ArduPilot: ADSB_TYPEを設定、SRn_ADSBのレートで送信)を、機首方位に向けてフライトマップに描きます。マウスを重ねると詳細が表示されます。"
-
 #: src/layout/ActionsLayoutEditor.tsx
 msgctxt "a heading's text"
 msgid "Text"
@@ -159,6 +155,10 @@ msgstr "(ほかのプリセットでチェックされていないすべての�
 msgid "Horizon (AHI)"
 msgstr "水平儀(AHI)"
 
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "機体のADS-B受信機が捉えた航空機(ArduPilot: ADSB_TYPEを設定、MAVn_ADSB、ファームウェア4.6以前ではSRn_ADSBのレートで送信)を、機首方位に向けてフライトマップに描きます。マウスを重ねると詳細が表示されます。"
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center up-down, as % of the HUD (50 = center)"
 msgstr "上下の中心位置、HUDに対する%(50 = 中央)"
@@ -180,10 +180,6 @@ msgstr "現在の設定をエクスポート"
 #: src/layout/ProfilesEditor.tsx
 msgid "Delete it?"
 msgstr "削除しますか?"
-
-#: src/layout/TapesEditor.tsx
-msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
-msgstr "オートパイロットが報告する、ホーム位置からの高さです。従来どおり単位だけを付けて表示します。"
 
 #: src/layout/ProfilesEditor.tsx
 msgctxt "profile part group"
@@ -1435,6 +1431,10 @@ msgstr "このプリセットをファイルに保存します"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Shape"
 msgstr "形"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "オートパイロットが報告する、ホーム位置からの高さです。単位だけを付けて表示します。"
 
 #: src/layout/AoaZonesEditor.tsx
 msgid "uses {uses}°"

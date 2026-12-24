@@ -19,7 +19,7 @@ export function SimLogPanel() {
         <div className="muted">
           {WEB
             ? t`The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed.`
-            : t`The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.`}
+            : t`The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.`}
         </div>
       )}
       {log.map((l, i) => (

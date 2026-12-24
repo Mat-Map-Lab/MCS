@@ -44,10 +44,6 @@ msgstr "כלום"
 msgid "Loaded: {loaded}."
 msgstr "נטען: {loaded}."
 
-#: src/layout/AdsbEditor.tsx
-msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
-msgstr "כלי טיס שנקלטו במקלט ה-ADS-B של הכלי (ArduPilot: ADSB_TYPE מוגדר, נשלח בקצב SRn_ADSB), מצוירים במפת הטיסה ומסובבים לכיוון שלהם. רחף מעל אחד מהם לפרטים."
-
 #: src/layout/ActionsLayoutEditor.tsx
 msgctxt "a heading's text"
 msgid "Text"
@@ -159,6 +155,10 @@ msgstr "(כל סוג כלי שאינו מסומן בתבנית אחרת)"
 msgid "Horizon (AHI)"
 msgstr "אופק (AHI)"
 
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "כלי טיס שנקלטו במקלט ה-ADS-B של הכלי (ArduPilot: ADSB_TYPE מוגדר, נשלח בקצב MAVn_ADSB, או SRn_ADSB בקושחה 4.6 ומטה), מצוירים במפת הטיסה ומסובבים לכיוון שלהם. רחף מעל אחד מהם לפרטים."
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center up-down, as % of the HUD (50 = center)"
 msgstr "מרכז למעלה-למטה, כ-% מה-HUD (50 = מרכז)"
@@ -180,10 +180,6 @@ msgstr "ייצוא התצורה הנוכחית"
 #: src/layout/ProfilesEditor.tsx
 msgid "Delete it?"
 msgstr "למחוק?"
-
-#: src/layout/TapesEditor.tsx
-msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
-msgstr "גובה מעל מיקום הבית, כפי שהטייס האוטומטי מדווח. מוצג עם היחידה בלבד, כמו קודם."
 
 #: src/layout/ProfilesEditor.tsx
 msgctxt "profile part group"
@@ -1435,6 +1431,10 @@ msgstr "שמירת תבנית זו לקובץ"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Shape"
 msgstr "צורה"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "גובה מעל מיקום הבית, כפי שהטייס האוטומטי מדווח. מוצג עם היחידה בלבד."
 
 #: src/layout/AoaZonesEditor.tsx
 msgid "uses {uses}°"

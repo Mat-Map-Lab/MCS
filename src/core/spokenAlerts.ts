@@ -5,7 +5,7 @@
 // waypoint reached, the link to a vehicle lost and back, and altitude / distance callouts while
 // armed. Nothing is said for what a vehicle already was when it was first heard (except a low
 // battery), nor while a telemetry log is played back. With more than one vehicle, each line starts "Vehicle <id>".
-// Logic functions' own "Say" action is separate (always on); both use the voice chosen here
+// Logic functions' own "Speak" action is separate (always on); both use the voice chosen here
 // (core/speech.ts). `vehicleAlerts` is pure: tested in spokenAlerts.test.ts.
 import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "./events";
@@ -18,7 +18,7 @@ import type { StatusText, VehicleState } from "./types";
 export const SPOKEN_ALERTS_KEY = "speech.alerts.v1";
 
 export interface SpokenAlerts {
-  /** Every spoken alert on / off; off until the user turns it on (logic functions' "Say" is not affected). */
+  /** Every spoken alert on / off; off until the user turns it on (logic functions' "Speak" is not affected). */
   enabled: boolean;
   armed: boolean;
   mode: boolean;
@@ -258,7 +258,7 @@ const forVehicle = (sysid: number, line: string) => (snapshotStore.get().vehicle
 /** Alerts are turned off, or a telemetry log is played back. */
 const isQuiet = (s: SpokenAlerts = getSpokenAlerts()) => !s.enabled || linkStore.get().playback;
 
-/** Going quiet takes back the alerts still waiting or being said (a logic function's "Say" goes on). */
+/** Going quiet takes back the alerts still waiting or being said (a logic function's "Speak" goes on). */
 let wasQuiet = true;
 function onQuietChange() {
   const quiet = isQuiet();

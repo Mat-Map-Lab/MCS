@@ -1754,10 +1754,6 @@ msgstr "はい"
 msgid "Speed"
 msgstr "速度"
 
-#: src/system/SpokenAlertsSetting.tsx
-msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
-msgstr "接続中のすべての機体について、発生時に読み上げます(複数あるときは「機体2、アームしました」)。テレメトリログの再生中は読み上げません。ロジック機能の「読み上げ」アクションは、どちらの場合も読み上げます。"
-
 #: src/system/PluginsSettings.tsx
 msgid "Refresh"
 msgstr "再読み込み"
@@ -2813,6 +2809,10 @@ msgstr "一般"
 #: src/system/TerrainSourceSetting.tsx
 msgid "Where {chosen} has no data, use {other} for:"
 msgstr "{chosen}にデータがない場所で、代わりに{other}を使う対象:"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "接続中のすべての機体について、発生時に読み上げます(複数あるときは「機体2、アームしました」)。テレメトリログの再生中は読み上げません。ロジック機能の「Speak」アクションは、どちらの場合も読み上げます。"
 
 #: src/system/SystemSettings.tsx
 msgid "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"

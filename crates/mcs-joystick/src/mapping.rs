@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::pad::{AxisKind, GAMEPAD_BACK, PadInfo, PadKind, PadState, gamepad_info};
+use crate::pad::{AxisKind, GAMEPAD_BACK, PadInfo, PadKind, PadState, device_name, gamepad_info};
 
 /// Which message carries the sticks: chosen by the vehicle's firmware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -364,7 +364,7 @@ impl JoystickConfig {
             devices
                 .iter()
                 .find(|d| d.id == id)
-                .ok_or_else(|| format!("{id} isn't plugged in (plug it in, or bind other devices)"))
+                .ok_or_else(|| format!("{} isn't plugged in (plug it in, or bind other devices)", device_name(devices, id)))
         };
         for b in &self.axes {
             let d = find(&b.device)?;

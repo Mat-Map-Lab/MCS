@@ -235,7 +235,7 @@ export const ALT_SOURCE_TEXT: Record<AltTapeSource, { label: string; hint: strin
       return t`Relative (above home)`;
     },
     get hint() {
-      return t`Height above the home position, as the autopilot reports it. Shown with its unit alone, as before.`;
+      return t`Height above the home position, as the autopilot reports it. Shown with its unit alone.`;
     },
   },
   msl: {

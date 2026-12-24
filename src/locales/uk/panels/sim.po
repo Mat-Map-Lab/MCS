@@ -116,10 +116,6 @@ msgstr "напр. --serial1 udpclient:127.0.0.1:14560"
 msgid "{height} (terrain)"
 msgstr "{height} (рельєф)"
 
-#: src/panels/sim/SimLogPanel.tsx
-msgid "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
-msgstr "Перший запуск використовує симулятор, що постачається з MCS (стабільні Plane, Copter, Rover), або завантажує його (приблизно 15 MB) з firmware.ardupilot.org. Наступні запуски працюють офлайн."
-
 #: src/panels/sim/simStart.tsx
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "Де СИМУЛЯЦІЯ запускає симульований апарат (клацніть карту правою кнопкою: «Задати старт симулятора тут»)"
@@ -216,6 +212,10 @@ msgstr "вручну"
 msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "Перезапустити"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "Перший запуск використовує симулятор, що постачається з MCS (стабільна версія для всіх апаратів, крім Heli), або завантажує його (приблизно 15 MB) з firmware.ardupilot.org. Наступні запуски працюють офлайн."
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"

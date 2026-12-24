@@ -241,7 +241,7 @@ export function GraphBar({ before }: { before?: ReactNode } = {}) {
   const text = at === null || !messages ? null : textNear(summary, at, near, levels);
   const eventCount = summary?.missionEvents.length ?? 0;
   const help = timeline
-    ? t`Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all`
+    ? t`Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all`
     : t`Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all`;
   return (
     <div className="log-graph-bar">

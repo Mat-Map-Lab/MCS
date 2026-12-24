@@ -1,4 +1,4 @@
-// Speech for the whole UI: the spoken alerts (core/spokenAlerts.ts) and logic functions' "Say"
+// Speech for the whole UI: the spoken alerts (core/spokenAlerts.ts) and logic functions' "Speak"
 // action. One voice and rate, chosen on SYSTEM > Settings > Spoken alerts. MCS keeps the queue
 // itself and hands the browser one line at a time, so the alerts' lines can be taken back
 // (`stopSpeaking("alert")`, when alerts are turned off or playback starts) without touching a

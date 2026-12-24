@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::mapping::{ButtonAction, JoystickConfig, Output, OutputKind, Readings};
-use crate::pad::{PadInfo, PadSource};
+use crate::pad::{PadInfo, PadSource, device_name};
 
 /// How often the device is read.
 pub const POLL_PERIOD: Duration = Duration::from_millis(20);
@@ -164,9 +164,9 @@ impl Core {
         self.devices.iter().find(|d| d.id == id)
     }
 
-    /// A device as the user knows it (its id when it isn't plugged in).
+    /// A device as the user knows it.
     fn name(&self, id: &str) -> String {
-        self.info(id).map_or_else(|| id.to_string(), |d| d.name.clone())
+        device_name(&self.devices, id)
     }
 
     /// Look for devices; an event when they changed.
@@ -687,7 +687,11 @@ mod tests {
         let e = c.start(T, OutputKind::RcOverride, t0).unwrap_err();
         assert!(e.contains("let go of the sticks") && e.contains("Left stick ↕"), "{e}");
         pads.unplug(PAD);
-        assert!(c.start(T, OutputKind::RcOverride, t0).unwrap_err().contains("isn't plugged in"));
+        assert!(
+            c.start(T, OutputKind::RcOverride, t0)
+                .unwrap_err()
+                .contains("Xbox-style gamepad 1 isn't plugged in")
+        );
         pads.plug(gamepad_info(0), None);
         assert!(
             c.start(T, OutputKind::RcOverride, t0)

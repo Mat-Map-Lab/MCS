@@ -1,7 +1,8 @@
 //! ADS-B traffic: other aircraft heard by the vehicle's ADS-B receiver, which the autopilot
-//! forwards as ADSB_VEHICLE (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate; a uAvionix
-//! receiver on its own MAVLink port sends them too). Kept per ICAO address, decoded into SI,
-//! forgotten [`FORGET_AFTER`] after the last report. Any system on the link may report traffic.
+//! forwards as ADSB_VEHICLE (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in
+//! 4.6 and earlier; a uAvionix receiver on its own MAVLink port sends them too). Kept per ICAO
+//! address, decoded into SI, forgotten [`FORGET_AFTER`] after the last report. Any system on the
+//! link may report traffic.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};

@@ -312,10 +312,6 @@ msgid "The leg's two waypoints"
 msgstr "Los dos waypoints del tramo"
 
 #: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "Punto de retorno de la geovalla (ArduPlane vuela aquí tras una violación): clic para colocarlo o moverlo"
-
-#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "Haz clic de nuevo para soltarla."
 
@@ -901,10 +897,6 @@ msgstr "Home"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "Editar el área, el patrón, la separación, la altitud y la cámara de este levantamiento (modo Levantamiento)"
-
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load file</1>."
-msgstr "Haz clic en el mapa para añadir waypoints, o usa <0>Leer</0> / <1>Cargar archivo</1>."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -1660,6 +1652,10 @@ msgid "The Earth's bulge between the antenna and the vehicle, with the effective
 msgstr "La protuberancia de la Tierra entre la antena y el vehículo, con el factor de radio terrestre efectivo k (4/3 en una atmósfera estándar)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load</1>."
+msgstr "Haz clic en el mapa para añadir waypoints, o usa <0>Leer</0> / <1>Cargar</1>."
+
+#: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle"
 msgstr "Bloquear todos los ángulos de ascenso"
 
@@ -1872,10 +1868,6 @@ msgstr "Contenido"
 msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
 msgstr "Elementos {firstItem}–{lastItem} (tal como se envían al vehículo). Arrastra para mover el levantamiento."
 
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Load file</0>."
-msgstr "Haz clic en el mapa para añadir waypoints, o usa <0>Cargar archivo</0>."
-
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
 msgstr "Búsqueda en cuadrado en expansión: desde el centro del área hacia fuera, en tramos de 1, 1, 2, 2, 3, 3… separaciones con giros de 90°, hasta que un tramo saldría del área"
@@ -1884,10 +1876,6 @@ msgstr "Búsqueda en cuadrado en expansión: desde el centro del área hacia fue
 msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "Tipo"
-
-#: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
-msgstr "Punto de retorno de la geovalla (ArduPlane vuela aquí tras una violación): clic para colocarlo / moverlo"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -1927,6 +1915,10 @@ msgstr "Bloqueado: el rumbo desde el waypoint anterior"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "Todos los elementos seleccionados, de todas las listas (como Eliminar)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "Punto de retorno de la geovalla: clic para colocarlo o moverlo. ArduPlane vuela aquí tras una violación solo si FENCE_ACTION es 6 o 7 (Guided) y FENCE_RET_RALLY es 0"
 
 #: src/panels/plan/planTools.tsx
 msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
@@ -2142,6 +2134,10 @@ msgstr "{0, plural, one {# tramo, {distance} (sin velocidad de crucero para calc
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude frame of every survey waypoint"
 msgstr "Marco de altitud de todos los waypoints del levantamiento"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Load</0>."
+msgstr "Haz clic en el mapa para añadir waypoints, o usa <0>Cargar</0>."
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"

@@ -1891,11 +1891,11 @@ function ListTable() {
             {isMission &&
               (PLANNER ? (
                 <Trans>
-                  Click on the map to add waypoints, or use <b>Load file</b>.
+                  Click on the map to add waypoints, or use <b>Load</b>.
                 </Trans>
               ) : (
                 <Trans>
-                  Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b>.
+                  Click on the map to add waypoints, or use <b>Read</b> / <b>Load</b>.
                 </Trans>
               ))}
             {isFence &&

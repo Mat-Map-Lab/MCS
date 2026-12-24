@@ -422,6 +422,10 @@ msgstr "Середнє"
 msgid "Other .tlog…"
 msgstr "Інший .tlog…"
 
+#: src/logReview/LogReview.tsx
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Клацання: перейти туди · Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
+
 #: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "Відкрили .bin? Прив’яжіть .tlog того самого польоту, щоб його повідомлення мали серйозність: MCS сама шукає його."
@@ -528,10 +532,6 @@ msgstr "Прибрати з цього списку (файл залишитьс
 #: src/logReview/LogReview.tsx
 msgid "Message severities from {path}"
 msgstr "Серйозність повідомлень з {path}"
-
-#: src/logReview/LogReview.tsx
-msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
-msgstr "Клацання: відтворити звідти · Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
 
 #: src/logReview/logLayers.tsx
 msgctxt "map layer: log messages"

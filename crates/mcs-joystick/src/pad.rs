@@ -222,11 +222,24 @@ pub const GAMEPAD_AXES: [AxisKind; 6] = [
     AxisKind::RightTrigger,
 ];
 
+fn gamepad_name(slot: u8) -> String {
+    format!("Xbox-style gamepad {}", slot + 1)
+}
+
+/// A device as the user knows it, plugged in or not; as `deviceName` in src/joystick/joystick.ts
+/// (a HID device's product name is known only while it is plugged in: its id otherwise).
+pub fn device_name(devices: &[PadInfo], id: &str) -> String {
+    match devices.iter().find(|d| d.id == id) {
+        Some(d) => d.name.clone(),
+        None => XInput::slot(id).map_or_else(|| id.to_string(), gamepad_name),
+    }
+}
+
 /// An XInput gamepad's description.
 pub fn gamepad_info(slot: u8) -> PadInfo {
     PadInfo {
         id: format!("xinput:{slot}"),
-        name: format!("Xbox-style gamepad {}", slot + 1),
+        name: gamepad_name(slot),
         kind: PadKind::Gamepad,
         axes: GAMEPAD_AXES
             .iter()
