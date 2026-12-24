@@ -93,7 +93,7 @@ msgstr "Швидкість (бод)"
 
 #: src/shell/confirmStyles.ts
 msgid "Forget the old values?"
-msgstr ""
+msgstr "Забути старі значення?"
 
 #: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
@@ -253,7 +253,7 @@ msgstr "Розблокувати серво (Серво заблоковано)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start serial passthrough (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "Почати наскрізний доступ до послідовного порту (АПАРАТ > Наскрізний доступ)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -328,7 +328,7 @@ msgstr "З’єднання втрачено ({description}): MCS під’єд�
 
 #: src/shell/VehicleView.tsx
 msgid "ESC Calibration"
-msgstr ""
+msgstr "Калібрування ESC"
 
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
@@ -484,7 +484,7 @@ msgstr "Додати ще: {tabBase}"
 
 #: src/shell/confirmStyles.ts
 msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "Залишити налаштування наскрізного доступу на апараті (АПАРАТ > Наскрізний доступ)"
 
 #: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
@@ -518,11 +518,11 @@ msgstr "Послідовний порт"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS forgets the values the parameters had before"
-msgstr ""
+msgstr "MCS забуде значення, які параметри мали раніше"
 
 #: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
-msgstr ""
+msgstr "Пропелери знято? Встановити?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -542,7 +542,7 @@ msgstr "Закриває зв’язок з апаратом. ПІД’ЄДНА�
 
 #: src/shell/confirmStyles.ts
 msgid "Hand the port over?"
-msgstr ""
+msgstr "Передати порт?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -683,7 +683,7 @@ msgstr "Встановити завантажувач у режимі DFU (АП�
 
 #: src/shell/VehicleView.tsx
 msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
-msgstr ""
+msgstr "Доступ до радіомодема телеметрії або GPS, під’єднаного до автопілота, з програми на цьому ПК"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -939,7 +939,7 @@ msgstr "Калібрування радіо"
 
 #: src/shell/VehicleView.tsx
 msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
-msgstr ""
+msgstr "Навчити ESC з PWM діапазону газу: Copter, QuadPlane, мотор літака"
 
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
@@ -1045,7 +1045,7 @@ msgstr "Натисніть ще раз: скине компонування"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS disconnects and leaves the autopilot's USB port to another program"
-msgstr ""
+msgstr "MCS від’єднується й залишає USB-порт автопілота іншій програмі"
 
 #: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
@@ -1351,7 +1351,7 @@ msgstr "Клацніть, щоб змінити."
 
 #: src/shell/confirmStyles.ts
 msgid "The motors get full throttle when it runs: propellers off first"
-msgstr ""
+msgstr "Під час калібрування мотори отримують повний газ: спершу зніміть пропелери"
 
 #: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
@@ -1384,7 +1384,7 @@ msgstr "Рух ADS-B"
 
 #: src/shell/VehicleView.tsx
 msgid "Passthrough"
-msgstr ""
+msgstr "Наскрізний доступ"
 
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
@@ -1469,7 +1469,7 @@ msgstr "Усі параметри, згруповані за префіксом"
 
 #: src/shell/confirmStyles.ts
 msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
-msgstr ""
+msgstr "Встановити калібрування ESC (АПАРАТ > Калібрування ESC)"
 
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
@@ -1499,7 +1499,7 @@ msgstr "Прив’язати зараз?"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
-msgstr ""
+msgstr "послідовний порт радіомодем міст serial com port rfd900 sik radio u-center ublox gps here3 bridge"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1545,7 +1545,7 @@ msgstr "Налаштування"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "motor speed controller throttle pwm range endpoints"
-msgstr ""
+msgstr "мотор регулятор швидкості обертів газ діапазон межі шім motor speed controller throttle pwm range endpoints esc"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1660,7 +1660,7 @@ msgstr "ЗААРМЛЕНО: записати?"
 
 #: src/shell/confirmStyles.ts
 msgid "Calibrate at next start"
-msgstr ""
+msgstr "Калібрувати під час наступного запуску"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"
@@ -1840,7 +1840,7 @@ msgstr "Заблокувати серво (Серво активні)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start passthrough"
-msgstr ""
+msgstr "Почати наскрізний доступ"
 
 #: src/shell/confirmStyles.ts
 msgid "Change id?"
@@ -1895,7 +1895,7 @@ msgstr "Це сталося {n} разів поспіль: кожне перез
 
 #: src/shell/confirmStyles.ts
 msgid "Leave them as they are"
-msgstr ""
+msgstr "Залишити їх як є"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

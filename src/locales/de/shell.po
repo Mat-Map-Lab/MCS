@@ -93,7 +93,7 @@ msgstr "Baudrate"
 
 #: src/shell/confirmStyles.ts
 msgid "Forget the old values?"
-msgstr ""
+msgstr "Alte Werte vergessen?"
 
 #: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
@@ -253,7 +253,7 @@ msgstr "Servos freigeben (Servos gesichert)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start serial passthrough (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "Seriellen Passthrough starten (FAHRZEUG > Passthrough)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -328,7 +328,7 @@ msgstr "{description} unterbrochen: MCS verbindet sich wieder, sobald der Port z
 
 #: src/shell/VehicleView.tsx
 msgid "ESC Calibration"
-msgstr ""
+msgstr "ESC-Kalibrierung"
 
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
@@ -484,7 +484,7 @@ msgstr "Weiteres Panel hinzufügen: {tabBase}"
 
 #: src/shell/confirmStyles.ts
 msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "Die Einstellungen eines Passthrough auf dem Fahrzeug belassen (FAHRZEUG > Passthrough)"
 
 #: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
@@ -518,11 +518,11 @@ msgstr "Serieller Port"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS forgets the values the parameters had before"
-msgstr ""
+msgstr "MCS vergisst die Werte, die die Parameter vorher hatten"
 
 #: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
-msgstr ""
+msgstr "Propeller ab? Setzen?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -542,7 +542,7 @@ msgstr "Schließt die Verbindung zum Fahrzeug. VERBINDEN und das Beenden einer L
 
 #: src/shell/confirmStyles.ts
 msgid "Hand the port over?"
-msgstr ""
+msgstr "Port übergeben?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -683,7 +683,7 @@ msgstr "Bootloader über den DFU-Modus installieren (FAHRZEUG > Firmware install
 
 #: src/shell/VehicleView.tsx
 msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
-msgstr ""
+msgstr "Ein mit dem Autopiloten verdrahtetes Telemetriefunkmodul oder GPS von einem Programm auf diesem PC aus erreichen"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -939,7 +939,7 @@ msgstr "RC-Kalibrierung"
 
 #: src/shell/VehicleView.tsx
 msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
-msgstr ""
+msgstr "PWM-ESCs den Gasbereich beibringen: Copter, QuadPlane, Motor eines Flugzeugs"
 
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
@@ -1045,7 +1045,7 @@ msgstr "Nochmals klicken: setzt die Layouts zurück"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS disconnects and leaves the autopilot's USB port to another program"
-msgstr ""
+msgstr "MCS trennt die Verbindung und überlässt den USB-Port des Autopiloten einem anderen Programm"
 
 #: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
@@ -1351,7 +1351,7 @@ msgstr "Zum Ändern klicken."
 
 #: src/shell/confirmStyles.ts
 msgid "The motors get full throttle when it runs: propellers off first"
-msgstr ""
+msgstr "Die Motoren bekommen Vollgas, wenn sie läuft: zuerst Propeller abnehmen"
 
 #: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
@@ -1384,7 +1384,7 @@ msgstr "ADS-B-Verkehr"
 
 #: src/shell/VehicleView.tsx
 msgid "Passthrough"
-msgstr ""
+msgstr "Passthrough"
 
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
@@ -1469,7 +1469,7 @@ msgstr "Alle Parameter, nach Präfix gruppiert"
 
 #: src/shell/confirmStyles.ts
 msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
-msgstr ""
+msgstr "Eine ESC-Kalibrierung setzen (FAHRZEUG > ESC-Kalibrierung)"
 
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
@@ -1499,7 +1499,7 @@ msgstr "Jetzt binden?"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
-msgstr ""
+msgstr "seriell serial com port rfd900 sik funkmodul radio u-center ublox gps here3 bridge brücke"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1545,7 +1545,7 @@ msgstr "Einstellungen"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "motor speed controller throttle pwm range endpoints"
-msgstr ""
+msgstr "motor speed controller regler motorregler drehzahlregler gas throttle pwm bereich endpunkte esc"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1660,7 +1660,7 @@ msgstr "SCHARF: schreiben?"
 
 #: src/shell/confirmStyles.ts
 msgid "Calibrate at next start"
-msgstr ""
+msgstr "Beim nächsten Start kalibrieren"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"
@@ -1840,7 +1840,7 @@ msgstr "Servos sichern (Servos aktiv)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start passthrough"
-msgstr ""
+msgstr "Passthrough starten"
 
 #: src/shell/confirmStyles.ts
 msgid "Change id?"
@@ -1895,7 +1895,7 @@ msgstr "Das ist {n}-mal hintereinander passiert: Jedes Neuladen wartet länger."
 
 #: src/shell/confirmStyles.ts
 msgid "Leave them as they are"
-msgstr ""
+msgstr "So belassen, wie sie sind"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

@@ -29,7 +29,7 @@ msgstr "מז'"
 #. placeholder {0}: fix.satellites
 #: src/system/BasePlot.tsx
 msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
-msgstr ""
+msgstr "קיבועי הבסיס: {0} לוויינים, דיוק אופקי ±{accuracy}"
 
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
@@ -1040,7 +1040,7 @@ msgstr "Caster"
 
 #: src/system/BasePlot.tsx
 msgid "No fixes from the base yet."
-msgstr ""
+msgstr "אין עדיין קיבועים מהבסיס."
 
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
@@ -1326,7 +1326,7 @@ msgstr "שמירת הצבעים האלה תחת שם, כדי לבחור בהם �
 #: src/system/RtkInject.tsx
 msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
 msgid "Accuracy ({accuracyUnit})"
-msgstr ""
+msgstr "דיוק ({accuracyUnit})"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
@@ -1436,7 +1436,7 @@ msgstr "לבין"
 
 #: src/system/BasePlot.tsx
 msgid "Base position fixes"
-msgstr ""
+msgstr "קיבועי מיקום של הבסיס"
 
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
@@ -1582,7 +1582,7 @@ msgstr "הוספת אלה למחשב הזה:"
 
 #: src/system/RtkInject.tsx
 msgid "Starting the survey-in…"
-msgstr ""
+msgstr "מתחיל survey-in…"
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2641,7 +2641,7 @@ msgstr "{connected, plural, one {פעיל עכשיו: כלי אחד מחובר} 
 #. placeholder {0}: props.status.surveyInError
 #: src/system/RtkInject.tsx
 msgid "The survey-in didn't start: {0}"
-msgstr ""
+msgstr "ה-survey-in לא התחיל: {0}"
 
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
@@ -3042,7 +3042,7 @@ msgstr "כמו MCS"
 
 #: src/system/RtkInject.tsx
 msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
-msgstr ""
+msgstr "הבסיס ממצע את מיקומו עד שהוא בתוך טווח הדיוק והזמן חלף; אז מתחילים התיקונים. u-blox ממליצה על 5 m או פחות; מקובלים 2 m ו-60 s. כששני התנאים מתקיימים הבסיס מפסיק למצע ושומר על המיקום הזה: לקבלת מיקום טוב יותר, הקטן את ערך הדיוק או הארך את הזמן והתחל מחדש. שמור את המיקום כדי להשתמש בו שוב בנקודה זו בלי להמתין."
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"

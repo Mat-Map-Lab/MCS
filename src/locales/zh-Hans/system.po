@@ -29,7 +29,7 @@ msgstr "东"
 #. placeholder {0}: fix.satellites
 #: src/system/BasePlot.tsx
 msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
-msgstr ""
+msgstr "基准站定位：{0} 颗卫星，水平精度 ±{accuracy}"
 
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
@@ -1040,7 +1040,7 @@ msgstr "Caster"
 
 #: src/system/BasePlot.tsx
 msgid "No fixes from the base yet."
-msgstr ""
+msgstr "尚未收到基准站的定位。"
 
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
@@ -1326,7 +1326,7 @@ msgstr "以名称保留这些颜色，以便以后再次选择"
 #: src/system/RtkInject.tsx
 msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
 msgid "Accuracy ({accuracyUnit})"
-msgstr ""
+msgstr "精度（{accuracyUnit}）"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
@@ -1436,7 +1436,7 @@ msgstr "和"
 
 #: src/system/BasePlot.tsx
 msgid "Base position fixes"
-msgstr ""
+msgstr "基准站位置定位点"
 
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
@@ -1582,7 +1582,7 @@ msgstr "将以下内容添加到本机："
 
 #: src/system/RtkInject.tsx
 msgid "Starting the survey-in…"
-msgstr ""
+msgstr "正在启动 survey-in…"
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2641,7 +2641,7 @@ msgstr "{connected, plural, other {当前已开启：已连接 # 个载具}}"
 #. placeholder {0}: props.status.surveyInError
 #: src/system/RtkInject.tsx
 msgid "The survey-in didn't start: {0}"
-msgstr ""
+msgstr "survey-in 未启动：{0}"
 
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
@@ -3042,7 +3042,7 @@ msgstr "与 MCS 相同"
 
 #: src/system/RtkInject.tsx
 msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
-msgstr ""
+msgstr "基准站会对其位置求平均，直到达到精度要求且运行满设定时间；然后开始发送改正数。u-blox 建议 5 m 或更小；常用 2 m 和 60 s。两个条件都满足后，基准站停止求平均并保持该位置：如需更好的位置，请减小精度值或延长时间，然后重新开始。保存该位置后，下次在同一地点即可直接使用，无需等待。"
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"

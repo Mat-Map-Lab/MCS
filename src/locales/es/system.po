@@ -29,7 +29,7 @@ msgstr "E"
 #. placeholder {0}: fix.satellites
 #: src/system/BasePlot.tsx
 msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
-msgstr ""
+msgstr "Fixes de la base: {0} satélites, precisión horizontal ±{accuracy}"
 
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
@@ -1040,7 +1040,7 @@ msgstr "Caster"
 
 #: src/system/BasePlot.tsx
 msgid "No fixes from the base yet."
-msgstr ""
+msgstr "Aún no hay fixes de la base."
 
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
@@ -1326,7 +1326,7 @@ msgstr "Conservar estos colores con un nombre, para volver a elegirlos más tard
 #: src/system/RtkInject.tsx
 msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
 msgid "Accuracy ({accuracyUnit})"
-msgstr ""
+msgstr "Precisión ({accuracyUnit})"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
@@ -1436,7 +1436,7 @@ msgstr "y"
 
 #: src/system/BasePlot.tsx
 msgid "Base position fixes"
-msgstr ""
+msgstr "Fixes de posición de la base"
 
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
@@ -1582,7 +1582,7 @@ msgstr "Añadir estos a este PC:"
 
 #: src/system/RtkInject.tsx
 msgid "Starting the survey-in…"
-msgstr ""
+msgstr "Iniciando el survey-in…"
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2641,7 +2641,7 @@ msgstr "{connected, plural, one {Activo ahora: hay un vehículo conectado} other
 #. placeholder {0}: props.status.surveyInError
 #: src/system/RtkInject.tsx
 msgid "The survey-in didn't start: {0}"
-msgstr ""
+msgstr "El survey-in no se inició: {0}"
 
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
@@ -3042,7 +3042,7 @@ msgstr "igual que MCS"
 
 #: src/system/RtkInject.tsx
 msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
-msgstr ""
+msgstr "La base promedia su posición hasta que está dentro de la precisión y ha transcurrido el tiempo; entonces empiezan las correcciones. u-blox recomienda 5 m o menos; lo habitual son 2 m y 60 s. Cuando se cumplen ambas condiciones, la base deja de promediar y conserva esa posición: para obtener una mejor, reduce el valor de precisión o alarga el tiempo y reinicia. Guarda la posición para volver a usarla en este lugar sin esperar."
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
