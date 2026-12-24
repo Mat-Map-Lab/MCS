@@ -31,6 +31,8 @@ import {
   endsOnly,
   fliesPattern,
   isGrid,
+  isLoiterTrack,
+  lapsForever,
   isRings,
   isSearch,
   longestEdgeAngle,
@@ -140,6 +142,15 @@ const PATTERNS: { id: SurveyPattern; label: string; title: string }[] = [
     },
     get title() {
       return t`A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP`;
+    },
+  },
+  {
+    id: "figure8",
+    get label() {
+      return t({ message: "Figure 8", context: "survey pattern" });
+    },
+    get title() {
+      return t`A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP`;
     },
   },
 ];
@@ -324,7 +335,8 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const rings = isRings(s.pattern);
   const search = isSearch(s.pattern);
   const loops = s.pattern === "loops";
-  const racetrack = s.pattern === "racetrack";
+  /** A racetrack or figure 8: a loiter at each end, lapped. */
+  const racetrack = isLoiterTrack(s.pattern);
   /** Started from either end of the line only (loops, a racetrack). */
   const ends = endsOnly(s.pattern);
   /** Lines or a zigzag along the survey's line. */
@@ -502,9 +514,9 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               value={s.laps}
               decimals={0}
               wheelStep={1}
-              validate={(n) => n >= 0 && n <= MAX_LAPS}
+              validate={(n) => n >= -1 && n <= MAX_LAPS}
               onCommit={(n, c) => set({ laps: Math.round(n) }, c)}
-              title={t`Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)`}
+              title={t`Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)`}
             />
 
             <label>
@@ -516,7 +528,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 checked={s.tangentEntry}
                 onChange={(e) => set({ tangentEntry: e.target.checked })}
                 aria-label={t({ message: "Entry tangent", context: "mission table column" })}
-                title={t`Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`}
+                title={t`Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`}
               />
             </span>
           </>
@@ -769,11 +781,13 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 value={s.turn}
                 onChange={(e) => set({ turn: e.target.value as SurveySettings["turn"] })}
                 title={
-                  racetrack
-                    ? t`Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on`
-                    : rings || loops
-                      ? t`Direction around each ring, as seen on the map`
-                      : t`Direction around the center, as seen on the map (clockwise = right turns, the standard)`
+                  s.pattern === "figure8"
+                    ? t`Direction around the first loiter, as seen on the map; the second turns the other way`
+                    : racetrack
+                      ? t`Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on`
+                      : rings || loops
+                        ? t`Direction around each ring, as seen on the map`
+                        : t`Direction around the center, as seen on the map (clockwise = right turns, the standard)`
                 }
               >
                 <option value="cw">{t`Clockwise`}</option>
@@ -822,13 +836,14 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
         ) : racetrack ? (
           <>
             <span>
-              {s.laps === 0 ? (
+              {lapsForever(s.laps) ? (
                 <Trans>
                   Laps <b>forever</b>
                 </Trans>
               ) : (
                 <Plural
-                  value={s.laps}
+                  // Laps flown: 0 (no DO_JUMP) is once round, as 1.
+                  value={Math.max(1, s.laps)}
                   one={
                     <Trans>
                       <b>#</b> lap

@@ -173,6 +173,10 @@ msgstr "集结点工具：点击地图添加集结点"
 msgid "Remove every item from the rally points (Undo brings it back)"
 msgstr "移除集结点中的所有项（撤销可恢复）"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "锁定从前一航点开始的爬升角"
@@ -299,10 +303,6 @@ msgstr "叠加层"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Unlock the selected rows"
 msgstr "解锁所选行"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)"
-msgstr ""
 
 #: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -683,6 +683,10 @@ msgstr "{waypoints, plural, other {<1>#</1> 个航点 + {cam} 条相机命令}}"
 msgid "The fence only, as one .waypoints file"
 msgstr "仅围栏，保存为一个 .waypoints 文件"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr ""
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
 msgstr "尚未检查"
@@ -837,10 +841,6 @@ msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "围栏"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
-msgstr ""
-
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -876,7 +876,7 @@ msgstr "角度（°）"
 msgid "Finish points"
 msgstr "完成添加点"
 
-#. placeholder {0}: s.laps
+#. placeholder {0}: Math.max(1, s.laps)
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
 msgstr ""
@@ -1249,6 +1249,10 @@ msgstr "天线位置，可用 MCS 能识别的任意格式（十进制度、度�
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "航点工具：点击地图在任务末尾添加航点"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "同心环"
@@ -1491,6 +1495,10 @@ msgstr "与前一航点的距离"
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "围栏"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
@@ -2096,6 +2104,12 @@ msgstr "规划集结点：代替家的备选返航地点"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Add on map"
 msgstr "在地图上添加"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr ""
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"

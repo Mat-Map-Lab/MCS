@@ -270,9 +270,10 @@ pub struct SurveySettings {
     pub frame: u8,
     /// DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands.
     pub cam_dist: f64,
-    /// Racetrack: times round; 0 = forever (DO_JUMP repeat -1).
-    pub laps: u32,
-    /// Racetrack: flown into on a tangent, its first waypoint where the leg from the waypoint
+    /// Racetrack, figure 8: times round; -1 = forever and 0 = no DO_JUMP (once round), as a DO_JUMP's
+    /// repeat.
+    pub laps: i32,
+    /// Racetrack, figure 8: flown into on a tangent, its first waypoint where the leg from the waypoint
     /// before touches the first loiter's circle going its way round.
     pub tangent_entry: bool,
 }
@@ -328,6 +329,9 @@ pub enum SurveyPattern {
     /// Along a line only: a half-turn loiter at each end (centered on it, half the strip's width
     /// across), joined by straight legs on their tangents, lapped with DO_JUMP.
     Racetrack,
+    /// Along a line only: a racetrack whose loiters turn opposite ways, so its legs cross in the
+    /// middle (the circles' inner tangents), between the line's two ends.
+    Figure8,
 }
 
 /// Concentric rings and spiral: flown from the boundary in, or from the middle out.
@@ -676,7 +680,7 @@ mod tests {
     fn a_racetrack_keeps_its_laps() {
         let mut plan = sample();
         plan.surveys[0].settings.pattern = SurveyPattern::Racetrack;
-        plan.surveys[0].settings.laps = 0;
+        plan.surveys[0].settings.laps = -1;
         plan.surveys[0].settings.tangent_entry = true;
         assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
     }
@@ -732,6 +736,7 @@ mod tests {
             (SurveyPattern::Square, "\"square\""),
             (SurveyPattern::Loops, "\"loops\""),
             (SurveyPattern::Racetrack, "\"racetrack\""),
+            (SurveyPattern::Figure8, "\"figure8\""),
         ] {
             assert_eq!(serde_json::to_string(&p).unwrap(), name);
             assert_eq!(serde_json::from_str::<SurveyPattern>(name).unwrap(), p);

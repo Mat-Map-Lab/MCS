@@ -65,11 +65,12 @@ frame: number,
  */
 camDist: number, 
 /**
- * Racetrack: times round; 0 = forever (DO_JUMP repeat -1).
+ * Racetrack, figure 8: times round; -1 = forever and 0 = no DO_JUMP (once round), as a DO_JUMP's
+ * repeat.
  */
 laps: number, 
 /**
- * Racetrack: flown into on a tangent, its first waypoint where the leg from the waypoint
+ * Racetrack, figure 8: flown into on a tangent, its first waypoint where the leg from the waypoint
  * before touches the first loiter's circle going its way round.
  */
 tangentEntry: boolean, };

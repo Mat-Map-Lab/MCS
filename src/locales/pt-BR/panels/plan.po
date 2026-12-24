@@ -173,6 +173,10 @@ msgstr "Ferramenta de ponto de rally: um clique no mapa adiciona um ponto de ral
 msgid "Remove every item from the rally points (Undo brings it back)"
 msgstr "Remover todos os itens dos pontos de rally (Desfazer os traz de volta)"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "Bloquear o ângulo de subida a partir do waypoint anterior"
@@ -299,10 +303,6 @@ msgstr "Sobreposição"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Unlock the selected rows"
 msgstr "Desbloquear as linhas selecionadas"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)"
-msgstr ""
 
 #: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -683,6 +683,10 @@ msgstr "{waypoints, plural, one {<0>#</0> waypoint + {cam} comandos de câmera} 
 msgid "The fence only, as one .waypoints file"
 msgstr "Só a cerca, em um arquivo .waypoints"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr ""
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
 msgstr "Ainda não verificado"
@@ -837,10 +841,6 @@ msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "Cerca"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
-msgstr ""
-
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -876,7 +876,7 @@ msgstr "Ângulo (°)"
 msgid "Finish points"
 msgstr "Concluir pontos"
 
-#. placeholder {0}: s.laps
+#. placeholder {0}: Math.max(1, s.laps)
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
 msgstr ""
@@ -1249,6 +1249,10 @@ msgstr "A posição da antena, em qualquer formato que o MCS leia (graus decimai
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "Ferramenta de waypoint: um clique no mapa adiciona um waypoint no fim da missão"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "Anéis concêntricos"
@@ -1491,6 +1495,10 @@ msgstr "Distância do waypoint anterior"
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Cerca"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr ""
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
@@ -2096,6 +2104,12 @@ msgstr "Planejar pontos de rally: lugares alternativos para retornar em vez do h
 #: src/panels/plan/GcsPanel.tsx
 msgid "Add on map"
 msgstr "Adicionar no mapa"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr ""
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"
