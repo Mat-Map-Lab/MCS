@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "Обертає кожен мотор по черзі: спершу зніміть пропелери"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp камера вебкамера hdmi захоплення hls mjpeg webrtc udp rtp gstreamer fpv підвіс"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -523,11 +528,6 @@ msgstr "Закриває зв’язок з апаратом. ПІД’ЄДНА�
 msgid "Not asked again until MCS closes"
 msgstr "Не питатиме знову, доки MCS не закриється"
 
-#. search words for Find (not shown)
-#: src/shell/SystemView.tsx
-msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-msgstr "rtsp камера вебкамера hdmi захоплення hls mjpeg webrtc fpv підвіс"
-
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "Додати панель"
@@ -599,10 +599,6 @@ msgstr "Застосувати"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "Прокрутити всі мотори по черзі (АПАРАТ > Тест моторів)"
-
-#: src/shell/SystemView.tsx
-msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
-msgstr "Камери, вебпотоки та пристрої захоплення для панелі «Відео» і HUD"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1644,6 +1640,10 @@ msgstr "Загальні"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "Тюнінг"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "Камери, веб- та UDP-потоки й пристрої захоплення для панелі «Відео» і HUD"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

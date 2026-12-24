@@ -29,6 +29,11 @@ msgstr "וידאו מ-{name}"
 msgid "Capture devices aren't available on this computer."
 msgstr "התקני לכידה אינם זמינים במחשב זה."
 
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "פורט"
+
 #: src/panels/video/VideoPanel.tsx
 msgid "Choose a stream"
 msgstr "בחירת שידור"
@@ -130,6 +135,10 @@ msgstr "לא ניתן לפענח את הווידאו."
 msgid "Web stream"
 msgstr "שידור רשת"
 
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr "שידור UDP"
+
 #: src/panels/video/player.ts
 msgid "This video file can't be played."
 msgstr "לא ניתן לנגן קובץ וידאו זה."
@@ -209,6 +218,10 @@ msgstr "בחרו התקן"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "עצירה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS מאזין ביציאה הזו. יש להגדיר את המצלמה או את מחשב הלוויה לשלוח וידאו RTP (H.264 או H.265) לכתובת של המחשב הזה."
 
 #: src/panels/video/VideoPanel.tsx
 msgid "Video stream"

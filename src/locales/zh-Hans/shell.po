@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "依次转动每个电机：请先拆下螺旋桨"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp 摄像头 相机 hdmi 采集 hls mjpeg webrtc udp rtp gstreamer fpv 云台"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -523,11 +528,6 @@ msgstr "关闭与载具的链路。“连接”以及结束日志播放从不询
 msgid "Not asked again until MCS closes"
 msgstr "MCS 关闭前不再询问"
 
-#. search words for Find (not shown)
-#: src/shell/SystemView.tsx
-msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-msgstr "rtsp 摄像头 相机 hdmi 采集 hls mjpeg webrtc fpv 云台"
-
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "添加面板"
@@ -599,10 +599,6 @@ msgstr "应用"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "依次转动所有电机（载具 > 电机测试）"
-
-#: src/shell/SystemView.tsx
-msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
-msgstr "用于视频面板和 HUD 的摄像头、网络流和采集设备"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1644,6 +1640,10 @@ msgstr "常规"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "调参"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "用于视频面板和 HUD 的摄像头、网络流、UDP 流和采集设备"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

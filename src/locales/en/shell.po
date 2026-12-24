@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "Spins every motor in turn: propellers off first"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -523,11 +528,6 @@ msgstr "Closes the link to the vehicle. CONNECT, and ending a log's playback, ne
 msgid "Not asked again until MCS closes"
 msgstr "Not asked again until MCS closes"
 
-#. search words for Find (not shown)
-#: src/shell/SystemView.tsx
-msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-msgstr "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "Add panel"
@@ -599,10 +599,6 @@ msgstr "Apply"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "Spin all motors in sequence (VEHICLE > Motor Test)"
-
-#: src/shell/SystemView.tsx
-msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
-msgstr "Cameras, web streams and capture devices for the Video panel and the HUD"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1644,6 +1640,10 @@ msgstr "General"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "Tuning"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

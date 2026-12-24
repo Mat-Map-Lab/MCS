@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "すべてのモーターを順番に回します。先にプロペラを外してください"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp カメラ ウェブカメラ hdmi キャプチャ hls mjpeg webrtc udp rtp gstreamer fpv ジンバル"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -523,11 +528,6 @@ msgstr "機体とのリンクを閉じます。「接続」とログの再生終
 msgid "Not asked again until MCS closes"
 msgstr "MCSを閉じるまで再度確認しません"
 
-#. search words for Find (not shown)
-#: src/shell/SystemView.tsx
-msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-msgstr "rtsp カメラ ウェブカメラ hdmi キャプチャ hls mjpeg webrtc fpv ジンバル"
-
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "パネルを追加"
@@ -599,10 +599,6 @@ msgstr "適用"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "すべてのモーターを順番に回す(機体 > モーターテスト)"
-
-#: src/shell/SystemView.tsx
-msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
-msgstr "映像パネルと HUD で使うカメラ、Web ストリーム、キャプチャデバイス"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1644,6 +1640,10 @@ msgstr "一般"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "チューニング"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "映像パネルと HUD で使うカメラ、Web・UDP ストリーム、キャプチャデバイス"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

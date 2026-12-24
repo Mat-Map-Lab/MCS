@@ -1,5 +1,5 @@
 // Plays one source of the Video panel once, from start to end (usePlayer.ts starts it again).
-// Rust receives RTSP and MJPEG and hands over the frames (frames.ts, on the canvas); HLS, WebRTC
+// Rust receives RTSP, UDP and MJPEG and hands over the frames (frames.ts, on the canvas); HLS, WebRTC
 // and files play in the <video>, their HTTP requests made by Rust; capture devices are the WebView's.
 import { t } from "@lingui/core/macro";
 import { VIDEO_BASE, api } from "../../core/api";

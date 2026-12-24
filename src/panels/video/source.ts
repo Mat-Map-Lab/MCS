@@ -1,4 +1,4 @@
-// The user's video streams: RTSP cameras, web streams and capture devices, each with a name, one list
+// The user's video streams: RTSP cameras, web streams, UDP video and capture devices, each with a name, one list
 // for MCS (SETTINGS > Video streams). The Video panels and the HUD's background pick one from it.
 // What the user typed for each kind is kept, so switching kinds loses nothing. Loaded at startup
 // with the HUD's tab settings: keep it small.
@@ -12,13 +12,18 @@ export const VIDEO_STREAMS_KEY = "video.streams.v1";
 /** One Video panel's stream (per copy). */
 export const VIDEO_PANEL_KEY = "video.panel.v1";
 
-export type VideoKind = "rtsp" | "web" | "device";
+export type VideoKind = "rtsp" | "web" | "udp" | "device";
+
+/** Filled in at first: the port most guides for companion computers send video to. */
+const UDP_PORT = 5600;
 
 export interface VideoSettings {
   kind: VideoKind;
   rtsp: VideoAddress & { transport: RtspTransport };
   /** `stream` null: found out from the address. */
   web: VideoAddress & { stream: WebStreamKind | null };
+  /** Video sent to this port of this PC. 0: none typed. */
+  udp: { port: number };
   /** `label`: shown while the device isn't plugged in. */
   device: { id: string; label: string };
 }
@@ -43,6 +48,7 @@ export const VIDEO_DEFAULT: VideoSettings = {
   kind: "rtsp",
   rtsp: { ...NO_ADDRESS, transport: "tcp" },
   web: { ...NO_ADDRESS, stream: null },
+  udp: { port: UDP_PORT },
   device: { id: "", label: "" },
 };
 
@@ -50,9 +56,10 @@ export const VIDEO_DEFAULT: VideoSettings = {
 export function withDefaults(s: Partial<VideoSettings> | null | undefined): VideoSettings {
   const d = VIDEO_DEFAULT;
   return {
-    kind: s?.kind === "web" || s?.kind === "device" ? s.kind : "rtsp",
+    kind: s?.kind && Object.hasOwn(d, s.kind) ? s.kind : "rtsp",
     rtsp: { ...d.rtsp, ...s?.rtsp },
     web: { ...d.web, ...s?.web },
+    udp: { ...d.udp, ...s?.udp },
     device: { ...d.device, ...s?.device },
   };
 }
@@ -92,11 +99,16 @@ export function withScheme(url: string, scheme: "rtsp" | "http"): string {
 }
 
 /** The chosen kind's source is filled in. */
-export const hasSource = (s: VideoSettings) => (s.kind === "device" ? s.device.id !== "" : s[s.kind].url.trim() !== "");
+export function hasSource(s: VideoSettings): boolean {
+  if (s.kind === "device") return s.device.id !== "";
+  if (s.kind === "udp") return Number.isInteger(s.udp.port) && s.udp.port >= 1 && s.udp.port <= 65535;
+  return s[s.kind].url.trim() !== "";
+}
 
 /** What Rust opens (a capture device is the WebView's: null). */
 export function toOpen(s: VideoSettings): VideoSource | null {
   if (s.kind === "device") return null;
+  if (s.kind === "udp") return { kind: "udp", port: s.udp.port };
   const { url, username, password } = s[s.kind];
   const address = { url: withScheme(url, s.kind === "rtsp" ? "rtsp" : "http"), username: username.trim(), password };
   return s.kind === "rtsp" ? { kind: "rtsp", address, transport: s.rtsp.transport } : { kind: "web", address, stream: s.web.stream };
@@ -107,6 +119,7 @@ export const streamName = (s: VideoStream) => s.name.trim() || sourceName(s);
 /** The source's address, or its device's name: never its login, nor what follows the path (it can hold a key). */
 export function sourceName(s: VideoSettings): string {
   if (s.kind === "device") return s.device.label;
+  if (s.kind === "udp") return `UDP ${s.udp.port || ""}`.trim();
   try {
     const u = new URL(withScheme(s[s.kind].url, s.kind === "rtsp" ? "rtsp" : "http"));
     return `${u.host}${u.pathname === "/" ? "" : u.pathname}`;

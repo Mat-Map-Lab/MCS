@@ -6,4 +6,4 @@ import type { WebStreamKind } from "./WebStreamKind";
 /**
  * What to open.
  */
-export type VideoSource = { "kind": "rtsp", address: VideoAddress, transport: RtspTransport, } | { "kind": "web", address: VideoAddress, stream: WebStreamKind | null, };
+export type VideoSource = { "kind": "rtsp", address: VideoAddress, transport: RtspTransport, } | { "kind": "web", address: VideoAddress, stream: WebStreamKind | null, } | { "kind": "udp", port: number, };

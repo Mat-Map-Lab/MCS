@@ -29,6 +29,11 @@ msgstr ""
 msgid "Capture devices aren't available on this computer."
 msgstr ""
 
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr ""
+
 #: src/panels/video/VideoPanel.tsx
 msgid "Choose a stream"
 msgstr ""
@@ -130,6 +135,10 @@ msgstr ""
 msgid "Web stream"
 msgstr ""
 
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr ""
+
 #: src/panels/video/player.ts
 msgid "This video file can't be played."
 msgstr ""
@@ -208,6 +217,10 @@ msgstr ""
 #. stop showing the video
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
 msgstr ""
 
 #: src/panels/video/VideoPanel.tsx

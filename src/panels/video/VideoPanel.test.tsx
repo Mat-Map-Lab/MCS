@@ -219,6 +219,22 @@ describe("Video panel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Choose a stream above.");
   });
 
+  it("listens on a UDP port for video that is sent to this PC", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "UDP stream" }));
+    const port = screen.getByRole("textbox", { name: "Port" });
+    expect(port).toHaveValue("5600");
+    for (const bad of ["", "0", "70000"]) {
+      fireEvent.change(port, { target: { value: bad } });
+      expect(screen.getByRole("button", { name: "Watch" })).toBeDisabled();
+    }
+    fireEvent.change(port, { target: { value: " 5601x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Watch" }));
+    await pass(0);
+    expect(opened().map((c) => c.args.source)).toEqual([{ kind: "udp", port: 5601 }]);
+    expect(screen.getByRole("combobox", { name: "Video stream" })).toHaveDisplayValue("UDP 5601");
+  });
+
   it("lists capture devices, and names one that isn't connected", async () => {
     const devices = [{ kind: "videoinput", deviceId: "a1", label: "HDMI Grabber" }];
     const track = Object.assign(new EventTarget(), { stop: vi.fn() });

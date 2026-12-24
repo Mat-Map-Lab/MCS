@@ -1,4 +1,4 @@
-// Draws the frames Rust receives (RTSP, MJPEG) on a canvas: decoded by WebCodecs (the PC's hardware
+// Draws the frames Rust receives (RTSP, UDP, MJPEG) on a canvas: decoded by WebCodecs (the PC's hardware
 // decoder where it has one), or as JPEG pictures. Each is drawn as soon as it is decoded: a pilot
 // needs the newest picture, not an even pace.
 import { t } from "@lingui/core/macro";
@@ -34,7 +34,9 @@ export class FramePlayer {
       this.config = "jpeg";
       return;
     }
-    const config: VideoDecoderConfig = { codec: c.codec, description: new Uint8Array(c.description), optimizeForLatency: true };
+    const config: VideoDecoderConfig = { codec: c.codec, optimizeForLatency: true };
+    // Without one, each key frame brings its own setup (Annex B).
+    if (c.description.length) config.description = new Uint8Array(c.description);
     const supported = typeof VideoDecoder !== "undefined" && (await VideoDecoder.isConfigSupported(config).catch(() => null))?.supported;
     if (this.closed) return;
     if (!supported) {

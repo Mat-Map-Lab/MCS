@@ -29,6 +29,11 @@ msgstr "Video de {name}"
 msgid "Capture devices aren't available on this computer."
 msgstr "Los dispositivos de captura no están disponibles en este equipo."
 
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "Puerto"
+
 #: src/panels/video/VideoPanel.tsx
 msgid "Choose a stream"
 msgstr "Elija una transmisión"
@@ -130,6 +135,10 @@ msgstr "No se puede decodificar el video."
 msgid "Web stream"
 msgstr "Transmisión web"
 
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr "Transmisión UDP"
+
 #: src/panels/video/player.ts
 msgid "This video file can't be played."
 msgstr "Este archivo de video no se puede reproducir."
@@ -209,6 +218,10 @@ msgstr "Elija un dispositivo"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "Detener"
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS escucha en este puerto. Configure la cámara o la computadora complementaria para que envíe video RTP (H.264 o H.265) a la dirección de esta PC."
 
 #: src/panels/video/VideoPanel.tsx
 msgid "Video stream"

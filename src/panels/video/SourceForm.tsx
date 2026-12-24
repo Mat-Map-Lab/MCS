@@ -11,6 +11,7 @@ import "./video.css";
 export const videoKinds = (): { id: VideoKind; label: string }[] => [
   { id: "rtsp", label: t`RTSP camera` },
   { id: "web", label: t`Web stream` },
+  { id: "udp", label: t`UDP stream` },
   { id: "device", label: t`Capture device` },
 ];
 
@@ -57,7 +58,13 @@ export function SourceForm({ stream, saved, submitLabel, onSaved, onDeleted, onC
           </button>
         ))}
       </div>
-      {draft.kind === "device" ? <DeviceField draft={draft} onChange={setDraft} /> : <AddressFields kind={draft.kind} draft={draft} onChange={setDraft} />}
+      {draft.kind === "device" ? (
+        <DeviceField draft={draft} onChange={setDraft} />
+      ) : draft.kind === "udp" ? (
+        <PortField draft={draft} onChange={setDraft} />
+      ) : (
+        <AddressFields kind={draft.kind} draft={draft} onChange={setDraft} />
+      )}
       <label>
         <Trans context="a video stream's name">Name</Trans>
         <input value={draft.name} placeholder={sourceName(draft)} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -139,6 +146,25 @@ function AddressFields({ kind, draft, onChange }: FieldsProps & { kind: "rtsp" |
           <input className="ltr" type="password" value={password} autoComplete="off" onChange={(e) => set({ password: e.target.value })} />
         </label>
       </div>
+    </>
+  );
+}
+
+function PortField({ draft, onChange }: FieldsProps) {
+  return (
+    <>
+      <label>
+        <Trans context="network port">Port</Trans>
+        <input
+          className="ltr"
+          inputMode="numeric"
+          value={draft.udp.port || ""}
+          onChange={(e) => onChange({ ...draft, udp: { port: Number(e.target.value.replace(/\D/g, "").slice(0, 5)) } })}
+        />
+      </label>
+      <p className="muted small">
+        <Trans>MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address.</Trans>
+      </p>
     </>
   );
 }

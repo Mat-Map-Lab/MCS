@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "מסובב כל מנוע בתורו: קודם להסיר מדחפים"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp מצלמה מצלמת רשת hdmi לכידה hls mjpeg webrtc udp rtp gstreamer fpv גימבל"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -523,11 +528,6 @@ msgstr "סוגר את הקישור לכלי. התחבר, וסיום ניגון �
 msgid "Not asked again until MCS closes"
 msgstr "לא תישאל שוב עד ש-MCS ייסגר"
 
-#. search words for Find (not shown)
-#: src/shell/SystemView.tsx
-msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal"
-msgstr "rtsp מצלמה מצלמת רשת hdmi לכידה hls mjpeg webrtc fpv גימבל"
-
 #: src/shell/Workspace.tsx
 msgid "Add panel"
 msgstr "הוספת חלונית"
@@ -599,10 +599,6 @@ msgstr "החלה"
 #: src/shell/confirmStyles.ts
 msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
 msgstr "סובב את כל המנועים ברצף (כלי > בדיקת מנועים)"
-
-#: src/shell/SystemView.tsx
-msgid "Cameras, web streams and capture devices for the Video panel and the HUD"
-msgstr "מצלמות, שידורי רשת והתקני לכידה לחלונית הווידאו ול-HUD"
 
 #: src/shell/confirmStyles.ts
 msgid "Spins the motor for real: propellers off first"
@@ -1644,6 +1640,10 @@ msgstr "כללי"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "כוונון"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "מצלמות, שידורי רשת ו-UDP והתקני לכידה לחלונית הווידאו ול-HUD"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

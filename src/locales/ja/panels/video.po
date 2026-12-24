@@ -29,6 +29,11 @@ msgstr "{name} の映像"
 msgid "Capture devices aren't available on this computer."
 msgstr "このコンピューターではキャプチャデバイスを使用できません。"
 
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "ポート"
+
 #: src/panels/video/VideoPanel.tsx
 msgid "Choose a stream"
 msgstr "ストリームを選択"
@@ -130,6 +135,10 @@ msgstr "映像をデコードできません。"
 msgid "Web stream"
 msgstr "Web ストリーム"
 
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr "UDP ストリーム"
+
 #: src/panels/video/player.ts
 msgid "This video file can't be played."
 msgstr "この動画ファイルは再生できません。"
@@ -209,6 +218,10 @@ msgstr "デバイスを選択"
 #: src/panels/video/VideoPanel.tsx
 msgid "Stop"
 msgstr "停止"
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS はこのポートで待ち受けます。カメラまたはコンパニオンコンピューターから、この PC のアドレスへ RTP 映像（H.264 または H.265）を送信するよう設定してください。"
 
 #: src/panels/video/VideoPanel.tsx
 msgid "Video stream"

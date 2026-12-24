@@ -9,6 +9,7 @@ export type VideoConfig = {
  */
 codec: string, 
 /**
- * The decoder's setup (an avcC or hvcC box); empty for JPEG.
+ * The decoder's setup (an avcC or hvcC box); empty for JPEG, and when each key frame brings
+ * its own (Annex B).
  */
 description: Array<number>, };

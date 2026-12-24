@@ -125,8 +125,8 @@ const all = (): { label: string; pages: McsPage[] }[] => [
       {
         id: "video",
         label: t`Video streams`,
-        description: t`Cameras, web streams and capture devices for the Video panel and the HUD`,
-        keywords: t({ message: "rtsp camera webcam hdmi capture hls mjpeg webrtc fpv gimbal", comment: "search words for Find (not shown)" }),
+        description: t`Cameras, web and UDP streams and capture devices for the Video panel and the HUD`,
+        keywords: t({ message: "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal", comment: "search words for Find (not shown)" }),
         page: () => <VideoStreams />,
         ownTitle: true,
         needs: "pc",
