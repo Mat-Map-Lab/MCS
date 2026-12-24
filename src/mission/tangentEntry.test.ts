@@ -372,9 +372,14 @@ describe("a racetrack", () => {
     expect(getField(jump(), "repeat", PLANE)).toBe(2);
   });
 
+  it("0 laps skips the DO_JUMP, as a DO_JUMP's repeat 0 does: once round, as 1", () => {
+    addRacetrack(0);
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16]);
+  });
+
   it("forever: DO_JUMP repeat -1; its block still follows a move", async () => {
     const { getField, PLANE } = await import("./catalog");
-    addRacetrack(0);
+    addRacetrack(-1);
     const jump = () => items().find((i) => i.command === 177)!;
     expect(getField(jump(), "repeat", PLANE)).toBe(-1);
     // The plain waypoint moved after the block: the block starts at row 1, its first loiter is row 2.
@@ -750,5 +755,70 @@ describe("the turns between a plane's lines", () => {
     const { COPTER } = await import("./catalog");
     ps.setManualFamily(COPTER);
     expect(loiters()).toHaveLength(0);
+  });
+});
+
+describe("a figure 8", () => {
+  /** A figure 8 along a line `length` m west to east, 110 m turns. */
+  function addFigure8(laps: number, length = 1000, turn: "cw" | "ccw" = "cw") {
+    ps.loadMission({ home: null, items: [wp(-500, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(length, 0)], width: 220 } });
+    ss.updateSurvey(id, { settings: { pattern: "figure8", laps, turn, alt: 120, start: 0 } });
+    return id;
+  }
+
+  it("turns its loiters opposite ways, its legs crossing between them", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addFigure8(1);
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16]);
+    expect(getField(items()[2], "radius", PLANE)).toBe(110);
+    expect(getField(items()[4], "radius", PLANE)).toBe(-110);
+    for (const l of [items()[2], items()[4]]) {
+      // Round the far side, entry to exit: 180° + 2 asin(2r / 1000) = 205.4°, rounded down.
+      expect(getField(l, "turns", PLANE)).toBe(0.57);
+      expect(getField(l, "exitTangent", PLANE)).toBe(1);
+    }
+    // A entered on its south side, B too (the leg from A's north side crossing the middle).
+    const p = places();
+    near(Math.hypot(p[1]![0], p[1]![1]), 110);
+    near(Math.hypot(p[3]![0] - 1000, p[3]![1]), 110);
+    expect(p[1]![1]).toBeLessThan(-100);
+    expect(p[3]![1]).toBeLessThan(-100);
+    // The closing waypoint back on A's entry.
+    near(p[5]![0], p[1]![0]);
+    near(p[5]![1], p[1]![1]);
+  });
+
+  it("the other way round: mirrored", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addFigure8(1, 1000, "ccw");
+    expect(getField(items()[2], "radius", PLANE)).toBe(-110);
+    expect(getField(items()[4], "radius", PLANE)).toBe(110);
+    expect(places()[1]![1]).toBeGreaterThan(100);
+  });
+
+  it("laps back to its first loiter; a tangent entry turns that loiter only to its exit", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    const id = addFigure8(3);
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16, 177]);
+    expect(getField(items()[6], "jumpTo", PLANE)).toBe(3);
+    expect(getField(items()[6], "repeat", PLANE)).toBe(2);
+    ss.updateSurvey(id, { settings: { tangentEntry: true } });
+    const turns = getField(items()[2], "turns", PLANE)!;
+    expect(turns).toBeGreaterThan(0);
+    expect(turns).toBeLessThanOrEqual(0.57);
+    near(Math.hypot(places()[1]![0], places()[1]![1]), 110);
+  });
+
+  it("needs its ends more than the turn diameter apart", async () => {
+    const { surveyPath, defaultSettings } = await import("./survey");
+    const settings = { ...defaultSettings(100, 3), pattern: "figure8" as const };
+    const short = surveyPath([], settings, null, undefined, { points: [pt(0, 0), pt(200, 0)], width: 220 });
+    expect(short.problem).toMatch(/figure 8/);
+    expect(surveyPath([], settings, null, undefined, { points: [pt(0, 0), pt(300, 0)], width: 220 }).problem).toBeNull();
+    // In the mission: no loiters made.
+    addFigure8(1, 200);
+    expect(commands()).not.toContain(18);
   });
 });

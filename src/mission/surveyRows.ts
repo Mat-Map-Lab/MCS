@@ -18,6 +18,7 @@ import {
   type SurveyStart,
   endsOnly,
   isGrid,
+  isLoiterTrack,
   isRings,
   lineItems,
   loopItems,
@@ -55,16 +56,15 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   // A radius of 0 or ±1 in an item is WP_LOITER_RAD's.
   const tightest = turnRadius > 0 ? Math.max(2, turnRadius) : mk.loiterRadius;
   // Loops, rings and spirals over a circle, and the turns between lines are loiters for a plane unless its survey says not; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
-  const items =
-    pattern === "racetrack"
-      ? racetrackItems(path, v, mk.family, mk.waypoint, from)
-      : pattern === "loops" && byLoiter
-        ? loopItems(path, v, mk.family, mk.waypoint, from)
-        : isRings(pattern) && v.circle && byLoiter && path.points.length
-          ? ringItems(v, mk.family, mk.waypoint, from, tightest)
-          : path.lines && byLoiter
-            ? lineItems(path, v.settings, mk.family, mk.waypoint, tightest)
-            : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
+  const items = isLoiterTrack(pattern)
+    ? racetrackItems(path, v, mk.family, mk.waypoint, from)
+    : pattern === "loops" && byLoiter
+      ? loopItems(path, v, mk.family, mk.waypoint, from)
+      : isRings(pattern) && v.circle && byLoiter && path.points.length
+        ? ringItems(v, mk.family, mk.waypoint, from, tightest)
+        : path.lines && byLoiter
+          ? lineItems(path, v.settings, mk.family, mk.waypoint, tightest)
+          : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -176,7 +176,7 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
     const made = surveyRowItems(v, from, mk);
     // Rows with loiters stay as they are but for the altitude: they aren't waypoints to make again.
-    const loiters = v.settings.pattern === "racetrack" || old.some((r) => r.command === LOITER_TURNS);
+    const loiters = isLoiterTrack(v.settings.pattern) || old.some((r) => r.command === LOITER_TURNS);
     const want = made.length ? made : kept.length && !loiters ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
     // Its own DO_JUMP's target is the block's place (surveyJumps), not part of what it makes.
     const target = (w: MissionItem, o: MissionItem | undefined) =>

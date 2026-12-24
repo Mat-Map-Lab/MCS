@@ -613,6 +613,10 @@ msgid "on its southeast side"
 msgstr "por su lado sureste"
 
 #: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr ""
+
+#: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"
 msgstr "El centro del área queda fuera de ella: dibuja un área que rodee su centro"
 

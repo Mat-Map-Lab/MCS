@@ -177,6 +177,10 @@ msgstr "Rally point tool: a click on the map adds a rally point"
 msgid "Remove every item from the rally points (Undo brings it back)"
 msgstr "Remove every item from the rally points (Undo brings it back)"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the climb angle from the previous waypoint"
 msgstr "Lock the climb angle from the previous waypoint"
@@ -303,10 +307,6 @@ msgstr "Overlay"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Unlock the selected rows"
 msgstr "Unlock the selected rows"
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)"
-msgstr "Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)"
 
 #: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
@@ -696,6 +696,10 @@ msgstr "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} othe
 msgid "The fence only, as one .waypoints file"
 msgstr "The fence only, as one .waypoints file"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr "Direction around the first loiter, as seen on the map; the second turns the other way"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
 msgstr "Not checked yet"
@@ -850,10 +854,6 @@ msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "Fence"
 
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
-msgstr "Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
-
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -889,7 +889,7 @@ msgstr "Angle (°)"
 msgid "Finish points"
 msgstr "Finish points"
 
-#. placeholder {0}: s.laps
+#. placeholder {0}: Math.max(1, s.laps)
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
 msgstr "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
@@ -1262,6 +1262,10 @@ msgstr "The antenna's position, in any format MCS reads (decimal degrees, degree
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "Concentric rings"
@@ -1504,6 +1508,10 @@ msgstr "Distance from the previous waypoint"
 msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Fence"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
@@ -2121,6 +2129,12 @@ msgstr "Add on map"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
 msgstr "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr "Figure 8"
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"

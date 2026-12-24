@@ -1,6 +1,7 @@
 // Pictures for flying into a loiter on its circle: "Missions" (site/docs/guide/missions.md: a
 // loiter with Entry tangent, and a LOITER_TO_ALT with a waypoint placed on its circle by hand) and
-// "Surveys" (site/docs/guide/surveys.md: a racetrack along a bent line). Meigs Field.
+// "Surveys" (site/docs/guide/surveys.md: a racetrack along a bent line, and the same line as a
+// figure 8). Meigs Field.
 // app.mjs start <slot> <dir> plane.
 const FIELD = { lat: 41.8584, lon: -87.6083 };
 const M = 111320;
@@ -133,4 +134,10 @@ export default async ({ mcs, page, pic, expect }) => {
   await page.mouse.move(5, 300);
   await mcs.mapsDrawn("plan");
   await pic(page, "surveys/racetrack");
+
+  // The same line as a figure 8: between its ends, the second loiter turning the other way.
+  await table.getByRole("radio", { name: "Figure 8", exact: true }).click();
+  await page.mouse.move(5, 300);
+  await mcs.mapsDrawn("plan");
+  await pic(page, "surveys/figure-8");
 };

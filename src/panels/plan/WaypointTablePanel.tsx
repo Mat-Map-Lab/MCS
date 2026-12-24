@@ -1179,7 +1179,9 @@ function ListTable() {
                     ? t({ message: "Loops", context: "survey pattern" })
                     : st.pattern === "racetrack"
                       ? t({ message: "Racetrack", context: "survey pattern" })
-                      : t`Concentric rings`;
+                      : st.pattern === "figure8"
+                        ? t({ message: "Figure 8", context: "survey pattern" })
+                        : t`Concentric rings`;
     const firstItem = i + 1;
     const lastItem = last + 1;
     const surveyName = v?.name ?? t({ message: "Survey", context: "a survey in the mission" });
