@@ -33,6 +33,8 @@ const OFF: RtkStatus = {
   canConfigure: false,
   surveyInStarting: false,
   surveyInError: null,
+  surveyInStarts: 0,
+  baseFix: null,
 };
 
 const mount = (name: string, needsPosition: boolean): Mountpoint => ({
