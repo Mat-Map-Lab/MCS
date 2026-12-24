@@ -92,6 +92,7 @@ import {
   setFenceType,
   setPlanMode,
   setHome,
+  setTangentEntry,
   swapItems,
   toggleSelect,
   updateItem,
@@ -104,12 +105,21 @@ import {
   rallyStore,
   withCreationDefaults,
 } from "../../mission/planStore";
+import { isMadeRow, takesTangentEntry } from "../../mission/tangentEntry";
 /** GCS mode (ground stations for Antenna LOS): loaded when first shown, not at startup. */
 const GcsPanel = lazyRetry(() => import("./GcsPanel").then((m) => m.GcsPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
 
 const SLOTS = [1, 2, 3, 4] as const;
 /** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
 const AUTO_FIELDS = new Set(["vertices"]);
+/** The Entry tangent column (beside Exit tangent): the editor's, not a parameter. */
+const ENTRY_TANGENT = "entryTangent";
+const entryTangentField = (): FieldDef => ({
+  id: ENTRY_TANGENT,
+  label: t({ message: "Entry tangent", context: "mission table column" }),
+  hint: t`Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction`,
+  defaultVisible: false,
+});
 const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 
 /** The table shows the plan's changes at most this often (ms); while a waypoint is dragged on the map,
@@ -690,7 +700,16 @@ function ListTable() {
   }, [catalog, mode]);
   // A parameter column shows only while some item in the list uses it (its command maps a slot to
   // it on this vehicle type), so there is nothing to choose.
-  const visibleFields = useMemo(() => fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family))), [fields, plan.items, family]);
+  // Beside Exit tangent, a mission's Entry tangent: not a parameter (no P1-P4), the editor's own
+  // waypoint before the loiter (mission/tangentEntry.ts), shown while a loiter can take one.
+  const visibleFields = useMemo(() => {
+    const shown = fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family)));
+    const exit = shown.findIndex((f) => f.id === "exitTangent");
+    if (!isMission || !plan.items.some((it) => takesTangentEntry(it.command, family))) return shown;
+    // No Exit tangent column (only a LOITER_UNLIM, which is never left): last.
+    const at = exit < 0 ? shown.length : exit + 1;
+    return [...shown.slice(0, at), entryTangentField(), ...shown.slice(at)];
+  }, [fields, plan.items, family, isMission]);
   const visibleSet = useMemo(() => new Set(visibleFields.map((f) => f.id)), [visibleFields]);
   // The plane's climb / descent limits (the autopilot's parameters, once read): a steeper leg's
   // Angle is marked until it is fixed.
@@ -1160,7 +1179,11 @@ function ListTable() {
                   ? t({ message: "Expanding square", context: "survey pattern" })
                   : st.pattern === "loops"
                     ? t({ message: "Loops", context: "survey pattern" })
-                    : t`Concentric rings`;
+                    : st.pattern === "racetrack"
+                      ? t({ message: "Racetrack", context: "survey pattern" })
+                      : st.pattern === "figure8"
+                        ? t({ message: "Figure 8", context: "survey pattern" })
+                        : t`Concentric rings`;
     const firstItem = i + 1;
     const lastItem = last + 1;
     const surveyName = v?.name ?? t({ message: "Survey", context: "a survey in the mission" });
@@ -1340,8 +1363,8 @@ function ListTable() {
   /** The rows that have a padlock in this column (as the table draws them): home has none. */
   const lockableRows = (attr: LockAttr): typeof plan.items =>
     plan.items.filter((it, i) => {
-      // A survey's waypoints are made from its settings: no locks.
-      if (it.survey !== undefined) return false;
+      // A survey's waypoints, and a tangent entry's, are made: no locks.
+      if (isMadeRow(it)) return false;
       if (attr !== "pos" && attr !== "alt" && legTouchesSurvey(plan.items, i)) return false;
       const def = commandDef(it.command);
       const hasLoc = def?.hasLocation ?? true;
@@ -1592,6 +1615,11 @@ function ListTable() {
             )}
             {plan.items.map((it, i) => {
               if (isMission && it.survey !== undefined) return inBlock(i) ? null : surveyRow(it, i);
+              // A tangent entry's waypoint is its loiter's row (numbered with both).
+              if (isMission && it.entryPoint && plan.items[i + 1]?.tangentEntry) return null;
+              const entryBefore = isMission && !!it.tangentEntry && !!plan.items[i - 1]?.entryPoint;
+              const entryItem = i;
+              const loiterItem = i + 1;
               const def = commandDef(it.command);
               const hasLoc = def?.hasLocation ?? true;
               const hasAlt = def?.hasAlt ?? true;
@@ -1611,7 +1639,8 @@ function ListTable() {
               const frameOff = isMission && !!terrainOff && hasAlt && it.frame === FRAME_TERRAIN;
               /** The leg to this waypoint and its loiter circle against the ground: its Alt is
                *  marked (a DO_JUMP's leg, from the waypoint before it to its target: its Jump to). */
-              const ground = (isMission && groundMarkMap.get(i)) || [];
+              // With those of its tangent entry's waypoint (the leg in), which has no row.
+              const ground = isMission ? [...((entryBefore && groundMarkMap.get(i - 1)) || []), ...(groundMarkMap.get(i) ?? [])] : [];
               const groundLevel = marksLevel(ground);
               const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
               // A row with no altitude of its own (the leg home after a RETURN_TO_LAUNCH): its marks on
@@ -1634,6 +1663,7 @@ function ListTable() {
               const rowDeps = [
                 it,
                 i,
+                entryBefore,
                 last,
                 selection.has(it.uid),
                 legEnds.has(it.uid),
@@ -1677,8 +1707,12 @@ function ListTable() {
                     {...rowHoverProps(it.uid)}
                   >
                     {show("idx") && (
-                      <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)}>
-                        {i + 1}
+                      <td
+                        {...cell("idx", "idx drag-handle")}
+                        {...dragHandle(it.uid)}
+                        title={entryBefore ? t`Items ${entryItem}–${loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter` : undefined}
+                      >
+                        {entryBefore ? `${entryItem}–${loiterItem}` : i + 1}
                         {hidden.length > 0 && (
                           <span className="hidden-badge" title={`${t`Values not shown in the current columns:`}\n${hidden.join("\n")}`}>
                             +{hidden.length}
@@ -1705,6 +1739,22 @@ function ListTable() {
                           </td>
                         ))
                       : visibleFields.map((f) => {
+                          if (f.id === ENTRY_TANGENT)
+                            return takesTangentEntry(it.command, family) ? (
+                              <td key={f.id} {...cell(f.id)}>
+                                <input
+                                  type="checkbox"
+                                  checked={!!it.tangentEntry}
+                                  title={f.hint}
+                                  aria-label={f.label}
+                                  onChange={(e) => setTangentEntry([it.uid], e.target.checked)}
+                                />
+                              </td>
+                            ) : (
+                              <td key={f.id} {...cell(f.id, "na")}>
+                                –
+                              </td>
+                            );
                           const m = mapping(it.command, f.id, family);
                           if (!m)
                             return (

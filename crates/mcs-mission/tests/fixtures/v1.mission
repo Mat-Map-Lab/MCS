@@ -136,7 +136,11 @@
         "driftDir": 0.0,
         "alt": 100.0,
         "frame": 3,
-        "camDist": 0.0
+        "camDist": 0.0,
+        "laps": 1,
+        "tangentEntry": false,
+        "loiterTurns": false,
+        "turnRadius": 0.0
       }
     }
   ],

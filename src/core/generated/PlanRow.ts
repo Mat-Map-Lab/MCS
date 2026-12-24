@@ -12,4 +12,13 @@ locks?: Array<LockAttr>,
 /**
  * The survey that made this row (mission only).
  */
-survey?: number, command: number, frame: number, param1: number, param2: number, param3: number, param4: number, x: number, y: number, z: number, autocontinue: boolean, };
+survey?: number, 
+/**
+ * A loiter flown into on a tangent: the editor keeps the waypoint before it (`entry_point`)
+ * on its circle, where the leg to it meets the circle going the loiter's way round (mission only).
+ */
+tangentEntry?: boolean, 
+/**
+ * The waypoint the editor made and keeps for the `tangent_entry` loiter after it (mission only).
+ */
+entryPoint?: boolean, command: number, frame: number, param1: number, param2: number, param3: number, param4: number, x: number, y: number, z: number, autocontinue: boolean, };

@@ -143,6 +143,15 @@ pub struct PlanRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub survey: Option<u32>,
+    /// A loiter flown into on a tangent: the editor keeps the waypoint before it (`entry_point`)
+    /// on its circle, where the leg to it meets the circle going the loiter's way round (mission only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub tangent_entry: bool,
+    /// The waypoint the editor made and keeps for the `tangent_entry` loiter after it (mission only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub entry_point: bool,
 }
 
 impl PlanRow {
@@ -152,6 +161,8 @@ impl PlanRow {
             item,
             locks: Vec::new(),
             survey: None,
+            tangent_entry: false,
+            entry_point: false,
         }
     }
 }
@@ -259,6 +270,19 @@ pub struct SurveySettings {
     pub frame: u8,
     /// DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands.
     pub cam_dist: f64,
+    /// Racetrack, figure 8: times round; -1 = forever and 0 = no DO_JUMP (once round), as a DO_JUMP's
+    /// repeat.
+    pub laps: i32,
+    /// Racetrack, figure 8, and a plane's loops, rings and spirals: flown into on a tangent, its
+    /// first waypoint where the leg from the waypoint
+    /// before touches the first loiter's circle going its way round.
+    pub tangent_entry: bool,
+    /// A plane's loops, rings and spirals over a circle, and turns between lines are LOITER_TURNS;
+    /// false (the default): waypoints, as for other vehicles.
+    pub loiter_turns: bool,
+    /// The tightest of those turns (m): rings under it are waypoints, lines closer than two of it
+    /// get a teardrop turn. 0 = the plane's WP_LOITER_RAD.
+    pub turn_radius: f64,
 }
 
 impl Default for SurveySettings {
@@ -281,6 +305,10 @@ impl Default for SurveySettings {
             alt: 100.0,
             frame: 3,
             cam_dist: 0.0,
+            laps: 1,
+            tangent_entry: false,
+            loiter_turns: false,
+            turn_radius: 0.0,
         }
     }
 }
@@ -307,6 +335,12 @@ pub enum SurveyPattern {
     Square,
     /// Along a line only: circles across the strip, one after the other along it.
     Loops,
+    /// Along a line only: a half-turn loiter at each end (centered on it, half the strip's width
+    /// across), joined by straight legs on their tangents, lapped with DO_JUMP.
+    Racetrack,
+    /// Along a line only: a racetrack whose loiters turn opposite ways, so its legs cross in the
+    /// middle (the circles' inner tangents), between the line's two ends.
+    Figure8,
 }
 
 /// Concentric rings and spiral: flown from the boundary in, or from the middle out.
@@ -515,18 +549,14 @@ mod tests {
             home: Some(PlanRow {
                 item: MissionItem::home(-35.3632621, 149.1652374, 584.0),
                 locks: vec![LockAttr::Bearing],
-                survey: None,
+                ..PlanRow::plain(MissionItem::home(-35.3632621, 149.1652374, 584.0))
             }),
             mission: vec![
+                PlanRow::plain(wp(22, 3, 15.0, 0.0, 0.0, 50.0)),
                 PlanRow {
-                    item: wp(22, 3, 15.0, 0.0, 0.0, 50.0),
-                    locks: vec![],
-                    survey: None,
-                },
-                PlanRow {
-                    item: wp(16, 3, 0.0, -35.36, 149.16, 100.0),
                     locks: vec![LockAttr::Alt, LockAttr::Pos],
                     survey: Some(1),
+                    ..PlanRow::plain(wp(16, 3, 0.0, -35.36, 149.16, 100.0))
                 },
             ],
             fence: (0..3)
@@ -607,8 +637,12 @@ mod tests {
         let text = include_str!("../tests/fixtures/v1.mission").replace("\r\n", "\n");
         let old = text
             .replace("        \"skip\": 0,\n        \"sectors\": 3,\n", "")
-            .replace("        \"speed\": 0.0,\n        \"driftSpeed\": 0.0,\n        \"driftDir\": 0.0,\n", "");
-        assert!(!old.contains("sectors") && !old.contains("drift"));
+            .replace("        \"speed\": 0.0,\n        \"driftSpeed\": 0.0,\n        \"driftDir\": 0.0,\n", "")
+            .replace(
+                ",\n        \"laps\": 1,\n        \"tangentEntry\": false,\n        \"loiterTurns\": false,\n        \"turnRadius\": 0.0\n",
+                "\n",
+            );
+        assert!(!old.contains("sectors") && !old.contains("drift") && !old.contains("laps") && !old.contains("tangentEntry") && !old.contains("loiterTurns"));
         assert_ne!(old, text);
         assert_eq!(parse(&old).unwrap(), sample());
     }
@@ -635,6 +669,31 @@ mod tests {
         plan.surveys[0].settings.speed = 12.0;
         plan.surveys[0].settings.drift_speed = 1.5;
         plan.surveys[0].settings.drift_dir = 90.0;
+        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_tangent_entry_keeps_its_loiter_and_waypoint_flags() {
+        let mut plan = sample();
+        plan.mission.push(PlanRow {
+            entry_point: true,
+            ..PlanRow::plain(wp(16, 3, 0.0, -35.362, 149.16, 100.0))
+        });
+        plan.mission.push(PlanRow {
+            tangent_entry: true,
+            ..PlanRow::plain(wp(18, 3, 0.5, -35.363, 149.16, 100.0))
+        });
+        let text = write(&plan, "MCS test");
+        assert!(text.contains("\"tangentEntry\": true") && text.contains("\"entryPoint\": true"), "{text}");
+        assert_eq!(parse(&text).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_racetrack_keeps_its_laps() {
+        let mut plan = sample();
+        plan.surveys[0].settings.pattern = SurveyPattern::Racetrack;
+        plan.surveys[0].settings.laps = -1;
+        plan.surveys[0].settings.tangent_entry = true;
         assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
     }
 
@@ -688,6 +747,8 @@ mod tests {
             (SurveyPattern::Sector, "\"sector\""),
             (SurveyPattern::Square, "\"square\""),
             (SurveyPattern::Loops, "\"loops\""),
+            (SurveyPattern::Racetrack, "\"racetrack\""),
+            (SurveyPattern::Figure8, "\"figure8\""),
         ] {
             assert_eq!(serde_json::to_string(&p).unwrap(), name);
             assert_eq!(serde_json::from_str::<SurveyPattern>(name).unwrap(), p);
