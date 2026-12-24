@@ -61,7 +61,7 @@ msgstr "在此地图上"
 msgid "Fog"
 msgstr "雾"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr "预期路径"
 
@@ -113,7 +113,7 @@ msgstr "朝地平线的雾霭"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡（部分时间巡航速度未知）"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "根据飞行器参数估算其将如何飞行任务：空速、转弯（L1 导航、坡度限制）、爬升和下降（TECS）。这是假设性能，不是可依赖的预测：假定静风，且飞行器能达到参数所要求的性能。大坡度转弯中的爬升可能比显示的稍慢。不要用它判断地形或障碍物净空。"
 
@@ -236,7 +236,7 @@ msgstr "点击地形放置测绘中心（任务 > 测绘）· Esc 取消"
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "路径中有 {length} 的菲涅耳区受阻：以 {speed} 约需 {time}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "第 {item} 项：{radius} 的圆比此飞行器的转弯半径更小：在静风中以 {speed} 和 {bank}° 坡度限制约为 {least}。它可能一直在旁边盘旋而无法继续执行任务，无论其后的预期路径如何显示。"
 
@@ -397,7 +397,7 @@ msgstr "地形下载中…"
 msgid "Fresnel {amount}"
 msgstr "菲涅耳 {amount}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr "过小：最小约 {least}"
 
