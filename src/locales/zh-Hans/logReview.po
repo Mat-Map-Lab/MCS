@@ -186,10 +186,6 @@ msgstr "名称"
 msgid "Not recording this connection"
 msgstr "未录制此连接"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
-msgstr "任务项开始（.bin）或到达（.ulg、.tlog）的时刻显示在图表上，任务显示在地图上"
-
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "已到达的航点"
@@ -258,6 +254,10 @@ msgstr "叠加层"
 #: src/logReview/LogStart.tsx
 msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
 msgstr "<0>.bin</0>（ArduPilot）或 <1>.ulg</1>（PX4）：载具写入其 SD 卡的机载日志（通过“通过 MAVLink 下载”获取），或来自模拟器。包含所有字段，全速率。"
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "任务项开始（.bin）或到达（.ulg、.tlog）的时刻显示在图表和地图上；如果日志包含任务，也一并显示"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"

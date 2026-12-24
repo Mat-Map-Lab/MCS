@@ -315,9 +315,9 @@ export function hoverMoment(t: number | null) {
 /** The latest of `times` (sorted) at or before the cursor `t`: its index, or -1. */
 export const latestAt = (times: number[], t: number | null) => (t === null ? -1 : indexAtOrBefore(times, t));
 
-/** The EKF's track: POS in a .bin, vehicle_global_position in a .ulg,
- *  GLOBAL_POSITION_INT in a .tlog. */
-export const isEkfPath = (name: string) => ["POS", "vehicle_global_position", "GLOBAL_POSITION_INT"].includes(name);
+/** The EKF's track: POS in a .bin, vehicle_global_position in a .ulg
+ *  (vehicle_global_position[0] with several), GLOBAL_POSITION_INT in a .tlog. */
+export const isEkfPath = (name: string) => ["POS", "vehicle_global_position", "GLOBAL_POSITION_INT"].includes(name.replace(/\[\d+\]$/, ""));
 
 /** Where the vehicle was at `t` (the EKF's track, else the first): null before any position. */
 export function positionAt(summary: ReviewSummary | null, t: number): [number, number] | null {

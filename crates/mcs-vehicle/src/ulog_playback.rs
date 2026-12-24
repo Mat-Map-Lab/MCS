@@ -47,6 +47,7 @@ const TOPICS: &[&str] = &[
     "wind_estimate",
     "radio_status",
     "position_controller_status",
+    "tecs_status",
     "mission_result",
     "vehicle_land_detected",
 ];
@@ -259,8 +260,12 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize, u64) {
 struct State {
     /// Radians: roll, pitch, yaw.
     attitude: Option<(f64, f64, f64)>,
-    /// NED m/s, from the EKF.
-    velocity: Option<[f64; 3]>,
+    /// North and east, m/s, from the EKF (None: not valid).
+    ground: Option<[f64; 2]>,
+    /// Down, m/s, from the EKF (None: not valid).
+    down: Option<f64>,
+    /// The GPS's velocity (NED, m/s), for where the EKF has none.
+    gps_velocity: Option<[f64; 3]>,
     /// Radians, from the EKF (else the attitude's).
     heading: Option<f64>,
     /// m above sea level.
@@ -268,6 +273,10 @@ struct State {
     /// m above where the EKF started (what PX4 sends until there is a home).
     local_alt: Option<f64>,
     home_alt: Option<f64>,
+    /// Fixed wing: the altitude aimed for (m above sea level), and the airspeed less the one aimed
+    /// for (m/s).
+    target_alt: Option<f64>,
+    airspeed_error: Option<f64>,
     /// m/s, calibrated.
     airspeed: Option<f64>,
     /// The airspeed is a sensor's (logs that say).
@@ -388,9 +397,9 @@ impl<'a> Converter<'a> {
                 self.hud(t);
             }
             "vehicle_local_position" if first => {
-                if let (Some(vn), Some(ve), Some(vd), true) = (n("vx"), n("vy"), n("vz"), r.flag("v_xy_valid").unwrap_or(true)) {
-                    self.state.velocity = Some([vn, ve, vd]);
-                }
+                let ok = |f: &str| r.flag(f).unwrap_or(true);
+                self.state.ground = n("vx").zip(n("vy")).filter(|_| ok("v_xy_valid")).map(|(vn, ve)| [vn, ve]);
+                self.state.down = n("vz").filter(|_| ok("v_z_valid"));
                 self.state.heading = n("heading").or(n("yaw")).or(self.state.heading);
                 if let Some(z) = n("z").filter(|_| r.flag("z_valid").unwrap_or(true)) {
                     self.state.local_alt = Some(-z);
@@ -406,7 +415,8 @@ impl<'a> Converter<'a> {
                 };
                 // Up to v1.8 it has the velocity and heading too.
                 if let (Some(vn), Some(ve), Some(vd)) = (n("vel_n"), n("vel_e"), n("vel_d")) {
-                    self.state.velocity = Some([vn, ve, vd]);
+                    self.state.ground = Some([vn, ve]);
+                    self.state.down = Some(vd);
                 }
                 self.state.heading = n("yaw").or(self.state.heading);
                 // The first one is sent even just after the GPS's last.
@@ -575,9 +585,19 @@ impl<'a> Converter<'a> {
                     target_bearing: n("target_bearing").map_or(0, |b| int(b.to_degrees(), 1.0)),
                     wp_dist: n("wp_dist").map_or(0, |d| int(d, 1.0)),
                     xtrack_error: n("xtrack_error").unwrap_or(0.0) as f32,
+                    alt_error: self.state.target_alt.zip(self.state.alt).map_or(0.0, |(target, alt)| target - alt) as f32,
+                    // PX4's sign: too fast is positive (vehicle.rs turns it round).
+                    aspd_error: self.state.airspeed_error.unwrap_or(0.0) as f32,
                     ..Default::default()
                 });
                 self.send.put(t, msg);
+            }
+            // Altitude and airspeed control (altitudeSp, airspeedSp: up to v1.8).
+            "tecs_status" if first => {
+                self.state.target_alt = n("altitude_sp").or(n("altitudeSp"));
+                let now = n("true_airspeed_filtered").or(n("airspeed_filtered"));
+                let target = n("true_airspeed_sp").or(n("airspeed_sp")).or(n("airspeedSp"));
+                self.state.airspeed_error = now.zip(target).map(|(now, target)| now - target);
             }
             "mission_result" if first => {
                 if let Some(seq) = n("seq_current") {
@@ -613,6 +633,10 @@ impl<'a> Converter<'a> {
         let t = r.time_us();
         let n = |f: &str| r.number(f);
         let Some(p) = r.gps() else { return };
+        self.state.gps_velocity = match (n("vel_n_m_s"), n("vel_e_m_s"), n("vel_d_m_s")) {
+            (Some(vn), Some(ve), Some(vd)) if p.fix >= 3 => Some([vn, ve, vd]),
+            _ => None,
+        };
         if self.send.due(24, 0, t) {
             let msg = MavMessage::GPS_RAW_INT(apm::GPS_RAW_INT_DATA {
                 time_usec: t.max(0) as u64,
@@ -631,22 +655,12 @@ impl<'a> Converter<'a> {
         }
         // Until the EKF has a position.
         if !self.state.ekf_seen && p.fix >= 3 && is_place(p.lat, p.lon) {
-            if self.state.velocity.is_none()
-                && let (Some(vn), Some(ve), Some(vd)) = (n("vel_n_m_s"), n("vel_e_m_s"), n("vel_d_m_s"))
-            {
-                self.position_with(t, (p.lat, p.lon, p.alt), [vn, ve, vd], false);
-            } else {
-                self.position(t, p.lat, p.lon, p.alt, false);
-            }
+            self.position(t, p.lat, p.lon, p.alt, false);
         }
     }
 
-    /// GLOBAL_POSITION_INT, with the EKF's velocity. `now`: even if one was just sent.
+    /// GLOBAL_POSITION_INT. `now`: even if one was just sent.
     fn position(&mut self, t: i64, lat: f64, lon: f64, alt: f64, now: bool) {
-        self.position_with(t, (lat, lon, alt), self.state.velocity.unwrap_or_default(), now);
-    }
-
-    fn position_with(&mut self, t: i64, (lat, lon, alt): (f64, f64, f64), [vn, ve, vd]: [f64; 3], now: bool) {
         self.state.alt = Some(alt);
         if now {
             self.send.last.insert((33, 0), t);
@@ -654,6 +668,7 @@ impl<'a> Converter<'a> {
             return;
         }
         let relative = self.state.home_alt.map(|h| alt - h).or(self.state.local_alt).unwrap_or(0.0);
+        let [vn, ve, vd] = self.velocity();
         let msg = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
             time_boot_ms: (t / 1000) as u32,
             lat: e7(lat),
@@ -668,6 +683,13 @@ impl<'a> Converter<'a> {
         self.send.put(t, msg);
     }
 
+    /// NED, m/s: the EKF's, else the GPS's; 0 where neither has it.
+    fn velocity(&self) -> [f64; 3] {
+        let [gn, ge, gd] = self.state.gps_velocity.unwrap_or_default();
+        let [vn, ve] = self.state.ground.unwrap_or([gn, ge]);
+        [vn, ve, self.state.down.unwrap_or(gd)]
+    }
+
     fn heading(&self) -> Option<f64> {
         self.state.heading.or(self.state.attitude.map(|a| a.2))
     }
@@ -679,7 +701,7 @@ impl<'a> Converter<'a> {
             return;
         }
         let s = &self.state;
-        let [vn, ve, vd] = s.velocity.unwrap_or_default();
+        let [vn, ve, vd] = self.velocity();
         // PX4 sends 0 while disarmed, and the larger of a VTOL's two.
         let throttle = if self.send.armed { s.thrust[0].max(s.thrust[1]) } else { 0.0 };
         let msg = MavMessage::VFR_HUD(apm::VFR_HUD_DATA {
@@ -698,13 +720,17 @@ impl<'a> Converter<'a> {
         let t = r.time_us();
         let n = |f: &str| r.number(f);
         let id = r.instance();
-        if r.flag("connected") == Some(false) {
-            self.state.batteries.remove(&id);
-            return;
-        }
+        // Disconnected: PX4 goes on sending it, with nothing known.
+        let connected = r.flag("connected").unwrap_or(true);
+        let n = |f: &str| n(f).filter(|_| connected);
         let left = n("remaining").filter(|v| *v >= 0.0);
-        self.state.batteries.insert(id, left.unwrap_or(1.0));
-        if !self.send.due(147, id.into(), t) {
+        let unplugged = if connected {
+            self.state.batteries.insert(id, left.unwrap_or(1.0));
+            false
+        } else {
+            self.state.batteries.remove(&id).is_some()
+        };
+        if !self.send.due(147, id.into(), t) && !unplugged {
             return;
         }
         // 0 V, -1 A, -1 mAh, -1 left: not known (BatteryStatus.msg).
@@ -725,7 +751,7 @@ impl<'a> Converter<'a> {
         });
         self.send.put(t, msg);
         let lowest = self.state.batteries.iter().min_by(|a, b| a.1.total_cmp(b.1)).map(|(&id, _)| id);
-        if lowest == Some(id) {
+        if lowest.is_none_or(|l| l == id) {
             let aspd = apm::MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
             let sensor = if self.state.airspeed_sensor == Some(true) {
                 aspd
@@ -885,6 +911,121 @@ mod tests {
         );
         // 2 s of 20 Hz attitude, at 10 Hz.
         assert_eq!(msgs.iter().filter(|m| matches!(m.2, MavMessage::ATTITUDE(_))).count(), 20);
+    }
+
+    #[test]
+    fn climb_and_ground_speed_are_valid_apart_and_the_gps_s_stand_in() {
+        let mut w = Writer::new(START, 0, 0);
+        w.format("vehicle_local_position:uint64_t timestamp;float vx;float vy;float vz;float heading;bool v_xy_valid;bool v_z_valid;");
+        w.format("sensor_gps:uint64_t timestamp;int32_t lat;int32_t lon;int32_t alt;float vel_n_m_s;float vel_e_m_s;float vel_d_m_s;uint8_t fix_type;");
+        let (local, gps) = (w.subscribe("vehicle_local_position", 0), w.subscribe("sensor_gps", 0));
+        let speeds = [(0, 1), (1, 0), (0, 0)];
+        for (i, (xy, z)) in speeds.into_iter().enumerate() {
+            let t = V::U64(START + 1_000_000 * (i as u64 + 1));
+            w.data(local, &[t, V::F(3.0), V::F(4.0), V::F(-2.0), V::F(0.0), V::U8(xy), V::U8(z)]);
+        }
+        for (i, speed) in [6.0, 7.0].into_iter().enumerate() {
+            let t = V::U64(START + 1_000_000 * (i as u64 + 4));
+            w.data(
+                gps,
+                &[
+                    t,
+                    V::I32(415_000_000),
+                    V::I32(-876_000_000),
+                    V::I32(0),
+                    V::F(speed),
+                    V::F(0.0),
+                    V::F(1.0),
+                    V::U8(3),
+                ],
+            );
+        }
+        let msgs = played(w.finish());
+        let huds: Vec<_> = msgs
+            .iter()
+            .filter_map(|m| {
+                if let MavMessage::VFR_HUD(h) = &m.2 {
+                    Some((h.groundspeed, h.climb))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(huds, [(0.0, 2.0), (5.0, 0.0), (0.0, 0.0)]);
+        let gps: Vec<_> = msgs
+            .iter()
+            .filter_map(|m| {
+                if let MavMessage::GLOBAL_POSITION_INT(g) = &m.2 {
+                    Some((g.vx, g.vz))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(gps, [(600, 100), (700, 100)], "as it changes");
+    }
+
+    #[test]
+    fn an_unplugged_battery_is_not_known_any_more() {
+        let mut w = Writer::new(START, 0, 0);
+        w.format("battery_status:uint64_t timestamp;float voltage_v;float current_a;float remaining;bool connected;");
+        let id = w.subscribe("battery_status", 0);
+        // Unplugged within the 100 ms between two messages: sent all the same.
+        for (t, connected) in [(0, 1), (50_000, 0), (1_000_000, 1)] {
+            w.data(id, &[V::U64(START + t), V::F(16.0), V::F(5.0), V::F(0.5), V::U8(connected)]);
+        }
+        let msgs = played(w.finish());
+        let main: Vec<_> = msgs
+            .iter()
+            .filter_map(|m| {
+                if let MavMessage::SYS_STATUS(s) = &m.2 {
+                    Some((s.voltage_battery, s.battery_remaining))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(main, [(16_000, 50), (u16::MAX, -1), (16_000, 50)]);
+        let each: Vec<_> = msgs
+            .iter()
+            .filter_map(|m| {
+                if let MavMessage::BATTERY_STATUS(b) = &m.2 {
+                    Some((b.voltages[0], b.current_battery))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(each, [(16_000, 500), (u16::MAX, -1), (16_000, 500)]);
+    }
+
+    #[test]
+    fn the_altitude_and_airspeed_aimed_for_play() {
+        for names in [
+            ["altitude_sp", "true_airspeed_filtered", "true_airspeed_sp"],
+            ["altitudeSp", "airspeed_filtered", "airspeedSp"],
+        ] {
+            let mut w = Writer::new(START, 0, 0);
+            w.format(&format!(
+                "tecs_status:uint64_t timestamp;float {};float {};float {};",
+                names[0], names[1], names[2]
+            ));
+            w.format("vehicle_global_position:uint64_t timestamp;double lat;double lon;float alt;");
+            w.format("position_controller_status:uint64_t timestamp;float wp_dist;");
+            let (tecs, pos, nav) = (
+                w.subscribe("tecs_status", 0),
+                w.subscribe("vehicle_global_position", 0),
+                w.subscribe("position_controller_status", 0),
+            );
+            w.data(pos, &[V::U64(START), V::D(41.5), V::D(-87.6), V::F(200.0)]);
+            w.data(tecs, &[V::U64(START), V::F(230.0), V::F(20.0), V::F(18.0)]);
+            w.data(nav, &[V::U64(START), V::F(50.0)]);
+            let nav = played(w.finish())
+                .into_iter()
+                .find_map(|m| if let MavMessage::NAV_CONTROLLER_OUTPUT(n) = m.2 { Some(n) } else { None })
+                .unwrap();
+            assert_eq!((nav.wp_dist, nav.alt_error, nav.aspd_error), (50, 30.0, 2.0), "{names:?}");
+        }
     }
 
     #[test]

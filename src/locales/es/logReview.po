@@ -186,10 +186,6 @@ msgstr "Nombre"
 msgid "Not recording this connection"
 msgstr "No se está grabando esta conexión"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
-msgstr "Los elementos de la misión según empezaron (.bin) o se alcanzaron (.ulg, .tlog) en la gráfica, y la misión en el mapa"
-
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "Waypoints alcanzados"
@@ -258,6 +254,10 @@ msgstr "Superposiciones"
 #: src/logReview/LogStart.tsx
 msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
 msgstr "<0>.bin</0> (ArduPilot) o <1>.ulg</1> (PX4): el registro a bordo que el vehículo escribe en su tarjeta SD (obtenlo con Descargar por MAVLink), o de un simulador. Todos los campos, a frecuencia completa."
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "Los elementos de la misión según empezaron (.bin) o se alcanzaron (.ulg, .tlog), en la gráfica y en el mapa, con la misión si el registro la contiene"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"

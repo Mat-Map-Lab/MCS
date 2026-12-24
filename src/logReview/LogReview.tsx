@@ -253,7 +253,9 @@ export function GraphBar({ before }: { before?: ReactNode } = {}) {
         {at === null ? "" : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionEventText(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
       </span>
       {!!summary?.missionEvents.length && (
-        <label title={t`The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map`}>
+        <label
+          title={t`The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it`}
+        >
           <input type="checkbox" checked={mission} onChange={(e) => setMission(e.target.checked)} /> <Trans>Waypoints ({eventCount})</Trans>
         </label>
       )}

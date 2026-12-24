@@ -115,3 +115,11 @@ describe("bookmarkMarks", () => {
     expect(bookmarkMarks({ paths: [] } as unknown as ReviewSummary, [{ n: 1, time: 15 }])).toEqual([]);
   });
 });
+
+describe("mainPath", () => {
+  it("is the EKF's in a PX4 log with several estimates, not the GPS's", async () => {
+    const { mainPath } = await import("./logGeometry");
+    const paths = ["sensor_gps", "vehicle_global_position[0]"].map((name) => ({ name, label: name, time: [], lat: [], lon: [], alt: [] }));
+    expect(mainPath({ paths } as unknown as Parameters<typeof mainPath>[0])?.name).toBe("vehicle_global_position[0]");
+  });
+});

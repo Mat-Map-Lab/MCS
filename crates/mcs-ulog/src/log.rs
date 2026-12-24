@@ -168,7 +168,12 @@ fn lay_out(defs: &HashMap<String, String>, message: &str, prefix: &str, mut offs
                     } else {
                         format!("{prefix}{name}.")
                     };
-                    offset = lay_out(defs, ty, &prefix, offset, depth + 1, out)?;
+                    let end = lay_out(defs, ty, &prefix, offset, depth + 1, out)?;
+                    // An empty nested message never reaches a limit, however many there are.
+                    if end == offset {
+                        return None;
+                    }
+                    offset = end;
                 }
             }
         }
@@ -414,14 +419,14 @@ impl Scan<'_> {
         (body.end <= end).then_some((ty, body))
     }
 
-    /// `n` messages of known types follow one another from `pos` (or fewer, to the very end).
+    /// `n` messages (of any version's types) follow one another from `pos` (or fewer, to the very end).
     fn chain(&self, mut pos: usize, end: usize, n: usize) -> bool {
         for _ in 0..n {
             if pos == end {
                 return true;
             }
             match self.message(pos, end) {
-                Some((ty, body)) if TYPES.contains(&ty) && !body.is_empty() => pos = body.end,
+                Some((ty, body)) if ty.is_ascii_alphabetic() && !body.is_empty() => pos = body.end,
                 _ => return false,
             }
         }
@@ -1031,8 +1036,10 @@ mod tests {
         w.format("loop:uint64_t timestamp;loop next;");
         w.format("wide:uint64_t timestamp;float[4000000000] x;");
         w.format("many:uint64_t timestamp;part[60000] x;");
+        w.format("hollow:uint64_t timestamp;empty[4000000000] x;");
+        w.format("empty:");
         w.format("part:uint8_t[64] y;");
-        for topic in ["loop", "wide", "many"] {
+        for topic in ["loop", "wide", "many", "hollow"] {
             let id = w.subscribe(topic, 0);
             w.data(id, &[V::U64(START)]);
         }
@@ -1186,6 +1193,19 @@ mod tests {
             assert_eq!(log.values("thing.x").unwrap().value.len(), 5, "sync: {sync}");
             assert_eq!(log.skipped(), 50, "sync: {sync}");
         }
+    }
+
+    #[test]
+    fn messages_of_later_versions_are_passed_over() {
+        let mut w = Writer::new(START, 0, 0);
+        let id = small(&mut w);
+        w.data(id, &[V::U64(START), V::F(1.0)]);
+        w.message(b'X', b"new");
+        w.message(b'X', b"newer");
+        w.data(id, &[V::U64(START + 1), V::F(2.0)]);
+        let log = Log::parse(w.finish()).unwrap();
+        assert_eq!(log.values("thing.x").unwrap().value, [1.0, 2.0]);
+        assert_eq!(log.skipped(), 0);
     }
 
     #[test]

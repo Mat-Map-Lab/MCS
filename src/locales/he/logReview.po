@@ -186,10 +186,6 @@ msgstr "שם"
 msgid "Not recording this connection"
 msgstr "לא מקליט חיבור זה"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
-msgstr "פריטי המשימה כפי שהתחילו (.bin) או הושגו (.ulg, .tlog) בגרף, והמשימה במפה"
-
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "נקודות ציון שהושגו"
@@ -258,6 +254,10 @@ msgstr "שכבות-על"
 #: src/logReview/LogStart.tsx
 msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
 msgstr "<0>.bin</0> (ArduPilot) או <1>.ulg</1> (PX4): היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (הורד אותו עם הורדה דרך MAVLink), או מסימולטור. כל שדה, בקצב מלא."
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "פריטי המשימה כפי שהתחילו (.bin) או הושגו (.ulg, .tlog), בגרף ובמפה, עם המשימה אם היומן מכיל אותה"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
