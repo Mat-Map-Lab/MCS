@@ -16,7 +16,7 @@ import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../..
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
 import { SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStopNote, splineStops } from "../../mission/spline";
 import { extraLines, legPoints } from "../../mission/extraLines";
-import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
+import { type Visit, flownVisits, loiterArc, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 import { type Reveal, revealNearMouse } from "./insertReveal";
 import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
@@ -384,12 +384,28 @@ export class MissionOverlay {
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
     const visits = this.flown(home, items, family, circles, jumps);
+    // A loiter flown less than once round (a racetrack's half turns): only the part flown.
+    const loiters = loiterPaths(items, family, circles);
+    const arcs = new Map(
+      circles.flatMap((c) => {
+        const l = c.kind === "loiter" ? loiters.get(c.index) : undefined;
+        const arc =
+          l &&
+          loiterArc(
+            home,
+            items,
+            l,
+            jumps.filter((j) => j.toIndex === c.index).map((j) => j.from),
+          );
+        return arc ? [[c.index, arc] as const] : [];
+      }),
+    );
     // DO_JUMP lines, loiter exit tangents, the leg back after a RETURN_TO_LAUNCH (extraLines.ts).
     const extra = extraLines(home, items, family, circles, jumps, visits, seq0, this.rally !== null);
     const { jumpPts, tangents, rtl } = extra;
     // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
     // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
-    const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
+    const key = JSON.stringify([circles, [...arcs], jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     this.jumpLines = new Map([...jumpPts].map(([i, pts]) => [i, splitAntimeridian(pts)]));
@@ -399,7 +415,7 @@ export class MissionOverlay {
       features: circles.map((c) => ({
         type: "Feature",
         properties: { kind: c.kind, fromParam: c.fromParam, assumed: !!c.assumed, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
-        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius, c.direction) },
+        geometry: { type: "LineString", coordinates: (c.kind === "loiter" && arcs.get(c.index)) || circleRing(c.lat, c.lon, c.radius, c.direction) },
       })),
     });
 

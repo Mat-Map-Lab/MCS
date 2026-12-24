@@ -21,13 +21,13 @@ import { useStore } from "../core/store";
 import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { COPTER, type Family, PLANE, isPositional } from "./catalog";
+import { COPTER, type Family, PLANE, getField, isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN, bearingDeg } from "./geo";
 import { greatCirclePoint } from "./greatCircle";
 import { type JumpLine, missionJumps } from "./jumps";
 import { type RadiusCircle, destination } from "./radii";
 import { type Pt, SPLINE_WAYPOINT, type SplineEnd, flownThrough, splineCurve } from "./spline";
-import { missionTangents } from "./tangents";
+import { missionTangents, nextWaypoint } from "./tangents";
 import { terrainStore } from "../core/terrainSource";
 
 /** One end of a leg, as the mission stores it. */
@@ -267,6 +267,35 @@ export const circleSamples = (lat: number, lon: number, radius: number): Sample[
 export interface LoiterPath {
   circle: RadiusCircle;
   exit?: { lat: number; lon: number };
+  /** A plane's LOITER_TURNS of less than one turn, left on its way to a next waypoint: its turns
+   *  (lapSweep flies them, then on to the exit, not once round). */
+  turns?: number;
+}
+
+/** LOITER_TURNS. */
+const LOITER_TURNS = 18;
+/** A loiter's turns ending this far past its exit (radians) still leave there (lapSweep). */
+const EXIT_SLACK = (10 * Math.PI) / 180;
+
+/** The angle (radians; negative: counter-clockwise) a loiter is flown round from where it is
+ *  joined (`entry`: bearing from its center, radians) to where it is left: its turns, then on until
+ *  the exit ("continue to loiter until heading points to next nav waypoint", ardupilot.org Plane
+ *  mission commands) for a plane's LOITER_TURNS of less than a turn ("Fractional turns between 0
+ *  and 1 are supported"); any other loiter once round, then on to the exit. */
+export function lapSweep(loiter: LoiterPath, entry: number): number {
+  const c = loiter.circle;
+  const dir = c.direction === "ccw" ? -1 : 1;
+  const full = 2 * Math.PI;
+  const turns = loiter.exit && loiter.turns !== undefined ? loiter.turns * full : full;
+  let extra = 0;
+  if (loiter.exit) {
+    const to = (dir * (bearingDeg(c.lat, c.lon, loiter.exit.lat, loiter.exit.lon) * (Math.PI / 180) - entry) - turns) % full;
+    extra = to < 0 ? to + full : to;
+    // Its turns ending a little past the exit (turns rounded to 0.01) still leave there: the plane
+    // leaves once heading within about 10° of the next waypoint (as map3d/expectedPath.ts flies it).
+    if (extra > full - EXIT_SLACK) extra = 0;
+  }
+  return dir * (turns + extra);
 }
 
 /** The loiter circles flown round, by the loiter's index, with their exit points.
@@ -287,15 +316,52 @@ export function loiterPaths(items: readonly MissionItem[], family: Family, circl
     let exit = exits.get(c.index);
     if (!exit && family === PLANE) {
       // Toward the next waypoint along the line from the center (none inside the circle).
-      const next = items.slice(c.index + 1).find(isPositional);
+      const next = nextWaypoint(items, c.index, family);
       if (next && distanceM(c.lat, c.lon, next.x, next.y) > c.radius) {
         const [lon, lat] = destination(c.lat, c.lon, c.radius, (bearingDeg(c.lat, c.lon, next.x, next.y) * Math.PI) / 180);
         exit = { lat, lon };
       }
     }
-    out.set(c.index, exit ? { circle: c, exit } : { circle: c });
+    const it = items[c.index];
+    const turns = family === PLANE && it.command === LOITER_TURNS ? getField(it, "turns", family) : undefined;
+    const path: LoiterPath = exit ? { circle: c, exit } : { circle: c };
+    if (exit && turns !== undefined && turns >= 0 && turns < 1) path.turns = turns;
+    out.set(c.index, path);
   }
   return out;
+}
+
+/** The part of a loiter's circle flown, [lon, lat] in its direction, when that is less than the
+ *  whole circle (a plane's LOITER_TURNS of less than a turn: lapSweep), else null (the circle).
+ *  Joined where the leg from the point before it reaches the circle (loiterEntry), as routeLegs
+ *  flies it, or from `also` (where DO_JUMPs to it come from): the longest of those arcs (all end at
+ *  the exit), so the maps draw all that is flown and only that. */
+export function loiterArc(
+  home: MissionItem | null,
+  items: readonly MissionItem[],
+  loiter: LoiterPath,
+  also: readonly { lat: number; lon: number }[] = [],
+): [number, number][] | null {
+  if (loiter.turns === undefined) return null;
+  const c = loiter.circle;
+  // Joined from the point before it in the list (home first).
+  let from: MissionItem | null = home && (home.x !== 0 || home.y !== 0) ? home : null;
+  for (let i = c.index - 1; i >= 0; i--)
+    if (isPositional(items[i])) {
+      from = items[i];
+      break;
+    }
+  const froms = [...(from ? [{ lat: from.x, lon: from.y }] : []), ...also];
+  if (!froms.length) return null;
+  let [entry, sweep] = [0, 0];
+  for (const f of froms) {
+    const e = loiterEntry(c, f).bearing;
+    const sw = lapSweep(loiter, e);
+    if (Math.abs(sw) > Math.abs(sweep)) [entry, sweep] = [e, sw];
+  }
+  if (Math.abs(sweep) >= 2 * Math.PI) return null;
+  const n = Math.max(8, Math.ceil((72 * Math.abs(sweep)) / (2 * Math.PI)));
+  return Array.from({ length: n + 1 }, (_, k) => destination(c.lat, c.lon, c.radius, entry + (sweep * k) / n));
 }
 
 /** Where a leg from `from` reaches a loiter's circle: on the line from the center toward `from`

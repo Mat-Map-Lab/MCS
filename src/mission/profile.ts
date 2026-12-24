@@ -4,7 +4,8 @@
 // elevation angle from home, turns at the waypoints). Pure: the ground comes in as a function.
 //
 // The route is the list as flown with each DO_JUMP taken once (the jump a leg of its own, the
-// loop flown twice); each loiter circle flown once round (a leg of its own, from where the leg in
+// loop flown twice); each loiter circle flown once round, a plane's LOITER_TURNS of less its turns
+// (a leg of its own, from where the leg in
 // reaches the circle; on to the exit point when it leaves on the exit tangent).
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
@@ -12,12 +13,21 @@ import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
 import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
 import {
-  GROUND_ENDS, type LegEnd, type LoiterPath, type VehicleModel, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, flownVisits, visitSamples,
+  GROUND_ENDS,
+  type LegEnd,
+  type LoiterPath,
+  type VehicleModel,
+  type Sample,
+  SLOPE_WINDOW_M,
+  arcSamples,
+  flownProfile,
+  lapSweep,
+  flownVisits,
+  visitSamples,
 } from "./terrainLegs";
 
 /** LOITER_TO_ALT: arrives at the altitude it was at and climbs or descends in its circle. */
 const LOITER_TO_ALT = 31;
-const RAD = Math.PI / 180;
 
 export interface RouteLeg {
   /** Index of the item the leg starts at (-1: home) and goes to. */
@@ -73,7 +83,13 @@ export function routeLegs(
     const fromGround = v.from < 0 || GROUND_ENDS.has(items[v.from].command);
     const samples = visitSamples(v);
     out.push({
-      from: v.from, to: v.to, a: v.a, b: v.b, samples, s0, sloped: legIsSloped(it),
+      from: v.from,
+      to: v.to,
+      a: v.a,
+      b: v.b,
+      samples,
+      s0,
+      sloped: legIsSloped(it),
       // The leg back after an RTL as the ground check takes it (straightClearance): its own end.
       slopeDrop: v.rtl ? !v.b.hold && v.b.frame !== FRAME_TERRAIN : !ground && !fromGround && it.frame !== FRAME_TERRAIN,
       ...(v.jump === undefined ? {} : { jump: v.jump }),
@@ -82,17 +98,19 @@ export function routeLegs(
     s0 += samples[samples.length - 1].s;
     const loiter = loiters.get(v.to);
     if (!loiter || v.bearing === undefined) continue;
-    // Once round, in the direction flown; on to the exit point.
+    // Once round (a plane's LOITER_TURNS of less: its turns), in the direction flown; on to the exit point.
     const c = loiter.circle;
-    const dir = c.direction === "ccw" ? -1 : 1;
-    let extra = 0;
-    if (loiter.exit) {
-      const delta = (dir * (bearingDeg(c.lat, c.lon, loiter.exit.lat, loiter.exit.lon) * RAD - v.bearing)) % (2 * Math.PI);
-      extra = delta < 0 ? delta + 2 * Math.PI : delta;
-    }
-    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, dir * (2 * Math.PI + extra));
+    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, lapSweep(loiter, v.bearing));
     out.push({
-      from: v.to, to: v.to, a: v.b, b: v.leave, samples: lap, s0, sloped: false, slopeDrop: false, loiter: v.to,
+      from: v.to,
+      to: v.to,
+      a: v.b,
+      b: v.leave,
+      samples: lap,
+      s0,
+      sloped: false,
+      slopeDrop: false,
+      loiter: v.to,
       ...(it.command === LOITER_TO_ALT ? { fromArrival: true } : {}),
     });
     s0 += lap[lap.length - 1].s;
@@ -159,14 +177,16 @@ export function routeProfile(
   const g: (number | null)[][] = [];
   const flat: { li: number; k: number; pending: boolean }[] = [];
   legs.forEach((leg, li) => {
-    g.push(leg.samples.map((q, k) => {
-      const h = groundAt(q.lat, q.lon);
-      if (typeof h === "number") return h;
-      if (h === "missing") status = "missing";
-      else if (status === "ok") status = "loading";
-      if (h === "loading") flat.push({ li, k, pending: true });
-      return h === "loading" ? near(q.lat, q.lon) : null;
-    }));
+    g.push(
+      leg.samples.map((q, k) => {
+        const h = groundAt(q.lat, q.lon);
+        if (typeof h === "number") return h;
+        if (h === "missing") status = "missing";
+        else if (status === "ok") status = "loading";
+        if (h === "loading") flat.push({ li, k, pending: true });
+        return h === "loading" ? near(q.lat, q.lon) : null;
+      }),
+    );
   });
   // Pending samples nothing is known next to: between the known samples either side.
   const order = legs.flatMap((leg, li) => leg.samples.map((q, k) => ({ li, k, s: leg.s0 + q.s })));
@@ -190,10 +210,7 @@ export function routeProfile(
     const j = after[n];
     const lo = i >= 0 ? known[i] : null;
     const hi = j < order.length ? known[j] : null;
-    g[o.li][o.k] =
-      lo !== null && hi !== null && order[j].s > order[i].s
-        ? lo + ((hi - lo) * (o.s - order[i].s)) / (order[j].s - order[i].s)
-        : lo ?? hi;
+    g[o.li][o.k] = lo !== null && hi !== null && order[j].s > order[i].s ? lo + ((hi - lo) * (o.s - order[i].s)) / (order[j].s - order[i].s) : (lo ?? hi);
   }
 
   const points: ProfilePoint[] = [];
@@ -202,13 +219,20 @@ export function routeProfile(
     const all = lg.every((h) => h !== null);
     // A held approach (to a LOITER_TO_ALT) is flown at its start's altitude: only the ground there
     // matters, and only in the Terrain frame.
-    const placed = leg.b.hold
-      ? leg.a.frame !== FRAME_TERRAIN || lg[0] !== null
-      : all || (leg.a.frame !== FRAME_TERRAIN && leg.b.frame !== FRAME_TERRAIN);
+    const placed = leg.b.hold ? leg.a.frame !== FRAME_TERRAIN || lg[0] !== null : all || (leg.a.frame !== FRAME_TERRAIN && leg.b.frame !== FRAME_TERRAIN);
     // A LOITER_TO_ALT's lap starts where the leg in ended (null: that altitude is unknown).
     const arrived = leg.fromArrival ? (points.length ? points[points.length - 1].alt : null) : undefined;
     const a: LegEnd | null = arrived === undefined ? leg.a : arrived === null ? null : { lat: leg.a.lat, lon: leg.a.lon, alt: arrived, frame: FRAME_ABS };
-    let z = a && placed ? flownProfile(a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
+    let z =
+      a && placed
+        ? flownProfile(
+            a,
+            leg.b,
+            leg.samples,
+            lg.map((h) => h ?? 0),
+            homeAlt,
+          )
+        : null;
     if (z && slopeMin !== null && leg.slopeDrop) {
       const last = z[z.length - 1];
       const drop = z[0] - last;

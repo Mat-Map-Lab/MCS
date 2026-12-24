@@ -17,6 +17,27 @@ export interface TangentLine {
   to: [number, number];
 }
 
+/** DO_JUMP. */
+const DO_JUMP = 177;
+/** The number a DO_JUMP gives the list's first item (planStore.firstSeq: home is item 0). */
+const FIRST_SEQ = 1;
+
+/** The next waypoint after item `index`, as the autopilot looks ahead for it: past items with no
+ *  position, and along a DO_JUMP that still has repeats to its target (a racetrack's first loiter
+ *  just before its DO_JUMP leaves toward the leg the jump goes back to). Null at the end. */
+export function nextWaypoint(items: readonly MissionItem[], index: number, family: Family): MissionItem | null {
+  const seen = new Set<number>();
+  for (let i = index + 1; i < items.length && !seen.has(i); i++) {
+    seen.add(i);
+    const it = items[i];
+    if (isPositional(it)) return it;
+    if (it.command !== DO_JUMP || getField(it, "repeat", family) === 0) continue;
+    const to = (getField(it, "jumpTo", family) ?? 0) - FIRST_SEQ;
+    if (to >= 0 && to < items.length) i = to - 1;
+  }
+  return null;
+}
+
 /** `circles` are missionRadii's (loiter radius with the parameter fallback and direction). */
 export function missionTangents(items: readonly MissionItem[], family: Family, circles: readonly RadiusCircle[]): TangentLine[] {
   const out: TangentLine[] = [];
@@ -24,7 +45,7 @@ export function missionTangents(items: readonly MissionItem[], family: Family, c
     if (c.kind !== "loiter" || !c.direction) continue;
     const exit = getField(items[c.index], "exitTangent", family);
     if (!exit) continue;
-    const next = items.slice(c.index + 1).find(isPositional);
+    const next = nextWaypoint(items, c.index, family);
     if (!next) continue;
     const d = distanceM(c.lat, c.lon, next.x, next.y);
     if (!(d > c.radius)) continue; // next waypoint inside the circle: no tangent

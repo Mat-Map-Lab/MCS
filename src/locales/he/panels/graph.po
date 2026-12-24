@@ -29,6 +29,10 @@ msgid "Set home to draw the mission along its route."
 msgstr "הגדר בית כדי לצייר את המשימה לאורך המסלול שלה."
 
 #: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
+msgstr ""
+
+#: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
 msgstr "בהנחה שמעקב פני שטח פעיל (TERRAIN_ENABLE = 1): כשהוא כבוי, נקודות ציון בגובה פני שטח (Terrain) אינן נטסות כפי שצוירו."
 
@@ -93,10 +97,6 @@ msgstr "ישר"
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
 msgstr "שיוט במעגל (פריט {item}): המעגל שלו נטס סיבוב אחד, מהמקום שבו הקטע הנכנס מגיע אליו."
-
-#: src/panels/graph/graphs.ts
-msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
-msgstr "לאורך המסלול כפי שנטס, כל קפיצה מבוצעת פעם אחת (הלולאה שלה נטסת פעמיים); כל מעגל שיוט נטס סיבוב אחד."
 
 #: src/panels/graph/MissionGraphPanel.tsx
 msgctxt "graph label: home (one letter)"
