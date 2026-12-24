@@ -25,6 +25,7 @@ mcs-plugin = { path = "../crates/mcs-plugin" }
 mcs-dataflash = { path = "../crates/mcs-dataflash" }
 mcs-joystick = { path = "../crates/mcs-joystick" }
 mcs-rtk = { path = "../crates/mcs-rtk" }
+mcs-video = { path = "../crates/mcs-video" }
 mcs-firmware = { path = "../crates/mcs-firmware", features = ["net"] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
@@ -38,7 +39,7 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [features]
 # Generate the UI's TypeScript types from the Rust ones (`npm run check:contract`).
-ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-net/ts", "mcs-plugin/ts", "mcs-dataflash/ts", "mcs-joystick/ts", "mcs-rtk/ts", "mcs-firmware/ts"]
+ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-net/ts", "mcs-plugin/ts", "mcs-dataflash/ts", "mcs-joystick/ts", "mcs-rtk/ts", "mcs-video/ts", "mcs-firmware/ts"]
 
 [dev-dependencies]
 # Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.

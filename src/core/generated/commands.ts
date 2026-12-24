@@ -104,6 +104,7 @@ import type { TlogFolderInfo } from "./TlogFolderInfo";
 import type { TlogMatch } from "./TlogMatch";
 import type { TlogState } from "./TlogState";
 import type { VehicleLog } from "./VehicleLog";
+import type { VideoSource } from "./VideoSource";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
 export interface Commands {
@@ -292,5 +293,10 @@ export interface Commands {
   vehicle_log_download: { args: { sysid: number; link: number; log: VehicleLog; dir?: string | null }; result: string };
   vehicle_logs: { args: { sysid: number; link: number }; result: Array<VehicleLog> };
   vehicle_logs_cancel: { args: { }; result: void };
+  video_close: { args: { id: number }; result: void };
+  video_fetch: { args: { id: number; url: string; first?: number | null; last?: number | null }; result: ArrayBuffer };
+  video_open: { args: { source: VideoSource }; result: number };
+  video_take: { args: { id: number }; result: ArrayBuffer };
+  video_whep: { args: { id: number; offer: string }; result: string };
   watch_sources: { args: { ids: Array<string> }; result: void };
 }

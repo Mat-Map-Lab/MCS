@@ -1,0 +1,236 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: he\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr "אין וידאו"
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr "ההתקן נותק."
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr "השרת ענה, אך לא הגיע וידאו."
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr "וידאו מ-{name}"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr "התקני לכידה אינם זמינים במחשב זה."
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "פורט"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr "בחירת שידור"
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr "{label} (לא מחובר)"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr "שידור חי"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr "למחוק?"
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "לא נמצא התקן לכידה. חברו התקן: הוא יופיע ברשימה ברגע שהמחשב יזהה אותו."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr "סוג השידור"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr "סיסמה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "מחיקת השידור: החלוניות וה-HUD שמציגים אותו לא יציגו וידאו"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr "כלי וידאו"
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr "צפייה"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr "יש לבחור שידור למעלה."
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr "לא ניתן לפתוח את ההתקן: ייתכן שתוכנה אחרת משתמשת בו."
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr "ההתקן אינו מחובר."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr "תעבורה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr "כתובת"
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "שם"
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr "שם משתמש (אם נדרש)"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr "עריכה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr "זיהוי לפי הכתובת"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr "אישור המצלמה כדי להציג התקנים"
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr "לא ניתן לפענח את הווידאו."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr "שידור רשת"
+
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr "שידור UDP"
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr "לא ניתן לנגן קובץ וידאו זה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr "מתחבר…"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr "חיתוך למילוי"
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr "החיבור לשרת אבד."
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr "התקן לכידה"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "חיתוך למילוי: הווידאו ממלא את ה-HUD ושוליו נחתכים. כבוי: התמונה המלאה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr "הוספת שידור…"
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr "ניסיון חוזר עכשיו"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr "התקן"
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr "מצלמת RTSP"
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "מחשב זה אינו יכול לפענח וידאו {codec}. הגדירו את המצלמה ל-H.264 אם היא תומכת בכך."
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr "הווידאו הפסיק להגיע."
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "ל-MCS אין הרשאה להשתמש במצלמה. אפשרו זאת בהגדרות הפרטיות של המחשב ונסו שוב."
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr "נעצר"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr "סוג המקור"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr "קובץ וידאו (MP4, WebM)"
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr "השידור נעצר: {why}"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr "בחרו התקן"
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr "עצירה"
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS מאזין ביציאה הזו. יש להגדיר את המצלמה או את מחשב הלוויה לשלוח וידאו RTP (H.264 או H.265) לכתובת של המחשב הזה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr "שידור וידאו"
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr "לא ניתן לנגן שידורי HLS במחשב זה."
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr "אין וידאו: מנסה שוב"

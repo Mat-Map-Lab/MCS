@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "すべてのモーターを順番に回します。先にプロペラを外してください"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp カメラ ウェブカメラ hdmi キャプチャ hls mjpeg webrtc udp rtp gstreamer fpv ジンバル"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -1285,6 +1290,10 @@ msgstr "ミッションを最初から"
 msgid "Button color"
 msgstr "ボタンの色"
 
+#: src/shell/SystemView.tsx
+msgid "Video streams"
+msgstr "映像ストリーム"
+
 #: src/shell/App.tsx
 #: src/shell/SystemView.tsx
 #: src/shell/VehicleView.tsx
@@ -1631,6 +1640,10 @@ msgstr "一般"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "チューニング"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "映像パネルと HUD で使うカメラ、Web・UDP ストリーム、キャプチャデバイス"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

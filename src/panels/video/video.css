@@ -1,0 +1,140 @@
+/* Video panel (VideoPanel.tsx). The picture's surroundings are black in every theme, like a screen;
+   what is written on them sets its own colors. */
+.video-panel {
+  height: 100%;
+  overflow: auto;
+}
+.video-stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #eee;
+}
+.video-stage[hidden] {
+  display: none;
+}
+.video-stage canvas,
+.video-stage video,
+.hud-video > canvas,
+.hud-video > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.video-stage canvas[hidden],
+.hud-video > canvas[hidden] {
+  display: none;
+}
+.video-stage video.waiting,
+.hud-video > video.waiting {
+  visibility: hidden;
+}
+.video-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 12px 40px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Over the picture's top edge (a file's own controls are at the bottom): on hover or focus while
+   it plays, always while there is no picture. */
+.video-bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: rgb(0 0 0 / 65%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.video-stage:hover .video-bar,
+.video-bar:focus-within,
+.video-stage.idle .video-bar {
+  opacity: 1;
+}
+.video-name {
+  flex: 1;
+  min-width: 0;
+}
+.video-bar button {
+  flex: none;
+}
+.video-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 460px;
+  padding: 10px;
+}
+.video-form .mode-switch {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.video-form .mode-switch button.active {
+  background: var(--accent);
+}
+.video-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+.video-form p {
+  margin: 0;
+}
+.video-login {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.video-login input {
+  width: 100%;
+  min-width: 0;
+}
+.video-form-buttons {
+  display: flex;
+  gap: 6px;
+}
+/* The HUD over a video stream (HudVideo.tsx). */
+.hud-video {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+.hud-video.crop > canvas,
+.hud-video.crop > video {
+  object-fit: cover;
+}
+.hud-video-note {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 90%;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 65%);
+  color: #eee;
+  font-size: 12px;
+}
+.video-streams td:last-child {
+  text-align: end;
+}

@@ -49,8 +49,10 @@ export interface HudCanvasProps {
   /** Extra pixel density, for a preview that is drawn at the real HUD's size and then zoomed
    *  with CSS (keeps it sharp). */
   resolution?: number;
-  /** Drawn over a scene (the 3D Flight Map's Cockpit camera): no sky or ground, see-through, and
-   *  not the DATA screen's HUD (the LAYOUT editor keeps that one's size). */
+  /** The first HUD panel: the LAYOUT editor previews at its size. */
+  main?: boolean;
+  /** Drawn over a scene (the 3D Flight Map's Cockpit camera, a video stream): no sky or ground,
+   *  see-through. */
   overlay?: boolean;
   /** The attitude the scene under the overlay is drawn at (degrees), read every frame, so the
    *  pitch ladder stays on its horizon; telemetry's otherwise. */
@@ -58,7 +60,7 @@ export interface HudCanvasProps {
   /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
   positionNeeded?: boolean;
   /** Overlay only, read every frame: true while there is no scene to draw over (Synthetic Vision
-   *  without a position), so the HUD draws its own sky and ground, a full attitude indicator. */
+   *  without a position, a video without a picture), so the HUD draws its own sky and ground, a full attitude indicator. */
   noScene?: () => boolean;
 }
 
@@ -69,6 +71,7 @@ export function HudCanvas({
   onLayout,
   redrawKey,
   resolution = 1,
+  main = false,
   overlay = false,
   attitude,
   positionNeeded = false,
@@ -121,7 +124,7 @@ export function HudCanvas({
       canvas.style.height = `${size.h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const last = dataHudSizeStore.get();
-      if (source === "live" && !editing && !overlay && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
+      if (main && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
         dataHudSizeStore.set(size);
       }
       paint();
@@ -277,7 +280,7 @@ export function HudCanvas({
       ro.disconnect();
       unsubs.forEach((u) => u());
     };
-  }, [source, editing, overlay]);
+  }, [source, editing, overlay, main]);
 
   useEffect(() => {
     markDirtyRef.current();

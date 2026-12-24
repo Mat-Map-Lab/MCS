@@ -42,6 +42,7 @@ import type {
   Caster,
   RtkConnect,
   SurveyInSettings,
+  VideoSource,
   SetupCommand,
   SitlOptions,
   StartupMark,
@@ -129,6 +130,15 @@ export const api = {
   rtkUsePosition: (position: BasePosition) => call("rtk_use_position", { position }),
   /** The streams an NTRIP caster offers (its source table). */
   ntripMountpoints: (caster: Caster) => call("ntrip_mountpoints", { caster }),
+  /** The Video panel (panels/video): start receiving a stream; its number. */
+  videoOpen: (source: VideoSource) => call("video_open", { source }),
+  /** What arrived since the last call (panels/video/records.ts); waits up to a second. */
+  videoTake: (id: number) => call("video_take", { id }),
+  videoClose: (id: number) => call("video_close", { id }),
+  /** A playlist or a piece of an HLS stream (panels/video/hlsLoader.ts); `part`: its bytes, both included. */
+  videoFetch: (id: number, url: string, part: { first: number; last: number } | null) => call("video_fetch", { id, url, ...part }),
+  /** The server's answer to a WebRTC offer (SDP). */
+  videoWhep: (id: number, offer: string) => call("video_whep", { id, offer }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
@@ -431,6 +441,9 @@ export const api = {
 
 /** Base URL of plugin pages (`PluginRunResult.page` goes after it). */
 export const PLUGIN_BASE = navigator.userAgent.includes("Windows") ? "http://mcsplugin.localhost" : "mcsplugin://localhost";
+
+/** Base URL of the video files a `<video>` plays (`video_open`'s number goes after it). */
+export const VIDEO_BASE = navigator.userAgent.includes("Windows") ? "http://mcsvideo.localhost" : "mcsvideo://localhost";
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
 export const TILE_BASE = navigator.userAgent.includes("Windows") ? "http://mcstile.localhost" : "mcstile://localhost";

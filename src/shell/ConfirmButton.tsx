@@ -160,6 +160,7 @@ export function ConfirmButton(props: {
 
   return (
     <button
+      type="button" // in a form it isn't the submit button
       role={props.role}
       disabled={props.disabled || off}
       title={off ? disarmedOnlyText() : mode === "hold" && asking ? t`Press and hold for ${holdSecs} s (letting go cancels)` : props.title}

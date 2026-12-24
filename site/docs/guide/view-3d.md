@@ -135,4 +135,4 @@ vehicle, and the waypoint it's flying to is green. **Clear track** empties the t
 With **Antenna LOS** on, the **GCS** tab shows under **Vehicle now** whether each station sees the vehicle
 at this moment.
 
-For a view from the cockpit in a panel of its own, see [Synthetic Vision](/guide/maps#synthetic-vision).
+For a view from the cockpit behind the HUD, see [Synthetic Vision](/guide/maps#synthetic-vision).

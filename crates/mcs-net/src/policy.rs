@@ -54,7 +54,10 @@ fn load_with(exe_dir: Option<&Path>, registry: &Raw) -> Policy {
             // A policy that is there must not be ignored: say so, and lock everything off.
             Some(Err(e)) => {
                 log::error!("{} can't be read ({e}): MCS stays offline", path.display());
-                policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+                policy.state = Some(Managed {
+                    value: NetworkState::Off,
+                    locked: true,
+                });
                 policy.sources.push(format!("{} (unreadable: offline)", path.display()));
             }
         }
@@ -82,7 +85,8 @@ pub(crate) struct Raw {
 /// Parse an id case-insensitively against the names serde gives `T`'s variants.
 fn parse_id<T: serde::de::DeserializeOwned + serde::Serialize>(id: &str, all: impl IntoIterator<Item = T>) -> Option<T> {
     let lower = id.trim().to_ascii_lowercase();
-    all.into_iter().find(|v| serde_json::to_value(v).ok().and_then(|j| j.as_str().map(str::to_ascii_lowercase)).as_deref() == Some(&lower))
+    all.into_iter()
+        .find(|v| serde_json::to_value(v).ok().and_then(|j| j.as_str().map(str::to_ascii_lowercase)).as_deref() == Some(&lower))
 }
 
 const STATES: [NetworkState; 3] = [NetworkState::Off, NetworkState::MirrorsOnly, NetworkState::Online];
@@ -92,7 +96,10 @@ pub(crate) fn overlay(policy: &mut Policy, raw: &Raw) {
     // A policy value that is there must not be ignored: say so, and lock everything off.
     if !raw.unreadable.is_empty() {
         log::error!(r"HKLM\Software\MCS: {} can't be read: MCS stays offline", raw.unreadable.join(", "));
-        policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+        policy.state = Some(Managed {
+            value: NetworkState::Off,
+            locked: true,
+        });
         policy.sources.push(r"HKLM\Software\MCS (unreadable: offline)".into());
         return;
     }
@@ -100,17 +107,28 @@ pub(crate) fn overlay(policy: &mut Policy, raw: &Raw) {
     if let Some(s) = raw.network.as_deref() {
         match parse_id(s, STATES) {
             Some(value) => {
-                policy.state = Some(Managed { value, locked: raw.network_locked == Some(1) });
+                policy.state = Some(Managed {
+                    value,
+                    locked: raw.network_locked == Some(1),
+                });
                 used = true;
             }
             None => {
                 log::error!("policy Network = {s:?} is not Off, MirrorsOnly or Online: MCS stays offline");
-                policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+                policy.state = Some(Managed {
+                    value: NetworkState::Off,
+                    locked: true,
+                });
             }
         }
     }
     if let Some(h) = &raw.mirror_hosts {
-        policy.mirror_hosts = h.split([';', ' ', ',', '\t']).map(str::trim).filter(|h| !h.is_empty()).map(str::to_ascii_lowercase).collect();
+        policy.mirror_hosts = h
+            .split([';', ' ', ',', '\t'])
+            .map(str::trim)
+            .filter(|h| !h.is_empty())
+            .map(str::to_ascii_lowercase)
+            .collect();
         used = true;
     }
     if let Some(p) = raw.proxy.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
@@ -128,12 +146,19 @@ pub(crate) fn overlay(policy: &mut Policy, raw: &Raw) {
     }
     if raw.commercial_tiles == Some(0) {
         for group in [ServiceGroup::Google, ServiceGroup::Bing] {
-            policy.groups.insert(group, Managed { value: GroupSetting::Off, locked: true });
+            policy.groups.insert(
+                group,
+                Managed {
+                    value: GroupSetting::Off,
+                    locked: true,
+                },
+            );
         }
         used = true;
     }
     for (id, base) in &raw.mirrors {
         match parse_id(id, SERVICES.iter().map(|s| s.service)) {
+            Some(crate::Service::VideoStreams) => log::warn!("policy mirror {id:?}: video streams can't have a mirror, ignored"),
             Some(service) if crate::host_of(base).is_some() => {
                 policy.mirrors.insert(service, base.trim().trim_end_matches('/').to_string());
                 used = true;
@@ -161,7 +186,17 @@ fn registry() -> Raw {
             let err = loop {
                 let mut bytes = buf.len() as u32;
                 // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
-                let err = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, k.as_ptr(), v.as_ptr(), kind | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes) };
+                let err = unsafe {
+                    RegGetValueW(
+                        HKEY_LOCAL_MACHINE,
+                        k.as_ptr(),
+                        v.as_ptr(),
+                        kind | view,
+                        std::ptr::null_mut(),
+                        buf.as_mut_ptr().cast(),
+                        &mut bytes,
+                    )
+                };
                 match err {
                     0 => {
                         buf.truncate(bytes as usize);
@@ -185,7 +220,11 @@ fn registry() -> Raw {
             String::from_utf16_lossy(&w)
         })
     };
-    let dword = |key: &str, name: &str| get(key, name, RRF_RT_REG_DWORD).filter(|b| b.len() == 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let dword = |key: &str, name: &str| {
+        get(key, name, RRF_RT_REG_DWORD)
+            .filter(|b| b.len() == 4)
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    };
     let base = r"Software\MCS";
     let id = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
     let mut groups = Vec::new();
@@ -245,12 +284,36 @@ mod tests {
             unreadable: Vec::new(),
         };
         overlay(&mut p, &raw);
-        assert_eq!(p.state, Some(Managed { value: NetworkState::MirrorsOnly, locked: true }));
+        assert_eq!(
+            p.state,
+            Some(Managed {
+                value: NetworkState::MirrorsOnly,
+                locked: true
+            })
+        );
         assert_eq!(p.mirror_hosts, ["maps.corp", "terrain.corp"]);
         assert_eq!(p.proxy.as_deref(), Some("http://proxy.corp:3128"));
-        assert_eq!(p.groups[&ServiceGroup::Google], Managed { value: GroupSetting::Off, locked: true });
-        assert_eq!(p.groups[&ServiceGroup::ArduPilotDownloads], Managed { value: GroupSetting::Ask, locked: false });
-        assert_eq!(p.groups[&ServiceGroup::Noaa], Managed { value: GroupSetting::Off, locked: true });
+        assert_eq!(
+            p.groups[&ServiceGroup::Google],
+            Managed {
+                value: GroupSetting::Off,
+                locked: true
+            }
+        );
+        assert_eq!(
+            p.groups[&ServiceGroup::ArduPilotDownloads],
+            Managed {
+                value: GroupSetting::Ask,
+                locked: false
+            }
+        );
+        assert_eq!(
+            p.groups[&ServiceGroup::Noaa],
+            Managed {
+                value: GroupSetting::Off,
+                locked: true
+            }
+        );
         assert_eq!(p.mirrors[&Service::SrtmTerrain], "https://terrain.corp/srtm");
         assert_eq!(p.sources, [r"HKLM\Software\MCS"]);
     }
@@ -258,18 +321,45 @@ mod tests {
     #[test]
     fn an_unreadable_registry_value_keeps_mcs_offline() {
         let mut p = Policy::default();
-        let raw = Raw { network: Some("online".into()), unreadable: vec![r"Software\MCS\MirrorHosts (error 1630)".into()], ..Default::default() };
+        let raw = Raw {
+            network: Some("online".into()),
+            unreadable: vec![r"Software\MCS\MirrorHosts (error 1630)".into()],
+            ..Default::default()
+        };
         overlay(&mut p, &raw);
-        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: true }));
+        assert_eq!(
+            p.state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: true
+            })
+        );
     }
 
     #[test]
     fn the_registry_wins_over_the_file() {
         let dir = std::env::temp_dir().join(format!("mcs-policy-both-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(POLICY_FILE), r#"{"network": {"value": "online", "locked": false}, "proxy": "http://file:1"}"#).unwrap();
-        let p = load_with(Some(&dir), &Raw { network: Some("off".into()), network_locked: Some(1), ..Default::default() });
-        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: true }));
+        std::fs::write(
+            dir.join(POLICY_FILE),
+            r#"{"network": {"value": "online", "locked": false}, "proxy": "http://file:1"}"#,
+        )
+        .unwrap();
+        let p = load_with(
+            Some(&dir),
+            &Raw {
+                network: Some("off".into()),
+                network_locked: Some(1),
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            p.state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: true
+            })
+        );
         assert_eq!(p.proxy.as_deref(), Some("http://file:1"));
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -277,28 +367,72 @@ mod tests {
     #[test]
     fn a_wrong_state_keeps_mcs_offline() {
         let mut p = Policy::default();
-        overlay(&mut p, &Raw { network: Some("sometimes".into()), ..Default::default() });
-        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: true }));
+        overlay(
+            &mut p,
+            &Raw {
+                network: Some("sometimes".into()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            p.state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: true
+            })
+        );
     }
 
     #[test]
     fn reads_the_file_beside_the_program() {
         let dir = std::env::temp_dir().join(format!("mcs-policy-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(POLICY_FILE), r#"{"network": {"value": "off", "locked": false}, "mirrors": {"openStreetMap": "https://osm.corp"}}"#).unwrap();
+        std::fs::write(
+            dir.join(POLICY_FILE),
+            r#"{"network": {"value": "off", "locked": false}, "mirrors": {"openStreetMap": "https://osm.corp"}}"#,
+        )
+        .unwrap();
         // This PC's registry left out: only the file.
         let load = |dir: Option<&Path>| load_with(dir, &Raw::default());
         let p = load(Some(&dir));
-        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: false }));
+        assert_eq!(
+            p.state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: false
+            })
+        );
         assert_eq!(p.mirrors[&Service::OpenStreetMap], "https://osm.corp");
-        std::fs::write(dir.join(POLICY_FILE), b"\xEF\xBB\xBF{\"network\": {\"value\": \"mirrorsOnly\", \"locked\": true}}").unwrap();
-        assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::MirrorsOnly, locked: true }));
+        std::fs::write(
+            dir.join(POLICY_FILE),
+            b"\xEF\xBB\xBF{\"network\": {\"value\": \"mirrorsOnly\", \"locked\": true}}",
+        )
+        .unwrap();
+        assert_eq!(
+            load(Some(&dir)).state,
+            Some(Managed {
+                value: NetworkState::MirrorsOnly,
+                locked: true
+            })
+        );
         std::fs::write(dir.join(POLICY_FILE), "{ not json").unwrap();
-        assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::Off, locked: true }));
+        assert_eq!(
+            load(Some(&dir)).state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: true
+            })
+        );
         // There but not readable as a file: locked off too.
         std::fs::remove_file(dir.join(POLICY_FILE)).unwrap();
         std::fs::create_dir(dir.join(POLICY_FILE)).unwrap();
-        assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::Off, locked: true }));
+        assert_eq!(
+            load(Some(&dir)).state,
+            Some(Managed {
+                value: NetworkState::Off,
+                locked: true
+            })
+        );
         // None at all: no policy.
         std::fs::remove_dir(dir.join(POLICY_FILE)).unwrap();
         assert_eq!(load(Some(&dir)).state, None);

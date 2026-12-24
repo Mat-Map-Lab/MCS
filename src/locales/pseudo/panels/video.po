@@ -1,0 +1,236 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr ""
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr ""
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr ""
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr ""
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr ""
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr ""
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr ""
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr ""
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr ""
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr ""
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr ""
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr ""

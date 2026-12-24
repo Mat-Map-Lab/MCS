@@ -35,6 +35,11 @@ msgstr "Altitude tape"
 msgid "No heartbeat for {seconds} s"
 msgstr "No heartbeat for {seconds} s"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "Background"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
 msgstr "Big DISARMED text while disarmed; ARMED for 5 s after arming"
@@ -150,6 +155,10 @@ msgstr "Ready / Not Ready to Arm"
 msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
 msgstr "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Synthetic Vision"
+msgstr "Synthetic Vision"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
 msgstr "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
@@ -161,6 +170,10 @@ msgstr "Heading tape"
 #: src/panels/hud/HudPopups.tsx
 msgid "Waiting for the vehicle's pre-arm state…"
 msgstr "Waiting for the vehicle's pre-arm state…"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Add a video stream…"
+msgstr "Add a video stream…"
 
 #: src/panels/hud/drawHud.ts
 msgid "NO POSITION"
@@ -311,6 +324,10 @@ msgctxt "HUD: flight mode not known"
 msgid "Unknown"
 msgstr "Unknown"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Horizon"
+msgstr "Horizon"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "Position (vert)"
 msgstr "Position (vert)"
@@ -385,6 +402,10 @@ msgstr "Roll indicator"
 #: src/panels/hud/HudPopups.tsx
 msgid "Open the VEHICLE page for this"
 msgstr "Open the VEHICLE page for this"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Edit video streams…"
+msgstr "Edit video streams…"
 
 #: src/panels/hud/SourcePicker.tsx
 msgid "Find a source…"

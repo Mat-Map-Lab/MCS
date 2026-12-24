@@ -53,6 +53,8 @@ try {
       "-p",
       "mcs-rtk",
       "-p",
+      "mcs-video",
+      "-p",
       "mcs-firmware",
       "-p",
       "mcs",
@@ -161,6 +163,8 @@ function tsType(rust, where, used) {
   if (name === "bool") return "boolean";
   // Any JSON (serde_json::Value): what plugins and their pages exchange; checked where it is used.
   if (name === "Value") return "unknown";
+  // tauri::ipc::Response: raw bytes (a layout its command's documentation gives).
+  if (name === "Response") return "ArrayBuffer";
   if (STRINGS.has(name)) return "string";
   if (!generatedTypes.has(name)) {
     problems.push(`${where}: \`${name}\` crosses to the UI but has no generated type: give it #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]`);

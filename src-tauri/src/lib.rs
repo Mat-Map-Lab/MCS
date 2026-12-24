@@ -31,6 +31,7 @@ mod startup;
 mod syslog;
 mod tlog;
 mod vehicle_logs;
+mod video;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -738,6 +739,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     #[cfg(windows)]
     no_smartscreen(&main)?;
     #[cfg(windows)]
+    allow_camera(&main)?;
+    #[cfg(windows)]
     reload_after_page_crash(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
@@ -855,6 +858,43 @@ fn no_default_context_menu(window: &WebviewWindow) -> tauri::Result<()> {
         };
         if let Err(e) = off {
             log::error!("right-click menu: {e}");
+        }
+    })
+}
+
+/// The Video panel may open the capture device the user chose, without WebView2's own question: a
+/// Block there would be kept in the profile, with no page in MCS to undo it. Windows' camera
+/// privacy setting still decides. Only MCS's own page (not a plugin's), and only the camera.
+/// <https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2permissionrequestedeventargs>
+#[cfg(windows)]
+fn allow_camera(window: &WebviewWindow) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_PERMISSION_KIND_CAMERA, COREWEBVIEW2_PERMISSION_STATE_ALLOW};
+    window.with_webview(|webview| {
+        let handler = webview2_com::PermissionRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut kind = Default::default();
+            let mut uri = windows_core::PWSTR::null();
+            // SAFETY: COM calls on the WebView's own thread, in its event; `uri` is freed by `take_pwstr`.
+            unsafe {
+                args.PermissionKind(&mut kind)?;
+                args.Uri(&mut uri)?;
+                let ours = webview2_com::take_pwstr(uri).parse().is_ok_and(|u| is_app_url(&u));
+                if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA && ours {
+                    args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
+                }
+            }
+            Ok(())
+        }));
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let added = unsafe {
+            let mut token = 0;
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.add_PermissionRequested(&handler, &mut token))
+        };
+        if let Err(e) = added {
+            log::warn!("the camera permission can't be answered by MCS: {e}");
         }
     })
 }
@@ -1037,6 +1077,13 @@ pub fn run() {
             let path = request.uri().path().to_string();
             tauri::async_runtime::spawn_blocking(move || responder.respond(plugins::plugin_response(&path)));
         })
+        .register_asynchronous_uri_scheme_protocol("mcsvideo", move |ctx, request, responder| {
+            let videos = ctx.app_handle().state::<video::VideoApp>().0.clone();
+            let path = request.uri().path().to_string();
+            let range = request.headers().get("range").and_then(|v| v.to_str().ok()).map(str::to_string);
+            tauri::async_runtime::spawn_blocking(move || responder.respond(video::file_response(&videos, &path, range.as_deref())));
+        })
+        .manage(video::VideoApp::default())
         .manage(plugins::PluginHost::new())
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
@@ -1269,6 +1316,11 @@ pub fn run() {
             rtk::rtk_survey_in,
             rtk::rtk_use_position,
             rtk::ntrip_mountpoints,
+            video::video_open,
+            video::video_take,
+            video::video_close,
+            video::video_fetch,
+            video::video_whep,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,

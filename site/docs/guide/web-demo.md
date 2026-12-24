@@ -41,11 +41,11 @@ Your layouts and settings stay in this browser. The map and terrain providers se
 
 A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, motor test,
 DroneCAN, MAVFTP, flight log review, telemetry logs, spoken alerts, a joystick, the GCS relay,
-online services, buttons and switches, logic functions, plugins, Google and Bing maps, weather
+online services, video, buttons and switches, logic functions, plugins, Google and Bing maps, weather
 radar and the terrain overlay. The demo still lists them, so you can see what the desktop app has:
-**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, RTK / GPS Inject, Online services and Plugins,
+**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, RTK / GPS Inject, Video streams, Online services and Plugins,
 **VEHICLE** shows DroneCAN / UAVCAN, MAVFTP, Install Firmware, the calibration pages and Motor Test, **REVIEW**
 is in the top menu, **SETTINGS › General** names the desktop app's other settings, the add-panel
-menu lists the Log Playback, Log Graph, Log Parameters, Log Messages, Link Stats, Logic Controls, Joystick and MAVLink Inspector panels, and the
+menu lists the Log Playback, Log Graph, Log Parameters, Log Messages, Link Stats, Video, Logic Controls, Joystick and MAVLink Inspector panels, and the
 map menus list Google and Bing (and Hybrid), IEM and NOAA radar and the Terrain overlay. Each is
 marked **Not available in the web demo**, and the demo says so if you try one.

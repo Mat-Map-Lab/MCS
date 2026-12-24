@@ -42,6 +42,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                 |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                               |
 | `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-net`                                                                                                                                     |
+| `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, MJPEG, and the HTTP requests of HLS, WebRTC (WHEP) and video files; nothing is decoded here (the WebView does)                                                   | `mcs-net`                                                                                                                                     |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                        |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake)                                                                                                                                                         | all of them but `mcs-web`                                                                                                                     |
@@ -89,6 +90,7 @@ src-tauri/              Tauri app: tauri.conf.json, capabilities/, icons/, build
                         mcs-joystick's sender = `Hub::rc_override` / `Hub::manual_control` on the link it was turned on for
   src/rtk.rs            SETTINGS > RTK / GPS Inject commands (connect, status, survey-in, use a position, mountpoints);
                         mcs-rtk's sink = `Hub::send_rtcm`, the caster's position = the first vehicle with one
+  src/video.rs          video commands (mcs-video), mcsvideo:// (parts of a video file)
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SETTINGS > General),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
   src/review.rs         REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
@@ -300,6 +302,13 @@ crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
   src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
+crates/mcs-video/  video for the Video panel and the HUD (src/panels/video/), nothing decoded here
+  src/lib.rs            `Videos`: the open streams, each received on its own thread, once for all that show it
+  src/session.rs        a stream, each viewer's queue and the records `video_take` hands over; late frames are dropped
+  src/rtsp.rs           RTSP cameras (the retina crate): H.264, H.265, JPEG
+  src/rtp.rs            video sent to a UDP port of this PC (RTP): H.264, H.265
+  src/mjpeg.rs          the parts of an MJPEG answer
+  src/web.rs            what an address sends; the requests of HLS, WHEP and files, which the WebView plays
 crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
   src/apj.rs            firmware files (.apj, .px4): board id, image (zlib + base64), refused when inconsistent
   src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash

@@ -11,6 +11,11 @@ msgstr ""
 msgid "Spins every motor in turn: propellers off first"
 msgstr "依次转动每个电机：请先拆下螺旋桨"
 
+#. search words for Find (not shown)
+#: src/shell/SystemView.tsx
+msgid "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal"
+msgstr "rtsp 摄像头 相机 hdmi 采集 hls mjpeg webrtc udp rtp gstreamer fpv 云台"
+
 #: src/shell/ConfirmButton.tsx
 #: src/shell/confirmStyles.ts
 msgid "Confirm?"
@@ -1285,6 +1290,10 @@ msgstr "重新开始任务"
 msgid "Button color"
 msgstr "按钮颜色"
 
+#: src/shell/SystemView.tsx
+msgid "Video streams"
+msgstr "视频流"
+
 #: src/shell/App.tsx
 #: src/shell/SystemView.tsx
 #: src/shell/VehicleView.tsx
@@ -1631,6 +1640,10 @@ msgstr "常规"
 #: src/shell/VehicleView.tsx
 msgid "Tuning"
 msgstr "调参"
+
+#: src/shell/SystemView.tsx
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "用于视频面板和 HUD 的摄像头、网络流、UDP 流和采集设备"
 
 #: src/shell/Workspace.tsx
 msgid "Pop out this tab"

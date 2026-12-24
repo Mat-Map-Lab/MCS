@@ -102,7 +102,9 @@ describe("every setting has a place", () => {
       "firmware.release",
       "firmware.source",
       "firmware.vehicle",
+      "hud.background",
       "hud.aoaZones.v1",
+      "hud.videoCrop",
       "hud.altSource.v1",
       "hud.horizon.v1",
       "hud.layout.v1",
@@ -234,6 +236,8 @@ describe("every setting has a place", () => {
       "units",
       "units.v2",
       "vehicle.page",
+      "video.panel.v1",
+      "video.streams.v1",
       "vehicleTuning.collapsed",
       "vehicleTuning.graph.loop",
       "vehicleTuning.graph.open",
@@ -288,6 +292,24 @@ describe("every setting has a place", () => {
 });
 
 describe("export and import", () => {
+  it("a camera's login is never exported; which stream a panel and a HUD show is", async () => {
+    put("layout.flightData.v3", layout("hud", "video", "video~b2"));
+    put("video.streams.v1", [{ id: "s1", name: "Nose", kind: "rtsp", rtsp: { url: "rtsp://10.0.0.2/main", username: "me", password: "SECRET" } }]);
+    put("video.panel.v1@video~b2", { stream: "s1", on: true });
+    put("hud.background", "video:s1");
+    await boot();
+    const text = P.profileToText(P.buildProfile("Mine", new Set(P.partChoices().map((c) => c.id))));
+    expect(text).toContain("video~b2"); // the panel itself is
+    expect(text).not.toContain("video.streams");
+    expect(text).not.toContain("SECRET");
+
+    localStorage.clear();
+    await boot();
+    expect((await importAll(JSON.parse(text))).warnings).toEqual([]);
+    expect(get("video.panel.v1@video~b2")).toEqual({ stream: "s1", on: true });
+    expect(get("hud.background")).toBe("video:s1");
+  });
+
   it("carries screens, panel settings, categories and logic functions to another computer", async () => {
     put("hud.layout.v1", { roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
     put("units.v2", { speed: "kts", alt: "ft" });
@@ -771,6 +793,7 @@ describe("profiles from another version", () => {
       "layout.flightData.v3",
       "layout.flightData.hudAspect",
       "layout.flightData.introduced",
+      ...P.PANEL_SETTING_KEYS.hud,
       "quick.fields",
       "quick.columns",
       "quick.rows",

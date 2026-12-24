@@ -25,7 +25,7 @@ const VIEWS: { view: TerrainView; label: string; hint: string }[] = [
       return t`Synthetic Vision`;
     },
     get hint() {
-      return t`The Synthetic Vision panel`;
+      return t`The HUD's Synthetic Vision background`;
     },
   },
 ];

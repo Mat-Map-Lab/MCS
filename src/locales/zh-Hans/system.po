@@ -953,6 +953,10 @@ msgstr "FAA VFR 区域航图"
 msgid "Apply"
 msgstr "应用"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "HUD 的合成视景背景"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "声音"
 msgid "Address"
 msgstr "地址"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "名称"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "地面站"
@@ -1117,6 +1126,10 @@ msgstr "更新"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "此输入已不存在"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "编辑"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "请使用 1 到 255 之间的整数。"
 msgid "No conditions yet: add one below."
 msgstr "尚无条件：请在下方添加。"
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "编辑 {name}"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "下载于 {date}"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "摄像头只需设置一次，之后按名称选用：在视频面板中，或作为 HUD 的背景（右键单击 HUD 标签页）。"
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "不适用：载具 {id} 不是固定翼载具"
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "文件夹"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "合成视景面板"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "地形高度"
 msgid "Time limit"
 msgstr "时间限制"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "视频流"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "从现在起使用此 ID 发送：已打开的链路立即切换"
 msgid "Remove"
 msgstr "移除"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "来源"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "当前不适用"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "保存"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, other {# 个按钮 / 开关}}"
 msgid "Google Satellite"
 msgstr "Google 卫星"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "添加视频流"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "重新开始绘图（例如移动载具之后）"
@@ -2585,6 +2616,10 @@ msgstr "重新开始绘图（例如移动载具之后）"
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "与载具之间往来的每条 MAVLink 消息，记录格式与 Mission Planner 相同（两个程序可互相回放对方的日志）。每个连接单独生成一个文件，以连接开始时间命名；连接关闭时按载具类型和系统 ID 归档（例如 <0>QUADROTOR\\1\\</0>）；未收到任何载具的连接不会留下文件。可在“数据 > 日志播放”中回放。从下一次连接起生效。"
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "视频源类型"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"

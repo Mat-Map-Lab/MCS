@@ -27,6 +27,7 @@ const HudLayoutEditor = lazyRetry(() => import("../layout/HudLayoutEditor").then
 const ActionsLayoutEditor = lazyRetry(() => import("../layout/ActionsLayoutEditor").then((m) => m.ActionsLayoutEditor), loading).component;
 const ProfilesEditor = lazyRetry(() => import("../layout/ProfilesEditor").then((m) => m.ProfilesEditor), loading).component;
 const AdsbEditor = lazyRetry(() => import("../layout/AdsbEditor").then((m) => m.AdsbEditor), loading).component;
+const VideoStreams = lazyRetry(() => import("../system/VideoStreams").then((m) => m.VideoStreams), loading).component;
 const RtkInject = lazyRetry(() => import("../system/RtkInject").then((m) => m.RtkInject), loading).component;
 
 interface McsPage extends SetupPage {
@@ -118,6 +119,15 @@ const all = (): { label: string; pages: McsPage[] }[] => [
           comment: "search words for Find (not shown)",
         }),
         page: () => <RtkInject />,
+        ownTitle: true,
+        needs: "pc",
+      },
+      {
+        id: "video",
+        label: t`Video streams`,
+        description: t`Cameras, web and UDP streams and capture devices for the Video panel and the HUD`,
+        keywords: t({ message: "rtsp camera webcam hdmi capture hls mjpeg webrtc udp rtp gstreamer fpv gimbal", comment: "search words for Find (not shown)" }),
+        page: () => <VideoStreams />,
         ownTitle: true,
         needs: "pc",
       },

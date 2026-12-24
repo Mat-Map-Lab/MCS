@@ -218,8 +218,8 @@ map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, 
 
 ### Synthetic Vision
 
-**Synthetic Vision** is a panel of its own: the terrain as seen from the vehicle, with the HUD over it. Add it
-from the **▾** menu of any window, under **FLIGHT**.
+**Synthetic Vision** puts the terrain, as seen from the vehicle, behind the HUD. Right-click the **HUD** tab and pick it
+under **Tab settings › Background**. To keep the plain HUD too, add another HUD first: each has its own background.
 
 ![Synthetic Vision: the HUD over 3D terrain, with the mission path ahead](./images/maps/synthetic-vision.webp)
 

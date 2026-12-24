@@ -36,6 +36,7 @@ export default defineConfig({
             { text: "Maps and layers", link: "/guide/maps" },
             { text: "Actions and modes", link: "/guide/actions" },
             { text: "Graphs and link quality", link: "/guide/graphs" },
+            { text: "Video", link: "/guide/video" },
           ],
         },
         {

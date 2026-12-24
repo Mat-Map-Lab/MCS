@@ -84,11 +84,20 @@ struct Buffer {
 
 impl Buffer {
     const fn new() -> Self {
-        Self { next_seq: 1, lines: VecDeque::new() }
+        Self {
+            next_seq: 1,
+            lines: VecDeque::new(),
+        }
     }
 
     fn push(&mut self, time_ms: u64, level: LogLevel, target: &str, text: String) -> LogLine {
-        let line = LogLine { seq: self.next_seq, time_ms, level, target: target.to_string(), text };
+        let line = LogLine {
+            seq: self.next_seq,
+            time_ms,
+            level,
+            target: target.to_string(),
+            text,
+        };
         self.next_seq += 1;
         if self.lines.len() >= KEEP {
             self.lines.pop_front();
@@ -109,6 +118,11 @@ static FILE: OnceLock<Sender<String>> = OnceLock::new();
 
 /// Should a line from `target` at `level` be kept, with `max` the level asked for?
 fn wanted(target: &str, level: LogLevel, max: LogLevel) -> bool {
+    // The RTSP library writes cameras' addresses, which can carry a password (mcs-video says what
+    // went wrong without them).
+    if target == "retina" || target.starts_with("retina::") {
+        return false;
+    }
     let ours = target == "mcs" || target.starts_with("mcs_") || target.starts_with("mcs::");
     level <= if ours || max == LogLevel::Trace { max } else { max.min(LogLevel::Warn) }
 }
@@ -141,13 +155,7 @@ fn utc_text(ms: u64) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
-    format!(
-        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z",
-        rem / 3600,
-        rem / 60 % 60,
-        rem % 60,
-        ms % 1000
-    )
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", rem / 3600, rem / 60 % 60, rem % 60, ms % 1000)
 }
 
 /// `%LOCALAPPDATA%\MCS`, where Rust keeps its own files.
@@ -248,7 +256,12 @@ pub fn install() {
             LogLevel::Trace => log::LevelFilter::Trace,
         });
     }
-    log::info!("MCS {} starting ({} {})", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH);
+    log::info!(
+        "MCS {} starting ({} {})",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
 }
 
 /// Facts about this install for an issue report (⚙ menu > Report an issue…).
@@ -276,7 +289,11 @@ fn tail(path: &std::path::Path, max: u64) -> Option<String> {
     let mut bytes = Vec::new();
     f.read_to_end(&mut bytes).ok()?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    let text = if len > max { text.split_once('\n').map(|(_, rest)| rest.to_string()).unwrap_or(text) } else { text };
+    let text = if len > max {
+        text.split_once('\n').map(|(_, rest)| rest.to_string()).unwrap_or(text)
+    } else {
+        text
+    };
     Some(text).filter(|t| !t.trim().is_empty())
 }
 
@@ -340,6 +357,7 @@ mod tests {
         assert!(wanted("tao::platform", LogLevel::Warn, LogLevel::Debug));
         assert!(wanted("tao::platform", LogLevel::Info, LogLevel::Trace));
         assert!(!wanted("mcsx", LogLevel::Info, LogLevel::Info));
+        assert!(!wanted("retina::client::parse", LogLevel::Error, LogLevel::Trace));
     }
 
     #[test]

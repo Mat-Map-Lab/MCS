@@ -35,6 +35,11 @@ msgstr "סרגל גובה"
 msgid "No heartbeat for {seconds} s"
 msgstr "אין פעימת חיים (heartbeat) כבר {seconds} s"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "רקע"
+
 #: src/panels/hud/hudWidgets.ts
 msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
 msgstr "טקסט גדול „לא חמוש” כשהכלי לא חמוש; „חמוש” למשך 5 s לאחר החימוש"
@@ -150,6 +155,10 @@ msgstr "מוכן / לא מוכן לחימוש"
 msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
 msgstr "איכות קישור %, ועוד RSSI של הרדיו (מקומי/מרוחק) כשרדיו טלמטריה מדווח עליו"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Synthetic Vision"
+msgstr "ראייה סינתטית"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
 msgstr "הכלי אינו מריץ בדיקות לפני חימוש, ולכן שום דבר כאן אינו אומר שהוא מוכן."
@@ -161,6 +170,10 @@ msgstr "סרגל כיוון"
 #: src/panels/hud/HudPopups.tsx
 msgid "Waiting for the vehicle's pre-arm state…"
 msgstr "ממתין למצב הבדיקות לפני חימוש מהכלי…"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Add a video stream…"
+msgstr "הוספת שידור וידאו…"
 
 #: src/panels/hud/drawHud.ts
 msgid "NO POSITION"
@@ -311,6 +324,10 @@ msgctxt "HUD: flight mode not known"
 msgid "Unknown"
 msgstr "לא ידוע"
 
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Horizon"
+msgstr "אופק"
+
 #: src/panels/hud/HudPopups.tsx
 msgid "Position (vert)"
 msgstr "מיקום (אנכי)"
@@ -385,6 +402,10 @@ msgstr "מחוון גלגול"
 #: src/panels/hud/HudPopups.tsx
 msgid "Open the VEHICLE page for this"
 msgstr "פתיחת הדף המתאים במסך כלי"
+
+#: src/panels/hud/HudTabSettings.tsx
+msgid "Edit video streams…"
+msgstr "עריכת שידורי וידאו…"
 
 #: src/panels/hud/SourcePicker.tsx
 msgid "Find a source…"

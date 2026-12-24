@@ -953,6 +953,10 @@ msgstr "FAA VFR Sectional"
 msgid "Apply"
 msgstr "Apply"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "The HUD's Synthetic Vision background"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "Sound"
 msgid "Address"
 msgstr "Address"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Name"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "Ground station"
@@ -1117,6 +1126,10 @@ msgstr "Update"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "This input no longer exists"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "Edit"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "Use a whole number from 1 to 255."
 msgid "No conditions yet: add one below."
 msgstr "No conditions yet: add one below."
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "Edit {name}"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "downloaded {date}"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "Folder"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "The Synthetic Vision panel"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "Terrain heights"
 msgid "Time limit"
 msgstr "Time limit"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "Video streams"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "Send with this id from now on: the open link switches at once"
 msgid "Remove"
 msgstr "Remove"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "Source"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "Doesn't apply now"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, one {# button / switch} other {# buttons / switches}}
 msgid "Google Satellite"
 msgstr "Google Satellite"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "Add a stream"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "Start the plots over (after moving the vehicle, say)"
@@ -2585,6 +2616,10 @@ msgstr "Start the plots over (after moving the vehicle, say)"
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "Kind of source"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"

@@ -1,0 +1,236 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-23 16:26-0500\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-Hans\n"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video"
+msgstr "无视频"
+
+#: src/panels/video/player.ts
+msgid "The device was disconnected."
+msgstr "设备已断开。"
+
+#: src/panels/video/player.ts
+msgid "The server answered, but no video arrived."
+msgstr "服务器已响应,但没有收到视频。"
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Video from {name}"
+msgstr "来自 {name} 的视频"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "Capture devices aren't available on this computer."
+msgstr "此计算机上无法使用采集设备。"
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "network port"
+msgid "Port"
+msgstr "端口"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream"
+msgstr "选择视频流"
+
+#: src/panels/video/SourceForm.tsx
+msgid "{label} (not connected)"
+msgstr "{label}(未连接)"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Live"
+msgstr "直播"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete it?"
+msgstr "删除？"
+
+#: src/panels/video/SourceForm.tsx
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "未找到采集设备。请接入一个:此计算机识别后会立即列出。"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of stream"
+msgstr "流类型"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Password"
+msgstr "密码"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "删除此视频流：正在显示它的面板和 HUD 将不再显示视频"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Video tools"
+msgstr "视频工具"
+
+#. start showing the video
+#. start showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Watch"
+msgstr "观看"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Choose a stream above."
+msgstr "请在上方选择视频流。"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "The device can't be opened: another program may be using it."
+msgstr "无法打开设备:可能有其他程序正在使用它。"
+
+#: src/panels/video/player.ts
+msgid "The device isn't connected."
+msgstr "设备未连接。"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Transport"
+msgstr "传输方式"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Delete"
+msgstr "删除"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Address"
+msgstr "地址"
+
+#: src/panels/video/SourceForm.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "名称"
+
+#: src/panels/video/SourceForm.tsx
+msgid "User name (if needed)"
+msgstr "用户名(如需要)"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Edit"
+msgstr "编辑"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Find out from the address"
+msgstr "根据地址判断"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Allow the camera to list devices"
+msgstr "允许使用摄像头以列出设备"
+
+#: src/panels/video/frames.ts
+msgid "The video can't be decoded."
+msgstr "无法解码视频。"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Web stream"
+msgstr "网络流"
+
+#: src/panels/video/SourceForm.tsx
+msgid "UDP stream"
+msgstr "UDP 流"
+
+#: src/panels/video/player.ts
+msgid "This video file can't be played."
+msgstr "无法播放此视频文件。"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill"
+msgstr "裁剪填满"
+
+#: src/panels/video/player.ts
+msgid "The connection to the server was lost."
+msgstr "与服务器的连接已断开。"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Capture device"
+msgstr "采集设备"
+
+#: src/panels/video/HudVideo.tsx
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "裁剪填满：视频填满 HUD，边缘被裁掉。关闭：显示完整画面。"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Add a stream…"
+msgstr "添加视频流…"
+
+#: src/panels/video/HudVideo.tsx
+#: src/panels/video/VideoPanel.tsx
+msgid "Try again now"
+msgstr "立即重试"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Device"
+msgstr "设备"
+
+#: src/panels/video/SourceForm.tsx
+msgid "RTSP camera"
+msgstr "RTSP 摄像头"
+
+#: src/panels/video/frames.ts
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "此计算机无法解码 {codec} 视频。如果摄像头支持,请将其设为 H.264。"
+
+#: src/panels/video/player.ts
+msgid "The video stopped arriving."
+msgstr "视频已停止传入。"
+
+#: src/panels/video/player.ts
+#: src/panels/video/SourceForm.tsx
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS 无权使用摄像头。请在此计算机的隐私设置中允许,然后重试。"
+
+#: src/panels/video/VideoPanel.tsx
+msgctxt "video"
+msgid "Stopped"
+msgstr "已停止"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Kind of source"
+msgstr "视频源类型"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Video file (MP4, WebM)"
+msgstr "视频文件(MP4、WebM)"
+
+#: src/panels/video/player.ts
+msgid "The stream stopped: {why}"
+msgstr "流已停止:{why}"
+
+#: src/panels/video/SourceForm.tsx
+msgid "Choose a device"
+msgstr "选择设备"
+
+#. stop showing the video
+#: src/panels/video/VideoPanel.tsx
+msgid "Stop"
+msgstr "停止"
+
+#: src/panels/video/SourceForm.tsx
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS 在此端口上监听。请将摄像头或机载计算机设置为向本机地址发送 RTP 视频（H.264 或 H.265）。"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "Video stream"
+msgstr "视频流"
+
+#: src/panels/video/player.ts
+msgid "HLS streams can't be played on this computer."
+msgstr "此计算机无法播放 HLS 流。"
+
+#: src/panels/video/VideoPanel.tsx
+msgid "No video: trying again"
+msgstr "无视频:正在重试"

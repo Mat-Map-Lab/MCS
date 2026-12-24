@@ -44,13 +44,14 @@ msgid "Simulate"
 msgstr "模拟"
 
 #: src/panels/registry.ts
+msgctxt "panel name"
+msgid "Video"
+msgstr "视频"
+
+#: src/panels/registry.ts
 msgctxt "screen name: column of the add-panel menu"
 msgid "Flight"
 msgstr "飞行"
-
-#: src/panels/registry.ts
-msgid "Synthetic Vision"
-msgstr "合成视景"
 
 #: src/panels/registry.ts
 msgid "Gyro / Accel"

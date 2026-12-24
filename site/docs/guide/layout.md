@@ -43,9 +43,9 @@ The menu marks what is already open. Any panel can go on any of these screens, s
 
 ### More than one copy
 
-Some panels can be open several times, each copy with its own settings: the maps, **Synthetic
-Vision**, **Quick**, **Messages**, **Status**, **Data Graph**, **Link Stats**, **Mission**, **Mission
-Graph** and **PID Tuning**. A second copy is titled **Quick 2**, and so on.
+Some panels can be open several times, each copy with its own settings: the maps, the **HUD**,
+**Quick**, **Messages**, **Status**, **Data Graph**, **Link Stats**, **Video**, **Mission**,
+**Mission Graph** and **PID Tuning**. A second copy is titled **Quick 2**, and so on.
 
 A screen holds only one of any other panel. If you pick one that is already on the screen, it moves
 to the group you picked it from.

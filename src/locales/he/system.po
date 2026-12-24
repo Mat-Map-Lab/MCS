@@ -953,6 +953,10 @@ msgstr "FAA VFR Sectional"
 msgid "Apply"
 msgstr "החלה"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "רקע הראייה הסינתטית של ה-HUD"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "צליל"
 msgid "Address"
 msgstr "כתובת"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "שם"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "תחנת קרקע"
@@ -1117,6 +1126,10 @@ msgstr "עדכון"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "הקלט הזה כבר לא קיים"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "עריכה"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "השתמש במספר שלם מ-1 עד 255."
 msgid "No conditions yet: add one below."
 msgstr "עדיין אין תנאים: הוסף אחד למטה."
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "עריכת {name}"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "הורד ב-{date}"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "מגדירים מצלמה פעם אחת, ואז בוחרים אותה לפי שם: בחלונית וידאו או מאחורי ה-HUD (לחיצה ימנית על לשונית ה-HUD)."
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "לא רלוונטי: כלי {id} אינו כלי כנף קבועה"
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "תיקייה"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "חלונית הראייה הסינתטית"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "גובהי פני שטח"
 msgid "Time limit"
 msgstr "מגבלת זמן"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "שידורי וידאו"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "שליחה עם המזהה הזה מעכשיו: הקישור הפתוח 
 msgid "Remove"
 msgstr "הסרה"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "מקור"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "לא רלוונטי כרגע"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "שמירה"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, one {לחצן / מתג אחד} two {שני לחצני
 msgid "Google Satellite"
 msgstr "Google Satellite"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "הוספת שידור"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "התחלת הגרפים מחדש (למשל אחרי הזזת הכלי)"
@@ -2585,6 +2616,10 @@ msgstr "התחלת הגרפים מחדש (למשל אחרי הזזת הכלי)"
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "כל הודעת MAVLink אל הכלי וממנו, כפי ש-Mission Planner מקליט אותן (כל תוכנה מנגנת את היומנים של האחרת). לכל חיבור קובץ משלו, הנקרא לפי שעת תחילתו, ומתויק לפי סוג הכלי ומזהה המערכת (למשל <0>QUADROTOR\\1\\</0>) כשהחיבור נסגר; חיבור שלא שמע אף כלי אינו משאיר קובץ. נגן אותם בנתונים > ניגון יומן. חל מהחיבור הבא."
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "סוג המקור"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"

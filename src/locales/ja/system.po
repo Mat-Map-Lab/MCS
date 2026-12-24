@@ -953,6 +953,10 @@ msgstr "FAA VFR Sectional"
 msgid "Apply"
 msgstr "適用"
 
+#: src/system/TerrainRadiusSetting.tsx
+msgid "The HUD's Synthetic Vision background"
+msgstr "HUD の背景「合成視界」"
+
 #: src/system/netSettings.tsx
 #: src/system/ParamDictDialog.tsx
 #: src/system/PluginsSettings.tsx
@@ -1051,6 +1055,11 @@ msgstr "音"
 msgid "Address"
 msgstr "アドレス"
 
+#: src/system/VideoStreams.tsx
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "名前"
+
 #: src/system/GcsRelay.tsx
 msgid "Ground station"
 msgstr "地上局"
@@ -1117,6 +1126,10 @@ msgstr "更新"
 #: src/system/LogicFunctions.tsx
 msgid "This input no longer exists"
 msgstr "この入力はもう存在しません"
+
+#: src/system/VideoStreams.tsx
+msgid "Edit"
+msgstr "編集"
 
 #: src/system/LogicFunctions.tsx
 msgid "Buttons & switches"
@@ -1566,9 +1579,17 @@ msgstr "1から255までの整数を入力してください。"
 msgid "No conditions yet: add one below."
 msgstr "条件はまだありません。下で追加してください。"
 
+#: src/system/VideoStreams.tsx
+msgid "Edit {name}"
+msgstr "{name} を編集"
+
 #: src/system/ParamDictDialog.tsx
 msgid "downloaded {date}"
 msgstr "{date}にダウンロード"
+
+#: src/system/VideoStreams.tsx
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "カメラを一度設定すれば、あとは名前で選べます。映像パネルでも、HUD の背景でも使えます（HUD のタブを右クリック）。"
 
 #: src/system/ParamDictDialog.tsx
 msgid "There are no dictionaries on this PC."
@@ -1691,10 +1712,6 @@ msgstr "対象外: 機体{id}は固定翼の機体ではありません"
 #: src/system/PluginsSettings.tsx
 msgid "Folder"
 msgstr "フォルダー"
-
-#: src/system/TerrainRadiusSetting.tsx
-msgid "The Synthetic Vision panel"
-msgstr "合成視界パネル"
 
 #: src/system/TerrainMemorySetting.tsx
 msgid "Terrain memory"
@@ -2175,6 +2192,10 @@ msgstr "地形の高さ"
 msgid "Time limit"
 msgstr "制限時間"
 
+#: src/system/VideoStreams.tsx
+msgid "Video streams"
+msgstr "映像ストリーム"
+
 #: src/system/GpsPlot.tsx
 msgctxt "compass point"
 msgid "W"
@@ -2454,6 +2475,11 @@ msgstr "今後はこのIDで送信します。開いているリンクはすぐ�
 msgid "Remove"
 msgstr "削除"
 
+#: src/system/VideoStreams.tsx
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "ソース"
+
 #: src/system/AutoReconnectSetting.tsx
 #: src/system/GcsRelay.tsx
 #: src/system/GcsSysidSetting.tsx
@@ -2494,6 +2520,7 @@ msgstr "現在は対象外"
 
 #: src/system/OnlineServices.tsx
 #: src/system/ThemeSettings.tsx
+#: src/system/VideoStreams.tsx
 msgid "Save"
 msgstr "保存"
 
@@ -2578,6 +2605,10 @@ msgstr "{controls, plural, other {ボタン / スイッチ#個}}"
 msgid "Google Satellite"
 msgstr "Google衛星画像"
 
+#: src/system/VideoStreams.tsx
+msgid "Add a stream"
+msgstr "ストリームを追加"
+
 #: src/system/GpsPlot.tsx
 msgid "Start the plots over (after moving the vehicle, say)"
 msgstr "グラフを最初からやり直します(機体を移動した後など)"
@@ -2585,6 +2616,10 @@ msgstr "グラフを最初からやり直します(機体を移動した後な�
 #: src/system/TlogSetting.tsx
 msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. <0>QUADROTOR\\1\\</0>) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on DATA > Log Playback. Applies from the next connection."
 msgstr "機体と送受信するすべてのMAVLinkメッセージを、Mission Plannerと同じ形式で記録します(どちらのプログラムでも、もう一方のログを再生できます)。接続ごとに開始時刻を名前にしたファイルを作り、接続を閉じると機体の種類とシステムIDのフォルダー(例: <0>QUADROTOR\\1\\</0>)に整理します。機体を受信しなかった接続のファイルは残りません。再生は「レビュー > ログ再生」で行います。次の接続から適用されます。"
+
+#: src/system/VideoStreams.tsx
+msgid "Kind of source"
+msgstr "ソースの種類"
 
 #: src/system/KeepAwakeSetting.tsx
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
