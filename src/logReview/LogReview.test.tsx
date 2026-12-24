@@ -134,7 +134,7 @@ describe("REVIEW", () => {
     // Loaded on DATA > Log Playback as well, paused at its start.
     await waitFor(() => expect(sent("tlog_play")).toEqual([{ path: SUMMARY.path, position: 0, playing: false }]));
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { filters: { extensions: string[] }[] } };
-    expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
+    expect(asked.options.filters[0].extensions).toEqual(["bin", "ulg", "tlog"]);
     const menu = await logMenu();
     expect(menu.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
     expect(menu.getByText("DataFlash log")).toBeInTheDocument();
@@ -447,6 +447,27 @@ describe("REVIEW", () => {
     act(() => store.closeLog());
     fireEvent.click((await screen.findAllByRole("button", { name: "Forget 00000004.BIN" }))[0]);
     expect(screen.queryAllByRole("button", { name: /^\.bin\s*00000004\.BIN/ })).toEqual([]);
+  });
+
+  it("opens a PX4 .ulg: named so, listed so, no linking", async () => {
+    const ulg: ReviewSummary = {
+      ...SUMMARY,
+      path: "C:\\logs\\09_12_44.ulg",
+      format: "ulg",
+      firmware: "Px4",
+      banner: "PX4 V1.15.0 (1a2b3c4d)",
+      texts: [{ time: 3, text: "Takeoff detected", severity: 6 }],
+      mission: [],
+    };
+    const store = await start([ulg.path], ulg);
+    await clickOpenLog();
+    await opened("09_12_44.ulg");
+    expect((await logMenu()).getByText("PX4 log")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(sent("review_find_tlogs")).toEqual([]);
+    expect(screen.queryByRole("button", { name: /Link a \.tlog/ })).toBeNull();
+    act(() => store.closeLog());
+    expect((await screen.findAllByRole("button", { name: /^\.ulg\s*09_12_44\.ulg/ })).length).toBeGreaterThan(0);
   });
 
   it("opens a .tlog: its waypoints reached, no linking", async () => {

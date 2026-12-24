@@ -1,6 +1,6 @@
 //! LOG REVIEW screen: a flight log opened from disk, one at a time: an ArduPilot DataFlash log
-//! (.bin, `mcs_dataflash`) or a telemetry log (.tlog, `mcs_vehicle::tlog_review`), read once and
-//! shared with Log Playback when the same file plays (`mcs_vehicle::open_log`). Opening reads
+//! (.bin, `mcs_dataflash`), a PX4 ULog (.ulg, `mcs_ulog`) or a telemetry log (.tlog,
+//! `mcs_vehicle::tlog_review`), read once and shared with Log Playback when the same file plays (`mcs_vehicle::open_log`). Opening reads
 //! and indexes the whole file off the UI thread and answers what the screen shows at once
 //! (messages and fields, parameters, texts, flight modes, flight paths, the mission); a graph asks
 //! for its fields' values for the stretch it shows, thinned to its width (`review_series`). A .bin
@@ -22,6 +22,7 @@ use mcs_vehicle::modes::{Firmware, mode_name};
 use mcs_vehicle::open_log::{self, LogSource, OpenLog};
 use mcs_vehicle::param_meta::{self, MetaSet};
 use mcs_vehicle::tlog_review::{TlogReview, TlogText};
+use mcs_vehicle::ulog_playback;
 use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
 
@@ -35,6 +36,8 @@ const PATH_POINTS: usize = 4000;
 pub enum LogFormat {
     /// ArduPilot's onboard log.
     Bin,
+    /// PX4's onboard log.
+    Ulg,
     /// A telemetry log (what a ground station received).
     Tlog,
 }
@@ -109,12 +112,12 @@ pub struct ReviewSummary {
     pub bytes: u64,
     /// Seconds from the first message to the last.
     pub duration: f64,
-    /// When it started (UTC, ms since 1970): a .bin's from its GPS, a .tlog's from the PC's clock.
+    /// When it started (UTC, ms since 1970): a .bin's or .ulg's from its GPS, a .tlog's from the PC's clock.
     pub start_utc_ms: Option<f64>,
     /// The firmware banner ("ArduPlane V4.5.7 (…)").
     pub banner: Option<String>,
     pub firmware: Firmware,
-    /// Bytes skipped as damaged or cut off (.bin).
+    /// Bytes skipped as damaged or cut off (.bin, .ulg).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub skipped_bytes: u64,
     pub messages: Vec<ReviewMessage>,
@@ -122,9 +125,10 @@ pub struct ReviewSummary {
     pub texts: Vec<ReviewText>,
     pub modes: Vec<ReviewMode>,
     pub paths: Vec<ReviewPath>,
-    /// The mission as the vehicle last stored it (.bin) or as last sent (.tlog).
+    /// The mission as the vehicle last stored it (.bin) or as last sent (.tlog);
+    /// a .ulg doesn't hold it.
     pub mission: Vec<ReviewMissionItem>,
-    /// Mission items started (.bin) or reached (.tlog), in order.
+    /// Mission items started (.bin) or reached (.tlog, .ulg), in order.
     pub mission_events: Vec<ReviewMissionEvent>,
     /// The same mission as items with their frames and parameters (what the Log Map in 3D draws
     /// at altitude); None: no mission. A .bin whose CMD has no Frame (older firmware): relative
@@ -160,6 +164,10 @@ fn summarize(open: Arc<OpenLog>) -> (Opened, ReviewSummary) {
             let (firmware, version, summary) = summarize_bin(open.path(), log);
             (Opened { log: open, firmware, version }, summary)
         }
+        LogSource::Ulog(log) => {
+            let (firmware, version, summary) = summarize_ulog(open.path(), log);
+            (Opened { log: open, firmware, version }, summary)
+        }
         LogSource::Tlog(log) => {
             let (firmware, version, summary) = summarize_tlog(open.path(), log);
             (Opened { log: open, firmware, version }, summary)
@@ -193,15 +201,43 @@ fn summarize_bin(path: &Path, log: &Log) -> (Firmware, Option<FirmwareVersion>, 
                 ..i
             })
             .collect(),
-        mission_events: log
-            .mission_events()
-            .into_iter()
-            .map(|e| match e.command {
-                Some(c) => ReviewMissionEvent { name: command_name(c), ..e },
-                None => e,
-            })
-            .collect(),
+        mission_events: named(log.mission_events()),
         mission_plan: Some(log.mission_items().0).filter(|m| m.home.is_some() || !m.items.is_empty()),
+    };
+    (firmware, version, summary)
+}
+
+/// Mission events with their commands' names.
+fn named(events: Vec<ReviewMissionEvent>) -> Vec<ReviewMissionEvent> {
+    events
+        .into_iter()
+        .map(|e| match e.command {
+            Some(c) => ReviewMissionEvent { name: command_name(c), ..e },
+            None => e,
+        })
+        .collect()
+}
+
+fn summarize_ulog(path: &Path, log: &mcs_ulog::Log) -> (Firmware, Option<FirmwareVersion>, ReviewSummary) {
+    let firmware = ulog_playback::firmware(log);
+    let version = ulog_playback::version(log);
+    let summary = ReviewSummary {
+        path: path.display().to_string(),
+        format: LogFormat::Ulg,
+        bytes: std::fs::metadata(path).map(|m| m.len()).unwrap_or(0),
+        duration: log.duration(),
+        start_utc_ms: log.start_utc_ms(),
+        banner: ulog_playback::banner(log),
+        firmware,
+        skipped_bytes: log.skipped(),
+        messages: log.messages(),
+        params: log.params(),
+        texts: log.texts(),
+        modes: ulog_playback::modes(log),
+        paths: log.paths(PATH_POINTS),
+        mission: Vec::new(),
+        mission_events: named(log.mission_events()),
+        mission_plan: None,
     };
     (firmware, version, summary)
 }
@@ -308,7 +344,7 @@ fn summarize_tlog(path: &Path, log: &TlogReview) -> (Firmware, Option<FirmwareVe
     (firmware, version, summary)
 }
 
-/// Open a log (the one open before is closed): a DataFlash log by its first bytes or its name,
+/// Open a log (the one open before is closed): a DataFlash or PX4 log by its first bytes or its name,
 /// anything else as a telemetry log; the one playing already if it is the same file.
 /// `seq`: this ask's number (the screen counts its opens and closes up).
 #[tauri::command]
@@ -369,7 +405,7 @@ pub(crate) async fn review_param_docs(state: State<'_, OpenReview>) -> Result<Me
 }
 
 /// What the open .bin's messages and fields are (ArduPilot's log documentation for its vehicle),
-/// only those in it. A .tlog's (MAVLink messages) are not documented: none.
+/// only those in it. A .tlog's (MAVLink messages) and a .ulg's (PX4 topics) are not documented: none.
 #[tauri::command]
 pub(crate) async fn review_field_docs(state: State<'_, OpenReview>) -> Result<mcs_vehicle::log_meta::LogDocs, String> {
     let open = state.get()?;
@@ -602,10 +638,10 @@ pub(crate) async fn review_startup_file(state: State<'_, OpenReview>) -> Result<
     Ok(startup_file(std::env::args_os().skip(1).map(PathBuf::from)))
 }
 
-/// The first argument that is a .bin or .tlog file.
+/// The first argument that is a .bin, .ulg or .tlog file.
 fn startup_file(args: impl Iterator<Item = PathBuf>) -> Option<String> {
     args.into_iter()
-        .find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bin") || e.eq_ignore_ascii_case("tlog")) && p.is_file())
+        .find(|p| p.extension().is_some_and(|e| ["bin", "ulg", "tlog"].iter().any(|k| e.eq_ignore_ascii_case(k))) && p.is_file())
         .map(|p| p.display().to_string())
 }
 
@@ -628,6 +664,9 @@ mod tests {
         std::fs::write(&f, b"x").unwrap();
         let args = [PathBuf::from("--flag"), dir.join("missing.bin"), f.clone()];
         assert_eq!(startup_file(args.into_iter()), Some(f.display().to_string()));
+        let u = dir.join("flight.ulg");
+        std::fs::write(&u, b"x").unwrap();
+        assert_eq!(startup_file([u.clone()].into_iter()), Some(u.display().to_string()));
         let t = dir.join("flight.tlog");
         std::fs::write(&t, b"x").unwrap();
         assert_eq!(startup_file([dir.join("a.txt"), t.clone()].into_iter()), Some(t.display().to_string()));

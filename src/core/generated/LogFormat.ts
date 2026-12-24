@@ -3,4 +3,4 @@
 /**
  * Which kind of log is open.
  */
-export type LogFormat = "bin" | "tlog";
+export type LogFormat = "bin" | "ulg" | "tlog";

@@ -2,7 +2,7 @@
 // by default): where the vehicle went, as each GPS recorded it and as the EKF estimated it
 // (POS), with a dot on each track at the moment pointed at (graph, messages, map). With Waypoints
 // on: the mission as the vehicle stored it, and a mark where the vehicle was as each item started
-// (.bin) or was reached (.tlog). With Messages on: a dot where the vehicle was at each text,
+// (.bin) or was reached (.ulg, .tlog). With Messages on: a dot where the vehicle was at each text,
 // colored by its level. Pointing at a track, a mark, a mission item or a message dot points at its
 // moment everywhere (hoverMoment); a click keeps it there (showMoment, the graph pans to it). The
 // map follows the moment too: the item the vehicle was on is lit, the latest message's dot ringed.

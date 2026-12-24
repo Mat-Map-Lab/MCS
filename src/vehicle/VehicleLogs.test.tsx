@@ -95,6 +95,17 @@ describe.each(["tlog", "review"] as const)("the vehicle's logs, from %s", (page)
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("opens a PX4 vehicle's .ulg on REVIEW", async () => {
+    await start(page);
+    fireEvent.click(button());
+    fireEvent.click(await dialog().findByRole("checkbox", { name: "Log 2" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(sent("vehicle_log_download")).toHaveLength(1));
+    await act(async () => finish({ path: `${FOLDER}\\log 2.ulg` }));
+    fireEvent.click(await dialog().findByRole("button", { name: "Review" }));
+    await waitFor(() => expect(sent("review_open").map((c) => c.args.path)).toEqual([`${FOLDER}\\log 2.ulg`]));
+  });
+
   it("is off with no vehicle, while a log plays and while armed", async () => {
     await start(page, { connected: false });
     expect(button().disabled).toBe(true);

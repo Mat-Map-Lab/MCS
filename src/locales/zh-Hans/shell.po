@@ -1068,10 +1068,6 @@ msgstr "删除此屏幕及其布局"
 msgid "New screen"
 msgstr "新屏幕"
 
-#: src/shell/LogChip.tsx
-msgid "Open a flight log (.bin or .tlog) for the log panels"
-msgstr "为日志面板打开飞行日志（.bin 或 .tlog）"
-
 #: src/shell/confirmStyles.ts
 msgid "Makes mission item 1 the current one"
 msgstr "将任务项 1 设为当前项"
@@ -1909,3 +1905,7 @@ msgstr "没有匹配的页面。"
 #: src/shell/VehicleView.tsx
 msgid "pre-arm prearm ready arming ekf vibration battery checklist"
 msgstr "解锁前检查 就绪 解锁 振动 电池 清单 pre-arm prearm ready arming ekf vibration battery checklist"
+
+#: src/shell/LogChip.tsx
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "为日志面板打开飞行日志（.bin、.ulg 或 .tlog）"

@@ -1068,10 +1068,6 @@ msgstr "Eliminar esta pantalla y su diseño"
 msgid "New screen"
 msgstr "Nueva pantalla"
 
-#: src/shell/LogChip.tsx
-msgid "Open a flight log (.bin or .tlog) for the log panels"
-msgstr "Abrir un registro de vuelo (.bin o .tlog) para los paneles de registro"
-
 #: src/shell/confirmStyles.ts
 msgid "Makes mission item 1 the current one"
 msgstr "Convierte el elemento de misión 1 en el actual"
@@ -1909,3 +1905,7 @@ msgstr "Ninguna página coincide."
 #: src/shell/VehicleView.tsx
 msgid "pre-arm prearm ready arming ekf vibration battery checklist"
 msgstr "pre-arm prearm prearmado listo armado ekf vibración batería lista de comprobación"
+
+#: src/shell/LogChip.tsx
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "Abrir un registro de vuelo (.bin, .ulg o .tlog) para los paneles de registro"

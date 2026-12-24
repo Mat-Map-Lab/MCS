@@ -1,4 +1,4 @@
-// LOG REVIEW: the flight log open (.bin or .tlog), what is plotted from it and where the graph looks.
+// LOG REVIEW: the flight log open (.bin, .ulg or .tlog), what is plotted from it and where the graph looks.
 // Kept outside React so the graph, the field list and the map share it and it survives the
 // screen being hidden. The log itself stays in Rust (src-tauri/src/review.rs); the graph asks
 // for the stretch it shows.
@@ -315,8 +315,9 @@ export function hoverMoment(t: number | null) {
 /** The latest of `times` (sorted) at or before the cursor `t`: its index, or -1. */
 export const latestAt = (times: number[], t: number | null) => (t === null ? -1 : indexAtOrBefore(times, t));
 
-/** The EKF's track: POS in a .bin, GLOBAL_POSITION_INT in a .tlog. */
-export const isEkfPath = (name: string) => name === "POS" || name === "GLOBAL_POSITION_INT";
+/** The EKF's track: POS in a .bin, vehicle_global_position in a .ulg
+ *  (vehicle_global_position[0] with several), GLOBAL_POSITION_INT in a .tlog. */
+export const isEkfPath = (name: string) => ["POS", "vehicle_global_position", "GLOBAL_POSITION_INT"].includes(name.replace(/\[\d+\]$/, ""));
 
 /** Where the vehicle was at `t` (the EKF's track, else the first): null before any position. */
 export function positionAt(summary: ReviewSummary | null, t: number): [number, number] | null {
@@ -399,8 +400,8 @@ export function missionItemLabel(e: { seq: number; name: string }): string {
   return name ? t({ message: `WP ${seq} ${name}`, comment: "WP: waypoint (mission item); name: its MAVLink command, e.g. WAYPOINT" }) : t`WP ${seq}`;
 }
 
-/** What a mission event says happened ("WP 3 WAYPOINT reached"): a .tlog reports items reached,
- *  a .bin items started. */
+/** What a mission event says happened ("WP 3 WAYPOINT reached"): a .tlog and a .ulg
+ *  report items reached, a .bin items started. */
 export function missionEventText(e: { seq: number; name: string; reached: boolean }): string {
   const item = missionItemLabel(e);
   return e.reached ? t`${item} reached` : t`${item} started`;

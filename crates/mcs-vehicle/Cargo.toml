@@ -10,6 +10,7 @@ mcs-util = { path = "../mcs-util" }
 mcs-net = { path = "../mcs-net" }
 mcs-mission = { path = "../mcs-mission" }
 mcs-dataflash = { path = "../mcs-dataflash" }
+mcs-ulog = { path = "../mcs-ulog" }
 mcs-firmware = { path = "../mcs-firmware", features = ["net"] }
 flate2 = "1"
 log = "0.4.35"

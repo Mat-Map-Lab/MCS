@@ -23,7 +23,7 @@ bytes: number,
  */
 duration: number, 
 /**
- * When it started (UTC, ms since 1970): a .bin's from its GPS, a .tlog's from the PC's clock.
+ * When it started (UTC, ms since 1970): a .bin's or .ulg's from its GPS, a .tlog's from the PC's clock.
  */
 startUtcMs: number | null, 
 /**
@@ -31,15 +31,16 @@ startUtcMs: number | null,
  */
 banner: string | null, firmware: Firmware, 
 /**
- * Bytes skipped as damaged or cut off (.bin).
+ * Bytes skipped as damaged or cut off (.bin, .ulg).
  */
 skippedBytes: number, messages: Array<ReviewMessage>, params: Array<ReviewParam>, texts: Array<ReviewText>, modes: Array<ReviewMode>, paths: Array<ReviewPath>, 
 /**
- * The mission as the vehicle last stored it (.bin) or as last sent (.tlog).
+ * The mission as the vehicle last stored it (.bin) or as last sent (.tlog);
+ * a .ulg doesn't hold it.
  */
 mission: Array<ReviewMissionItem>, 
 /**
- * Mission items started (.bin) or reached (.tlog), in order.
+ * Mission items started (.bin) or reached (.tlog, .ulg), in order.
  */
 missionEvents: Array<ReviewMissionEvent>, 
 /**

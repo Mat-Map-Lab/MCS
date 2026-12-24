@@ -1,0 +1,11 @@
+[package]
+name = "mcs-ulog"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+
+[dependencies]
+# What REVIEW shows of a log (ReviewMessage, ReviewPath…, Values): the same types for both kinds of
+# onboard log.
+mcs-dataflash = { path = "../mcs-dataflash" }

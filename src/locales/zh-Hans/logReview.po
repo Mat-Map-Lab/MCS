@@ -52,9 +52,9 @@ msgstr "缩放到选区"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "为此时刻添加书签，以便稍后从此播放（在此日志打开或播放期间保留）"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>：载具写入其 SD 卡的机载日志（通过“通过 MAVLink 下载”获取），或来自模拟器。包含所有字段，全速率。"
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "打开 .bin 或 .ulg（机载日志）或 .tlog（MCS 记录的遥测日志）"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "删除 {id}"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>：MCS 为每次连接记录的遥测日志，位于 {dir}。包含地面站收到的内容及每条消息的严重程度。"
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "打开 .bin 或 .ulg（机载日志）或 .tlog（MCS 或 Mission Planner 录制的遥测日志）：绘制图表并播放；所有面板都显示录制的飞行"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -204,10 +208,6 @@ msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "R"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "任务项开始（.bin）或到达（.tlog）的时刻显示在图表上，任务显示在地图上"
-
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
 msgstr "{name}（存储的任务），开始于 {timeList}"
@@ -250,6 +250,14 @@ msgstr "匹配较少"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "叠加层"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>（ArduPilot）或 <1>.ulg</1>（PX4）：载具写入其 SD 卡的机载日志（通过“通过 MAVLink 下载”获取），或来自模拟器。包含所有字段，全速率。"
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "任务项开始（.bin）或到达（.ulg、.tlog）的时刻显示在图表和地图上；如果日志包含任务，也一并显示"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "日志轨迹"
 msgid "Logs folder"
 msgstr "日志文件夹"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr "打开 .bin（机载日志）或 .tlog（MCS 或 Mission Planner 录制的遥测日志）：绘制图表并播放；所有面板都显示录制的飞行"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "书签：点击轨迹或消息点为其时刻添加书签（轨迹多次
 msgid "Fit line"
 msgstr "拟合直线"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "PX4 日志"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "家"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "最小值"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr "打开 .bin（机载日志）或 .tlog（MCS 记录的遥测日志）"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"

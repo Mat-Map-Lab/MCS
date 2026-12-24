@@ -11,14 +11,15 @@ vehicle's messages, and play the flight back as if it were live. Nothing is sent
 
 ## The two kinds of log
 
-|                | Telemetry log (`.tlog`)                    | Onboard log (`.bin`)                        |
+|                | Telemetry log (`.tlog`)                    | Onboard log (`.bin` or `.ulg`)              |
 | -------------- | ------------------------------------------ | ------------------------------------------- |
 | Recorded by    | MCS, on your PC                            | The autopilot, on its SD card or memory     |
 | Holds          | What came over the radio link              | Everything the autopilot logs, at full rate |
 | Best for       | A quick look, or when the aircraft is lost | Tuning and finding out what went wrong      |
 | How you get it | It is already on your PC                   | Download it from the vehicle                |
 
-MCS also opens `.tlog` files that Mission Planner recorded.
+ArduPilot writes its onboard logs as `.bin` files, PX4 as `.ulg` files. MCS opens both, and `.tlog` files
+that Mission Planner recorded.
 
 ## Where telemetry logs are kept
 
@@ -33,7 +34,8 @@ applies from the next connection. **Logs folder** on REVIEW opens the folder.
 
 ArduPilot normally starts an onboard log when you first arm. ArduPilot's page on
 [onboard logs](https://ardupilot.org/copter/docs/common-downloading-and-analyzing-data-logs-in-mission-planner.html)
-explains the parameters that control what is logged and when.
+explains the parameters that control what is logged and when. For PX4, see its page on
+[logging](https://docs.px4.io/main/en/dev_log/logging.html).
 
 1. Connect to the vehicle and disarm it. It sends logs only while disarmed. USB is much faster than a
    telemetry radio.
@@ -43,8 +45,8 @@ explains the parameters that control what is logged and when.
 
 ![The window for downloading logs from the vehicle, with one log saved](./images/logs/download.webp)
 
-Downloaded logs go into the same folder as the vehicle's telemetry logs. You can also copy the `.bin`
-from the SD card yourself.
+Downloaded logs go into the same folder as the vehicle's telemetry logs. You can also copy the
+`.bin` or `.ulg` from the SD card yourself.
 
 ## Open a log
 
@@ -57,7 +59,9 @@ You can open a log to graph it while a vehicle is connected. To play it back, di
 ## Graph a flight
 
 1. In **Log Graph**, search the field list. Names, units and descriptions all work: try `altitude` or
-   `GPS.Spd`. **Fields** shows or hides the list.
+   `GPS.Spd`. **Fields** shows or hides the list. A PX4 log has PX4's own names, such as
+   `vehicle_local_position`, without units; PX4's [message list](https://docs.px4.io/main/en/msg_docs/)
+   explains them.
 2. Click a field to plot it on the left axis. Right-click it for the right axis, which suits values of a
    different size, such as speed beside altitude.
 3. Point at the graph to read the values at that moment. The map and the messages follow.
@@ -82,7 +86,7 @@ went down.
 ## See it on the map
 
 **Log Map** draws the track from each GPS and the position the autopilot itself estimated, along with
-the mission. Point at a track to see that moment on the graph, or click it to stay there. Turn single
+the mission. A PX4 log doesn't hold the mission, only when each of its waypoints was reached. Point at a track to see that moment on the graph, or click it to stay there. Turn single
 tracks off under **Layers** > **Log tracks**.
 
 ![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
@@ -92,7 +96,7 @@ tracks off under **Layers** > **Log tracks**.
 **Log Messages** lists what the vehicle reported. Filter by words or by level, and click a message to go
 to its moment.
 
-An onboard log doesn't record how serious each text message was. If MCS finds the telemetry log of the
+A `.bin` log doesn't record how serious each text message was (a `.ulg` does). If MCS finds the telemetry log of the
 same flight, it offers a **Link** button: press it, and the messages get their levels. **Link a .tlog…**
 or **Other .tlog…** lets you choose the file yourself.
 

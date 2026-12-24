@@ -42,7 +42,9 @@ export function LogChip() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={t`Flight log`}
-        title={summary ? `${path}\n` + t`The log every log panel shows: open another, or close it` : t`Open a flight log (.bin or .tlog) for the log panels`}
+        title={
+          summary ? `${path}\n` + t`The log every log panel shows: open another, or close it` : t`Open a flight log (.bin, .ulg or .tlog) for the log panels`
+        }
       >
         <span className="log-chip-kind">
           <Trans context="top bar: the flight log open">LOG</Trans>

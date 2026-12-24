@@ -62,8 +62,8 @@ export function LogLayerSections({ layers }: { layers: LogLayers }) {
     disabled: !mission,
     title: mission ? title : t`Switch Mission on to show it`,
   });
-  // A .tlog reports the items reached, a .bin the items started.
-  const reached = summary?.format === "tlog";
+  // A .tlog and a .ulg report the items reached, a .bin the items started.
+  const reached = !!summary && summary.format !== "bin";
   return (
     <>
       {paths.length > 0 && (

@@ -6,11 +6,12 @@
 //!
 //! An ArduPilot DataFlash log (`.bin`) is parsed once ([`mcs_dataflash::Log`]); the telemetry
 //! playback plays ([`crate::dataflash_playback`]) is made from that parse the first time it is
-//! asked for. A telemetry log (`.tlog`) is indexed once ([`LogFile`]): REVIEW
+//! asked for; a PX4 ULog (`.ulg`) the same way ([`mcs_ulog::Log`], [`crate::ulog_playback`]). A
+//! telemetry log (`.tlog`) is indexed once ([`LogFile`]): REVIEW
 //! ([`TlogReview`]) and the player share the index.
 //!
-//! One time axis: seconds from the file's own time zero (a .bin's first record, a .tlog's first
-//! message). REVIEW's graph, the player's position and bookmarks all count on it.
+//! One time axis: seconds from the file's own time zero (a .bin's first record, when a .ulg's
+//! logging started, a .tlog's first message). REVIEW's graph, the player's position and bookmarks all count on it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -23,11 +24,14 @@ use mcs_dataflash::log::Values;
 use crate::dataflash_playback;
 use crate::playback::LogFile;
 use crate::tlog_review::TlogReview;
+use crate::ulog_playback;
 
 /// What the file is.
 pub enum LogSource {
     /// An ArduPilot DataFlash log.
     Bin(Log),
+    /// A PX4 ULog.
+    Ulog(mcs_ulog::Log),
     /// A telemetry log (or a file named .bin with one inside).
     Tlog(TlogReview),
 }
@@ -38,7 +42,7 @@ pub struct OpenLog {
     source: LogSource,
     /// A .tlog's fields asked for, as the graph's thinning takes them.
     values: Mutex<HashMap<String, Arc<Values>>>,
-    /// The log as played: made when first asked for (a .bin converted), then kept.
+    /// The log as played: made when first asked for (an onboard log converted), then kept.
     playback: OnceLock<Result<Arc<LogFile>, String>>,
 }
 
@@ -46,6 +50,7 @@ impl std::fmt::Debug for OpenLog {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kind = match self.source {
             LogSource::Bin(_) => "bin",
+            LogSource::Ulog(_) => "ulg",
             LogSource::Tlog(_) => "tlog",
         };
         f.debug_struct("OpenLog").field("path", &self.path).field("source", &kind).finish()
@@ -65,7 +70,8 @@ fn dataflash_name(path: &Path) -> bool {
 
 impl OpenLog {
     /// Read and index `path` (not shared: [`open`] is). A DataFlash log by its first bytes, or by
-    /// its name when its start is damaged; anything else as a telemetry log. A file named .bin
+    /// its name when its start is damaged; a PX4 log by its first bytes; anything else as a
+    /// telemetry log. A file named .bin
     /// that is a telemetry log inside opens as one.
     pub fn read(path: &Path) -> Result<OpenLog, String> {
         let data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -78,6 +84,12 @@ impl OpenLog {
         let at = |e: String| format!("{}: {e}", path.display());
         if dataflash_magic(&data) {
             return Ok(Self::new(path, LogSource::Bin(Log::parse(data).map_err(at)?)));
+        }
+        if mcs_ulog::is_ulog(&data) {
+            return Ok(Self::new(path, LogSource::Ulog(mcs_ulog::Log::parse(data).map_err(at)?)));
+        }
+        if ulog_playback::is_ulog_name(path) {
+            return Err(at("not a PX4 log (its first bytes aren't a ULog's)".into()));
         }
         if dataflash_name(path) {
             // Damaged at its start, or a telemetry log under that name: whichever reads. A
@@ -127,6 +139,7 @@ impl OpenLog {
     pub fn duration(&self) -> f64 {
         match &self.source {
             LogSource::Bin(log) => log.duration(),
+            LogSource::Ulog(log) => log.duration(),
             LogSource::Tlog(log) => log.duration(),
         }
     }
@@ -136,6 +149,7 @@ impl OpenLog {
     pub fn values(&self, id: &str) -> Option<Arc<Values>> {
         match &self.source {
             LogSource::Bin(log) => log.values(id),
+            LogSource::Ulog(log) => log.values(id),
             LogSource::Tlog(log) => {
                 let mut cache = self.values.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(v) = cache.get(id) {
@@ -152,16 +166,20 @@ impl OpenLog {
         }
     }
 
-    /// The log as played back: a .tlog's own index; a .bin's messages turned into the telemetry
+    /// The log as played back: a .tlog's own index; a .bin's or .ulg's messages turned into the telemetry
     /// the vehicle would have sent (made on the first ask, slow for a big log: off the UI thread).
-    /// An error when there is nothing to play (a .bin with no flight data).
+    /// An error when there is nothing to play (an onboard log with no flight data).
     pub fn playback(&self) -> Result<Arc<LogFile>, String> {
         self.playback
             .get_or_init(|| match &self.source {
                 LogSource::Tlog(review) => Ok(review.log_file().clone()),
                 LogSource::Bin(log) => {
                     let (bytes, origin) = dataflash_playback::log_as_tlog(&self.path, log)?;
-                    Ok(Arc::new(LogFile::from_dataflash(&self.path, bytes, origin)))
+                    Ok(Arc::new(LogFile::from_onboard_log(&self.path, bytes, origin)))
+                }
+                LogSource::Ulog(log) => {
+                    let (bytes, origin) = ulog_playback::log_as_tlog(&self.path, log)?;
+                    Ok(Arc::new(LogFile::from_onboard_log(&self.path, bytes, origin)))
                 }
             })
             .clone()

@@ -52,9 +52,9 @@ msgstr "Наблизити до виділення"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "Поставити закладку на цьому моменті, щоб пізніше відтворити з нього (зберігається, доки цей лог відкрито або відтворюється)"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: бортовий лог, який апарат записує на SD-картку (отримайте його через «Зберегти на ПК через MAVLink») або який створив симулятор. Усі поля, з повною частотою."
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Відкрити .bin або .ulg (бортовий лог) або .tlog (лог телеметрії, записаний MCS)"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "Прибрати {id}"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: лог телеметрії, який MCS записує для кожного з’єднання, у {dir}. Те, що отримала наземна станція, із серйозністю кожного повідомлення."
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Відкрити .bin або .ulg (бортовий лог) або .tlog (лог телеметрії, записаний MCS чи Mission Planner): побудувати графіки й відтворити; усі панелі показують записаний політ"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -204,10 +208,6 @@ msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "П"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "Елементи місії, коли їх почато (.bin) або досягнуто (.tlog), на графіку, а місія — на карті"
-
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
 msgstr "{name} (місія в збереженому вигляді), почато о {timeList}"
@@ -250,6 +250,14 @@ msgstr "мало збігів"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "Оверлеї"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0> (ArduPilot) або <1>.ulg</1> (PX4): бортовий лог, який апарат записує на SD-картку (отримайте його через «Зберегти на ПК через MAVLink») або який створив симулятор. Усі поля, з повною частотою."
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "Елементи місії, коли їх почато (.bin) або досягнуто (.ulg, .tlog), на графіку й на карті, разом із місією, якщо вона є в лозі"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "Треки логу"
 msgid "Logs folder"
 msgstr "Папка логів"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr "Відкрити .bin (бортовий лог) або .tlog (лог телеметрії, записаний MCS чи Mission Planner): побудувати графіки й відтворити; усі панелі показують записаний політ"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "Закладка: клацніть трек або крапку пові
 msgid "Fit line"
 msgstr "Провести лінію"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "Лог PX4"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "Дім"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "Мін."
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr "Відкрити .bin (бортовий лог) або .tlog (лог телеметрії, записаний MCS)"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"

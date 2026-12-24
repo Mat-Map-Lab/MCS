@@ -1233,6 +1233,45 @@ fn review_bin_open_series_fit_close() {
     std::fs::remove_file(&path).ok();
 }
 
+/// REVIEW: a PX4 log opened, an array field's values.
+#[test]
+fn review_ulg_open_and_series() {
+    use mcs_ulog::synth::{Value as V, Writer};
+    let (_app, webview, _hub, port) = app();
+    let mut w = Writer::new(1_000_000, 0, 0);
+    w.info_text("sys_name", "PX4");
+    w.info_u32("ver_sw_release", 0x010F_00FF);
+    w.format("vehicle_status:uint64_t timestamp;uint8_t nav_state;uint8_t arming_state;");
+    w.format("vehicle_attitude:uint64_t timestamp;float[4] q;");
+    let (status, att) = (w.subscribe("vehicle_status", 0), w.subscribe("vehicle_attitude", 0));
+    w.data(status, &[V::U64(1_000_000), V::U8(21), V::U8(2)]);
+    w.text(4, 1_500_000, "Low battery");
+    for i in 0..100u64 {
+        w.data(att, &[V::U64(1_000_000 + i * 10_000), V::F(1.0), V::F(0.0), V::F(0.0), V::F(i as f32)]);
+    }
+    let path = std::env::temp_dir().join("mcs-ipc-tests").join(format!("log-{port}.ulg"));
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, w.finish()).unwrap();
+
+    let s = invoke(&webview, "review_open", json!({ "path": path.display().to_string(), "seq": 1 })).unwrap();
+    assert_eq!(
+        (&s["format"], &s["firmware"], &s["banner"]),
+        (&json!("ulg"), &json!("Px4"), &json!("PX4 V1.15.0"))
+    );
+    assert_eq!(s["modes"][0]["name"], "Orbit");
+    assert_eq!(s["texts"][0]["severity"], 4);
+    let series = invoke(
+        &webview,
+        "review_series",
+        json!({ "ids": ["vehicle_attitude.q[3]", "vehicle_attitude.nope"], "from": 0.0, "to": 1.0, "columns": 800 }),
+    )
+    .unwrap();
+    assert_eq!(series.as_array().unwrap().len(), 1, "unknown fields left out");
+    assert_eq!(series[0]["value"].as_array().unwrap().len(), 100);
+    invoke(&webview, "review_close", json!({ "seq": 2 })).unwrap();
+    std::fs::remove_file(&path).ok();
+}
+
 /// The Joystick panel's path: the setup from the UI, turned on for the vehicle, the sticks reach
 /// it as RC_CHANNELS_OVERRIDE (scaled to the RC ranges the UI filled in), and turning it off hands
 /// every channel back to the radio (0); the UI hears both in the `joystick` event.

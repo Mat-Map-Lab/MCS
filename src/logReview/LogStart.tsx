@@ -90,7 +90,7 @@ export function OpenLogButton({ open = openBoth, className = "" }: { open?: Open
       className={className}
       onClick={click}
       disabled={reading}
-      title={t`Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight`}
+      title={t`Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight`}
     >
       <span className="size-stack">
         <span className={reading ? "size-hidden" : ""} aria-hidden={reading}>
@@ -133,7 +133,8 @@ export function LogStart({ open = openBoth }: { open?: OpenLogFn }) {
         <ul className="log-kinds">
           <li>
             <Trans>
-              <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.
+              <b>.bin</b> (ArduPilot) or <b>.ulg</b> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a
+              simulator. Every field, at full rate.
             </Trans>
           </li>
           <li>
@@ -175,7 +176,7 @@ function RecentList({ open }: { open: OpenLogFn }) {
         return (
           <div key={p} className="log-recent-row">
             <button className="log-recent-open" onClick={(e) => void open(p, e.currentTarget.ownerDocument)} disabled={!!doc.opening} title={p}>
-              <span className="log-recent-kind">{p.toLowerCase().endsWith(".tlog") ? ".tlog" : ".bin"}</span>
+              <span className="log-recent-kind">{/\.(tlog|ulg)$/i.exec(p)?.[0].toLowerCase() ?? ".bin"}</span>
               <b>{name}</b>
               <span className="log-recent-dir">{dirOf(p)}</span>
             </button>

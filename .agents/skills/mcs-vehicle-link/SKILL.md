@@ -46,7 +46,8 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
   Planner's format. Link threads only encode; a writer thread writes. On close the file moves
   to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
 - Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub
-  path, so panels work unchanged; a .bin too (`dataflash_playback.rs`). Sends fail
+  path, so panels work unchanged; a .bin or PX4 .ulg too
+  (`dataflash_playback.rs`, `ulog_playback.rs`). Sends fail
   (`PLAYBACK_SENDS_NOTHING`); mission / param reads answer from the log at the moment shown.
   `LinkStatus.playback` tells the UI. Logic functions pause meanwhile unless unticked
   (`Logic::set_hold_in_playback`).

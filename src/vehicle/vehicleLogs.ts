@@ -110,8 +110,8 @@ export function cancelLogs(): Promise<unknown> {
   return api.vehicleLogsCancel();
 }
 
-/** Whether MCS can open the log (PX4's .ulg it can't). */
-export const canOpen = (path: string) => path.toLowerCase().endsWith(".bin");
+/** Whether MCS can open the log: ArduPilot's .bin, PX4's .ulg. */
+export const canOpen = (path: string) => /\.(bin|ulg)$/i.test(path);
 
 /** Show a downloaded log on REVIEW (and, with no vehicle connected, have it ready on Log Playback). */
 export function reviewLog(path: string) {

@@ -1,5 +1,5 @@
-// REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
-// or a telemetry log (.tlog, what the ground station received), in the log panels (Review column
+// REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log),
+// PX4's (.ulg) or a telemetry log (.tlog, what the ground station received), in the log panels (Review column
 // of the add-panel menu, offered on every screen like any module): Log Graph (its field list beside
 // it; left and right axes, flight modes, waypoints, messages; select a stretch to zoom or fit a
 // line; PlaybackGraph.tsx), Log Map (the flight paths, GPS and EKF), Log Parameters and Log Messages.
@@ -15,6 +15,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { tlogFolderStore, tlogStore } from "../core/tlog";
+import type { LogFormat } from "../core/types";
 import { LAST_LOG_DIR_KEY, dirOf } from "../core/logPicker";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import { VehicleLogsButton } from "../vehicle/VehicleLogsButton";
@@ -106,7 +107,7 @@ export function LogMenu({ done, onDownload }: { done: () => void; onDownload: (d
           void pickAndOpenLog();
         }}
         disabled={!!doc.opening}
-        title={t`Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)`}
+        title={t`Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)`}
       >
         <Trans>Open log…</Trans>
       </button>
@@ -186,6 +187,18 @@ export function NoLog() {
 export const LogParamsPanel = withLog(LogParams);
 export const LogMessagesPanel = withLog(LogMessages);
 
+/** The kind of log, named. */
+function formatName(format: LogFormat): string {
+  switch (format) {
+    case "bin":
+      return t`DataFlash log`;
+    case "ulg":
+      return t`PX4 log`;
+    case "tlog":
+      return t`Telemetry log`;
+  }
+}
+
 function LogInfo() {
   const { summary } = useStore(docStore);
   if (!summary) return null;
@@ -197,7 +210,7 @@ function LogInfo() {
       <span>{(summary.bytes / 1e6).toFixed(1)} MB</span>
       <span>{fmtTime(summary.duration, 0)}</span>
       {start && <span title={t`When the log started (from GPS time), this PC's time zone`}>{start.toLocaleString()}</span>}
-      <span className="log-format">{summary.format === "tlog" ? t`Telemetry log` : t`DataFlash log`}</span>
+      <span className="log-format">{formatName(summary.format)}</span>
       {summary.banner && <span>{summary.banner}</span>}
       {/* A log cut off at the end (the board lost power) skips a message or two: only more is damage. */}
       {summary.skippedBytes > SKIPPED_WARN && (
@@ -240,7 +253,9 @@ export function GraphBar({ before }: { before?: ReactNode } = {}) {
         {at === null ? "" : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionEventText(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
       </span>
       {!!summary?.missionEvents.length && (
-        <label title={t`The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map`}>
+        <label
+          title={t`The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it`}
+        >
           <input type="checkbox" checked={mission} onChange={(e) => setMission(e.target.checked)} /> <Trans>Waypoints ({eventCount})</Trans>
         </label>
       )}

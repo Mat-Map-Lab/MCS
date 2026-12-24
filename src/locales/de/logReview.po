@@ -52,9 +52,9 @@ msgstr "Auf Auswahl zoomen"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "Ein Lesezeichen für diesen Moment setzen, um später ab hier abzuspielen (bleibt, solange dieses Log geöffnet ist oder abgespielt wird)"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: das Bordlog, das das Fahrzeug auf seine SD-Karte schreibt (holen Sie es mit „Über MAVLink herunterladen“), oder aus einem Simulator. Alle Felder, in voller Rate."
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Eine .bin oder .ulg (das Bordlog) oder eine .tlog (das von MCS aufgezeichnete Telemetrie-Log) öffnen"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "{id} entfernen"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: das Telemetrie-Log, das MCS von jeder Verbindung aufzeichnet, in {dir}. Was die Bodenstation empfangen hat, mit dem Schweregrad jeder Meldung."
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Eine .bin oder .ulg (das Bordlog) oder eine .tlog (das von MCS oder Mission Planner aufgezeichnete Telemetrie-Log) öffnen: als Diagramm darstellen und abspielen; alle Panels zeigen den aufgezeichneten Flug"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -204,10 +208,6 @@ msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "R"
 
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "Die Missionselemente beim Start (.bin) oder beim Erreichen (.tlog) im Diagramm und die Mission auf der Karte"
-
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
 msgstr "{name} (die Mission wie gespeichert), begonnen um {timeList}"
@@ -250,6 +250,14 @@ msgstr "wenige passten"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "Overlays"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0> (ArduPilot) oder <1>.ulg</1> (PX4): das Bordlog, das das Fahrzeug auf seine SD-Karte schreibt (holen Sie es mit „Über MAVLink herunterladen“), oder aus einem Simulator. Alle Felder, in voller Rate."
+
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on the graph and the map, with the mission if the log holds it"
+msgstr "Die Missionselemente beim Start (.bin) oder beim Erreichen (.ulg, .tlog), im Diagramm und auf der Karte, mit der Mission, falls das Log sie enthält"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "Log-Spuren"
 msgid "Logs folder"
 msgstr "Log-Ordner"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr "Eine .bin (das Bordlog) oder eine .tlog (das von MCS oder Mission Planner aufgezeichnete Telemetrie-Log) öffnen: als Diagramm darstellen und abspielen; alle Panels zeigen den aufgezeichneten Flug"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "Lesezeichen: Klicken Sie auf eine Spur oder einen Meldungspunkt, um den 
 msgid "Fit line"
 msgstr "Gerade anpassen"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "PX4-Log"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "Home"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "Min"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr "Eine .bin (das Bordlog) oder eine .tlog (das von MCS aufgezeichnete Telemetrie-Log) öffnen"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"
