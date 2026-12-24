@@ -75,7 +75,7 @@ You see only the settings that the pattern uses.
 | **Rings**, **Turns** | From outside in or inside out, and clockwise or counterclockwise                                                                    |
 | **Turn radius**      | Racetrack: the radius of the loiter at each end                                                                                     |
 | **Laps**             | Racetrack: how many times round before the mission goes on. 0 flies it until you take over                                          |
-| **Entry tangent**    | Racetrack: flies into the first loiter along its circle, from the waypoint before                                                   |
+| **Entry tangent**    | Racetrack, and loops of a plane: flies into the first loiter along its circle, from the waypoint before                             |
 | **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                    |
 | **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands |
 
@@ -123,6 +123,23 @@ done and it's heading at the next waypoint. If the waypoint before is inside the
 starts at its usual point.
 
 A turn radius over 255 m is rounded down to whole 10 m, as ArduPlane stores it.
+
+## Loops
+
+Loops fly a circle across the strip every **Spacing** along a survey line. The circles are as wide as the
+strip, less the **Edge margin** on each side.
+
+For ArduPlane, each loop is a **LOITER_TURNS** with **Exit tangent** 1, and a waypoint on its circle where
+the leg arrives, as in a racetrack. That takes two items for each loop, and the plane flies a true circle.
+
+- Each loop goes round about once and leaves where it's heading at the next waypoint. Its number of turns is often 0.95,
+  so the turns are done just before that point and the heading ends the loop. At a bend, a loop turns a little
+  more or less than a full circle.
+- Bends between loops get a waypoint of their own.
+- The last waypoint is one radius straight on from the last loop, so the plane has somewhere to leave toward.
+- With **Entry tangent**, the first loop is entered along its circle from the waypoint before (or home).
+
+Other vehicles have no **Exit tangent**, so they fly each loop as a ring of waypoints.
 
 ## A survey in the mission
 

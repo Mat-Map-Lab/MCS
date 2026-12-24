@@ -11,9 +11,9 @@ import { distanceM } from "../../core/fields";
 import { formatDuration } from "../../core/tlog";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, toSI, useUnits } from "../../core/units";
-import { ALT_FRAMES } from "../../mission/catalog";
+import { ALT_FRAMES, PLANE } from "../../mission/catalog";
 import { overlayStore } from "../../mission/overlays";
-import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore } from "../../mission/planStore";
+import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore, usePlanFamily } from "../../mission/planStore";
 import {
   type SurveyPattern,
   type SurveySettings,
@@ -344,7 +344,10 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const areaText = shortUnit === "ft" ? t`${acres} acres` : `${hectares} ha`;
   const altUnit = units.alt;
   const lastRow = firstRow + rows.length - 1;
-  const waypoints = path.points.length;
+  const { family } = usePlanFamily();
+  const loiterLoops = loops && family === PLANE;
+  // A plane's loops are loiters: only the waypoints between them count.
+  const waypoints = loiterLoops ? rows.filter((r) => r.command === 16).length : path.points.length;
   const passes = path.passes;
   const lengthText = formatTotal(length, units);
   const cam = s.camDist > 0 ? 2 : 0;
@@ -506,7 +509,11 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               onCommit={(n, c) => set({ laps: Math.round(n) }, c)}
               title={t`Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)`}
             />
+          </>
+        )}
 
+        {(racetrack || loiterLoops) && (
+          <>
             <label>
               <Trans context="mission table column">Entry tangent</Trans>
             </label>
@@ -516,7 +523,11 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 checked={s.tangentEntry}
                 onChange={(e) => set({ tangentEntry: e.target.checked })}
                 aria-label={t({ message: "Entry tangent", context: "mission table column" })}
-                title={t`Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`}
+                title={
+                  racetrack
+                    ? t`Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`
+                    : t`Fly into the first loop along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way`
+                }
               />
             </span>
           </>

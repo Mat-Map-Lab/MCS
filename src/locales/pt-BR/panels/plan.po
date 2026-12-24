@@ -1409,6 +1409,10 @@ msgid "Return"
 msgstr "Retorno"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgid "Fly into the first loop along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
 msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
 msgstr ""
 

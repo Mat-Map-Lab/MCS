@@ -221,11 +221,11 @@ export function loiterRadiusFlown(r: number): number {
   return r > 255 ? Math.min(2550, Math.floor(r / 10) * 10) : r;
 }
 
-/** One end of a racetrack: the loiter's center and the waypoint on its circle it is entered at. */
-interface RacetrackEnd {
+/** One end of a racetrack, or one loop: the loiter's center and the waypoint on its circle it is entered at. */
+interface LoiterStop {
   center: XY;
   entry: XY;
-  /** The waypoints after its half turn, on the bends of the leg to the other end. */
+  /** The waypoints after its turn, on the bends of the leg to the next loiter. */
   via: XY[];
 }
 
@@ -238,7 +238,7 @@ interface RacetrackEnd {
  * the loiter's way, at the entry waypoint, and left half a turn later along the next leg's first
  * stretch. `pts`: what is drawn, from A's entry.
  */
-function racetrackXY(way: XY[], radius: number, turn: RingTurn): { pts: XY[]; loiters: RacetrackEnd[] } {
+function racetrackXY(way: XY[], radius: number, turn: RingTurn): { pts: XY[]; loiters: LoiterStop[] } {
   const r = loiterRadiusFlown(radius);
   const [a, b] = [way[0], way[way.length - 1]];
   if (way.length < 2 || lengthOf(way) < 0.01 || !(r > 0)) return { pts: [], loiters: [] };
@@ -265,8 +265,9 @@ function racetrackXY(way: XY[], radius: number, turn: RingTurn): { pts: XY[]; lo
   return { pts, loiters };
 }
 
-/** Lines, a zigzag, loops or a racetrack along a line, `wide` across. `start` as in `SurveySettings`. */
-function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { pts: XY[]; passes: number; loiters?: RacetrackEnd[] } {
+/** Lines, a zigzag, loops or a racetrack along a line, `wide` across. `start` as in `SurveySettings`.
+ *  `lead`: the bends flown before the first of `loiters` (loops). */
+function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { pts: XY[]; passes: number; loiters?: LoiterStop[]; lead?: XY[] } {
   const way = start & 2 ? [...line].reverse() : line;
   // Side 0 is the line's own left, whichever end it is flown from.
   const side = (start & 1 ? -1 : 1) * (start & 2 ? -1 : 1);
@@ -287,6 +288,7 @@ function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { 
   }
   if (s.pattern === "loops") {
     // Flown along one edge of the strip; every `spacing` a full circle across to the other edge.
+    // `pts` flies them by waypoints; a plane's are loiters (loopItems).
     const r = wide / 2;
     const hand = s.turn === "ccw" ? -1 : 1;
     const n = Math.floor(length / s.spacing + 1e-9) + 1;
@@ -294,11 +296,12 @@ function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { 
     if (n * round > MAX_POINTS) return { pts: [], passes: Infinity };
     const first = (length - (n - 1) * s.spacing) / 2;
     const at = Array.from({ length: n }, (_, k) => first + k * s.spacing);
-    const steps: { m: number; pts: XY[] }[] = at.map((m) => {
+    const steps: { m: number; pts: XY[]; center?: XY }[] = at.map((m) => {
       const { p, u } = alongLine(way, m);
       const out = left(u, hand * r);
       return {
         m,
+        center: p,
         pts: Array.from({ length: round + 1 }, (_, k) => {
           const a = (-hand * 2 * Math.PI * (k % round)) / round;
           return add(p, [out[0] * Math.cos(a) - out[1] * Math.sin(a), out[0] * Math.sin(a) + out[1] * Math.cos(a)]);
@@ -318,7 +321,14 @@ function flyLine(line: XY[], s: SurveySettings, wide: number, start: number): { 
       if (at.some((x) => Math.abs(x - m) <= reach + 0.01)) continue;
       steps.push({ m, pts: [add(way[i], left(mul(mid, 1 / len), hand * Math.min(2 * r, (2 * r) / len)))] });
     }
-    return { pts: steps.sort((a, b) => a.m - b.m).flatMap((x) => x.pts), passes: n };
+    steps.sort((a, b) => a.m - b.m);
+    const lead: XY[] = [];
+    const loiters: LoiterStop[] = [];
+    for (const { center, pts } of steps) {
+      if (center) loiters.push({ center, entry: pts[0], via: [] });
+      else (loiters[loiters.length - 1]?.via ?? lead).push(...pts);
+    }
+    return { pts: steps.flatMap((x) => x.pts), passes: n, loiters, lead };
   }
   const n = Math.floor(wide / s.spacing + 1e-9) + 1;
   if (n > MAX_POINTS) return { pts: [], passes: Infinity };
@@ -849,8 +859,11 @@ export interface SurveyPath {
   passes: number;
   /** Why there is no path (too few corners, too many waypoints), or null. */
   problem: string | null;
-  /** A racetrack's two ends in the order flown: each loiter's center and its entry waypoint. */
+  /** A racetrack's two ends, or the loops, in the order flown: each loiter's center, its entry
+   *  waypoint and the bends flown after it. */
   loiters?: { center: LatLonPair; entry: LatLonPair; via: LatLonPair[] }[];
+  /** Loops: the bends flown before the first one. */
+  lead?: LatLonPair[];
 }
 
 /** The path that covers the survey's area. `from`: the point flown from just before it (the
@@ -887,7 +900,13 @@ export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPa
       }
     if (!best.pts.length || best.pts.length > MAX_POINTS) return tooMany();
     const loiters = best.loiters?.map((l) => ({ center: f.toLatLon(l.center), entry: f.toLatLon(l.entry), via: l.via.map(f.toLatLon) }));
-    return { points: best.pts.map(f.toLatLon), passes: best.passes, problem: null, ...(loiters ? { loiters } : {}) };
+    return {
+      points: best.pts.map(f.toLatLon),
+      passes: best.passes,
+      problem: null,
+      ...(loiters ? { loiters } : {}),
+      ...(best.lead ? { lead: best.lead.map(f.toLatLon) } : {}),
+    };
   }
   const disc: SurveyCircle | undefined = line ? { lat: line.points[0][0], lon: line.points[0][1], radius: line.width / 2 } : circle;
   const poly = (line && disc ? circleArea(disc) : corners).map(f.toXY);
@@ -1031,6 +1050,40 @@ export function surveyItems(points: LatLonPair[], s: SurveySettings, family: Fam
   return items;
 }
 
+/** An item of a survey with no parameters set. */
+const bareItem = (s: SurveySettings, command: number, lat = 0, lon = 0, z = 0): MissionItem => ({
+  command,
+  frame: s.frame,
+  param1: 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x: lat,
+  y: lon,
+  z,
+  autocontinue: true,
+});
+
+/** A survey's LOITER_TURNS, left on its tangent. `r` negative: counter-clockwise. */
+const loiterItem = (s: SurveySettings, [lat, lon]: LatLonPair, turns: number, r: number, family: Family): MissionItem =>
+  setField(setField(setField(bareItem(s, LOITER_TURNS, lat, lon, s.alt), "turns", turns, family), "radius", r, family), "exitTangent", 1, family);
+
+/** `items` with the camera on after the first waypoint and off at the end, when it is used. */
+function withCamera(items: MissionItem[], s: SurveySettings, family: Family): MissionItem[] {
+  if (!(s.camDist > 0) || !items.length) return items;
+  const cam = (d: number): MissionItem => setField(bareItem(s, CAM_TRIGG_DIST), "distance", d, family);
+  return [items[0], cam(s.camDist), ...items.slice(1), cam(0)];
+}
+
+/** The part of a circle round `c` (0 to under 1) flown from `a` to `b`, the way of `hand`. */
+function arcBetween(c: LatLonPair, a: LatLonPair, b: LatLonPair, hand: 1 | -1): number {
+  const kx = Math.cos((c[0] * Math.PI) / 180);
+  const angle = ([lat, lon]: LatLonPair) => Math.atan2(lat - c[0], (unwrapLon(c[1], lon) - c[1]) * kx);
+  // Clockwise: angles going down.
+  const part = (hand * (angle(a) - angle(b))) / (2 * Math.PI);
+  return part - Math.floor(part);
+}
+
 /**
  * Where a racetrack is first entered, and the first loiter's turns. Without a tangent entry (or with
  * nothing to enter from on one: the point before inside the circle), at the loop's own entry, half a
@@ -1049,11 +1102,7 @@ function racetrackStart(
   const t = from && tangentPoint({ lat: from[0], lon: from[1], radius: 0, hand: 1 }, { lat: c[0], lon: c[1], radius: r, hand });
   if (!t) return { entry: e, turns: 0.5 };
   // Left half a turn after the loop's entry, opposite it.
-  const kx = Math.cos((c[0] * Math.PI) / 180);
-  const angle = (lat: number, lon: number) => Math.atan2(lat - c[0], (unwrapLon(c[1], lon) - c[1]) * kx);
-  const [out, inAt] = [angle(2 * c[0] - e[0], 2 * c[1] - unwrapLon(c[1], e[1])), angle(t.lat, t.lon)];
-  // Clockwise: angles going down.
-  const arc = ((((hand === 1 ? inAt - out : out - inAt) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
+  const arc = arcBetween(c, [t.lat, t.lon], [2 * c[0] - e[0], 2 * c[1] - unwrapLon(c[1], e[1])], hand);
   return { entry: [t.lat, t.lon], turns: Math.max(0.01, Math.min(0.5, Math.round(arc * 100) / 100)) };
 }
 
@@ -1081,37 +1130,85 @@ export function racetrackItems(
   const s = v.settings;
   if (!path.loiters?.length || !v.line) return [];
   const r = loiterRadiusFlown(v.line.width / 2) * (s.turn === "ccw" ? -1 : 1);
-  const bare = (command: number, lat = 0, lon = 0, z = 0): MissionItem => ({
-    command,
-    frame: s.frame,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: lat,
-    y: lon,
-    z,
-    autocontinue: true,
-  });
   const at = ([lat, lon]: LatLonPair): MissionItem => ({ ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt });
   const first = racetrackStart(path.loiters[0], Math.abs(r), r < 0 ? -1 : 1, s.tangentEntry ? from : null);
   const items = path.loiters.flatMap(({ center, entry, via }, k) => {
     const turns = k === 0 ? first.turns : 0.5;
-    const loiter = setField(
-      setField(setField(bare(LOITER_TURNS, center[0], center[1], s.alt), "turns", turns, family), "radius", r, family),
-      "exitTangent",
-      1,
-      family,
-    );
+    const loiter = loiterItem(s, center, turns, r, family);
     return [entryWaypoint(at(k === 0 ? first.entry : entry), r, family), loiter, ...via.map(at)];
   });
   // The leg back along the other side, to where the first loiter is entered every lap: a whole lap.
   items.push(entryWaypoint(at(path.loiters[0].entry), r, family));
-  if (s.laps !== 1) items.push(setField(setField(bare(DO_JUMP), "jumpTo", 1, family), "repeat", s.laps === 0 ? -1 : s.laps - 1, family));
-  if (s.camDist > 0) {
-    const cam = (d: number): MissionItem => setField(bare(CAM_TRIGG_DIST), "distance", d, family);
-    items.splice(1, 0, cam(s.camDist));
-    items.push(cam(0));
-  }
-  return items;
+  if (s.laps !== 1) items.push(setField(setField(bareItem(s, DO_JUMP), "jumpTo", 1, family), "repeat", s.laps === 0 ? -1 : s.laps - 1, family));
+  return withCamera(items, s, family);
+}
+
+/** A loop's turns are done this much of a circle before it is where it leaves, so the heading alone
+ *  ends it: ArduPlane counts turns from where it is established on the circle, and one that is done
+ *  past the exit goes round again until its heading points at the next waypoint. */
+const LOOP_MARGIN = 0.05;
+/** Least of a circle a loop flies where the line's bend has it leave before a whole one. */
+const LEAST_LOOP = 0.75;
+
+/**
+ * Loops as a plane's mission items: for each, a waypoint where the leg touches its circle and a
+ * LOITER_TURNS round it left on its tangent (as a racetrack's: racetrackItems), then a waypoint at
+ * each of the line's bends before the next. A loop goes round once, on to where its circle points
+ * at the next waypoint: a little over or under a whole turn at a bend. "Fractional turns between 0
+ * and 1 are supported, while turns greater than 1 must be integers", and after them the plane
+ * loiters on until its heading points at the next waypoint
+ * (ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
+ * The last waypoint is a radius straight on from the last loop, for it to leave toward: on
+ * the circle itself, no heading on it would point there. With a tangent entry the first loop is
+ * entered along the leg from `from`.
+ */
+export function loopItems(
+  path: Pick<SurveyPath, "loiters" | "lead">,
+  v: Pick<Survey, "line" | "settings">,
+  family: Family,
+  waypoint: (lat: number, lon: number) => MissionItem,
+  from: LatLonPair | null = null,
+): MissionItem[] {
+  const s = v.settings;
+  const stops = path.loiters;
+  if (!stops?.length || !v.line) return [];
+  const wide = v.line.width / 2 - Math.max(0, s.margin);
+  const radius = loiterRadiusFlown(wide);
+  const hand = s.turn === "ccw" ? -1 : 1;
+  const r = hand * radius;
+  const lead = path.lead ?? [];
+  const at = ([lat, lon]: LatLonPair): MissionItem => ({ ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt });
+  const point = ([lat, lon]: LatLonPair) => ({ lat, lon, radius: 0, hand: 1 as const });
+  const circle = ([lat, lon]: LatLonPair, way: 1 | -1 = hand) => ({ lat, lon, radius, hand: way });
+  const pair = (p: { lat: number; lon: number } | null): LatLonPair | null => p && [p.lat, p.lon];
+  // Beside the line, on the circle flown (its radius may be rounded down).
+  const beside = stops.map(({ center: c, entry: e }): LatLonPair => {
+    const k = radius / wide;
+    return [c[0] + (e[0] - c[0]) * k, wrapLon(c[1] + (unwrapLon(c[1], e[1]) - c[1]) * k)];
+  });
+  const entries = stops.map(({ center }, k): LatLonPair => {
+    const bends = k ? stops[k - 1].via : lead;
+    const before = bends.length ? point(bends[bends.length - 1]) : k ? circle(stops[k - 1].center) : s.tangentEntry && from ? point(from) : null;
+    return pair(before && tangentPoint(before, circle(center))) ?? beside[k];
+  });
+  // Straight on from the last loop, its heading beside the line.
+  const last = stops.length - 1;
+  const f = frameAt([stops[last].center]);
+  const [ex, ey] = f.toXY(beside[last]);
+  const end = f.toLatLon([ex + hand * ey, ey - hand * ex]);
+  const items = stops.flatMap(({ center, via }, k) => {
+    // Left where the leg on touches the circle: seen from its far end, a circle flown the other way.
+    const next = via[0] ?? (k === last ? end : null);
+    const exit = pair(
+      next
+        ? tangentPoint(point(next), circle(center, hand === 1 ? -1 : 1))
+        : tangentPoint(circle(stops[k + 1].center, hand === 1 ? -1 : 1), circle(center, hand === 1 ? -1 : 1)),
+    );
+    const arc = arcBetween(center, entries[k], exit ?? beside[k], hand);
+    const flown = arc < LEAST_LOOP ? 1 + arc : arc;
+    const turns = Math.min(1, Math.round((flown - LOOP_MARGIN) * 100) / 100);
+    return [entryWaypoint(at(entries[k]), r, family), loiterItem(s, center, turns, r, family), ...via.map(at)];
+  });
+  if (!stops[last].via.length) items.push(at(end));
+  return withCamera([...lead.map(at), ...items], s, family);
 }

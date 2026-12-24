@@ -272,7 +272,7 @@ pub struct SurveySettings {
     pub cam_dist: f64,
     /// Racetrack: times round; 0 = forever (DO_JUMP repeat -1).
     pub laps: u32,
-    /// Racetrack: flown into on a tangent, its first waypoint where the leg from the waypoint
+    /// Racetrack and a plane's loops: flown into on a tangent, its first waypoint where the leg from the waypoint
     /// before touches the first loiter's circle going its way round.
     pub tangent_entry: bool,
 }

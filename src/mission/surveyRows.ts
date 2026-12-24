@@ -9,10 +9,10 @@
 // as soon as it has a path, and goes when its rows are deleted. No store: planStore runs both
 // inside each edit (the same undo step).
 import type { MissionItem } from "../core/types";
-import { type Family, catalogStore, getField, isPositional, setField } from "./catalog";
+import { type Family, PLANE, catalogStore, getField, isPositional, setField } from "./catalog";
 import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
-import { type LatLonPair, type Survey, type SurveyStart, endsOnly, isGrid, pathFor, racetrackItems, surveyItems } from "./survey";
+import { type LatLonPair, type Survey, type SurveyStart, endsOnly, isGrid, loopItems, pathFor, racetrackItems, surveyItems } from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -34,8 +34,14 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
   const path = pathFor(v, from);
+  const { pattern } = v.settings;
+  // Loops are loiters for a plane; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
   const items =
-    v.settings.pattern === "racetrack" ? racetrackItems(path, v, mk.family, mk.waypoint, from) : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
+    pattern === "racetrack"
+      ? racetrackItems(path, v, mk.family, mk.waypoint, from)
+      : pattern === "loops" && mk.family === PLANE
+        ? loopItems(path, v, mk.family, mk.waypoint, from)
+        : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -146,8 +152,9 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     // are, with the altitude, frame and camera it has now.
     const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
     const made = surveyRowItems(v, from, mk);
-    // A racetrack with no path keeps its rows: its loiters aren't waypoints to make again.
-    const want = made.length ? made : kept.length && v.settings.pattern !== "racetrack" ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
+    // A racetrack or loops with no path keep their rows: loiters aren't waypoints to make again.
+    const loiters = v.settings.pattern === "racetrack" || old.some((r) => r.command === LOITER_TURNS);
+    const want = made.length ? made : kept.length && !loiters ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
     // Its own DO_JUMP's target is the block's place (surveyJumps), not part of what it makes.
     const target = (w: MissionItem, o: MissionItem | undefined) =>
       o && o.command === w.command && getField(w, "jumpTo", mk.family) !== undefined ? setField(w, "jumpTo", getField(o, "jumpTo", mk.family)!, mk.family) : w;

@@ -1,5 +1,5 @@
 // Tangent entry (a loiter flown into along its circle: the waypoint MCS keeps before it) and the
-// racetrack survey (two half-turn loiters entered that way, lapped with DO_JUMP).
+// racetrack and loops surveys (loiters entered that way and left on their tangent).
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
@@ -306,5 +306,88 @@ describe("a racetrack", () => {
     ps.moveItem(items()[0].uid, 1);
     expect(items()[0].survey).toBeDefined();
     expect(getField(jump(), "jumpTo", PLANE)).toBe(2);
+  });
+});
+
+describe("loops of a plane", () => {
+  function addLoops(points: LatLonPair[], settings: Partial<import("./survey").SurveySettings> = {}, width = 200) {
+    ps.loadMission({ home: null, items: [wp(-900, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points, width } });
+    ss.updateSurvey(id, { settings: { pattern: "loops", spacing: 300, turn: "cw", alt: 120, start: 0, ...settings } });
+    return id;
+  }
+  const loiters = () => items().filter((i) => i.command === 18);
+  const straight = [pt(0, 0), pt(600, 0)];
+
+  it("are a waypoint on each circle and a loiter left on its tangent, then one straight on", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    for (const turn of ["cw", "ccw"] as const) {
+      addLoops(straight, { turn });
+      expect(commands()).toEqual([16, 16, 18, 16, 18, 16, 18, 16]);
+      const side = turn === "cw" ? 100 : -100;
+      [0, 1, 2].forEach((k) => {
+        const [e, n] = places()[1 + 2 * k]!;
+        near(e, 300 * k);
+        near(n, side);
+        const l = items()[2 + 2 * k];
+        near(places()[2 + 2 * k]![1], 0);
+        expect(getField(l, "radius", PLANE)).toBe(side);
+        expect(getField(l, "exitTangent", PLANE)).toBe(1);
+        // Done just before the exit: its heading ends it, once round.
+        expect(getField(l, "turns", PLANE)).toBe(0.95);
+      });
+      const [e, n] = places()[7]!;
+      near(e, 700);
+      near(n, side);
+    }
+  });
+
+  it("around a bend: on the tangent between the circles, once round to where each is left", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    for (const turn of ["cw", "ccw"] as const) {
+      // 45° to the left at the second of three loops.
+      addLoops([pt(0, 0), pt(300, 0), pt(513, 213)], { turn });
+      const turns = loiters().map((l) => getField(l, "turns", PLANE)!);
+      // A left turn leaves a clockwise circle 45° short of a whole one, a counter-clockwise one 45° past it.
+      expect(turns[1]).toBeCloseTo(turn === "cw" ? 0.83 : 1, 2);
+      const at = items().findIndex((i) => i.uid === loiters()[2].uid);
+      const [[ex, ey], [cx, cy]] = [places()[at - 1]!, places()[at]!];
+      near(Math.hypot(ex - cx, ey - cy), 100);
+      // Square to the line there.
+      near((ex - cx) * 212.13 + (ey - cy) * 212.13, 0, 300);
+    }
+  });
+
+  it("follow a bend between loops with a waypoint on it", () => {
+    addLoops([pt(0, 0), pt(505, 0), pt(505, 505)], { spacing: 1000 });
+    expect(commands()).toEqual([16, 16, 18, 16, 16, 18, 16]);
+    near(places()[3]![0], 405);
+    near(places()[3]![1], 100);
+  });
+
+  it("take a tangent entry and the camera commands", () => {
+    const id = addLoops(straight);
+    ss.updateSurvey(id, { settings: { tangentEntry: true, camDist: 20 } });
+    expect(commands()).toEqual([16, 16, 206, 18, 16, 18, 16, 18, 16, 206]);
+    const [x, y] = places()[1]!;
+    near(Math.hypot(x, y), 100);
+    near((x + 900) * x + (y + 500) * y, 0, 1);
+  });
+
+  it("keep their rows while there is no path, and stay inside the edge margin", () => {
+    const id = addLoops(straight, { margin: 20 });
+    near(places()[1]![1], 80);
+    const before = items();
+    ss.updateSurvey(id, { settings: { margin: 500 } });
+    expect(commands()).toEqual(before.map((i) => i.command));
+  });
+
+  it("are waypoints for other vehicles", async () => {
+    const { COPTER } = await import("./catalog");
+    const { setSetting } = await import("../core/settings");
+    setSetting("plan.family", COPTER);
+    addLoops(straight);
+    expect(commands()).toEqual(Array(1 + 3 * 9).fill(16));
   });
 });

@@ -69,7 +69,7 @@ camDist: number,
  */
 laps: number, 
 /**
- * Racetrack: flown into on a tangent, its first waypoint where the leg from the waypoint
+ * Racetrack and a plane's loops: flown into on a tangent, its first waypoint where the leg from the waypoint
  * before touches the first loiter's circle going its way round.
  */
 tangentEntry: boolean, };
