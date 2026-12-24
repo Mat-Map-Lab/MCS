@@ -214,20 +214,28 @@ export function checkpoint(kind: MissionKind = active(), whole = false) {
   syncHistory();
 }
 
-/** How survey rows are made: the plan's waypoint defaults, the vehicle family as it is now. */
-const rowMaker = (): RowMaker => ({ family: currentFamily(), waypoint: newWaypoint, row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }) });
+const LOITER_TURNS = 18;
+const planeParam = (name: string) => autopilotParamValue(name) ?? ASSUMED_PARAMS[name];
+
+/** How survey rows are made: the plan's waypoint defaults, the vehicle family and a plane's own
+ *  loiter radius (ArduPlane's default until the vehicle's is read) as they are now. */
+const rowMaker = (): RowMaker => ({
+  family: currentFamily(),
+  waypoint: newWaypoint,
+  row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }),
+  loiterRadius: Math.abs(paramRadius(LOITER_TURNS, "radius", PLANE, 0, planeParam) ?? ASSUMED_PARAMS.WP_LOITER_RAD),
+});
 
 /** How tangent entries are made: as survey rows, with the loiter radius the plane flies (its
  *  WP_LOITER_RAD for a radius of 0 or ±1 and every LOITER_TIME: fallbacks.ts; ArduPlane's default
  *  until the vehicle's is read). */
 const entryMaker = (): EntryMaker => {
   const family = currentFamily();
-  const param = (name: string) => autopilotParamValue(name) ?? ASSUMED_PARAMS[name];
   return {
     ...rowMaker(),
     radius: (it) => {
       const value = getField(it, "radius", family) ?? 0;
-      return paramRadius(it.command, "radius", family, value, param) ?? value;
+      return paramRadius(it.command, "radius", family, value, planeParam) ?? value;
     },
   };
 };
@@ -379,6 +387,13 @@ export function withCreationDefaults(item: MissionItem): MissionItem {
 }
 /** Vehicle family the plan is for, when no vehicle is connected. */
 export const useManualFamily = () => useSetting<Family>("plan.family", PLANE);
+
+/** Plan for another vehicle type (no vehicle connected): the surveys are made again for it (a
+ *  plane's loops and rings are loiters, others' waypoints), as one undo step. */
+export function setManualFamily(family: Family) {
+  setSetting("plan.family", family);
+  if (docs.mission.store.get().surveys?.length) apply("mission", (s) => ({ surveys: [...(s.surveys ?? [])] }));
+}
 
 /** Family of the connected vehicle if known, otherwise the user's choice. */
 export function currentFamily(): Family {

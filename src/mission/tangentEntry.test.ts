@@ -1,5 +1,5 @@
 // Tangent entry (a loiter flown into along its circle: the waypoint MCS keeps before it) and the
-// racetrack and loops surveys (loiters entered that way and left on their tangent).
+// racetrack, loops, ring and spiral surveys (loiters entered that way and left on their tangent).
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
@@ -11,6 +11,7 @@ type TE = typeof import("./tangentEntry");
 let ps: PS;
 let ss: SS;
 let te: TE;
+let sv: typeof import("./survey");
 
 // Meigs Field.
 const LAT0 = 41.8586;
@@ -41,6 +42,7 @@ beforeEach(async () => {
   ps = await import("./planStore");
   ss = await import("./surveyStore");
   te = await import("./tangentEntry");
+  sv = await import("./survey");
   const { catalogStore, PLANE } = await import("./catalog");
   const ALL = 0xffff;
   const at = (field: string, slot: 1 | 2 | 3 | 4, vehicles = ALL) => ({ field, slot, vehicles, choices: [] });
@@ -516,5 +518,132 @@ describe("a plane's LOITER_TURNS of less than a turn", () => {
     expect((await plan(0.5)).arc).toBeNull();
     expect((await plan(2)).arc).toBeNull();
     expect((await plan(0.2, "copter")).arc).toBeNull();
+  });
+});
+
+describe("rings and spirals of a plane over a circle", () => {
+  function addRound(radius: number, settings: Partial<import("./survey").SurveySettings>) {
+    ps.loadMission({ home: null, items: [wp(-900, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const [lat, lon] = pt(0, 0);
+    const circle = { lat, lon, radius };
+    const id = ss.newSurvey(sv.circleArea(circle), undefined, { circle });
+    ss.updateSurvey(id, { settings: { alt: 120, spacing: 50, turn: "cw", rings: "inward", ...settings } });
+    return id;
+  }
+  const loiters = () => items().filter((i) => i.command === 18);
+  const radii = () => loiters().map((l) => l.param3);
+
+  it("concentric: one loiter a ring round the center; tighter than WP_LOITER_RAD (60 m), waypoints", () => {
+    addRound(250, { pattern: "concentric" });
+    expect(radii()).toEqual([250, 200, 150, 100]);
+    for (const l of loiters()) near(Math.hypot(...en(l.x, l.y)), 0);
+    // The 50 m ring, after the last loiter and the waypoint it leaves toward.
+    const at = items().findIndex((i) => i.uid === loiters()[3].uid);
+    const inner = places().slice(at + 2);
+    expect(inner.length).toBeGreaterThanOrEqual(8);
+    for (const p of inner) near(Math.hypot(...p!), 50);
+    // Outward, the waypoints come first; counter-clockwise, negative radii.
+    addRound(250, { pattern: "concentric", rings: "outward", turn: "ccw" });
+    expect(radii()).toEqual([-100, -150, -200, -250]);
+    expect(commands().slice(1, 9)).toEqual(Array(8).fill(16));
+  });
+
+  it("spiral: half circles, each joined to the next in the same direction, never over the edge", () => {
+    for (const turn of ["cw", "ccw"] as const)
+      for (const rings of ["inward", "outward"] as const)
+        for (const [radius, spacing] of [
+          [250, 50],
+          [237, 33],
+          [900, 140],
+        ]) {
+          addRound(radius, { pattern: "spiral", turn, rings, spacing });
+          const ls = loiters();
+          expect(ls.length).toBeGreaterThan(3);
+          ls.forEach((l, k) => {
+            const r = Math.abs(l.param3);
+            const [x, y] = en(l.x, l.y);
+            // ArduPlane's whole meters, or tens of them.
+            expect(r % (r > 255 ? 10 : 1)).toBe(0);
+            expect(r).toBeGreaterThanOrEqual(60);
+            if (!k) return;
+            const [px, py] = en(ls[k - 1].x, ls[k - 1].y);
+            // Touching from the inside: the centers as far apart as the radii differ.
+            near(Math.hypot(x - px, y - py), Math.abs(r - Math.abs(ls[k - 1].param3)), 1);
+            near(Math.abs(Math.abs(ls[k - 1].param3) - r), spacing / 2, radius > 255 ? 20.5 : 2.5);
+          });
+          // The far side of a half circle: where it begins or ends.
+          for (const l of ls) expect(Math.abs(l.param3) - Math.hypot(...en(l.x, l.y))).toBeLessThanOrEqual(radius + 1);
+        }
+  });
+
+  it("concentric: a straight leg touching the smaller ring joins each two, met and left at one place", () => {
+    for (const turn of ["cw", "ccw"] as const)
+      for (const rings of ["inward", "outward"] as const) {
+        addRound(400, { pattern: "concentric", spacing: 80, turn, rings });
+        const all = places();
+        const at = items().flatMap((l, i) => (l.command === 18 ? [i] : []));
+        expect(at.length).toBeGreaterThan(3);
+        at.forEach((i, k) => {
+          if (!k) return;
+          const r = Math.abs(items()[i].param3);
+          const [ex, ey] = all[i - 1]!;
+          near(Math.hypot(ex, ey), r, 1);
+          if (rings === "inward") {
+            // Along the ring where the leg meets it, going its way round.
+            const [px, py] = all[i - 2]!;
+            near(((ex - px) * ex + (ey - py) * ey) / r, 0, 1);
+            expect(Math.sign((ex - px) * ey - (ey - py) * ex)).toBe(turn === "cw" ? 1 : -1);
+          } else {
+            // Straight on from the ring before: no waypoint between its loiter and the next's entry.
+            expect(i - at[k - 1]).toBe(2);
+          }
+        });
+      }
+  });
+
+  it("each loiter leaves toward a waypoint on its tangent, reached at once", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    for (const pattern of ["spiral", "concentric"] as const) {
+      addRound(250, { pattern });
+      const all = items();
+      all.forEach((l, i) => {
+        if (l.command !== 18) return;
+        const [cx, cy] = en(l.x, l.y);
+        const [x, y] = places()[i + 1]!;
+        // Off the circle by the tangent's third of a radius.
+        const ahead = Math.sqrt(Math.hypot(x - cx, y - cy) ** 2 - l.param3 ** 2);
+        near(ahead, l.param3 / 3, 1);
+        expect(getField(all[i + 1], "acceptRadius", PLANE)).toBeGreaterThan(ahead);
+        expect(getField(l, "exitTangent", PLANE)).toBe(1);
+      });
+    }
+  });
+
+  it("take a tangent entry", () => {
+    for (const pattern of ["spiral", "concentric"] as const) {
+      const id = addRound(250, { pattern });
+      ss.updateSurvey(id, { settings: { tangentEntry: true } });
+      const [x, y] = places()[1]!;
+      near(Math.hypot(x, y), 250);
+      near((x + 900) * x + (y + 500) * y, 0, 1);
+    }
+  });
+
+  it("are waypoints where every ring is tight, over a polygon, and for other vehicles", async () => {
+    addRound(50, { pattern: "spiral", spacing: 10 });
+    expect(loiters()).toHaveLength(0);
+    expect(items().length).toBeGreaterThan(10);
+    const id = ss.newSurvey([pt(-300, -300), pt(300, -300), pt(300, 300), pt(-300, 300)]);
+    ss.updateSurvey(id, { settings: { pattern: "concentric", spacing: 50 } });
+    expect(loiters()).toHaveLength(0);
+    const { COPTER } = await import("./catalog");
+    const { PLANE } = await import("./catalog");
+    addRound(250, { pattern: "concentric" });
+    // Choosing the vehicle type makes the surveys again for it.
+    ps.setManualFamily(COPTER);
+    expect(loiters()).toHaveLength(0);
+    ps.setManualFamily(PLANE);
+    expect(loiters()).toHaveLength(4);
   });
 });

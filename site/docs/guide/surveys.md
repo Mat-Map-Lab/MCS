@@ -75,7 +75,7 @@ You see only the settings that the pattern uses.
 | **Rings**, **Turns** | From outside in or inside out, and clockwise or counterclockwise                                                                    |
 | **Turn radius**      | Racetrack: the radius of the loiter at each end                                                                                     |
 | **Laps**             | Racetrack: how many times round before the mission goes on. 0 flies it until you take over                                          |
-| **Entry tangent**    | Racetrack, and loops of a plane: flies into the first loiter along its circle, from the waypoint before                             |
+| **Entry tangent**    | Racetrack, and a plane's loops, rings and spirals: flies into the first loiter along its circle, from the waypoint before           |
 | **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                    |
 | **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands |
 
@@ -149,6 +149,28 @@ the leg arrives, as in a racetrack. That takes two items for each loop, and the 
 - With **Entry tangent**, the first loop is entered along its circle from the waypoint before (or home).
 
 Other vehicles have no **Exit tangent**, so they fly each loop as a ring of waypoints.
+
+## Rings and spirals with a plane
+
+Over a survey circle, ArduPlane flies **Concentric** and **Spiral** with **LOITER_TURNS** instead of a ring
+of waypoints, so it follows true curves with far fewer items.
+
+- **Concentric**: one loiter for each ring, joined by short straight legs. Going in, each leg runs onto the
+  next ring along its edge; going out, the plane flies straight on until it reaches the next ring. So it
+  never swings back and forth between rings, and flies each one whole.
+- **Spiral**: half circles joined end to end, each half a **Spacing** smaller than the last (or larger, from
+  inside to outside).
+- After each loiter there's a waypoint just ahead. It gives the plane a heading to leave on, and counts as
+  reached right away.
+- Circles tighter than the plane's own **WP_LOITER_RAD** (60 m until MCS has read it) stay as waypoints. A
+  plane that can't turn as tightly as a loiter asks may circle there forever.
+- ArduPlane stores a radius in whole meters, and in tens of meters over 255 m, so the gaps between large
+  rings can vary by up to 10 m, and between turns of a large spiral by a little more.
+
+With **Entry tangent**, the plane joins the first circle along its edge. Without it, the plane arrives across
+the circle and can miss a short stretch where it begins.
+
+Polygons, and other vehicles, use waypoints.
 
 ## A survey in the mission
 

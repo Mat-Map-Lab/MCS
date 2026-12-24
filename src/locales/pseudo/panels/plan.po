@@ -102,6 +102,10 @@ msgctxt "mission table column"
 msgid "Entry tangent"
 msgstr ""
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr ""
@@ -1406,10 +1410,6 @@ msgstr ""
 #: src/panels/plan/planTools.tsx
 msgctxt "fence tool: the fence return point"
 msgid "Return"
-msgstr ""
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Fly into the first loop along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
 msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx

@@ -345,9 +345,9 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const altUnit = units.alt;
   const lastRow = firstRow + rows.length - 1;
   const { family } = usePlanFamily();
-  const loiterLoops = loops && family === PLANE;
-  // A plane's loops are loiters: only the waypoints between them count.
-  const waypoints = loiterLoops ? rows.filter((r) => r.command === 16).length : path.points.length;
+  // A plane's loops, and its rings over a circle, are loiters: only the waypoints between them count.
+  const loiters = family === PLANE && (loops || (rings && !!v.circle));
+  const waypoints = loiters ? rows.filter((r) => r.command === 16).length : path.points.length;
   const passes = path.passes;
   const lengthText = formatTotal(length, units);
   const cam = s.camDist > 0 ? 2 : 0;
@@ -512,7 +512,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         )}
 
-        {(racetrack || loiterLoops) && (
+        {(racetrack || loiters) && (
           <>
             <label>
               <Trans context="mission table column">Entry tangent</Trans>
@@ -526,7 +526,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 title={
                   racetrack
                     ? t`Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`
-                    : t`Fly into the first loop along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way`
+                    : t`Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way`
                 }
               />
             </span>

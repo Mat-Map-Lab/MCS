@@ -1246,3 +1246,152 @@ export function loopItems(
   if (!stops[last].via.length) items.push(at(end));
   return withCamera([...lead.map(at), ...items], s, family);
 }
+
+/** How near a waypoint between two rings counts as reached (m): room to turn onto the leg across,
+ *  or onto the next ring, without cutting inside it. */
+const RING_ACCEPT = 40;
+/** Turns of a whole ring and of a spiral's half turn: short of where each is left, however late the
+ *  plane is established on it; past them the heading alone ends it, at the exit. */
+const RING_TURNS = 0.8;
+const HALF_TURNS = 0.35;
+
+/** A stretch of rings or a spiral, in m from the area's center: a loiter, left at bearing `out`
+ *  from its own center, or (too tight for one) waypoints. */
+type RoundLeg = RoundLoiter | { points: XY[] };
+interface RoundLoiter {
+  center: XY;
+  radius: number;
+  out: number;
+  turns: number;
+  /** The waypoint on its circle it is entered at, where the leg across to it touches it. */
+  enter?: XY;
+  /** How far past its exit the waypoint it leaves toward is (m); 0: the next one's `enter` is it. */
+  ahead: number;
+}
+
+const onBearing = (r: number, b: number): XY => [r * Math.sin(b), r * Math.cos(b)];
+
+/**
+ * Concentric rings from bearing `b0`, each a whole circle round the center; `tightest`: see
+ * ringItems. From one to the next is a straight leg touching the smaller of the two: inward, turned
+ * onto just past the exit and flown until it runs along the next ring; outward, straight on along
+ * the exit's tangent to where it crosses the next. So the plane turns one way only, and each ring
+ * is flown from where it is met right round to there again.
+ */
+function ringLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, tightest: number): RoundLeg[] {
+  const radii: number[] = [];
+  for (let r = top; r > s.spacing / 4 || !radii.length; r -= s.spacing) {
+    const flown = r < tightest ? r : loiterRadiusFlown(Math.floor(r + 1e-6));
+    if (flown !== radii[radii.length - 1]) radii.push(flown);
+  }
+  const outward = s.rings === "outward";
+  if (outward) radii.reverse();
+  // Where the ring before is left: its bearing, then its waypoint ahead's (how far out, which bearing).
+  let b = b0;
+  let from = { r: 0, b: b0 };
+  return radii.map((radius, k) => {
+    if (k) b = from.b + hand * Math.acos(Math.min(radius, from.r) / Math.max(radius, from.r));
+    if (radius < tightest) {
+      from = { r: radius, b };
+      const n = pointsRound(radius, s.spacing);
+      return { points: Array.from({ length: n + 1 }, (_, j) => onBearing(radius, b + (hand * 2 * Math.PI * (j % n)) / n)) };
+    }
+    const last = k === radii.length - 1;
+    const ahead = outward && !last ? 0 : radius / 3;
+    from = { r: Math.hypot(radius, ahead), b: b + hand * Math.atan2(ahead, radius) };
+    return { center: [0, 0], radius, out: b, turns: RING_TURNS, ahead, ...(k ? { enter: onBearing(radius, b) } : {}) };
+  });
+}
+
+/**
+ * A spiral from bearing `b0` as half circles joined end to end, their centers on one line through
+ * the area's center, each `spacing` / 2 less in radius than the one before (more, outward). Two
+ * meet with both centers on the same radius, so in the same direction. A loiter's radius is a whole
+ * number of meters (of 10 m over 255 m): each half circle makes up for the rounding of the one
+ * before it. `tightest`: see ringItems.
+ */
+function spiralLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, tightest: number): RoundLeg[] {
+  const step = s.spacing / 2;
+  const halves = Math.max(1, Math.round((top - Math.min(top, s.spacing / 4)) / step));
+  // How far out half circle k begins (and the one before it ends).
+  const want = (k: number) => Math.max(0, top - (s.rings === "outward" ? halves - k : k) * step);
+  const legs: RoundLeg[] = [];
+  let at = want(0);
+  for (let k = 0; k < halves; k++) {
+    const b = b0 + hand * Math.PI * k;
+    const exact = (at + want(k + 1)) / 2;
+    if (exact < tightest) {
+      const n = Math.ceil(pointsRound(exact, s.spacing) / 2);
+      const [r0, r1] = [at, want(k + 1)];
+      const points = Array.from({ length: n + 1 }, (_, j) => onBearing(r0 + ((r1 - r0) * j) / n, b + (hand * Math.PI * j) / n));
+      // The last half circle ended where this one begins.
+      legs.push({ points: k ? points.slice(1) : points });
+      at = r1;
+      continue;
+    }
+    const grain = exact > 255 ? 10 : 1;
+    let radius = Math.min(2550, grain * Math.round(exact / grain));
+    // Not out over the edge.
+    if (2 * radius - at > top + 1e-6) radius = grain * Math.floor(exact / grain);
+    legs.push({ center: onBearing(at - radius, b), radius, out: b + hand * Math.PI, turns: HALF_TURNS, ahead: Math.min(200, radius / 3) });
+    at = 2 * radius - at;
+  }
+  return legs;
+}
+
+/**
+ * Concentric rings or a spiral over a circular area as a plane's mission items: LOITER_TURNS (see
+ * ringLegs, spiralLegs), the first with an entry waypoint on its circle, each left on its
+ * tangent toward a waypoint ahead of where it is left (outward rings: the next one's own entry,
+ * out on that ring). The one ahead is reached at once
+ * (its accept radius is longer than the way to it): it is there for the heading to point at, which
+ * is what ends a loiter once its turns are done (loopItems). The next loiter's own center is inside
+ * the circle, where no heading on it points.
+ *
+ * Circles under `tightest` m (WP_LOITER_RAD, the radius the plane is set up to fly) are waypoints,
+ * as for other vehicles: ArduPlane counts a loiter's turns only once it is on the circle, and one
+ * tighter than it can turn may keep it circling for good (seen in SITL: 15 m at 22 m/s).
+ * `from`: as for `surveyPath`; with a tangent entry a first loiter is entered along the leg from it.
+ */
+export function ringItems(
+  v: Pick<Survey, "circle" | "settings">,
+  family: Family,
+  waypoint: (lat: number, lon: number) => MissionItem,
+  from: LatLonPair | null,
+  tightest: number,
+): MissionItem[] {
+  const { circle, settings: s } = v;
+  const top = circle ? circle.radius - Math.max(0, s.margin) : 0;
+  if (!circle || top <= 0) return [];
+  const f = frameAt([[circle.lat, circle.lon]]);
+  const hand = s.turn === "ccw" ? -1 : 1;
+  const legsFrom = (b0: number) => (s.pattern === "spiral" ? spiralLegs : ringLegs)(top, s, b0, hand, tightest);
+  const bearing = (p: LatLonPair) => Math.atan2(...f.toXY(p));
+  // Where a first loiter begins: how far out from the area's center.
+  const first = legsFrom(0)[0];
+  const start = "points" in first ? null : first.center[1] + first.radius;
+  const touch =
+    s.tangentEntry && from && start !== null
+      ? tangentPoint({ lat: from[0], lon: from[1], radius: 0, hand: 1 }, { lat: circle.lat, lon: circle.lon, radius: start, hand })
+      : null;
+  const b0 = touch ? bearing([touch.lat, touch.lon]) : from ? bearing(from) : 0;
+  const at = (p: XY): MissionItem => {
+    const [lat, lon] = f.toLatLon(p);
+    return { ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt };
+  };
+  const items = "points" in first || start === null ? [] : [entryWaypoint(at(onBearing(start, b0)), first.radius, family)];
+  for (const leg of legsFrom(b0)) {
+    if ("points" in leg) {
+      items.push(...leg.points.map(at));
+      continue;
+    }
+    const { center, radius, out, turns, enter, ahead } = leg;
+    if (enter) items.push(entryWaypoint(at(enter), Math.min(radius, 2 * RING_ACCEPT), family));
+    items.push(loiterItem(s, f.toLatLon(center), turns, hand * radius, family));
+    if (!ahead) continue;
+    const leave = add(add(center, onBearing(radius, out)), onBearing(ahead, out + (hand * Math.PI) / 2));
+    // Accepted at half the radius given: a quarter more than the way there.
+    items.push(entryWaypoint(at(leave), 2.5 * ahead, family));
+  }
+  return withCamera(items, s, family);
+}

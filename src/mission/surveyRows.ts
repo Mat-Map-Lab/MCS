@@ -12,7 +12,19 @@ import type { MissionItem } from "../core/types";
 import { type Family, PLANE, catalogStore, getField, isPositional, setField } from "./catalog";
 import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
-import { type LatLonPair, type Survey, type SurveyStart, endsOnly, isGrid, loopItems, pathFor, racetrackItems, surveyItems } from "./survey";
+import {
+  type LatLonPair,
+  type Survey,
+  type SurveyStart,
+  endsOnly,
+  isGrid,
+  isRings,
+  loopItems,
+  pathFor,
+  racetrackItems,
+  ringItems,
+  surveyItems,
+} from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -20,28 +32,32 @@ export interface RowMaker {
   family: Family;
   waypoint: (lat: number, lon: number) => MissionItem;
   row: (it: MissionItem, uid?: number) => PlanItem;
+  /** WP_LOITER_RAD (m): rings and spirals tighter than it stay waypoints. */
+  loiterRadius: number;
 }
 
-/** The survey's rows as last made, by what they were made from (the point flown from before it
- *  and the vehicle family): a survey not changed and not moved isn't made again on every edit. */
+/** The survey's rows as last made, by what they were made from (the point flown from before it,
+ *  the vehicle family and its loiter radius): a survey not changed and not moved isn't made again on every edit. */
 const made = new WeakMap<Survey, { key: string; items: MissionItem[] }>();
 
 /** The mission items survey `v` makes when flown from `from` (empty: no path, see surveyPath). */
-export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowMaker, "family" | "waypoint">): MissionItem[] {
+export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowMaker, "family" | "waypoint" | "loiterRadius">): MissionItem[] {
   // Camera commands take their distance through the command list: rows made before it is loaded
   // aren't kept once it is (planStore doesn't add a survey to the mission before it is).
-  const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}`;
+  const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}|${mk.loiterRadius}`;
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
   const path = pathFor(v, from);
   const { pattern } = v.settings;
-  // Loops are loiters for a plane; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
+  // Loops, and rings and spirals over a circle, are loiters for a plane; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
   const items =
     pattern === "racetrack"
       ? racetrackItems(path, v, mk.family, mk.waypoint, from)
       : pattern === "loops" && mk.family === PLANE
         ? loopItems(path, v, mk.family, mk.waypoint, from)
-        : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
+        : isRings(pattern) && v.circle && mk.family === PLANE && path.points.length
+          ? ringItems(v, mk.family, mk.waypoint, from, mk.loiterRadius)
+          : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
