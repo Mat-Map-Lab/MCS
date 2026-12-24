@@ -67,6 +67,10 @@ msgstr "{flown}: {leg} заходить у землю {place} (уперше); д
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Крутіше, ніж може летіти цей апарат: набір {angle}°, обмеження {limit}° ({source}). Розсуньте точки маршруту або змініть висоти."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "Місія на апараті ідентична: без змін"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Заборонений полігон геозони {number} (кутів: {corners})"
@@ -206,6 +210,10 @@ msgstr "Коптер зупиняється тут: система відлік�
 #: src/mission/planFile.ts
 msgid ", "
 msgstr ", "
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Точки збору на апараті ідентичні: без змін"
 
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
@@ -426,6 +434,10 @@ msgstr "коло"
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
 msgstr "Експортовано для Mission Planner: {files}"
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "Геозона на апараті ідентична: без змін"
 
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"

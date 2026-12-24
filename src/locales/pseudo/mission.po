@@ -67,6 +67,10 @@ msgstr ""
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr ""
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr ""
@@ -205,6 +209,10 @@ msgstr ""
 #: src/mission/overlays.ts
 #: src/mission/planFile.ts
 msgid ", "
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
 msgstr ""
 
 #: src/mission/survey.ts
@@ -425,6 +433,10 @@ msgstr ""
 
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
 msgstr ""
 
 #: src/mission/overlays.ts

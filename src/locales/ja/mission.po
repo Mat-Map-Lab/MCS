@@ -67,6 +67,10 @@ msgstr "{flown}、{leg}は{place}で{surface}にぶつかります(最初の箇�
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "この機体には急すぎます: 上昇角{angle}°、限界{limit}°({source})。ウェイポイントの間隔を広げるか、高度を変更してください。"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "機体のミッションは同一です: 変更なし"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "フェンス除外ポリゴン{number}(角{corners}個)"
@@ -206,6 +210,10 @@ msgstr "コプターはここで停止します: 高度基準が地形とそれ�
 #: src/mission/planFile.ts
 msgid ", "
 msgstr ", "
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "機体のラリーポイントは同一です: 変更なし"
 
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
@@ -426,6 +434,10 @@ msgstr "旋回円"
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
 msgstr "Mission Planner用にエクスポートしました: {files}"
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "機体のフェンスは同一です: 変更なし"
 
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"

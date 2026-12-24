@@ -15,8 +15,8 @@ import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
 import type { ActionOutcome, Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
 import { noteParamWritten } from "../vehicle/paramStore";
-import { loadMission, markSaved, toMission } from "../mission/planStore";
-import { vehicleListStore } from "../mission/vehicleMission";
+import { markSaved, toMission } from "../mission/planStore";
+import { showInPlan, vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
 import { validColor } from "../shell/buttonColor";
@@ -171,7 +171,7 @@ function onLogic(e: LogicEvent) {
     case "missionRead":
       vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
       if (!e.plan) break;
-      loadMission(e.mission, false, "mission");
+      showInPlan(e.sysid, e.mission);
       logMessage(missionMessage("read", e.mission.items.length));
       break;
     case "missionWritten":

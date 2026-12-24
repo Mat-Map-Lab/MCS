@@ -67,6 +67,10 @@ msgstr "{flown}, {leg} חודר אל {surface} {place} (ראשון) (מגדלי�
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "תלול יותר ממה שהכלי הזה יכול לטוס: טיפוס של {angle}°, מגבלה {limit}° ({source}). הרחק את נקודות הציון זו מזו או שנה את הגבהים."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "המשימה בכלי זהה: אין שינויים"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "מצולע החרגה של הגדר {number} ({corners} פינות)"
@@ -206,6 +210,10 @@ msgstr "ה-Copter עוצר כאן: מסגרת הגובה משתנה בין פנ�
 #: src/mission/planFile.ts
 msgid ", "
 msgstr ", "
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "נקודות ההתכנסות בכלי זהות: אין שינויים"
 
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
@@ -426,6 +434,10 @@ msgstr "המעגל"
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
 msgstr "יוצא עבור Mission Planner: {files}"
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "הגדר בכלי זהה: אין שינויים"
 
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"

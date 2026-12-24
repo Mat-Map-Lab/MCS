@@ -235,6 +235,7 @@ mission; on **Fence** and **Rally** it's that list. Write each list you changed.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.
 - Read replaces the list on the screen. **↶ Undo** brings back what was there.
+- If the vehicle already holds the same list, Read changes nothing and says so. Your surveys and locks stay.
 - When MCS connects, it reads the vehicle's lists. They go into the plan only where the plan is empty, so
   your work isn't replaced.
 

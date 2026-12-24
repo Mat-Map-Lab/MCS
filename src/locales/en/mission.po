@@ -67,6 +67,10 @@ msgstr "{flown}, {leg} goes into {surface} {place} (first) (towers and wires are
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "The mission on the vehicle is identical: no changes"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Fence exclusion polygon {number} ({corners} corners)"
@@ -206,6 +210,10 @@ msgstr "The copter stops here: the altitude frame changes between Terrain and no
 #: src/mission/planFile.ts
 msgid ", "
 msgstr ", "
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "The rally points on the vehicle are identical: no changes"
 
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
@@ -426,6 +434,10 @@ msgstr "the circle"
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
 msgstr "Exported for Mission Planner: {files}"
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "The fence on the vehicle is identical: no changes"
 
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"

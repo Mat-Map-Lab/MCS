@@ -67,6 +67,10 @@ msgstr "{flown}, {leg} entra en {surface} {place} (primera vez) (no se comprueba
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Más empinado de lo que este vehículo puede volar: un ascenso de {angle}°, límite {limit}° ({source}). Separa los waypoints o cambia las altitudes."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "La misión del vehículo es idéntica: sin cambios"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Polígono de exclusión de geovalla {number} ({corners} vértices)"
@@ -206,6 +210,10 @@ msgstr "El cóptero se detiene aquí: el marco de altitud cambia entre Terreno y
 #: src/mission/planFile.ts
 msgid ", "
 msgstr ", "
+
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Los puntos de reunión del vehículo son idénticos: sin cambios"
 
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
@@ -426,6 +434,10 @@ msgstr "el círculo"
 #: src/mission/planFile.ts
 msgid "Exported for Mission Planner: {files}"
 msgstr "Exportado para Mission Planner: {files}"
+
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "La geovalla del vehículo es idéntica: sin cambios"
 
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"

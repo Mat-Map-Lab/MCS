@@ -99,7 +99,9 @@ In the **Command** table, a survey is one row, however many waypoints it has.
   that; **↶ Undo** brings it back.
 - **✕** deletes the survey.
 
-The vehicle gets plain waypoints. Surveys stay editable in the plan on your computer and in `.mission`
-files, so save one before you close a plan you want to change later.
+The vehicle gets plain waypoints. If you read them back unchanged, MCS keeps your survey. If the
+vehicle's mission is different, it replaces the plan, survey included; **↶ Undo** brings it back.
+Surveys stay editable in the plan on your computer and in `.mission` files, so save one before you close
+a plan you want to change later.
 
 To look at the survey over the terrain, switch the map to the [3D view](/guide/view-3d).

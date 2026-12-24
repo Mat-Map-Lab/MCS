@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem, PlanFile } from "../../core/types";
-import { type App, startApp } from "../../test/harness";
+import { type App, startApp, vehicle } from "../../test/harness";
 import { DEFAULT_GCS } from "../../mission/gcs";
 
 let app: App;
@@ -300,5 +300,63 @@ describe("set names", () => {
     expect(pf.setPaths("C:\\p\\a.mission")).toEqual({ mission: "C:\\p\\a.waypoints", fence: "C:\\p\\a.fence", rally: "C:\\p\\a.rally" });
     expect(pf.setPaths("a.TXT").fence).toBe("a.fence");
     expect(pf.setPaths("a.b").mission).toBe("a.b.waypoints");
+  });
+});
+
+describe("Read", () => {
+  /** A mission with a survey and a lock, a Plane connected, and what it answers a read with. */
+  async function planned() {
+    cleanup();
+    let onVehicle: MissionItem[] = [];
+    app = await startApp({ reply: (cmd) => (cmd === "mission_download" ? { home: { ...wp(16, 41, 200), frame: 0 }, items: onVehicle } : undefined) });
+    ps = await import("../../mission/planStore");
+    const ss = await import("../../mission/surveyStore");
+    const { catalogStore } = await import("../../mission/catalog");
+    catalogStore.set({
+      fields: [],
+      commands: [{ id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: 0xffff, hasLocation: true, hasAlt: true, params: [] }],
+    });
+    const { MissionButtons } = await import("./MissionButtons");
+    render(<MissionButtons compact show="vehicle" />);
+    await app.sendTelemetry(vehicle());
+    ps.addItem(wp(16, 40), true, "mission");
+    const id = ss.newSurvey([
+      [40, -87],
+      [40, -86.998],
+      [40.002, -86.998],
+      [40.002, -87],
+    ]);
+    ss.updateSurvey(id, { settings: { spacing: 50, alt: 60 } });
+    onVehicle = ps.toMission("mission").items;
+    expect(onVehicle.length).toBeGreaterThan(3);
+    await waitFor(() => expect((screen.getByRole("button", { name: /Read/ }) as HTMLButtonElement).disabled).toBe(false));
+    return (items: MissionItem[]) => (onVehicle = items);
+  }
+
+  it("keeps the plan, its surveys and undo, when the vehicle holds the same mission, and says so", async () => {
+    const setVehicle = await planned();
+    // As ArduPilot sends items back: not every value is the one it was sent.
+    setVehicle(ps.toMission("mission").items.map((it) => ({ ...it, autocontinue: false })));
+    const before = ps.planStore.get();
+    await click(/Read/);
+    await waitFor(() => expect(document.querySelector(".toast.info")?.textContent).toBe("The mission on the vehicle is identical: no changes"));
+    expect(ps.planStore.get().items).toBe(before.items);
+    expect(ps.planStore.get().surveys).toBe(before.surveys);
+    expect(ps.planStore.get().dirty).toBe(false);
+    // The maps compare the two lists too: they must not say the plan differs.
+    const { vehicleMissionStore } = await import("../../mission/vehicleMission");
+    expect(vehicleMissionStore.get()?.mission.items).toEqual(ps.toMission("mission").items);
+  });
+
+  it("replaces the plan when anything differs; undo brings the survey back", async () => {
+    const setVehicle = await planned();
+    const items = ps.toMission("mission").items;
+    setVehicle(items.map((it, i) => (i === 2 ? { ...it, z: it.z + 1 } : it)));
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().surveys).toBeUndefined());
+    expect(document.querySelector(".toast")).toBeNull();
+    expect(ps.planStore.get().items[2].z).toBe(items[2].z + 1);
+    ps.undo("mission");
+    expect(ps.planStore.get().surveys).toHaveLength(1);
   });
 });
