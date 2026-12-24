@@ -37,6 +37,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
     let _ = std::fs::remove_dir_all(plugin_home(port));
+    let _ = std::fs::remove_file(passthrough_file(port));
     // Terrain folders of their own: tests running in parallel write the same fixture files.
     let terrain_dir = scratch.join(format!("terrain-{port}"));
     let _ = std::fs::remove_dir_all(&terrain_dir);
@@ -131,7 +132,13 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::firmware::firmware_cancel,
             super::firmware::firmware_dfu_devices,
             super::firmware::firmware_install_bootloader,
+            super::passthrough::passthrough_state,
+            super::passthrough::passthrough_ports,
+            super::passthrough::passthrough_start,
+            super::passthrough::passthrough_finish,
+            super::passthrough::passthrough_forget,
         ])
+        .manage(Arc::new(super::passthrough::PassthroughHost::at(Some(passthrough_file(port)))))
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
@@ -149,6 +156,10 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
 /// The plugin folder (plugins.json, plugin-runs) of the test app listening on `port`.
 fn plugin_home(port: u16) -> std::path::PathBuf {
     std::env::temp_dir().join("mcs-ipc-tests").join(format!("plugins-{port}"))
+}
+
+fn passthrough_file(port: u16) -> std::path::PathBuf {
+    std::env::temp_dir().join("mcs-ipc-tests").join(format!("passthrough-{port}.json"))
 }
 
 fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
@@ -1532,4 +1543,113 @@ fn rtk_corrections_reach_the_vehicle() {
     let refused = invoke(&webview, "rtk_survey_in", json!({ "settings": { "accuracyM": 2.0, "durationS": 60 } })).unwrap_err();
     assert!(refused.as_str().unwrap().contains("serial port"), "{refused}");
     assert_eq!(invoke(&webview, "rtk_disconnect", json!({})).unwrap()["state"], json!("off"));
+}
+
+/// VEHICLE > Passthrough with ArduPilot before 4.7.4: after passthrough timed out the autopilot sends
+/// heartbeats but takes nothing on the port. Finish doesn't keep sending into it: it lets the port go
+/// and asks for a restart; after the restart, Finish puts the settings back.
+#[test]
+fn passthrough_asks_for_a_restart_when_the_autopilot_stops_reading() {
+    use mcs_vehicle::passthrough_fake::FakePassthrough;
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    let fake = Arc::new(Mutex::new(FakePassthrough::new(Duration::from_millis(50))));
+    fake.lock().unwrap().deaf_after_timeout = true;
+    let (f, vv) = (fake.clone(), v.clone());
+    std::thread::spawn(move || {
+        loop {
+            let mut out = f.lock().unwrap().tick();
+            match rx.recv_timeout(Duration::from_millis(10)) {
+                Ok((m, _)) => out.extend(f.lock().unwrap().handle(&m)),
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(_) => {}
+            }
+            out.iter().for_each(|m| drop(vv.send(&H, m)));
+        }
+    });
+    assert!(wait_until(Duration::from_secs(3), || hub.vehicle_target(1).is_ok()));
+    let state = || invoke(&webview, "passthrough_state", json!({})).unwrap();
+    let options = json!({ "options": { "sysid": 1, "port": 2, "baud": 57, "timeoutS": 60, "secondUsb": null } });
+    assert_eq!(invoke(&webview, "passthrough_start", options).unwrap()["phase"], "ready");
+
+    invoke(&webview, "passthrough_finish", json!({})).unwrap();
+    assert!(wait_until(Duration::from_secs(30), || state()["phase"] == "leftover"), "{}", state());
+    let error = state()["error"].as_str().unwrap_or_default().to_string();
+    assert!(error.contains("4.7.4") && error.contains("Unplug USB"), "{error}");
+    assert!(!hub.is_connected(), "MCS let the port go");
+    assert_eq!(fake.lock().unwrap().get("SERIAL2_BAUD"), 57.0, "nothing put back yet");
+
+    // The user power-cycles the autopilot, then presses Finish again.
+    fake.lock().unwrap().restart();
+    invoke(&webview, "passthrough_finish", json!({})).unwrap();
+    assert!(wait_until(Duration::from_secs(30), || state()["phase"] == "idle"), "{}", state());
+    let f = fake.lock().unwrap();
+    assert_eq!([f.get("SERIAL2_BAUD"), f.get("SERIAL_PASSTIMO"), f.get("SERIAL_PASS2")], [921.0, 15.0, -1.0]);
+}
+
+/// VEHICLE > Passthrough: the port is handed over (MCS disconnects) with what was changed noted on
+/// disk, and Finish connects again and puts it back; a note an earlier run of MCS left is told when
+/// the vehicle appears, and put back when the user says so.
+#[test]
+fn passthrough_hands_the_port_over_and_puts_the_settings_back() {
+    use mcs_vehicle::passthrough_fake::FakePassthrough;
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    let fake = Arc::new(Mutex::new(FakePassthrough::new(Duration::from_millis(50))));
+    let (f, vv) = (fake.clone(), v.clone());
+    std::thread::spawn(move || {
+        loop {
+            let mut out = f.lock().unwrap().tick();
+            match rx.recv_timeout(Duration::from_millis(10)) {
+                Ok((m, _)) => out.extend(f.lock().unwrap().handle(&m)),
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(_) => {}
+            }
+            out.iter().for_each(|m| drop(vv.send(&H, m)));
+        }
+    });
+    assert!(wait_until(Duration::from_secs(3), || hub.vehicle_target(1).is_ok()));
+    let state = || invoke(&webview, "passthrough_state", json!({})).unwrap();
+    assert_eq!(state()["phase"], "idle");
+    assert!(invoke(&webview, "passthrough_finish", json!({})).is_err());
+
+    let options = json!({ "options": { "sysid": 1, "port": 2, "baud": 57, "timeoutS": 60, "secondUsb": null } });
+    let on = invoke(&webview, "passthrough_start", options.clone()).unwrap();
+    assert_eq!((&on["phase"], &on["record"]["port"]), (&json!("ready"), &json!(2)));
+    assert!(!hub.is_connected(), "the port is the other program's");
+    assert!(fake.lock().unwrap().taken());
+    std::thread::sleep(Duration::from_millis(100));
+    let handed = fake.lock().unwrap().to_device;
+    let kept = std::fs::read_to_string(passthrough_file(port)).unwrap();
+    assert!(kept.contains("SERIAL2_BAUD") && kept.contains("921"), "{kept}");
+    assert!(invoke(&webview, "passthrough_start", options).is_err(), "one at a time");
+
+    assert_eq!(invoke(&webview, "passthrough_finish", json!({})).unwrap()["phase"], "waiting");
+    assert!(wait_until(Duration::from_secs(20), || state()["phase"] == "idle"), "{}", state());
+    let end = state();
+    assert_eq!((&end["record"], &end["error"], &end["reboot"]), (&json!(null), &json!(null), &json!(1)));
+    assert!(!passthrough_file(port).exists());
+    let values = || {
+        let f = fake.lock().unwrap();
+        [f.get("SERIAL2_BAUD"), f.get("SERIAL_PASSTIMO"), f.get("SERIAL_PASS2")]
+    };
+    assert_eq!(values(), [921.0, 15.0, -1.0]);
+    assert_eq!(fake.lock().unwrap().to_device, handed, "MCS left the port alone");
+
+    // MCS closed during passthrough: the next run finds the note.
+    std::fs::write(passthrough_file(port), kept).unwrap();
+    fake.lock()
+        .unwrap()
+        .params
+        .extend([("SERIAL2_BAUD".to_string(), 57.0), ("SERIAL_PASSTIMO".to_string(), 60.0)]);
+    app.state::<Arc<super::passthrough::PassthroughHost>>().reload();
+    assert_eq!(state()["phase"], "leftover");
+    let (tx, told) = mpsc::channel();
+    app.listen("gcs-message", move |e| drop(tx.send(e.payload().to_string())));
+    super::passthrough::vehicle_found(app.handle(), 1);
+    let text = told.recv_timeout(Duration::from_secs(5)).expect("told");
+    assert!(text.contains("SERIAL2_BAUD = 57") && !text.contains("PASS2"), "{text}");
+    invoke(&webview, "passthrough_finish", json!({})).unwrap();
+    assert!(wait_until(Duration::from_secs(20), || state()["phase"] == "idle"), "{}", state());
+    assert_eq!(values(), [921.0, 15.0, -1.0]);
 }

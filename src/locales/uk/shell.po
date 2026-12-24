@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "Швидкість (бод)"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "Прокрутити один мотор (АПАРАТ > Тест моторів)"
 
@@ -246,6 +250,10 @@ msgstr "Інструменти розробника WebView (лише у збі�
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "Розблокувати серво (Серво заблоковано)"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "Додати ще: {tabBase}"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "Дозволяє наземним станціям на цій кінцевій точці виконувати армінг, змінювати режими, записувати місії та параметри"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "Послідовний порт"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr ""
 
@@ -523,6 +539,10 @@ msgstr "Фейлсейфи"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "Закриває зв’язок з апаратом. ПІД’ЄДНАТИ й завершення відтворення логу ніколи не питають"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr ""
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "Окреме вікно ОС: будь-який монітор, прик
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "Встановити завантажувач у режимі DFU (АПАРАТ > Встановлення прошивки)"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr ""
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "Натисніть ще раз: скине компонування"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "Перезапустити вузол CAN (АПАРАТ > DroneCAN)"
 
@@ -1358,6 +1386,10 @@ msgstr "СИМУЛЯЦІЯ"
 msgid "ADS-B traffic"
 msgstr "Рух ADS-B"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr ""
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "Підтвердження"
@@ -1467,6 +1499,11 @@ msgstr "{title}: уже в цій групі, показати"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "Прив’язати зараз?"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "Заблокувати серво (Серво активні)"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "Змінити ID?"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip базова станція поправки кастер bas
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "Це сталося {n} разів поспіль: кожне перезавантаження чекає довше."
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr ""
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

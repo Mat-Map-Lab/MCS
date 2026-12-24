@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr ""
 
@@ -245,6 +249,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
 msgstr ""
 
 #: src/shell/AboutDialog.tsx
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr ""
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr ""
 
@@ -522,6 +538,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
 msgstr ""
 
 #: src/shell/NetworkIndicator.tsx
@@ -659,6 +679,10 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr ""
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
 msgstr ""
 
 #: src/shell/ScreenMenu.tsx
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr ""
 
@@ -1358,6 +1386,10 @@ msgstr ""
 msgid "ADS-B traffic"
 msgstr ""
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr ""
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr ""
@@ -1466,6 +1498,11 @@ msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
+msgstr ""
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr ""
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr ""
 
@@ -1854,6 +1895,10 @@ msgstr ""
 
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
+msgstr ""
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
 msgstr ""
 
 #: src/shell/SetupScreen.tsx

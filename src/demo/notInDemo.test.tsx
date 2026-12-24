@@ -54,7 +54,7 @@ describe("the web demo's pages it can't run", () => {
     expect(navButton("General").className).toContain("active");
   });
 
-  it("VEHICLE marks Install Firmware, DroneCAN and MAVFTP (not opened), the calibrations and motor test (the pages still open)", async () => {
+  it("VEHICLE marks Install Firmware, DroneCAN, Passthrough and MAVFTP (not opened), the calibrations and motor test (the pages still open)", async () => {
     Element.prototype.scrollTo ??= () => {};
     await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
@@ -75,10 +75,11 @@ describe("the web demo's pages it can't run", () => {
       "Param Groups",
       "Hardware ID",
       "DroneCAN / UAVCAN",
+      "Passthrough",
       "MAVFTP",
       "Install Firmware",
     ]);
-    for (const label of ["Install Firmware", "DroneCAN / UAVCAN", "MAVFTP"]) {
+    for (const label of ["Install Firmware", "DroneCAN / UAVCAN", "Passthrough", "MAVFTP"]) {
       expect(navButton(label).disabled).toBe(true);
       expect(navButton(label).textContent).toContain("Not available in the web demo");
     }

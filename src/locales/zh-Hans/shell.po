@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "波特率"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr "忘记旧值？"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "转动单个电机（载具 > 电机测试）"
 
@@ -246,6 +250,10 @@ msgstr "WebView 的开发者工具（仅开发版；WebView2 自带的右键菜�
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "激活舵机（舵机已保护）"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "启动串口透传（载具 > 透传）"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "再添加一个{tabBase}"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "将透传设置保留在载具上（载具 > 透传）"
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "允许该端点上的地面站解锁、切换模式、写入任务和参数"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "串口"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS 将忘记参数之前的值"
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr "已拆桨？确认设置？"
 
@@ -523,6 +539,10 @@ msgstr "失控保护"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "关闭与载具的链路。“连接”以及结束日志播放从不询问"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr "让出端口？"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "独立的系统窗口：任意显示器、Windows 贴靠"
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "通过 DFU 模式安装引导程序（载具 > 安装固件）"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "用本机上的程序访问连接到飞控的数传电台或 GPS"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "再次点击：重置布局"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS 断开连接，并将飞控的 USB 端口让给其他程序"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "重启 CAN 节点（载具 > DroneCAN）"
 
@@ -1358,6 +1386,10 @@ msgstr "模拟"
 msgid "ADS-B traffic"
 msgstr "ADS-B 交通"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr "透传"
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "确认"
@@ -1467,6 +1499,11 @@ msgstr "{title}在此组中：显示它"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "立即对频？"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge 串口 电台 桥接"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "保护舵机（舵机已激活）"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr "启动透传"
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "更改 ID？"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip 基准站 survey in gps 注入 dgps caster 挂载点 mountpoi
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "已连续发生 {n} 次：每次重新加载都会等待更久。"
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr "保持现状"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

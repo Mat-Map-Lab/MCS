@@ -189,6 +189,11 @@ pub(crate) fn autosave_path() -> Option<PathBuf> {
     if let Some(f) = std::env::var_os("MCS_PLAN_FILE") {
         return Some(PathBuf::from(f));
     }
+    app_dir().map(|d| d.join("plan.mission"))
+}
+
+/// The folder Rust keeps its own small files in (see [`autosave_path`]).
+pub(crate) fn app_dir() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     let dir = var("LOCALAPPDATA").or_else(|| {
         let home = var("HOME");
@@ -198,7 +203,7 @@ pub(crate) fn autosave_path() -> Option<PathBuf> {
             var("XDG_DATA_HOME").or_else(|| home.map(|h| h.join(".local").join("share")))
         }
     })?;
-    Some(dir.join("MCS").join("plan.mission"))
+    Some(dir.join("MCS"))
 }
 
 /// Set when a kept plan that couldn't be read couldn't be moved aside either: autosave then

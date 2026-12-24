@@ -31,6 +31,7 @@ import type {
   LogicRule,
   Mission,
   MissionKind,
+  PassthroughOptions,
   PlanFile,
   ExportFormat,
   QgcVehicle,
@@ -323,6 +324,16 @@ export const api = {
   dronecanPassthroughStart: (kind: CanPassthroughKind, node: number | null, port: number, baud: number) =>
     call("dronecan_passthrough_start", { kind, node, port, baud }),
   dronecanPassthroughStop: () => call("dronecan_passthrough_stop"),
+
+  // VEHICLE > Passthrough (src-tauri/src/passthrough.rs), polled by the page.
+  passthroughState: () => call("passthrough_state"),
+  /** The autopilot's COM port MCS is on, and the same board's second one. */
+  passthroughPorts: () => call("passthrough_ports"),
+  passthroughStart: (options: PassthroughOptions) => call("passthrough_start", { options }),
+  /** Connect again (unless connected already) and put the parameters back; goes on after it answers. */
+  passthroughFinish: () => call("passthrough_finish"),
+  /** Keep the parameters as they are now and forget the old values. */
+  passthroughForget: () => call("passthrough_forget"),
   /** Ground elevation (m AMSL) per point, null where unknown, from the terrain chosen for
    *  `purpose` (core/terrainSource.ts); missing tiles start downloading. */
   terrainElevations: (points: [number, number][], purpose: TerrainUse) => call("terrain_elevations", { points, purpose }),

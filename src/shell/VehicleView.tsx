@@ -38,6 +38,7 @@ const OsdSetup = lazyRetry(() => import("../vehicle/OsdSetup").then((m) => m.Osd
 const Tuning = lazyRetry(() => import("../vehicle/Tuning").then((m) => m.Tuning), loading).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), loading).component;
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), loading).component;
+const Passthrough = lazyRetry(() => import("../vehicle/Passthrough").then((m) => m.Passthrough), loading).component;
 const InstallFirmware = lazyRetry(() => import("../vehicle/InstallFirmware").then((m) => m.InstallFirmware), loading).component;
 const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) => m.VehicleFiles), loading).component;
 
@@ -190,6 +191,14 @@ const groups = (): SetupGroup[] => [
         label: "DroneCAN / UAVCAN",
         description: t`CAN devices: node list, parameters, firmware updates, inspector`,
         page: () => <DroneCan />,
+        ...inDemo(true),
+      },
+      {
+        id: "passthrough",
+        label: t`Passthrough`,
+        description: t`Reach a telemetry radio or GPS wired to the autopilot from a program on this PC`,
+        keywords: t({ message: "serial com port rfd900 sik radio u-center ublox gps here3 bridge", comment: "search words for Find (not shown)" }),
+        page: () => <Passthrough />,
         ...inDemo(true),
       },
       {

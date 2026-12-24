@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "ボーレート"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "モーターを1つ回す(機体 > モーターテスト)"
 
@@ -246,6 +250,10 @@ msgstr "WebViewの開発者ツールです(開発ビルドのみ。WebView2自�
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "サーボを有効にする(「サーボ無効」ボタン)"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "{tabBase}をもう1つ追加"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "そのエンドポイントの地上局に、アーム、モード変更、ミッションとパラメータの書き込みを許可します"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "シリアルポート"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr ""
 
@@ -523,6 +539,10 @@ msgstr "フェイルセーフ"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "機体とのリンクを閉じます。「接続」とログの再生終了では確認しません"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr ""
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "独立したOSウィンドウ: どのモニターでも、Windowsのス�
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "DFUモードでブートローダーをインストール(機体 > ファームウェアのインストール)"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr ""
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "もう一度クリック: レイアウトをリセット"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "CANノードを再起動(機体 > DroneCAN)"
 
@@ -1358,6 +1386,10 @@ msgstr "シミュレーション"
 msgid "ADS-B traffic"
 msgstr "ADS-Bトラフィック"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr ""
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "確認方法"
@@ -1467,6 +1499,11 @@ msgstr "{title}はこのグループにあります: 表示する"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "今すぐバインドしますか?"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr ""
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "サーボを無効にする(「サーボ有効」ボタン)"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr ""
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "IDを変更しますか?"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-bl
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "{n} 回連続で発生しています。再読み込みのたびに待ち時間が長くなります。"
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr ""
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

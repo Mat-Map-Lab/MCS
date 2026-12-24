@@ -84,6 +84,8 @@ src-tauri/              Tauri app: tauri.conf.json, capabilities/, icons/, build
   src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
                         SLCAN on the autopilot's USB closes MAVLink and reopens it after Disconnect),
                         node table, inspector, stats, node params, restart, firmware update, passthroughs
+  src/passthrough.rs    VEHICLE > Passthrough commands: serial passthrough start / finish (waits out the timeout,
+                        connects again, puts the parameters back); what is changed is kept in passthrough.json
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and SETTINGS > General says so; updated by the telemetry pump
   src/joystick.rs       Joystick panel commands (preset / state / setup / start / stop), the `joystick` event;
@@ -183,6 +185,9 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         stats, .can log), update (firmware images, ArduPilot manifest, CubePilot),
                         passthrough (RTCM / u-center tunnel on 127.0.0.1), fake (a node for
                         tests/dronecan_loopback.rs)
+  src/serial_passthrough.rs  ArduPilot's serial passthrough (SERIAL_PASS1 / PASS2 / PASSTIMO): checks, start,
+                        restore, the autopilot's USB port and its board's second one
+  src/passthrough_fake.rs  an autopilot's side of it (no I/O) for tests/passthrough_loopback.rs and ipc_tests
   src/terrain.rs        answers the autopilot's terrain requests (TERRAIN_REQUEST → TERRAIN_DATA) from
                         the app's `TerrainSource` (SRTM) on a paced sender thread; the vehicle's
                         TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
@@ -494,7 +499,9 @@ src/                    web UI (TypeScript/React)
                         vehicleLogs + VehicleLogsButton (the "Download via MAVLink…" button and window
                         of DATA > Log Playback and REVIEW: one component on both),
                         DroneCan + dronecanUtil (VEHICLE > DroneCAN: connect bar, Nodes / Parameters /
-                        Inspector / Stats / Debug log / Filter tabs; polls `dronecan_state`)
+                        Inspector / Stats / Debug log / Filter tabs; polls `dronecan_state`),
+                        Passthrough (VEHICLE > Passthrough: a program on this PC reaches a device on one
+                        of the autopilot's serial ports; polls `passthrough_state`)
   system/               SETTINGS pages (this program on this PC): ButtonsSwitches,
                         LogicFunctions, SystemSettings (SETTINGS > General: MCS's own settings, display
                         units, map and terrain data folder, parameter docs), PluginsSettings (SETTINGS >

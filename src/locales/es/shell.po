@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "Velocidad en baudios"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr "¿Olvidar los valores anteriores?"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "Girar un motor (VEHÍCULO > Prueba de motores)"
 
@@ -246,6 +250,10 @@ msgstr "Las herramientas de desarrollo del WebView (solo compilaciones de desarr
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "Activar los servos (Servos seguros)"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "Iniciar el paso directo serie (VEHÍCULO > Paso directo)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "Añadir otro {tabBase}"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "Dejar los ajustes de un paso directo en el vehículo (VEHÍCULO > Paso directo)"
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "Permite a las estaciones de tierra de ese punto de conexión armar, cambiar modos y escribir misiones y parámetros"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "Puerto serie"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS olvida los valores que tenían antes los parámetros"
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr "¿Sin hélices? ¿Activar?"
 
@@ -523,6 +539,10 @@ msgstr "Failsafes"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "Cierra el enlace con el vehículo. CONECTAR, y terminar la reproducción de un registro, nunca piden confirmación"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr "¿Ceder el puerto?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "Su propia ventana del sistema: cualquier monitor, Windows Snap"
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "Instalar un bootloader mediante el modo DFU (VEHÍCULO > Instalar firmware)"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "Accede desde un programa de este PC a una radio de telemetría o un GPS conectado al autopiloto"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "Otro clic: restablece los diseños"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS se desconecta y deja el puerto USB del autopiloto a otro programa"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "Reiniciar un nodo CAN (VEHÍCULO > DroneCAN)"
 
@@ -1358,6 +1386,10 @@ msgstr "SIMULAR"
 msgid "ADS-B traffic"
 msgstr "Tráfico ADS-B"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr "Paso directo"
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "Confirmaciones"
@@ -1467,6 +1499,11 @@ msgstr "{title} está en este grupo: mostrarlo"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "¿Vincular ahora?"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge puerto serie puente"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "Asegurar los servos (Servos activos)"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr "Iniciar paso directo"
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "¿Cambiar el id?"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip estación base survey in gps inyección dgps caster mountpoin
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "Ha ocurrido {n} veces seguidas: cada recarga espera más."
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr "Dejarlos como están"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

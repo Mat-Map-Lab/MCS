@@ -19,6 +19,7 @@ mod keep_awake;
 mod logic;
 mod net;
 mod page_crash;
+mod passthrough;
 mod plan;
 mod plugin_commands;
 mod plugin_services;
@@ -503,7 +504,10 @@ fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
         HubEvent::StatusText(s) => emit_ui(app, s),
         HubEvent::CommandAck(a) => emit_ui(app, a),
         HubEvent::Link(l) => emit_ui(app, l),
-        HubEvent::VehicleFound { sysid } => emit_ui(app, VehicleFound(sysid)),
+        HubEvent::VehicleFound { sysid } => {
+            emit_ui(app, VehicleFound(sysid));
+            passthrough::vehicle_found(app, sysid);
+        }
         HubEvent::GcsMessage(m) => emit_ui(app, GcsMessage(m)),
     }
 }
@@ -1088,6 +1092,7 @@ pub fn run() {
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(Arc::new(passthrough::PassthroughHost::at(passthrough::file())))
         .manage(Arc::new(firmware::FirmwareHost::default()))
         .manage(review::OpenReview::default())
         .setup(move |app| {
@@ -1239,6 +1244,11 @@ pub fn run() {
             dronecan::dronecan_check_updates,
             dronecan::dronecan_passthrough_start,
             dronecan::dronecan_passthrough_stop,
+            passthrough::passthrough_state,
+            passthrough::passthrough_ports,
+            passthrough::passthrough_start,
+            passthrough::passthrough_finish,
+            passthrough::passthrough_forget,
             ftp::ftp_list,
             ftp::ftp_download,
             ftp::ftp_upload,

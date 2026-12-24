@@ -743,6 +743,45 @@ export const CONFIRMABLE: ConfirmableDef[] = [
       className: "primary",
     },
   },
+  {
+    id: "serialPassthrough",
+    get label() {
+      return t`Start serial passthrough (VEHICLE > Passthrough)`;
+    },
+    where: "Vehicle setup",
+    get hint() {
+      return t`MCS disconnects and leaves the autopilot's USB port to another program`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Start passthrough`;
+      },
+      get confirmLabel() {
+        return t`Hand the port over?`;
+      },
+      className: "primary",
+    },
+  },
+  {
+    id: "passthroughKeep",
+    get label() {
+      return t`Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)`;
+    },
+    where: "Vehicle setup",
+    get hint() {
+      return t`MCS forgets the values the parameters had before`;
+    },
+    def: DOUBLE,
+    sample: {
+      get label() {
+        return t`Leave them as they are`;
+      },
+      get confirmLabel() {
+        return t`Forget the old values?`;
+      },
+    },
+  },
 ];
 
 export const CONFIRMABLE_BY_ID = new Map(CONFIRMABLE.map((c) => [c.id, c]));

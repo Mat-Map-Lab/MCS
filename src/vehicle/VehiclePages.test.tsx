@@ -798,6 +798,7 @@ describe("where the parameter and file pages are", () => {
       "Param Groups",
       "Hardware ID",
       "DroneCAN / UAVCAN",
+      "Passthrough",
       "MAVFTP",
       "Install Firmware",
     ]);

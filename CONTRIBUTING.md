@@ -63,6 +63,8 @@ Environment variables for development:
   are never touched).
 - `MCS_PLAN_FILE=<path>`: the kept plan (mission, fence, rally, surveys, overlays) instead of
   `%LOCALAPPDATA%\MCS\plan.mission` (same reason).
+- `MCS_PASSTHROUGH_FILE=<path>`: the settings a serial passthrough still has to put back, instead of
+  `%LOCALAPPDATA%\MCS\passthrough.json` (same reason).
 - `MCS_DATA_DIR=<folder>`: the default data folder (tile cache, terrain, overlays) instead of the
   installer's choice or `%ProgramData%`; `MCS_TLOG_DIR=<folder>`: telemetry logs instead of
   `Documents\MCS\logs` (same reason; the e2e launcher sets both, with `LOCALAPPDATA`).

@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#: src/vehicle/Passthrough.tsx
+msgid "serial ports"
+msgstr ""
+
 #: src/vehicle/RadioCalibration.tsx
 msgid "No RC channel parameters (RC1_MIN …)."
 msgstr "Немає параметрів каналів RC (RC1_MIN …)."
@@ -311,6 +315,10 @@ msgstr "Коефіцієнт послаблення"
 msgid "Move the throttle stick to maximum."
 msgstr ""
 
+#: src/vehicle/Passthrough.tsx
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
 msgstr "ArduPilot не опублікував словника параметрів для {version}; це найближчий опублікований випуск тієї самої серії. Параметр, доданий між ними, не має опису."
@@ -462,6 +470,10 @@ msgstr "Копіювання на екран {to} зупинено: записа
 msgid "Throttle up → PWM goes up"
 msgstr "Газ угору → PWM зростає"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Derivative gain"
 msgstr "Диференціальний коефіцієнт"
@@ -496,6 +508,10 @@ msgstr "Передавання на апарат: {name} ({index} з {count})…
 msgid "From a file"
 msgstr "З файлу"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Baud rate"
+msgstr "Швидкість (бод)"
+
 #: src/vehicle/paramStore.ts
 msgid "loading / not available"
 msgstr "завантажується / недоступно"
@@ -519,6 +535,10 @@ msgstr "Понад {LARGE_OFFSET} mG: метал, магніти або дрот
 #: src/vehicle/tuningLayout.ts
 msgid "Accel filter"
 msgstr "Фільтр прискорення"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Forget the old values?"
+msgstr ""
 
 #. placeholder {0}: r.saved.length
 #: src/vehicle/VehicleLogsButton.tsx
@@ -621,6 +641,10 @@ msgstr "Типові"
 #: src/vehicle/failsafeFlow.ts
 msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
 msgstr "Plane: спершу короткий, потім довгий етап (фейлсейф GCS використовує лише довгий)."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Open DroneCAN"
+msgstr ""
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Vehicle"
@@ -739,6 +763,10 @@ msgstr "Приховати вже показані повідомлення"
 msgid "Integrator gain"
 msgstr "Коеф. інтегратора"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr ""
+
 #: src/vehicle/osd.ts
 msgctxt "OSD option bits"
 msgid "Options"
@@ -760,9 +788,17 @@ msgstr "Спершу виберіть файл завантажувача"
 msgid "VTOL Motors and thrust"
 msgstr "VTOL: мотори й тяга"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Load a .param file: its values become changes to write"
 msgstr "Завантажити файл .param: його значення стануть змінами для запису"
+
+#: src/vehicle/Passthrough.tsx
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Crash check"
@@ -1248,6 +1284,10 @@ msgstr "Нова папка"
 msgid "Throttle min"
 msgstr "Мін. газ"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Finish passthrough"
+msgstr ""
+
 #: src/vehicle/MotorTest.tsx
 msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn: <0>↻ clockwise</0> <1>↺ counter-clockwise</1>."
 msgstr "Вигляд згори, носом догори. Для кожного мотора показано літеру тесту, його вихід (мотор n = вихід, у якого SERVOx_FUNCTION має значення «Motor n») і напрямок, у якому має обертатися його пропелер: <0>↻ за годинниковою стрілкою</0> <1>↺ проти годинникової стрілки</1>."
@@ -1475,6 +1515,10 @@ msgstr "Тримайте нерухомо: автопілот вимірює…"
 msgid "Search message types…"
 msgstr "Пошук типів повідомлень…"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Pitch limit down"
 msgstr "Обмеження тангажа вниз"
@@ -1500,6 +1544,10 @@ msgstr "Кутова швидкість крену, тангажа й риска
 msgid "Group {n}"
 msgstr "Група {n}"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Autopilot port"
+msgstr ""
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Continues by itself once in position and still for {holdSeconds} s."
 msgstr "Продовжить автоматично, коли апарат пробуде в положенні нерухомо {holdSeconds} s."
@@ -1507,6 +1555,10 @@ msgstr "Продовжить автоматично, коли апарат пр�
 #: src/vehicle/FullParamTree.tsx
 msgid "not available for PX4"
 msgstr "недоступно для PX4"
+
+#: src/vehicle/Passthrough.tsx
+msgid "The device is on"
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
@@ -1545,6 +1597,10 @@ msgstr "Тунель GPS до вузла {ptNode} на 127.0.0.1:{ptPort}"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Bind DSMX"
 msgstr "Прив’язати DSMX"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Pivot angle"
@@ -1657,6 +1713,10 @@ msgstr "SITL (симульовано)"
 msgid "Options and ranges may differ from the vehicle's."
 msgstr "Варіанти й діапазони можуть відрізнятися від тих, що в апараті."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Pick the port the device is on"
+msgstr ""
+
 #: src/vehicle/CompassCalibration.tsx
 msgid "Onboard calibration"
 msgstr "Бортове калібрування"
@@ -1694,6 +1754,10 @@ msgstr "Немає на цьому апараті ({count}): {names}"
 #: src/vehicle/DroneCan.tsx
 msgid "Connect to see the bus counters."
 msgstr "Під’єднайтеся, щоб побачити лічильники шини."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Looking for the autopilot's USB port…"
+msgstr ""
 
 #: src/vehicle/FullParamTree.tsx
 msgid "Search name or description…"
@@ -1745,6 +1809,10 @@ msgstr "Прийняти"
 #: src/vehicle/DroneCan.tsx
 msgid "Firmware update"
 msgstr "Оновлення прошивки"
+
+#: src/vehicle/Passthrough.tsx
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr ""
 
 #: src/vehicle/setupStatus.ts
 msgid "Not calibrated: IMU {list}"
@@ -1919,6 +1987,10 @@ msgstr "Горизонтальний ривок"
 #: src/vehicle/EscCalibration.tsx
 msgid "DISARMED"
 msgstr "ДИЗАРМЛЕНО"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Changed for the passthrough"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Time constant"
@@ -2115,6 +2187,10 @@ msgstr "{label}: збільшити"
 msgid "Send the firmware to the node: it is out of action until it restarts"
 msgstr "Надіслати прошивку вузлу: він не працюватиме, доки не перезапуститься"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Disarm first"
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Your favorite parameters (★)"
 msgstr "Ваші обрані параметри (★)"
@@ -2131,6 +2207,10 @@ msgstr "Швидкість масштабування коефіцієнтів"
 #: src/vehicle/HardwareId.tsx
 msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
 msgstr "У параметрах немає id датчиків (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Hand the port over?"
+msgstr ""
 
 #: src/vehicle/osd.ts
 msgctxt "OSD font number"
@@ -2580,6 +2660,10 @@ msgstr "Rover"
 msgid "GPS: inject RTCM (TCP 5791)"
 msgstr "GPS: передавання RTCM (TCP 5791)"
 
+#: src/vehicle/Passthrough.tsx
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Min speed"
 msgstr "Мін. швидкість"
@@ -2704,6 +2788,7 @@ msgid "Read this vehicle's parameters first (Refresh Params)"
 msgstr ""
 
 #: src/vehicle/DroneCan.tsx
+#: src/vehicle/Passthrough.tsx
 msgid "{what}: {error}"
 msgstr "{what}: {error}"
 
@@ -2907,6 +2992,10 @@ msgctxt "button: accept compass calibration result"
 msgid "Accept"
 msgstr "Прийняти"
 
+#: src/vehicle/Passthrough.tsx
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr ""
+
 #: src/vehicle/VehicleFiles.tsx
 msgctxt "view a file"
 msgid "View"
@@ -3009,6 +3098,10 @@ msgstr "Потрібна 3D-фіксація GPS"
 msgid "⇪ Write Params ({pendingCount})"
 msgstr "⇪ Записати параметри ({pendingCount})"
 
+#: src/vehicle/Passthrough.tsx
+msgid "{wait, plural, one {Waiting for the autopilot to end passthrough: # s} other {Waiting for the autopilot to end passthrough: # s}}"
+msgstr ""
+
 #: src/vehicle/PidLiveGraph.tsx
 msgid "Values as the vehicle sends them (PID_TUNING)."
 msgstr "Значення такі, як їх надсилає апарат (PID_TUNING)."
@@ -3106,6 +3199,10 @@ msgstr ""
 msgid "Units: {units}"
 msgstr "Одиниці: {units}"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Writing… keep the board powered."
 msgstr "Запис… не вимикайте живлення плати."
@@ -3117,6 +3214,10 @@ msgstr "Коротка дія"
 #: src/vehicle/tuningLayout.ts
 msgid "Error filter (Hz)"
 msgstr "Фільтр похибки (Hz)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr ""
 
 #: src/vehicle/MotorTest.tsx
 msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
@@ -3196,6 +3297,10 @@ msgstr "Екран при армінгу"
 
 #: src/vehicle/EscCalibration.tsx
 msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr ""
+
+#: src/vehicle/Passthrough.tsx
+msgid "Put the settings back"
 msgstr ""
 
 #: src/vehicle/tuningLayout.ts
@@ -3278,6 +3383,10 @@ msgstr "Лише ArduPilot оновлює власний завантажува�
 msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
 msgstr "Апарат заармлено (тест моторів теж виконує армінг): натисніть «Зупинити» або спершу виконайте дизармінг"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr ""
+
 #: src/vehicle/Failsafes.tsx
 msgctxt "failsafe section: battery"
 msgid "Battery"
@@ -3358,6 +3467,10 @@ msgstr ""
 msgid "Frame: {frameName}"
 msgstr "Рама: {frameName}"
 
+#: src/vehicle/Passthrough.tsx
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgid "Radio lost"
 msgstr "Втрачено радіо"
@@ -3429,6 +3542,10 @@ msgstr "P кута повороту"
 #: src/vehicle/MotorTest.tsx
 msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
 msgstr "Тест моторів призначено для мультикоптерів і QuadPlane з ArduPilot."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Starting…"
+msgstr ""
 
 #: src/vehicle/OsdSetup.tsx
 msgid "OSD setup"
@@ -3508,6 +3625,10 @@ msgstr "Внутрішня температура"
 msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
 msgstr ""
 
+#: src/vehicle/Passthrough.tsx
+msgid "Finish"
+msgstr "Завершити"
+
 #: src/vehicle/ServoOutput.tsx
 msgid "Drag to set the trim ({BAR_MIN} … {BAR_MAX} µs, the Position bar's scale); written when let go"
 msgstr "Перетягніть, щоб встановити тример ({BAR_MIN} … {BAR_MAX} µs, шкала смуги «Положення»); записується, коли відпустити"
@@ -3519,6 +3640,10 @@ msgstr "Вибрати файл…"
 #: src/vehicle/failsafeFlow.ts
 msgid "Compass {compass}, velocity {velocity}, position {position}"
 msgstr "Компас {compass}, швидкість {velocity}, положення {position}"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr ""
 
 #: src/vehicle/VehicleFiles.tsx
 msgid "Download with folder contents…"
@@ -3719,6 +3844,10 @@ msgstr "{0, plural, one {Скопійовано # шлях} few {Скопійо�
 msgid "Trim must be between Min and Max"
 msgstr "Тример має бути між мін. і макс."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Ready: open <0>{com}</0> in your program"
+msgstr ""
+
 #: src/vehicle/sensorIds.ts
 msgid "Note"
 msgstr "Примітка"
@@ -3788,6 +3917,10 @@ msgstr "Тип OSD"
 msgid "Read the parameters to see the sensors."
 msgstr "Прочитайте параметри, щоб побачити датчики."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Putting the settings back…"
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Throttle to pitch"
 msgstr "Газ у тангаж"
@@ -3815,6 +3948,10 @@ msgstr "Sub"
 msgctxt "radio table column: RCn_TRIM"
 msgid "Trim"
 msgstr "Тример"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Speed and steering rate"
@@ -3933,6 +4070,10 @@ msgstr "Межа інтегратора"
 msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set."
 msgstr "OSD вимкнено, і автопілот приховує решту його налаштувань. Щоб налаштувати: виберіть тип, перезавантажте автопілот, потім натисніть «Оновити параметри». Для OSD на послідовному порту (MSP, DisplayPort) також потрібно задати SERIALn_PROTOCOL цього порту."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Done? Close the port in the program, then press Finish."
+msgstr ""
+
 #: src/vehicle/FullParamTree.tsx
 msgid "Increment: {increment}"
 msgstr "Крок: {increment}"
@@ -4000,6 +4141,10 @@ msgstr "Крен і тангаж разом"
 msgctxt "OSD type field"
 msgid "Type"
 msgstr "Тип"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr ""
 
 #: src/vehicle/DroneCan.tsx
 msgctxt "software CRC"
@@ -4205,6 +4350,10 @@ msgstr "Також знайдено, але не використовуєтьс�
 msgid "Max accel"
 msgstr "Макс. прискорення"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough to SERIAL{port}"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Graph this field"
 msgstr "Побудувати графік цього поля"
@@ -4317,6 +4466,10 @@ msgstr "Рама: {className}, тип {type}"
 msgid "Amps per volt"
 msgstr "Ампери на вольт"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Ends after"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "from {node} · {count} heard"
 msgstr "від {node} · отримано {count}"
@@ -4328,6 +4481,10 @@ msgstr "Типове: {defaultValue}"
 #: src/vehicle/AccelCalibration.tsx
 msgid "Accelerometer calibration (6 positions)"
 msgstr "Калібрування акселерометрів (6 положень)"
+
+#: src/vehicle/Passthrough.tsx
+msgid "the autopilot restarts"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgctxt "tuning field: speed"
@@ -4380,6 +4537,10 @@ msgstr "Немає параметрів монітора акумулятора 
 
 #: src/vehicle/EscCalibration.tsx
 msgid "Done: propeller off, battery out"
+msgstr ""
+
+#: src/vehicle/Passthrough.tsx
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
 msgstr ""
 
 #: src/vehicle/ftpStore.ts
@@ -4649,6 +4810,10 @@ msgstr "Екран {screen} скинуто до типової розкладк�
 #: src/vehicle/MotorTest.tsx
 msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
 msgstr "Для цієї рами немає схеми ({clsParam} {clsValue}, {typeParam} {typeValue})."
+
+#: src/vehicle/Passthrough.tsx
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr ""
 
 #: src/vehicle/MotorTest.tsx
 msgid "Spin all? Props off?"
@@ -5080,6 +5245,10 @@ msgstr "Запис уже триває"
 msgid "Calibrate accelerometers"
 msgstr "Калібрувати акселерометри"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough"
+msgstr ""
+
 #: src/vehicle/InstallFirmware.tsx
 msgid "Bootloader source"
 msgstr "Джерело завантажувача"
@@ -5137,6 +5306,10 @@ msgstr "Почати калібрування компаса"
 msgid "Download…"
 msgstr "Зберегти на ПК…"
 
+#: src/vehicle/Passthrough.tsx
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr ""
+
 #: src/vehicle/OsdSetup.tsx
 msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
 msgstr "Перетягніть елемент або клацніть його та користуйтеся клавішами зі стрілками (Shift: по 5)."
@@ -5186,6 +5359,10 @@ msgstr ""
 msgid "Read this vehicle's parameters first"
 msgstr "Спершу прочитайте параметри цього апарата"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough on {com}"
+msgstr ""
+
 #: src/vehicle/failsafeFlow.ts
 msgctxt "failsafe field: the action taken"
 msgid "Action"
@@ -5194,6 +5371,10 @@ msgstr "Дія"
 #: src/vehicle/prearmFixes.ts
 msgid "Pre-arm checks pass"
 msgstr "Перевірки перед армінгом пройдено"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Connecting to the vehicle again…"
+msgstr ""
 
 #: src/vehicle/EscCalibration.tsx
 msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
@@ -5247,6 +5428,10 @@ msgstr "Копіювати назву"
 #: src/vehicle/accelCal.ts
 msgid "Turn the vehicle upside down (on its back)."
 msgstr "Переверніть апарат догори дном (на спину)."
+
+#: src/vehicle/Passthrough.tsx
+msgid "Serial device: telemetry radio, GPS…"
+msgstr ""
 
 #: src/vehicle/InstallFirmware.tsx
 msgid "Install bootloader"
@@ -5303,6 +5488,10 @@ msgstr "Контур на графіку"
 #: src/vehicle/RadioCalibration.tsx
 msgid "Bind DSM8"
 msgstr "Прив’язати DSM8"
+
+#: src/vehicle/Passthrough.tsx
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Crosstrack integrator"
@@ -5559,6 +5748,10 @@ msgstr "EKF (оцінка положення)"
 msgid "Only parameters that differ from the node's default"
 msgstr "Лише параметри, що відрізняються від типових значень вузла"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Pick a port"
+msgstr ""
+
 #: src/vehicle/EscCalibration.tsx
 msgid "Switch to MANUAL"
 msgstr ""
@@ -5592,6 +5785,10 @@ msgstr "клієнта під’єднано"
 #: src/vehicle/MotorTest.tsx
 msgid "Remove all propellers before testing motors."
 msgstr "Зніміть усі пропелери перед тестом моторів."
+
+#: src/vehicle/Passthrough.tsx
+msgid "The port's own baud rate"
+msgstr ""
 
 #: src/vehicle/tuningLayout.ts
 msgid "Acro pitch rate"
@@ -5815,6 +6012,10 @@ msgstr ""
 msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
 msgstr ""
 
+#: src/vehicle/Passthrough.tsx
+msgid "Serial passthrough"
+msgstr ""
+
 #: src/vehicle/BatteryMonitor.tsx
 msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
 msgstr "Скільки mAh апарат порахував за той політ (з його поточного показання, або введіть із логу / OSD)"
@@ -6024,6 +6225,10 @@ msgstr "Апарат ЗААРМЛЕНО."
 msgid "Overshoot"
 msgstr "Виліт за траєкторію"
 
+#: src/vehicle/Passthrough.tsx
+msgid "In u-center add a network connection (TCP client) to <0>127.0.0.1:5792</0>. RTCM corrections go to <1>127.0.0.1:5791</1>."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Position controller"
 msgstr "Регулятор положення"
@@ -6047,6 +6252,10 @@ msgstr "Рівновіддалені"
 
 #: src/vehicle/EscCalibration.tsx
 msgid "Turn calibration off"
+msgstr ""
+
+#: src/vehicle/Passthrough.tsx
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
 msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
@@ -6159,6 +6368,10 @@ msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
 msgid "Mode {m}"
 msgstr "Режим {m}"
 
+#: src/vehicle/Passthrough.tsx
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr ""
+
 #: src/vehicle/EscCalibration.tsx
 msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
 msgstr ""
@@ -6170,6 +6383,10 @@ msgstr "Макс. кут. швидкість крену"
 #: src/vehicle/Failsafes.tsx
 msgid "Read the parameters to see the failsafes."
 msgstr "Прочитайте параметри, щоб побачити фейлсейфи."
+
+#: src/vehicle/Passthrough.tsx
+msgid "{s} s without data from the program"
+msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Calibrate Accel"
@@ -6484,6 +6701,10 @@ msgstr "Бажане й досягнуте в {unit}; P, I, D і FF такі, я
 msgid "Right side"
 msgstr "Права частина"
 
+#: src/vehicle/Passthrough.tsx
+msgid "CAN device: Here3, Here4…"
+msgstr ""
+
 #: src/vehicle/ServoOutput.tsx
 msgid "{pwm} µs: Min and Max move with it (Equidistant)"
 msgstr "{pwm} µs: мін. і макс. змінюються разом із ним (Рівновіддалені)"
@@ -6574,6 +6795,10 @@ msgstr "Лише обране (★)"
 msgid "TECS on the approach and flare of an automatic landing."
 msgstr "TECS на заході й вирівнюванні під час автоматичної посадки."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Connect the vehicle first"
+msgstr ""
+
 #: src/vehicle/DroneCan.tsx
 msgid "Time (s)"
 msgstr "Час (s)"
@@ -6659,6 +6884,10 @@ msgstr "Передати на апарат"
 msgid "The file matches the shown values."
 msgstr "Файл збігається з показаними значеннями."
 
+#: src/vehicle/Passthrough.tsx
+msgid "Timeout"
+msgstr ""
+
 #: src/vehicle/AccelCalibration.tsx
 msgid "Trim pitch"
 msgstr "Тример тангажа"
@@ -6687,6 +6916,10 @@ msgstr "Далі: стіки в центр"
 #: src/vehicle/DroneCan.tsx
 msgid "logging to {logName}"
 msgstr "запис у {logName}"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Pick the device's baud rate"
+msgstr ""
 
 #: src/vehicle/AccelCalibration.tsx
 msgid "Done: vehicle is {lower}"
@@ -6886,6 +7119,10 @@ msgid "Not written:\n"
 msgstr "Не записано:\n"
 "{failed}"
 
+#: src/vehicle/Passthrough.tsx
+msgid "Start passthrough"
+msgstr ""
+
 #: src/vehicle/MotorTest.tsx
 msgid "QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
 msgstr "QuadPlane: не більше {MAX_DURATION_PLANE} s на мотор і не більше {PLANE_MAX_SEQUENCE} моторів у послідовності. ArduPlane 4.5 і старіші відхиляють команду «Зупинити» під час тесту: задавайте малу тривалість."
@@ -6999,6 +7236,10 @@ msgstr "Кан."
 msgid "A test is running: Stop it or wait for it to end"
 msgstr "Тест триває: зупиніть його або дочекайтеся завершення"
 
+#: src/vehicle/Passthrough.tsx
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr ""
+
 #: src/vehicle/tuningLayout.ts
 msgid "Min wheel angle"
 msgstr "Мін. кут колеса"
@@ -7030,6 +7271,10 @@ msgstr "{volts} V/банку"
 #: src/vehicle/tuningLayout.ts
 msgid "Landed yaw gain ×"
 msgstr "Коеф. рискання на землі ×"
+
+#: src/vehicle/Passthrough.tsx
+msgid "Leave them as they are"
+msgstr ""
 
 #: src/vehicle/Tuning.tsx
 msgid "Fold this section to its title"

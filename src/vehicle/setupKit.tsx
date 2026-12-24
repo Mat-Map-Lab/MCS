@@ -159,7 +159,8 @@ export function useParamWriter(title: string): ParamWriter {
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
 /** `readOnly`: the page only shows parameters (it never writes). */
-export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string; readOnly?: boolean }) {
+/** `note`: what happens to the parameters, on a page that doesn't write each change straight away. */
+export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string; readOnly?: boolean; note?: string }) {
   const { s, vehicle } = props.st;
   const [reading, setReading] = useState(false);
   const onRefresh = async () => {
@@ -200,12 +201,7 @@ export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what
         </Trans>
       </span>
     );
-  else
-    note = (
-      <span className="muted">
-        <Trans>Changes are written to the vehicle straight away.</Trans>
-      </span>
-    );
+  else note = <span className="muted">{props.note ?? t`Changes are written to the vehicle straight away.`}</span>;
   return (
     <div className="param-toolbar">
       <button className="danger" onClick={onRefresh} disabled={!vehicle?.connected || reading || !!s.loading} title={t`Read all parameters from the vehicle`}>

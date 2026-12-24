@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "קצב באוד"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr "לשכוח את הערכים הקודמים?"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "סובב מנוע אחד (כלי > בדיקת מנועים)"
 
@@ -246,6 +250,10 @@ msgstr "כלי המפתחים של ה-WebView (בבניות פיתוח בלבד;
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "הפעלת הסרוו (סרוו מאובטחים)"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "התחלת מעבר ישיר טורי (כלי > מעבר ישיר)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "הוספת {tabBase} נוסף"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "השארת הגדרות של מעבר ישיר בכלי (כלי > מעבר ישיר)"
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "מאפשר לתחנות הקרקע בנקודת קצה זו לחמש, לשנות מצבים, לכתוב משימות ופרמטרים"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "יציאה טורית"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS שוכח את הערכים שהיו לפרמטרים קודם"
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr "מדחפים הוסרו? להגדיר?"
 
@@ -523,6 +539,10 @@ msgstr "מצבי כשל בטוח"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "סוגר את הקישור לכלי. התחבר, וסיום ניגון של יומן, לעולם אינם מבקשים אישור"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr "למסור את היציאה?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "חלון מערכת משלו: כל צג, Windows Snap"
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "התקנת מטען אתחול דרך מצב DFU (כלי > התקנת קושחה)"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "גישה מתוכנה במחשב הזה אל רדיו טלמטריה או GPS המחוברים לטייס האוטומטי"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "לחץ שוב: מאפס את הפריסות"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS מתנתק ומשאיר את יציאת ה-USB של הטייס האוטומטי לתוכנה אחרת"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "הפעלה מחדש של צומת CAN (כלי > DroneCAN)"
 
@@ -1358,6 +1386,10 @@ msgstr "הדמיה"
 msgid "ADS-B traffic"
 msgstr "תעבורת ADS-B"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr "מעבר ישיר"
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "אישורים"
@@ -1467,6 +1499,11 @@ msgstr "{title} נמצא בקבוצה הזו: הצג אותו"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "לצמד עכשיו?"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge יציאה טורית גשר רדיו"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "אבטחת הסרוו (סרוו פעילים)"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr "התחל מעבר ישיר"
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "לשנות מזהה?"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip תחנת בסיס survey in gps הזרקה dgps caster mountp
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "זה קרה {n} פעמים ברצף: כל טעינה מחדש ממתינה זמן רב יותר."
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr "השאר אותן כפי שהן"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

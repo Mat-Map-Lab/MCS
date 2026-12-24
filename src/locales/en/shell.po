@@ -92,6 +92,10 @@ msgid "Baud rate"
 msgstr "Baud rate"
 
 #: src/shell/confirmStyles.ts
+msgid "Forget the old values?"
+msgstr "Forget the old values?"
+
+#: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
 msgstr "Spin one motor (VEHICLE > Motor Test)"
 
@@ -246,6 +250,10 @@ msgstr "The WebView's developer tools (dev builds only; WebView2's own right-cli
 #: src/shell/confirmStyles.ts
 msgid "Make servos live (Servos Safed)"
 msgstr "Make servos live (Servos Safed)"
+
+#: src/shell/confirmStyles.ts
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "Start serial passthrough (VEHICLE > Passthrough)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -475,6 +483,10 @@ msgid "Add another {tabBase}"
 msgstr "Add another {tabBase}"
 
 #: src/shell/confirmStyles.ts
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+
+#: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 msgstr "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
 
@@ -505,6 +517,10 @@ msgid "Serial port"
 msgstr "Serial port"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS forgets the values the parameters had before"
+
+#: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
 msgstr "Props off? Set it?"
 
@@ -523,6 +539,10 @@ msgstr "Failsafes"
 #: src/shell/confirmStyles.ts
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+
+#: src/shell/confirmStyles.ts
+msgid "Hand the port over?"
+msgstr "Hand the port over?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -660,6 +680,10 @@ msgstr "Its own OS window: any monitor, Windows Snap"
 #: src/shell/confirmStyles.ts
 msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
 msgstr "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+
+#: src/shell/VehicleView.tsx
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -1020,6 +1044,10 @@ msgid "Click again: resets the layouts"
 msgstr "Click again: resets the layouts"
 
 #: src/shell/confirmStyles.ts
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS disconnects and leaves the autopilot's USB port to another program"
+
+#: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
 msgstr "Restart a CAN node (VEHICLE > DroneCAN)"
 
@@ -1358,6 +1386,10 @@ msgstr "SIMULATE"
 msgid "ADS-B traffic"
 msgstr "ADS-B traffic"
 
+#: src/shell/VehicleView.tsx
+msgid "Passthrough"
+msgstr "Passthrough"
+
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
 msgstr "Confirmations"
@@ -1467,6 +1499,11 @@ msgstr "{title} is in this group: show it"
 #: src/shell/confirmStyles.ts
 msgid "Bind now?"
 msgstr "Bind now?"
+
+#. search words for Find (not shown)
+#: src/shell/VehicleView.tsx
+msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1806,6 +1843,10 @@ msgid "Safe the servos (Servos Active)"
 msgstr "Safe the servos (Servos Active)"
 
 #: src/shell/confirmStyles.ts
+msgid "Start passthrough"
+msgstr "Start passthrough"
+
+#: src/shell/confirmStyles.ts
 msgid "Change id?"
 msgstr "Change id?"
 
@@ -1855,6 +1896,10 @@ msgstr "rtcm ntrip base station survey in gps inject dgps caster mountpoint u-bl
 #: src/shell/pageCrashNote.ts
 msgid "It has happened {n} times in a row: each reload waits longer."
 msgstr "It has happened {n} times in a row: each reload waits longer."
+
+#: src/shell/confirmStyles.ts
+msgid "Leave them as they are"
+msgstr "Leave them as they are"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."
