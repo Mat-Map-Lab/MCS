@@ -92,7 +92,7 @@ async fn receive(session: &Session, socket: UdpSocket) -> Result<(), VideoEnd> {
             None => opened + START,
         };
         // Packets held for a missing one don't wait for the next to arrive.
-        let due = shown.as_ref().and_then(|s| s.order.deadline()).filter(|due| *due < until);
+        let due = shown.as_ref().and_then(|s| held_until(s.order.deadline()?, until));
         let got = tokio::time::timeout_at(due.unwrap_or(until), socket.recv_from(&mut buf)).await;
         if let (Err(_), Some(_), Some(sender)) = (&got, due, &mut shown) {
             let now = Instant::now();
@@ -148,6 +148,12 @@ async fn receive(session: &Session, socket: UdpSocket) -> Result<(), VideoEnd> {
             return Ok(());
         }
     }
+}
+
+/// When the held packets are due, unless the stream is given up first (`until`). One that came just
+/// before that still gets its time: it can complete a frame. Later ones don't put it off further.
+fn held_until(due: Instant, until: Instant) -> Option<Instant> {
+    (due <= until + MAX_WAIT).then_some(due)
 }
 
 struct Sender {
@@ -809,6 +815,23 @@ mod tests {
             () = async { while !got.ends_with(IDR) { got.extend(viewer.take().await) } } => {}
             () = tokio::time::sleep(Duration::from_secs(5)) => panic!("still held"),
         }
+    }
+
+    #[test]
+    fn a_packet_held_when_the_stream_would_be_given_up_is_still_used() {
+        let until = Instant::now() + SILENCE;
+        let held_at = |at: Instant| {
+            let mut order = Order {
+                next: Some(1),
+                ..Order::default()
+            };
+            assert!(order.push(Packet::parse(&rtp(2, 0, true, P)).unwrap().owned(), at).is_empty());
+            let due = held_until(order.deadline().unwrap(), until);
+            due.map(|d| order.due(d).len())
+        };
+        assert_eq!(held_at(until - SILENCE), Some(1));
+        assert_eq!(held_at(until - Duration::from_millis(1)), Some(1));
+        assert_eq!(held_at(until + Duration::from_millis(1)), None);
     }
 
     async fn listening() -> (UdpSocket, UdpSocket) {
