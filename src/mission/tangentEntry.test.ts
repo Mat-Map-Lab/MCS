@@ -293,17 +293,20 @@ describe("a racetrack", () => {
     expect(getField(items()[2], "turns", PLANE)).toBe(0.5);
   });
 
-  it("with a tangent entry joined less than 45° before its exit: straight onto the first leg, that loiter flown after each lap", async () => {
+  it("with a tangent entry joined within 45° of its exit: in on the tangent point, straight along the first leg, that loiter flown after each lap", async () => {
     const { getField, PLANE } = await import("./catalog");
     // From 1 km due west, clockwise: the circle is joined about 6° before its north point.
     ps.loadMission({ home: null, items: [wp(-1000, 0)] }, false, "mission");
     ps.select(items()[0].uid, "mission");
     const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(1000, 0)], width: 220 } });
     ss.updateSurvey(id, { settings: { pattern: "racetrack", laps: 1, turn: "cw", alt: 120, start: 0, tangentEntry: true } });
-    // In at the start of the north leg, B, back along the south, closing: no loiter at A on one lap.
+    // In on the tangent point, then along the north leg, B, back along the south, closing: no loiter at A on one lap.
     expect(commands()).toEqual([16, 16, 16, 18, 16]);
-    near(places()[1]![0], 0);
-    near(places()[1]![1], 110);
+    const [x, y] = places()[1]!;
+    near(Math.hypot(x, y), 110);
+    near((x + 1000) * x + y * y, 0, 1);
+    expect(x).toBeLessThan(0);
+    expect(y).toBeGreaterThan(100);
     expect(getField(items()[1], "acceptRadius", PLANE)).toBe(55);
     // Two laps: A's half turn after the closing waypoint, then back to the leg after the start.
     ss.updateSurvey(id, { settings: { laps: 2 } });
@@ -323,6 +326,28 @@ describe("a racetrack", () => {
     const [lon0, lat0] = [items()[5].y, items()[5].x];
     near((exitA.from[0] - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180), 0, 1);
     near((exitA.from[1] - lat0) * 110574, 110, 2);
+    // The DO_JUMP's line starts there, where the plane is when it jumps, not at A's center; A's
+    // own exit-tangent line would be the same line, so there is none.
+    const { extraLines } = await import("./extraLines");
+    const { missionJumps } = await import("./jumps");
+    const circles = missionRadii(items(), PLANE, () => undefined);
+    const extra = extraLines(null, items(), PLANE, circles, missionJumps(null, items(), PLANE, 1), [], 1, true);
+    const start = extra.jumpPts.get(6)![0];
+    near(Math.hypot(start[0] - exitA.from[0], start[1] - exitA.from[1]) * M, 0, 1);
+    expect(extra.lines.filter((l) => l.index === 5)).toHaveLength(0);
+  });
+
+  it("with a tangent entry joined just past its exit: no loiter round to it, in on the tangent point", () => {
+    // From the north-west, clockwise: the circle is touched about 8° past its north point, on the
+    // inside half; a loiter there would go nearly all the way round.
+    ps.loadMission({ home: null, items: [wp(-600, 200)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(1000, 0)], width: 220 } });
+    ss.updateSurvey(id, { settings: { pattern: "racetrack", laps: 1, turn: "cw", alt: 120, start: 0, tangentEntry: true } });
+    expect(commands()).toEqual([16, 16, 16, 18, 16]);
+    const [x, y] = places()[1]!;
+    near(Math.hypot(x, y), 110);
+    expect(x).toBeGreaterThan(0);
   });
 
   it("counter-clockwise: negative radii, the legs on the other side", async () => {

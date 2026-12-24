@@ -11,7 +11,7 @@ import type { JumpLine } from "./jumps";
 import type { RadiusCircle } from "./radii";
 import { type Pt, curveLonLat, jumpCurve } from "./spline";
 import { type TangentLine, missionTangents } from "./tangents";
-import type { Visit } from "./terrainLegs";
+import { type Visit, loiterPaths } from "./terrainLegs";
 
 /** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
  *  continuous across the antimeridian. */
@@ -49,6 +49,11 @@ export function extraLines(
   seq0: number,
   rallyRead: boolean,
 ): ExtraLines {
+  // A DO_JUMP right after a loiter jumps from where the loiter is left (its exit), not its center.
+  const exits = loiterPaths(items, family, circles);
+  const fromOf = (j: JumpLine) => exits.get(j.fromIndex)?.exit ?? j.from;
+  // Such a loiter's exit-tangent line is the jump's own line (it leaves toward the jump's target).
+  const leftByJump = new Set(jumps.filter((j) => j.repeat !== 0 && exits.get(j.fromIndex)?.exit).map((j) => j.fromIndex));
   const tangents = missionTangents(items, family, circles);
   // A DO_JUMP's line: to a copter's spline waypoint, the curve the walk flies (from where it is
   // when it jumps, aimed on at what it flies next, as the ground check flies it); else straight.
@@ -57,14 +62,14 @@ export function extraLines(
     jumps.map((j) => {
       const v = visits.find((x) => x.jump === j.index && x.curve);
       const curve = v?.curve ?? jumpCurve(path, items, j, family === COPTER);
-      return [j.index, legPoints(j.from, j.to, curve)] as const;
+      return [j.index, legPoints(fromOf(j), j.to, curve)] as const;
     }),
   );
   const rtlVisit = visits.find((v) => v.rtl);
   const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
   const lines = [
     ...[...jumpPts].map(([index, pts]) => ({ index, pts })),
-    ...tangents.map((t) => ({ index: t.index, pts: greatCirclePath([t.from, t.to]) })),
+    ...tangents.filter((t) => !leftByJump.has(t.index)).map((t) => ({ index: t.index, pts: greatCirclePath([t.from, t.to]) })),
     ...(rtl ? [{ index: rtl.index, pts: rtl.pts }] : []),
   ];
   const labels: ExtraLines["labels"] = [];
