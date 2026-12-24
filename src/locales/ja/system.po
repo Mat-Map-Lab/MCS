@@ -928,6 +928,10 @@ msgstr "選択中の機体"
 msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
 msgstr "信頼できるプラグインにだけ使ってください。コマンドは確認なしで機体に届きます"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "テレメトリメッセージ間の機体の動きを滑らかにする"
+
 #: src/system/SystemSettings.tsx
 msgid "Bing Hybrid"
 msgstr "Bingハイブリッド"
@@ -2046,6 +2050,10 @@ msgstr "プロキシ: なし"
 msgid "Answer their parameter and mission reads from MCS"
 msgstr "相手のパラメータとミッションの読み込みにMCSが応答する"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Motion smoothing"
+msgstr "動きの平滑化"
+
 #: src/system/ParamDocsSettings.tsx
 msgid "Downloaded on this date"
 msgstr "この日にダウンロード"
@@ -2866,6 +2874,10 @@ msgstr "サーベイインの時間"
 #: src/system/ButtonsSwitches.tsx
 msgid "When pressed"
 msgstr "押したとき"
+
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps. While a log plays, the HUD follows Smooth playback in Log Playback instead."
+msgstr "マップ(2Dと3D)上の機体とHUDの飛行経路マーカーを滑らかに動かします。メッセージ間の位置は、直前の速度と旋回率から推定します。チェックを外すと、報告された値をそのまま段階的に表示します。ログの再生中、HUDは代わりに「ログ再生」の「滑らかに再生」に従います。"
 
 #: src/system/LogicFunctions.tsx
 msgid "Nothing happens yet: add an action below."

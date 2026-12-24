@@ -5,6 +5,7 @@
 //    m/s), and parameters are never converted.
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
+//  - Whether vehicles glide between telemetry messages (MotionSmoothingSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts), which terrain
 //    answers ground heights (TerrainSourceSetting, core/terrainSource.ts), how much memory it may
 //    take (TerrainMemorySetting, core/terrainMemory.ts), and how far the 3D views show it
@@ -32,6 +33,7 @@ import { GcsSysidSetting } from "./GcsSysidSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
+import { MotionSmoothingSetting } from "./MotionSmoothingSetting";
 import { TlogSetting } from "./TlogSetting";
 import { TerrainSourceSetting } from "./TerrainSourceSetting";
 import { TerrainMemorySetting } from "./TerrainMemorySetting";
@@ -164,6 +166,8 @@ export function SystemSettings() {
         </div>
       </section>
       <MissionPlanningSetting />
+      {/* The web planner has no vehicle to smooth. */}
+      {!PLANNER && <MotionSmoothingSetting />}
       {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
           and parameter dictionaries: SETTINGS > Online services. The web demo has a vehicle: its GCS ID. */}
       {!WEB && <AutoReconnectSetting />}

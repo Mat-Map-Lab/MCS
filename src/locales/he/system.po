@@ -928,6 +928,10 @@ msgstr "הכלי הנבחר"
 msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
 msgstr "רק לתוסף שאתה סומך עליו: הפקודות שלו מגיעות לכלי בלי שאלה"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "החלקת תנועת כלי הטיס בין הודעות טלמטריה"
+
 #: src/system/SystemSettings.tsx
 msgid "Bing Hybrid"
 msgstr "Bing Hybrid"
@@ -2046,6 +2050,10 @@ msgstr "פרוקסי: ללא"
 msgid "Answer their parameter and mission reads from MCS"
 msgstr "מענה לקריאות הפרמטרים והמשימה שלהן מ-MCS"
 
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Motion smoothing"
+msgstr "החלקת תנועה"
+
 #: src/system/ParamDocsSettings.tsx
 msgid "Downloaded on this date"
 msgstr "הורד בתאריך זה"
@@ -2866,6 +2874,10 @@ msgstr "זמן survey-in"
 #: src/system/ButtonsSwitches.tsx
 msgid "When pressed"
 msgstr "בלחיצה"
+
+#: src/system/MotionSmoothingSetting.tsx
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps. While a log plays, the HUD follows Smooth playback in Log Playback instead."
+msgstr "כלי הטיס במפות (דו-ממד ותלת-ממד) וסמן נתיב הטיסה ב-HUD מחליקים; המיקום בין ההודעות מוערך לפי המהירות וקצב הפנייה האחרונים. בטל את הסימון כדי לראות כל ערך כפי שדווח, בקפיצות. בזמן ניגון יומן, ה-HUD פועל לפי \"ניגון חלק\" בניגון יומן במקום זאת."
 
 #: src/system/LogicFunctions.tsx
 msgid "Nothing happens yet: add an action below."

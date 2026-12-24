@@ -181,6 +181,7 @@ describe("every setting has a place", () => {
       "plan.surveys.v1",
       "plan.view",
       "plugin.panel.id",
+      "motion.smoothing",
       "omniMap.3d",
       "omniMap.flightHidden",
       "omniMap.follow",

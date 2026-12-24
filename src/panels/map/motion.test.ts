@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { MOTION_SMOOTHING_KEY } from "../../core/motionSmoothing";
+import { setSetting } from "../../core/settings";
 import type { VehicleState } from "../../core/types";
 import { Motion, TargetBearing } from "./motion";
 
@@ -18,6 +20,31 @@ const state = (o: Partial<VehicleState>) =>
     yawRate: 0,
     ...o,
   }) as VehicleState;
+
+describe("Motion smoothing off", () => {
+  afterEach(() => setSetting(MOTION_SMOOTHING_KEY, true));
+
+  it("draws the last message as it is, and glides again once back on", () => {
+    const m = new Motion();
+    m.update(state({ rollRate: 20, yaw: -10 }), 0);
+    setSetting(MOTION_SMOOTHING_KEY, false);
+    expect(m.at(500)).toEqual({ lat: 36, lon: -112, alt: 2000, roll: 0, pitch: 0, yaw: 350 });
+    m.update(state({ lat: 36.0001, roll: 5 }), 600);
+    expect(m.at(600)).toMatchObject({ lat: 36.0001, roll: 5 });
+    setSetting(MOTION_SMOOTHING_KEY, true);
+    expect(m.at(1100)!.lat).toBeGreaterThan(36.0001);
+  });
+
+  it("draws the target bearing as reported", () => {
+    setSetting(MOTION_SMOOTHING_KEY, false);
+    const m = new Motion();
+    const b = new TargetBearing();
+    const v = state({ targetBearing: 90, wpDist: 100, currentWp: 1 });
+    m.update(v, 0);
+    b.update(v, m.at(0), 0);
+    expect(b.at({ ...m.at(0)!, lat: 36.0005 }, 500)).toBe(90);
+  });
+});
 
 describe("Motion", () => {
   it("has no pose before a position", () => {
