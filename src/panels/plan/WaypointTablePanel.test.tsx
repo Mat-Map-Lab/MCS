@@ -409,8 +409,30 @@ describe("the Runway column", () => {
     fireEvent.change(cells()[0], { target: { value: "1" } });
     await settle();
     expect(held()).toEqual([1, 1, undefined]);
+    // The runway now sets the bearing between them: shown locked, not typed over.
+    const bearing = () => t.body().querySelectorAll<HTMLInputElement>('td[data-col="bearing"] input')[0];
+    expect(bearing().disabled).toBe(true);
+    expect(bearing().closest("[title]")?.getAttribute("title")).toContain("Set by RWY 1");
+    // Its padlock doesn't open: a click says why.
+    fireEvent.click(bearing().parentElement!.querySelector(".lock-btn")!);
+    expect(document.querySelector(".toast")?.textContent).toContain("Set by RWY 1");
+    expect(ps.planStore.get().items[1].locks ?? []).toEqual([]);
+    // With an approach angle, the runway sets the climb angle too.
+    const angle = () => t.body().querySelectorAll<HTMLInputElement>('td[data-col="aoc"] input')[0];
+    expect(angle().disabled).toBe(false);
+    act(() => {
+      const [r] = ps.planStore.get().runways!;
+      ps.updateItem(t.uids()[0], (it) => ({ ...it, x: 39.97, y: -87, frame: 0 }), true, "mission");
+      ps.updateItem(t.uids()[1], (it) => ({ ...it, x: 39.98, y: -87, frame: 0 }), true, "mission");
+      ps.putRunway({ ...r, angle: 3, height: 100, heightFrame: 0 });
+    });
+    await settle();
+    expect(angle().disabled).toBe(true);
+    expect(angle().value).toBe("-3.0");
     expect(cells().map((c) => c.value)).toEqual(["1", "1"]);
     fireEvent.change(cells()[1], { target: { value: "" } });
     expect(held()).toEqual([undefined, undefined, undefined]);
+    await settle();
+    expect(bearing().disabled).toBe(false);
   });
 });

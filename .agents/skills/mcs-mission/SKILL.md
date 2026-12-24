@@ -24,11 +24,10 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
   whole; each is one undo step. Map: all lists at once, `selectAcross`.
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
-  leg columns: the leg *to* the row. Locks toggle in the table (padlocks; header:
-  whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore`: legs lit
-  on both. A row's `runway` (`mission/runways.ts`) locks
-  it to that approach. Minimal-change solve; home never moves. `locks` are editor state (in `.mission`,
-  stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
+  leg columns: the leg *to* the row. Locks toggle in the table (padlocks) and on the
+  PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore`: legs lit on both. A row's `runway` (`mission/runways.ts`) locks
+  it to that approach (and its glide path). Minimal-change solve; home never moves. `locks` are
+  editor state (in `.mission`, stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
   check: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no
   home item; fence always frame GLOBAL). Commands 5000-5004 / 5100 carry `kind`; a polygon is a

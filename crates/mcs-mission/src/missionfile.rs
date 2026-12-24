@@ -69,6 +69,24 @@ pub struct Runway {
     /// The far end, degrees.
     pub end_lat: f64,
     pub end_lon: f64,
+    /// The approach angle, degrees above horizontal: waypoints held on the approach are at its
+    /// height. None: their altitudes are free.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub angle: Option<f64>,
+    /// The approach angle's height at the threshold, m in `height_frame`. None: 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub height: Option<f64>,
+    /// What `height` is measured from, as a waypoint's altitude frame: 0 sea level, 3 home,
+    /// 10 the ground at the threshold. None: the ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub height_frame: Option<u8>,
+    /// The ground at the threshold, m AMSL, as looked up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub ground: Option<f64>,
 }
 
 /// The plan's ground stations (Antenna LOS): home is one (while `home` is on), and each of
@@ -656,6 +674,10 @@ mod tests {
             lon: 149.16,
             end_lat: -35.36,
             end_lon: 149.17,
+            angle: Some(3.0),
+            height: Some(15.0),
+            height_frame: Some(10),
+            ground: Some(584.0),
         }];
         plan.mission[1].runway = Some(3);
         assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);

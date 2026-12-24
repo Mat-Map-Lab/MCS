@@ -11,4 +11,22 @@ lat: number, lon: number,
 /**
  * The far end, degrees.
  */
-endLat: number, endLon: number, };
+endLat: number, endLon: number, 
+/**
+ * The approach angle, degrees above horizontal: waypoints held on the approach are at its
+ * height. None: their altitudes are free.
+ */
+angle?: number, 
+/**
+ * The approach angle's height at the threshold, m in `height_frame`. None: 0.
+ */
+height?: number, 
+/**
+ * What `height` is measured from, as a waypoint's altitude frame: 0 sea level, 3 home,
+ * 10 the ground at the threshold. None: the ground.
+ */
+heightFrame?: number, 
+/**
+ * The ground at the threshold, m AMSL, as looked up.
+ */
+ground?: number, };

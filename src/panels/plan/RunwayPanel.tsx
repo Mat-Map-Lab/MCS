@@ -7,9 +7,20 @@ import { Trans } from "@lingui/react/macro";
 import { useThrottledStore } from "../../core/store";
 import type { Runway } from "../../core/types";
 import { unit, useUnits } from "../../core/units";
-import { planStore, removeRunway } from "../../mission/planStore";
+import { ALT_FRAMES } from "../../mission/catalog";
+import { heightFrame, planStore, removeRunway } from "../../mission/planStore";
 import { runwayHeading, runwayLength } from "../../mission/runwayGeo";
-import { heldOn, moveRunwayEnd, renameRunway, reverseRunway, setRunwayHeading, setRunwayLength } from "../../mission/runways";
+import {
+  heldOn,
+  moveRunwayEnd,
+  renameRunway,
+  reverseRunway,
+  setRunwayAngle,
+  setRunwayHeight,
+  setRunwayHeightFrame,
+  setRunwayHeading,
+  setRunwayLength,
+} from "../../mission/runways";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { UnitInput } from "../../shell/UnitInput";
 import { NumCell } from "./NumCell";
@@ -22,6 +33,7 @@ export function RunwayPanel() {
   const plan = useThrottledStore(planStore, 100);
   const runways = plan.runways ?? [];
   const lengthUnit = unit("short", units).label;
+  const altUnit = unit("alt", units).label;
   return (
     <div className="wp-table-panel">
       <div className="panel-toolbar">
@@ -48,6 +60,21 @@ export function RunwayPanel() {
                 </th>
                 <th title={t`Typed, the far end moves`}>
                   <Trans context="runway: its length, with the unit">Length ({lengthUnit})</Trans>
+                </th>
+                <th
+                  title={t`The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free`}
+                >
+                  <Trans context="runway: its approach angle">Approach angle (°)</Trans>
+                </th>
+                <th
+                  title={t`How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up`}
+                >
+                  <Trans context="runway: its threshold's elevation, with the unit">Elevation ({altUnit})</Trans>
+                </th>
+                <th
+                  title={t`What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is`}
+                >
+                  <Trans context="mission table column: altitude frame">Frame</Trans>
                 </th>
                 <th title={t`Mission waypoints held on its approach (the Command list's Runway column)`}>
                   <Trans context="runway: the waypoints held on its approach">On approach</Trans>
@@ -101,6 +128,33 @@ function RunwayRow({ r, held }: { r: Runway; held: number[] }) {
       </td>
       <td>
         <UnitInput q="short" value={runwayLength(r)} decimals={1} onChange={(v) => v !== null && setRunwayLength(r.id, v)} />
+      </td>
+      <td>
+        <NumCell
+          value={r.angle ?? NaN}
+          decimals={2}
+          validate={(v) => v > 0 && v < 89}
+          label={t`${runwayName} approach angle`}
+          onCommit={(v) => setRunwayAngle(r.id, v)}
+          onClear={() => setRunwayAngle(r.id, null)}
+        />
+      </td>
+      <td>
+        <UnitInput q="alt" value={r.height ?? 0} decimals={1} onChange={(v) => setRunwayHeight(r.id, v ?? 0)} />
+      </td>
+      <td>
+        <select
+          className="frame"
+          value={heightFrame(r)}
+          aria-label={t`${runwayName} elevation frame`}
+          onChange={(e) => setRunwayHeightFrame(r.id, Number(e.target.value))}
+        >
+          {ALT_FRAMES.map((f) => (
+            <option key={f.id} value={f.id} title={f.label}>
+              {f.short}
+            </option>
+          ))}
+        </select>
       </td>
       <td className="center">{held.join(", ") || "–"}</td>
       <td className="row-actions">

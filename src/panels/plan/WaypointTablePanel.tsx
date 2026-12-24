@@ -15,6 +15,8 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { MissionButtons } from "./MissionButtons";
+import { alongRunway } from "../../mission/runwayGeo";
+import { toast } from "../../shell/toast";
 import { NumCell } from "./NumCell";
 import { FORMAT_LABEL, PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt } from "./PositionCells";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
@@ -74,6 +76,7 @@ import {
   firstSeq,
   hasAltitude,
   isVertex,
+  glideFor,
   legTouchesSurvey,
   listRows,
   holdOnApproach,
@@ -155,12 +158,17 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
-/** Padlock (closed when locked); drawn in the text color, so themes apply. */
-function LockIcon({ locked }: { locked: boolean }) {
+/** Padlock (closed when locked); drawn in the text color, so themes apply. `implied`: its body is
+ *  an outline, for a value other locks set (a runway's approach). */
+function LockIcon({ locked, implied = false }: { locked: boolean; implied?: boolean }) {
   return (
     <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
       <path d={locked ? "M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" : "M2.5 5V3.5a2.5 2.5 0 0 1 5 0"} fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor" />
+      {implied ? (
+        <rect x="1.6" y="5.6" width="6.8" height="5.3" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      ) : (
+        <rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor" />
+      )}
     </svg>
   );
 }
@@ -168,8 +176,14 @@ function LockIcon({ locked }: { locked: boolean }) {
 /** What a lock holds, for its padlock's tooltip: [locked, unlocked]. */
 type LockTitles = readonly [string, string];
 
+/** A leg's bearing as the table shows it: 005. */
+const fmtBearing = (v: number) => String(Math.round(v) % 360).padStart(3, "0");
+
+/** A climb angle as the table shows it: -3.0. */
+const fmtAngle = (v: number) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
+
 /** Lock toggle in a cell. Fixed size whatever its state (buttons never change size). */
-function LockBtn(props: { locked: boolean; what: LockTitles; onToggle: () => void }) {
+function LockBtn(props: { locked: boolean; implied?: boolean; what: LockTitles; onToggle: () => void }) {
   return (
     <button
       type="button"
@@ -179,7 +193,7 @@ function LockBtn(props: { locked: boolean; what: LockTitles; onToggle: () => voi
       onPointerDown={(e) => e.stopPropagation()}
       onClick={props.onToggle}
     >
-      <LockIcon locked={props.locked} />
+      <LockIcon locked={props.locked} implied={props.implied} />
     </button>
   );
 }
@@ -1004,6 +1018,31 @@ function ListTable() {
   const terrainAngleOf = (i: number) => (arriving[i]?.terrain ? terrainAngle(terrainLegs.get(i), legIsSloped(plan.items[i])) : null);
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
+  /** The runway that sets the bearing of the leg to row `i`: both its ends are held on that approach. */
+  const bearingRunway = (i: number) => {
+    const id = plan.items[i].runway;
+    if (id === undefined || !isPositional(plan.items[i])) return undefined;
+    const from = plan.items.slice(0, i).filter(isPositional).at(-1);
+    return from?.runway === id ? runways.find((r) => r.id === id) : undefined;
+  };
+  /** The runway that sets the climb angle of the leg to row `i` too: both its ends are on the glide path. */
+  const angleRunway = (i: number) => {
+    const r = bearingRunway(i);
+    const from = r && plan.items.slice(0, i).filter(isPositional).at(-1);
+    const onGlide = (it: PlanItem) => !!glideFor(r!, plan.home, it) && alongRunway(r!, it.x, it.y) < 1;
+    return from && onGlide(from) && onGlide(plan.items[i]) ? r : undefined;
+  };
+  /** A leg value a runway sets, read-only, with an outlined padlock that doesn't open: a click says why. */
+  const implied = (why: string, input: React.ReactNode) => (
+    <div className="lock-cell is-locked" title={why}>
+      <LockBtn locked implied what={[why, why]} onToggle={() => toast(why, { severity: "warn" })} />
+      {input}
+    </div>
+  );
+  const bearingWhy = (runwayName: string) =>
+    t`Set by ${runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.`;
+  const angleWhy = (runwayName: string) =>
+    t`Set by ${runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach.`;
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
    *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
   const legCells = (i: number | "home", key: RowKey, locks: readonly LockAttr[]) => {
@@ -1028,6 +1067,8 @@ function ListTable() {
       </div>
     );
     const name = i === "home" ? null : legName[i];
+    const setBy = i === "home" || locks.includes("bearing") ? undefined : bearingRunway(i);
+    const angleBy = i === "home" || locks.includes("aoc") ? undefined : angleRunway(i);
     const ter = i === "home" ? null : terrainAngleOf(i);
     /** Why this leg's Angle is marked: steeper than the vehicle can fly. */
     const steep = !it || !leg || leg.terrain || !legIsSloped(it) ? null : steepLeg(leg.aoc, limits);
@@ -1060,19 +1101,21 @@ function ListTable() {
           <td {...cell("bearing", cls)}>
             {leg &&
               at(
-                lockable(
-                  <NumCell
-                    value={leg.bearing}
-                    decimals={2}
-                    format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
-                    wheelStep={1}
-                    wrap={360}
-                    title={t`Bearing from the previous waypoint (° true)`}
-                    onCommit={typeLeg(key, "bearing")}
-                  />,
-                  "bearing",
-                  [t`Locked: the bearing from the previous waypoint`, t`Lock the bearing from the previous waypoint`],
-                ),
+                setBy
+                  ? implied(bearingWhy(setBy.name), <NumCell value={leg.bearing} decimals={2} format={fmtBearing} disabled onCommit={() => false} />)
+                  : lockable(
+                      <NumCell
+                        value={leg.bearing}
+                        decimals={2}
+                        format={fmtBearing}
+                        wheelStep={1}
+                        wrap={360}
+                        title={t`Bearing from the previous waypoint (° true)`}
+                        onCommit={typeLeg(key, "bearing")}
+                      />,
+                      "bearing",
+                      [t`Locked: the bearing from the previous waypoint`, t`Lock the bearing from the previous waypoint`],
+                    ),
               )}
           </td>
         )}
@@ -1090,19 +1133,21 @@ function ListTable() {
                 : at(
                     leg.aoc === null
                       ? "–"
-                      : lockable(
-                          <NumCell
-                            value={leg.aoc}
-                            decimals={2}
-                            format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
-                            wheelStep={0.1}
-                            validate={(v) => Math.abs(v) < 89}
-                            title={marks.length ? marks.map((m) => m.text).join(" ") : t`Climb angle from the previous waypoint (negative = descending)`}
-                            onCommit={typeLeg(key, "aoc")}
-                          />,
-                          "aoc",
-                          [t`Locked: the climb angle from the previous waypoint`, t`Lock the climb angle from the previous waypoint`],
-                        ),
+                      : angleBy
+                        ? implied(angleWhy(angleBy.name), <NumCell value={leg.aoc} decimals={2} format={fmtAngle} disabled onCommit={() => false} />)
+                        : lockable(
+                            <NumCell
+                              value={leg.aoc}
+                              decimals={2}
+                              format={fmtAngle}
+                              wheelStep={0.1}
+                              validate={(v) => Math.abs(v) < 89}
+                              title={marks.length ? marks.map((m) => m.text).join(" ") : t`Climb angle from the previous waypoint (negative = descending)`}
+                              onCommit={typeLeg(key, "aoc")}
+                            />,
+                            "aoc",
+                            [t`Locked: the climb angle from the previous waypoint`, t`Lock the climb angle from the previous waypoint`],
+                          ),
                     marksLevel(marks),
                   )}
           </td>
@@ -1367,8 +1412,8 @@ function ListTable() {
       if (attr === "pos") return hasLoc;
       if (attr === "alt") return hasLoc && (def?.hasAlt ?? true);
       if (attr === "dist") return legs[i] != null;
-      if (attr === "bearing") return arriving[i] != null;
-      return arriving[i]?.aoc != null;
+      if (attr === "bearing") return arriving[i] != null && (locksOf(it).includes(attr) || !bearingRunway(i));
+      return arriving[i]?.aoc != null && (locksOf(it).includes(attr) || !angleRunway(i));
     });
   /** The padlock in a lockable column's header: closed when every row is locked, closed and faint
    *  when some are, open when none. A click locks the rest, or unlocks all when all are locked
@@ -1679,6 +1724,8 @@ function ListTable() {
                 JSON.stringify(terrainAngleOf(i)),
                 legName[i],
                 legTouchesSurvey(plan.items, i),
+                bearingRunway(i)?.id,
+                angleRunway(i)?.id,
                 selLegs.has(i),
                 hovLegs.has(i),
                 JSON.stringify(gapLines.get(i)),

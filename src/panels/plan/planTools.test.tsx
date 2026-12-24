@@ -83,6 +83,8 @@ describe("plan tools", () => {
     click(40, -87);
     click(40, -86.99);
     expect(rw.getRunways()).toMatchObject([{ lat: 40, lon: -87, endLat: 40, endLon: -86.99 }]);
+    click(40.01, -87); // the tool was put down: no second runway is started
+    expect(rw.runwayDrawingStore.get()).toBeNull();
   });
 
   it("a waypoint's menu holds it on the approach, and lets it go", async () => {

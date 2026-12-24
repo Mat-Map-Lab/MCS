@@ -195,8 +195,18 @@ plan file but never sent to the vehicle.
 
 The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
 the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
-**Reverse** on the **RWY** tab lands the other way and moves them to the other end. To keep a glide
-slope too, lock the **Angle** of the leg to your landing waypoint.
+**Reverse** on the **RWY** tab lands the other way and moves them to the other end.
+
+For a glide path, type an **Approach angle** on the **RWY** tab, 3° for example. The waypoints on the
+approach then get their altitude from it, and keep to it as they slide. Its **Elevation** says how high
+it is at the threshold, and **Frame** what that is measured from: the ground there (Terrain), home (Rel)
+or sea level (Abs). At 0 above the terrain it meets the ground at the threshold; at 15 m it crosses the
+threshold 15 m up. If one side is measured from home and the other isn't, set home first. Waypoints with
+altitudes above terrain don't follow the angle.
+
+With two waypoints in a row on the approach, the runway sets the **Bearing** between them (and the
+**Angle**, with an approach angle), so those cells are locked. To change them, edit the runway or
+take one waypoint off the approach.
 
 A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
 parameters to have been read.

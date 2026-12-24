@@ -1,5 +1,5 @@
 // Runways: drawn with two clicks, their approach a lock the constraint solver holds with the others.
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startApp } from "../test/harness";
 import { distanceM } from "../core/fields";
 import { alongRunway, approachStart, onCenterline, runwayHeading, runwayLength } from "./runwayGeo";
@@ -167,6 +167,119 @@ describe("runways", () => {
     expect(item(b).runway).toBeUndefined();
     ps.undo("mission");
     expect(item(b).runway).toBe(r.id);
+  });
+
+  describe("with an approach angle", () => {
+    const tan3 = Math.tan((3 * Math.PI) / 180);
+    /** How far (m) a waypoint relative to home (100 m) is above the glide path to a threshold at `elev` (AMSL). */
+    const high = (uid: number, elev: number) => item(uid).z + 100 - elev - tan3 * Math.max(0, -along(uid));
+    const glide = () => {
+      const r = draw();
+      ps.setHome(40.01, -87, 100);
+      const a = add(40, -87.04);
+      const b = add(40, -87.02);
+      ps.holdOnApproach([a, b], r.id);
+      expect(rw.setRunwayAngle(r.id, 3)).toBe(true);
+      expect(rw.setRunwayHeightFrame(r.id, 0)).toBe(true);
+      expect(rw.setRunwayHeight(r.id, 120)).toBe(true);
+      return { r, a, b };
+    };
+
+    it("puts the held waypoints on the glide path, and keeps them on it as they are dragged and the runway turns", () => {
+      const { r, a, b } = glide();
+      for (const u of [a, b]) expect(Math.abs(high(u, 120))).toBeLessThan(0.02);
+      const z = item(a).z;
+      ps.beginPointDrag();
+      ps.dragPoint(a, 40, -87.06);
+      ps.endPointDrag();
+      expect(item(a).z).toBeGreaterThan(z + 50);
+      expect(move(r.id, 1, 40.009, -86.99)).toBe(true);
+      for (const u of [a, b]) {
+        expect(Math.abs(high(u, 120))).toBeLessThan(0.02);
+        expect(off(u)).toBeLessThan(0.02);
+      }
+    });
+
+    it("an altitude typed slides the waypoint along to where the path is that high; past the threshold it is level", () => {
+      const { r, a } = glide();
+      expect(ps.editPoint(a, { alt: 80 })).toBe(true);
+      expect(item(a).z).toBeCloseTo(80, 6);
+      expect(-along(a)).toBeCloseTo(60 / tan3, 0);
+      const c = add(40, -86.995);
+      ps.holdOnApproach([c], r.id);
+      expect(item(c).z).toBeCloseTo(20, 2);
+    });
+
+    it("follows home's altitude and an absolute frame; cleared, the altitudes are free", () => {
+      const { r, a, b } = glide();
+      const amsl = item(a).z + 100;
+      ps.setHome(40.01, -87, 70);
+      expect(item(a).z).toBeCloseTo(amsl - 70, 1);
+      ps.updateItem(b, (it) => ({ ...it, frame: 0 }), true, "mission");
+      expect(item(b).z).toBeCloseTo(120 + tan3 * -along(b), 1);
+      rw.setRunwayAngle(r.id, null);
+      expect(ps.editPoint(a, { alt: 80 })).toBe(true);
+      expect(-along(a)).toBeGreaterThan(3000);
+    });
+
+    it("a locked altitude and position refuse an angle that needs another", () => {
+      const { r, a } = glide();
+      ps.setLock([a], "alt", true);
+      ps.setLock([a], "pos", true);
+      expect(rw.setRunwayAngle(r.id, 5)).toBe(false);
+      expect(rw.getRunway(r.id)!.angle).toBe(3);
+    });
+
+    it("its elevation can be from sea level, home or the ground, and stays where it is when that changes", () => {
+      const { r, a } = glide();
+      ps.putRunway({ ...rw.getRunway(r.id)!, ground: 105 });
+      const z = item(a).z;
+      for (const [frame, height] of [
+        [3, 20],
+        [10, 15],
+        [0, 120],
+      ]) {
+        expect(rw.setRunwayHeightFrame(r.id, frame)).toBe(true);
+        expect(rw.getRunway(r.id)).toMatchObject({ heightFrame: frame, height });
+        expect(item(a).z).toBeCloseTo(z, 2);
+      }
+      // On the ground at the threshold.
+      rw.setRunwayHeightFrame(r.id, 10);
+      rw.setRunwayHeight(r.id, 0);
+      expect(Math.abs(high(a, 105))).toBeLessThan(0.02);
+    });
+
+    it("needs no home when the waypoints are relative to home too", () => {
+      const r = draw();
+      const a = add(40, -87.04);
+      ps.holdOnApproach([a], r.id);
+      rw.setRunwayHeightFrame(r.id, 3);
+      rw.setRunwayAngle(r.id, 3);
+      expect(item(a).z).toBeCloseTo(tan3 * -along(a), 1);
+    });
+
+    it("looks up the ground at the threshold, again when it moves, in the undo step that needed it", async () => {
+      const { api } = await import("../core/api");
+      const at = vi.spyOn(api, "terrainAt").mockResolvedValue({ elevation: 150, status: "ok" } as never);
+      const r = draw();
+      ps.setHome(40.01, -87, 100);
+      const a = add(40, -87.04);
+      ps.holdOnApproach([a], r.id);
+      const z = item(a).z;
+      at.mockClear();
+      rw.setRunwayAngle(r.id, 3);
+      await vi.waitFor(() => expect(rw.getRunway(r.id)!.ground).toBe(150));
+      expect(Math.abs(high(a, 150))).toBeLessThan(0.02);
+      at.mockResolvedValue({ elevation: 90, status: "ok" } as never);
+      move(r.id, 0, 40, -87.001);
+      await vi.waitFor(() => expect(rw.getRunway(r.id)!.ground).toBe(90));
+      expect(Math.abs(high(a, 90))).toBeLessThan(0.02);
+      ps.undo("mission");
+      expect(rw.getRunway(r.id)!.ground).toBe(150);
+      ps.undo("mission");
+      expect(item(a).z).toBe(z);
+      expect(rw.getRunway(r.id)!.angle).toBeUndefined();
+    });
   });
 
   it("is kept in the plan file with what it holds, and never sent", () => {

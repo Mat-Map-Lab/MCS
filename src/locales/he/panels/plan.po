@@ -85,6 +85,11 @@ msgstr "יומני טיסה (המשימה שבהם)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "רשימה זו (נקודות התכנסות) כ-.waypoints…"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "זווית גישה (°)"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "עיגול הכללה כאן"
@@ -494,6 +499,10 @@ msgstr "חבר כלי כדי לכתוב את המשימה"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
 msgstr "{how}: מטפס {angle}° מנקודת הציון הקודמת. לא ניתן להגדיר או לנעול."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} approach angle"
+msgstr "זווית הגישה של {runwayName}"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Plugin drawings"
@@ -1142,6 +1151,10 @@ msgctxt "altitude frame: above mean sea level, abbreviated"
 msgid "Abs"
 msgstr "מוחלט"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזקות על הגישה אליו. כדי לשנות, סובב את המסלול או הסר אחת מהן מהגישה."
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read rally points"
 msgstr "קריאת נקודות התכנסות"
@@ -1279,6 +1292,10 @@ msgid "RWY"
 msgstr "RWY"
 
 #: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach."
+msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזקות בזווית הגישה שלו. שנה את הזווית בלשונית RWY, או הסר אחת מהן מהגישה."
+
+#: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "טבעות קונצנטריות"
 
@@ -1303,6 +1320,10 @@ msgstr "מרווח אזור פרנל (% מהרדיוס שלו)"
 #: src/panels/plan/RunwayPanel.tsx
 msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 msgstr "{0, plural, one {מסלול # · לעולם לא נשלח לכלי} two {# מסלולים · לעולם לא נשלחים לכלי} other {# מסלולים · לעולם לא נשלחים לכלי}}"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
+msgstr "זווית הגישה מעל האופק: נקודות ציון המוחזקות על הגישה מקבלות ממנה את גובהן, עד הגובה בסף המסלול. ריק: הגבהים שלהן חופשיים"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1337,6 +1358,10 @@ msgstr "P1–P4 גולמיים"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export to Google Earth"
 msgstr "ייצוא ל-Google Earth"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} elevation frame"
+msgstr "ייחוס הגובה של {runwayName}"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
@@ -1463,6 +1488,10 @@ msgstr "חזרה"
 msgid "QGroundControl plan"
 msgstr "תוכנית QGroundControl"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
+msgstr "ממה נמדד הגובה: הבית (Rel), פני הים (Abs) או הקרקע בסף המסלול (פני השטח). שינוי משאיר את הגישה במקומה"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
 msgstr "קורא נקודות התכנסות {done}/{total}"
@@ -1535,6 +1564,7 @@ msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "גדר"
 
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -2309,6 +2339,10 @@ msgstr "לא ידוע"
 msgid "Every position is locked: click to unlock them all"
 msgstr "כל המיקומים נעולים: לחץ כדי לבטל את נעילת כולם"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
+msgstr "באיזה גובה זווית הגישה עוברת בסף המסלול, בייחוס שלידו. 0 מעל פני השטח: היא פוגשת שם את הקרקע; 15: היא חוצה את הסף בגובה 15"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "First point, left side"
 msgstr "נקודה ראשונה, צד שמאל"
@@ -2522,6 +2556,11 @@ msgstr "% מ-F1"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "נעל את כל המיקומים ({n} מתוך {total} נעולים)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its threshold's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "גובה ({altUnit})"
 
 #: src/panels/plan/RunwayPanel.tsx
 msgctxt "runway: the end landed over"

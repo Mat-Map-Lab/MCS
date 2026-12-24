@@ -15,6 +15,8 @@ export function NumCell(props: {
    *  right after another, to be in the same undo step. `from`: a wheel tick's value before it (a
    *  multi-cell edit steps every cell by the same amount); undefined when typed. */
   onCommit: (v: number, continuing?: boolean, from?: number) => boolean | void;
+  /** The value can be none (NaN, shown empty): the cell was emptied. */
+  onClear?: () => void;
   /** Mouse-wheel step, in the shown units (with `wheelScaled`: the smallest one). */
   wheelStep?: number;
   /** The wheel step grows with the value: about 1 % of it (three significant figures), so a
@@ -102,7 +104,8 @@ export function NumCell(props: {
     const changed = text.trim() !== initial.current.trim() || (!!props.multi && typedIn.current);
     const n = Number(text.trim().replace(",", "."));
     if (changed) {
-      if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
+      if (text.trim() === "" && props.onClear) props.onClear();
+      else if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
     }
     setText(null);
     props.onTyping?.(null);

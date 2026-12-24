@@ -447,7 +447,13 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     // A runway with its threshold set: its far end, whatever the tool (it may be from the right-click menu).
     if (runwayDrawingStore.get() !== null) {
       showList("runway");
-      return runwayClick(lat, lon);
+      runwayClick(lat, lon);
+      // Drawn: the tool is put down, so the next click doesn't start another runway.
+      if (a === "runway" && runwayDrawingStore.get() === null) {
+        live.current.tool = null; // a click may come before the next render
+        setTool(null);
+      }
+      return;
     }
     // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
     // tool) or, with a survey tool, a new one is started.

@@ -30,8 +30,9 @@ export interface SolvePoint {
   frame: number;
   locks?: readonly LockAttr[];
   /** Held on the great circle through this point at this bearing (°): a runway's extended
-   *  centerline (its approach). */
-  line?: { lat: number; lon: number; bearing: number };
+   *  centerline (its approach). `glide`: and on its glide path, which climbs by `tan` per meter
+   *  back from that point, where it is at `alt` (in this point's frame); level past it. */
+  line?: { lat: number; lon: number; bearing: number; glide?: { alt: number; tan: number } };
   /** Never moved unless an edit sets it (home: it is where the vehicle is, not planned). */
   fixed?: boolean;
 }
@@ -501,6 +502,28 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       return miss;
     };
     constraints.push({ a: p, b: p, f: (q) => side(q, G4, null), jet });
+    const G = L.glide;
+    if (!G) continue;
+    // How far ahead along the line it is: how far to the right of the one turned 90° left.
+    const above = (q: Pos, g: Float64Array, h: Float64Array | null) => {
+      const [la, lo, alt] = q(p);
+      const ahead = crossTrackJet(L.lat * RAD, L.lon * RAD, la * RAD, lo * RAD, L.bearing * RAD - Math.PI / 2, g, h);
+      return { ahead, miss: alt - G.alt + G.tan * Math.min(0, ahead) };
+    };
+    const glideJet = (q: Pos, g: Float64Array, h: Float64Array | null) => {
+      const { ahead, miss } = above(q, G4, h && H4);
+      const k = ahead < 0 ? G.tan : 0;
+      const sc = [1 / (R * cosLat[p]), 1 / R];
+      g.fill(0);
+      h?.fill(0);
+      for (let i = 0; i < 2; i++) {
+        g[3 + i] = k * G4[3 - i] * sc[i];
+        if (h) for (let j = 0; j < 2; j++) h[(3 + i) * 6 + 3 + j] = k * H4[(3 - i) * 4 + 3 - j] * sc[i] * sc[j];
+      }
+      g[5] = 1;
+      return miss;
+    };
+    constraints.push({ a: p, b: p, f: (q) => above(q, G4, null).miss, jet: glideJet });
   }
   for (const b of hold) {
     const leg = legOf(b, n);

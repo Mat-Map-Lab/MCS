@@ -85,6 +85,11 @@ msgstr "Flight logs (the mission in them)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "This list (rally points) as .waypoints…"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "Approach angle (°)"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "Inclusion circle here"
@@ -494,6 +499,10 @@ msgstr "Connect a vehicle to write the mission"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
 msgstr "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} approach angle"
+msgstr "{runwayName} approach angle"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Plugin drawings"
@@ -1142,6 +1151,10 @@ msgctxt "altitude frame: above mean sea level, abbreviated"
 msgid "Abs"
 msgstr "Abs"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read rally points"
 msgstr "Read rally points"
@@ -1279,6 +1292,10 @@ msgid "RWY"
 msgstr "RWY"
 
 #: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach."
+msgstr "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach."
+
+#: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "Concentric rings"
 
@@ -1303,6 +1320,10 @@ msgstr "Fresnel zone clearance (% of its radius)"
 #: src/panels/plan/RunwayPanel.tsx
 msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 msgstr "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
+msgstr "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1337,6 +1358,10 @@ msgstr "Raw P1–P4"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export to Google Earth"
 msgstr "Export to Google Earth"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} elevation frame"
+msgstr "{runwayName} elevation frame"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
@@ -1463,6 +1488,10 @@ msgstr "Return"
 msgid "QGroundControl plan"
 msgstr "QGroundControl plan"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
+msgstr "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
 msgstr "Reading rally points {done}/{total}"
@@ -1535,6 +1564,7 @@ msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Fence"
 
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -2309,6 +2339,10 @@ msgstr "Not known"
 msgid "Every position is locked: click to unlock them all"
 msgstr "Every position is locked: click to unlock them all"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
+msgstr "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "First point, left side"
 msgstr "First point, left side"
@@ -2522,6 +2556,11 @@ msgstr "% of F1"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "Lock every position ({n} of {total} locked)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its threshold's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "Elevation ({altUnit})"
 
 #: src/panels/plan/RunwayPanel.tsx
 msgctxt "runway: the end landed over"

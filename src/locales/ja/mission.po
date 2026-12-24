@@ -89,6 +89,10 @@ msgctxt "compass point"
 msgid "SE"
 msgstr "南東"
 
+#: src/mission/planStore.ts
+msgid "That conflicts with {runwayName}'s approach or a locked value: take a waypoint off the approach or unlock a value first."
+msgstr "{runwayName} の進入経路またはロックされた値と矛盾します。先にウェイポイントを進入経路から外すか、値のロックを解除してください。"
+
 #: src/mission/groundCheck.ts
 msgid "on its south side"
 msgstr "南側"
@@ -148,6 +152,10 @@ msgstr "ローバー / ボート"
 #: src/mission/vehicleMission.ts
 msgid "Fence from the telemetry log: {what}"
 msgstr "テレメトリログのフェンス: {what}"
+
+#: src/mission/planStore.ts
+msgid "Altitudes above terrain don't follow {runwayName}'s approach angle: choose Rel or Abs for those waypoints."
+msgstr "地形基準の高度は {runwayName} の進入角に従いません。それらのウェイポイントには Rel または Abs を選んでください。"
 
 #: src/mission/groundCheck.ts
 msgid "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground."
@@ -448,6 +456,10 @@ msgstr "{lines, plural, other {線#本}}"
 msgid "Can't compare these altitude frames without home: set home first."
 msgstr "ホームがないと、これらの高度基準を比較できません。先にホームを設定してください。"
 
+#: src/mission/planStore.ts
+msgid "Set home first: {runwayName}'s approach angle can't be compared with these waypoints' altitudes without it."
+msgstr "先にホームを設定してください。ホームがないと、{runwayName} の進入角とこれらのウェイポイントの高度を比較できません。"
+
 #: src/mission/fallbacks.ts
 msgid "ArduPlane's default takeoff pitch"
 msgstr "ArduPlaneのデフォルトの離陸ピッチ"
@@ -460,6 +472,10 @@ msgstr "{zones, plural, other {フェンスに包含ゾーン#個を追加しま
 #: src/mission/groundCheck.ts
 msgid "{primary}, or where that has none {secondary}"
 msgstr "{primary}、データがない場所では{secondary}"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle starts from the ground at its threshold, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
+msgstr "{runwayName} の進入角は滑走路末端の地面を基準にしますが、その高さが不明です。RWY タブで標高の基準に Abs または Rel を選び、値を入力してください。"
 
 #: src/mission/planAutosave.ts
 msgid "The file MCS was started with couldn't be opened: {error}"
@@ -656,6 +672,10 @@ msgstr "{file}にポリゴン、線、点がありません"
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "北側"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle conflicts with a locked value, so it was taken off: unlock the value, then set the angle again."
+msgstr "{runwayName} の進入角はロックされた値と矛盾するため解除されました。値のロックを解除してから、角度を設定し直してください。"
 
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"
