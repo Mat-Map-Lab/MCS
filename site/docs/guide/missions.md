@@ -47,7 +47,8 @@ plane first (see [Simulator](/guide/simulator)); nothing here needs a real aircr
 8. Look at the **Mission Graph**. The route should stay above the **Clearance** line everywhere except
    takeoff and landing.
 9. Press **⇧ Write**. The button fills as items are sent, and **Unsaved changes** goes away.
-10. Press **⇩ Read** if you want to see what the vehicle now holds.
+10. Press **⇩ Read** to check that the vehicle holds the same mission and the same home. See
+    [Check the mission before you fly](#check-the-mission-before-you-fly).
 
 To fly it, go to **FLIGHT**, set the mode to **Auto** and arm. See
 [Actions](/guide/actions).
@@ -293,6 +294,7 @@ mission; on **Fence** and **Rally** it's that list. Write each list you changed.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.
 - Read replaces the list on the screen. **↶ Undo** brings back what was there.
+- If the vehicle already holds the same list, Read changes nothing and says so. Your surveys and locks stay.
 - When MCS connects, it reads the vehicle's lists. They go into the plan only where the plan is empty, so
   your work isn't replaced.
 
@@ -303,6 +305,31 @@ alone to cancel.
 Writing while the vehicle flies in Auto changes the route under it. Know which item it's flying, and be
 ready to take over.
 :::
+
+### Check the mission before you fly
+
+Do this at the takeoff spot, once the vehicle has a GPS fix.
+
+1. Press **⇧ Write** and wait for the button to finish filling.
+2. Press **⇩ Read**. A message at the bottom of the window says what MCS found:
+
+   ![The message after a Read: the mission is identical, but the vehicle's home is away from the plan's](./images/missions/read-check.webp)
+
+| Message                                                                | What it means                                                                                                         |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of the plan's, and 5 m in height                          |
+| **…but the vehicle's home is 220 m from the plan's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
+| **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
+| No message                                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it    |
+| **The vehicle has no home yet: the plan keeps its own.**               | The vehicle's mission was different, and has replaced your plan, except its home. Wait for a GPS fix, then read again |
+
+3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the
+   **Rel** frame are measured from home, so the whole route has moved up or down with it. If that changed
+   the mission, as it can for a survey, write it again.
+
+Read can't check the home you wrote. ArduPilot doesn't keep it: it answers with the home it has now, and
+sets home again when it arms. The box on the map [follows it](/guide/maps#compare-the-plan-with-the-vehicle), so look
+there again after you arm.
 
 You can also edit from **FLIGHT**: press **Edit plan** on the map, and **Done** when you finish.
 

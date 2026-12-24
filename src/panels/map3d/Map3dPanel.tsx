@@ -34,19 +34,19 @@ import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
-import { useStore } from "../../core/store";
+import { useStore, useStoreValue } from "../../core/store";
 import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
 import { ALT_FRAMES, type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
-import { sameList } from "../map/listLayers";
 import { ListsLegend } from "../map/ListsLegend";
 import { extraLines } from "../../mission/extraLines";
 import { JumpMarks3d, jumpLines3d } from "./jumpMarks3d";
 import "../map/mapView.css";
 import type { ListsLegendState } from "../map/listGroups";
-import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
+import { vehicleHolds } from "../../mission/vehicleHolds";
+import { firmwareOf, vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import {
@@ -153,7 +153,7 @@ import { HOME_GLIDE_MS, Orbit, type Pivot, fitView, orbitCamera } from "./orbit"
 import { useExpectedPath } from "./expectedPath";
 import { EXPECTED_KEY, ExpectedPathToggle, tightLabel } from "./expectedPathUi";
 import { missionRoute, useVehicleHome } from "./missionRoute";
-import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
+import { drawnVehicleMission, PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
@@ -912,7 +912,13 @@ function View3d({
   const logHits = useMemo(() => (logEventsOn ? missionHits(logSummary) : []), [logEventsOn, logSummary]);
   const logDotsBox = useRef<HTMLDivElement>(null);
   const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
-  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  const vehicleHasHome = useStoreValue(vehicleStore, (v) => !!v?.home && (v.home.lat !== 0 || v.home.lon !== 0));
+  const planHome = useStore(planStore).home;
+  const onVehicle = useMemo(
+    () => (vm && vm.sysid === selected ? drawnVehicleMission(vm.mission, vehicleHasHome, planHome) : null),
+    [vm, selected, vehicleHasHome, planHome],
+  );
+  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : (onVehicle?.mission ?? null);
   /** Whose mission is drawn: the plan's (cyan) or the vehicle's, or the log's as the vehicle had it
    *  (yellow), as on the 2D maps (panels/map/missionColors.ts). */
   const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
@@ -2360,10 +2366,10 @@ function View3d({
   const other = review
     ? null
     : plan
-      ? vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items)
-        ? { mission: vm.mission, rally: vehicleRally, group: "vehicle" as const }
+      ? vm && vm.sysid === selected && vm.mission.items.length && !vehicleHolds(plan.mission.items, vm.mission.items, firmwareOf(selected))
+        ? { mission: onVehicle?.mission ?? vm.mission, rally: vehicleRally, group: "vehicle" as const }
         : null
-      : flightPlan && flightPlan.mission.items.length && mission && !sameList(flightPlan.mission.items, mission.items)
+      : flightPlan && flightPlan.mission.items.length && mission && !vehicleHolds(flightPlan.mission.items, mission.items, firmwareOf(selected))
         ? { mission: flightPlan.mission, rally: flightPlan.rally, group: "plan" as const }
         : null;
   const otherRoute = useMemo(
@@ -3180,7 +3186,9 @@ function View3d({
         }
       >
         {editing && <SelectionChips />}
-        {!synthetic && !hidden.has("mission") && <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} />}
+        {!synthetic && !hidden.has("mission") && (
+          <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} heightsFromPlan={listsLegend.vehicle && !!onVehicle?.fromPlan} />
+        )}
         {note && <div className="map-status">{note}</div>}
         {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>

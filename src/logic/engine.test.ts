@@ -149,7 +149,11 @@ describe("what Rust says", () => {
       items: [{ command: 22, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41, y: -87, z: 50, autocontinue: true }],
     };
     await app.sendLogic({ type: "missionRead", sysid: 1, mission: m, plan: true });
-    expect(planStore.docStore("mission").get().items).toHaveLength(1);
+    const { items } = planStore.docStore("mission").get();
+    expect(items).toHaveLength(1);
+    // Read again, unchanged: the plan (its rows' surveys and locks) stays as it is.
+    await app.sendLogic({ type: "missionRead", sysid: 1, mission: m, plan: true });
+    expect(planStore.docStore("mission").get().items).toBe(items);
   });
 
   it("a plugin's question names the plugin; what a plugin reads or writes leaves PLAN alone", async () => {

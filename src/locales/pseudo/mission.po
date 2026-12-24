@@ -67,6 +67,10 @@ msgstr ""
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr ""
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr ""
@@ -207,6 +211,10 @@ msgstr ""
 msgid ", "
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr ""
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr ""
@@ -234,6 +242,10 @@ msgstr ""
 
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
 msgstr ""
 
 #. Ground check: a later one of several places the path goes into the ground
@@ -427,8 +439,16 @@ msgstr ""
 msgid "Exported for Mission Planner: {files}"
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr ""
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
 msgstr ""
 
 #: src/mission/planStore.ts
@@ -525,6 +545,10 @@ msgstr ""
 
 #: src/mission/groundCheck.ts
 msgid "on its west side"
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
 msgstr ""
 
 #: src/mission/planStore.ts
@@ -657,6 +681,10 @@ msgstr ""
 msgid "{file} has no polygons, lines or points"
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr ""
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr ""
@@ -667,6 +695,10 @@ msgstr ""
 
 #: src/mission/surveyStore.ts
 msgid "line {number}"
+msgstr ""
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
 msgstr ""
 
 #: src/mission/planFile.ts

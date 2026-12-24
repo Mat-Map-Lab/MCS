@@ -67,6 +67,10 @@ msgstr "{flown}: {leg} schneidet {surface} {place} (erste Stelle) (Masten und Le
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Steiler, als dieses Fahrzeug fliegen kann: Steigflug mit {angle}°, Grenze {limit}° ({source}). Vergrößern Sie den Abstand der Wegpunkte oder ändern Sie die Höhen."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "Die Mission auf dem Fahrzeug ist identisch: keine Änderungen"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Geofence-Ausschlusspolygon {number} ({corners} Ecken)"
@@ -207,6 +211,10 @@ msgstr "Der Copter hält hier an: Der Höhenbezug wechselt zwischen Gelände und
 msgid ", "
 msgstr ", "
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Die Rally-Punkte auf dem Fahrzeug sind identisch: keine Änderungen"
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr "Der Abstand muss mindestens {MIN_SPACING} m betragen"
@@ -235,6 +243,10 @@ msgstr "{0, plural, one {# Overlay} other {# Overlays}}"
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
 msgstr "auf der Südwestseite"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "Die Mission auf dem Fahrzeug ist identisch. Das Fahrzeug hat noch keine Home-Position."
 
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
@@ -427,9 +439,17 @@ msgstr "der Kreis"
 msgid "Exported for Mission Planner: {files}"
 msgstr "Für Mission Planner exportiert: {files}"
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "Der Geofence auf dem Fahrzeug ist identisch: keine Änderungen"
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# Polygon} other {# Polygone}}"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "Die Mission auf dem Fahrzeug ist identisch, aber das Home des Fahrzeugs liegt {distance} von dem des Plans entfernt und {height} tiefer."
 
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
@@ -526,6 +546,10 @@ msgstr "Der Geofence von Fahrzeug {sysid} konnte nicht gelesen werden: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "auf der Westseite"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "Die Mission auf dem Fahrzeug ist identisch: keine Änderungen. Home stimmt überein."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -657,6 +681,10 @@ msgstr "die Rückkehr zu Rally-Punkt {rally}"
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} enthält keine Polygone, Linien oder Punkte"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "Die Mission auf dem Fahrzeug ist identisch, aber das Home des Fahrzeugs liegt {distance} von dem des Plans entfernt und {height} höher."
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "auf der Nordseite"
@@ -668,6 +696,10 @@ msgstr "{zones, plural, one {# Ausschlusszone zum Geofence hinzugefügt ({corner
 #: src/mission/surveyStore.ts
 msgid "line {number}"
 msgstr "Linie {number}"
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "Das Fahrzeug hat noch keine Home-Position: Der Plan behält seine eigene."
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"

@@ -324,3 +324,102 @@ describe("set names", () => {
     expect(pf.setPaths("a.b").mission).toBe("a.b.waypoints");
   });
 });
+
+describe("Read", () => {
+  let vehicleHome: MissionItem;
+  /** A mission with a survey and a home, a Plane connected, and what it answers a read with. */
+  async function planned() {
+    cleanup();
+    let onVehicle: MissionItem[] = [];
+    vehicleHome = { ...wp(16, 41, 200), frame: 0 };
+    app = await startApp({ reply: (cmd) => (cmd === "mission_download" ? { home: vehicleHome, items: onVehicle } : undefined) });
+    ps = await import("../../mission/planStore");
+    const ss = await import("../../mission/surveyStore");
+    const { catalogStore } = await import("../../mission/catalog");
+    catalogStore.set({
+      fields: [],
+      commands: [{ id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: 0xffff, hasLocation: true, hasAlt: true, params: [] }],
+    });
+    const { MissionButtons } = await import("./MissionButtons");
+    render(<MissionButtons compact show="vehicle" />);
+    await app.sendTelemetry(vehicle());
+    ps.setHome(41, -87, 200);
+    ps.addItem(wp(16, 40), true, "mission");
+    const id = ss.newSurvey([
+      [40, -87],
+      [40, -86.998],
+      [40.002, -86.998],
+      [40.002, -87],
+    ]);
+    ss.updateSurvey(id, { settings: { spacing: 50, alt: 60 } });
+    onVehicle = ps.toMission("mission").items;
+    expect(onVehicle.length).toBeGreaterThan(3);
+    await waitFor(() => expect((screen.getByRole("button", { name: /Read/ }) as HTMLButtonElement).disabled).toBe(false));
+    return (items: MissionItem[]) => (onVehicle = items);
+  }
+
+  it("keeps the plan, its surveys and undo, when the vehicle holds the same mission, and says so", async () => {
+    const setVehicle = await planned();
+    // As ArduPilot sends items back: not every value is the one it was sent.
+    setVehicle(ps.toMission("mission").items.map((it) => ({ ...it, autocontinue: false })));
+    const before = ps.planStore.get();
+    await click(/Read/);
+    await waitFor(() => expect(document.querySelector(".toast.info")?.textContent).toBe("The mission on the vehicle is identical: no changes. Home matches."));
+    expect(ps.planStore.get().items).toBe(before.items);
+    expect(ps.planStore.get().surveys).toBe(before.surveys);
+    expect(ps.planStore.get().dirty).toBe(false);
+    // The maps compare the two lists too (listLayers.ts): they must not say the plan differs.
+    const { vehicleMissionStore } = await import("../../mission/vehicleMission");
+    const { listDraw } = await import("../map/listLayers");
+    const both = { vehicle: true, plan: true };
+    expect(listDraw("plan", both, vehicleMissionStore.get()!.mission.items, ps.planStore.get().items, "ArduPlane").same).toBe(true);
+  });
+
+  it("tells the vehicle's home apart from an identical mission, and leaves the plan's", async () => {
+    await planned();
+    const { messagesStore } = await import("../../core/telemetry");
+    const before = ps.planStore.get();
+    const says = async (home: Partial<MissionItem>, severity: string, text: string) => {
+      vehicleHome = { ...wp(16, 41, 200), frame: 0, ...home };
+      document.querySelectorAll(".toast").forEach((el) => el.remove());
+      await click(/Read/);
+      await waitFor(() => expect(document.querySelector(`.toast.${severity}`)?.textContent).toBe(text));
+      expect(ps.planStore.get().home).toBe(before.home);
+      expect(ps.planStore.get().items).toBe(before.items);
+    };
+    const same = "The mission on the vehicle is identical";
+    await says({ x: 41.00005, z: 204 }, "info", `${same}: no changes. Home matches.`); // 6 m, 4 m: GPS drift
+    await says({ x: 41.002, z: 215 }, "warn", `${same}, but the vehicle's home is 222 m from the plan's and 15 m higher.`);
+    await says({ z: 192 }, "warn", `${same}, but the vehicle's home is 0 m from the plan's and 8 m lower.`);
+    await says({ x: 0, y: 0, z: 0 }, "warn", `${same}. The vehicle has no home yet.`); // no GPS fix yet
+    // The Messages tab is not for this.
+    expect(messagesStore.get().some((m) => m.text.includes("identical"))).toBe(false);
+  });
+
+  it("keeps the plan's home when a different mission comes from a vehicle with none", async () => {
+    const setVehicle = await planned();
+    const home = ps.planStore.get().home;
+    setVehicle([wp(16, 42)]);
+    vehicleHome = { ...wp(16, 0, 0), y: 0, frame: 0 };
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().items.map((i) => i.x)).toEqual([42]));
+    expect(ps.planStore.get().home).toMatchObject({ x: home!.x, y: home!.y, z: home!.z });
+    expect(document.querySelector(".toast.warn")?.textContent).toBe("The vehicle has no home yet: the plan keeps its own.");
+    vehicleHome = { ...wp(16, 41.5, 90), frame: 0 }; // it has one now
+    setVehicle([wp(16, 43)]);
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().home?.x).toBe(41.5));
+  });
+
+  it("replaces the plan when anything differs; undo brings the survey back", async () => {
+    const setVehicle = await planned();
+    const items = ps.toMission("mission").items;
+    setVehicle(items.map((it, i) => (i === 2 ? { ...it, z: it.z + 1 } : it)));
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().surveys).toBeUndefined());
+    expect(document.querySelector(".toast")).toBeNull();
+    expect(ps.planStore.get().items[2].z).toBe(items[2].z + 1);
+    ps.undo("mission");
+    expect(ps.planStore.get().surveys).toHaveLength(1);
+  });
+});

@@ -171,6 +171,10 @@ msgctxt "ADS-B: a simulated aircraft"
 msgid "Simulated"
 msgstr "Симульоване"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "Home matches"
+msgstr "Домашня точка збігається"
+
 #: src/panels/map/terrainOverlay.ts
 msgid "downloading…"
 msgstr "завантаження…"
@@ -250,6 +254,10 @@ msgstr "Оверлей карти"
 #: src/panels/map/FlightMode.tsx
 msgid "Plugin drawings"
 msgstr "Малюнки плагінів"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "Домашня точка апарата за {distance}, на {height} вище"
 
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
@@ -373,6 +381,10 @@ msgstr "FAA VFR Sectional"
 #: src/panels/map/JumpTo.tsx
 msgid "Cancel"
 msgstr "Скасувати"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "Домашня точка апарата за {distance}, на {height} нижче"
 
 #: src/panels/map/baseMap.tsx
 msgid "Map source: {source} (the only one for this base map)"
@@ -523,6 +535,10 @@ msgstr "Наблизьте, щоб завантажити його."
 #: src/panels/map/baseMap.tsx
 msgid "VFR chart: zoom in to see it"
 msgstr "Карта VFR: наблизьте, щоб побачити її"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "Відносні висоти відлічуються від домашньої точки апарата, яку він задає знову під час армування. «Взяти домашню точку апарата» (МІСІЯ, панель «Місія») переносить туди домашню точку плану."
 
 #: src/panels/map/overlaySetting.ts
 msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
@@ -847,6 +863,10 @@ msgstr "Спершу — система відліку висоти з вкла�
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Точки збору вибраного апарата, прочитані з нього"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet"
+msgstr "Апарат ще не має домашньої точки"
+
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"
 msgstr "Наскільки прозорий оверлей: {overlay}"
@@ -1080,6 +1100,10 @@ msgstr "Місія вибраного апарата, прочитана з нь
 msgctxt "map kind: the user's own tile servers"
 msgid "Other"
 msgstr "Інша"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet: heights from the plan's home"
+msgstr "Апарат ще не має домашньої точки: висоти від домашньої точки плану"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{min, plural, one {# minute} other {# minutes}}"

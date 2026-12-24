@@ -1,5 +1,6 @@
 // Pictures for "Missions" (site/docs/guide/missions.md): a plane's mission from takeoff to landing at
-// Meigs Field, built in the editor, then written to the simulator. app.mjs start <slot> <dir> plane.
+// Meigs Field, built in the editor, then written to the simulator and read back (the box on the map is
+// "Maps"' picture: maps/plan-status). app.mjs start <slot> <dir> plane.
 const FIELD = { lat: 41.8584, lon: -87.6083 };
 const at = (north, east) => ({
   lat: (FIELD.lat + north / 111320).toFixed(6),
@@ -178,4 +179,31 @@ export default async ({ mcs, page, pic, expect }) => {
   // Written to the vehicle, so nothing is left unsaved.
   await table.getByRole("button", { name: /Write$/ }).click();
   await expect(table.locator(".pill")).toHaveCount(0, { timeout: 30_000 });
+
+  // Read back: the same mission. First with home where the vehicle's is, then with the plan's moved
+  // (its altitude last: a home moved takes the ground's height there).
+  const read = table.getByRole("button", { name: /Read/ });
+  const toast = page.locator(".toast");
+  await read.click();
+  await expect(toast).toHaveText("The mission on the vehicle is identical: no changes. Home matches.", { timeout: 30_000 });
+  await toast.click(); // closes it
+  const home = await row(0).locator('td[data-col="alt"] input').inputValue();
+  await type(0, "lat", at(-220, 0).lat);
+  await page.waitForTimeout(3000);
+  await type(0, "alt", Math.round(Number(home) - 15));
+  const layers = plan.getByRole("button", { name: "Layers", exact: true });
+  await layers.click();
+  await page.locator(".map-layers-panel").getByRole("region", { name: "On vehicle" }).getByRole("checkbox", { name: "Mission" }).check();
+  await layers.click();
+  await expect(plan.locator(".legend-note.warn")).toContainText("higher");
+  await expect(plan.locator(".map-lists-legend")).toContainText("Plan matches vehicle");
+  await page.mouse.move(5, 300);
+  const box = await plan.locator(".map-lists-legend").boundingBox();
+  await pic(page, "maps/plan-status", { clip: { x: box.x - 8, y: box.y - 12, width: box.width + 120, height: box.height + 24 } });
+  await read.click();
+  await expect(toast).toContainText("15 m higher", { timeout: 30_000 });
+  const tb = await toast.boundingBox();
+  await pic(page, "missions/read-check", { clip: { x: tb.x - 20, y: tb.y - 14, width: tb.width + 40, height: tb.height + 28 } });
+  await button("Use vehicle home").click();
+  await expect(plan.locator(".legend-note").last()).toHaveText("Home matches");
 };

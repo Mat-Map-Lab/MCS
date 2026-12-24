@@ -12,8 +12,9 @@
 //
 // Drawing them: listGroups.ts. This file decides, free of MapLibre.
 import { t } from "@lingui/core/macro";
-import type { MissionItem, MissionKind } from "../../core/types";
+import type { Firmware, MissionItem, MissionKind } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
+import { vehicleHolds } from "../../mission/vehicleHolds";
 import { type VehicleModel, rtlTarget } from "../../mission/terrainLegs";
 import type { DataLayer } from "./dataLayers";
 import type { Emphasis, LayerGroup } from "./layerGroups";
@@ -77,51 +78,25 @@ export function listLayers(group: LayerGroup, prefixes: { mission: string[]; fen
   ];
 }
 
-// ---- the same list?
-
-/** Within float32's precision (a list read back from the vehicle went through MAVLink floats:
- *  about 1.2e-7 of the value), or `abs`. */
-const near = (a: number, b: number, abs: number) => Math.abs(a - b) <= Math.max(abs, Math.abs(a) * 1.2e-7);
-
-/** Two items the vehicle would fly the same (MCS's own fields, like the plan's row ids, aside). */
-export function sameItem(a: MissionItem, b: MissionItem): boolean {
-  return (
-    a.command === b.command &&
-    a.frame === b.frame &&
-    a.autocontinue === b.autocontinue &&
-    // MISSION_ITEM_INT: latitude and longitude in 1e-7 degrees.
-    near(a.x, b.x, 1.5e-7) &&
-    near(a.y, b.y, 1.5e-7) &&
-    near(a.z, b.z, 0.01) &&
-    near(a.param1, b.param1, 1e-4) &&
-    near(a.param2, b.param2, 1e-4) &&
-    near(a.param3, b.param3, 1e-4) &&
-    near(a.param4, b.param4, 1e-4)
-  );
-}
-
-/** Two lists the vehicle would fly the same. The mission's home is not compared: the vehicle sets
- *  its own (when it arms, for one). */
-export function sameList(a: readonly MissionItem[], b: readonly MissionItem[]): boolean {
-  return a.length === b.length && a.every((it, i) => sameItem(it, b[i]));
-}
+// ---- the same list? (mission/vehicleHolds.ts, as Read decides it)
 
 /** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
 const RETURN_TO_LAUNCH = 20;
 
-/** Whether two missions that are the same (sameList) also come back the same: a RETURN_TO_LAUNCH's
+/** Whether two missions that are the same (vehicleHolds) also come back the same: a RETURN_TO_LAUNCH's
  *  leg back goes to the rally point the vehicle picks from its own group's list
  *  (terrainLegs.rtlTarget: the nearest, within RALLY_LIMIT_KM, unless home is nearer), so each one
  *  must go to the same rally point, or home, with both lists (`vehicleRally` null: not read, none).
- *  `home`: each group's (null: none); home isn't compared, as sameList doesn't. */
+ *  `home`: each group's (null: none); home isn't compared, as vehicleHolds doesn't. */
 export function sameReturns(
   mission: readonly MissionItem[],
   vehicleRally: readonly MissionItem[] | null,
   planRally: readonly MissionItem[],
   model: Omit<VehicleModel, "rally">,
+  fw: Firmware,
   home: { vehicle: MissionItem | null; plan: MissionItem | null } = { vehicle: null, plan: null },
 ): boolean {
-  if (!mission.some((it) => it.command === RETURN_TO_LAUNCH) || sameList(vehicleRally ?? [], planRally)) return true;
+  if (!mission.some((it) => it.command === RETURN_TO_LAUNCH) || vehicleHolds(planRally, vehicleRally ?? [], fw)) return true;
   const where = (it: MissionItem) => ({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame });
   // Where the vehicle is when it starts back: the last place before it (else home).
   let from: MissionItem | null = null;
@@ -152,7 +127,7 @@ export interface ListDraw {
 
 /**
  * Which group draws a list. `vehicle`: the vehicle's list, null while not read (or no vehicle);
- * `shown`: the layer switches. A list shown in both groups and the same is drawn once: by the
+ * `fw`: its firmware; `shown`: the layer switches. A list shown in both groups and the same is drawn once: by the
  * plan in Plan mode (it is being edited), else by the vehicle. `drawnSame`: false when the same
  * items are drawn differently (a mission's leg back to rally points that differ: sameReturns).
  */
@@ -161,10 +136,11 @@ export function listDraw(
   shown: { vehicle: boolean; plan: boolean },
   vehicle: readonly MissionItem[] | null,
   plan: readonly MissionItem[],
+  fw: Firmware,
   drawnSame = true,
 ): ListDraw {
   const known = vehicle !== null;
-  const same = known && shown.vehicle && shown.plan && drawnSame && sameList(vehicle, plan);
+  const same = known && shown.vehicle && shown.plan && drawnSame && vehicleHolds(plan, vehicle, fw);
   const drawVehicle = known && shown.vehicle && !(same && mode === "plan");
   const drawPlan = shown.plan && !(same && mode !== "plan");
   return { vehicle: drawVehicle, plan: drawPlan, both: drawVehicle && drawPlan, same };

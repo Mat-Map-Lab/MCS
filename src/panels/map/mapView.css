@@ -192,6 +192,9 @@
 .map-lists-legend .legend-note {
   color: var(--text-muted);
 }
+.map-lists-legend .legend-note.warn {
+  color: var(--warn);
+}
 
 /* The simulator's start position (sim/simStart.tsx): a flag, not a home "H". */
 .sim-start-marker {

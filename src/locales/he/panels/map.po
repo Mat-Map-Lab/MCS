@@ -171,6 +171,10 @@ msgctxt "ADS-B: a simulated aircraft"
 msgid "Simulated"
 msgstr "מדומה"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "Home matches"
+msgstr "נקודת הבית תואמת"
+
 #: src/panels/map/terrainOverlay.ts
 msgid "downloading…"
 msgstr "מוריד…"
@@ -250,6 +254,10 @@ msgstr "שכבת-על למפה"
 #: src/panels/map/FlightMode.tsx
 msgid "Plugin drawings"
 msgstr "ציורי תוספים"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "נקודת הבית של הכלי במרחק {distance}, גבוהה ב-{height}"
 
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
@@ -373,6 +381,10 @@ msgstr "FAA VFR Sectional"
 #: src/panels/map/JumpTo.tsx
 msgid "Cancel"
 msgstr "ביטול"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "נקודת הבית של הכלי במרחק {distance}, נמוכה ב-{height}"
 
 #: src/panels/map/baseMap.tsx
 msgid "Map source: {source} (the only one for this base map)"
@@ -523,6 +535,10 @@ msgstr "התקרב כדי להוריד אותו."
 #: src/panels/map/baseMap.tsx
 msgid "VFR chart: zoom in to see it"
 msgstr "מפת VFR: התקרב כדי לראות אותה"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "גבהים יחסיים נמדדים מנקודת הבית של הכלי, שנקבעת מחדש בעת החימוש. \"שימוש בבית של הכלי\" (מסך משימה, חלונית המשימה) מעביר לשם את הבית של התוכנית."
 
 #: src/panels/map/overlaySetting.ts
 msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
@@ -847,6 +863,10 @@ msgstr "מתחיל כמסגרת הגובה של לשונית נקודות הצי
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "נקודות ההתכנסות של הכלי הנבחר, כפי שנקראו ממנו"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet"
+msgstr "לכלי עדיין אין נקודת בית"
+
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"
 msgstr "עד כמה {overlay} שקופה"
@@ -1080,6 +1100,10 @@ msgstr "המשימה של הכלי הנבחר, כפי שנקראה ממנו"
 msgctxt "map kind: the user's own tile servers"
 msgid "Other"
 msgstr "אחר"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet: heights from the plan's home"
+msgstr "לכלי עדיין אין נקודת בית: הגבהים נמדדים מהבית של התוכנית"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{min, plural, one {# minute} other {# minutes}}"

@@ -16,7 +16,7 @@ import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
 import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan, setPaths } from "../../mission/planFile";
 import { docStore, editsNoList, loadMission, markSavedAt, requestPlanFit, savePoint, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
-import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
+import { readFromVehicle, showInPlan, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
 
@@ -119,12 +119,15 @@ export function MissionButtons(props: {
   };
   const progressTitle = transfer ? transferTitle(transfer.op, transfer.kind, transfer.done, transfer.total) : null;
 
-  const read = (e: React.MouseEvent) =>
-    runMissionAction(
+  const read = (e: React.MouseEvent) => {
+    const doc = e.currentTarget.ownerDocument;
+    const sysid = vehicle!.sysid;
+    return runMissionAction(
       byKind(mode, { mission: t`Read mission`, fence: t`Read fence`, rally: t`Read rally points` }),
-      async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode),
-      e.currentTarget.ownerDocument,
+      async () => showInPlan(sysid, await readFromVehicle(sysid, mode), mode, doc),
+      doc,
     );
+  };
   // Which of the two write buttons runs: that one shows the progress.
   const [writingFast, setWritingFast] = useState(false);
   const write = (fast: boolean) => {

@@ -67,6 +67,10 @@ msgstr "{flown}: {leg} заходить у землю {place} (уперше); д
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Крутіше, ніж може летіти цей апарат: набір {angle}°, обмеження {limit}° ({source}). Розсуньте точки маршруту або змініть висоти."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "Місія на апараті ідентична: без змін"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Заборонений полігон геозони {number} (кутів: {corners})"
@@ -207,6 +211,10 @@ msgstr "Коптер зупиняється тут: система відлік�
 msgid ", "
 msgstr ", "
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Точки збору на апараті ідентичні: без змін"
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr "Інтервал має бути не менше ніж {MIN_SPACING} m"
@@ -235,6 +243,10 @@ msgstr "{0, plural, one {# оверлей} few {# оверлеї} many {# ове
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
 msgstr "з південно-західного боку"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "Місія на апараті ідентична. Апарат ще не має домашньої точки."
 
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
@@ -427,9 +439,17 @@ msgstr "коло"
 msgid "Exported for Mission Planner: {files}"
 msgstr "Експортовано для Mission Planner: {files}"
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "Геозона на апараті ідентична: без змін"
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# полігон} few {# полігони} many {# полігонів} other {# полігона}}"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки плану й на {height} нижче."
 
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
@@ -526,6 +546,10 @@ msgstr "Не вдалося прочитати геозону з апарата 
 #: src/mission/groundCheck.ts
 msgid "on its west side"
 msgstr "із західного боку"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "Місія на апараті ідентична: без змін. Домашня точка збігається."
 
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
@@ -657,6 +681,10 @@ msgstr "повернення до точки збору {rally}"
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} не містить полігонів, ліній чи точок"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки плану й на {height} вище."
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "з північного боку"
@@ -668,6 +696,10 @@ msgstr "{zones, plural, one {до геозони додано # забороне
 #: src/mission/surveyStore.ts
 msgid "line {number}"
 msgstr "лінія {number}"
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "Апарат ще не має домашньої точки: план зберігає свою."
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
