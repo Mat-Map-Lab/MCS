@@ -9,13 +9,14 @@ import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { COPTER, PLANE, type Family, catalogStore, isPositional } from "../../mission/catalog";
-import { missionPath } from "../../mission/geo";
-import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
+import { type PathPoint, missionPath } from "../../mission/geo";
+import { type LonLat, alongLine, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
 import { SPLINE_WAYPOINT, type Pt, curvesKey, pathCurves, splineStopNote, splineStops } from "../../mission/spline";
 import { extraLines, legPoints } from "../../mission/extraLines";
+import { drawnLegs } from "../../mission/tangents";
 import { type Visit, flownVisits, loiterArc, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 import { type Reveal, revealNearMouse } from "./insertReveal";
@@ -104,6 +105,8 @@ export class MissionOverlay {
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
+  /** The path's legs as drawn: a loiter with an exit tangent left at its tangent point (drawnLegs). */
+  private legs: { a: PathPoint; b: PathPoint }[] = [];
   /** The path's spline curves (spline.ts), worked out when the path changes. */
   private curves: ReadonlyMap<number, Pt[]> = new Map();
   /** Where a copter's spline path stops for a frame change (splineStops): a hover note. */
@@ -128,9 +131,9 @@ export class MissionOverlay {
   /** Puts the ⊕s near the mouse on the map (editable maps only). */
   private reveal: Reveal | null = null;
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
-  private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
+  private unsubParams = paramStore.subscribe(() => this.radiiChanged());
   /** ...also when read one by one (a vehicle whose full list wasn't read). */
-  private unsubSingles = singleParamStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
+  private unsubSingles = singleParamStore.subscribe(() => this.radiiChanged());
   /** ...and when the plan's vehicle type changes (which columns a command has depends on it, and
    *  whether its spline waypoints are curves): the path and its highlights too. */
   private unsubFamily = subscribeSetting("plan.family", () => {
@@ -226,9 +229,9 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
-      // DO_JUMP and loiter exit-tangent lines, above the path so they show where they run along
-      // it: a dash in the mission's color, one in orange, a gap (missionColors.ts JUMP_DASHES), on
-      // a dark outline. Their ids start as this one's, so the layer switch hides them all.
+      // DO_JUMP and RTL lines, above the path so they show where they run along it: a
+      // dash in the mission's color, one in orange, a gap (missionColors.ts JUMP_DASHES), on a
+      // dark outline. Their ids start as this one's, so the layer switch hides them all.
       const jumps = `${opts.id}-jumps`;
       if (!map.getSource(jumps)) {
         map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -309,23 +312,26 @@ export class MissionOverlay {
     const path = missionPath(home, items);
     // A copter's spline legs as the curves it flies (spline.ts: the ground check's too), kept
     // until what shapes them changes (spline.curvesKey).
-    const copter = currentFamily() === COPTER;
-    const pathKey = curvesKey(path, items, copter);
+    const family = currentFamily();
+    const copter = family === COPTER;
+    this.legs = drawnLegs(path, items, family, missionRadii(items, family, paramValue));
+    // The legs' starts too: an exit tangent moves with its loiter's radius.
+    const pathKey = JSON.stringify([curvesKey(path, items, copter), this.legs.map(({ a }) => [a.lat, a.lon])]);
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
       this.curves = pathCurves(path, items, copter);
       this.stops = splineStops(path, items, copter);
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
-        features: path.slice(1).map((b, k) => ({
+        features: this.legs.map(({ a, b }) => ({
           type: "Feature",
           properties: { end: b.index },
-          geometry: { type: "MultiLineString", coordinates: legLine(path[k], b, this.curves.get(b.index)) },
+          geometry: { type: "MultiLineString", coordinates: legLine(a, b, this.curves.get(b.index)) },
         })),
       });
     }
     this.updateExtras(home, items);
-    this.updateLockedLegs(path, home, items);
+    this.updateLockedLegs(home, items);
 
     // Item markers (positional items only), reusing marker objects by position in the list. A
     // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
@@ -370,7 +376,18 @@ export class MissionOverlay {
     }
 
     // No ⊕ inside a survey (its rows are made from its settings): only into it, and out of it.
-    if (this.opts.onInsert) this.updateInserts(path, this.curves, (end) => insideSurvey(items, end));
+    if (this.opts.onInsert) this.updateInserts(this.curves, (end) => insideSurvey(items, end));
+  }
+
+  /** A parameter arrived or changed: the circles, and the legs that leave one on its tangent. */
+  private radiiChanged() {
+    if (!this.lastUpdate) return this.updateExtras(this.lastHome, this.lastItems);
+    const [home, items] = this.lastUpdate;
+    const family = currentFamily();
+    // Only the whole path again when a leg moves: parameters arrive by the hundred.
+    const legs = drawnLegs(missionPath(home, items), items, family, missionRadii(items, family, paramValue));
+    if (JSON.stringify(legs) !== JSON.stringify(this.legs)) this.update(...this.lastUpdate);
+    else this.updateExtras(this.lastHome, this.lastItems);
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
@@ -394,12 +411,12 @@ export class MissionOverlay {
         return arc ? [[c.index, arc] as const] : [];
       }),
     );
-    // DO_JUMP lines, loiter exit tangents, the leg back after a RETURN_TO_LAUNCH (extraLines.ts).
+    // DO_JUMP lines, the leg back after a RETURN_TO_LAUNCH (extraLines.ts).
     const extra = extraLines(home, items, family, circles, jumps, visits, seq0, this.rally !== null);
-    const { jumpPts, tangents, rtl } = extra;
+    const { jumpPts, rtl } = extra;
     // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
     // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
-    const key = JSON.stringify([circles, [...arcs], jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
+    const key = JSON.stringify([circles, [...arcs], jumps, seq0, [...jumpPts], rtl, this.rally === null]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     this.jumpLines = new Map([...jumpPts].map(([i, pts]) => [i, splitAntimeridian(pts)]));
@@ -413,7 +430,7 @@ export class MissionOverlay {
       })),
     });
 
-    // DO_JUMP lines, loiter exit-tangent lines and the RTL leg share the dashed orange layer.
+    // DO_JUMP lines and the RTL leg share the dashed orange layer.
     const lines = extra.lines.map((l) => ({ index: l.index, line: splitAntimeridian(l.pts) }));
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
@@ -510,12 +527,9 @@ export class MissionOverlay {
 
   /** Screen distance (px) from `at` to the drawn leg that goes to item `end`. */
   private pxToLeg(at: { x: number; y: number }, end: number): number {
-    const path = missionPath(this.lastHome, this.lastItems);
-    const curves = this.curves;
-    const k = path.findIndex((p) => p.index === end);
-    if (k < 1) return Infinity;
-    const curve = curves.get(end);
-    const line = legPoints(path[k - 1], path[k], curve).map((c) => this.map.project(c));
+    const leg = this.legs.find(({ b }) => b.index === end);
+    if (!leg) return Infinity;
+    const line = legPoints(leg.a, leg.b, this.curves.get(end)).map((c) => this.map.project(c));
     let d = Infinity;
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i];
@@ -534,16 +548,13 @@ export class MissionOverlay {
    *  jump line (its leg, as the table and the Mission Graph check it). */
   lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
     this.lastLit = [selected, hovered];
-    const items = this.lastItems;
-    const home = this.lastHome;
-    const path = missionPath(home, items);
     const curves = this.curves;
     const sel = new Set(selected);
     const hov = new Set(hovered);
     const legs: { line: LonLat[][]; selected: boolean }[] = [];
-    for (let k = 0; k + 1 < path.length; k++) {
-      const end = path[k + 1].index;
-      if (sel.has(end) || hov.has(end)) legs.push({ line: legLine(path[k], path[k + 1], curves.get(end)), selected: sel.has(end) });
+    for (const { a, b } of this.legs) {
+      const end = b.index;
+      if (sel.has(end) || hov.has(end)) legs.push({ line: legLine(a, b, curves.get(end)), selected: sel.has(end) });
     }
     for (const [index, line] of this.jumpLines) if (sel.has(index) || hov.has(index)) legs.push({ line, selected: sel.has(index) });
     if (this.rtl && (sel.has(this.rtl.index) || hov.has(this.rtl.index))) legs.push({ line: this.rtl.line, selected: sel.has(this.rtl.index) });
@@ -559,18 +570,12 @@ export class MissionOverlay {
 
   /** The legs a lock holds: a locked distance, bearing or climb angle on the leg's end (the
    *  table's column meanings). Only rebuilt when they change. */
-  private updateLockedLegs(path: { index: number; lat: number; lon: number }[], home: MissionItem | null, items: MissionItem[]) {
+  private updateLockedLegs(home: MissionItem | null, items: MissionItem[]) {
     const locksAt = (index: number) => locksOf((index === -1 ? home : items[index]) as { locks?: [] } | null);
-    const legs: LonLat[][] = [];
-    for (let k = 0; k + 1 < path.length; k++) {
-      const a = path[k];
-      const b = path[k + 1];
+    const legs: LonLat[][][] = [];
+    for (const { a, b } of this.legs) {
       const lb = locksAt(b.index);
-      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc"))
-        legs.push([
-          [a.lon, a.lat],
-          [b.lon, b.lat],
-        ]);
+      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc")) legs.push(legLine(a, b));
     }
     const key = JSON.stringify(legs);
     if (key === this.lockedKey) return;
@@ -580,19 +585,16 @@ export class MissionOverlay {
       features: legs.map((leg) => ({
         type: "Feature",
         properties: {},
-        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
+        geometry: { type: "MultiLineString", coordinates: leg },
       })),
     });
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
-  private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
-    const legs = path
-      .slice(1)
-      .map((q, k) => ({ p: path[k], q }))
-      .filter(({ q }) => !skip(q.index));
+  private updateInserts(curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
+    const legs = this.legs.filter(({ b }) => !skip(b.index));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
-    legs.forEach(({ p, q }, k) => {
+    legs.forEach(({ a: p, b: q }, k) => {
       let slot = this.inserts[k];
       if (!slot) {
         slot = { ...this.makeInsertMarker(), a: [0, 0], b: [0, 0] };

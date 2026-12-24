@@ -319,24 +319,25 @@ describe("a racetrack", () => {
     expect(getField(items()[6], "repeat", PLANE)).toBe(1);
     // A, just before the DO_JUMP, leaves on its tangent toward the leg the jump goes back to (the
     // autopilot looks for the next waypoint along the jump): its north point, not toward the end.
-    const { missionTangents } = await import("./tangents");
+    const { loiterPaths } = await import("./terrainLegs");
     const { missionRadii } = await import("./radii");
-    const exitA = missionTangents(
+    const { exit } = loiterPaths(
       items(),
       PLANE,
       missionRadii(items(), PLANE, () => undefined),
-    ).find((t) => t.index === 5)!;
+    ).get(5)!;
+    const exitA = [exit!.lon, exit!.lat];
     const [lon0, lat0] = [items()[5].y, items()[5].x];
-    near((exitA.from[0] - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180), 0, 1);
-    near((exitA.from[1] - lat0) * 110574, 110, 2);
-    // The DO_JUMP's line starts there, where the plane is when it jumps, not at A's center; A's
-    // own exit-tangent line would be the same line, so there is none.
+    near((exitA[0] - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180), 0, 1);
+    near((exitA[1] - lat0) * 110574, 110, 2);
+    // The DO_JUMP's line starts there, where the plane is when it jumps, not at A's center;
+    // no other dashed line leaves A.
     const { extraLines } = await import("./extraLines");
     const { missionJumps } = await import("./jumps");
     const circles = missionRadii(items(), PLANE, () => undefined);
     const extra = extraLines(null, items(), PLANE, circles, missionJumps(null, items(), PLANE, 1), [], 1, true);
     const start = extra.jumpPts.get(6)![0];
-    near(Math.hypot(start[0] - exitA.from[0], start[1] - exitA.from[1]) * M, 0, 1);
+    near(Math.hypot(start[0] - exitA[0], start[1] - exitA[1]) * M, 0, 1);
     expect(extra.lines.filter((l) => l.index === 5)).toHaveLength(0);
   });
 

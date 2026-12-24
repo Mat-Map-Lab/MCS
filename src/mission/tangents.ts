@@ -1,21 +1,12 @@
-// Exit-tangent lines for the maps: a loiter with "Exit tangent" set (Plane) leaves the circle
-// where its heading points at the next waypoint, so the line runs from that tangent point to the
+// Exit tangents, for the maps and the ground check: a loiter with "Exit tangent" set
+// (Plane) leaves the circle where its heading points at the next waypoint, so the leg on runs from that tangent point to the
 // next waypoint: roughly the path flown. Which tangent point depends on the way the circle is
 // flown. Values come ONLY through the fixed-column mapping (`getField`).
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
 import { type Family, getField, isPositional } from "./catalog";
-import { bearingDeg } from "./geo";
+import { type PathPoint, bearingDeg } from "./geo";
 import { type RadiusCircle, destination } from "./radii";
-
-export interface TangentLine {
-  /** Index of the loiter item in the list. */
-  index: number;
-  /** [lon, lat] where the vehicle leaves the circle. */
-  from: [number, number];
-  /** [lon, lat] of the next waypoint. */
-  to: [number, number];
-}
 
 /** DO_JUMP. */
 const DO_JUMP = 177;
@@ -50,16 +41,21 @@ export function tangentExit(c: RadiusCircle, next: { x: number; y: number }): [n
   return destination(c.lat, c.lon, c.radius, c.direction === "cw" ? toNext - α : toNext + α);
 }
 
-/** `circles` are missionRadii's (loiter radius with the parameter fallback and direction). */
-export function missionTangents(items: readonly MissionItem[], family: Family, circles: readonly RadiusCircle[]): TangentLine[] {
-  const out: TangentLine[] = [];
-  for (const c of circles) {
-    if (c.kind !== "loiter" || !c.direction) continue;
-    const exit = getField(items[c.index], "exitTangent", family);
-    if (!exit) continue;
-    const next = nextWaypoint(items, c.index, family);
-    const from = next && tangentExit(c, next);
-    if (from) out.push({ index: c.index, from, to: [next.y, next.x] });
-  }
-  return out;
+/** The mission's legs as the maps draw them, between the points of `path` (geo.missionPath): a
+ *  loiter with "Exit tangent" set is left at its tangent point toward the leg's end, not from its
+ *  center (which stays the start when the end is inside the circle: no tangent). `circles` are
+ *  missionRadii's (loiter radius with the parameter fallback and direction). */
+export function drawnLegs(
+  path: readonly PathPoint[],
+  items: readonly MissionItem[],
+  family: Family,
+  circles: readonly RadiusCircle[],
+): { a: PathPoint; b: PathPoint }[] {
+  const loiters = new Map(circles.filter((c) => c.kind === "loiter" && c.direction).map((c) => [c.index, c]));
+  return path.slice(1).map((b, k) => {
+    const a = path[k];
+    const c = loiters.get(a.index);
+    const at = c && getField(items[a.index], "exitTangent", family) ? tangentExit(c, { x: b.lat, y: b.lon }) : null;
+    return { a: at ? { index: a.index, lat: at[1], lon: at[0] } : a, b };
+  });
 }

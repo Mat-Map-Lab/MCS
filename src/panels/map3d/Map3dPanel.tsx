@@ -603,7 +603,7 @@ function missionRoute(
   return legs.length ? { legs, loiters, circles, items: mission.items, home, jumps, rally: rally ?? [] } : null;
 }
 
-/** A route's dashed orange lines (DO_JUMPs, loiter exits, the return after a RETURN_TO_LAUNCH),
+/** A route's dashed orange lines (DO_JUMPs, the return after a RETURN_TO_LAUNCH),
  *  as the 2D maps draw them (mission/extraLines.ts). `rallyRead`: its rally points are known. */
 function routeExtras(route: ReturnType<typeof missionRoute>, family: Family, fallbacks: ReturnType<typeof useFallbackValues>, rallyRead: boolean) {
   if (!route) return null;
