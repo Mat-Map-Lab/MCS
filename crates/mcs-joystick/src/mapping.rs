@@ -203,39 +203,86 @@ impl JoystickConfig {
         let primary = devices.first().unwrap_or(&fallback);
         let on = |d: &PadInfo, kinds: &[AxisKind]| kinds.iter().find_map(|k| d.axis(*k)).map(|i| (d.clone(), i));
         let bind = |src: Option<(PadInfo, u8)>, target: AxisTarget, reverse: bool| {
-            src.map(|(d, i)| AxisBinding { device: d.id.clone(), input: i, lever: d.axes[i as usize].lever, target, reverse, expo: 0.0, deadzone: 5.0, range: None })
+            src.map(|(d, i)| AxisBinding {
+                device: d.id.clone(),
+                input: i,
+                lever: d.axes[i as usize].lever,
+                target,
+                reverse,
+                expo: 0.0,
+                deadzone: 5.0,
+                range: None,
+            })
         };
         let gamepad = primary.kind == PadKind::Gamepad;
         let no_stick = |d: &&PadInfo| d.axis(X).is_none() && d.axis(Y).is_none();
         let others: Vec<&PadInfo> = if gamepad { vec![] } else { devices.iter().skip(1).filter(no_stick).collect() };
         let pedals = others.iter().find(|d| d.axis(Rudder).or(d.axis(Rz)).is_some());
-        let throttle_unit = others.iter().find(|d| Some(d.id.as_str()) != pedals.map(|p| p.id.as_str()) && d.axis(Throttle).or(d.axis(Z)).or(d.axis(Slider)).is_some());
-        let (roll, pitch) = if gamepad { (on(primary, &[RightX]), on(primary, &[RightY])) } else { (on(primary, &[X]), on(primary, &[Y])) };
-        let yaw = if gamepad { on(primary, &[LeftX]) } else { pedals.and_then(|d| on(d, &[Rudder, Rz])).or_else(|| on(primary, &[Rz, Rudder])) };
+        let throttle_unit = others
+            .iter()
+            .find(|d| Some(d.id.as_str()) != pedals.map(|p| p.id.as_str()) && d.axis(Throttle).or(d.axis(Z)).or(d.axis(Slider)).is_some());
+        let (roll, pitch) = if gamepad {
+            (on(primary, &[RightX]), on(primary, &[RightY]))
+        } else {
+            (on(primary, &[X]), on(primary, &[Y]))
+        };
+        let yaw = if gamepad {
+            on(primary, &[LeftX])
+        } else {
+            pedals.and_then(|d| on(d, &[Rudder, Rz])).or_else(|| on(primary, &[Rz, Rudder]))
+        };
         let throttle = if gamepad {
             on(primary, &[LeftY])
         } else {
-            throttle_unit.and_then(|d| on(d, &[Throttle, Z, Slider])).or_else(|| on(primary, &[Throttle, Z, Slider, Dial, Accelerator]))
+            throttle_unit
+                .and_then(|d| on(d, &[Throttle, Z, Slider]))
+                .or_else(|| on(primary, &[Throttle, Z, Slider, Dial, Accelerator]))
         };
         let (output, axes) = match p {
-            JoystickPreset::Plane | JoystickPreset::Copter => {
-                (OutputKind::RcOverride, vec![bind(roll, ch(1), false), bind(pitch, ch(2), true), bind(throttle, ch(3), false), bind(yaw, ch(4), false)])
-            }
+            JoystickPreset::Plane | JoystickPreset::Copter => (
+                OutputKind::RcOverride,
+                vec![
+                    bind(roll, ch(1), false),
+                    bind(pitch, ch(2), true),
+                    bind(throttle, ch(3), false),
+                    bind(yaw, ch(4), false),
+                ],
+            ),
             JoystickPreset::Rover => {
                 let drive = if gamepad { on(primary, &[LeftY]) } else { on(primary, &[Y]) };
                 let steer = if gamepad { on(primary, &[RightX]) } else { on(primary, &[X, Steering]) };
-                (OutputKind::RcOverride, vec![bind(steer, ch(1), false), bind(drive, ch(3), false).map(|b| AxisBinding { lever: false, ..b })])
+                (
+                    OutputKind::RcOverride,
+                    vec![bind(steer, ch(1), false), bind(drive, ch(3), false).map(|b| AxisBinding { lever: false, ..b })],
+                )
             }
             JoystickPreset::Sub => {
                 let vertical = if gamepad { on(primary, &[LeftY]) } else { None };
                 (
                     OutputKind::ManualControl,
-                    vec![bind(pitch, man(ManualAxis::X), false), bind(roll, man(ManualAxis::Y), false), bind(vertical, man(ManualAxis::Z), false), bind(yaw, man(ManualAxis::R), false)],
+                    vec![
+                        bind(pitch, man(ManualAxis::X), false),
+                        bind(roll, man(ManualAxis::Y), false),
+                        bind(vertical, man(ManualAxis::Z), false),
+                        bind(yaw, man(ManualAxis::R), false),
+                    ],
                 )
             }
         };
-        let buttons = if gamepad { vec![ButtonBinding { device: primary.id.clone(), button: GAMEPAD_BACK, action: ButtonAction::JoystickOff }] } else { vec![] };
-        JoystickConfig { output, axes: axes.into_iter().flatten().collect(), buttons }
+        let buttons = if gamepad {
+            vec![ButtonBinding {
+                device: primary.id.clone(),
+                button: GAMEPAD_BACK,
+                action: ButtonAction::JoystickOff,
+            }]
+        } else {
+            vec![]
+        };
+        JoystickConfig {
+            output,
+            axes: axes.into_iter().flatten().collect(),
+            buttons,
+        }
     }
 
     /// The devices it uses, each once, in the order first bound.
@@ -254,7 +301,13 @@ impl JoystickConfig {
         if self.axes.is_empty() && self.buttons.is_empty() {
             return Err("nothing is bound: give an axis a job".into());
         }
-        if self.axes.iter().map(|b| &b.device).chain(self.buttons.iter().map(|b| &b.device)).any(|d| d.is_empty()) {
+        if self
+            .axes
+            .iter()
+            .map(|b| &b.device)
+            .chain(self.buttons.iter().map(|b| &b.device))
+            .any(|d| d.is_empty())
+        {
             return Err("a binding has no device".into());
         }
         let mut channels = [false; 9];
@@ -277,7 +330,10 @@ impl JoystickConfig {
                     if let Some(r) = b.range
                         && !(r.min < r.max && r.min <= r.trim && r.trim <= r.max)
                     {
-                        return Err(format!("channel {channel}: RC{channel}_MIN / TRIM / MAX ({} / {} / {}) are out of order", r.min, r.trim, r.max));
+                        return Err(format!(
+                            "channel {channel}: RC{channel}_MIN / TRIM / MAX ({} / {} / {}) are out of order",
+                            r.min, r.trim, r.max
+                        ));
                     }
                 }
                 (OutputKind::ManualControl, AxisTarget::Manual { .. }) => {}
@@ -304,7 +360,12 @@ impl JoystickConfig {
 
     /// Whether every device it uses is plugged in and has the axes and buttons it uses.
     pub fn fits(&self, devices: &[PadInfo]) -> Result<(), String> {
-        let find = |id: &str| devices.iter().find(|d| d.id == id).ok_or_else(|| format!("{id} isn't plugged in (plug it in, or bind other devices)"));
+        let find = |id: &str| {
+            devices
+                .iter()
+                .find(|d| d.id == id)
+                .ok_or_else(|| format!("{id} isn't plugged in (plug it in, or bind other devices)"))
+        };
         for b in &self.axes {
             let d = find(&b.device)?;
             if b.input as usize >= d.axes.len() {
@@ -314,7 +375,11 @@ impl JoystickConfig {
         for b in &self.buttons {
             let d = find(&b.device)?;
             if b.button as usize >= d.buttons.len() {
-                return Err(format!("{} has no button {} (the setup is for another device)", d.name, u32::from(b.button) + 1));
+                return Err(format!(
+                    "{} has no button {} (the setup is for another device)",
+                    d.name,
+                    u32::from(b.button) + 1
+                ));
             }
         }
         Ok(())
@@ -333,7 +398,9 @@ impl JoystickConfig {
 
     /// The first axis that isn't at rest (stick centered, lever at idle), if any.
     pub fn not_at_rest<'a>(&'a self, pads: &Readings) -> Option<&'a AxisBinding> {
-        self.axes.iter().find(|b| from_rest(b, axis_value(pads, b)) > REST_TOLERANCE.max(b.deadzone / 100.0))
+        self.axes
+            .iter()
+            .find(|b| from_rest(b, axis_value(pads, b)) > REST_TOLERANCE.max(b.deadzone / 100.0))
     }
 
     /// What to send for these readings. Call only on a [`validate`](Self::validate)d config.
@@ -342,7 +409,9 @@ impl JoystickConfig {
             OutputKind::RcOverride => {
                 let mut channels = [0u16; 8];
                 for b in &self.axes {
-                    let (AxisTarget::Channel { channel }, Some(r)) = (b.target, b.range) else { continue };
+                    let (AxisTarget::Channel { channel }, Some(r)) = (b.target, b.range) else {
+                        continue;
+                    };
                     let Some(slot) = channels.get_mut(channel as usize - 1) else { continue };
                     *slot = pwm(b, axis_value(pad, b), r);
                 }
@@ -382,7 +451,13 @@ impl JoystickConfig {
 pub fn release(output: OutputKind) -> Output {
     match output {
         OutputKind::RcOverride => Output::Rc { channels: [0; 8] },
-        OutputKind::ManualControl => Output::Manual { x: 0, y: 0, z: 500, r: 0, buttons: 0 },
+        OutputKind::ManualControl => Output::Manual {
+            x: 0,
+            y: 0,
+            z: 500,
+            r: 0,
+            buttons: 0,
+        },
     }
 }
 
@@ -404,7 +479,11 @@ pub fn shape(b: &AxisBinding, raw: f32) -> f32 {
     let a = v.abs();
     let a = if a <= dz { 0.0 } else { (a - dz) / (1.0 - dz) };
     let e = (b.expo / 100.0).clamp(-1.0, 1.0);
-    let a = if e >= 0.0 { (1.0 - e) * a + e * a.powi(3) } else { (1.0 + e) * a - e * (1.0 - (1.0 - a).powi(3)) };
+    let a = if e >= 0.0 {
+        (1.0 - e) * a + e * a.powi(3)
+    } else {
+        (1.0 + e) * a - e * (1.0 - (1.0 - a).powi(3))
+    };
     a.copysign(v)
 }
 
@@ -429,7 +508,11 @@ mod tests {
     use crate::hid::pad_info;
     use crate::pad::gamepad_info;
 
-    const R: ChannelRange = ChannelRange { min: 1100, trim: 1520, max: 1900 };
+    const R: ChannelRange = ChannelRange {
+        min: 1100,
+        trim: 1520,
+        max: 1900,
+    };
     const PAD: &str = "xinput:0";
     // Gamepad axis indices.
     const LX: u8 = 0;
@@ -437,11 +520,23 @@ mod tests {
     const RT: u8 = 5;
 
     fn rc(input: u8, channel: u8) -> AxisBinding {
-        AxisBinding { device: PAD.into(), input, lever: false, target: ch(channel), reverse: false, expo: 0.0, deadzone: 0.0, range: Some(R) }
+        AxisBinding {
+            device: PAD.into(),
+            input,
+            lever: false,
+            target: ch(channel),
+            reverse: false,
+            expo: 0.0,
+            deadzone: 0.0,
+            range: Some(R),
+        }
     }
 
     fn lever(input: u8, channel: u8) -> AxisBinding {
-        AxisBinding { lever: true, ..rc(input, channel) }
+        AxisBinding {
+            lever: true,
+            ..rc(input, channel)
+        }
     }
 
     fn cfg(output: OutputKind, axes: Vec<AxisBinding>) -> JoystickConfig {
@@ -454,7 +549,13 @@ mod tests {
 
     fn vkb() -> PadInfo {
         use AxisKind::*;
-        pad_info("hid:231d:0205".into(), "VKBsim Gladiator EVO L SEM".into(), &[X, Y, Z, Rx, Ry, Rz, Slider], &[1, 2], 1)
+        pad_info(
+            "hid:231d:0205".into(),
+            "VKBsim Gladiator EVO L SEM".into(),
+            &[X, Y, Z, Rx, Ry, Rz, Slider],
+            &[1, 2],
+            1,
+        )
     }
 
     fn moza() -> PadInfo {
@@ -471,7 +572,15 @@ mod tests {
     fn by_channel(c: &JoystickConfig) -> Vec<(u8, String, u8, bool, bool)> {
         c.axes
             .iter()
-            .map(|b| (if let AxisTarget::Channel { channel } = b.target { channel } else { 0 }, b.device.clone(), b.input, b.lever, b.reverse))
+            .map(|b| {
+                (
+                    if let AxisTarget::Channel { channel } = b.target { channel } else { 0 },
+                    b.device.clone(),
+                    b.input,
+                    b.lever,
+                    b.reverse,
+                )
+            })
             .collect()
     }
 
@@ -501,26 +610,42 @@ mod tests {
 
     #[test]
     fn deadzone_and_expo_keep_the_ends_and_the_middle() {
-        let b = AxisBinding { deadzone: 10.0, expo: 100.0, ..rc(LX, 1) };
+        let b = AxisBinding {
+            deadzone: 10.0,
+            expo: 100.0,
+            ..rc(LX, 1)
+        };
         assert_eq!(shape(&b, 0.08), 0.0, "inside the deadzone");
         assert_eq!(shape(&b, 1.0), 1.0);
         assert_eq!(shape(&b, -1.0), -1.0);
         // Expo 100: gentle in the middle (cubic), so half travel past the deadzone is 1/8.
         assert!((shape(&b, 0.55) - 0.125).abs() < 1e-5);
         // Expo -100: fast in the middle.
-        let fast = AxisBinding { expo: -100.0, deadzone: 0.0, ..b.clone() };
+        let fast = AxisBinding {
+            expo: -100.0,
+            deadzone: 0.0,
+            ..b.clone()
+        };
         assert!((shape(&fast, 0.5) - 0.875).abs() < 1e-5);
         let straight = AxisBinding { expo: 0.0, deadzone: 0.0, ..b };
         assert!((shape(&straight, 0.3) - 0.3).abs() < 1e-6);
         // A lever's deadzone is at its idle end.
-        let l = AxisBinding { deadzone: 10.0, ..lever(RT, 3) };
+        let l = AxisBinding {
+            deadzone: 10.0,
+            ..lever(RT, 3)
+        };
         assert_eq!(shape(&l, -0.85), 0.0);
     }
 
     #[test]
     fn unused_channels_are_released_to_the_radio() {
         let c = cfg(OutputKind::RcOverride, vec![rc(LY, 3)]);
-        assert_eq!(c.output(&gp([0.0, 1.0, 0.0, 0.0], [0.0; 2])), Output::Rc { channels: [0, 0, 1900, 0, 0, 0, 0, 0] });
+        assert_eq!(
+            c.output(&gp([0.0, 1.0, 0.0, 0.0], [0.0; 2])),
+            Output::Rc {
+                channels: [0, 0, 1900, 0, 0, 0, 0, 0]
+            }
+        );
         assert_eq!(c.release(), Output::Rc { channels: [0; 8] });
     }
 
@@ -535,10 +660,27 @@ mod tests {
         c.validate().unwrap();
         c.fits(&[pad]).unwrap();
         // Right stick forward, left stick up, right stick right.
-        let Output::Rc { channels } = c.output(&gp([0.0, 1.0, 1.0, 1.0], [0.0; 2])) else { unreachable!() };
-        assert_eq!(channels[..4], [1900, 1100, 1900, 1520], "roll right high, pitch forward low, throttle up high, yaw centered trim");
-        assert_eq!(c.buttons, vec![ButtonBinding { device: PAD.into(), button: GAMEPAD_BACK, action: ButtonAction::JoystickOff }]);
-        assert_eq!(JoystickConfig::preset(JoystickPreset::Copter, &[]), JoystickConfig::preset(JoystickPreset::Copter, &[gamepad_info(0)]), "nothing plugged in: gamepad 1");
+        let Output::Rc { channels } = c.output(&gp([0.0, 1.0, 1.0, 1.0], [0.0; 2])) else {
+            unreachable!()
+        };
+        assert_eq!(
+            channels[..4],
+            [1900, 1100, 1900, 1520],
+            "roll right high, pitch forward low, throttle up high, yaw centered trim"
+        );
+        assert_eq!(
+            c.buttons,
+            vec![ButtonBinding {
+                device: PAD.into(),
+                button: GAMEPAD_BACK,
+                action: ButtonAction::JoystickOff
+            }]
+        );
+        assert_eq!(
+            JoystickConfig::preset(JoystickPreset::Copter, &[]),
+            JoystickConfig::preset(JoystickPreset::Copter, &[gamepad_info(0)]),
+            "nothing plugged in: gamepad 1"
+        );
     }
 
     #[test]
@@ -547,7 +689,12 @@ mod tests {
         let v = "hid:231d:0205".to_string();
         assert_eq!(
             by_channel(&c),
-            [(1, v.clone(), 0, false, false), (2, v.clone(), 1, false, true), (3, v.clone(), 2, true, false), (4, v.clone(), 5, false, false)],
+            [
+                (1, v.clone(), 0, false, false),
+                (2, v.clone(), 1, false, true),
+                (3, v.clone(), 2, true, false),
+                (4, v.clone(), 5, false, false)
+            ],
             "X roll, Y pitch reversed, Z lever throttle, twist yaw"
         );
         assert!(c.buttons.is_empty());
@@ -568,7 +715,12 @@ mod tests {
         let (v, m, t) = ("hid:231d:0205".to_string(), "hid:346e:1200".to_string(), "hid:1:1".to_string());
         assert_eq!(
             by_channel(&c),
-            [(1, v.clone(), 0, false, false), (2, v.clone(), 1, false, true), (3, t.clone(), 0, true, false), (4, m.clone(), 2, false, false)],
+            [
+                (1, v.clone(), 0, false, false),
+                (2, v.clone(), 1, false, true),
+                (3, t.clone(), 0, true, false),
+                (4, m.clone(), 2, false, false)
+            ],
             "roll and pitch on the stick, throttle on the throttle unit, yaw on the pedals"
         );
         assert_eq!(c.devices(), [v.clone(), t.clone(), m.clone()]);
@@ -580,13 +732,35 @@ mod tests {
         }
         // Stick centered, throttle half way, right pedal pushed: each device drives its channel.
         let readings = Readings::from([
-            (v.clone(), PadState { axes: vec![0.0; 7], buttons: vec![false; 6] }),
-            (m.clone(), PadState { axes: vec![-1.0, -1.0, 1.0], buttons: vec![] }),
-            (t.clone(), PadState { axes: vec![0.0, 0.0], buttons: vec![false; 3] }),
+            (
+                v.clone(),
+                PadState {
+                    axes: vec![0.0; 7],
+                    buttons: vec![false; 6],
+                },
+            ),
+            (
+                m.clone(),
+                PadState {
+                    axes: vec![-1.0, -1.0, 1.0],
+                    buttons: vec![],
+                },
+            ),
+            (
+                t.clone(),
+                PadState {
+                    axes: vec![0.0, 0.0],
+                    buttons: vec![false; 3],
+                },
+            ),
         ]);
         let Output::Rc { channels } = c.output(&readings) else { unreachable!() };
         assert_eq!(channels[..4], [1520, 1520, 1500, 1900]);
-        assert_eq!(c.not_at_rest(&readings).map(|b| b.device.as_str()), Some("hid:1:1"), "the throttle isn't at idle");
+        assert_eq!(
+            c.not_at_rest(&readings).map(|b| b.device.as_str()),
+            Some("hid:1:1"),
+            "the throttle isn't at idle"
+        );
         // A device missing from the readings reads as rest (the runner refuses or stops first).
         let mut missing = readings.clone();
         missing.remove(&m);
@@ -600,13 +774,35 @@ mod tests {
         for b in &mut c.axes {
             b.deadzone = 0.0;
         }
-        c.buttons.push(ButtonBinding { device: PAD.into(), button: 0, action: ButtonAction::VehicleButton { index: 3 } });
+        c.buttons.push(ButtonBinding {
+            device: PAD.into(),
+            button: 0,
+            action: ButtonAction::VehicleButton { index: 3 },
+        });
         c.validate().unwrap();
         // Right stick full forward, left stick full up, A held.
         let a_held = Readings::from([(PAD.to_string(), PadState::gamepad([0.0, 1.0, 0.0, 1.0], [0.0; 2], &[0]))]);
-        assert_eq!(c.output(&a_held), Output::Manual { x: 1000, y: 0, z: 1000, r: 0, buttons: 1 << 3 });
+        assert_eq!(
+            c.output(&a_held),
+            Output::Manual {
+                x: 1000,
+                y: 0,
+                z: 1000,
+                r: 0,
+                buttons: 1 << 3
+            }
+        );
         let down = c.output(&gp([0.0, -1.0, 0.0, 0.0], [0.0; 2]));
-        assert_eq!(down, Output::Manual { x: 0, y: 0, z: 0, r: 0, buttons: 0 });
+        assert_eq!(
+            down,
+            Output::Manual {
+                x: 0,
+                y: 0,
+                z: 0,
+                r: 0,
+                buttons: 0
+            }
+        );
         assert_eq!(c.output(&gp([0.0; 4], [0.0; 2])), c.release(), "rest is neutral");
     }
 
@@ -614,23 +810,60 @@ mod tests {
     fn validation_says_what_is_wrong() {
         let two = cfg(OutputKind::RcOverride, vec![rc(LY, 3), rc(3, 3)]);
         assert!(two.validate().unwrap_err().contains("two axes"));
-        let nine = JoystickConfig { axes: vec![rc(LY, 9)], ..two.clone() };
+        let nine = JoystickConfig {
+            axes: vec![rc(LY, 9)],
+            ..two.clone()
+        };
         assert!(nine.validate().is_err());
-        let sub_on_rc = JoystickConfig { axes: vec![], buttons: vec![ButtonBinding { device: PAD.into(), button: 0, action: ButtonAction::VehicleButton { index: 0 } }], ..two.clone() };
+        let sub_on_rc = JoystickConfig {
+            axes: vec![],
+            buttons: vec![ButtonBinding {
+                device: PAD.into(),
+                button: 0,
+                action: ButtonAction::VehicleButton { index: 0 },
+            }],
+            ..two.clone()
+        };
         assert!(sub_on_rc.validate().unwrap_err().contains("ArduSub"));
         let no_range = JoystickConfig::preset(JoystickPreset::Rover, &[gamepad_info(0)]);
         no_range.validate().unwrap();
         assert!(no_range.ready().unwrap_err().contains("RC1_MIN / TRIM / MAX"));
-        let bad_range = JoystickConfig { axes: vec![AxisBinding { range: Some(ChannelRange { min: 1900, trim: 1500, max: 1100 }), ..rc(LY, 3) }], ..two.clone() };
+        let bad_range = JoystickConfig {
+            axes: vec![AxisBinding {
+                range: Some(ChannelRange {
+                    min: 1900,
+                    trim: 1500,
+                    max: 1100,
+                }),
+                ..rc(LY, 3)
+            }],
+            ..two.clone()
+        };
         assert!(bad_range.validate().is_err());
         assert!(cfg(OutputKind::RcOverride, vec![]).validate().unwrap_err().contains("nothing is bound"));
-        let nameless = cfg(OutputKind::RcOverride, vec![AxisBinding { device: String::new(), ..rc(LY, 3) }]);
+        let nameless = cfg(
+            OutputKind::RcOverride,
+            vec![AxisBinding {
+                device: String::new(),
+                ..rc(LY, 3)
+            }],
+        );
         assert!(nameless.validate().unwrap_err().contains("no device"));
         // The same button number on two devices is two buttons.
-        let off = |device: &str| ButtonBinding { device: device.into(), button: 0, action: ButtonAction::JoystickOff };
-        let both = JoystickConfig { buttons: vec![off(PAD), off("hid:1:1")], ..cfg(OutputKind::RcOverride, vec![rc(LY, 3)]) };
+        let off = |device: &str| ButtonBinding {
+            device: device.into(),
+            button: 0,
+            action: ButtonAction::JoystickOff,
+        };
+        let both = JoystickConfig {
+            buttons: vec![off(PAD), off("hid:1:1")],
+            ..cfg(OutputKind::RcOverride, vec![rc(LY, 3)])
+        };
         both.validate().unwrap();
-        let twice = JoystickConfig { buttons: vec![off(PAD), off(PAD)], ..both };
+        let twice = JoystickConfig {
+            buttons: vec![off(PAD), off(PAD)],
+            ..both
+        };
         assert!(twice.validate().unwrap_err().contains("two jobs"));
         let far = cfg(OutputKind::RcOverride, vec![rc(12, 3)]);
         assert!(far.fits(&[gamepad_info(0)]).unwrap_err().contains("no axis 13"));

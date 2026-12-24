@@ -71,13 +71,27 @@ pub enum StopReason {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum JoystickEvent {
-    Started { sysid: u8 },
-    Stopped { sysid: u8, reason: StopReason, detail: String },
+    Started {
+        sysid: u8,
+    },
+    Stopped {
+        sysid: u8,
+        reason: StopReason,
+        detail: String,
+    },
     /// A button bound to an Actions tab button changed (only while on). `name`: the device's
     /// name for it.
-    Button { device: String, button: u16, name: String, pressed: bool, item: String },
+    Button {
+        device: String,
+        button: u16,
+        name: String,
+        pressed: bool,
+        item: String,
+    },
     /// The game controllers on the PC changed (plugged in or out).
-    Devices { devices: Vec<PadInfo> },
+    Devices {
+        devices: Vec<PadInfo>,
+    },
 }
 
 /// The joystick's state for the Joystick panel (asked for while it is shown).
@@ -224,9 +238,13 @@ impl Core {
             for b in active.config.buttons.iter().filter(|b| b.device == id && b.button == i) {
                 match &b.action {
                     ButtonAction::JoystickOff if down => off = off.or(Some(format!("{} pressed", button_name(&id, i)))),
-                    ButtonAction::Bank { item } => {
-                        events.push(JoystickEvent::Button { device: id.clone(), button: i, name: button_name(&id, i), pressed: down, item: item.clone() })
-                    }
+                    ButtonAction::Bank { item } => events.push(JoystickEvent::Button {
+                        device: id.clone(),
+                        button: i,
+                        name: button_name(&id, i),
+                        pressed: down,
+                        item: item.clone(),
+                    }),
                     _ => {}
                 }
             }
@@ -268,7 +286,11 @@ impl Core {
     pub fn set_config(&mut self, config: Option<JoystickConfig>, now: Instant) -> Vec<JoystickEvent> {
         let changed = self.active.as_ref().is_some_and(|a| Some(&a.config) != config.as_ref());
         self.config = config;
-        if changed { self.stop(StopReason::ConfigChanged, "the setup changed while the joystick was on".into(), now) } else { Vec::new() }
+        if changed {
+            self.stop(StopReason::ConfigChanged, "the setup changed while the joystick was on".into(), now)
+        } else {
+            Vec::new()
+        }
     }
 
     /// Whether it could be turned on now, or why not.
@@ -287,7 +309,10 @@ impl Core {
         }
         c.ready()?;
         if let Some(b) = c.not_at_rest(&self.latest) {
-            let name = self.info(&b.device).map_or_else(|| format!("axis {}", u32::from(b.input) + 1), |d| format!("{} {}", d.name, d.axis_name(b.input)));
+            let name = self.info(&b.device).map_or_else(
+                || format!("axis {}", u32::from(b.input) + 1),
+                |d| format!("{} {}", d.name, d.axis_name(b.input)),
+            );
             return Err(if b.lever {
                 format!("put {name} at idle first (if its idle is the other end, tick Reverse)")
             } else {
@@ -312,8 +337,19 @@ impl Core {
 
     /// As [`start_into`](Self::start_into), with `config` (Some) becoming the setup only once it
     /// is known it can start: a refused start changes nothing, the session on now included.
-    pub fn start_setup(&mut self, target: Target, output: OutputKind, config: Option<JoystickConfig>, now: Instant, events: &mut Vec<JoystickEvent>) -> Result<(), String> {
-        if self.active.as_ref().is_some_and(|a| a.target == target && config.as_ref().is_none_or(|c| *c == a.config)) {
+    pub fn start_setup(
+        &mut self,
+        target: Target,
+        output: OutputKind,
+        config: Option<JoystickConfig>,
+        now: Instant,
+        events: &mut Vec<JoystickEvent>,
+    ) -> Result<(), String> {
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|a| a.target == target && config.as_ref().is_none_or(|c| *c == a.config))
+        {
             return Ok(());
         }
         let want = config.as_ref().or(self.config.as_ref());
@@ -336,7 +372,11 @@ impl Core {
         }
         let names: Vec<String> = config.devices().iter().map(|d| self.name(d)).collect();
         log::info!("joystick on for vehicle {} ({})", target.sysid, names.join(", "));
-        self.active = Some(Active { target, config, last_send: None });
+        self.active = Some(Active {
+            target,
+            config,
+            last_send: None,
+        });
         self.last_stop = None;
         events.push(JoystickEvent::Started { sysid: target.sysid });
         Ok(())
@@ -356,10 +396,19 @@ impl Core {
     pub fn stop(&mut self, reason: StopReason, detail: String, now: Instant) -> Vec<JoystickEvent> {
         let Some(a) = self.active.take() else { return Vec::new() };
         log::info!("joystick off for vehicle {} ({reason:?}): {detail}", a.target.sysid);
-        self.releasing = Some(Releasing { target: a.target, output: a.config.release(), left: RELEASE_SENDS, last: now });
+        self.releasing = Some(Releasing {
+            target: a.target,
+            output: a.config.release(),
+            left: RELEASE_SENDS,
+            last: now,
+        });
         self.send_release(now);
         self.last_stop = Some((reason, detail.clone()));
-        vec![JoystickEvent::Stopped { sysid: a.target.sysid, reason, detail }]
+        vec![JoystickEvent::Stopped {
+            sysid: a.target.sysid,
+            reason,
+            detail,
+        }]
     }
 
     pub fn is_on(&self) -> bool {
@@ -430,7 +479,11 @@ impl Joystick {
         let core = Arc::new(Mutex::new(Core::new(pads, sender)));
         let emit: Arc<dyn Fn(JoystickEvent) + Send + Sync> = Arc::new(emit);
         let quit = Arc::new(AtomicBool::new(false));
-        let h = JoystickHandle { core, emit, order: Arc::default() };
+        let h = JoystickHandle {
+            core,
+            emit,
+            order: Arc::default(),
+        };
         let (hh, q) = (h.clone(), quit.clone());
         std::thread::Builder::new()
             .name("joystick".into())
@@ -531,7 +584,11 @@ mod tests {
     type Sent = Arc<Mutex<Vec<(Target, Output)>>>;
 
     const T: Target = Target { link: 7, sysid: 1 };
-    const R: ChannelRange = ChannelRange { min: 1100, trim: 1500, max: 1900 };
+    const R: ChannelRange = ChannelRange {
+        min: 1100,
+        trim: 1500,
+        max: 1900,
+    };
     const PAD: &str = "xinput:0";
     const A: u16 = 0;
 
@@ -613,7 +670,10 @@ mod tests {
         let first = c.tick(t0);
         assert!(matches!(&first[..], [JoystickEvent::Devices { devices }] if devices.len() == 1));
         assert!(c.tick(t0 + POLL_PERIOD).is_empty(), "no change, no event");
-        pads.plug(pad_info("hid:231d:0200".into(), "VKBsim Gladiator".into(), &[AxisKind::X, AxisKind::Y], &[1], 0), None);
+        pads.plug(
+            pad_info("hid:231d:0200".into(), "VKBsim Gladiator".into(), &[AxisKind::X, AxisKind::Y], &[1], 0),
+            None,
+        );
         let later = c.tick(t0 + SCAN_PERIOD);
         assert!(matches!(&later[..], [JoystickEvent::Devices { devices }] if devices.len() == 2));
         assert_eq!(c.snapshot().devices[1].name, "VKBsim Gladiator");
@@ -629,7 +689,11 @@ mod tests {
         pads.unplug(PAD);
         assert!(c.start(T, OutputKind::RcOverride, t0).unwrap_err().contains("isn't plugged in"));
         pads.plug(gamepad_info(0), None);
-        assert!(c.start(T, OutputKind::RcOverride, t0).unwrap_err().contains("hasn't heard from Xbox-style gamepad 1"));
+        assert!(
+            c.start(T, OutputKind::RcOverride, t0)
+                .unwrap_err()
+                .contains("hasn't heard from Xbox-style gamepad 1")
+        );
         pads.set(PAD, rest());
         let mut no_range = rover();
         no_range.axes[0].range = None;
@@ -671,7 +735,16 @@ mod tests {
         c.tick(t0);
         pads.unplug(PAD);
         let events = c.tick(t0 + POLL_PERIOD);
-        assert!(matches!(&events[..], [JoystickEvent::Stopped { reason: StopReason::PadLost, .. }]), "{events:?}");
+        assert!(
+            matches!(
+                &events[..],
+                [JoystickEvent::Stopped {
+                    reason: StopReason::PadLost,
+                    ..
+                }]
+            ),
+            "{events:?}"
+        );
         for i in 2..20 {
             c.tick(t0 + POLL_PERIOD * i);
         }
@@ -689,7 +762,14 @@ mod tests {
         c.start(T, OutputKind::RcOverride, t0).unwrap();
         *fail.lock().unwrap() = Some("the link changed".into());
         let events = c.tick(t0);
-        assert_eq!(events, vec![JoystickEvent::Stopped { sysid: 1, reason: StopReason::SendFailed, detail: "the link changed".into() }]);
+        assert_eq!(
+            events,
+            vec![JoystickEvent::Stopped {
+                sysid: 1,
+                reason: StopReason::SendFailed,
+                detail: "the link changed".into()
+            }]
+        );
         assert!(!c.is_on());
     }
 
@@ -704,7 +784,13 @@ mod tests {
         let mut reversed = rover();
         reversed.axes[1].reverse = true;
         let events = c.set_config(Some(reversed), t0);
-        assert!(matches!(&events[..], [JoystickEvent::Stopped { reason: StopReason::ConfigChanged, .. }]));
+        assert!(matches!(
+            &events[..],
+            [JoystickEvent::Stopped {
+                reason: StopReason::ConfigChanged,
+                ..
+            }]
+        ));
         assert_eq!(channels(&sent.lock().unwrap().last().unwrap().1), [0; 8], "released at once");
     }
 
@@ -712,7 +798,11 @@ mod tests {
     fn buttons_work_only_while_on_and_joystick_off_is_handled_here() {
         let (mut c, pads, _, _) = core();
         let mut cfg = rover();
-        cfg.buttons.push(ButtonBinding { device: PAD.into(), button: A, action: ButtonAction::Bank { item: "arm".into() } });
+        cfg.buttons.push(ButtonBinding {
+            device: PAD.into(),
+            button: A,
+            action: ButtonAction::Bank { item: "arm".into() },
+        });
         let t0 = Instant::now();
         c.set_config(Some(cfg), t0);
         c.tick(t0);
@@ -723,13 +813,34 @@ mod tests {
         c.start(T, OutputKind::RcOverride, t0 + POLL_PERIOD * 3).unwrap();
         pads.set(PAD, held(A));
         let down = c.tick(t0 + POLL_PERIOD * 4);
-        assert_eq!(down, vec![JoystickEvent::Button { device: PAD.into(), button: A, name: "A".into(), pressed: true, item: "arm".into() }]);
+        assert_eq!(
+            down,
+            vec![JoystickEvent::Button {
+                device: PAD.into(),
+                button: A,
+                name: "A".into(),
+                pressed: true,
+                item: "arm".into()
+            }]
+        );
         assert!(c.tick(t0 + POLL_PERIOD * 5).is_empty(), "held: no repeat");
         pads.set(PAD, rest());
-        assert_eq!(c.tick(t0 + POLL_PERIOD * 6), vec![JoystickEvent::Button { device: PAD.into(), button: A, name: "A".into(), pressed: false, item: "arm".into() }]);
+        assert_eq!(
+            c.tick(t0 + POLL_PERIOD * 6),
+            vec![JoystickEvent::Button {
+                device: PAD.into(),
+                button: A,
+                name: "A".into(),
+                pressed: false,
+                item: "arm".into()
+            }]
+        );
         pads.set(PAD, held(GAMEPAD_BACK));
         let off = c.tick(t0 + POLL_PERIOD * 7);
-        assert!(matches!(&off[..], [JoystickEvent::Stopped { reason: StopReason::Button, detail, .. }] if detail == "Back pressed"), "{off:?}");
+        assert!(
+            matches!(&off[..], [JoystickEvent::Stopped { reason: StopReason::Button, detail, .. }] if detail == "Back pressed"),
+            "{off:?}"
+        );
     }
 
     #[test]
@@ -766,7 +877,11 @@ mod tests {
             b.deadzone = 0.0;
         }
         // The hat's "down" (after buttons 1 and 2: up, right, down) turns it off.
-        cfg.buttons.push(ButtonBinding { device: VKB.into(), button: 4, action: ButtonAction::JoystickOff });
+        cfg.buttons.push(ButtonBinding {
+            device: VKB.into(),
+            button: 4,
+            action: ButtonAction::JoystickOff,
+        });
         let t0 = Instant::now();
         c.set_config(Some(cfg), t0);
         c.start(T, OutputKind::RcOverride, t0).unwrap();
@@ -776,7 +891,10 @@ mod tests {
         assert_eq!(channels(&sent.lock().unwrap().last().unwrap().1)[..4], [1500, 1100, 1500, 1500]);
         pads.set(VKB, state([0.0, 0.0, -1.0, 0.0], Some(4)));
         let off = c.tick(t0 + POLL_PERIOD);
-        assert!(matches!(&off[..], [JoystickEvent::Stopped { reason: StopReason::Button, detail, .. }] if detail == "Hat down pressed"), "{off:?}");
+        assert!(
+            matches!(&off[..], [JoystickEvent::Stopped { reason: StopReason::Button, detail, .. }] if detail == "Hat down pressed"),
+            "{off:?}"
+        );
     }
 
     /// A stick for roll and pitch and pedals for yaw: both must be there to turn on, and losing
@@ -788,7 +906,10 @@ mod tests {
         const PEDALS: &str = "hid:346e:1200";
         let stick = pad_info(STICK.into(), "VKBsim Gladiator".into(), &[X, Y], &[1], 0);
         let pedals = pad_info(PEDALS.into(), "MOZA MRP Rudder Pedals".into(), &[Rx, Ry, Rz], &[], 0);
-        let at = |axes: Vec<f32>, buttons: usize| PadState { axes, buttons: vec![false; buttons] };
+        let at = |axes: Vec<f32>, buttons: usize| PadState {
+            axes,
+            buttons: vec![false; buttons],
+        };
         let pads = FakePads::default();
         pads.plug(stick.clone(), Some(at(vec![0.0, 0.0], 1)));
         let (sender, sent) = recorder();
@@ -834,7 +955,16 @@ mod tests {
         c.tick(t0);
         c.stop(StopReason::User, "off".into(), t0 + POLL_PERIOD);
         let last = sent.lock().unwrap().last().unwrap().1;
-        assert_eq!(last, Output::Manual { x: 0, y: 0, z: 500, r: 0, buttons: 0 });
+        assert_eq!(
+            last,
+            Output::Manual {
+                x: 0,
+                y: 0,
+                z: 500,
+                r: 0,
+                buttons: 0
+            }
+        );
     }
 
     #[test]
@@ -859,7 +989,11 @@ mod tests {
         pads.set(PAD, full_throttle());
         let other = Target { link: T.link, sysid: 2 };
         let mut events = Vec::new();
-        assert!(c.start_into(other, OutputKind::RcOverride, t0, &mut events).unwrap_err().contains("let go of the sticks"));
+        assert!(
+            c.start_into(other, OutputKind::RcOverride, t0, &mut events)
+                .unwrap_err()
+                .contains("let go of the sticks")
+        );
         assert!(!events.iter().any(|e| matches!(e, JoystickEvent::Stopped { .. })), "{events:?}");
         assert_eq!(c.snapshot().active, Some(1));
     }
@@ -873,10 +1007,20 @@ mod tests {
         let e = events.clone();
         let j = Joystick::start(Box::new(FakePads::gamepad()), sender, move |ev| e.lock().unwrap().push(ev));
         j.start_with(T, OutputKind::RcOverride, rover()).unwrap();
-        let empty = JoystickConfig { axes: vec![], buttons: vec![], ..rover() };
+        let empty = JoystickConfig {
+            axes: vec![],
+            buttons: vec![],
+            ..rover()
+        };
         assert!(j.set_config(Some(empty)).unwrap_err().contains("nothing is bound"));
         assert!(!j.is_on());
-        assert!(events.lock().unwrap().iter().any(|e| matches!(e, JoystickEvent::Stopped { reason: StopReason::ConfigChanged, .. })));
+        assert!(events.lock().unwrap().iter().any(|e| matches!(
+            e,
+            JoystickEvent::Stopped {
+                reason: StopReason::ConfigChanged,
+                ..
+            }
+        )));
         assert!(j.snapshot().blocked.unwrap().contains("nothing is bound"));
     }
 
