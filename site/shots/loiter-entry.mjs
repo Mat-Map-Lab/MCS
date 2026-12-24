@@ -1,7 +1,6 @@
-// Pictures for flying into a loiter on its circle: "Missions" (site/docs/guide/missions.md: a
-// loiter with Entry tangent, and a LOITER_TO_ALT with a waypoint placed on its circle by hand) and
-// "Surveys" (site/docs/guide/surveys.md: a racetrack along a bent line, and the same line as a
-// figure 8). Meigs Field.
+// Pictures for flying into a loiter on its circle, in "Missions" (site/docs/guide/missions.md): a
+// loiter with Entry tangent, and a LOITER_TO_ALT with a waypoint placed on its circle by hand.
+// Meigs Field.
 // app.mjs start <slot> <dir> plane.
 const FIELD = { lat: 41.8584, lon: -87.6083 };
 const M = 111320;
@@ -57,13 +56,6 @@ export default async ({ mcs, page, pic, expect }) => {
     await page.waitForTimeout(700); // the zoom's animation
     await mcs.mapsDrawn("plan");
   };
-  /** A setting of the survey, by its label. */
-  const setting = async (label, value) => {
-    const box = table.locator(".survey-form > label", { hasText: label }).first().locator("xpath=following-sibling::*[1]");
-    const input = (await box.evaluate((e) => e.tagName)) === "INPUT" ? box : box.locator("input").first();
-    await input.fill(String(value));
-    await input.press("Enter");
-  };
   const clearAll = async () => {
     for (const name of ["Rally", "Fence", "Command"]) {
       await mode(name);
@@ -115,29 +107,4 @@ export default async ({ mcs, page, pic, expect }) => {
   await page.mouse.move(5, 300);
   await mcs.mapsDrawn("plan");
   await pic(page, "missions/loiter-to-alt-entry");
-
-  // A racetrack along a bent line, flown into on a tangent from home.
-  await clearAll();
-  await plan.getByRole("button", { name: "Survey line", exact: true }).first().click();
-  await click(0.3, 0.3);
-  await click(0.55, 0.45);
-  await click(0.8, 0.3);
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(400);
-  await table.getByRole("radio", { name: "Racetrack", exact: true }).click();
-  await setting("Turn radius", 150);
-  await setting("Laps", 3);
-  await table.getByRole("checkbox", { name: "Entry tangent" }).click();
-  await expect(table.getByRole("checkbox", { name: "Entry tangent" })).toBeChecked();
-  await plan.getByRole("button", { name: "Survey line", exact: true }).first().click(); // the tool put down
-  // The view it was drawn in shows it whole (Fit would zoom in past its first end).
-  await page.mouse.move(5, 300);
-  await mcs.mapsDrawn("plan");
-  await pic(page, "surveys/racetrack");
-
-  // The same line as a figure 8: between its ends, the second loiter turning the other way.
-  await table.getByRole("radio", { name: "Figure 8", exact: true }).click();
-  await page.mouse.move(5, 300);
-  await mcs.mapsDrawn("plan");
-  await pic(page, "surveys/figure-8");
 };
