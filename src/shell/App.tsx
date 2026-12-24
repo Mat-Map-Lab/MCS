@@ -199,7 +199,7 @@ export function App() {
       })
       .catch(() => {});
   }, []);
-  // Started with a flight log (.bin or .tlog, Open with MCS): REVIEW opens it, and DATA >
+  // Started with a flight log (.bin, .ulg or .tlog, Open with MCS): REVIEW opens it, and DATA >
   // Log Playback has it loaded, paused (unless a vehicle is connected).
   useEffect(() => {
     if (PLANNER || DEMO || !once("review-startup-file")) return;

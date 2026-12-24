@@ -20,6 +20,7 @@ pub mod link_stats;
 pub mod log_download;
 pub mod log_fake;
 pub mod log_meta;
+mod log_sender;
 pub mod mission;
 pub mod modes;
 pub mod open_log;
@@ -37,6 +38,7 @@ pub mod sources;
 pub mod terrain;
 pub mod tlog;
 pub mod tlog_review;
+pub mod ulog_playback;
 pub mod usb_autopilot;
 pub mod vehicle;
 

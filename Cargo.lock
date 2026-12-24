@@ -2245,6 +2245,7 @@ dependencies = [
  "mcs-net",
  "mcs-plugin",
  "mcs-rtk",
+ "mcs-ulog",
  "mcs-util",
  "mcs-vehicle",
  "mcs-video",
@@ -2393,6 +2394,13 @@ name = "mcs-serve"
 version = "0.1.0"
 
 [[package]]
+name = "mcs-ulog"
+version = "0.1.0"
+dependencies = [
+ "mcs-dataflash",
+]
+
+[[package]]
 name = "mcs-util"
 version = "0.1.0"
 dependencies = [
@@ -2411,6 +2419,7 @@ dependencies = [
  "mcs-firmware",
  "mcs-mission",
  "mcs-net",
+ "mcs-ulog",
  "mcs-util",
  "num-traits",
  "roxmltree",

@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-Hans\n"
 
+#: src/core/logPicker.ts
+msgid "PX4 logs (.ulg)"
+msgstr "PX4 日志（.ulg）"
+
 #: src/core/network.ts
 msgctxt "network state"
 msgid "Mirrors only"
@@ -424,6 +428,10 @@ msgstr "本机的 WebView2（{version}）版本过旧，无法运行 MCS：部�
 msgid "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)"
 msgstr "任务的测绘模式：任务中的测绘（列表圆点、图案按钮）"
 
+#: src/core/logPicker.ts
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "飞行日志（.bin, .ulg, .tlog）"
+
 #: src/core/spokenAlerts.ts
 msgctxt "vehicle messages spoken"
 msgid "None"
@@ -444,10 +452,6 @@ msgstr "地形：{credits}"
 #: src/core/units.ts
 msgid "Meters per second (m/s)"
 msgstr "米/秒（m/s）"
-
-#: src/core/logPicker.ts
-msgid "Flight logs (.bin, .tlog)"
-msgstr "飞行日志（.bin, .tlog）"
 
 #: src/core/relay.ts
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."

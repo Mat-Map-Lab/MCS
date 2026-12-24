@@ -14,7 +14,7 @@ export const dirOf = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
 /** The folder the last log was picked from, or the telemetry log folder. */
 export const lastLogDir = (): string | undefined => getSetting<string | undefined>(LAST_LOG_DIR_KEY, undefined) || tlogFolderStore.get()?.dir;
 
-/** Ask for a flight log (.bin or .tlog): its path, or null if the dialog was closed. */
+/** Ask for a flight log (.bin, .ulg or .tlog): its path, or null if the dialog was closed. */
 export async function pickLog(): Promise<string | null> {
   const path = await open({
     title: t`Open a flight log`,
@@ -22,8 +22,9 @@ export async function pickLog(): Promise<string | null> {
     directory: false,
     defaultPath: lastLogDir(),
     filters: [
-      { name: t`Flight logs (.bin, .tlog)`, extensions: ["bin", "tlog"] },
+      { name: t`Flight logs (.bin, .ulg, .tlog)`, extensions: ["bin", "ulg", "tlog"] },
       { name: t`DataFlash logs (.bin)`, extensions: ["bin"] },
+      { name: t`PX4 logs (.ulg)`, extensions: ["ulg"] },
       { name: t`Telemetry logs (.tlog)`, extensions: ["tlog"] },
       { name: t`All files`, extensions: ["*"] },
     ],

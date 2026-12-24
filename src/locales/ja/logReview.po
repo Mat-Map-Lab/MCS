@@ -52,9 +52,9 @@ msgstr "選択範囲に拡大"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "この時点をブックマークして、後でそこから再生します(このログを開いているか再生している間だけ保持)"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: 機体がSDカードに書き込む機体側のログ(「MAVLinkでダウンロード」で取得)、またはシミュレーターのログです。すべてのフィールドがフルレートで入っています。"
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr ".binまたは.ulg(機体側のログ)または.tlog(MCSが記録したテレメトリログ)を開きます"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "{id}を削除"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: MCSが接続ごとに{dir}に記録するテレメトリログです。地上局が受信した内容で、各メッセージの重大度を含みます。"
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr ".binまたは.ulg(機体側のログ)または.tlog(MCSかMission Plannerが記録したテレメトリログ)を開いて、グラフ表示や再生をします。すべてのパネルに記録された飛行が表示されます"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -182,6 +186,10 @@ msgstr "名前"
 msgid "Not recording this connection"
 msgstr "この接続は記録していません"
 
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
+msgstr "ミッション項目が開始した時点(.bin)または到達した時点(.ulg、.tlog)をグラフに、ミッションをマップに表示します"
+
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "到達したウェイポイント"
@@ -203,10 +211,6 @@ msgstr "右軸に表示中: クリックで左軸へ"
 msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "右"
-
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "ミッション項目が開始した時点(.bin)または到達した時点(.tlog)をグラフに、ミッションをマップに表示します"
 
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
@@ -250,6 +254,10 @@ msgstr "一致が少ない"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "オーバーレイ"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0>(ArduPilot)または<1>.ulg</1>(PX4): 機体がSDカードに書き込む機体側のログ(「MAVLinkでダウンロード」で取得)、またはシミュレーターのログです。すべてのフィールドがフルレートで入っています。"
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "ログの飛行経路"
 msgid "Logs folder"
 msgstr "ログフォルダー"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr ".bin(機体側のログ)または.tlog(MCSかMission Plannerが記録したテレメトリログ)を開いて、グラフ表示や再生をします。すべてのパネルに記録された飛行が表示されます"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "ブックマーク: 飛行経路またはメッセージの点をクリ�
 msgid "Fit line"
 msgstr "直線を当てはめ"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "PX4ログ"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "ホーム"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "最小"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr ".bin(機体側のログ)または.tlog(MCSが記録したテレメトリログ)を開きます"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"

@@ -35,7 +35,7 @@ features:
     details: Mission, fence and rally editor with read and write to the vehicle. Opens Mission Planner and QGroundControl plans. Also in your browser, no install.
     link: /guide/missions
   - title: REVIEW
-    details: Flight logs (.bin and .tlog) with graphs, the flight path, parameters and messages.
+    details: Flight logs (.bin, .ulg and .tlog) with graphs, the flight path, parameters and messages.
     link: /guide/logs
   - title: VEHICLE
     details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups, firmware and the vehicle's files (MAVFTP).

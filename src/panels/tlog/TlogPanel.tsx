@@ -1,6 +1,6 @@
 // DATA "Log Playback" tab (Mission Planner calls it Telemetry Logs): play back a .tlog, or an
-// ArduPilot DataFlash log (.bin, turned into the telemetry the vehicle would have sent), as if the
-// vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
+// onboard log (ArduPilot's .bin or PX4's .ulg, turned into the telemetry the vehicle would have
+// sent), as if the vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed, bookmarks and a position slider, whether logic
 // functions pause meanwhile (PlaybackControls.tsx); and what is being recorded now. With no log
 // playing it shows the same start screen as Log Graph (logReview/LogStart.tsx: Open log…,
@@ -29,7 +29,7 @@ const playAndOpen: OpenLogFn = async (path, doc) => {
   if (link.connected && !link.playback) return openLogForBoth(path);
   try {
     await playLog(path);
-    // On REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
+    // On REVIEW as well, ready to look at (a log it can't read only says so there).
     void openLog(path);
   } catch (err) {
     const name = logName(path);

@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: he\n"
 
+#: src/core/logPicker.ts
+msgid "PX4 logs (.ulg)"
+msgstr "יומני PX4 (.ulg)"
+
 #: src/core/network.ts
 msgctxt "network state"
 msgid "Mirrors only"
@@ -424,6 +428,10 @@ msgstr "WebView2 במחשב זה ({version}) ישן מדי עבור MCS: חלק 
 msgid "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)"
 msgstr "מצב הסקר של משימה: הסקרים במשימה (נקודה ברשימה, לחצני תבנית)"
 
+#: src/core/logPicker.ts
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "יומני טיסה (.bin, .ulg, .tlog)"
+
 #: src/core/spokenAlerts.ts
 msgctxt "vehicle messages spoken"
 msgid "None"
@@ -444,10 +452,6 @@ msgstr "פני שטח: {credits}"
 #: src/core/units.ts
 msgid "Meters per second (m/s)"
 msgstr "מטר לשנייה (m/s)"
-
-#: src/core/logPicker.ts
-msgid "Flight logs (.bin, .tlog)"
-msgstr "יומני טיסה (.bin, .tlog)"
 
 #: src/core/relay.ts
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."

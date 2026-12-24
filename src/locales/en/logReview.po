@@ -52,9 +52,9 @@ msgstr "Zoom to selection"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "Remove {id}"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -182,6 +186,10 @@ msgstr "Name"
 msgid "Not recording this connection"
 msgstr "Not recording this connection"
 
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
+msgstr "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
+
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "Waypoints reached"
@@ -203,10 +211,6 @@ msgstr "On the right axis: click for the left"
 msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "R"
-
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
 
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
@@ -250,6 +254,10 @@ msgstr "few matched"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "Overlays"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "Log tracks"
 msgid "Logs folder"
 msgstr "Logs folder"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "Bookmark: click a track or a message dot to bookmark its moment (where t
 msgid "Fit line"
 msgstr "Fit line"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "PX4 log"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "Home"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "Min"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"

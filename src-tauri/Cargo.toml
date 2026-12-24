@@ -23,6 +23,7 @@ mcs-util = { path = "../crates/mcs-util" }
 mcs-net = { path = "../crates/mcs-net" }
 mcs-plugin = { path = "../crates/mcs-plugin" }
 mcs-dataflash = { path = "../crates/mcs-dataflash" }
+mcs-ulog = { path = "../crates/mcs-ulog" }
 mcs-joystick = { path = "../crates/mcs-joystick" }
 mcs-rtk = { path = "../crates/mcs-rtk" }
 mcs-video = { path = "../crates/mcs-video" }

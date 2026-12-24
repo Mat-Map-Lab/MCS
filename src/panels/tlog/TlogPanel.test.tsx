@@ -67,10 +67,10 @@ describe("Log Playback tab", () => {
     // Opened on REVIEW as well.
     await waitFor(() => expect(sent("review_open").map((a) => (a as { path: string }).path)).toEqual(["C:\\logs\\flight.tlog"]));
     expect(sent("tlog_set_playing")).toEqual([]); // played, not paused
-    // The file dialog opened in the logs folder (no log picked yet), for .bin and .tlog files.
+    // The file dialog opened in the logs folder (no log picked yet), for .bin, .ulg and .tlog files.
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { defaultPath: string; filters: { extensions: string[] }[] } };
     expect(asked.options.defaultPath).toBe("C:\\Users\\pilot\\Documents\\MCS\\logs");
-    expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
+    expect(asked.options.filters[0].extensions).toEqual(["bin", "ulg", "tlog"]);
   });
 
   it("opens Open log where the last log was picked, here or on REVIEW", async () => {

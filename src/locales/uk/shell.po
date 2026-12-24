@@ -1068,10 +1068,6 @@ msgstr "Видалити цей екран і його макет"
 msgid "New screen"
 msgstr "Новий екран"
 
-#: src/shell/LogChip.tsx
-msgid "Open a flight log (.bin or .tlog) for the log panels"
-msgstr "Відкрити лог польоту (.bin або .tlog) для панелей логу"
-
 #: src/shell/confirmStyles.ts
 msgid "Makes mission item 1 the current one"
 msgstr "Робить поточним елемент місії 1"
@@ -1909,3 +1905,7 @@ msgstr "Немає відповідних сторінок."
 #: src/shell/VehicleView.tsx
 msgid "pre-arm prearm ready arming ekf vibration battery checklist"
 msgstr "перевірка перед армінгом готовність армінг вібрація акумулятор чекліст pre-arm prearm ready arming ekf vibration battery checklist"
+
+#: src/shell/LogChip.tsx
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "Відкрити лог польоту (.bin, .ulg або .tlog) для панелей логу"

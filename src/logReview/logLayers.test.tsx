@@ -60,8 +60,8 @@ describe("LogLayerSections", () => {
     expect(box("Waypoints started").checked).toBe(true);
   });
 
-  it("says reached for a .tlog", async () => {
-    await open({ ...SUMMARY, format: "tlog" });
+  it.each(["tlog", "ulg"] as const)("says reached for a .%s", async (format) => {
+    await open({ ...SUMMARY, format });
     expect(box("Waypoints reached").checked).toBe(true);
   });
 });

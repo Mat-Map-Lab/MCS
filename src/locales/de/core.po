@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#: src/core/logPicker.ts
+msgid "PX4 logs (.ulg)"
+msgstr "PX4-Logs (.ulg)"
+
 #: src/core/network.ts
 msgctxt "network state"
 msgid "Mirrors only"
@@ -424,6 +428,10 @@ msgstr "Das WebView2 dieses PCs ({version}) ist zu alt für MCS: Einige Bildschi
 msgid "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)"
 msgstr "Vermessungsmodus von MISSION: die Vermessungen in der Mission (Listenpunkt, Muster-Buttons)"
 
+#: src/core/logPicker.ts
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "Fluglogs (.bin, .ulg, .tlog)"
+
 #: src/core/spokenAlerts.ts
 msgctxt "vehicle messages spoken"
 msgid "None"
@@ -444,10 +452,6 @@ msgstr "Gelände: {credits}"
 #: src/core/units.ts
 msgid "Meters per second (m/s)"
 msgstr "Meter pro Sekunde (m/s)"
-
-#: src/core/logPicker.ts
-msgid "Flight logs (.bin, .tlog)"
-msgstr "Fluglogs (.bin, .tlog)"
 
 #: src/core/relay.ts
 msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."

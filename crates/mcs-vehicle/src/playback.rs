@@ -152,13 +152,19 @@ pub struct LogFile {
 }
 
 impl LogFile {
-    /// Read a telemetry log, or an ArduPilot DataFlash log (`.bin`), played as the telemetry its
-    /// vehicle would have sent ([`crate::dataflash_playback`]).
+    /// Read a telemetry log, or an onboard log (ArduPilot's `.bin`, PX4's `.ulg`), played as the
+    /// telemetry its vehicle would have sent ([`crate::dataflash_playback`],
+    /// [`crate::ulog_playback`]).
     pub fn read(path: &Path) -> io::Result<LogFile> {
         let data = std::fs::read(path)?;
+        if mcs_ulog::is_ulog(&data) {
+            let read = mcs_ulog::Log::parse(data).and_then(|log| crate::ulog_playback::log_as_tlog(path, &log));
+            let (tlog, origin) = read.map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+            return Ok(LogFile::from_onboard_log(path, tlog, origin));
+        }
         if dataflash_playback::is_dataflash(path, &data) {
             let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
-                Ok((tlog, origin)) => return Ok(LogFile::from_dataflash(path, tlog, origin)),
+                Ok((tlog, origin)) => return Ok(LogFile::from_onboard_log(path, tlog, origin)),
                 Err(e) => e,
             };
             // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
@@ -172,7 +178,7 @@ impl LogFile {
         if log.entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "no MAVLink messages in this file (is it a .tlog or a DataFlash .bin?)",
+                "no MAVLink messages in this file (is it a .tlog, a DataFlash .bin or a PX4 .ulg?)",
             ));
         }
         Ok(log)
@@ -215,9 +221,9 @@ impl LogFile {
         }
     }
 
-    /// A DataFlash log turned into telemetry ([`crate::dataflash_playback`]): `origin_us`, the
-    /// time its first record was given, is the log's time zero.
-    pub fn from_dataflash(path: &Path, tlog: Vec<u8>, origin_us: u64) -> LogFile {
+    /// An onboard log turned into telemetry ([`crate::dataflash_playback`],
+    /// [`crate::ulog_playback`]): `origin_us`, the time its own time zero was given.
+    pub fn from_onboard_log(path: &Path, tlog: Vec<u8>, origin_us: u64) -> LogFile {
         LogFile {
             origin_us: Some(origin_us),
             ..LogFile::from_bytes(path, tlog)

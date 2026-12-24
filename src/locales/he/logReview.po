@@ -52,9 +52,9 @@ msgstr "זום לבחירה"
 msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
 msgstr "סמן את הרגע הזה כדי לנגן ממנו מאוחר יותר (נשמר כל עוד היומן פתוח או מתנגן)"
 
-#: src/logReview/LogStart.tsx
-msgid "<0>.bin</0>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
-msgstr "<0>.bin</0>: היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (הורד אותו עם הורדה דרך MAVLink), או מסימולטור. כל שדה, בקצב מלא."
+#: src/logReview/LogReview.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "פתח .bin או .ulg (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS הקליט)"
 
 #: src/logReview/reviewStore.ts
 msgid "WP {seq}"
@@ -150,6 +150,10 @@ msgstr "הסרת {id}"
 msgid "<0>.tlog</0>: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
 msgstr "<0>.tlog</0>: יומן הטלמטריה ש-MCS מקליט בכל חיבור, ב-{dir}. מה שתחנת הקרקע קיבלה, עם חומרת כל הודעה."
 
+#: src/logReview/LogStart.tsx
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "פתיחת .bin או .ulg (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS או Mission Planner הקליטו): הצגה בגרף וניגון; כל חלונית מציגה את הטיסה המוקלטת"
+
 #: src/logReview/LogReview.tsx
 #: src/logReview/LogStart.tsx
 msgctxt "recently opened logs"
@@ -182,6 +186,10 @@ msgstr "שם"
 msgid "Not recording this connection"
 msgstr "לא מקליט חיבור זה"
 
+#: src/logReview/LogReview.tsx
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog) on the graph, and the mission on the map"
+msgstr "פריטי המשימה כפי שהתחילו (.bin) או הושגו (.ulg, .tlog) בגרף, והמשימה במפה"
+
 #: src/logReview/logLayers.tsx
 msgid "Waypoints reached"
 msgstr "נקודות ציון שהושגו"
@@ -203,10 +211,6 @@ msgstr "בציר הימני: לחץ לשמאלי"
 msgctxt "graph axis tag: right axis"
 msgid "R"
 msgstr "ימ'"
-
-#: src/logReview/LogReview.tsx
-msgid "The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map"
-msgstr "פריטי המשימה כפי שהתחילו (.bin) או הושגו (.tlog) בגרף, והמשימה במפה"
 
 #: src/logReview/ReviewMode.tsx
 msgid "{name} (the mission as stored), started at {timeList}"
@@ -250,6 +254,10 @@ msgstr "מעט התאמות"
 #: src/logReview/logLayers.tsx
 msgid "Overlays"
 msgstr "שכבות-על"
+
+#: src/logReview/LogStart.tsx
+msgid "<0>.bin</0> (ArduPilot) or <1>.ulg</1> (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "<0>.bin</0> (ArduPilot) או <1>.ulg</1> (PX4): היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (הורד אותו עם הורדה דרך MAVLink), או מסימולטור. כל שדה, בקצב מלא."
 
 #: src/logReview/BookmarkMenu.tsx
 msgid "Add bookmark here"
@@ -434,10 +442,6 @@ msgstr "מסלולי יומן"
 msgid "Logs folder"
 msgstr "תיקיית יומנים"
 
-#: src/logReview/LogStart.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
-msgstr "פתיחת .bin (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS או Mission Planner הקליטו): הצגה בגרף וניגון; כל חלונית מציגה את הטיסה המוקלטת"
-
 #: src/logReview/PlaybackGraph.tsx
 msgctxt "button: show the log's field list"
 msgid "Fields"
@@ -483,6 +487,10 @@ msgstr "סימנייה: לחץ על מסלול או על נקודת הודעה �
 msgid "Fit line"
 msgstr "התאמת קו"
 
+#: src/logReview/LogReview.tsx
+msgid "PX4 log"
+msgstr "יומן PX4"
+
 #: src/logReview/ReviewMode.tsx
 msgctxt "mission home position"
 msgid "Home"
@@ -492,10 +500,6 @@ msgstr "בית"
 msgctxt "table column: minimum"
 msgid "Min"
 msgstr "מינ'"
-
-#: src/logReview/LogReview.tsx
-msgid "Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)"
-msgstr "פתח .bin (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS הקליט)"
 
 #: src/logReview/ReviewMode.tsx
 msgid "No positions in this log"

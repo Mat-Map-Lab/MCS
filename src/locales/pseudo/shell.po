@@ -1068,10 +1068,6 @@ msgstr ""
 msgid "New screen"
 msgstr ""
 
-#: src/shell/LogChip.tsx
-msgid "Open a flight log (.bin or .tlog) for the log panels"
-msgstr ""
-
 #: src/shell/confirmStyles.ts
 msgid "Makes mission item 1 the current one"
 msgstr ""
@@ -1908,4 +1904,8 @@ msgstr ""
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "pre-arm prearm ready arming ekf vibration battery checklist"
+msgstr ""
+
+#: src/shell/LogChip.tsx
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
 msgstr ""

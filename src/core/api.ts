@@ -370,7 +370,7 @@ export const api = {
   tlogPlay: (path: string, position: number, playing: boolean) => call("tlog_play", { path, position, playing }),
   /** 1 = as recorded (0.1 to 100). */
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
-  // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
+  // Flight logs (.bin, .ulg, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
   /** Open a log (closing the one open); everything the screen lists comes back at once. */
   reviewOpen: (path: string, seq: number) => call("review_open", { path, seq }),
   reviewClose: (seq: number) => call("review_close", { seq }),
@@ -384,7 +384,7 @@ export const api = {
   reviewFieldDocs: () => call("review_field_docs"),
   /** Parameter documentation for the open log's firmware and release. */
   reviewParamDocs: () => call("review_param_docs"),
-  /** A .bin or .tlog MCS was started with (Open with), once. */
+  /** A .bin, .ulg or .tlog MCS was started with (Open with), once. */
   reviewStartupFile: () => call("review_startup_file"),
 
   // SIMULATE

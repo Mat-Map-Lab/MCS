@@ -127,7 +127,7 @@ const SUB: &[ModeInfo] = &[
     m(19, "Manual"),
 ];
 
-const fn px4(main: u32, sub: u32) -> u32 {
+pub(crate) const fn px4(main: u32, sub: u32) -> u32 {
     (main << 16) | (sub << 24)
 }
 
@@ -149,6 +149,30 @@ const PX4: &[ModeInfo] = &[
     m(px4(4, 6), "Auto: Landing"),
 ];
 
+/// PX4 modes a vehicle can be in that MCS doesn't offer to select (PX4 enters them itself, or by
+/// another command), named as PX4 does (its `nav_state_names`; numbers: px4_custom_mode.h).
+const PX4_OTHER: &[ModeInfo] = &[
+    m(px4(3, 1), "Orbit"),
+    m(px4(3, 2), "Position Slow"),
+    m(px4(4, 7), "Return to Ground Station"),
+    m(px4(4, 8), "Follow Target"),
+    m(px4(4, 9), "Precision Landing"),
+    m(px4(4, 10), "VTOL Takeoff"),
+    m(px4(4, 11), "External 1"),
+    m(px4(4, 12), "External 2"),
+    m(px4(4, 13), "External 3"),
+    m(px4(4, 14), "External 4"),
+    m(px4(4, 15), "External 5"),
+    m(px4(4, 16), "External 6"),
+    m(px4(4, 17), "External 7"),
+    m(px4(4, 18), "External 8"),
+    m(px4(4, 19), "Guided Course"),
+    m(px4(4, 20), "Descend"),
+    m(px4(10, 0), "Termination"),
+    m(px4(11, 0), "Altitude Cruise"),
+    m(px4(12, 0), "Manual Parking"),
+];
+
 /// All selectable modes for a firmware family (empty for unknown).
 pub fn modes(fw: Firmware) -> &'static [ModeInfo] {
     match fw {
@@ -165,8 +189,10 @@ pub fn modes(fw: Firmware) -> &'static [ModeInfo] {
 pub fn mode_name(fw: Firmware, custom_mode: u32) -> String {
     // PX4 sets reserved low bits occasionally; only main/sub bytes identify the mode.
     let key = if fw == Firmware::Px4 { custom_mode & 0xFFFF_0000 } else { custom_mode };
+    let others = if fw == Firmware::Px4 { PX4_OTHER } else { &[] };
     modes(fw)
         .iter()
+        .chain(others)
         .find(|mi| mi.number == key)
         .map(|mi| mi.name.to_string())
         .unwrap_or_else(|| format!("Mode {custom_mode}"))
@@ -210,5 +236,7 @@ mod tests {
         assert_eq!(mode_name(Firmware::ArduCopter, 6), "RTL");
         assert_eq!(mode_name(Firmware::ArduRover, 99), "Mode 99");
         assert_eq!(mode_name(Firmware::Px4, px4(4, 4)), "Auto");
+        assert_eq!(mode_name(Firmware::Px4, px4(3, 1)), "Orbit");
+        assert!(!modes(Firmware::Px4).iter().any(|m| m.name == "Orbit"), "named, not offered");
     }
 }

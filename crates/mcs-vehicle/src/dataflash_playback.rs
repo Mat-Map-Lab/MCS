@@ -4,7 +4,7 @@
 //! panels show the flight. Nothing new on the Hub side.
 //!
 //! The onboard log is much denser than a telemetry link, so streams are sent at most at
-//! [`STREAM_GAP_US`] (10 Hz), like a fast telemetry link. Read from the log: attitude (ATT), GPS,
+//! [`crate::log_sender::STREAM_GAP_US`] (10 Hz), like a fast telemetry link. Read from the log: attitude (ATT), GPS,
 //! the EKF's position (POS), barometer climb rate (BARO), batteries (BAT), flight mode (MODE),
 //! arming (EV), texts (MSG), parameters (PARM), the mission (CMD) and the item flown (MISE), RC in
 //! and out (RCIN, RCOU), home and EKF origin (ORGN), airspeed (ARSP), throttle (CTUN), vibration
@@ -20,19 +20,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use mavlink::MessageData;
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
-use mavlink::{MavHeader, MessageData};
 use mcs_dataflash::Log;
 use mcs_dataflash::log::Record;
 use num_traits::FromPrimitive;
 
+use crate::log_sender::{Sender, cells, e7, ended_when_written, int, playable_sysid, rad, start_unix_us};
 use crate::modes::Firmware;
-use crate::tlog::encode;
-
-/// Shortest time between two messages of one stream (and instance): 10 Hz.
-pub const STREAM_GAP_US: i64 = 100_000;
-/// A heartbeat every second, and at each mode change and arming.
-const HEARTBEAT_GAP_US: i64 = 1_000_000;
 
 /// The DataFlash messages read (texts come joined, from [`Log::texts`]).
 const KINDS: &[&str] = &[
@@ -65,12 +60,7 @@ pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<(Vec<u8>, u64), String> 
 
 /// [`read_as_tlog`] for a log parsed already (`path`: its file, for when it was last written).
 pub fn log_as_tlog(path: &Path, log: &Log) -> Result<(Vec<u8>, u64), String> {
-    let modified = std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or_else(crate::tlog::now_us, |d| d.as_micros() as u64);
-    let fallback = modified.saturating_sub((log.duration() * 1e6) as u64);
+    let fallback = ended_when_written(path, log.duration());
     let (bytes, data, origin) = convert(log, fallback);
     if data == 0 {
         return Err("nothing to play in this DataFlash log (no flight data)".into());
@@ -87,16 +77,12 @@ pub fn to_tlog(log: &Log, fallback_start_unix_us: u64) -> Vec<u8> {
 /// The vehicle's system id: its SYSID_THISMAV, else 1; never the ground station's (MCS's own, or
 /// 255), which playback would take for ground station traffic.
 fn vehicle_sysid(records: &[Record]) -> u8 {
-    let gcs = crate::link::gcs_sysid();
-    let usable = |v: u8| (1..=254).contains(&v) && v != gcs;
     records
         .iter()
         .filter(|r| r.kind() == "PARM" && r.text("Name").as_deref() == Some("SYSID_THISMAV"))
         .find_map(|r| r.number("Value"))
         .filter(|v| (1.0..=254.0).contains(v))
-        .map(|v| v as u8)
-        .filter(|&v| usable(v))
-        .unwrap_or(if usable(1) { 1 } else { 2 })
+        .map_or_else(|| playable_sysid(1), |v| playable_sysid(v as u8))
 }
 
 /// [`to_tlog`], how many of the messages are data (not the heartbeats MCS adds), and the Unix time
@@ -105,35 +91,26 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize, u64) {
     let records = log.records(KINDS);
     let firmware = firmware_of(log, &records);
     let sysid = vehicle_sysid(&records);
-    let fallback = i64::try_from(fallback_start_unix_us).unwrap_or(i64::MAX);
-    // A GPS time that can't be (damaged: before 1970, or past what i64 µs holds) is not used.
-    let gps_start = log.start_utc_ms().filter(|ms| ms.is_finite() && *ms >= 0.0 && *ms * 1000.0 < i64::MAX as f64);
-    let start_unix_us = gps_start.map_or(fallback, |ms| (ms * 1000.0) as i64);
+    let start_unix_us = start_unix_us(log.start_utc_ms(), fallback_start_unix_us);
     let mut c = Converter {
-        out: Vec::new(),
-        header: MavHeader {
-            system_id: sysid.into(),
-            component_id: 1,
-            sequence: 0,
-        },
         // Saturating: a damaged GPS clock can put the start anywhere.
-        base_us: start_unix_us.saturating_sub(log.start_us()),
+        send: Sender::new(
+            sysid,
+            apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            mav_type(firmware),
+            start_unix_us.saturating_sub(log.start_us()),
+        ),
         firmware,
-        mav_type: mav_type(firmware),
         state: State::default(),
-        last: HashMap::new(),
         params: params_in_order(&records),
         params_sent: HashSet::new(),
         next_cmd: None,
-        next_heartbeat: None,
         pos_seen: false,
-        text_id: 0,
-        data: 0,
     };
     // Before its first MODE the vehicle was in the first mode logged; before its first arming
     // record, armed if that one disarms (EV, ARM) or says armed (STAT, a state, not a change).
-    c.state.mode = records.iter().find(|r| r.kind() == "MODE").and_then(mode_of).unwrap_or(0);
-    c.state.armed = records
+    c.send.mode = records.iter().find(|r| r.kind() == "MODE").and_then(mode_of).unwrap_or(0);
+    c.send.armed = records
         .iter()
         .find_map(|r| Some((r.kind() == "STAT", arming(r)?)))
         .is_some_and(|(state, armed)| armed == state);
@@ -151,21 +128,21 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize, u64) {
         // Texts at their own time (in order: no earlier than what was sent before).
         while let Some((tt, text)) = texts.next_if(|(tt, _)| *tt <= t) {
             let tt = tt.max(c.state.last_t);
-            c.heartbeats_until(tt);
-            c.text(tt, &text);
+            c.send.heartbeats_until(tt);
+            c.send.text(tt, apm::MavSeverity::MAV_SEVERITY_INFO, &text);
             c.state.last_t = tt;
         }
-        c.heartbeats_until(t);
+        c.send.heartbeats_until(t);
         c.take(r);
         c.state.last_t = c.state.last_t.max(t);
     }
     for (tt, text) in texts {
         let tt = tt.max(c.state.last_t);
-        c.heartbeats_until(tt);
-        c.text(tt, &text);
+        c.send.heartbeats_until(tt);
+        c.send.text(tt, apm::MavSeverity::MAV_SEVERITY_INFO, &text);
         c.state.last_t = tt;
     }
-    (c.out, c.data, start_unix_us.max(0) as u64)
+    (c.send.out, c.send.data, start_unix_us.max(0) as u64)
 }
 
 /// The firmware: from its banner, else from parameters only one firmware has.
@@ -241,22 +218,6 @@ fn first(r: &Record) -> bool {
     r.instance().is_none_or(|i| i == 0)
 }
 
-fn e7(deg: f64) -> i32 {
-    (deg * 1e7).round() as i32
-}
-
-/// m → mm, or cm, … (`scale`), clamped into the type.
-fn int<T: num_traits::Bounded + num_traits::NumCast>(v: f64, scale: f64) -> T {
-    let v = (v * scale).round();
-    num_traits::cast(v).unwrap_or(if v > 0.0 { T::max_value() } else { T::min_value() })
-}
-
-/// Degrees → radians in -π..π.
-fn rad(deg: f64) -> f32 {
-    let r = deg.to_radians();
-    (r.sin().atan2(r.cos())) as f32
-}
-
 #[derive(Default)]
 struct Gps {
     status: u8,
@@ -270,8 +231,6 @@ struct Gps {
 
 #[derive(Default)]
 struct State {
-    mode: u32,
-    armed: bool,
     /// Degrees (ATT).
     attitude: Option<(f64, f64, f64)>,
     gps: Option<Gps>,
@@ -298,123 +257,19 @@ struct State {
 }
 
 struct Converter {
-    out: Vec<u8>,
-    header: MavHeader,
-    /// Unix µs at the log's time 0 (boot).
-    base_us: i64,
+    send: Sender,
     firmware: Firmware,
-    mav_type: apm::MavType,
     state: State,
-    /// Last time each stream (message id, instance) was sent.
-    last: HashMap<(u32, i64), i64>,
     /// Each parameter's index in the full list (by first appearance).
     params: HashMap<String, u16>,
     params_sent: HashSet<String>,
     /// The next CMD of the list being logged (CNum, and the list's CTot).
     next_cmd: Option<(u32, u16)>,
-    next_heartbeat: Option<i64>,
     /// An EKF position (POS) was sent: the GPS's stops standing in for it.
     pos_seen: bool,
-    text_id: u16,
-    /// Messages sent that came from the log (not the heartbeats added).
-    data: usize,
 }
 
 impl Converter {
-    fn put(&mut self, t: i64, msg: MavMessage) {
-        // Saturating: a damaged time can be anything up to i64::MAX (never a panic).
-        let unix = self.base_us.saturating_add(t).max(0) as u64;
-        if !matches!(msg, MavMessage::HEARTBEAT(_)) {
-            self.data += 1;
-        }
-        self.out.extend(encode(unix, &self.header, &msg));
-        self.header.sequence = self.header.sequence.wrapping_add(1);
-    }
-
-    /// Sends a stream's message only when [`STREAM_GAP_US`] has passed since its last.
-    fn due(&mut self, id: u32, instance: i64, t: i64) -> bool {
-        match self.last.get(&(id, instance)) {
-            Some(&last) if t >= last && t - last < STREAM_GAP_US => false,
-            _ => {
-                self.last.insert((id, instance), t);
-                true
-            }
-        }
-    }
-
-    fn heartbeat(&mut self, t: i64) {
-        let mut base_mode = apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
-        if self.state.armed {
-            base_mode |= apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED;
-        }
-        let msg = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            custom_mode: self.state.mode,
-            mavtype: self.mav_type,
-            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode,
-            system_status: if self.state.armed {
-                apm::MavState::MAV_STATE_ACTIVE
-            } else {
-                apm::MavState::MAV_STATE_STANDBY
-            },
-            mavlink_version: 3,
-        });
-        self.put(t, msg);
-        self.next_heartbeat = Some(t.saturating_add(HEARTBEAT_GAP_US));
-    }
-
-    fn heartbeats_until(&mut self, t: i64) {
-        match self.next_heartbeat {
-            None => self.heartbeat(t),
-            // A silence longer than playback plays through (or a damaged time far ahead): one
-            // heartbeat after it, not one per second of it.
-            Some(next) if t.saturating_sub(next) > crate::playback::MAX_GAP_US as i64 => self.heartbeat(t),
-            Some(mut next) => {
-                while next <= t {
-                    self.heartbeat(next);
-                    // At the end of time (a damaged i64::MAX): stop, don't wrap or spin.
-                    let Some(after) = next.checked_add(HEARTBEAT_GAP_US) else { break };
-                    next = after;
-                }
-            }
-        }
-    }
-
-    /// A text, in 50-byte pieces (STATUSTEXT's id and chunk_seq) when longer.
-    fn text(&mut self, t: i64, text: &str) {
-        let mut pieces: Vec<&str> = Vec::new();
-        let mut rest = text;
-        while !rest.is_empty() {
-            let mut cut = rest.len().min(50);
-            while !rest.is_char_boundary(cut) {
-                cut -= 1;
-            }
-            pieces.push(&rest[..cut]);
-            rest = &rest[cut..];
-        }
-        // A piece that fills its message isn't the last (no NUL ends it): after a text that fills
-        // its last piece exactly, an empty piece ends it. (MSG records can be pieces of a longer
-        // text, joined when read, so this happens.)
-        if pieces.len() > 1 && pieces.last().is_some_and(|p| p.len() == 50) {
-            pieces.push("");
-        }
-        let id = if pieces.len() > 1 {
-            self.text_id = self.text_id.wrapping_add(1).max(1);
-            self.text_id
-        } else {
-            0
-        };
-        for (i, piece) in pieces.into_iter().enumerate() {
-            let msg = MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
-                severity: apm::MavSeverity::MAV_SEVERITY_INFO,
-                text: piece.into(),
-                id,
-                chunk_seq: i as u8,
-            });
-            self.put(t, msg);
-        }
-    }
-
     fn take(&mut self, r: &Record) {
         let t = r.time_us();
         let n = |f: &str| r.number(f);
@@ -424,7 +279,7 @@ impl Converter {
                     return;
                 };
                 self.state.attitude = Some((roll, pitch, yaw));
-                if self.due(30, 0, t) {
+                if self.send.due(30, 0, t) {
                     let msg = MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
                         time_boot_ms: (t / 1000) as u32,
                         roll: rad(roll),
@@ -432,7 +287,7 @@ impl Converter {
                         yaw: rad(yaw),
                         ..Default::default()
                     });
-                    self.put(t, msg);
+                    self.send.put(t, msg);
                 }
                 self.hud(t);
             }
@@ -444,7 +299,7 @@ impl Converter {
                     speed: n("Spd").unwrap_or(0.0),
                     course: n("GCrs").unwrap_or(0.0),
                 };
-                if self.due(24, 0, t) {
+                if self.send.due(24, 0, t) {
                     let msg = MavMessage::GPS_RAW_INT(apm::GPS_RAW_INT_DATA {
                         time_usec: t.max(0) as u64,
                         lat: e7(lat),
@@ -459,7 +314,7 @@ impl Converter {
                         satellites_visible: n("NSats").map_or(u8::MAX, |s| int(s, 1.0)),
                         ..Default::default()
                     });
-                    self.put(t, msg);
+                    self.send.put(t, msg);
                 }
                 let fix = gps.status >= 3;
                 self.state.gps = Some(gps);
@@ -525,16 +380,16 @@ impl Converter {
             "BAT" => self.battery(r),
             "MODE" => {
                 if let Some(m) = mode_of(r) {
-                    self.state.mode = m;
-                    self.heartbeat(t);
+                    self.send.mode = m;
+                    self.send.heartbeat(t);
                 }
             }
             "EV" | "ARM" | "STAT" => {
                 if let Some(armed) = arming(r)
-                    && armed != self.state.armed
+                    && armed != self.send.armed
                 {
-                    self.state.armed = armed;
-                    self.heartbeat(t);
+                    self.send.armed = armed;
+                    self.send.heartbeat(t);
                 }
             }
             "PARM" => self.param(r),
@@ -545,10 +400,10 @@ impl Converter {
                         seq: int(seq, 1.0),
                         ..Default::default()
                     });
-                    self.put(t, msg);
+                    self.send.put(t, msg);
                 }
             }
-            "RCIN" if self.due(65, 0, t) => {
+            "RCIN" if self.send.due(65, 0, t) => {
                 let c = |i: usize| n(&format!("C{i}")).map_or(0, |v| int(v, 1.0));
                 let count = (1..=18).filter(|&i| n(&format!("C{i}")).is_some()).count();
                 let msg = MavMessage::RC_CHANNELS(apm::RC_CHANNELS_DATA {
@@ -574,9 +429,9 @@ impl Converter {
                     chancount: count as u8,
                     rssi: u8::MAX,
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
-            "RCOU" if self.due(36, 0, t) => {
+            "RCOU" if self.send.due(36, 0, t) => {
                 let c = |i: usize| n(&format!("C{i}")).map_or(0, |v| int(v, 1.0));
                 let msg = MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA {
                     time_usec: t as u32,
@@ -598,7 +453,7 @@ impl Converter {
                     servo15_raw: c(15),
                     servo16_raw: c(16),
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
             "ORGN" => {
                 let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else {
@@ -622,7 +477,7 @@ impl Converter {
                         ..Default::default()
                     })
                 };
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
             "VIBE" => {
                 let imu = r.instance().or(n("IMU").map(|i| i as i64)).unwrap_or(0);
@@ -635,7 +490,7 @@ impl Converter {
                     n("VibeZ").unwrap_or(0.0) as f32,
                     n("Clip").map_or(0, |c| int(c, 1.0)),
                 );
-                if self.due(241, 0, t) {
+                if self.send.due(241, 0, t) {
                     let v = self.state.vibe;
                     let msg = MavMessage::VIBRATION(apm::VIBRATION_DATA {
                         time_usec: t.max(0) as u64,
@@ -646,10 +501,10 @@ impl Converter {
                         clipping_1: v[1].3,
                         clipping_2: v[2].3,
                     });
-                    self.put(t, msg);
+                    self.send.put(t, msg);
                 }
             }
-            "TERR" if self.due(136, 0, t) => {
+            "TERR" if self.send.due(136, 0, t) => {
                 let msg = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA {
                     lat: n("Lat").map_or(0, e7),
                     lon: n("Lng").map_or(0, e7),
@@ -659,24 +514,24 @@ impl Converter {
                     pending: n("Pending").map_or(0, |v| int(v, 1.0)),
                     loaded: n("Loaded").map_or(0, |v| int(v, 1.0)),
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
-            "POWR" if self.due(125, 0, t) => {
+            "POWR" if self.send.due(125, 0, t) => {
                 let msg = MavMessage::POWER_STATUS(apm::POWER_STATUS_DATA {
                     Vcc: n("Vcc").map_or(0, |v| int(v, 1000.0)),
                     Vservo: n("VServo").map_or(0, |v| int(v, 1000.0)),
                     flags: apm::MavPowerStatus::from_bits_truncate(n("Flags").map_or(0, |v| int(v, 1.0))),
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
-            "AOA" if self.due(apm::AOA_SSA_DATA::ID, 0, t) => {
+            "AOA" if self.send.due(apm::AOA_SSA_DATA::ID, 0, t) => {
                 let (Some(aoa), Some(ssa)) = (n("AOA"), n("SSA")) else { return };
                 let msg = MavMessage::AOA_SSA(apm::AOA_SSA_DATA {
                     time_usec: t.max(0) as u64,
                     AOA: aoa as f32,
                     SSA: ssa as f32,
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
             "XKF4" | "NKF4" => self.ekf_status(r),
             // The primary core's (core 0 until an XKF4 / NKF4 names it).
@@ -687,7 +542,7 @@ impl Converter {
             }
             "XKF2" | "NKF2" => {
                 // The primary core's (core 0 until an XKF4 / NKF4 names it).
-                if ekf_core(r) != self.state.ekf_primary.unwrap_or(0) || !self.due(apm::WIND_DATA::ID, 0, t) {
+                if ekf_core(r) != self.state.ekf_primary.unwrap_or(0) || !self.send.due(apm::WIND_DATA::ID, 0, t) {
                     return;
                 }
                 let (Some(north), Some(east)) = (n("VWN"), n("VWE")) else { return };
@@ -698,11 +553,11 @@ impl Converter {
                     speed: north.hypot(east) as f32,
                     speed_z: 0.0,
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
             // Plane only (Copter logs no NTUN). The numbers NAV_CONTROLLER_OUTPUT sends, except
             // the airspeed error: logged in m/s, sent by ArduPilot in cm/s (see vehicle.rs).
-            "NTUN" if self.due(apm::NAV_CONTROLLER_OUTPUT_DATA::ID, 0, t) => {
+            "NTUN" if self.send.due(apm::NAV_CONTROLLER_OUTPUT_DATA::ID, 0, t) => {
                 let msg = MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
                     alt_error: n("AltE").unwrap_or(0.0) as f32,
                     aspd_error: (n("AsE").unwrap_or(0.0) * 100.0) as f32,
@@ -712,9 +567,9 @@ impl Converter {
                     wp_dist: n("Dist").map_or(0, |d| int(d.max(0.0), 1.0)),
                     ..Default::default()
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
-            "RAD" if self.due(apm::RADIO_STATUS_DATA::ID, 0, t) => {
+            "RAD" if self.send.due(apm::RADIO_STATUS_DATA::ID, 0, t) => {
                 let msg = MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
                     rxerrors: n("RxErrors").map_or(0, |v| int(v, 1.0)),
                     fixed: n("Fixed").map_or(0, |v| int(v, 1.0)),
@@ -724,7 +579,7 @@ impl Converter {
                     noise: n("Noise").map_or(0, |v| int(v, 1.0)),
                     remnoise: n("RemNoise").map_or(0, |v| int(v, 1.0)),
                 });
-                self.put(t, msg);
+                self.send.put(t, msg);
             }
             _ => {}
         }
@@ -741,7 +596,7 @@ impl Converter {
         let n = |f: &str| r.number(f);
         let primary = n("PI").map_or(0, |p| p as i64);
         self.state.ekf_primary = Some(primary);
-        if ekf_core(r) != primary || !self.due(apm::EKF_STATUS_REPORT_DATA::ID, 0, t) {
+        if ekf_core(r) != primary || !self.send.due(apm::EKF_STATUS_REPORT_DATA::ID, 0, t) {
             return;
         }
         let ss: u32 = n("SS").map_or(0, |v| int(v, 1.0));
@@ -761,16 +616,16 @@ impl Converter {
             compass_variance: v("SM"),
             ..Default::default()
         });
-        self.put(t, msg);
+        self.send.put(t, msg);
     }
 
     /// GLOBAL_POSITION_INT: velocity from the EKF (XKF1 / NKF1), else the GPS's with the
     /// barometer's climb; heading from ATT.
-    /// `now`: sent even if one was sent less than [`STREAM_GAP_US`] ago.
+    /// `now`: sent even if one was sent less than [`crate::log_sender::STREAM_GAP_US`] ago.
     fn position(&mut self, t: i64, lat: f64, lon: f64, alt: f64, rel_home: Option<f64>, now: bool) {
         if now {
-            self.last.insert((33, 0), t);
-        } else if !self.due(33, 0, t) {
+            self.send.last.insert((33, 0), t);
+        } else if !self.send.due(33, 0, t) {
             return;
         }
         // The EKF's velocity, as the vehicle sends it: smooth and at its own rate. Without it the
@@ -795,13 +650,13 @@ impl Converter {
             vz: int(vd, 100.0),
             hdg,
         });
-        self.put(t, msg);
+        self.send.put(t, msg);
     }
 
     /// VFR_HUD from what is known so far (no airspeed logged: 0).
     fn hud(&mut self, t: i64) {
         let Some((_, _, yaw)) = self.state.attitude else { return };
-        if !self.due(74, 0, t) {
+        if !self.send.due(74, 0, t) {
             return;
         }
         let s = &self.state;
@@ -813,7 +668,7 @@ impl Converter {
             heading: int(yaw.rem_euclid(360.0), 1.0),
             throttle: s.throttle.map_or(0, |th| int(th.clamp(0.0, 100.0), 1.0)),
         });
-        self.put(t, msg);
+        self.send.put(t, msg);
     }
 
     /// BAT: BATTERY_STATUS per battery; the first also as SYS_STATUS.
@@ -821,31 +676,13 @@ impl Converter {
         let t = r.time_us();
         let n = |f: &str| r.number(f);
         let inst = r.instance().or(n("Inst").map(|i| i as i64)).unwrap_or(0);
-        if !self.due(147, inst, t) {
+        if !self.send.due(147, inst, t) {
             return;
         }
         let volt = n("Volt");
         let current: i16 = n("Curr").map_or(-1, |a| int(a, 100.0));
         let remaining: i8 = n("RemPct").map_or(-1, |p| int(p, 1.0));
-        // The total in cell 0; above 65.534 V, split over the next cells (UINT16_MAX - 1 each).
-        let mut cells = [u16::MAX; 14];
-        if let Some(v) = volt {
-            let mut mv = (v * 1000.0).round().max(0.0) as u32;
-            for cell in cells.iter_mut() {
-                if mv > u32::from(u16::MAX - 1) {
-                    *cell = u16::MAX - 1;
-                    mv -= u32::from(u16::MAX - 1);
-                } else {
-                    *cell = mv as u16;
-                    break;
-                }
-            }
-        }
-        let mut voltages = [u16::MAX; 10];
-        voltages.copy_from_slice(&cells[..10]);
-        let mut voltages_ext = [0u16; 4];
-        voltages_ext.copy_from_slice(&cells[10..]);
-        voltages_ext.iter_mut().for_each(|v| *v = if *v == u16::MAX { 0 } else { *v });
+        let (voltages, voltages_ext) = cells(volt);
         let msg = MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA {
             id: int(inst as f64, 1.0),
             voltages,
@@ -857,7 +694,7 @@ impl Converter {
             battery_remaining: remaining,
             ..Default::default()
         });
-        self.put(t, msg);
+        self.send.put(t, msg);
         if inst == 0 {
             // The airspeed sensor as the vehicle reports it (vehicle.rs): present once ARSP says
             // so, enabled while used, healthy while healthy (what the HUD's AIR / SYN flag needs).
@@ -876,7 +713,7 @@ impl Converter {
                 battery_remaining: remaining,
                 ..Default::default()
             });
-            self.put(t, msg);
+            self.send.put(t, msg);
         }
     }
 
@@ -902,7 +739,7 @@ impl Converter {
             param_count: count,
             param_index: index,
         });
-        self.put(r.time_us(), msg);
+        self.send.put(r.time_us(), msg);
     }
 
     /// CMD: the vehicle logs its whole mission (home first, CNum 0) when logging starts and when
@@ -921,7 +758,7 @@ impl Converter {
                 target_component: crate::link::GCS_COMPID,
                 ..Default::default()
             });
-            self.put(t, msg);
+            self.send.put(t, msg);
             self.next_cmd = Some((0, total));
         }
         // The next item of the same list (same CTot): a later list whose start was lost never
@@ -959,7 +796,7 @@ impl Converter {
             autocontinue: 1,
             ..Default::default()
         });
-        self.put(t, msg);
+        self.send.put(t, msg);
     }
 }
 
@@ -968,6 +805,7 @@ mod tests {
     use super::*;
     use crate::mission::MissionKind;
     use crate::playback::LogFile;
+    use mavlink::MavHeader;
     use mcs_dataflash::synth::{Value as W, Writer};
 
     const START_UNIX_US: u64 = 1_765_000_000_000_000;
