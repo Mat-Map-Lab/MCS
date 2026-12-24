@@ -122,6 +122,13 @@ export function paramRadius(command: number, field: string, family: Family, valu
   return value < 0 || p < 0 ? -r : r;
 }
 
+/** A loiter radius as ArduPlane keeps it: "Magnitudes over 255 are rounded down to a multiple of 10
+ *  meters, and limited to 2550 meters" (MAV_CMD_NAV_LOITER_TURNS, param3:
+ *  ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html). */
+export function loiterRadiusFlown(r: number): number {
+  return r > 255 ? Math.min(2550, Math.floor(r / 10) * 10) : r;
+}
+
 /** What item `index`'s `field` becomes when it is 0 (call only then), or undefined: no fallback,
  *  or its parameter isn't known. */
 export function fieldFallback(

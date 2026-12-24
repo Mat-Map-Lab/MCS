@@ -38,8 +38,9 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   "Load KML" (`kmlImport.ts`) asks inclusion / exclusion / overlay. **Ground stations**
   (`mission/gcs.ts`, `GcsPanel`): home + placed points, radio, for 3D Antenna LOS. Both are
   plan modes, not lists (`editsNoList`), never sent, no undo.
-- **Surveys** (`survey*.ts`): a block of rows tagged `survey`, one table row, no markers; `apply` keeps blocks whole, made from `PlanState.surveys` (`normalizeSurveyRows`).
-- **Read** keeps a plan the vehicle holds (`vehicleHolds.ts`).
+- **Surveys** (`survey*.ts`): rows tagged `survey`, one table row, no markers, from
+  `PlanState.surveys` (`normalizeSurveyRows`, `surveyJumps`); entries: `tangentEntry.ts`.
+- **Read** keeps a plan the vehicle has (`vehicleHolds.ts`).
 - **`.mission`** (`missionfile.rs`, versioned JSON): the plan. Files: `planFile.ts`;
   kept across restarts: `planAutosave.ts`. Never in settings.
 - **Web planner:** model, catalog, `.waypoints`, KML are `mcs-mission` (no I/O), also run in

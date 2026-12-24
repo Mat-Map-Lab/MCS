@@ -11,7 +11,6 @@ describe("jumpLines3d", () => {
   ];
   const extra: ExtraLines = {
     jumpPts: new Map([[2, line]]),
-    tangents: [],
     rtl: null,
     lines: [{ index: 2, pts: line }],
     labels: [{ pts: line, text: "3 ↪ 1 ×2", title: "DO_JUMP" }],

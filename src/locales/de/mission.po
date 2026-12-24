@@ -586,6 +586,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Home"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "Die Linie knickt für eine Rennbahn mit diesem Kurvenradius zu stark ab"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "Plan in {path} gespeichert: {what} (seitdem wurde ein anderer Plan geöffnet)"
@@ -635,6 +639,10 @@ msgstr "Der Plan der letzten Sitzung konnte nicht gelesen werden: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its southeast side"
 msgstr "auf der Südostseite"
+
+#: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr "Für eine Acht müssen die Enden der Linie weiter als der Kurvendurchmesser auseinanderliegen"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

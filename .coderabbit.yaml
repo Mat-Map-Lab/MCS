@@ -12,6 +12,10 @@ reviews:
   path_filters:
     # Generated: checked by npm run check:contract / check:notices, never edited by hand.
     - "!src/core/generated/**"
+    # Translation catalogs: extracted, checked by npm run check:i18n.
+    - "!src/locales/**/*.po"
+    # The website and its user guide, with their pictures.
+    - "!site/docs/**"
     - "!THIRD-PARTY-NOTICES.txt"
     - "!licenses/third-party/**"
     - "!**/package-lock.json"

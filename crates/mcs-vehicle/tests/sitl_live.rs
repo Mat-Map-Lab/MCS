@@ -89,25 +89,33 @@ fn real_arduplane_mission_round_trip() {
             item(20, 3, [0.0; 4], 0.0, 0.0, 0.0),                        // RTL
         ],
     };
-    mission::upload(&hub, 1, mission::MissionKind::Mission, &mission, &|d, t| println!("upload {d}/{t}")).expect("upload");
-    let back = mission::download(&hub, 1, mission::MissionKind::Mission, &|d, t| println!("download {d}/{t}")).expect("download");
+    // Write, then Write Fast with more items than it sends ahead.
+    let mut longer = mission.clone();
+    longer
+        .items
+        .extend((0..60).map(|i| item(16, 3, [0.0; 4], -35.36 + i as f64 / 1e4, 149.16, 100.0)));
+    for (mission, fast) in [(&mission, false), (&longer, true)] {
+        let upload = if fast { mission::upload_fast } else { mission::upload };
+        upload(&hub, 1, mission::MissionKind::Mission, mission, &|d, t| println!("upload {d}/{t}")).expect("upload");
+        let back = mission::download(&hub, 1, mission::MissionKind::Mission, &|d, t| println!("download {d}/{t}")).expect("download");
 
-    // The vehicle replaces item 0 with its real home, so compare the mission items only.
-    assert_eq!(back.items.len(), mission.items.len());
-    for (i, (a, b)) in mission.items.iter().zip(&back.items).enumerate() {
-        assert_eq!(a.command, b.command, "item {} command", i + 1);
-        for (pa, pb, n) in [
-            (a.param1, b.param1, 1),
-            (a.param2, b.param2, 2),
-            (a.param3, b.param3, 3),
-            (a.param4, b.param4, 4),
-        ] {
-            assert!((pa - pb).abs() < 1e-4, "item {} P{n}: sent {pa}, vehicle has {pb}", i + 1);
+        // The vehicle replaces item 0 with its real home, so compare the mission items only.
+        assert_eq!(back.items.len(), mission.items.len());
+        for (i, (a, b)) in mission.items.iter().zip(&back.items).enumerate() {
+            assert_eq!(a.command, b.command, "item {} command", i + 1);
+            for (pa, pb, n) in [
+                (a.param1, b.param1, 1),
+                (a.param2, b.param2, 2),
+                (a.param3, b.param3, 3),
+                (a.param4, b.param4, 4),
+            ] {
+                assert!((pa - pb).abs() < 1e-4, "item {} P{n}: sent {pa}, vehicle has {pb}", i + 1);
+            }
+            assert!((a.x - b.x).abs() < 1e-7 && (a.y - b.y).abs() < 1e-7, "item {} position", i + 1);
+            assert!((a.z - b.z).abs() < 1e-3, "item {} alt", i + 1);
         }
-        assert!((a.x - b.x).abs() < 1e-7 && (a.y - b.y).abs() < 1e-7, "item {} position", i + 1);
-        assert!((a.z - b.z).abs() < 1e-3, "item {} alt", i + 1);
+        println!("ArduPlane returned the mission unchanged ({} items, fast: {fast})", back.items.len());
     }
-    println!("ArduPlane returned the mission unchanged ({} items)", back.items.len());
 
     hub.disconnect();
     sitl.stop();

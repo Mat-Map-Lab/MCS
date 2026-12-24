@@ -177,7 +177,7 @@ export default async ({ mcs, page, pic, expect }) => {
   await graph.locator("select").first().selectOption({ label: "Height above terrain" });
 
   // Written to the vehicle, so nothing is left unsaved.
-  await table.getByRole("button", { name: /Write/ }).click();
+  await table.getByRole("button", { name: /Write$/ }).click();
   await expect(table.locator(".pill")).toHaveCount(0, { timeout: 30_000 });
 
   // Read back: the same mission. First with home where the vehicle's is, then with the plan's moved

@@ -174,6 +174,28 @@ describe("Survey mode of the Mission panel", () => {
     expect(ps.planStore.get().items).toHaveLength(n);
   });
 
+  it("a plane's loiter turns are off until turned on, and can have their own radius; not offered for others", async () => {
+    const { COPTER, PLANE } = await import("../../mission/catalog");
+    ps.setManualFamily(COPTER);
+    const { container } = await renderPanel();
+    act(() => void ss.newSurvey(SQUARE));
+    await waitFor(() => expect(container.querySelector(".survey-form")).not.toBeNull());
+    const box = () => container.querySelector<HTMLInputElement>('input[aria-label="Loiter turns"]');
+    expect(box()).toBeNull();
+    act(() => ps.setManualFamily(PLANE));
+    await waitFor(() => expect(box()?.checked).toBe(false));
+    const loiters = () => ps.planStore.get().items.filter((i) => i.command === 18);
+    expect(loiters()).toHaveLength(0);
+    act(() => box()!.click());
+    expect(loiters().length).toBeGreaterThan(0);
+    await waitFor(() => expect(container.querySelector(".survey-form")!.textContent).toMatch(/Min turn radius.*WP_LOITER_RAD \(60 m\)/));
+    type(field(container, "Min turn radius"), "80");
+    expect(ss.getSurvey(ps.planStore.get().surveys![0].id)!.settings.turnRadius).toBe(80);
+    act(() => box()!.click());
+    expect(loiters()).toHaveLength(0);
+    await waitFor(() => expect(container.querySelector(".survey-form")!.textContent).not.toMatch(/Min turn radius/));
+  });
+
   it("shows a survey in the Mission table as one row: Edit opens it, Decompose makes it plain rows", async () => {
     Element.prototype.scrollIntoView = () => {}; // not in jsdom: the table scrolls the selected row into view
     const { container } = await renderPanel();

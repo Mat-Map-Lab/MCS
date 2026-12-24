@@ -586,6 +586,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Home"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "The line bends too sharply for a racetrack with this turn radius"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "Saved the plan to {path}: {what} (another plan has been opened since)"
@@ -635,6 +639,10 @@ msgstr "The plan from the last run couldn't be read: {error}"
 #: src/mission/groundCheck.ts
 msgid "on its southeast side"
 msgstr "on its southeast side"
+
+#: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr "For a figure 8 the line's ends must be more than the turn diameter apart"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

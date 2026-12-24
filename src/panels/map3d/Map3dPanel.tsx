@@ -38,7 +38,7 @@ import { useStore, useStoreValue } from "../../core/store";
 import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
-import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
+import type { LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
 import { ALT_FRAMES, type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { ListsLegend } from "../map/ListsLegend";
 import { extraLines } from "../../mission/extraLines";
@@ -49,7 +49,6 @@ import { vehicleHolds } from "../../mission/vehicleHolds";
 import { firmwareOf, vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
-import { missionJumps } from "../../mission/jumps";
 import {
   type RowKey,
   beginPointDrag,
@@ -78,6 +77,7 @@ import {
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
 import { surveyHandles } from "../../mission/survey";
+import { isMadeRow } from "../../mission/tangentEntry";
 import {
   dragHandle,
   dropHandle,
@@ -91,9 +91,8 @@ import {
   surveySelStore,
 } from "../../mission/surveyStore";
 import { fenceShapes } from "../../mission/fence";
-import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
-import { missionRadii } from "../../mission/radii";
-import { ALT_SLOPE_MIN_DEFAULT, flownVisits, groundAt, loiterPaths, useGroundLookup } from "../../mission/terrainLegs";
+import { routePoints, routeProfile } from "../../mission/profile";
+import { ALT_SLOPE_MIN_DEFAULT, flownVisits, groundAt, useGroundLookup } from "../../mission/terrainLegs";
 import { flownLegs, flownPath, legNear } from "./flownPath";
 import { HudCanvas } from "../hud/HudCanvas";
 import { openHudDetail } from "../hud/HudPanel";
@@ -152,8 +151,10 @@ import { fittedTo } from "../../logReview/logShown";
 import { type ViewLink, distOfZoom, firstFixOf, followOf, lastTurn, seenGround, setFollowOf, zoomOfDist } from "./viewLink";
 import { HOME_GLIDE_MS, Orbit, type Pivot, fitView, orbitCamera } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
+import { EXPECTED_KEY, ExpectedPathToggle, tightLabel } from "./expectedPathUi";
+import { missionRoute, useVehicleHome } from "./missionRoute";
 import { drawnVehicleMission, PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
-import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
+import { type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
 import { type TerrainView, formatRadius, getTerrainRadius, subscribeTerrainRadius, useTerrainRadius } from "./terrainRadius";
@@ -371,8 +372,6 @@ function obstructedTitle(several: boolean, blocked: boolean, length: string, tim
 }
 const orbitHelp = () =>
   t`Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)`;
-const expectedHelp = () =>
-  t`An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.`;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -527,7 +526,7 @@ interface View3dSettings {
   /** This view's overlay (Terrain, a radar loop…): the 3D Flight Map and Synthetic Vision each
    *  have their own, not the 2D maps' shared one; starts with none. */
   overlayKey: string;
-  /** Expected path shown (the 3D Flight Map's; Synthetic Vision has none). */
+  /** Expected path shown (the tab's, its 2D map's too; Synthetic Vision has none). */
   expectedPath?: Setting<boolean>;
   /** Antenna LOS shown (the 3D Flight Map's; Synthetic Vision has none). Its antenna and radio
    *  are one setting for every copy (ANTENNA_LOS_KEY). */
@@ -569,39 +568,17 @@ function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
 }
 
 /** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). A survey's
- *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles. */
+ *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles;
+ *  nor does a loiter's tangent entry waypoint (it follows the loiter). */
 function groupMarks(marks: Mark[], group: LayerGroup, items: readonly MissionItem[] = []): Mark[] {
   return marks.map((m) => ({
     ...m,
-    hidden: (items[m.index] as { survey?: number } | undefined)?.survey !== undefined,
+    hidden: ((r) => r?.survey !== undefined || !!r?.entryPoint)(items[m.index] as { survey?: number; entryPoint?: boolean } | undefined),
     cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}`,
   }));
 }
 
-/** A mission's route (its legs, loiter circles and jumps). Home: the mission's, else the vehicle's. */
-function missionRoute(
-  mission: { home: MissionItem | null; items: MissionItem[] } | null,
-  vehicleHome: Home | null,
-  family: Family,
-  fallbacks: ReturnType<typeof useFallbackValues>,
-  rally: MissionItem[] | null,
-) {
-  if (!mission) return null;
-  const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
-  const home: MissionItem | null =
-    mh ??
-    (vehicleHome
-      ? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: vehicleHome.lat, y: vehicleHome.lon, z: vehicleHome.alt, autocontinue: true }
-      : null);
-  const param = (n: string) => fallbacks.get(n);
-  const circles = missionRadii(mission.items, family, param);
-  const loiters = loiterPaths(mission.items, family, circles);
-  const jumps = missionJumps(home, mission.items, family, firstSeq());
-  const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
-  return legs.length ? { legs, loiters, circles, items: mission.items, home, jumps, rally: rally ?? [] } : null;
-}
-
-/** A route's dashed orange lines (DO_JUMPs, loiter exits, the return after a RETURN_TO_LAUNCH),
+/** A route's dashed orange lines (DO_JUMPs, the return after a RETURN_TO_LAUNCH),
  *  as the 2D maps draw them (mission/extraLines.ts). `rallyRead`: its rally points are known. */
 function routeExtras(route: ReturnType<typeof missionRoute>, family: Family, fallbacks: ReturnType<typeof useFallbackValues>, rallyRead: boolean) {
   if (!route) return null;
@@ -663,7 +640,7 @@ export function Map3dView({
     hidden: usePanelSetting<string[]>("map3d.hidden", []),
     typeKey,
     overlayKey: usePanelKey("map3d.overlay"),
-    expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
+    expectedPath: usePanelSetting<boolean>(EXPECTED_KEY, false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
     terrainView: "map3d",
   };
@@ -1851,15 +1828,7 @@ function View3d({
   }, [fog, ready]);
   // The vehicle's home: the height of points above home when the mission has none, and where
   // the Antenna LOS antenna stands by default. Kept while unchanged (no render per telemetry).
-  const [vehicleHome, setVehicleHome] = useState<Home | null>(null);
-  useEffect(() => {
-    const read = () => {
-      const h = vehicleStore.get()?.home ?? null;
-      setVehicleHome((was) => (was === h || (was && h && was.lat === h.lat && was.lon === h.lon && was.alt === h.alt) ? was : h));
-    };
-    read();
-    return vehicleStore.subscribe(read);
-  }, []);
+  const vehicleHome = useVehicleHome();
   const vehicleHomeAlt = vehicleHome?.alt ?? null;
   // The mission's points: again for another data folder, a home, terrain that arrived (the
   // range's generation), and while ground under terrain-frame points is unknown (retryDelay).
@@ -1915,7 +1884,7 @@ function View3d({
       const it = index < 0 ? (mark.index < 0 ? s.home : null) : s.items[index];
       if (!it) return;
       // A survey's waypoint is made from the survey's settings: no item of its own to edit.
-      const own = index < 0 || s.items[index].survey === undefined;
+      const own = index < 0 || !isMadeRow(s.items[index]);
       setMenu({ x: e.clientX, y: e.clientY, lat: it.x, lon: it.y, index: own ? index : null, kind: own ? "mission" : null });
     };
     marks.setEditable((mark, e) => {
@@ -2957,11 +2926,7 @@ function View3d({
       {expected.tight.length > 0 && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           {expected.tight.map((tight, i) => {
-            const item = tight.index + 1;
-            const radius = formatQ("short", tight.radius, 0, units);
-            const least = formatQ("short", tight.least, 0, units);
-            const speed = formatQ("speed", tight.speed, 0, units);
-            const bank = tight.bank.toFixed(0);
+            const { text, title } = tightLabel(tight, units);
             return (
               <div
                 key={tight.index}
@@ -2970,9 +2935,9 @@ function View3d({
                 }}
                 className="wp-marker los-time"
                 style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.blocked }}
-                title={t`Item ${item}: a ${radius} circle is tighter than this aircraft turns: about ${least} at ${speed} and its ${bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.`}
+                title={title}
               >
-                <Trans>Too tight: min ~{least}</Trans>
+                {text}
               </div>
             );
           })}
@@ -3214,16 +3179,7 @@ function View3d({
                 onChange={(on) => showLayer("kml", on)}
                 title={t`The overlay files (MISSION > Overlay), on the ground and at altitude`}
               />
-              {expectedSetting && (
-                <LayerToggle
-                  label={t`Expected path`}
-                  swatch={EXPECTED_CSS}
-                  checked={expectedSetting[0] && expected.off === null}
-                  disabled={expected.off !== null}
-                  onChange={expectedSetting[1]}
-                  title={expected.off === null ? expectedHelp() : `${expected.off} ${expectedHelp()}`}
-                />
-              )}
+              {expectedSetting && <ExpectedPathToggle on={expectedSetting[0]} onChange={expectedSetting[1]} off={expected.off} />}
               {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}
             </LayersSection>
           )

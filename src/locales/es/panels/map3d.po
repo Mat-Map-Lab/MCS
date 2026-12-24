@@ -61,7 +61,7 @@ msgstr "En este mapa"
 msgid "Fog"
 msgstr "Niebla"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr "Ruta esperada"
 
@@ -113,7 +113,7 @@ msgstr "Bruma hacia el horizonte"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "Ninguna estación de tierra ve el vehículo con claridad: el terreno bloquea la línea de visión en {length} de la ruta (sin velocidad de crucero conocida para calcular el tiempo)"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "Una estimación de lo que la aeronave volará de la misión, a partir de sus parámetros: velocidad aerodinámica, virajes (navegación L1, límite de alabeo), ascensos y descensos (TECS). Rendimiento hipotético, no una predicción fiable: aire en calma y una aeronave que logra lo que piden sus parámetros. Los ascensos en virajes cerrados pueden tardar algo más de lo mostrado. No la uses para juzgar el margen sobre el terreno ni sobre obstáculos."
 
@@ -236,7 +236,7 @@ msgstr "Haz clic en el terreno para colocar el centro del levantamiento (MISIÓN
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "La zona de Fresnel está obstruida en {length} de la ruta: unos {time} a {speed}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "Elemento {item}: un círculo de {radius} es más cerrado de lo que vira esta aeronave: unos {least} a {speed} con su límite de alabeo de {bank}°, en aire en calma. Puede seguir circulando a su lado y no continuar nunca con la misión, muestre lo que muestre la ruta esperada después."
 
@@ -397,7 +397,7 @@ msgstr "Descargando terreno…"
 msgid "Fresnel {amount}"
 msgstr "Fresnel {amount}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr "Demasiado cerrado: mín. ~{least}"
 

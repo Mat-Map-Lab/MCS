@@ -3,7 +3,8 @@
 // Antenna LOS checks the path flown, not straight lines between the items:
 //
 // - each leg drawn once: a DO_JUMP loop flown again (routeLegs takes each jump once) repeats legs
-//   already drawn, and a loiter a jump comes back to is drawn once round (its first visit);
+//   already drawn, and a loiter a jump comes back to is drawn again only when joined elsewhere
+//   (a racetrack's first loiter: its tangent entry, then the loop's own on every lap after);
 // - a LOITER_TO_ALT climbs or descends in its circle as many turns as that takes: at the plane's
 //   most climb (TECS_CLMB_MAX) or sink (TECS_SINK_MAX) rate at its cruise airspeed (AIRSPEED_CRUISE,
 //   TRIM_ARSPD_CM before it), each turn's length its circle's; until those are read, a turn per
@@ -66,7 +67,9 @@ export function flownPath(
     // curveId: a spline flown again between the same waypoints from another one before it curves
     // another way.
     const key =
-      leg.loiter !== undefined ? `loiter ${leg.loiter}` : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon} ${curveId(leg.samples)}`;
+      leg.loiter !== undefined
+        ? `loiter ${leg.loiter} ${leg.a.lat},${leg.a.lon}`
+        : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon} ${curveId(leg.samples)}`;
     if (drawn.has(key)) {
       end();
       return;

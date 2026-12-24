@@ -112,7 +112,7 @@ export async function flying({ mcs, page, expect }) {
   };
   if (await actions.getByText("DISARMED").count()) {
     await mcs.screen("plan");
-    await plan.getByRole("button", { name: "Write" }).click();
+    await plan.getByRole("button", { name: /Write$/ }).click();
     await mcs.screen("data");
   }
   await expect(actions.getByRole("button", { name: "Restart Mission" })).toBeEnabled({ timeout: 30_000 });
@@ -216,8 +216,16 @@ export default async (t) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await layers.click();
     await pic(panel, "maps/layers");
+    await panel.getByRole("checkbox", { name: "Expected path" }).check();
     await layers.click();
     await page.setViewportSize({ width: 1440, height: 810 });
+    // Closer, to see the corners rounded; without the track, which the plane flies along it.
+    await zoomTo(16);
+    await button("Clear track").click();
+    await pic(map, "maps/expected-path");
+    await layers.click();
+    await panel.getByRole("checkbox", { name: "Expected path" }).uncheck();
+    await layers.click();
 
     await overlay("Sectional");
     await zoomTo(11);

@@ -49,12 +49,12 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 
 ![Layers panel of the Flight Map: base map, overlay and opacity, then switches for what the map draws](./images/maps/layers.webp)
 
-| Section         | What you set                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------- |
-| **Base map**    | The kind of map, its source, and one overlay with its opacity.                                           |
-| **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                            |
-| **Plan**        | The same three lists as you are editing them in MCS.                                                     |
-| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start and ADS-B traffic. |
+| Section         | What you set                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Base map**    | The kind of map, its source, and one overlay with its opacity.                                                              |
+| **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
+| **Plan**        | The same three lists as you are editing them in MCS.                                                                        |
+| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start, ADS-B traffic and the expected path. |
 
 When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.
@@ -81,6 +81,23 @@ arm. To move the plan's home there, press **Use vehicle home** on MISSION.
 ::: warning
 The vehicle flies the mission that is on the vehicle, not the plan on your screen. If the map says the
 two differ, press **Write** on MISSION before you rely on your changes.
+:::
+
+### Show the expected path
+
+Turn on **Expected path** in Layers to see how a plane is likely to fly the mission: where it cuts or
+overshoots turns, and how it joins and leaves loiters. It is a pink line over the mission. The Flight
+Map uses the mission on the vehicle; the Mission Map uses your plan and follows it as you edit.
+
+![Flight Map with the expected path in pink, rounding the corners of the yellow mission](./images/maps/expected-path.webp)
+
+It works for ArduPlane only, and needs the vehicle's parameters: if the switch is gray, point at it to
+see why. **Too tight** on a loiter means the plane may not be able to turn in that circle. The switch is
+the same one as in the [3D view](/guide/view-3d).
+
+::: warning
+**Expected path** assumes still air and a plane that does everything its parameters ask for. Don't use it to
+judge clearance from terrain or obstacles.
 :::
 
 ### Choose a base map

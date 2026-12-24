@@ -9,10 +9,25 @@
 // as soon as it has a path, and goes when its rows are deleted. No store: planStore runs both
 // inside each edit (the same undo step).
 import type { MissionItem } from "../core/types";
-import { type Family, catalogStore, isPositional } from "./catalog";
+import { type Family, PLANE, catalogStore, getField, isPositional, setField } from "./catalog";
 import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
-import { type LatLonPair, type Survey, type SurveyStart, isGrid, pathFor, surveyItems } from "./survey";
+import {
+  type LatLonPair,
+  type Survey,
+  type SurveyStart,
+  endsOnly,
+  isGrid,
+  isLoiterTrack,
+  isRings,
+  lineItems,
+  loiterFlies,
+  loopItems,
+  pathFor,
+  racetrackItems,
+  ringItems,
+  surveyItems,
+} from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -20,20 +35,37 @@ export interface RowMaker {
   family: Family;
   waypoint: (lat: number, lon: number) => MissionItem;
   row: (it: MissionItem, uid?: number) => PlanItem;
+  /** WP_LOITER_RAD (m): the tightest a plane is turned by rings, spirals and line ends, unless the
+   *  survey has its own (`turnRadius`). */
+  loiterRadius: number;
 }
 
-/** The survey's rows as last made, by what they were made from (the point flown from before it
- *  and the vehicle family): a survey not changed and not moved isn't made again on every edit. */
+/** The survey's rows as last made, by what they were made from (the point flown from before it,
+ *  the vehicle family and its loiter radius): a survey not changed and not moved isn't made again on every edit. */
 const made = new WeakMap<Survey, { key: string; items: MissionItem[] }>();
 
 /** The mission items survey `v` makes when flown from `from` (empty: no path, see surveyPath). */
-export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowMaker, "family" | "waypoint">): MissionItem[] {
+export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowMaker, "family" | "waypoint" | "loiterRadius">): MissionItem[] {
   // Camera commands take their distance through the command list: rows made before it is loaded
   // aren't kept once it is (planStore doesn't add a survey to the mission before it is).
-  const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}`;
+  const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}|${mk.loiterRadius}`;
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
-  const items = surveyItems(pathFor(v, from).points, v.settings, mk.family, mk.waypoint);
+  const path = pathFor(v, from);
+  const { pattern, loiterTurns, turnRadius } = v.settings;
+  const byLoiter = mk.family === PLANE && loiterTurns;
+  // A radius of 0 or ±1 in an item is WP_LOITER_RAD's.
+  const tightest = turnRadius > 0 ? Math.max(2, turnRadius) : mk.loiterRadius;
+  // Loops, rings and spirals over a circle, and the turns between lines are loiters for a plane unless its survey says not; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
+  const items = isLoiterTrack(pattern)
+    ? racetrackItems(path, v, mk.family, mk.waypoint, from)
+    : pattern === "loops" && byLoiter && v.line && loiterFlies(v.line.width / 2 - Math.max(0, v.settings.margin))
+      ? loopItems(path, v, mk.family, mk.waypoint, from)
+      : isRings(pattern) && v.circle && byLoiter && path.points.length
+        ? ringItems(v, mk.family, mk.waypoint, from, tightest)
+        : path.lines && byLoiter
+          ? lineItems(path, v.settings, mk.family, mk.waypoint, tightest)
+          : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -144,14 +176,66 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     // are, with the altitude, frame and camera it has now.
     const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
     const made = surveyRowItems(v, from, mk);
-    const want = made.length ? made : kept.length ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
-    const rows = !want.length ? old : want.map((w, k) => (old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id }));
+    // Rows with loiters stay as they are but for the altitude: they aren't waypoints to make again.
+    const loiters = isLoiterTrack(v.settings.pattern) || old.some((r) => r.command === LOITER_TURNS);
+    const want = made.length ? made : kept.length && !loiters ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
+    // Its own DO_JUMP's target is the block's place (surveyJumps), not part of what it makes.
+    const target = (w: MissionItem, o: MissionItem | undefined) =>
+      o && o.command === w.command && getField(w, "jumpTo", mk.family) !== undefined ? setField(w, "jumpTo", getField(o, "jumpTo", mk.family)!, mk.family) : w;
+    const { alt, frame } = v.settings;
+    const rows = !want.length
+      ? old.map((r) => (isPositional(r) && (r.z !== alt || r.frame !== frame) ? { ...r, z: alt, frame } : r))
+      : want.map((made, k) => {
+          const w = target(made, old[k]);
+          return old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id };
+        });
     for (const r of rows) {
       out.push(r);
       flown(r);
     }
   }
   return out.length === items.length && out.every((it, i) => it === items[i]) ? items : out;
+}
+
+/** The number a DO_JUMP gives the list's first item (planStore.firstSeq: always 1, as ArduPilot
+ *  counts with home as item 0). */
+const FIRST_SEQ = 1;
+
+const LOITER_TURNS = 18;
+
+/** The items with each survey's own DO_JUMP (a racetrack's laps) going back to its block's first
+ *  loiter (else its first row), wherever the block is now; right after a loiter (a racetrack that
+ *  starts on its first leg, its first loiter flown at the end of each lap: survey.racetrackItems),
+ *  back to the block's second waypoint. Returns `items` itself when nothing changes. */
+export function surveyJumps(items: PlanItem[], family: Family): PlanItem[] {
+  if (!items.some((it) => it.survey !== undefined)) return items;
+  const first = new Map<number, number>();
+  const loiter = new Map<number, number>();
+  const second = new Map<number, number>();
+  const seen = new Map<number, number>();
+  items.forEach((it, i) => {
+    if (it.survey === undefined) return;
+    if (!first.has(it.survey)) first.set(it.survey, i);
+    if (it.command === LOITER_TURNS && !loiter.has(it.survey)) loiter.set(it.survey, i);
+    if (isPositional(it)) {
+      const n = (seen.get(it.survey) ?? 0) + 1;
+      seen.set(it.survey, n);
+      if (n === 2) second.set(it.survey, i);
+    }
+  });
+  let changed = false;
+  const out = items.map((it, i) => {
+    if (it.survey === undefined) return it;
+    const target = getField(it, "jumpTo", family);
+    if (target === undefined) return it;
+    const prev = items[i - 1];
+    const afterLoiter = prev?.survey === it.survey && prev.command === LOITER_TURNS && second.has(it.survey);
+    const want = (afterLoiter ? second.get(it.survey)! : (loiter.get(it.survey) ?? first.get(it.survey)!)) + FIRST_SEQ;
+    if (target === undefined || target === want) return it;
+    changed = true;
+    return { ...it, ...setField(it, "jumpTo", want, family) };
+  });
+  return changed ? out : items;
 }
 
 /** `uids` with every survey block they touch taken whole (a survey is selected, moved and
@@ -207,10 +291,10 @@ export function surveyWays(v: Survey): SurveyWay[] {
     const step = Math.max(1, v.area.length / RING_WAYS);
     out = [];
     for (let k = 0; k < v.area.length && out.length < RING_WAYS; k += step) out.push(way(pathFor(v, v.area[Math.floor(k)]).points, null));
-  } else if (!isGrid(s.pattern) && s.pattern !== "loops") {
+  } else if (!isGrid(s.pattern) && !endsOnly(s.pattern)) {
     out = [way(pathFor(v).points, null)];
   } else {
-    const starts: SurveyStart[] = s.start !== "auto" ? [s.start] : s.pattern === "loops" ? [0, 2] : [0, 1, 2, 3];
+    const starts: SurveyStart[] = s.start !== "auto" ? [s.start] : endsOnly(s.pattern) ? [0, 2] : [0, 1, 2, 3];
     out = starts.map((c) => way(pathFor({ ...v, settings: { ...s, start: c } }).points, c));
   }
   const list = out.filter((w): w is SurveyWay => w !== null);

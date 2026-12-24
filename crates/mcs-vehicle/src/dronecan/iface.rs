@@ -22,6 +22,7 @@ use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
 use super::dsdl::crc16;
 use super::transfer::{CanFrame, dlc_to_len, len_to_dlc};
 use crate::hub::{Hub, Subscription};
+use crate::serial::ReadWhenReady;
 
 /// A CAN bus as MCS sees it: frames out, frames in.
 pub trait CanPort: Send + Sync {
@@ -80,14 +81,20 @@ pub fn parse_slcan(line: &str) -> Option<CanFrame> {
         return None;
     }
     let hex = rest.get(id_len + 1..id_len + 1 + 2 * n)?;
-    let data = (0..n).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16)).collect::<Result<Vec<u8>, _>>().ok()?;
+    let data = (0..n)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16))
+        .collect::<Result<Vec<u8>, _>>()
+        .ok()?;
     Some(CanFrame { id, data, fd })
 }
+
+/// How long a read of the SLCAN port waits for data.
+const READ_TIMEOUT: Duration = Duration::from_millis(50);
 
 /// An SLCAN serial port.
 pub struct Slcan {
     port: Mutex<Box<dyn serialport::SerialPort>>,
-    rx: Mutex<(Box<dyn serialport::SerialPort>, Vec<u8>)>,
+    rx: Mutex<(ReadWhenReady<Box<dyn serialport::SerialPort>>, Vec<u8>)>,
     closed: AtomicBool,
 }
 
@@ -95,7 +102,7 @@ impl Slcan {
     /// Open `port` and start the CAN channel at 1 Mbit/s (S8): close it first (an adapter may
     /// refuse to open an open channel), set the speed, open, clear the error flags.
     pub fn open(port: &str, baud: u32) -> Result<Slcan, String> {
-        let mut p = serialport::new(port, baud).timeout(Duration::from_millis(50)).open().map_err(|e| format!("{port}: {e}"))?;
+        let mut p = serialport::new(port, baud).timeout(READ_TIMEOUT).open().map_err(|e| format!("{port}: {e}"))?;
         let _ = p.write_all(b"\r\r\r");
         std::thread::sleep(Duration::from_millis(50));
         let mut junk = [0u8; 4096];
@@ -110,8 +117,12 @@ impl Slcan {
             p.write_all(cmd).map_err(|e| format!("{port}: {e}"))?;
             std::thread::sleep(Duration::from_millis(20));
         }
-        let reader = p.try_clone().map_err(|e| format!("{port}: {e}"))?;
-        Ok(Slcan { port: Mutex::new(p), rx: Mutex::new((reader, Vec::new())), closed: AtomicBool::new(false) })
+        let reader = ReadWhenReady::new(p.try_clone().map_err(|e| format!("{port}: {e}"))?, READ_TIMEOUT);
+        Ok(Slcan {
+            port: Mutex::new(p),
+            rx: Mutex::new((reader, Vec::new())),
+            closed: AtomicBool::new(false),
+        })
     }
 }
 
@@ -169,12 +180,15 @@ impl CanPort for Slcan {
 pub fn autopilot_to_slcan(hub: &Hub, sysid: u8, bus: u8) -> Result<(), String> {
     use crate::params;
     let link = hub.link_id();
-    let (cport, ptype) = params::read_one(hub, sysid, "CAN_SLCAN_CPORT").map_err(|_| "This autopilot has no SLCAN (CAN_SLCAN_CPORT): use MAVLink CAN1 / CAN2 instead.".to_string())?;
+    let (cport, ptype) = params::read_one(hub, sysid, "CAN_SLCAN_CPORT")
+        .map_err(|_| "This autopilot has no SLCAN (CAN_SLCAN_CPORT): use MAVLink CAN1 / CAN2 instead.".to_string())?;
     if cport as u8 != bus {
         params::set(hub, link, sysid, None, "CAN_SLCAN_CPORT", bus as f64, ptype)?;
     }
     if cport == 0.0 {
-        return Err(format!("CAN_SLCAN_CPORT was 0 and is now {bus}: reboot the autopilot, reconnect, then connect DroneCAN again."));
+        return Err(format!(
+            "CAN_SLCAN_CPORT was 0 and is now {bus}: reboot the autopilot, reconnect, then connect DroneCAN again."
+        ));
     }
     if let Ok((_, t)) = params::read_one(hub, sysid, "CAN_SLCAN_TIMOUT") {
         params::set(hub, link, sysid, None, "CAN_SLCAN_TIMOUT", 2.0, t)?;
@@ -228,7 +242,11 @@ impl MavCan {
         match hub.command_long_ack(sysid, MavCmd::MAV_CMD_CAN_FORWARD, forward_command(bus), Duration::from_millis(1500)) {
             Ok(_) => {}
             Err(e) if e == "no answer" => log::warn!("DroneCAN: no answer to CAN_FORWARD on bus {bus}; listening anyway"),
-            Err(e) => return Err(format!("The autopilot refused to forward CAN bus {bus} ({e}). Is CAN_P{bus}_DRIVER set and the bus enabled?")),
+            Err(e) => {
+                return Err(format!(
+                    "The autopilot refused to forward CAN bus {bus} ({e}). Is CAN_P{bus}_DRIVER set and the bus enabled?"
+                ));
+            }
         }
         let stop = Arc::new(AtomicBool::new(false));
         let keepalive = {
@@ -251,7 +269,16 @@ impl MavCan {
                 })
                 .map_err(|e| e.to_string())?
         };
-        Ok(MavCan { hub, link, sysid, compid, bus, sub: Mutex::new(sub), stop, keepalive: Mutex::new(Some(keepalive)) })
+        Ok(MavCan {
+            hub,
+            link,
+            sysid,
+            compid,
+            bus,
+            sub: Mutex::new(sub),
+            stop,
+            keepalive: Mutex::new(Some(keepalive)),
+        })
     }
 
     /// Forward only these DroneCAN message / service type ids (None: everything).
@@ -267,7 +294,11 @@ impl MavCan {
                 target_system: self.sysid,
                 target_component: self.compid,
                 bus: self.bus,
-                operation: if i == 0 { apm::CanFilterOp::CAN_FILTER_REPLACE } else { apm::CanFilterOp::CAN_FILTER_ADD },
+                operation: if i == 0 {
+                    apm::CanFilterOp::CAN_FILTER_REPLACE
+                } else {
+                    apm::CanFilterOp::CAN_FILTER_ADD
+                },
                 num_ids: c.len() as u8,
             });
             self.hub.send_on(self.link, &msg)?;
@@ -282,11 +313,25 @@ impl CanPort for MavCan {
         let msg = if f.data.len() > 8 {
             let mut data = [0u8; 64];
             data[..f.data.len()].copy_from_slice(&f.data);
-            MavMessage::CANFD_FRAME(apm::CANFD_FRAME_DATA { id, target_system: self.sysid, target_component: self.compid, bus: self.bus - 1, len: f.data.len() as u8, data })
+            MavMessage::CANFD_FRAME(apm::CANFD_FRAME_DATA {
+                id,
+                target_system: self.sysid,
+                target_component: self.compid,
+                bus: self.bus - 1,
+                len: f.data.len() as u8,
+                data,
+            })
         } else {
             let mut data = [0u8; 8];
             data[..f.data.len()].copy_from_slice(&f.data);
-            MavMessage::CAN_FRAME(apm::CAN_FRAME_DATA { id, target_system: self.sysid, target_component: self.compid, bus: self.bus - 1, len: f.data.len() as u8, data })
+            MavMessage::CAN_FRAME(apm::CAN_FRAME_DATA {
+                id,
+                target_system: self.sysid,
+                target_component: self.compid,
+                bus: self.bus - 1,
+                len: f.data.len() as u8,
+                data,
+            })
         };
         self.hub.send_on(self.link, &msg)
     }
@@ -297,8 +342,16 @@ impl CanPort for MavCan {
         }
         let got = self.sub.lock().unwrap().recv_timeout(timeout);
         Ok(match got {
-            Some((_, MavMessage::CAN_FRAME(f))) => Some(CanFrame { id: f.id & 0x1FFF_FFFF, data: f.data[..(f.len as usize).min(8)].to_vec(), fd: false }),
-            Some((_, MavMessage::CANFD_FRAME(f))) => Some(CanFrame { id: f.id & 0x1FFF_FFFF, data: f.data[..(f.len as usize).min(64)].to_vec(), fd: true }),
+            Some((_, MavMessage::CAN_FRAME(f))) => Some(CanFrame {
+                id: f.id & 0x1FFF_FFFF,
+                data: f.data[..(f.len as usize).min(8)].to_vec(),
+                fd: false,
+            }),
+            Some((_, MavMessage::CANFD_FRAME(f))) => Some(CanFrame {
+                id: f.id & 0x1FFF_FFFF,
+                data: f.data[..(f.len as usize).min(64)].to_vec(),
+                fd: true,
+            }),
             _ => None,
         })
     }
@@ -310,7 +363,9 @@ impl CanPort for MavCan {
         }
         if self.hub.link_id() == self.link {
             let _ = self.set_filter(None);
-            let _ = self.hub.command_long_to(self.sysid, Some(self.compid), MavCmd::MAV_CMD_CAN_FORWARD, forward_command(0));
+            let _ = self
+                .hub
+                .command_long_to(self.sysid, Some(self.compid), MavCmd::MAV_CMD_CAN_FORWARD, forward_command(0));
         }
     }
 }
@@ -342,7 +397,11 @@ pub fn mcast_decode(p: &[u8]) -> Option<CanFrame> {
     }
     let flags = u16::from_le_bytes([p[4], p[5]]);
     let id = u32::from_le_bytes([p[6], p[7], p[8], p[9]]);
-    Some(CanFrame { id: id & 0x1FFF_FFFF, data: p[10..].to_vec(), fd: flags & MCAST_FLAG_CANFD != 0 })
+    Some(CanFrame {
+        id: id & 0x1FFF_FFFF,
+        data: p[10..].to_vec(),
+        fd: flags & MCAST_FLAG_CANFD != 0,
+    })
 }
 
 /// CAN frames over UDP multicast (ArduPilot SITL's CAN).
@@ -358,12 +417,16 @@ impl Mcast {
         let group = Ipv4Addr::new(239, 65, 82, bus);
         let s = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP)).map_err(|e| e.to_string())?;
         s.set_reuse_address(true).map_err(|e| e.to_string())?;
-        s.bind(&SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, MCAST_PORT).into()).map_err(|e| format!("UDP port {MCAST_PORT}: {e}"))?;
+        s.bind(&SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, MCAST_PORT).into())
+            .map_err(|e| format!("UDP port {MCAST_PORT}: {e}"))?;
         s.join_multicast_v4(&group, &iface).map_err(|e| format!("joining {group}: {e}"))?;
         s.set_multicast_if_v4(&iface).map_err(|e| e.to_string())?;
         s.set_multicast_loop_v4(true).map_err(|e| e.to_string())?;
         let sock: UdpSocket = s.into();
-        Ok(Mcast { sock, group: SocketAddrV4::new(group, MCAST_PORT) })
+        Ok(Mcast {
+            sock,
+            group: SocketAddrV4::new(group, MCAST_PORT),
+        })
     }
 }
 
@@ -373,7 +436,9 @@ impl CanPort for Mcast {
     }
 
     fn recv(&self, timeout: Duration) -> Result<Option<CanFrame>, String> {
-        self.sock.set_read_timeout(Some(timeout.max(Duration::from_millis(1)))).map_err(|e| e.to_string())?;
+        self.sock
+            .set_read_timeout(Some(timeout.max(Duration::from_millis(1))))
+            .map_err(|e| e.to_string())?;
         let mut buf = [0u8; 128];
         match self.sock.recv_from(&mut buf) {
             Ok((n, _)) => Ok(mcast_decode(&buf[..n])),
@@ -394,7 +459,16 @@ pub struct Loopback {
 pub fn loopback_pair() -> (Loopback, Loopback) {
     let (a_tx, a_rx) = mpsc::channel();
     let (b_tx, b_rx) = mpsc::channel();
-    (Loopback { tx: Mutex::new(a_tx), rx: Mutex::new(b_rx) }, Loopback { tx: Mutex::new(b_tx), rx: Mutex::new(a_rx) })
+    (
+        Loopback {
+            tx: Mutex::new(a_tx),
+            rx: Mutex::new(b_rx),
+        },
+        Loopback {
+            tx: Mutex::new(b_tx),
+            rx: Mutex::new(a_rx),
+        },
+    )
 }
 
 impl CanPort for Loopback {
@@ -417,21 +491,40 @@ mod tests {
 
     #[test]
     fn slcan_lines() {
-        let f = CanFrame { id: 0x1E0A_F9FE, data: vec![0, 0, 0, 0, 0, 0, 0, 0xC1], fd: false };
+        let f = CanFrame {
+            id: 0x1E0A_F9FE,
+            data: vec![0, 0, 0, 0, 0, 0, 0, 0xC1],
+            fd: false,
+        };
         assert_eq!(slcan_line(&f), "T1E0AF9FE800000000000000C1");
         assert_eq!(parse_slcan("T1E0AF9FE800000000000000C1\r"), Some(f.clone()));
         // A timestamp after the data is ignored; a bell before it too.
         assert_eq!(parse_slcan("\x07T1E0AF9FE800000000000000C11234"), Some(f));
-        assert_eq!(parse_slcan("t1232AABB"), Some(CanFrame { id: 0x123, data: vec![0xAA, 0xBB], fd: false }));
+        assert_eq!(
+            parse_slcan("t1232AABB"),
+            Some(CanFrame {
+                id: 0x123,
+                data: vec![0xAA, 0xBB],
+                fd: false
+            })
+        );
         assert_eq!(parse_slcan("z"), None);
         assert_eq!(parse_slcan("T1E0AF9FE8000000"), None);
-        let fd = CanFrame { id: 5, data: (0..12).collect(), fd: true };
+        let fd = CanFrame {
+            id: 5,
+            data: (0..12).collect(),
+            fd: true,
+        };
         assert_eq!(parse_slcan(&slcan_line(&fd)), Some(fd));
     }
 
     #[test]
     fn mcast_packets() {
-        let f = CanFrame { id: 0x1001_550A, data: vec![1, 2, 3, 0xC0], fd: false };
+        let f = CanFrame {
+            id: 0x1001_550A,
+            data: vec![1, 2, 3, 0xC0],
+            fd: false,
+        };
         let p = mcast_encode(&f);
         assert_eq!(&p[..2], &[0x34, 0x29]);
         assert_eq!(u32::from_le_bytes([p[6], p[7], p[8], p[9]]), 0x9001_550A);
