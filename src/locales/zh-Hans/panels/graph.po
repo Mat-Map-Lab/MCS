@@ -29,6 +29,10 @@ msgid "Set home to draw the mission along its route."
 msgstr "设置家位置后即可沿航线绘制任务。"
 
 #: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
+msgstr ""
+
+#: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
 msgstr "假定已开启地形跟随（TERRAIN_ENABLE = 1）：若关闭，地形航点不会按图示飞行。"
 
@@ -93,10 +97,6 @@ msgstr "直行"
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
 msgstr "盘旋（第 {item} 项）：从进入航段到达处起，其盘旋圆飞一圈。"
-
-#: src/panels/graph/graphs.ts
-msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
-msgstr "按实际飞行的航线计算，每次跳转执行一次（其循环飞两遍）；每个盘旋圆飞一圈。"
 
 #: src/panels/graph/MissionGraphPanel.tsx
 msgctxt "graph label: home (one letter)"

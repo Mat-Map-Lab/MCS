@@ -192,18 +192,18 @@ parameters to have been read.
 
 ## Common commands
 
-| Command                 | What it does                                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| TAKEOFF                 | Climbs to its altitude. Make it the first item. It has no position                                          |
-| WAYPOINT                | Flies to a point                                                                                            |
-| LOITER_TURNS            | Circles a number of times, then goes on                                                                     |
-| LOITER_TIME             | Circles or holds for a time. Planes use only the sign of **Radius** here, so MCS shows the number in yellow |
-| LOITER_UNLIM            | Circles or holds until you take over. Items after it aren't flown                                           |
-| DO_JUMP                 | Goes to another item a set number of times, then carries on with the next one                               |
-| DO_CHANGE_SPEED         | Changes the target speed                                                                                    |
-| RETURN_TO_LAUNCH        | Goes to home, or to a rally point if one is set                                                             |
-| LAND                    | Lands at its position                                                                                       |
-| VTOL_TAKEOFF, VTOL_LAND | Takeoff and landing for a QuadPlane                                                                         |
+| Command                 | What it does                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| TAKEOFF                 | Climbs to its altitude. Make it the first item. It has no position                                                   |
+| WAYPOINT                | Flies to a point                                                                                                     |
+| LOITER_TURNS            | Circles a number of times, then goes on. On a plane, under one turn, the map draws only the part of the circle flown |
+| LOITER_TIME             | Circles or holds for a time. Planes use only the sign of **Radius** here, so MCS shows the number in yellow          |
+| LOITER_UNLIM            | Circles or holds until you take over. Items after it aren't flown                                                    |
+| DO_JUMP                 | Goes to another item a set number of times, then carries on with the next one                                        |
+| DO_CHANGE_SPEED         | Changes the target speed                                                                                             |
+| RETURN_TO_LAUNCH        | Goes to home, or to a rally point if one is set                                                                      |
+| LAND                    | Lands at its position                                                                                                |
+| VTOL_TAKEOFF, VTOL_LAND | Takeoff and landing for a QuadPlane                                                                                  |
 
 The list depends on the vehicle type. ArduPilot explains each one in
 [Mission commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).

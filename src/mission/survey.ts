@@ -1092,17 +1092,35 @@ function arcBetween(c: LatLonPair, a: LatLonPair, b: LatLonPair, hand: 1 | -1): 
  * entry leaves there too): ArduPlane leaves a LOITER_TURNS once its turns are done and, with XTrack
  * Tangent 1, its heading points at the next waypoint, which on the circle is only that one point.
  */
+/** A tangent entry this little of a turn (45°) from the first loiter's exit, before or past it,
+ *  skips that loiter on the first lap (racetrackStart). */
+export const SHORT_ENTRY = 1 / 8;
+
 function racetrackStart(
   end: { center: LatLonPair; entry: LatLonPair },
   r: number,
   hand: 1 | -1,
   from: LatLonPair | null,
-): { entry: LatLonPair; turns: number } {
+): { entry: LatLonPair; turns: number; straight?: LatLonPair } {
   const [c, e] = [end.center, end.entry];
   const t = from && tangentPoint({ lat: from[0], lon: from[1], radius: 0, hand: 1 }, { lat: c[0], lon: c[1], radius: r, hand });
   if (!t) return { entry: e, turns: 0.5 };
   // Left half a turn after the loop's entry, opposite it.
+  const kx = Math.cos((c[0] * Math.PI) / 180);
+  const angle = (lat: number, lon: number) => Math.atan2(lat - c[0], (unwrapLon(c[1], lon) - c[1]) * kx);
+  const [out, inAt] = [angle(2 * c[0] - e[0], 2 * c[1] - unwrapLon(c[1], e[1])), angle(t.lat, t.lon)];
   const arc = arcBetween(c, [t.lat, t.lon], [2 * c[0] - e[0], 2 * c[1] - unwrapLon(c[1], e[1])], hand);
+  // Joined within an eighth of a turn (45°) of its exit, before it (the plane can miss that heading)
+  // or just past it (round again to reach it): no loiter on the first lap (flown from the second).
+  // In along the line in (tangent to the circle at the tangent point) to where it meets the first
+  // leg's line (tangent at the exit): a turn of less than 45° onto the leg there, cutting neither
+  // the circle nor back across the leg. Two tangents meet r / cos(half the angle between) from the
+  // center, on the bisector.
+  if (arc < SHORT_ENTRY || arc > 1 - SHORT_ENTRY) {
+    const [nx, ny] = [Math.cos(inAt) + Math.cos(out), Math.sin(inAt) + Math.sin(out)];
+    const k = r / M_PER_DEG / (1 + Math.cos(inAt - out));
+    return { entry: [t.lat, t.lon], turns: 0.5, straight: [c[0] + ny * k, wrapLon(c[1] + (nx * k) / kx)] };
+  }
   return { entry: [t.lat, t.lon], turns: Math.max(0.01, Math.min(0.5, Math.round(arc * 100) / 100)) };
 }
 
@@ -1113,7 +1131,9 @@ function racetrackStart(
  * back on the first loiter's entry (the lap is whole), and for more than one lap a DO_JUMP back to
  * the first loiter (its target set where the block is: surveyRows.surveyJumps), "-1 will cause the
  * command to repeat indefinitely" (laps 0), else laps - 1 repeats. A tangent entry changes only how
- * the first lap comes in (racetrackStart). LOITER_TURNS: "Fractional turns
+ * the first lap comes in (racetrackStart): joined within 45° of its exit, the first lap comes in
+ * along its tangent to the first leg's line instead, and the first loiter is flown at the
+ * end of each lap but the last (before the DO_JUMP, which then goes back to the first leg). LOITER_TURNS: "Fractional turns
  * between 0 and 1 are supported"; radius "Positive values specify clockwise, negative values specify
  * counter-clockwise"; XTrack Tangent "If 1, track the line tangent to the circle to the next
  * waypoint" (ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html). A
@@ -1132,13 +1152,27 @@ export function racetrackItems(
   const r = loiterRadiusFlown(v.line.width / 2) * (s.turn === "ccw" ? -1 : 1);
   const at = ([lat, lon]: LatLonPair): MissionItem => ({ ...waypoint(lat, lon), command: NAV_WAYPOINT, frame: s.frame, z: s.alt });
   const first = racetrackStart(path.loiters[0], Math.abs(r), r < 0 ? -1 : 1, s.tangentEntry ? from : null);
-  const items = path.loiters.flatMap(({ center, entry, via }, k) => {
-    const turns = k === 0 ? first.turns : 0.5;
-    const loiter = loiterItem(s, center, turns, r, family);
-    return [entryWaypoint(at(k === 0 ? first.entry : entry), r, family), loiter, ...via.map(at)];
-  });
-  // The leg back along the other side, to where the first loiter is entered every lap: a whole lap.
-  items.push(entryWaypoint(at(path.loiters[0].entry), r, family));
+  const loiterAt = (center: LatLonPair, turns: number) => loiterItem(s, center, turns, r, family);
+  const [a, b] = path.loiters;
+  let items: MissionItem[];
+  if (first.straight) {
+    // In along the line in to the first leg's line, then along it; the first loiter flown after each lap but the last (the DO_JUMP
+    // goes back to the leg after it: surveyRows.surveyJumps).
+    items = [entryWaypoint(at(first.straight), r, family), ...a.via.map(at), entryWaypoint(at(b.entry), r, family), loiterAt(b.center, 0.5), ...b.via.map(at)];
+    items.push(entryWaypoint(at(a.entry), r, family));
+    if (s.laps !== 1) items.push(loiterAt(a.center, 0.5));
+  } else {
+    items = [
+      entryWaypoint(at(first.entry), r, family),
+      loiterAt(a.center, first.turns),
+      ...a.via.map(at),
+      entryWaypoint(at(b.entry), r, family),
+      loiterAt(b.center, 0.5),
+      ...b.via.map(at),
+    ];
+    // The leg back along the other side, to where the first loiter is entered every lap: a whole lap.
+    items.push(entryWaypoint(at(a.entry), r, family));
+  }
   if (s.laps !== 1) items.push(setField(setField(bareItem(s, DO_JUMP), "jumpTo", 1, family), "repeat", s.laps === 0 ? -1 : s.laps - 1, family));
   return withCamera(items, s, family);
 }

@@ -122,6 +122,15 @@ or round from the last lap. A plane leaves a LOITER_TURNS with **Exit tangent** 
 done and it's heading at the next waypoint. If the waypoint before is inside the first circle, the racetrack
 starts at its usual point.
 
+If the plane would join the first circle within 45° of the point where it leaves, just before it or just past
+it, it skips that loiter on the first lap. Joining just before, a plane can miss the heading it leaves on;
+joining just past, it has to go nearly all the way round to reach it. Instead, the plane comes in along the
+line that touches the circle, and the first waypoint is where that line meets the first leg. It turns less
+than 45° onto the leg there. With more than one lap, the first loiter's half turn comes after the waypoint
+that closes each lap, and the **DO_JUMP** goes back to the first leg. The last lap ends after that half turn.
+
+On the map, each end shows only the half of its circle the plane flies, not the whole circle.
+
 A turn radius over 255 m is rounded down to whole 10 m, as ArduPlane stores it.
 
 ## Loops

@@ -179,21 +179,33 @@ const FIRST_SEQ = 1;
 const LOITER_TURNS = 18;
 
 /** The items with each survey's own DO_JUMP (a racetrack's laps) going back to its block's first
- *  loiter (else its first row), wherever the block is now. Returns `items` itself when nothing changes. */
+ *  loiter (else its first row), wherever the block is now; right after a loiter (a racetrack that
+ *  starts on its first leg, its first loiter flown at the end of each lap: survey.racetrackItems),
+ *  back to the block's second waypoint. Returns `items` itself when nothing changes. */
 export function surveyJumps(items: PlanItem[], family: Family): PlanItem[] {
   if (!items.some((it) => it.survey !== undefined)) return items;
   const first = new Map<number, number>();
   const loiter = new Map<number, number>();
+  const second = new Map<number, number>();
+  const seen = new Map<number, number>();
   items.forEach((it, i) => {
     if (it.survey === undefined) return;
     if (!first.has(it.survey)) first.set(it.survey, i);
     if (it.command === LOITER_TURNS && !loiter.has(it.survey)) loiter.set(it.survey, i);
+    if (isPositional(it)) {
+      const n = (seen.get(it.survey) ?? 0) + 1;
+      seen.set(it.survey, n);
+      if (n === 2) second.set(it.survey, i);
+    }
   });
   let changed = false;
-  const out = items.map((it) => {
+  const out = items.map((it, i) => {
     if (it.survey === undefined) return it;
     const target = getField(it, "jumpTo", family);
-    const want = (loiter.get(it.survey) ?? first.get(it.survey)!) + FIRST_SEQ;
+    if (target === undefined) return it;
+    const prev = items[i - 1];
+    const afterLoiter = prev?.survey === it.survey && prev.command === LOITER_TURNS && second.has(it.survey);
+    const want = (afterLoiter ? second.get(it.survey)! : (loiter.get(it.survey) ?? first.get(it.survey)!)) + FIRST_SEQ;
     if (target === undefined || target === want) return it;
     changed = true;
     return { ...it, ...setField(it, "jumpTo", want, family) };

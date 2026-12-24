@@ -123,7 +123,8 @@ export const GRAPHS: GraphDef[] = [
 
 export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
 
-const routeNote = () => t`Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round.`;
+const routeNote = () =>
+  t`Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns).`;
 
 /** The caution distance (SYSTEM > Settings > Mission planning): meters, and as shown. */
 export interface Caution {
