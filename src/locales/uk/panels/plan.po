@@ -1321,6 +1321,10 @@ msgstr "Завершити лінію"
 msgid "Spacing ({shortUnit})"
 msgstr "Інтервал ({shortUnit})"
 
+#: src/panels/plan/MissionButtons.tsx
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "Запис через повільний або поганий радіозв'язок: надсилає кілька елементів одразу, не чекаючи, поки апарат запитає кожен. Як і «Записати», замінює те, що є на апараті (порожньо = очищає), і завершується лише після підтвердження апаратом."
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Place it with a click on the MISSION map or a 3D map's terrain"
 msgstr "Розмістити клацанням на карті екрана МІСІЯ або на рельєфі 3D-карти"
@@ -1645,6 +1649,11 @@ msgstr "Показати вибрані точки маршруту на пан�
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: показує {source}"
+
+#: src/panels/plan/MissionButtons.tsx
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "Швидкий запис"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"

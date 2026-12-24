@@ -1321,6 +1321,10 @@ msgstr "完成线"
 msgid "Spacing ({shortUnit})"
 msgstr "间距（{shortUnit}）"
 
+#: src/panels/plan/MissionButtons.tsx
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "适用于缓慢或较差的无线电链路：一次发送多个项目，而不是等待载具逐个请求。与“写入”一样，它会替换载具上的内容（空 = 清除），并且只有在载具确认后才算完成。"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Place it with a click on the MISSION map or a 3D map's terrain"
 msgstr "在任务地图或 3D 地图的地形上点击以放置"
@@ -1645,6 +1649,11 @@ msgstr "在任务面板中显示所选航点"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint}（P{slot}）。0：显示 {source}"
+
+#: src/panels/plan/MissionButtons.tsx
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "快速写入"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"

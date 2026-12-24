@@ -59,9 +59,9 @@ export async function readFromVehicle(sysid: number, kind: MissionKind = "missio
   }
 }
 
-export async function writeToVehicle(sysid: number, mission: Mission, kind: MissionKind = "mission"): Promise<void> {
+export async function writeToVehicle(sysid: number, mission: Mission, kind: MissionKind = "mission", fast = false): Promise<void> {
   try {
-    await api.missionUpload(sysid, kind, mission);
+    await api.missionUpload(sysid, kind, mission, fast);
     lists[kind].set({ sysid, mission });
     logMessage(writtenMessage(kind, mission));
   } finally {

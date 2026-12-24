@@ -1321,6 +1321,10 @@ msgstr "Concluir linha"
 msgid "Spacing ({shortUnit})"
 msgstr "Espaçamento ({shortUnit})"
 
+#: src/panels/plan/MissionButtons.tsx
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "Gravar por um enlace de rádio lento ou ruim: envia vários itens por vez em vez de esperar o veículo pedir cada um. Como Gravar, substitui o que está no veículo (vazio = apaga) e só termina quando o veículo confirma."
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Place it with a click on the MISSION map or a 3D map's terrain"
 msgstr "Posicione-a com um clique no mapa da MISSÃO ou no terreno de um mapa 3D"
@@ -1645,6 +1649,11 @@ msgstr "Mostrar os waypoints selecionados no painel Missão"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: mostra {source}"
+
+#: src/panels/plan/MissionButtons.tsx
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "Gravação rápida"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"

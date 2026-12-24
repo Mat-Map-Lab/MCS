@@ -182,7 +182,7 @@ export interface Commands {
   mission_catalog: { args: { }; result: Catalog };
   mission_download: { args: { sysid: number; kind: MissionKind }; result: Mission };
   mission_save_file: { args: { path: string; mission: Mission }; result: void };
-  mission_upload: { args: { sysid: number; kind: MissionKind; mission: Mission }; result: void };
+  mission_upload: { args: { sysid: number; kind: MissionKind; mission: Mission; fast: boolean }; result: void };
   modes_for: { args: { firmware: Firmware }; result: Array<ModeInfo> };
   move_cursor_by: { args: { dx: number; dy: number }; result: void };
   named_values: { args: { sysid: number }; result: Array<string> };

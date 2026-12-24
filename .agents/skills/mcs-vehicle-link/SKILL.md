@@ -58,7 +58,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - `mavlink` 0.21: dialect path is `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is
   `u32` (MCS uses u8 ids and ignores > 255). The `mav2-message-extensions` feature is on (needed
   for `mission_type`), so build messages with `..Default::default()`.
-- Serial `recv()` retries timeouts forever: the serial reader uses `try_recv()`.
+- Serial: `serial.rs`, not the crate's: a blocked read holds up sends on Windows
 
 ## Trying it
 - No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane),

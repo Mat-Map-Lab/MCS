@@ -112,7 +112,7 @@ export async function flying({ mcs, page, expect }) {
   };
   if (await actions.getByText("DISARMED").count()) {
     await mcs.screen("plan");
-    await plan.getByRole("button", { name: "Write" }).click();
+    await plan.getByRole("button", { name: /Write$/ }).click();
     await mcs.screen("data");
   }
   await expect(actions.getByRole("button", { name: "Restart Mission" })).toBeEnabled({ timeout: 30_000 });
