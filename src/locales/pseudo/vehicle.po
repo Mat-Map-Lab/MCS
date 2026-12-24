@@ -1709,6 +1709,10 @@ msgstr ""
 msgid "SITL (simulated)"
 msgstr ""
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)"
+msgstr ""
+
 #: src/vehicle/paramStore.ts
 msgid "Options and ranges may differ from the vehicle's."
 msgstr ""
@@ -6025,10 +6029,6 @@ msgstr ""
 
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
-msgstr ""
-
-#: src/vehicle/OsdSetup.tsx
-msgid "MSP OSD only: not drawn with this OSD type"
 msgstr ""
 
 #: src/vehicle/DroneCan.tsx

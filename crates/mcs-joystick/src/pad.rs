@@ -79,7 +79,14 @@ impl AxisKind {
     pub fn lever(self) -> bool {
         matches!(
             self,
-            AxisKind::LeftTrigger | AxisKind::RightTrigger | AxisKind::Z | AxisKind::Slider | AxisKind::Dial | AxisKind::Throttle | AxisKind::Accelerator | AxisKind::Brake
+            AxisKind::LeftTrigger
+                | AxisKind::RightTrigger
+                | AxisKind::Z
+                | AxisKind::Slider
+                | AxisKind::Dial
+                | AxisKind::Throttle
+                | AxisKind::Accelerator
+                | AxisKind::Brake
         )
     }
 }
@@ -133,7 +140,9 @@ impl PadInfo {
     }
 
     pub fn axis_name(&self, i: u8) -> String {
-        self.axes.get(i as usize).map_or_else(|| format!("axis {}", u32::from(i) + 1), |a| a.name.clone())
+        self.axes
+            .get(i as usize)
+            .map_or_else(|| format!("axis {}", u32::from(i) + 1), |a| a.name.clone())
     }
 
     pub fn button_name(&self, i: u16) -> String {
@@ -169,7 +178,10 @@ impl PadState {
             buttons[*b as usize] = true;
         }
         let t = triggers.map(|v| v * 2.0 - 1.0);
-        PadState { axes: vec![sticks[0], sticks[1], sticks[2], sticks[3], t[0], t[1]], buttons }
+        PadState {
+            axes: vec![sticks[0], sticks[1], sticks[2], sticks[3], t[0], t[1]],
+            buttons,
+        }
     }
 }
 
@@ -182,20 +194,61 @@ pub trait PadSource: Send {
 }
 
 /// XInput's buttons, in [`PadState::buttons`] order, as printed on an Xbox-style gamepad.
-pub const GAMEPAD_BUTTONS: [&str; 14] =
-    ["A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Left stick click", "Right stick click", "D-pad up", "D-pad down", "D-pad left", "D-pad right"];
+pub const GAMEPAD_BUTTONS: [&str; 14] = [
+    "A",
+    "B",
+    "X",
+    "Y",
+    "LB",
+    "RB",
+    "Back",
+    "Start",
+    "Left stick click",
+    "Right stick click",
+    "D-pad up",
+    "D-pad down",
+    "D-pad left",
+    "D-pad right",
+];
 /// [`GAMEPAD_BUTTONS`] index of Back (turns the joystick off in the default setups).
 pub const GAMEPAD_BACK: u16 = 6;
 /// XInput's axes, in [`PadState::axes`] order.
-pub const GAMEPAD_AXES: [AxisKind; 6] = [AxisKind::LeftX, AxisKind::LeftY, AxisKind::RightX, AxisKind::RightY, AxisKind::LeftTrigger, AxisKind::RightTrigger];
+pub const GAMEPAD_AXES: [AxisKind; 6] = [
+    AxisKind::LeftX,
+    AxisKind::LeftY,
+    AxisKind::RightX,
+    AxisKind::RightY,
+    AxisKind::LeftTrigger,
+    AxisKind::RightTrigger,
+];
+
+fn gamepad_name(slot: u8) -> String {
+    format!("Xbox-style gamepad {}", slot + 1)
+}
+
+/// A device as the user knows it, plugged in or not; as `deviceName` in src/joystick/joystick.ts
+/// (a HID device's product name is known only while it is plugged in: its id otherwise).
+pub fn device_name(devices: &[PadInfo], id: &str) -> String {
+    match devices.iter().find(|d| d.id == id) {
+        Some(d) => d.name.clone(),
+        None => XInput::slot(id).map_or_else(|| id.to_string(), gamepad_name),
+    }
+}
 
 /// An XInput gamepad's description.
 pub fn gamepad_info(slot: u8) -> PadInfo {
     PadInfo {
         id: format!("xinput:{slot}"),
-        name: format!("Xbox-style gamepad {}", slot + 1),
+        name: gamepad_name(slot),
         kind: PadKind::Gamepad,
-        axes: GAMEPAD_AXES.iter().map(|k| AxisInfo { name: k.label().into(), lever: k.lever(), kind: Some(*k) }).collect(),
+        axes: GAMEPAD_AXES
+            .iter()
+            .map(|k| AxisInfo {
+                name: k.label().into(),
+                lever: k.lever(),
+                kind: Some(*k),
+            })
+            .collect(),
         buttons: GAMEPAD_BUTTONS.iter().map(|s| s.to_string()).collect(),
     }
 }
@@ -213,7 +266,9 @@ pub fn trigger(v: u8) -> f32 {
 /// XInput's button bits (XINPUT_GAMEPAD_*) as [`PadState::buttons`].
 pub fn buttons_from_xinput(w: u16) -> Vec<bool> {
     // XINPUT_GAMEPAD_* values (XInput.h), in GAMEPAD_BUTTONS order.
-    const XI: [u16; 14] = [0x1000, 0x2000, 0x4000, 0x8000, 0x0100, 0x0200, 0x0020, 0x0010, 0x0040, 0x0080, 0x0001, 0x0002, 0x0004, 0x0008];
+    const XI: [u16; 14] = [
+        0x1000, 0x2000, 0x4000, 0x8000, 0x0100, 0x0200, 0x0020, 0x0010, 0x0040, 0x0080, 0x0001, 0x0002, 0x0004, 0x0008,
+    ];
     XI.iter().map(|x| w & x != 0).collect()
 }
 
@@ -237,7 +292,14 @@ impl XInput {
         }
         let g = s.Gamepad;
         Some(PadState {
-            axes: vec![stick(g.sThumbLX), stick(g.sThumbLY), stick(g.sThumbRX), stick(g.sThumbRY), trigger(g.bLeftTrigger), trigger(g.bRightTrigger)],
+            axes: vec![
+                stick(g.sThumbLX),
+                stick(g.sThumbLY),
+                stick(g.sThumbRX),
+                stick(g.sThumbRY),
+                trigger(g.bLeftTrigger),
+                trigger(g.bRightTrigger),
+            ],
             buttons: buttons_from_xinput(g.wButtons),
         })
     }

@@ -44,10 +44,6 @@ msgstr "无"
 msgid "Loaded: {loaded}."
 msgstr "已加载：{loaded}。"
 
-#: src/layout/AdsbEditor.tsx
-msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
-msgstr "载具的 ADS-B 接收机收到的飞行器（ArduPilot：已设置 ADSB_TYPE，以 SRn_ADSB 速率发送），绘制在飞行地图上并朝向其航向。将鼠标悬停在其上可查看详情。"
-
 #: src/layout/ActionsLayoutEditor.tsx
 msgctxt "a heading's text"
 msgid "Text"
@@ -159,6 +155,10 @@ msgstr "（其他预设未勾选的所有载具类型）"
 msgid "Horizon (AHI)"
 msgstr "地平仪（AHI）"
 
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "载具的 ADS-B 接收机收到的飞行器（ArduPilot：已设置 ADSB_TYPE，以 MAVn_ADSB 速率发送，固件 4.6 及更早版本为 SRn_ADSB），绘制在飞行地图上并朝向其航向。将鼠标悬停在其上可查看详情。"
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center up-down, as % of the HUD (50 = center)"
 msgstr "上下中心，占 HUD 的百分比（50 = 居中）"
@@ -180,10 +180,6 @@ msgstr "导出当前设置"
 #: src/layout/ProfilesEditor.tsx
 msgid "Delete it?"
 msgstr "删除？"
-
-#: src/layout/TapesEditor.tsx
-msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
-msgstr "相对于返航点的高度，按飞控报告的值。仅显示单位，与以前相同。"
 
 #: src/layout/ProfilesEditor.tsx
 msgctxt "profile part group"
@@ -1435,6 +1431,10 @@ msgstr "将此预设保存到文件"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Shape"
 msgstr "形状"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "相对于返航点的高度，按飞控报告的值。仅显示单位。"
 
 #: src/layout/AoaZonesEditor.tsx
 msgid "uses {uses}°"

@@ -312,10 +312,6 @@ msgid "The leg's two waypoints"
 msgstr "שתי נקודות הציון של הקטע"
 
 #: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place or move it"
-msgstr "נקודת החזרה של הגדר (ArduPlane טס לכאן לאחר חריגה): לחץ כדי למקם או להזיז אותה"
-
-#: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "לחץ שוב כדי להניח אותו."
 
@@ -901,10 +897,6 @@ msgstr "בית"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "עריכת האזור, התבנית, המרווח, הגובה והמצלמה של סקר זה (מצב סקר)"
-
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load file</1>."
-msgstr "לחץ על המפה כדי להוסיף נקודות ציון, או השתמש ב<0>קרא</0> / <1>טעינת קובץ</1>."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -1660,6 +1652,10 @@ msgid "The Earth's bulge between the antenna and the vehicle, with the effective
 msgstr "בליטת כדור הארץ בין האנטנה לכלי, עם מקדם רדיוס כדור הארץ האפקטיבי k (4/3 באטמוספרה תקנית)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Read</0> / <1>Load</1>."
+msgstr "לחץ על המפה כדי להוסיף נקודות ציון, או השתמש ב<0>קרא</0> / <1>טעינה</1>."
+
+#: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every climb angle"
 msgstr "נעילת כל זוויות הטיפוס"
 
@@ -1872,10 +1868,6 @@ msgstr "תוכן"
 msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
 msgstr "פריטים {firstItem}–{lastItem} (כפי שנשלחים לכלי). גרור כדי להזיז את הסקר."
 
-#: src/panels/plan/WaypointTablePanel.tsx
-msgid "Click on the map to add waypoints, or use <0>Load file</0>."
-msgstr "לחץ על המפה כדי להוסיף נקודות ציון, או השתמש ב<0>טעינת קובץ</0>."
-
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
 msgstr "חיפוש בריבוע מתרחב: ממרכז האזור החוצה במקטעים של 1, 1, 2, 2, 3, 3… מרווחים עם פניות של 90°, עד שמקטע היה יוצא מהאזור"
@@ -1884,10 +1876,6 @@ msgstr "חיפוש בריבוע מתרחב: ממרכז האזור החוצה ב�
 msgctxt "mission table column: fence / rally item type"
 msgid "Type"
 msgstr "סוג"
-
-#: src/panels/plan/planTools.tsx
-msgid "Fence return point (ArduPlane flies here after a breach): click to place / move it"
-msgstr "נקודת החזרה של הגדר (ArduPlane טס לכאן לאחר חריגה): לחץ כדי למקם / להזיז אותה"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -1927,6 +1915,10 @@ msgstr "נעול: הכיוון מנקודת הציון הקודמת"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Every selected item, of every list (as Delete)"
 msgstr "כל פריט נבחר, מכל רשימה (כמו Delete)"
+
+#: src/panels/plan/planTools.tsx
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "נקודת החזרה של הגדר: לחץ כדי למקם או להזיז אותה. ArduPlane טס לכאן לאחר חריגה רק אם FENCE_ACTION הוא 6 או 7 (Guided) ו-FENCE_RET_RALLY הוא 0"
 
 #: src/panels/plan/planTools.tsx
 msgid "Survey circle: click its center on the terrain, then drag its edge or type the radius"
@@ -2142,6 +2134,10 @@ msgstr "{0, plural, one {קטע אחד, {distance} (אין מהירות שיוט
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude frame of every survey waypoint"
 msgstr "מסגרת הגובה של כל נקודות הציון בסקר"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Click on the map to add waypoints, or use <0>Load</0>."
+msgstr "לחץ על המפה כדי להוסיף נקודות ציון, או השתמש ב<0>טעינה</0>."
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"

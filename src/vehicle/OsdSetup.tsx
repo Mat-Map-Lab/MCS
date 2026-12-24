@@ -141,7 +141,7 @@ function ScreenEditor(props: {
   /** Why a shown item isn't (properly) seen on the OSD. */
   const problemOf = (i: OsdItem): string | null => {
     if (!i.on) return null;
-    if (!drawable(i.id, get)) return t`MSP OSD only: not drawn with this OSD type`;
+    if (!drawable(i.id, get)) return t`Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)`;
     if (offGrid(i, grid)) return t`Outside the screen: not drawn`;
     const others = overlapping.get(i.id)?.join(", ");
     return others ? t`Overlaps ${others}` : null;

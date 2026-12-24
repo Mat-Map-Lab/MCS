@@ -1709,6 +1709,10 @@ msgstr "{name}：不为空"
 msgid "SITL (simulated)"
 msgstr "SITL（模拟）"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)"
+msgstr "不绘制：需要 OSD 类型 MSP（而非 MSP_DISPLAYPORT）"
+
 #: src/vehicle/paramStore.ts
 msgid "Options and ranges may differ from the vehicle's."
 msgstr "选项和范围可能与载具上的不同。"
@@ -6027,10 +6031,6 @@ msgstr "持续时间须大于 0 且不超过 {maxDuration} s"
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "其他失控保护"
-
-#: src/vehicle/OsdSetup.tsx
-msgid "MSP OSD only: not drawn with this OSD type"
-msgstr "仅限 MSP OSD：此 OSD 类型不绘制"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Restart this node"

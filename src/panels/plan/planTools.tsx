@@ -146,11 +146,13 @@ const FENCE_TOOLS: { id: FenceTool; label: string; icon: ReactNode; title: strin
       return t({ message: "Return", context: "fence tool: the fence return point" });
     },
     icon: <IconReturn />,
+    // https://ardupilot.org/plane/docs/parameters.html#fence-action (RTL and AUTOLAND don't use it),
+    // #fence-ret-rally (1: the nearest rally point instead).
     get title() {
-      return t`Fence return point (ArduPlane flies here after a breach): click to place / move it`;
+      return t`Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0`;
     },
     get title3d() {
-      return t`Fence return point (ArduPlane flies here after a breach): click to place or move it`;
+      return t`Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0`;
     },
   },
 ];

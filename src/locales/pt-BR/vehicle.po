@@ -1709,6 +1709,10 @@ msgstr "{name}: não está vazia"
 msgid "SITL (simulated)"
 msgstr "SITL (simulado)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)"
+msgstr "Não desenhado: requer o tipo de OSD MSP (não MSP_DISPLAYPORT)"
+
 #: src/vehicle/paramStore.ts
 msgid "Options and ranges may differ from the vehicle's."
 msgstr "As opções e faixas podem ser diferentes das do veículo."
@@ -6027,10 +6031,6 @@ msgstr "A duração deve ser maior que 0 e no máximo {maxDuration} s"
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "Outros failsafes"
-
-#: src/vehicle/OsdSetup.tsx
-msgid "MSP OSD only: not drawn with this OSD type"
-msgstr "Só OSD MSP: não é desenhado com este tipo de OSD"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Restart this node"

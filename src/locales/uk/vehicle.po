@@ -1709,6 +1709,10 @@ msgstr "{name}: не порожня"
 msgid "SITL (simulated)"
 msgstr "SITL (симульовано)"
 
+#: src/vehicle/OsdSetup.tsx
+msgid "Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)"
+msgstr "Не малюється: потрібен тип OSD MSP (не MSP_DISPLAYPORT)"
+
 #: src/vehicle/paramStore.ts
 msgid "Options and ranges may differ from the vehicle's."
 msgstr "Варіанти й діапазони можуть відрізнятися від тих, що в апараті."
@@ -6027,10 +6031,6 @@ msgstr "Тривалість має бути більшою за 0 і не бі�
 #: src/vehicle/failsafeFlow.ts
 msgid "Other failsafes"
 msgstr "Інші фейлсейфи"
-
-#: src/vehicle/OsdSetup.tsx
-msgid "MSP OSD only: not drawn with this OSD type"
-msgstr "Лише MSP OSD: не малюється з цим типом OSD"
 
 #: src/vehicle/DroneCan.tsx
 msgid "Restart this node"

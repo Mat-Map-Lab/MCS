@@ -1,7 +1,8 @@
 //! ADS-B traffic: other aircraft heard by the vehicle's ADS-B receiver, which the autopilot
-//! forwards as ADSB_VEHICLE (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate; a uAvionix
-//! receiver on its own MAVLink port sends them too). Kept per ICAO address, decoded into SI,
-//! forgotten [`FORGET_AFTER`] after the last report. Any system on the link may report traffic.
+//! forwards as ADSB_VEHICLE (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in
+//! 4.6 and earlier; a uAvionix receiver on its own MAVLink port sends them too). Kept per ICAO
+//! address, decoded into SI, forgotten [`FORGET_AFTER`] after the last report. Any system on the
+//! link may report traffic.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -75,8 +76,7 @@ impl From<AdsbEmitterType> for AdsbCategory {
             ADSB_EMITTER_TYPE_EMERGENCY_SURFACE => Self::EmergencySurface,
             ADSB_EMITTER_TYPE_SERVICE_SURFACE => Self::ServiceSurface,
             ADSB_EMITTER_TYPE_POINT_OBSTACLE => Self::PointObstacle,
-            ADSB_EMITTER_TYPE_NO_INFO | ADSB_EMITTER_TYPE_UNASSIGNED | ADSB_EMITTER_TYPE_UNASSIGNED2
-            | ADSB_EMITTER_TYPE_UNASSGINED3 => Self::Unknown,
+            ADSB_EMITTER_TYPE_NO_INFO | ADSB_EMITTER_TYPE_UNASSIGNED | ADSB_EMITTER_TYPE_UNASSIGNED2 | ADSB_EMITTER_TYPE_UNASSGINED3 => Self::Unknown,
         }
     }
 }
@@ -145,9 +145,13 @@ impl AdsbAircraft {
                 AdsbAltitudeType::ADSB_ALTITUDE_TYPE_GEOMETRIC => AdsbAltitudeKind::Geometric,
                 AdsbAltitudeType::ADSB_ALTITUDE_TYPE_PRESSURE_QNH => AdsbAltitudeKind::Pressure,
             },
-            heading: f.contains(AdsbFlags::ADSB_FLAGS_VALID_HEADING).then_some((m.heading as f32 / 100.0).rem_euclid(360.0)),
+            heading: f
+                .contains(AdsbFlags::ADSB_FLAGS_VALID_HEADING)
+                .then_some((m.heading as f32 / 100.0).rem_euclid(360.0)),
             speed: f.contains(AdsbFlags::ADSB_FLAGS_VALID_VELOCITY).then_some(m.hor_velocity as f32 / 100.0),
-            vspeed: f.contains(AdsbFlags::ADSB_FLAGS_VERTICAL_VELOCITY_VALID).then_some(m.ver_velocity as f32 / 100.0),
+            vspeed: f
+                .contains(AdsbFlags::ADSB_FLAGS_VERTICAL_VELOCITY_VALID)
+                .then_some(m.ver_velocity as f32 / 100.0),
             category: m.emitter_type.into(),
             simulated: f.contains(AdsbFlags::ADSB_FLAGS_SIMULATED),
             age: m.tslc as f32,
@@ -186,7 +190,10 @@ impl Traffic {
         self.aircraft.retain(|_, (_, t)| now.saturating_duration_since(*t) < FORGET_AFTER);
         self.aircraft
             .values()
-            .map(|(a, t)| AdsbAircraft { age: now.saturating_duration_since(*t).as_secs_f32(), ..a.clone() })
+            .map(|(a, t)| AdsbAircraft {
+                age: now.saturating_duration_since(*t).as_secs_f32(),
+                ..a.clone()
+            })
             .collect()
     }
 
@@ -245,7 +252,10 @@ mod tests {
         let mut m = report(1);
         m.flags = AdsbFlags::ADSB_FLAGS_VALID_COORDS;
         let a = AdsbAircraft::from_mavlink(&m, 1).unwrap();
-        assert_eq!((a.callsign, a.squawk, a.altitude, a.heading, a.speed, a.vspeed), (None, None, None, None, None, None));
+        assert_eq!(
+            (a.callsign, a.squawk, a.altitude, a.heading, a.speed, a.vspeed),
+            (None, None, None, None, None, None)
+        );
         assert!(!a.simulated);
         m.flags = AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE;
         assert!(AdsbAircraft::from_mavlink(&m, 1).is_none());

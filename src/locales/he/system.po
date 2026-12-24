@@ -1754,10 +1754,6 @@ msgstr "כן"
 msgid "Speed"
 msgstr "מהירות"
 
-#: src/system/SpokenAlertsSetting.tsx
-msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
-msgstr "נאמרות כשהן קורות, לכל כלי מחובר (\"כלי 2, חמוש\" כשיש יותר מאחד). לא בזמן השמעת יומן טלמטריה. פעולת \"אמירה\" של פונקציות לוגיות נאמרת בכל מקרה."
-
 #: src/system/PluginsSettings.tsx
 msgid "Refresh"
 msgstr "רענון"
@@ -2813,6 +2809,10 @@ msgstr "כללי"
 #: src/system/TerrainSourceSetting.tsx
 msgid "Where {chosen} has no data, use {other} for:"
 msgstr "היכן שאין ל-{chosen} נתונים, שימוש ב-{other} עבור:"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "נאמרות כשהן קורות, לכל כלי מחובר (\"כלי 2, חמוש\" כשיש יותר מאחד). לא בזמן השמעת יומן טלמטריה. פעולת \"Speak\" של פונקציות לוגיות נאמרת בכל מקרה."
 
 #: src/system/SystemSettings.tsx
 msgid "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"

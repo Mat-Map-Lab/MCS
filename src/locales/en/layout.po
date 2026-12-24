@@ -44,10 +44,6 @@ msgstr "nothing"
 msgid "Loaded: {loaded}."
 msgstr "Loaded: {loaded}."
 
-#: src/layout/AdsbEditor.tsx
-msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
-msgstr "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their heading. Hover over one for its details."
-
 #: src/layout/ActionsLayoutEditor.tsx
 msgctxt "a heading's text"
 msgid "Text"
@@ -159,6 +155,10 @@ msgstr "(every vehicle type not ticked on another preset)"
 msgid "Horizon (AHI)"
 msgstr "Horizon (AHI)"
 
+#: src/layout/AdsbEditor.tsx
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+
 #: src/layout/HudLayoutEditor.tsx
 msgid "Center up-down, as % of the HUD (50 = center)"
 msgstr "Center up-down, as % of the HUD (50 = center)"
@@ -180,10 +180,6 @@ msgstr "Export current setup"
 #: src/layout/ProfilesEditor.tsx
 msgid "Delete it?"
 msgstr "Delete it?"
-
-#: src/layout/TapesEditor.tsx
-msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
-msgstr "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before."
 
 #: src/layout/ProfilesEditor.tsx
 msgctxt "profile part group"
@@ -1435,6 +1431,10 @@ msgstr "Save this preset to a file"
 #: src/layout/HudLayoutEditor.tsx
 msgid "Shape"
 msgstr "Shape"
+
+#: src/layout/TapesEditor.tsx
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "Height above the home position, as the autopilot reports it. Shown with its unit alone."
 
 #: src/layout/AoaZonesEditor.tsx
 msgid "uses {uses}°"

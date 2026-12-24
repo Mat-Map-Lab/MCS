@@ -86,10 +86,11 @@ export function AdsbEditor() {
           <Trans>All to defaults</Trans>
         </button>
       </div>
+      {/* The rate parameters: https://ardupilot.org/copter/docs/common-ads-b-receiver.html */}
       <p className="muted small layout-page-intro">
         <Trans>
-          Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the SRn_ADSB rate), drawn on the Flight Map and turned to their
-          heading. Hover over one for its details.
+          Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn
+          on the Flight Map and turned to their heading. Hover over one for its details.
         </Trans>{" "}
         <b>
           {traffic.length === 0

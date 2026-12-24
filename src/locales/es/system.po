@@ -1754,10 +1754,6 @@ msgstr "Sí"
 msgid "Speed"
 msgstr "Velocidad"
 
-#: src/system/SpokenAlertsSetting.tsx
-msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Say\" action is spoken either way."
-msgstr "Se dicen cuando ocurren, para cada vehículo conectado (\"Vehículo 2, Armado\" cuando hay más de uno). No mientras se reproduce un registro de telemetría. La acción \"Decir\" de las funciones lógicas se pronuncia en cualquier caso."
-
 #: src/system/PluginsSettings.tsx
 msgid "Refresh"
 msgstr "Actualizar"
@@ -2813,6 +2809,10 @@ msgstr "General"
 #: src/system/TerrainSourceSetting.tsx
 msgid "Where {chosen} has no data, use {other} for:"
 msgstr "Donde {chosen} no tenga datos, usar {other} para:"
+
+#: src/system/SpokenAlertsSetting.tsx
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "Se dicen cuando ocurren, para cada vehículo conectado (\"Vehículo 2, Armado\" cuando hay más de uno). No mientras se reproduce un registro de telemetría. La acción \"Speak\" de las funciones lógicas se pronuncia en cualquier caso."
 
 #: src/system/SystemSettings.tsx
 msgid "{a, plural, one {Terrain Tiles (AWS): # tile} other {Terrain Tiles (AWS): # tiles}}"

@@ -1,5 +1,5 @@
 // SYSTEM > Settings > Spoken alerts: what MCS reads out (core/spokenAlerts.ts) and in which voice
-// (core/speech.ts, also logic functions' "Say"). The only place either is edited.
+// (core/speech.ts, also logic functions' "Speak"). The only place either is edited.
 import { useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -68,7 +68,7 @@ export function SpokenAlertsSetting() {
             <span className="muted small">
               <Trans>
                 Said as they happen, for every connected vehicle ("Vehicle 2, Armed" when there is more than one). Not while a telemetry log is played back.
-                Logic functions' "Say" action is spoken either way.
+                Logic functions' "Speak" action is spoken either way.
               </Trans>
             </span>
           </span>

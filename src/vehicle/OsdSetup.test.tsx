@@ -213,7 +213,7 @@ describe("OSD page", () => {
     await open(stacked);
     await waitFor(() => expect(item("RSSI")).not.toBeNull());
     expect(item("ARMING")).toBeNull();
-    expect(screen.getByText("MSP OSD only: not drawn with this OSD type")).toBeInTheDocument();
+    expect(screen.getByText("Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)")).toBeInTheDocument();
     expect(screen.queryByText(/^Overlaps/)).toBeNull();
     cleanup();
     await open({ ...stacked, OSD_TYPE: 3 });

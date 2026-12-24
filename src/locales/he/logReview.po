@@ -422,6 +422,10 @@ msgstr "ממוצע"
 msgid "Other .tlog…"
 msgstr ".tlog אחר…"
 
+#: src/logReview/LogReview.tsx
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "לחיצה: מעבר לשם · גרירה: בחירה · Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הכול"
+
 #: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "פתחת .bin? קשר את ה-.tlog של אותה טיסה כדי לתת להודעות שלו את החומרות שלהן: MCS מחפש אותו."
@@ -528,10 +532,6 @@ msgstr "הסר מרשימה זו (הקובץ נשאר)"
 #: src/logReview/LogReview.tsx
 msgid "Message severities from {path}"
 msgstr "חומרות הודעות מתוך {path}"
-
-#: src/logReview/LogReview.tsx
-msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
-msgstr "לחיצה: ניגון משם · גרירה: בחירה · Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הכול"
 
 #: src/logReview/logLayers.tsx
 msgctxt "map layer: log messages"

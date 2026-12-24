@@ -422,6 +422,10 @@ msgstr "Media"
 msgid "Other .tlog…"
 msgstr "Otro .tlog…"
 
+#: src/logReview/LogReview.tsx
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Clic: ir ahí · Arrastrar: seleccionar · Mayús+arrastrar: desplazar · Rueda: zoom · Doble clic: todo"
+
 #: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "¿Abrió un .bin? Vincule el .tlog del mismo vuelo para dar a sus mensajes su gravedad: MCS lo busca."
@@ -528,10 +532,6 @@ msgstr "Quitarlo de esta lista (el archivo se conserva)"
 #: src/logReview/LogReview.tsx
 msgid "Message severities from {path}"
 msgstr "Gravedad de los mensajes según {path}"
-
-#: src/logReview/LogReview.tsx
-msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
-msgstr "Clic: reproducir desde ahí · Arrastrar: seleccionar · Mayús+arrastrar: desplazar · Rueda: zoom · Doble clic: todo"
 
 #: src/logReview/logLayers.tsx
 msgctxt "map layer: log messages"

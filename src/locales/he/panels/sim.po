@@ -116,10 +116,6 @@ msgstr "לדוגמה --serial1 udpclient:127.0.0.1:14560"
 msgid "{height} (terrain)"
 msgstr "{height} (פני שטח)"
 
-#: src/panels/sim/SimLogPanel.tsx
-msgid "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
-msgstr "ההפעלה הראשונה משתמשת בסימולטור שהגיע עם MCS (גרסה יציבה של Plane, Copter, Rover) או מורידה אותו (כ-15 MB) מ-firmware.ardupilot.org. הפעלות הבאות עובדות במצב לא מקוון."
-
 #: src/panels/sim/simStart.tsx
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "המקום שבו הדמיה מתחילה את הכלי המדומה (לחיצה ימנית על המפה: הגדרת התחלת הסימולטור כאן)"
@@ -216,6 +212,10 @@ msgstr "ידני"
 msgctxt "restart the simulator"
 msgid "Restart"
 msgstr "הפעלה מחדש"
+
+#: src/panels/sim/SimLogPanel.tsx
+msgid "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "ההפעלה הראשונה משתמשת בסימולטור שהגיע עם MCS (הגרסה היציבה של כל הכלים מלבד Heli) או מורידה אותו (כ-15 MB) מ-firmware.ardupilot.org. הפעלות הבאות עובדות במצב לא מקוון."
 
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot vehicle type"

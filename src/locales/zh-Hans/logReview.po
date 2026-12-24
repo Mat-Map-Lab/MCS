@@ -422,6 +422,10 @@ msgstr "平均值"
 msgid "Other .tlog…"
 msgstr "其他 .tlog…"
 
+#: src/logReview/LogReview.tsx
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "点击：跳转到此处 · 拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
+
 #: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "打开了 .bin？关联同一次飞行的 .tlog 以为其消息提供严重程度：MCS 会自动查找。"
@@ -528,10 +532,6 @@ msgstr "从此列表中移除（文件保留）"
 #: src/logReview/LogReview.tsx
 msgid "Message severities from {path}"
 msgstr "消息严重程度来自 {path}"
-
-#: src/logReview/LogReview.tsx
-msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
-msgstr "点击：从此处播放 · 拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
 
 #: src/logReview/logLayers.tsx
 msgctxt "map layer: log messages"

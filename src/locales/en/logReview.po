@@ -422,6 +422,10 @@ msgstr "Mean"
 msgid "Other .tlog…"
 msgstr "Other .tlog…"
 
+#: src/logReview/LogReview.tsx
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+
 #: src/logReview/LogStart.tsx
 msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
 msgstr "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
@@ -528,10 +532,6 @@ msgstr "Take it off this list (the file stays)"
 #: src/logReview/LogReview.tsx
 msgid "Message severities from {path}"
 msgstr "Message severities from {path}"
-
-#: src/logReview/LogReview.tsx
-msgid "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
-msgstr "Click: play from there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
 
 #: src/logReview/logLayers.tsx
 msgctxt "map layer: log messages"
