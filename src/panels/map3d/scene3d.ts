@@ -70,8 +70,7 @@ void main() {
 /** The track (where the vehicle has flown): purple, as on the 2D maps (FlightMode.tsx TRACK_COLOR). */
 export const TRAIL_CSS = "#a970ff";
 const TRAIL = [0xa9 / 255, 0x70 / 255, 1.0, 0.9];
-/** The expected path (expectedPath.ts). */
-export const EXPECTED_CSS = "#d933bf";
+/** The expected path (expectedPathUi.tsx EXPECTED_CSS). */
 const EXPECTED = [0.85, 0.2, 0.75, 0.95];
 /** The 2D Flight Map's lines ahead of the vehicle and toward its target (--nav-heading, --nav-target). */
 const NAV_HEADING = [1.0, 0x20 / 255, 0x20 / 255, 1.0];

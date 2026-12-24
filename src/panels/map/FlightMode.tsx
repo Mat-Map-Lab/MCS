@@ -44,6 +44,7 @@ import { SIM_START_LAYER, useSimStartFlag } from "../sim/simStart";
 import { JumpToDialog, jumpMap } from "./JumpTo";
 import { firstFixFor } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
+import { ExpectedPathLayer, ExpectedPathSwitch } from "./ExpectedPathLayer";
 import { Motion, TargetBearing } from "./motion";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -473,6 +474,7 @@ export function FlightMode({
             </LayersSection>
             <LayersSection title={t`On this map`}>
               <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} options={TRACK_OPTION} />
+              <ExpectedPathSwitch />
               {/* The same setting as LAYOUT > ADS-B traffic's "Display on Flight Map" (every Flight Map). */}
               <LayerToggle
                 label={t`ADS-B traffic`}
@@ -487,6 +489,7 @@ export function FlightMode({
       >
         <ListsLegend state={lists} />
       </MapControls>
+      <ExpectedPathLayer map={map} mode="flight" />
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       {menu && (
         <FlightMenu

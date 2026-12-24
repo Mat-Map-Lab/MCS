@@ -61,7 +61,7 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr ""
 
@@ -113,7 +113,7 @@ msgstr ""
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr ""
 
@@ -236,7 +236,7 @@ msgstr ""
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr ""
 
@@ -397,7 +397,7 @@ msgstr ""
 msgid "Fresnel {amount}"
 msgstr ""
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr ""
 

@@ -61,7 +61,7 @@ msgstr "このマップ"
 msgid "Fog"
 msgstr "霧"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr "予想経路"
 
@@ -113,7 +113,7 @@ msgstr "地平線に向かうかすみ"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "どの地上局からも機体が良好に見えません: 経路の{length}で地形が見通しを遮っています(巡航速度が不明のため時間は出せません)"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "機体のパラメータから推定した、ミッションの飛行経路です: 対気速度、旋回(L1ナビゲーション、バンク制限)、上昇と降下(TECS)。仮定の性能であり、当てにできる予測ではありません: 無風で、機体がパラメータどおりの性能を出す場合です。急旋回中の上昇は表示より少し長くかかることがあります。地形や障害物とのクリアランス判断には使わないでください。"
 
@@ -236,7 +236,7 @@ msgstr "地形をクリックしてサーベイの中心を配置します(ミ�
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "経路の{length}でフレネルゾーンに障害物があります({speed}で約{time})"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "項目{item}: 半径{radius}の円は、この機体が旋回できる半径より小さすぎます({speed}、バンク制限{bank}°、無風で約{least})。予想経路がその先をどう示していても、円の横を回り続けてミッションが先に進まないおそれがあります。"
 
@@ -397,7 +397,7 @@ msgstr "地形をダウンロード中…"
 msgid "Fresnel {amount}"
 msgstr "フレネル{amount}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr "小さすぎます: 最小 約{least}"
 

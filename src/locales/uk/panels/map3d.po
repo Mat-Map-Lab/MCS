@@ -61,7 +61,7 @@ msgstr "На цій карті"
 msgid "Fog"
 msgstr "Туман"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr "Очікуваний шлях"
 
@@ -113,7 +113,7 @@ msgstr "Серпанок до горизонту"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "Жодна наземна станція не бачить апарат чітко: рельєф перекриває пряму видимість на {length} шляху (крейсерська швидкість невідома, тому часу немає)"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "Оцінка того, як літак пролетить місію, за його параметрами: повітряна швидкість, повороти (навігація L1, обмеження крену), набори й зниження (TECS). Це гіпотетичні характеристики, а не прогноз, на який можна покладатися: без вітру, і літак досягає всього, що задають параметри. Набір у крутих поворотах може тривати трохи довше, ніж показано. Не оцінюйте за цим запас висоти над рельєфом чи перешкодами."
 
@@ -236,7 +236,7 @@ msgstr "Клацніть рельєф, щоб розмістити центр з
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "Зону Френеля перекрито на {length} шляху: приблизно {time} за {speed}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "Елемент {item}: коло {radius} тісніше, ніж може повертати цей літак: приблизно {least} за {speed} і обмеження крену {bank}°, без вітру. Він може й далі кружляти поряд і ніколи не продовжити місію, хоч би що показував очікуваний шлях після цього елемента."
 
@@ -397,7 +397,7 @@ msgstr "Рельєф завантажується…"
 msgid "Fresnel {amount}"
 msgstr "Френель {amount}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr "Затісно: мін. ~{least}"
 

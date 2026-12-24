@@ -282,7 +282,8 @@ crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs
                         plan's (src/mission/gcs.ts, edited in PLAN > GCS: src/panels/plan/GcsPanel.tsx);
                         the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
                         (the Expected path above it is UI only: src/panels/map3d/expectedPath.ts flies the
-                        mission with the aircraft's L1 and TECS parameters). With no vehicle the 3D Flight
+                        mission with the aircraft's L1 and TECS parameters; the 2D maps draw it too:
+                        src/panels/map/ExpectedPathLayer.tsx). With no vehicle the 3D Flight
                         Map shows the plan around its home, else the last home used: planView.ts
 crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
