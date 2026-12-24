@@ -34,7 +34,7 @@ import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
-import { useStore } from "../../core/store";
+import { useStore, useStoreValue } from "../../core/store";
 import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
@@ -152,7 +152,7 @@ import { fittedTo } from "../../logReview/logShown";
 import { type ViewLink, distOfZoom, firstFixOf, followOf, lastTurn, seenGround, setFollowOf, zoomOfDist } from "./viewLink";
 import { HOME_GLIDE_MS, Orbit, type Pivot, fitView, orbitCamera } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
-import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
+import { drawnVehicleMission, PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { EXPECTED_CSS, type Point3, Scene3d, TRAIL_CSS } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
@@ -935,7 +935,13 @@ function View3d({
   const logHits = useMemo(() => (logEventsOn ? missionHits(logSummary) : []), [logEventsOn, logSummary]);
   const logDotsBox = useRef<HTMLDivElement>(null);
   const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
-  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  const vehicleHasHome = useStoreValue(vehicleStore, (v) => !!v?.home && (v.home.lat !== 0 || v.home.lon !== 0));
+  const planHome = useStore(planStore).home;
+  const onVehicle = useMemo(
+    () => (vm && vm.sysid === selected ? drawnVehicleMission(vm.mission, vehicleHasHome, planHome) : null),
+    [vm, selected, vehicleHasHome, planHome],
+  );
+  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : (onVehicle?.mission ?? null);
   /** Whose mission is drawn: the plan's (cyan) or the vehicle's, or the log's as the vehicle had it
    *  (yellow), as on the 2D maps (panels/map/missionColors.ts). */
   const missionGroup: LayerGroup = !review && plan ? "plan" : "vehicle";
@@ -2392,7 +2398,7 @@ function View3d({
     ? null
     : plan
       ? vm && vm.sysid === selected && vm.mission.items.length && !vehicleHolds(plan.mission.items, vm.mission.items, firmwareOf(selected))
-        ? { mission: vm.mission, rally: vehicleRally, group: "vehicle" as const }
+        ? { mission: onVehicle?.mission ?? vm.mission, rally: vehicleRally, group: "vehicle" as const }
         : null
       : flightPlan && flightPlan.mission.items.length && mission && !vehicleHolds(flightPlan.mission.items, mission.items, firmwareOf(selected))
         ? { mission: flightPlan.mission, rally: flightPlan.rally, group: "plan" as const }
@@ -3224,7 +3230,9 @@ function View3d({
         }
       >
         {editing && <SelectionChips />}
-        {!synthetic && !hidden.has("mission") && <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} />}
+        {!synthetic && !hidden.has("mission") && (
+          <ListsLegend state={listsLegend} planSolid={otherGroup === "vehicle"} heightsFromPlan={listsLegend.vehicle && !!onVehicle?.fromPlan} />
+        )}
         {note && <div className="map-status">{note}</div>}
         {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>

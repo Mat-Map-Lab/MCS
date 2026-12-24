@@ -689,6 +689,10 @@ msgstr "{zones, plural, one {# Ausschlusszone zum Geofence hinzugefügt ({corner
 msgid "line {number}"
 msgstr "Linie {number}"
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "Das Fahrzeug hat noch keine Home-Position: Der Plan behält seine eigene."
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr "{path} importiert: {what}"

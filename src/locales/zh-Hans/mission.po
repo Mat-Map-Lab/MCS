@@ -689,6 +689,10 @@ msgstr "{zones, plural, other {已向围栏添加 # 个排除区（{corners} 个
 msgid "line {number}"
 msgstr "线 {number}"
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "载具尚无家：计划保留自己的家。"
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr "已导入 {path}：{what}"

@@ -257,12 +257,13 @@ Do this at the takeoff spot, once the vehicle has a GPS fix.
 
    ![The message after a Read: the mission is identical, but the vehicle's home is away from the plan's](./images/missions/read-check.webp)
 
-| Message                                                                | What it means                                                                                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of the plan's, and 5 m in height                       |
-| **…but the vehicle's home is 220 m from the plan's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                            |
-| **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                          |
-| No message                                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it |
+| Message                                                                | What it means                                                                                                         |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of the plan's, and 5 m in height                          |
+| **…but the vehicle's home is 220 m from the plan's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
+| **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
+| No message                                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it    |
+| **The vehicle has no home yet: the plan keeps its own.**               | The vehicle's mission was different, and has replaced your plan, except its home. Wait for a GPS fix, then read again |
 
 3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the
    **Rel** frame are measured from home, so the whole route has moved up or down with it. If that changed

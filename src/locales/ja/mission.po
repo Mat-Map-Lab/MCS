@@ -689,6 +689,10 @@ msgstr "{zones, plural, other {フェンスに除外ゾーン#個を追加しま
 msgid "line {number}"
 msgstr "線 {number}"
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "機体のホームはまだ設定されていません。プランのホームをそのまま使います。"
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr "{path}をインポートしました: {what}"

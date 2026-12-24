@@ -689,6 +689,10 @@ msgstr "{zones, plural, one {נוסף אזור החרגה # לגדר ({corners} 
 msgid "line {number}"
 msgstr "קו {number}"
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "לכלי עדיין אין נקודת בית: התוכנית שומרת על שלה."
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr "יובא {path}: {what}"

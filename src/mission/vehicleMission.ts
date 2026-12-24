@@ -100,11 +100,21 @@ function identicalMission(sysid: number, mission: Mission): { text: string; seve
   }
 }
 
+/** A mission just read, with the plan's home when the vehicle has none yet (ArduPilot without a
+ *  position answers 0, 0): a home the user set isn't lost for one that says nothing. A home the
+ *  vehicle reports (PX4's mission has none) is filled in by startVehicleMission. */
+function withPlanHome(sysid: number, mission: Mission): Mission {
+  const home = planStore.get().home;
+  return noHome(home) || !noHome(mission.home) || !noHome(reportedHome(sysid)) ? mission : { ...mission, home };
+}
+
 /** Put a list just read from a vehicle in the plan. When it is what the plan already holds, the plan
  *  stays as it is (the vehicle has a survey's waypoints, not the survey) and a toast says so. */
 export function showInPlan(sysid: number, mission: Mission, kind: MissionKind = "mission", doc?: Document) {
   if (!vehicleHolds(toMission(kind).items, mission.items, firmwareOf(sysid))) {
-    loadMission(mission, false, kind);
+    const shown = kind === "mission" ? withPlanHome(sysid, mission) : mission;
+    loadMission(shown, false, kind);
+    if (shown !== mission) toast(t`The vehicle has no home yet: the plan keeps its own.`, { severity: "warn", doc });
     return;
   }
   markSaved(kind);
@@ -134,7 +144,7 @@ async function readAll(sysid: number) {
     try {
       const m = await readFromVehicle(sysid, kind);
       const p = docStore(kind).get();
-      if (!p.dirty && p.items.length === 0 && m.items.length > 0) loadMission(m, false, kind);
+      if (!p.dirty && p.items.length === 0 && m.items.length > 0) loadMission(kind === "mission" ? withPlanHome(sysid, m) : m, false, kind);
     } catch (err) {
       if (kind === "mission") throw err;
       // Old firmware may not support fences/rally points over the mission protocol: not an error.

@@ -1101,6 +1101,10 @@ msgctxt "map kind: the user's own tile servers"
 msgid "Other"
 msgstr "אחר"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet: heights from the plan's home"
+msgstr "לכלי עדיין אין נקודת בית: הגבהים נמדדים מהבית של התוכנית"
+
 #: src/panels/map/loopOverlay.ts
 msgid "{min, plural, one {# minute} other {# minutes}}"
 msgstr "{min, plural, one {# דקה} other {# דקות}}"

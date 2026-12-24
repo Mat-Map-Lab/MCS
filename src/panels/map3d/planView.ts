@@ -2,7 +2,8 @@
 // its home, else around the last home used.
 import { useEffect, useState } from "react";
 import { getSetting } from "../../core/settings";
-import type { MissionItem } from "../../core/types";
+import type { Mission, MissionItem } from "../../core/types";
+import { noHome } from "../../mission/homeMatch";
 import { type HomePlace, LAST_HOME_KEY, planHome } from "../../mission/lastHome";
 import { planStore, rallyStore } from "../../mission/planStore";
 import { defaultView, isRealPlace } from "../map/baseMap";
@@ -32,6 +33,14 @@ const read = (): PlanShown => {
 /** While a 3D map edits the plan: the plan is taken over at most this often (a drag there
  *  follows the pointer). */
 export const PLAN_EDIT_MS = 16;
+
+/** The vehicle's mission as the 3D maps draw it. Heights above home need a home: the mission's, else
+ *  the one the vehicle reports (`vehicleHasHome`), else, with neither (no position yet), the plan's
+ *  (`fromPlan`: the map says so), so its waypoints don't vanish. */
+export function drawnVehicleMission(mission: Mission, vehicleHasHome: boolean, home: MissionItem | null): { mission: Mission; fromPlan: boolean } {
+  const fromPlan = noHome(mission.home) && !vehicleHasHome && !noHome(home) && mission.items.length > 0;
+  return { mission: fromPlan ? { ...mission, home } : mission, fromPlan };
+}
 
 /** The plan to draw while `on`, else null, taken over at most every `ms`. The same object until
  *  its home, items or rally points change (not for a selection). */

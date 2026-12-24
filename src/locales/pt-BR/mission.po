@@ -689,6 +689,10 @@ msgstr "{zones, plural, one {# zona de exclusão adicionada à cerca ({corners} 
 msgid "line {number}"
 msgstr "linha {number}"
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "O veículo ainda não tem home: o plano mantém o seu."
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr "Importado {path}: {what}"

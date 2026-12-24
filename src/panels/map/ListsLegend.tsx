@@ -21,7 +21,7 @@ const subscribeHome = (fn: () => void) => {
 /** The match as text, so telemetry draws it again only when it changes. */
 const homeNow = () => JSON.stringify(homeMatchNow());
 
-function HomeNote() {
+function HomeNote({ heightsFromPlan }: { heightsFromPlan: boolean }) {
   const home = JSON.parse(useSyncExternalStore(subscribeHome, homeNow)) as HomeMatch;
   if (home.is === "noPlan") return null;
   if (home.is === "same")
@@ -34,7 +34,7 @@ function HomeNote() {
   if (home.is !== "off")
     return (
       <div className="legend-note warn" title={title}>
-        <Trans>No vehicle home yet</Trans>
+        {heightsFromPlan ? <Trans>No vehicle home yet: heights from the plan's home</Trans> : <Trans>No vehicle home yet</Trans>}
       </div>
     );
   const { distance, height } = home;
@@ -53,8 +53,17 @@ function HomeNote() {
   );
 }
 
-/** `planSolid`: the plan's line stays solid beside the vehicle's (the 3D view while editing). */
-export function ListsLegend({ state, planSolid = false }: { state: ListsLegendState; planSolid?: boolean }) {
+/** `planSolid`: the plan's line stays solid beside the vehicle's (the 3D view while editing).
+ *  `heightsFromPlan`: the vehicle's mission is drawn above the plan's home (drawnVehicleMission). */
+export function ListsLegend({
+  state,
+  planSolid = false,
+  heightsFromPlan = false,
+}: {
+  state: ListsLegendState;
+  planSolid?: boolean;
+  heightsFromPlan?: boolean;
+}) {
   const hasMission = useStoreValue(planStore, (p) => p.items.length > 0);
   const dashed = state.both && !planSolid;
   if (!state.vehicle && !state.plan) return null;
@@ -81,7 +90,7 @@ export function ListsLegend({ state, planSolid = false }: { state: ListsLegendSt
         </div>
       )}
       {state.note && <div className="legend-note">{state.note}</div>}
-      {state.note && hasMission && <HomeNote />}
+      {((state.note && hasMission) || heightsFromPlan) && <HomeNote heightsFromPlan={heightsFromPlan} />}
     </div>
   );
 }

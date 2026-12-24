@@ -48,6 +48,23 @@ describe("missionPoints", () => {
     expect(none.unknown).toBe(false); // nothing to ask again: the home's arrival redraws it
   });
 
+  it("draws the vehicle's mission above the plan's home while the vehicle has none", async () => {
+    ground = [1500];
+    const { drawnVehicleMission } = await import("./planView");
+    // As a Cube without GPS answers a read: every item, and a home of 0, 0.
+    const read = { home: { ...home, x: 0, y: 0, z: 0 }, items: [wp(3, 36.01, 100), wp(10, 36.02, 50), wp(3, 36.03, 100)] };
+    const labels = async (m: typeof read | ReturnType<typeof drawnVehicleMission>["mission"]) =>
+      (await missionPoints(m.home, m.items)).marks.map((x) => x.label);
+    expect(await labels(read)).toEqual(["2"]);
+    const drawn = drawnVehicleMission(read, false, home);
+    expect(drawn.fromPlan).toBe(true);
+    expect(await labels(drawn.mission)).toEqual(["H", "1", "2", "3"]);
+    // Its own home, once it has one, and never one that isn't set.
+    expect(drawnVehicleMission(read, true, home)).toEqual({ mission: read, fromPlan: false });
+    expect(drawnVehicleMission({ ...read, home }, false, wp(0, 40, 1))).toEqual({ mission: { ...read, home }, fromPlan: false });
+    expect(drawnVehicleMission(read, false, null).fromPlan).toBe(false);
+  });
+
   it("redraws the path and markers once the ground is known, then stops asking", async () => {
     vi.useFakeTimers();
     try {

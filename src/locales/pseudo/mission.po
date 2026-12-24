@@ -689,6 +689,10 @@ msgstr ""
 msgid "line {number}"
 msgstr ""
 
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr ""
+
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"
 msgstr ""

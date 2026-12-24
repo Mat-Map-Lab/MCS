@@ -20,6 +20,9 @@ it("says how the vehicle's home compares, and follows it", async () => {
   ps.setHome(41, -87, 200);
   ps.addItem(ps.newWaypoint(41.01, -87), true, "mission");
   await waitFor(() => expect(notes()).toEqual(["Plan matches vehicle", "No vehicle home yet"]));
+  rerender(<ListsLegend state={state} heightsFromPlan />);
+  expect(notes()[1]).toBe("No vehicle home yet: heights from the plan's home");
+  rerender(<ListsLegend state={state} />);
   await at(41, 202);
   await waitFor(() => expect(notes()[1]).toBe("Home matches"));
   expect(container.querySelector(".legend-note.warn")).toBeNull();

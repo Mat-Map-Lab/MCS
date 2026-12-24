@@ -374,6 +374,21 @@ describe("Read", () => {
     expect(messagesStore.get().some((m) => m.text.includes("identical"))).toBe(false);
   });
 
+  it("keeps the plan's home when a different mission comes from a vehicle with none", async () => {
+    const setVehicle = await planned();
+    const home = ps.planStore.get().home;
+    setVehicle([wp(16, 42)]);
+    vehicleHome = { ...wp(16, 0, 0), y: 0, frame: 0 };
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().items.map((i) => i.x)).toEqual([42]));
+    expect(ps.planStore.get().home).toMatchObject({ x: home!.x, y: home!.y, z: home!.z });
+    expect(document.querySelector(".toast.warn")?.textContent).toBe("The vehicle has no home yet: the plan keeps its own.");
+    vehicleHome = { ...wp(16, 41.5, 90), frame: 0 }; // it has one now
+    setVehicle([wp(16, 43)]);
+    await click(/Read/);
+    await waitFor(() => expect(ps.planStore.get().home?.x).toBe(41.5));
+  });
+
   it("replaces the plan when anything differs; undo brings the survey back", async () => {
     const setVehicle = await planned();
     const items = ps.toMission("mission").items;
