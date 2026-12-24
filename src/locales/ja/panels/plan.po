@@ -1254,6 +1254,10 @@ msgstr "線を終了"
 msgid "Spacing ({shortUnit})"
 msgstr "間隔({shortUnit})"
 
+#: src/panels/plan/MissionButtons.tsx
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "低速または不安定な無線リンク向けの書き込み: 機体が1つずつ要求するのを待たず、複数の項目をまとめて送信します。「書き込み」と同じく機体上の内容を置き換え（空の場合は消去）、機体が確認して初めて完了します。"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Place it with a click on the MISSION map or a 3D map's terrain"
 msgstr "ミッションマップまたは3Dマップの地形をクリックして配置します"
@@ -1562,6 +1566,11 @@ msgstr "選択したウェイポイントをミッションパネルに表示し
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint}(P{slot})。0: {source}を表示"
+
+#: src/panels/plan/MissionButtons.tsx
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "高速書き込み"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"

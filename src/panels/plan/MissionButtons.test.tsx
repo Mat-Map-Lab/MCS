@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem, PlanFile } from "../../core/types";
-import { type App, startApp } from "../../test/harness";
+import { type App, startApp, vehicle } from "../../test/harness";
 import { DEFAULT_GCS } from "../../mission/gcs";
 
 let app: App;
@@ -95,6 +95,28 @@ const click = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
   await new Promise((r) => setTimeout(r, 0));
 };
+
+describe("Write and Write Fast", () => {
+  it("send the same list, one item at a time or several ahead", async () => {
+    cleanup();
+    app = await startApp({ reply: () => undefined });
+    await app.sendTelemetry(vehicle());
+    ps = await import("../../mission/planStore");
+    ps.addItem(wp(16, 1), true, "mission");
+    const { MissionButtons } = await import("./MissionButtons");
+    render(<MissionButtons compact show="vehicle" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Write$/ })).toHaveProperty("disabled", false));
+    await click(/Write$/);
+    await waitFor(() => expect(sent("mission_upload")).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Write Fast/ })).toHaveProperty("disabled", false));
+    await click(/Write Fast/);
+    await waitFor(() => expect(sent("mission_upload")).toHaveLength(2));
+    const [plain, fast] = sent("mission_upload");
+    expect([plain.fast, fast.fast]).toEqual([false, true]);
+    expect(fast.mission).toEqual(plain.mission);
+    expect((fast.mission as { items: unknown[] }).items).toHaveLength(1);
+  });
+});
 
 describe("Load", () => {
   it("a .mission file replaces the whole plan and becomes the plan's file; undo takes a list back", async () => {
