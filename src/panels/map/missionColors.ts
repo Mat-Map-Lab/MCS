@@ -29,7 +29,7 @@ export const CASING_PX = 3;
  *  flicker. */
 export const DASHES = [3, 3];
 
-/** The orange lines' pattern (DO_JUMPs, loiter exits, the return after a RETURN_TO_LAUNCH;
+/** The orange lines' pattern (DO_JUMPs, the return after a RETURN_TO_LAUNCH;
  *  mission/extraLines.ts), in line widths: a dash in their mission's color, one in orange, a gap;
  *  on a dark outline (CASING) under both dashes. 2D: missionOverlay.ts; 3D: scene3d.ts. */
 export const JUMP_DASHES = [3, 3, 2] as const;

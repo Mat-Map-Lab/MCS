@@ -1,6 +1,7 @@
 // The mission's dashed orange lines, on the 2D maps (missionOverlay.ts) and in 3D (Map3dPanel.tsx)
-// alike: each DO_JUMP's line back to its target, each loiter's exit tangent to the next waypoint,
-// and the leg back after a RETURN_TO_LAUNCH; the jumps and the return labeled.
+// alike: each DO_JUMP's line back to its target and the leg back after a RETURN_TO_LAUNCH, labeled.
+// (A loiter's exit tangent is no such line: it is always flown, so it is the path's own leg,
+// tangents.drawnLegs.)
 import { plural, t } from "@lingui/core/macro";
 import type { MissionItem } from "../core/types";
 import { COPTER, type Family } from "./catalog";
@@ -10,8 +11,7 @@ import { rallyUnreadNote } from "./groundCheck";
 import type { JumpLine } from "./jumps";
 import type { RadiusCircle } from "./radii";
 import { type Pt, curveLonLat, jumpCurve } from "./spline";
-import { type TangentLine, missionTangents } from "./tangents";
-import type { Visit } from "./terrainLegs";
+import { type Visit, loiterPaths } from "./terrainLegs";
 
 /** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
  *  continuous across the antimeridian. */
@@ -27,7 +27,6 @@ export function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] 
 export interface ExtraLines {
   /** Each DO_JUMP's line (by its index in the list). */
   jumpPts: Map<number, LonLat[]>;
-  tangents: TangentLine[];
   /** The leg back after a RETURN_TO_LAUNCH: to home or the rally point the vehicle picks. */
   rtl: { index: number; pts: LonLat[]; rally: number | undefined } | null;
   /** Every line, by the index of the item it belongs to. */
@@ -49,7 +48,9 @@ export function extraLines(
   seq0: number,
   rallyRead: boolean,
 ): ExtraLines {
-  const tangents = missionTangents(items, family, circles);
+  // A DO_JUMP right after a loiter jumps from where the loiter is left (its exit), not its center.
+  const exits = loiterPaths(items, family, circles);
+  const fromOf = (j: JumpLine) => exits.get(j.fromIndex)?.exit ?? j.from;
   // A DO_JUMP's line: to a copter's spline waypoint, the curve the walk flies (from where it is
   // when it jumps, aimed on at what it flies next, as the ground check flies it); else straight.
   const path = missionPath(home, items);
@@ -57,16 +58,12 @@ export function extraLines(
     jumps.map((j) => {
       const v = visits.find((x) => x.jump === j.index && x.curve);
       const curve = v?.curve ?? jumpCurve(path, items, j, family === COPTER);
-      return [j.index, legPoints(j.from, j.to, curve)] as const;
+      return [j.index, legPoints(fromOf(j), j.to, curve)] as const;
     }),
   );
   const rtlVisit = visits.find((v) => v.rtl);
   const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
-  const lines = [
-    ...[...jumpPts].map(([index, pts]) => ({ index, pts })),
-    ...tangents.map((t) => ({ index: t.index, pts: greatCirclePath([t.from, t.to]) })),
-    ...(rtl ? [{ index: rtl.index, pts: rtl.pts }] : []),
-  ];
+  const lines = [...[...jumpPts].map(([index, pts]) => ({ index, pts })), ...(rtl ? [{ index: rtl.index, pts: rtl.pts }] : [])];
   const labels: ExtraLines["labels"] = [];
   for (const j of jumps) {
     // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
@@ -99,5 +96,5 @@ export function extraLines(
         unsure,
     });
   }
-  return { jumpPts, tangents, rtl, lines, labels };
+  return { jumpPts, rtl, lines, labels };
 }

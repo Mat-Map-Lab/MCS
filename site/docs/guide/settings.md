@@ -49,6 +49,15 @@ the unit the vehicle uses.
 **Terrain caution distance** (30 m by default) marks a mission leg yellow when it comes closer to the
 ground than this, and red when it goes into the ground. See [Missions](/guide/missions).
 
+### Motion smoothing
+
+On by default. Vehicles on the maps, and the HUD's flight path marker, glide between telemetry messages.
+MCS estimates the position in between from the last speed and turn rate. Turn it off to see each value as
+the vehicle reported it, in steps.
+
+While a log plays, **Smooth playback** in **Log Playback** sets this for the HUD instead. See
+[Logs and playback](/guide/logs).
+
 ### Connection
 
 - **Reconnect automatically** opens a USB or serial link again after it drops. MCS tries for up to a

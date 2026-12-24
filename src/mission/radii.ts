@@ -5,8 +5,8 @@
 // 0, a Plane loiter radius of 1 m or less, every Plane LOITER_TIME), that parameter's value is
 // drawn when known, marked `fromParam` (drawn fainter).
 import type { MissionItem } from "../core/types";
-import { type Family, ROVER, getField, isPositional } from "./catalog";
-import { ASSUMED_PARAMS, paramRadius, radiusIgnored } from "./fallbacks";
+import { type Family, PLANE, ROVER, getField, isPositional } from "./catalog";
+import { ASSUMED_PARAMS, loiterRadiusFlown, paramRadius, radiusIgnored } from "./fallbacks";
 
 export type RadiusKind = "loiter" | "accept";
 
@@ -35,13 +35,11 @@ export interface RadiusCircle {
  *  = anticlockwise): the Actions tab sets it, the DATA map draws it around a guided target. */
 export const LOITER_RADIUS_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
 
+const LOITER_TURNS = 18;
+
 const FIELD: Record<RadiusKind, string> = { loiter: "radius", accept: "acceptRadius" };
 
-export function missionRadii(
-  items: MissionItem[],
-  family: Family,
-  param: (name: string) => number | undefined,
-): RadiusCircle[] {
+export function missionRadii(items: MissionItem[], family: Family, param: (name: string) => number | undefined): RadiusCircle[] {
   const out: RadiusCircle[] = [];
   items.forEach((it, index) => {
     if (!isPositional(it)) return;
@@ -55,7 +53,9 @@ export function missionRadii(
       const fromParam = flown !== undefined;
       if (!fromParam && (value === 0 || radiusIgnored(it.command, FIELD[kind], family))) continue; // parameter not known
       const signed = flown ?? value;
-      const radius = Math.abs(signed);
+      // A plane's LOITER_TURNS keeps its own radius rounded down over 255 m.
+      const kept = !fromParam && family === PLANE && it.command === LOITER_TURNS;
+      const radius = kept ? loiterRadiusFlown(Math.abs(signed)) : Math.abs(signed);
       if (!(radius > 0 && Number.isFinite(radius))) continue;
       const c: RadiusCircle = { index, lat: it.x, lon: it.y, radius, kind, fromParam, ...(assumed ? { assumed: true } : {}) };
       if (kind === "loiter" && family !== ROVER) c.direction = signed < 0 ? "ccw" : "cw";

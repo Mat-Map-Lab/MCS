@@ -156,10 +156,6 @@ msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target mar
 msgstr ""
 
 #: src/profiles/profile.ts
-msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback"
-msgstr ""
-
-#: src/profiles/profile.ts
 msgid "{added, plural, one {{a}: # new or newer dictionary} other {{a}: # new or newer dictionaries}}"
 msgstr ""
 
@@ -258,6 +254,10 @@ msgstr ""
 #. placeholder {0}: missing.length
 #: src/profiles/profile.ts
 msgid "{0, plural, one {{tab}: # button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\".} other {{tab}: # buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\".}}"
+msgstr ""
+
+#: src/profiles/profile.ts
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
 msgstr ""
 
 #: src/profiles/profile.ts

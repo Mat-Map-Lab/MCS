@@ -166,7 +166,7 @@ export class Scene3d implements CustomLayerInterface {
   onOtherMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** The dashed other path, cut again only for another path or dash length. */
   private dashedOf = new Map<string, { of: Point3[][]; len: number; parts: Point3[][][] }>();
-  /** The missions' dashed orange lines (mission/extraLines.ts: DO_JUMPs, loiter exits, the return
+  /** The missions' dashed orange lines (mission/extraLines.ts: DO_JUMPs, the return
    *  after a RETURN_TO_LAUNCH), and the points of their labels and arrowheads, placed as the
    *  waypoint markers, to onJumpPoints (null: the missions are hidden). */
   jumpLines: { lines: Point3[][]; color: number[] }[] = [];

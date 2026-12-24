@@ -47,22 +47,48 @@
 .map-tools.plan-tools {
   width: 124px;
 }
-.map-tools.plan-tools > .tool-group {
+.map-tools.plan-tools .tool-group {
   display: grid;
   /* Not 1fr: a column would grow with a long translation and push the other out. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
 }
-.map-tools.plan-tools > .tool-group + .tool-group,
-.map-tools.plan-tools > .drawing-status + .tool-group {
+.map-tools.plan-tools > :is(.tool-group, .tool-section) + .tool-group,
+.map-tools.plan-tools > :is(.tool-group, .tool-section) + .tool-section > .tool-group {
   border-top: 1px solid var(--border);
   padding-top: 3px;
 }
 /* The odd tool out (the 5th) is centered under the pairs, as wide as the others. */
-.map-tools.plan-tools > .tool-group > .map-tool:last-child:nth-child(odd) {
+.map-tools.plan-tools .tool-group > .map-tool:last-child:nth-child(odd) {
   grid-column: 1 / -1;
   justify-self: center;
   width: calc(50% - 1px);
+}
+/* What a tool in use needs for now (the corner count and Finish): a box of its own beside the
+   column, level with the tool's group, so the column never changes. One width, so Finish stays put
+   as the count changes. */
+.tool-section {
+  position: relative;
+}
+.tool-context {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 10px);
+  width: 124px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--bg-panel);
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
 }
 /* A selection across lists: one chip per list (its count; ✕ drops it from the selection). */
 .selection-chips {

@@ -17,7 +17,10 @@ import { wrapLon } from "./greatCircle";
 import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
-import { type RowMaker, normalizeSurveyRows, surveysInMission, surveyWays, withWholeBlocks } from "./surveyRows";
+import { type RowMaker, normalizeSurveyRows, surveyJumps, surveysInMission, surveyWays, withWholeBlocks } from "./surveyRows";
+import { ASSUMED_PARAMS, loiterRadiusFlown, paramRadius } from "./fallbacks";
+import { type EntryMaker, isMadeRow, normalizeEntries, takesTangentEntry, withEntries } from "./tangentEntry";
+import { autopilotParamValue, paramStore, singleParamStore } from "../vehicle/paramStore";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -31,6 +34,11 @@ export interface PlanItem extends MissionItem {
   /** Mission: the survey this row belongs to (kept in .mission files, never sent): its block of
    *  rows is made from the survey's settings and shown as one row (mission/surveyRows.ts). */
   survey?: number;
+  /** Mission: a loiter flown into on a tangent; the editor keeps its `entryPoint` waypoint as the
+   *  row before it (kept in .mission files, never sent: mission/tangentEntry.ts). */
+  tangentEntry?: boolean;
+  /** Mission: the waypoint the editor makes and keeps for the tangent-entry loiter after it. */
+  entryPoint?: boolean;
 }
 
 /** Home, with the locks of its row (its bearing and climb angle to the first waypoint). */
@@ -122,6 +130,8 @@ interface Snapshot {
   items: PlanItem[];
   surveys?: Survey[];
   whole?: WholePlan;
+  /** The vehicle type planned for, when the step changed it (setManualFamily). */
+  family?: Family;
 }
 const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
 interface Doc {
@@ -196,18 +206,46 @@ const syncHistory = () => {
 };
 
 /** Save the current state for undo (call before a change; drags call it once at drag start).
- *  `whole`: the overlays, name and notes too (a plan file replacing them). */
-export function checkpoint(kind: MissionKind = active(), whole = false) {
+ *  `whole`: the overlays, name and notes too (a plan file replacing them); `family`: the vehicle type
+ *  planned for, before a change of it. */
+export function checkpoint(kind: MissionKind = active(), whole = false, family?: Family) {
   const d = docs[kind];
   const s = d.store.get();
-  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family }) });
   if (d.past.length > HISTORY) d.past.shift();
   d.future.length = 0;
   syncHistory();
 }
 
-/** How survey rows are made: the plan's waypoint defaults, the vehicle family as it is now. */
-const rowMaker = (): RowMaker => ({ family: currentFamily(), waypoint: newWaypoint, row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }) });
+const LOITER_TURNS = 18;
+const planeParam = (name: string) => autopilotParamValue(name) ?? ASSUMED_PARAMS[name];
+
+/** The radius a plane loiters at by its own WP_LOITER_RAD (ArduPlane's default until it is read), m. */
+export const planeLoiterRadius = () => Math.abs(paramRadius(LOITER_TURNS, "radius", PLANE, 0, planeParam) ?? ASSUMED_PARAMS.WP_LOITER_RAD);
+
+/** How survey rows are made: the plan's waypoint defaults, the vehicle family and a plane's own
+ *  loiter radius (ArduPlane's default until the vehicle's is read) as they are now. */
+const rowMaker = (): RowMaker => ({
+  family: currentFamily(),
+  waypoint: newWaypoint,
+  row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }),
+  loiterRadius: planeLoiterRadius(),
+});
+
+/** How tangent entries are made: as survey rows, with the loiter radius the plane flies (its
+ *  WP_LOITER_RAD for a radius of 0 or ±1 and every LOITER_TIME: fallbacks.ts; ArduPlane's default
+ *  until the vehicle's is read). */
+const entryMaker = (): EntryMaker => {
+  const family = currentFamily();
+  return {
+    ...rowMaker(),
+    radius: (it) => {
+      const value = getField(it, "radius", family) ?? 0;
+      const own = it.command === LOITER_TURNS && family === PLANE ? Math.sign(value) * loiterRadiusFlown(Math.abs(value)) : value;
+      return paramRadius(it.command, "radius", family, value, planeParam) ?? own;
+    },
+  };
+};
 
 /** Every change goes through here: fence polygons are kept consistent (vertex counts), every
  *  survey is in the mission (in when it has a path, deleted with its rows), and each survey's
@@ -231,9 +269,11 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
 /** The mission's rows as an edit leaves them: each survey's block whole and made from its
  *  settings (DO_JUMPs following the rows it moves), and the locks that can't hold dropped. */
 function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[] | undefined): PlanItem[] {
-  const rows = normalizeSurveyRows(home, items, surveys, rowMaker());
-  // A block made again or put back together moves the rows after it: DO_JUMPs follow them.
-  const out = rows !== items ? keepJumpTargets(items, rows) : items;
+  madeFor = { family: currentFamily(), radius: planeParam("WP_LOITER_RAD") };
+  const made = normalizeEntries(home, normalizeSurveyRows(home, items, surveys, rowMaker()), entryMaker());
+  // A block made again or put back together moves the rows after it: DO_JUMPs follow them; a
+  // survey's own DO_JUMP goes back to its block's first row.
+  const out = surveyJumps(made !== items ? keepJumpTargets(items, made) : items, currentFamily());
   return dropTerrainAngleLocks(home, dropSurveyLegLocks(out));
 }
 
@@ -241,8 +281,8 @@ const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
 
 /** The leg to item `i` starts or ends at a survey's waypoint (mission/surveyRows.ts). */
 export function legTouchesSurvey(items: readonly PlanItem[], i: number): boolean {
-  if (items[i]?.survey !== undefined) return true;
-  for (let k = i - 1; k >= 0; k--) if (isPositional(items[k])) return items[k].survey !== undefined;
+  if (items[i] && isMadeRow(items[i])) return true;
+  for (let k = i - 1; k >= 0; k--) if (isPositional(items[k])) return isMadeRow(items[k]);
   return false;
 }
 
@@ -253,7 +293,7 @@ function dropSurveyLegLocks(items: PlanItem[]): PlanItem[] {
   const dropped: number[] = [];
   const out = items.map((it, i) => {
     if (!it.locks?.length || !isPositional(it)) return it;
-    const keep = it.survey !== undefined ? [] : legTouchesSurvey(items, i) ? it.locks.filter((a) => !LEG_LOCKS.includes(a)) : it.locks;
+    const keep = isMadeRow(it) ? [] : legTouchesSurvey(items, i) ? it.locks.filter((a) => !LEG_LOCKS.includes(a)) : it.locks;
     if (keep.length === it.locks.length) return it;
     dropped.push(i + 1);
     return { ...it, locks: keep.length ? keep : undefined };
@@ -278,6 +318,31 @@ export function adoptVehicleHome(lat: number, lon: number, alt: number) {
   const home = { ...base, x: lat, y: wrapLon(lon), z: alt };
   docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
+
+/** The vehicle and the loiter radius the mission's made rows (surveys, tangent entries) are for;
+ *  null: not known (a plan from a file, an undo step). */
+let madeFor: { family: Family; radius: number | undefined } | null = null;
+
+/** The connected vehicle's type, or a plane's own loiter radius, read or changed: the rows made with
+ *  them are made again, or the old one's places would be written to the vehicle. Not an edit (no undo
+ *  step), but the mission is no longer the one saved or written. A lost link changes nothing. */
+function followVehicle() {
+  const v = vehicleStore.get();
+  const known = v ? familyOf(v.firmware) : null;
+  const radius = autopilotParamValue("WP_LOITER_RAD");
+  const family = known ?? madeFor?.family ?? currentFamily();
+  if (family === PLANE ? radius === undefined && (!madeFor || madeFor.family === PLANE) : !known) return;
+  if (madeFor?.family === family && (family !== PLANE || radius === madeFor.radius)) return;
+  const s = docs.mission.store.get();
+  madeFor = { family, radius: planeParam("WP_LOITER_RAD") };
+  if (!s.items.some((it) => it.tangentEntry) && !s.surveys?.length) return;
+  const items = missionRows(s.home, s.items, s.surveys);
+  const same = items.length === s.items.length && items.every((it, i) => it === s.items[i]);
+  if (!same) docs.mission.store.set({ ...s, items, dirty: true });
+}
+paramStore.subscribe(followVehicle);
+singleParamStore.subscribe(followVehicle);
+vehicleStore.subscribe(followVehicle);
 
 const terrainAngleNote = () => t`A leg with a Terrain end follows the ground, so its climb angle can't be set or locked.`;
 
@@ -313,16 +378,27 @@ function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): Pla
 let epoch = 0;
 export const historyEpoch = () => epoch;
 
+/** What an undo step holds beside its lists put back; its rows may be from before the vehicle or its
+ *  loiter radius changed. */
+function stepTaken(kind: MissionKind, whole?: WholePlan, family?: Family) {
+  if (whole) putWholePlan(whole);
+  if (family !== undefined) setSetting("plan.family", family);
+  if (kind === "mission") {
+    madeFor = null;
+    followVehicle();
+  }
+}
+
 export function undo(kind: MissionKind = active()) {
   const d = docs[kind];
   const prev = d.past.pop();
   if (!prev) return;
   epoch++;
   const s = d.store.get();
-  const { whole, ...lists } = prev;
-  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  const { whole, family, ...lists } = prev;
+  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family: manualFamily() }) });
   d.store.set({ ...s, ...lists, dirty: true });
-  if (whole) putWholePlan(whole);
+  stepTaken(kind, whole, family);
   syncHistory();
 }
 
@@ -332,10 +408,10 @@ export function redo(kind: MissionKind = active()) {
   if (!next) return;
   epoch++;
   const s = d.store.get();
-  const { whole, ...lists } = next;
-  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  const { whole, family, ...lists } = next;
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family: manualFamily() }) });
   d.store.set({ ...s, ...lists, dirty: true });
-  if (whole) putWholePlan(whole);
+  stepTaken(kind, whole, family);
   syncHistory();
 }
 
@@ -356,10 +432,24 @@ export function withCreationDefaults(item: MissionItem): MissionItem {
 /** Vehicle family the plan is for, when no vehicle is connected. */
 export const useManualFamily = () => useSetting<Family>("plan.family", PLANE);
 
+const manualFamily = () => getSetting<Family>("plan.family", PLANE);
+
+/** Plan for another vehicle type (no vehicle connected): the surveys and tangent entries are made again for it (a
+ *  plane's loops and rings are loiters, others' waypoints), as one undo step. */
+export function setManualFamily(family: Family) {
+  const before = manualFamily();
+  if (family === before) return;
+  const s = docs.mission.store.get();
+  const made = !!s.surveys?.length || s.items.some((it) => it.tangentEntry);
+  if (made) checkpoint("mission", false, before);
+  setSetting("plan.family", family);
+  if (made) apply("mission", (s) => ({ items: [...s.items] }), false);
+}
+
 /** Family of the connected vehicle if known, otherwise the user's choice. */
 export function currentFamily(): Family {
   const v = vehicleStore.get();
-  return (v && familyOf(v.firmware)) || getSetting<Family>("plan.family", PLANE);
+  return (v && familyOf(v.firmware)) || manualFamily();
 }
 
 export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
@@ -421,7 +511,7 @@ export function toMission(kind: MissionKind = active()): Mission {
   const home = docs.mission.store.get().home;
   return {
     home: home && (({ locks: _locks, ...h }) => h)(home),
-    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, ...it }) => it),
+    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, tangentEntry: _te, entryPoint: _ep, ...it }) => it),
   };
 }
 
@@ -454,6 +544,7 @@ export function restoreDoc(
     ...one(null),
     dirty: false,
   });
+  if (kind === "mission") madeFor = null;
   syncHistory();
 }
 
@@ -496,7 +587,8 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
   let changed = false;
   const out = after.map((it) => {
     const target = getField(it, "jumpTo", family);
-    if (target === undefined) return it;
+    // A survey's own DO_JUMP: surveyJumps points it at its block.
+    if (target === undefined || it.survey !== undefined) return it;
     const oldIdx = target - off;
     if (!Number.isInteger(oldIdx) || oldIdx < 0 || oldIdx >= before.length) return it;
     let ni: number | undefined;
@@ -504,7 +596,15 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
     for (let k = oldIdx - 1; k >= 0 && ni === undefined; k--) ni = newIndex.get(before[k].uid);
     if (ni === undefined || ni + off === target) return it;
     changed = true;
-    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly, locks: it.locks, survey: it.survey };
+    return {
+      ...setField(it, "jumpTo", ni + off, family),
+      uid: it.uid,
+      poly: it.poly,
+      locks: it.locks,
+      survey: it.survey,
+      tangentEntry: it.tangentEntry,
+      entryPoint: it.entryPoint,
+    };
   });
   return changed ? out : after;
 }
@@ -693,9 +793,37 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
   apply(
     kind,
-    (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey } : it)) }),
+    (s) => ({
+      items: s.items.map((it) =>
+        it.uid === uid
+          ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey, tangentEntry: it.tangentEntry, entryPoint: it.entryPoint }
+          : it,
+      ),
+    }),
     record,
   );
+}
+
+/** Fly mission loiters `uids` into on a tangent, or not: their entry waypoints are made (or taken
+ *  away) with it (mission/tangentEntry.ts). One undo step; rows that can't take one are left. */
+export function setTangentEntry(uids: readonly number[], on: boolean) {
+  const pick = new Set(uids);
+  const family = currentFamily();
+  applyStructural("mission", (s) => ({
+    items: s.items.map((it) => {
+      if (!pick.has(it.uid) || !!it.tangentEntry === on || (on && !takesTangentEntry(it.command, family))) return it;
+      const { tangentEntry: _t, ...rest } = it;
+      return on ? { ...rest, tangentEntry: true } : rest;
+    }),
+  }));
+  // The entries just made are selected with their loiters, as one row.
+  const { store } = docs.mission;
+  const s = store.get();
+  const selection = withEntries(
+    s.items,
+    s.selection.filter((uid) => s.items.some((it) => it.uid === uid)),
+  );
+  if (selection.length !== s.selection.length) store.set({ ...s, selection });
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
@@ -847,19 +975,26 @@ export function moveItem(uid: number, delta: number, kind: MissionKind = active(
   });
 }
 
-/** The list as the table shows it: one row per item, a survey's block as one. */
+/** The list as the table shows it: one row per item, a survey's block as one, a tangent-entry
+ *  loiter with its entry waypoint as one. */
 export function listRows<T extends PlanItem>(items: readonly T[]): T[][] {
   const rows: T[][] = [];
   for (const it of items) {
     const last = rows[rows.length - 1];
     if (it.survey !== undefined && last?.[0].survey === it.survey) last.push(it);
+    else if (it.tangentEntry && last?.length === 1 && last[0].entryPoint) last.push(it);
     else rows.push([it]);
   }
   return rows;
 }
 
-/** Mission: `uids` with the whole block of every survey they touch (a survey is one row). */
-const wholeBlocks = (kind: MissionKind, uids: number[]) => (kind === "mission" ? withWholeBlocks(docs.mission.store.get().items, uids) : uids);
+/** Mission: `uids` with the whole block of every survey they touch (a survey is one row), and each
+ *  tangent-entry loiter's waypoint. */
+const wholeBlocks = (kind: MissionKind, uids: number[]) => {
+  if (kind !== "mission") return uids;
+  const items = docs.mission.store.get().items;
+  return withEntries(items, withWholeBlocks(items, uids));
+};
 
 /** Items that carry an altitude, and so an altitude frame (not DO_JUMP, fence points etc.). */
 export const hasAltitude = (it: MissionItem) => commandDef(it.command)?.hasAlt ?? true;
@@ -957,7 +1092,7 @@ export function selectedUids(s: PlanState): number[] {
 const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "selection">) => {
   const store = docs[kind].store;
   const s = store.get();
-  const selection = kind === "mission" ? withWholeBlocks(s.items, sel.selection) : sel.selection;
+  const selection = kind === "mission" ? withEntries(s.items, withWholeBlocks(s.items, sel.selection)) : sel.selection;
   store.set({ ...s, ...sel, selection });
 };
 
@@ -1073,7 +1208,7 @@ function solverPoints(s: PlanState) {
   for (const it of s.items) {
     if (!isPositional(it)) continue;
     // A survey's waypoints are made from its settings: the solver doesn't move them.
-    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks, ...(it.survey !== undefined ? { fixed: true } : {}) });
+    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks, ...(isMadeRow(it) ? { fixed: true } : {}) });
     keys.push(it.uid);
   }
   return { points, keys, homeAlt: homeOnMap(s.home) ? s.home.z : null };
@@ -1218,7 +1353,7 @@ function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly L
   // A survey's rows take no locks, nor the legs into and out of it (Dist, Bearing, Angle): rows
   // selected with others keep only the locks that can hold.
   const items = s.items.map((it, i) => {
-    if (!pick.has(it.uid) || it.survey !== undefined) return it;
+    if (!pick.has(it.uid) || isMadeRow(it)) return it;
     if (!legTouchesSurvey(s.items, i)) return change(it);
     const keep = (locks: readonly LockAttr[]) => locks.filter((a) => !LEG_LOCKS.includes(a));
     const was = locksOf(it);

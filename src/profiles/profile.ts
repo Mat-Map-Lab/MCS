@@ -321,7 +321,7 @@ export const CATEGORIES: SettingsCategory[] = [
       return t`Other system settings`;
     },
     get hint() {
-      return t`Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback`;
+      return t`Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing`;
     },
     group: "Settings",
     keys: [
@@ -334,6 +334,7 @@ export const CATEGORIES: SettingsCategory[] = [
       "tlog.record",
       "tlog.pauseLogic",
       "tlog.smoothPlayback",
+      "motion.smoothing",
     ],
     defaultOn: true,
   },

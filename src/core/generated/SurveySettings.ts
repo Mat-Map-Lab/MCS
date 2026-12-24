@@ -63,4 +63,25 @@ frame: number,
 /**
  * DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands.
  */
-camDist: number, };
+camDist: number, 
+/**
+ * Racetrack, figure 8: times round; -1 = forever and 0 = no DO_JUMP (once round), as a DO_JUMP's
+ * repeat.
+ */
+laps: number, 
+/**
+ * Racetrack, figure 8, and a plane's loops, rings and spirals: flown into on a tangent, its
+ * first waypoint where the leg from the waypoint
+ * before touches the first loiter's circle going its way round.
+ */
+tangentEntry: boolean, 
+/**
+ * A plane's loops, rings and spirals over a circle, and turns between lines are LOITER_TURNS;
+ * false (the default): waypoints, as for other vehicles.
+ */
+loiterTurns: boolean, 
+/**
+ * The tightest of those turns (m): rings under it are waypoints, lines closer than two of it
+ * get a teardrop turn. 0 = the plane's WP_LOITER_RAD.
+ */
+turnRadius: number, };

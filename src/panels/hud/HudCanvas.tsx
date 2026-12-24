@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
+import { MOTION_SMOOTHING_KEY, motionSmoothing } from "../../core/motionSmoothing";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnits, subscribeUnits } from "../../core/units";
 import { hudTextStore } from "../../logic/engine";
@@ -150,6 +151,7 @@ export function HudCanvas({
       subscribeSetting(SPEED_SOURCE_KEY, markDirty),
       subscribeSetting(ALT_SOURCE_KEY, markDirty),
       subscribeSetting(TLOG_SMOOTH_KEY, markDirty),
+      subscribeSetting(MOTION_SMOOTHING_KEY, markDirty),
       paramStore.subscribe(markDirty),
       singleParamStore.subscribe(markDirty),
       subscribeSetting(HORIZON_KEY, () => {
@@ -197,10 +199,10 @@ export function HudCanvas({
       const now = new Date();
       const armedBanner = !demo && armedBannerVisible(now.getTime());
       const live = demo ? DEMO_VEHICLE : vehicleStore.get();
-      // Smoothing (hudSmooth.ts): the marker always on a live link; while a log plays, the marker
-      // and the attitude if "Smooth playback" is ticked. Another vehicle starts afresh.
+      // Smoothing (hudSmooth.ts): on a live link the marker, if Motion smoothing is on; while a log
+      // plays, the marker and the attitude if "Smooth playback" is ticked. Another vehicle starts afresh.
       const playing = !demo && tlogStore.get().playback !== null;
-      const smoothing = !playing || getSetting(TLOG_SMOOTH_KEY, TLOG_SMOOTH_DEFAULT);
+      const smoothing = playing ? getSetting(TLOG_SMOOTH_KEY, TLOG_SMOOTH_DEFAULT) : motionSmoothing();
       if (live?.sysid !== smoothedSysid) {
         smoothedSysid = live?.sysid;
         fpm.reset();
