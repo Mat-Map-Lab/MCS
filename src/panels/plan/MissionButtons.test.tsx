@@ -343,9 +343,11 @@ describe("Read", () => {
     expect(ps.planStore.get().items).toBe(before.items);
     expect(ps.planStore.get().surveys).toBe(before.surveys);
     expect(ps.planStore.get().dirty).toBe(false);
-    // The maps compare the two lists too: they must not say the plan differs.
+    // The maps compare the two lists too (listLayers.ts): they must not say the plan differs.
     const { vehicleMissionStore } = await import("../../mission/vehicleMission");
-    expect(vehicleMissionStore.get()?.mission.items).toEqual(ps.toMission("mission").items);
+    const { listDraw } = await import("../map/listLayers");
+    const both = { vehicle: true, plan: true };
+    expect(listDraw("plan", both, vehicleMissionStore.get()!.mission.items, ps.planStore.get().items, "ArduPlane").same).toBe(true);
   });
 
   it("replaces the plan when anything differs; undo brings the survey back", async () => {

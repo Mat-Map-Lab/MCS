@@ -6,7 +6,7 @@ import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
-import type { Mission, MissionKind, TransferProgress } from "../core/types";
+import type { Firmware, Mission, MissionKind, TransferProgress } from "../core/types";
 import { toast } from "../shell/toast";
 import { adoptVehicleHome, docStore, loadMission, markSaved, planStore, toMission } from "./planStore";
 import { vehicleHolds } from "./vehicleHolds";
@@ -61,18 +61,17 @@ export async function readFromVehicle(sysid: number, kind: MissionKind = "missio
   }
 }
 
+/** A vehicle's firmware, for `vehicleHolds`. */
+export const firmwareOf = (sysid: number | null): Firmware => snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? "Unknown";
+
 /** Put a list just read from a vehicle in the plan. When it is what the plan already holds, the plan
  *  stays as it is (the vehicle has a survey's waypoints, not the survey) and a toast says so. */
 export function showInPlan(sysid: number, mission: Mission, kind: MissionKind = "mission", doc?: Document) {
-  const fw = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? "Unknown";
-  const { items } = toMission(kind);
-  if (!vehicleHolds(items, mission.items, fw)) {
+  if (!vehicleHolds(toMission(kind).items, mission.items, firmwareOf(sysid))) {
     loadMission(mission, false, kind);
     return;
   }
   markSaved(kind);
-  // As after a write: the plan's own values, so the maps (listLayers.ts) see the same list too.
-  lists[kind].set({ sysid, mission: { home: mission.home, items } });
   const text =
     kind === "mission"
       ? t`The mission on the vehicle is identical: no changes`

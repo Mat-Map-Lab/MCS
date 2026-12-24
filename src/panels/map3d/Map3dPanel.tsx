@@ -40,13 +40,13 @@ import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
 import { ALT_FRAMES, type Family, PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
-import { sameList } from "../map/listLayers";
 import { ListsLegend } from "../map/ListsLegend";
 import { extraLines } from "../../mission/extraLines";
 import { JumpMarks3d, jumpLines3d } from "./jumpMarks3d";
 import "../map/mapView.css";
 import type { ListsLegendState } from "../map/listGroups";
-import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
+import { vehicleHolds } from "../../mission/vehicleHolds";
+import { firmwareOf, vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
@@ -2391,10 +2391,10 @@ function View3d({
   const other = review
     ? null
     : plan
-      ? vm && vm.sysid === selected && vm.mission.items.length && !sameList(plan.mission.items, vm.mission.items)
+      ? vm && vm.sysid === selected && vm.mission.items.length && !vehicleHolds(plan.mission.items, vm.mission.items, firmwareOf(selected))
         ? { mission: vm.mission, rally: vehicleRally, group: "vehicle" as const }
         : null
-      : flightPlan && flightPlan.mission.items.length && mission && !sameList(flightPlan.mission.items, mission.items)
+      : flightPlan && flightPlan.mission.items.length && mission && !vehicleHolds(flightPlan.mission.items, mission.items, firmwareOf(selected))
         ? { mission: flightPlan.mission, rally: flightPlan.rally, group: "plan" as const }
         : null;
   const otherRoute = useMemo(

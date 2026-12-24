@@ -1,5 +1,6 @@
 // Does the vehicle hold what the plan would write to it? A Read that finds the same list keeps the
-// plan, with what the vehicle never stores: surveys, locks, the selection.
+// plan, with what the vehicle never stores: surveys, locks, the selection. The maps draw such a list
+// once, and say "Plan matches vehicle" (panels/map/listLayers.ts).
 //
 // ArduPilot doesn't send back every value it was sent: it keeps altitudes in whole centimeters, some
 // parameters as whole numbers, and drops those a command doesn't use (AP_Mission.cpp
@@ -73,9 +74,9 @@ function sameItem(plan: MissionItem, read: MissionItem, fw: Firmware): boolean {
   if ((def?.hasAlt ?? true) && plan.frame !== read.frame) return false;
   // ArduPilot has no autocontinue: a mission item comes back with it on, a fence or rally point off.
   if (!ardupilot && plan.autocontinue !== read.autocontinue) return false;
-  // Positions travel as whole 1e-7 degrees.
-  const deg = (v: number) => Math.round(v * 1e7);
-  if (deg(plan.x) !== deg(read.x) || deg(plan.y) !== deg(read.y)) return false;
+  // Positions travel as whole 1e-7 degrees (1 cm): one apart is rounding.
+  const samePlace = (a: number, b: number) => Math.abs(a - b) <= 1.5e-7;
+  if (!samePlace(plan.x, read.x) || !samePlace(plan.y, read.y)) return false;
   // A fence point has a position and no altitude: the vehicle doesn't keep it.
   const noAlt = def?.hasLocation && !def.hasAlt;
   const cutAlt = ardupilot && (def?.hasAlt ?? false);
@@ -87,5 +88,5 @@ function sameItem(plan: MissionItem, read: MissionItem, fw: Firmware): boolean {
 
 /** True when `read` (from a vehicle with firmware `fw`) is what writing `plan` leaves on it. Home
  *  isn't compared: ArduPilot replaces it with its own. */
-export const vehicleHolds = (plan: MissionItem[], read: MissionItem[], fw: Firmware): boolean =>
+export const vehicleHolds = (plan: readonly MissionItem[], read: readonly MissionItem[], fw: Firmware): boolean =>
   plan.length === read.length && plan.every((it, i) => sameItem(it, read[i], fw));
