@@ -93,7 +93,7 @@ msgstr "ボーレート"
 
 #: src/shell/confirmStyles.ts
 msgid "Forget the old values?"
-msgstr ""
+msgstr "以前の値を削除しますか?"
 
 #: src/shell/confirmStyles.ts
 msgid "Spin one motor (VEHICLE > Motor Test)"
@@ -253,7 +253,7 @@ msgstr "サーボを有効にする(「サーボ無効」ボタン)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start serial passthrough (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "シリアルパススルーを開始(機体 > パススルー)"
 
 #: src/shell/AboutDialog.tsx
 msgid "MCS v{version} release"
@@ -328,7 +328,7 @@ msgstr "{description}が切断されました。ポートが復帰するとMCS�
 
 #: src/shell/VehicleView.tsx
 msgid "ESC Calibration"
-msgstr ""
+msgstr "ESCキャリブレーション"
 
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
@@ -484,7 +484,7 @@ msgstr "{tabBase}をもう1つ追加"
 
 #: src/shell/confirmStyles.ts
 msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
-msgstr ""
+msgstr "パススルーの設定を機体に残す(機体 > パススルー)"
 
 #: src/shell/confirmStyles.ts
 msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
@@ -518,11 +518,11 @@ msgstr "シリアルポート"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS forgets the values the parameters had before"
-msgstr ""
+msgstr "MCSはパラメータの変更前の値を削除します"
 
 #: src/shell/confirmStyles.ts
 msgid "Props off? Set it?"
-msgstr ""
+msgstr "プロペラは外しましたか? 設定しますか?"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Add a screen"
@@ -542,7 +542,7 @@ msgstr "機体とのリンクを閉じます。「接続」とログの再生終
 
 #: src/shell/confirmStyles.ts
 msgid "Hand the port over?"
-msgstr ""
+msgstr "ポートを引き渡しますか?"
 
 #: src/shell/NetworkIndicator.tsx
 msgid "Not asked again until MCS closes"
@@ -683,7 +683,7 @@ msgstr "DFUモードでブートローダーをインストール(機体 > フ�
 
 #: src/shell/VehicleView.tsx
 msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
-msgstr ""
+msgstr "オートパイロットに配線されたテレメトリ無線機やGPSに、このPCのプログラムからアクセスします"
 
 #: src/shell/ScreenMenu.tsx
 msgid "Hidden screens"
@@ -939,7 +939,7 @@ msgstr "ラジオキャリブレーション"
 
 #: src/shell/VehicleView.tsx
 msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
-msgstr ""
+msgstr "PWM ESCにスロットル範囲を学習させます: Copter、QuadPlane、飛行機のモーター"
 
 #: src/shell/confirmStyles.ts
 msgid "Update it?"
@@ -1045,7 +1045,7 @@ msgstr "もう一度クリック: レイアウトをリセット"
 
 #: src/shell/confirmStyles.ts
 msgid "MCS disconnects and leaves the autopilot's USB port to another program"
-msgstr ""
+msgstr "MCSは切断し、オートパイロットのUSBポートを別のプログラムに譲ります"
 
 #: src/shell/confirmStyles.ts
 msgid "Restart a CAN node (VEHICLE > DroneCAN)"
@@ -1351,7 +1351,7 @@ msgstr "クリックで変更します。"
 
 #: src/shell/confirmStyles.ts
 msgid "The motors get full throttle when it runs: propellers off first"
-msgstr ""
+msgstr "実行時にモーターへフルスロットルが送られます。先にプロペラを外してください"
 
 #: src/shell/confirmStyles.ts
 msgid "Reset all UI (⚙ menu)"
@@ -1384,7 +1384,7 @@ msgstr "ADS-Bトラフィック"
 
 #: src/shell/VehicleView.tsx
 msgid "Passthrough"
-msgstr ""
+msgstr "パススルー"
 
 #: src/shell/SystemView.tsx
 msgid "Confirmations"
@@ -1469,7 +1469,7 @@ msgstr "すべてのパラメータ、接頭辞ごとのグループ"
 
 #: src/shell/confirmStyles.ts
 msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
-msgstr ""
+msgstr "ESCキャリブレーションを設定(機体 > ESCキャリブレーション)"
 
 #: src/shell/AboutDialog.tsx
 msgid "Ground control station for ArduPilot and PX4 vehicles."
@@ -1499,7 +1499,7 @@ msgstr "今すぐバインドしますか?"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "serial com port rfd900 sik radio u-center ublox gps here3 bridge"
-msgstr ""
+msgstr "serial com port rfd900 sik radio u-center ublox gps here3 bridge シリアル ポート 無線機 ブリッジ"
 
 #: src/shell/confirmStyles.ts
 msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
@@ -1545,7 +1545,7 @@ msgstr "設定"
 #. search words for Find (not shown)
 #: src/shell/VehicleView.tsx
 msgid "motor speed controller throttle pwm range endpoints"
-msgstr ""
+msgstr "motor speed controller throttle pwm range endpoints モーター スピードコントローラー アンプ スロットル 範囲 エンドポイント esc"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit <0>{hash}</0>"
@@ -1660,7 +1660,7 @@ msgstr "アーム中: 書き込みますか?"
 
 #: src/shell/confirmStyles.ts
 msgid "Calibrate at next start"
-msgstr ""
+msgstr "次回起動時にキャリブレーション"
 
 #: src/shell/AboutDialog.tsx
 msgid "commit unknown"
@@ -1840,7 +1840,7 @@ msgstr "サーボを無効にする(「サーボ有効」ボタン)"
 
 #: src/shell/confirmStyles.ts
 msgid "Start passthrough"
-msgstr ""
+msgstr "パススルーを開始"
 
 #: src/shell/confirmStyles.ts
 msgid "Change id?"
@@ -1895,7 +1895,7 @@ msgstr "{n} 回連続で発生しています。再読み込みのたびに待�
 
 #: src/shell/confirmStyles.ts
 msgid "Leave them as they are"
-msgstr ""
+msgstr "そのまま残す"
 
 #: src/shell/SetupScreen.tsx
 msgid "No page matches."

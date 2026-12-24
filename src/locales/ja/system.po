@@ -29,7 +29,7 @@ msgstr "東"
 #. placeholder {0}: fix.satellites
 #: src/system/BasePlot.tsx
 msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
-msgstr ""
+msgstr "基準局のFix: 衛星数{0}、水平精度±{accuracy}"
 
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
@@ -1040,7 +1040,7 @@ msgstr "キャスター"
 
 #: src/system/BasePlot.tsx
 msgid "No fixes from the base yet."
-msgstr ""
+msgstr "基準局からのFixはまだありません。"
 
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
@@ -1326,7 +1326,7 @@ msgstr "これらの色に名前を付けて保存し、後でまた選べるよ
 #: src/system/RtkInject.tsx
 msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
 msgid "Accuracy ({accuracyUnit})"
-msgstr ""
+msgstr "精度({accuracyUnit})"
 
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
@@ -1436,7 +1436,7 @@ msgstr "〜"
 
 #: src/system/BasePlot.tsx
 msgid "Base position fixes"
-msgstr ""
+msgstr "基準局の位置Fix"
 
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
@@ -1582,7 +1582,7 @@ msgstr "このPCに追加する辞書:"
 
 #: src/system/RtkInject.tsx
 msgid "Starting the survey-in…"
-msgstr ""
+msgstr "サーベイインを開始中…"
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2641,7 +2641,7 @@ msgstr "{connected, plural, other {現在オン: 機体#機が接続されてい
 #. placeholder {0}: props.status.surveyInError
 #: src/system/RtkInject.tsx
 msgid "The survey-in didn't start: {0}"
-msgstr ""
+msgstr "サーベイインを開始できませんでした: {0}"
 
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
@@ -3042,7 +3042,7 @@ msgstr "MCSと同じ"
 
 #: src/system/RtkInject.tsx
 msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
-msgstr ""
+msgstr "基準局は、精度の条件を満たし、かつ設定時間が経過するまで自分の位置を平均します。その後、補正データの送信が始まります。u-bloxの推奨は5 m以下で、一般的には2 mと60秒です。両方の条件を満たすと平均を終え、その位置を保持します。より良い位置を得るには、精度の値を小さくするか時間を長くして、やり直してください。位置を保存すると、同じ場所で待たずに再利用できます。"
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"
