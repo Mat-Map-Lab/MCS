@@ -1,0 +1,310 @@
+// Tangent entry (a loiter flown into along its circle: the waypoint MCS keeps before it) and the
+// racetrack survey (two half-turn loiters entered that way, lapped with DO_JUMP).
+import { beforeEach, describe, expect, it } from "vitest";
+import type { MissionItem } from "../core/types";
+import { startApp } from "../test/harness";
+import type { LatLonPair } from "./survey";
+
+type PS = typeof import("./planStore");
+type SS = typeof import("./surveyStore");
+type TE = typeof import("./tangentEntry");
+let ps: PS;
+let ss: SS;
+let te: TE;
+
+// Meigs Field.
+const LAT0 = 41.8586;
+const LON0 = -87.6075;
+const M = 111319.49;
+const KX = M * Math.cos((LAT0 * Math.PI) / 180);
+/** A point `e` m east and `n` m north of LAT0 / LON0. */
+const pt = (e: number, n: number): LatLonPair => [LAT0 + n / M, LON0 + e / KX];
+/** Meters east / north of LAT0 / LON0. */
+const en = (lat: number, lon: number): [number, number] => [(lon - LON0) * KX, (lat - LAT0) * M];
+const near = (a: number, b: number, tol = 0.5) => expect(Math.abs(a - b)).toBeLessThan(tol);
+
+const item = (command: number, e: number, n: number, p: Partial<MissionItem> = {}): MissionItem => {
+  const [x, y] = pt(e, n);
+  return { command, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z: 100, autocontinue: true, ...p };
+};
+const wp = (e: number, n: number) => item(16, e, n);
+/** LOITER_TURNS, radius `r` (negative: counter-clockwise), left on its tangent when `exit`. */
+const turns = (e: number, n: number, r: number, exit = false) => item(18, e, n, { param1: 1, param3: r, param4: exit ? 1 : 0 });
+
+const items = () => ps.planStore.get().items;
+const commands = () => items().map((i) => i.command);
+/** Meters east / north of each row with a position (DO_JUMP: null). */
+const places = () => items().map((i) => (i.x || i.y ? en(i.x, i.y) : null));
+
+beforeEach(async () => {
+  await startApp({ connected: false });
+  ps = await import("./planStore");
+  ss = await import("./surveyStore");
+  te = await import("./tangentEntry");
+  const { catalogStore, PLANE } = await import("./catalog");
+  const ALL = 0xffff;
+  const at = (field: string, slot: 1 | 2 | 3 | 4, vehicles = ALL) => ({ field, slot, vehicles, choices: [] });
+  const cmd = (id: number, name: string, hasLocation: boolean, params: ReturnType<typeof at>[]) => ({
+    id,
+    name,
+    description: "",
+    kind: "mission" as const,
+    vehicles: ALL,
+    hasLocation,
+    hasAlt: hasLocation,
+    params,
+  });
+  // As mission_commands.rs maps them (a plane's).
+  catalogStore.set({
+    fields: [],
+    commands: [
+      cmd(16, "WAYPOINT", true, [at("acceptRadius", 2), at("passRadius", 3)]),
+      cmd(17, "LOITER_UNLIM", true, [at("radius", 3, PLANE)]),
+      cmd(18, "LOITER_TURNS", true, [at("turns", 1), at("radius", 3), at("exitTangent", 4, PLANE)]),
+      cmd(19, "LOITER_TIME", true, [at("hold", 1), at("radius", 3, PLANE), at("exitTangent", 4, PLANE)]),
+      cmd(31, "LOITER_TO_ALT", true, [at("radius", 2, PLANE), at("exitTangent", 4, PLANE)]),
+      cmd(177, "DO_JUMP", false, [at("jumpTo", 1), at("repeat", 2)]),
+      cmd(206, "DO_SET_CAM_TRIGG_DIST", false, [at("distance", 1)]),
+    ],
+  });
+});
+
+describe("tangentPoint", () => {
+  it("between two circles the same way round: the leg on their outer tangent (the user's racetrack)", () => {
+    // Leaving a clockwise 110 m circle in the east toward one in the west: entered at its south point.
+    const [a, b] = [pt(1000, 0), pt(0, 0)];
+    const p = te.tangentPoint({ lat: a[0], lon: a[1], radius: 110, hand: 1 }, { lat: b[0], lon: b[1], radius: 110, hand: 1 })!;
+    const [e, n] = en(p.lat, p.lon);
+    near(e, 0);
+    near(n, -110);
+  });
+
+  it("from a point: on the circle, the leg touching it, arriving the circle's way round", () => {
+    const c = pt(0, 0);
+    const from = pt(800, 300);
+    for (const hand of [1, -1] as const) {
+      const p = te.tangentPoint({ lat: from[0], lon: from[1], radius: 0, hand: 1 }, { lat: c[0], lon: c[1], radius: 150, hand })!;
+      const [x, y] = en(p.lat, p.lon);
+      const [fx, fy] = en(from[0], from[1]);
+      near(Math.hypot(x, y), 150);
+      // The leg is square to the radius there…
+      near((x - fx) * x + (y - fy) * y, 0, 1);
+      // …and goes round the circle's way: clockwise has the center on its right.
+      const crossZ = (x - fx) * -y - (y - fy) * -x;
+      expect(Math.sign(crossZ)).toBe(-hand);
+    }
+  });
+
+  it("none from inside the circle", () => {
+    const c = pt(0, 0);
+    const from = pt(50, 0);
+    expect(te.tangentPoint({ lat: from[0], lon: from[1], radius: 0, hand: 1 }, { lat: c[0], lon: c[1], radius: 150, hand: 1 })).toBeNull();
+  });
+});
+
+describe("a loiter flown into on a tangent", () => {
+  beforeEach(() => {
+    ps.loadMission({ home: null, items: [wp(800, 0), turns(0, 0, 100), wp(0, 600)] }, false, "mission");
+  });
+  const loiter = () => items().find((i) => i.command === 18)!;
+
+  it("gets its waypoint before it, on the circle, the side its direction says", () => {
+    ps.setTangentEntry([loiter().uid], true);
+    expect(commands()).toEqual([16, 16, 18, 16]);
+    expect(items()[1].entryPoint).toBe(true);
+    const [e, n] = places()[1]!;
+    near(Math.hypot(e, n), 100);
+    // From the east, clockwise: entered on its south side.
+    expect(n).toBeLessThan(0);
+    // Counter-clockwise (a negative radius): the north side, the same waypoint row.
+    const uid = items()[1].uid;
+    ps.updateItem(loiter().uid, (it) => ({ ...it, param3: -100 }));
+    expect(places()[1]![1]).toBeGreaterThan(0);
+    expect(items()[1].uid).toBe(uid);
+  });
+
+  it("follows the radius and the loiter, reached half the radius early; is never uploaded with its marks", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    ps.setTangentEntry([loiter().uid], true);
+    expect(getField(items()[1], "acceptRadius", PLANE)).toBe(50);
+    ps.updateItem(loiter().uid, (it) => ({ ...it, param3: 200 }));
+    near(Math.hypot(...places()[1]!), 200);
+    expect(getField(items()[1], "acceptRadius", PLANE)).toBe(100);
+    expect(getField(items()[1], "passRadius", PLANE)).toBe(0);
+    // Stored in whole meters up to 255.
+    expect(getField(te.entryWaypoint(wp(0, 0), -600, PLANE), "acceptRadius", PLANE)).toBe(255);
+    const [x, y] = pt(0, -300);
+    ps.updateItem(loiter().uid, (it) => ({ ...it, x, y }));
+    const [e, n] = places()[1]!;
+    near(Math.hypot(e, n + 300), 200);
+    const sent = ps.toMission("mission").items;
+    expect(sent).toHaveLength(4);
+    expect(sent.every((i) => !("entryPoint" in i) && !("tangentEntry" in i))).toBe(true);
+  });
+
+  it("is selected, moved and deleted with its loiter, as one row", () => {
+    ps.setTangentEntry([loiter().uid], true);
+    ps.select(loiter().uid, "mission");
+    expect(ps.selectedUids(ps.planStore.get())).toEqual([items()[1].uid, items()[2].uid]);
+    expect(ps.listRows(items()).map((r) => r.length)).toEqual([1, 2, 1]);
+    // Moved first (no home here): nothing to enter from, no waypoint; moved back, it has one again.
+    ps.moveItem(loiter().uid, -1);
+    expect(commands()).toEqual([18, 16, 16]);
+    ps.moveItem(loiter().uid, 1);
+    expect(commands()).toEqual([16, 16, 18, 16]);
+    ps.removeItem(loiter().uid);
+    expect(commands()).toEqual([16, 16]);
+    expect(items().some((i) => i.entryPoint)).toBe(false);
+  });
+
+  it("goes when it is turned off or the row stops being a loiter; undo brings it back", () => {
+    ps.setTangentEntry([loiter().uid], true);
+    ps.setTangentEntry([loiter().uid], false);
+    expect(commands()).toEqual([16, 18, 16]);
+    ps.undo("mission");
+    expect(commands()).toEqual([16, 16, 18, 16]);
+    ps.updateItem(loiter().uid, (it) => ({ ...it, command: 16 }));
+    expect(commands()).toEqual([16, 16, 16]);
+    expect(items().some((i) => i.tangentEntry || i.entryPoint)).toBe(false);
+  });
+
+  it("after a loiter left on its tangent, goes on the line tangent to both circles", () => {
+    ps.loadMission({ home: null, items: [turns(1000, 0, 100, true), turns(0, 0, 100)] }, false, "mission");
+    ps.setTangentEntry([items()[1].uid], true);
+    const [e, n] = places()[1]!;
+    near(e, 0);
+    near(n, -100);
+  });
+
+  it("is at its loiter's altitude; a LOITER_TO_ALT takes none (the aircraft's climb parameters decide)", async () => {
+    const { PLANE } = await import("./catalog");
+    expect(te.takesTangentEntry(31, PLANE)).toBe(false);
+    // One marked in a file (an earlier MCS) loses the mark and its waypoint at the next edit.
+    const marked = { ...item(31, 0, 0, { param2: 100, z: 400 }), tangentEntry: true };
+    ps.loadMission({ home: null, items: [wp(800, 0), marked, item(19, 0, 1000, { param3: 100, z: 250 })] }, false, "mission");
+    ps.setTangentEntry([items()[1].uid, items()[2].uid], true);
+    expect(commands()).toEqual([16, 31, 16, 19]);
+    expect(items()[1].tangentEntry).toBeUndefined();
+    expect(items()[2].z).toBe(250);
+    // On the circle a plane flies for LOITER_TIME: WP_LOITER_RAD (its default 60 m here), not the item's radius.
+    near(Math.hypot(places()[2]![0], places()[2]![1] - 1000), 60, 1);
+  });
+
+  it("has none while the point before is inside its circle", () => {
+    ps.loadMission({ home: null, items: [wp(20, 0), turns(0, 0, 100)] }, false, "mission");
+    ps.setTangentEntry([items()[1].uid], true);
+    expect(commands()).toEqual([16, 18]);
+    expect(items()[1].tangentEntry).toBe(true);
+  });
+});
+
+describe("a racetrack", () => {
+  /** A racetrack along a 1 km line west to east, 110 m turns, `laps` times round. */
+  function addRacetrack(laps: number, turn: "cw" | "ccw" = "cw") {
+    ps.loadMission({ home: null, items: [wp(-500, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(1000, 0)], width: 220 } });
+    ss.updateSurvey(id, { settings: { pattern: "racetrack", laps, turn, alt: 120, start: 0 } });
+    return id;
+  }
+
+  it("is a half-turn loiter at each end, each entered on its circle and left on its tangent", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addRacetrack(1);
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16]);
+    // A whole lap: back along the south side to where it began.
+    near(places()[5]![0], 0);
+    near(places()[5]![1], -110);
+    const p = places();
+    // Clockwise, flown west to east: in on the west circle's south side, east along the north.
+    near(p[1]![0], 0);
+    near(p[1]![1], -110);
+    near(p[3]![0], 1000);
+    near(p[3]![1], 110);
+    // Its waypoints reached half a radius early, not flown past.
+    for (const w of [items()[1], items()[3], items()[5]]) {
+      expect(getField(w, "acceptRadius", PLANE)).toBe(55);
+      expect(getField(w, "passRadius", PLANE)).toBe(0);
+    }
+    for (const l of [items()[2], items()[4]]) {
+      expect(getField(l, "turns", PLANE)).toBe(0.5);
+      expect(getField(l, "radius", PLANE)).toBe(110);
+      expect(getField(l, "exitTangent", PLANE)).toBe(1);
+      expect(l.z).toBe(120);
+    }
+  });
+
+  it("along a bent line: the legs follow it the radius to either side, a waypoint at each bend", () => {
+    ps.loadMission({ home: null, items: [wp(-500, -500)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points: [pt(0, 0), pt(500, 300), pt(1000, 0)], width: 220 } });
+    ss.updateSurvey(id, { settings: { pattern: "racetrack", laps: 1, turn: "cw", alt: 120, start: 0 } });
+    // In at A, half turn, the bend out (left of the way, north), in at B, half turn, the bend back, closing.
+    expect(commands()).toEqual([16, 16, 18, 16, 16, 18, 16, 16]);
+    const p = places();
+    expect(p[3]![1]).toBeGreaterThan(300);
+    expect(p[6]![1]).toBeLessThan(300);
+    // Each bend waypoint 110 m off both stretches of the line (the bisector's distance).
+    const off = (q: [number, number], [ax, ay]: number[], [bx, by]: number[]) =>
+      Math.abs((bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax)) / Math.hypot(bx - ax, by - ay);
+    for (const q of [p[3]!, p[6]!]) {
+      near(off(q, [0, 0], [500, 300]), 110);
+      near(off(q, [500, 300], [1000, 0]), 110);
+    }
+    // B entered square to the line's last stretch, on its left going out.
+    const [ex, ey] = p[4]!;
+    near(Math.hypot(ex - 1000, ey), 110);
+    near((ex - 1000) * 500 + ey * -300, 0, 1);
+    expect(ey).toBeGreaterThan(0);
+  });
+
+  it("with a tangent entry: in along the first circle from the waypoint before, that loiter turning only to its exit", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    const id = addRacetrack(2);
+    ss.updateSurvey(id, { settings: { tangentEntry: true } });
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16, 177]);
+    // From 500 m south-west, clockwise: on the circle's west side, the leg in square to its radius.
+    const [x, y] = places()[1]!;
+    near(Math.hypot(x, y), 110);
+    near((x + 500) * x + (y + 500) * y, 0, 1);
+    expect(x).toBeLessThan(0);
+    // Round to the north point, where it leaves: 54° of the circle.
+    expect(getField(items()[2], "turns", PLANE)).toBe(0.15);
+    expect(getField(items()[4], "turns", PLANE)).toBe(0.5);
+    // Every lap after comes in at the loop's own entry, south of it, and jumps to that loiter.
+    near(places()[5]![0], 0);
+    near(places()[5]![1], -110);
+    expect(getField(items()[6], "jumpTo", PLANE)).toBe(3);
+    // Off: in at the loop's entry, half a turn.
+    ss.updateSurvey(id, { settings: { tangentEntry: false } });
+    near(places()[1]![1], -110);
+    expect(getField(items()[2], "turns", PLANE)).toBe(0.5);
+  });
+
+  it("counter-clockwise: negative radii, the legs on the other side", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addRacetrack(1, "ccw");
+    near(places()[1]![1], 110);
+    expect(getField(items()[2], "radius", PLANE)).toBe(-110);
+  });
+
+  it("laps with a DO_JUMP after its closing waypoint, back to its first loiter: laps - 1 repeats", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addRacetrack(3);
+    const jump = () => items().find((i) => i.command === 177)!;
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16, 177]);
+    expect(getField(jump(), "jumpTo", PLANE)).toBe(3);
+    expect(getField(jump(), "repeat", PLANE)).toBe(2);
+  });
+
+  it("forever: DO_JUMP repeat -1; its block still follows a move", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addRacetrack(0);
+    const jump = () => items().find((i) => i.command === 177)!;
+    expect(getField(jump(), "repeat", PLANE)).toBe(-1);
+    // The plain waypoint moved after the block: the block starts at row 1, its first loiter is row 2.
+    ps.moveItem(items()[0].uid, 1);
+    expect(items()[0].survey).toBeDefined();
+    expect(getField(jump(), "jumpTo", PLANE)).toBe(2);
+  });
+});

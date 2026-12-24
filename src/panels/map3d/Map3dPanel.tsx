@@ -78,6 +78,7 @@ import {
 } from "../../mission/planStore";
 import { wrapLon } from "../../mission/greatCircle";
 import { surveyHandles } from "../../mission/survey";
+import { isMadeRow } from "../../mission/tangentEntry";
 import {
   dragHandle,
   dropHandle,
@@ -569,11 +570,12 @@ function onPath(path: Point3[][], lon: number, lat: number): Point3 | null {
 }
 
 /** A group's waypoint markers, in its color (mapView.css .lg-plan, .lg-vehicle). A survey's
- *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles. */
+ *  waypoints have none, as on the 2D map: its path is drawn, and its area is edited by its handles;
+ *  nor does a loiter's tangent entry waypoint (it follows the loiter). */
 function groupMarks(marks: Mark[], group: LayerGroup, items: readonly MissionItem[] = []): Mark[] {
   return marks.map((m) => ({
     ...m,
-    hidden: (items[m.index] as { survey?: number } | undefined)?.survey !== undefined,
+    hidden: ((r) => r?.survey !== undefined || !!r?.entryPoint)(items[m.index] as { survey?: number; entryPoint?: boolean } | undefined),
     cls: `${m.index < 0 ? "wp-marker home" : "wp-marker"} lg-${group}`,
   }));
 }
@@ -1909,7 +1911,7 @@ function View3d({
       const it = index < 0 ? (mark.index < 0 ? s.home : null) : s.items[index];
       if (!it) return;
       // A survey's waypoint is made from the survey's settings: no item of its own to edit.
-      const own = index < 0 || s.items[index].survey === undefined;
+      const own = index < 0 || !isMadeRow(s.items[index]);
       setMenu({ x: e.clientX, y: e.clientY, lat: it.x, lon: it.y, index: own ? index : null, kind: own ? "mission" : null });
     };
     marks.setEditable((mark, e) => {

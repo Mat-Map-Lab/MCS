@@ -19,6 +19,7 @@ import {
   type SurveySettings,
   type Survey,
   MAX_RADIUS,
+  MAX_LAPS,
   MAX_SKIP,
   MIN_RADIUS,
   MIN_SPACING,
@@ -27,6 +28,7 @@ import {
   MIN_WIDTH,
   SECTOR_PASSES,
   areaM2,
+  endsOnly,
   fliesPattern,
   isGrid,
   isRings,
@@ -129,6 +131,15 @@ const PATTERNS: { id: SurveyPattern; label: string; title: string }[] = [
     },
     get title() {
       return t`Circles across the strip, one after the other along the line, to look at each stretch from all sides`;
+    },
+  },
+  {
+    id: "racetrack",
+    get label() {
+      return t({ message: "Racetrack", context: "survey pattern" });
+    },
+    get title() {
+      return t`A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP`;
     },
   },
 ];
@@ -313,6 +324,9 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const rings = isRings(s.pattern);
   const search = isSearch(s.pattern);
   const loops = s.pattern === "loops";
+  const racetrack = s.pattern === "racetrack";
+  /** Started from either end of the line only (loops, a racetrack). */
+  const ends = endsOnly(s.pattern);
   /** Lines or a zigzag along the survey's line. */
   const along = !!v.line && lines;
   const sector = s.pattern === "sector";
@@ -428,7 +442,23 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         )}
 
-        {v.line && (
+        {v.line && racetrack && (
+          <>
+            <label>
+              <Trans>Turn radius ({shortUnit})</Trans>
+            </label>
+            <LengthField
+              value={v.line.width / 2}
+              units={units}
+              min={convert("short", MIN_WIDTH / 2, units)}
+              max={convert("short", MAX_WIDTH / 2, units)}
+              onCommit={(si, c) => updateSurvey(v.id, { line: { width: 2 * si } }, { record: !c })}
+              title={t`Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`}
+            />
+          </>
+        )}
+
+        {v.line && !racetrack && (
           <>
             <label>
               <Trans>Width ({shortUnit})</Trans>
@@ -462,7 +492,37 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           ))}
         </div>
 
-        {!sector && (
+        {racetrack && (
+          <>
+            <label>
+              <Trans context="racetrack: times round">Laps</Trans>
+            </label>
+            <NumCell
+              className="survey-num"
+              value={s.laps}
+              decimals={0}
+              wheelStep={1}
+              validate={(n) => n >= 0 && n <= MAX_LAPS}
+              onCommit={(n, c) => set({ laps: Math.round(n) }, c)}
+              title={t`Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)`}
+            />
+
+            <label>
+              <Trans context="mission table column">Entry tangent</Trans>
+            </label>
+            <span>
+              <input
+                type="checkbox"
+                checked={s.tangentEntry}
+                onChange={(e) => set({ tangentEntry: e.target.checked })}
+                aria-label={t({ message: "Entry tangent", context: "mission table column" })}
+                title={t`Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left`}
+              />
+            </span>
+          </>
+        )}
+
+        {!sector && !racetrack && (
           <>
             <label>
               <Trans>Spacing ({shortUnit})</Trans>
@@ -523,7 +583,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         )}
 
-        {!rings && !loops && !along && (
+        {!rings && !ends && !along && (
           <>
             <label>
               <Trans context="direction of the survey lines">Angle (°)</Trans>
@@ -622,23 +682,27 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           </>
         )}
 
-        <label>
-          <Trans>Edge margin ({shortUnit})</Trans>
-        </label>
-        <LengthField
-          value={s.margin}
-          units={units}
-          onCommit={(si, c) => set({ margin: si }, c)}
-          title={
-            sector
-              ? t`Each leg ends this far inside the boundary (0 = on it)`
-              : square
-                ? t`Every leg stays at least this far inside the boundary (0 = up to it)`
-                : lines
-                  ? t`The first line is this far inside the boundary (0 = on it)`
-                  : t`The first ring is this far inside the boundary (0 = on it)`
-          }
-        />
+        {!racetrack && (
+          <>
+            <label>
+              <Trans>Edge margin ({shortUnit})</Trans>
+            </label>
+            <LengthField
+              value={s.margin}
+              units={units}
+              onCommit={(si, c) => set({ margin: si }, c)}
+              title={
+                sector
+                  ? t`Each leg ends this far inside the boundary (0 = on it)`
+                  : square
+                    ? t`Every leg stays at least this far inside the boundary (0 = up to it)`
+                    : lines
+                      ? t`The first line is this far inside the boundary (0 = on it)`
+                      : t`The first ring is this far inside the boundary (0 = on it)`
+              }
+            />
+          </>
+        )}
 
         {v.line && !search && (
           <>
@@ -646,12 +710,12 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               <Trans context="where a survey starts">Start</Trans>
             </label>
             <select
-              value={String(loops && s.start !== "auto" ? s.start & 2 : s.start)}
+              value={String(ends && s.start !== "auto" ? s.start & 2 : s.start)}
               onChange={(e) => set({ start: e.target.value === "auto" ? "auto" : (Number(e.target.value) as 0 | 1 | 2 | 3) })}
               title={t`Which end of the line is flown first, and on which side of it (as seen from its first point)`}
             >
               <option value="auto">{t`Nearest the waypoint before it (or home)`}</option>
-              {loops ? (
+              {ends ? (
                 <>
                   <option value="0">{t`First point`}</option>
                   <option value="2">{t`Last point`}</option>
@@ -705,9 +769,11 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
                 value={s.turn}
                 onChange={(e) => set({ turn: e.target.value as SurveySettings["turn"] })}
                 title={
-                  rings || loops
-                    ? t`Direction around each ring, as seen on the map`
-                    : t`Direction around the center, as seen on the map (clockwise = right turns, the standard)`
+                  racetrack
+                    ? t`Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on`
+                    : rings || loops
+                      ? t`Direction around each ring, as seen on the map`
+                      : t`Direction around the center, as seen on the map (clockwise = right turns, the standard)`
                 }
               >
                 <option value="cw">{t`Clockwise`}</option>
@@ -753,6 +819,35 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
       <div className="wp-summary survey-summary">
         {path.problem ? (
           <span className="warn-text">{path.problem}</span>
+        ) : racetrack ? (
+          <>
+            <span>
+              {s.laps === 0 ? (
+                <Trans>
+                  Laps <b>forever</b>
+                </Trans>
+              ) : (
+                <Plural
+                  value={s.laps}
+                  one={
+                    <Trans>
+                      <b>#</b> lap
+                    </Trans>
+                  }
+                  other={
+                    <Trans>
+                      <b>#</b> laps
+                    </Trans>
+                  }
+                />
+              )}
+            </span>
+            <span>
+              <Trans>
+                Lap length <b>{lengthText}</b>
+              </Trans>
+            </span>
+          </>
         ) : (
           <>
             <span>

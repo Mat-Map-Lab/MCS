@@ -51,6 +51,8 @@ const SURVEY = {
     alt: 60,
     frame: 3,
     camDist: 0,
+    laps: 1,
+    tangentEntry: false,
   },
 } as const;
 const KEPT: PlanFile = {

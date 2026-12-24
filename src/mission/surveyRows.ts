@@ -9,10 +9,10 @@
 // as soon as it has a path, and goes when its rows are deleted. No store: planStore runs both
 // inside each edit (the same undo step).
 import type { MissionItem } from "../core/types";
-import { type Family, catalogStore, isPositional } from "./catalog";
+import { type Family, catalogStore, getField, isPositional, setField } from "./catalog";
 import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
-import { type LatLonPair, type Survey, type SurveyStart, isGrid, pathFor, surveyItems } from "./survey";
+import { type LatLonPair, type Survey, type SurveyStart, endsOnly, isGrid, pathFor, racetrackItems, surveyItems } from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -33,7 +33,9 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}`;
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
-  const items = surveyItems(pathFor(v, from).points, v.settings, mk.family, mk.waypoint);
+  const path = pathFor(v, from);
+  const items =
+    v.settings.pattern === "racetrack" ? racetrackItems(path, v, mk.family, mk.waypoint, from) : surveyItems(path.points, v.settings, mk.family, mk.waypoint);
   made.set(v, { key, items });
   return items;
 }
@@ -144,14 +146,52 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     // are, with the altitude, frame and camera it has now.
     const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
     const made = surveyRowItems(v, from, mk);
-    const want = made.length ? made : kept.length ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
-    const rows = !want.length ? old : want.map((w, k) => (old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id }));
+    // A racetrack with no path keeps its rows: its loiters aren't waypoints to make again.
+    const want = made.length ? made : kept.length && v.settings.pattern !== "racetrack" ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
+    // Its own DO_JUMP's target is the block's place (surveyJumps), not part of what it makes.
+    const target = (w: MissionItem, o: MissionItem | undefined) =>
+      o && o.command === w.command && getField(w, "jumpTo", mk.family) !== undefined ? setField(w, "jumpTo", getField(o, "jumpTo", mk.family)!, mk.family) : w;
+    const rows = !want.length
+      ? old
+      : want.map((made, k) => {
+          const w = target(made, old[k]);
+          return old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id };
+        });
     for (const r of rows) {
       out.push(r);
       flown(r);
     }
   }
   return out.length === items.length && out.every((it, i) => it === items[i]) ? items : out;
+}
+
+/** The number a DO_JUMP gives the list's first item (planStore.firstSeq: always 1, as ArduPilot
+ *  counts with home as item 0). */
+const FIRST_SEQ = 1;
+
+const LOITER_TURNS = 18;
+
+/** The items with each survey's own DO_JUMP (a racetrack's laps) going back to its block's first
+ *  loiter (else its first row), wherever the block is now. Returns `items` itself when nothing changes. */
+export function surveyJumps(items: PlanItem[], family: Family): PlanItem[] {
+  if (!items.some((it) => it.survey !== undefined)) return items;
+  const first = new Map<number, number>();
+  const loiter = new Map<number, number>();
+  items.forEach((it, i) => {
+    if (it.survey === undefined) return;
+    if (!first.has(it.survey)) first.set(it.survey, i);
+    if (it.command === LOITER_TURNS && !loiter.has(it.survey)) loiter.set(it.survey, i);
+  });
+  let changed = false;
+  const out = items.map((it) => {
+    if (it.survey === undefined) return it;
+    const target = getField(it, "jumpTo", family);
+    const want = (loiter.get(it.survey) ?? first.get(it.survey)!) + FIRST_SEQ;
+    if (target === undefined || target === want) return it;
+    changed = true;
+    return { ...it, ...setField(it, "jumpTo", want, family) };
+  });
+  return changed ? out : items;
 }
 
 /** `uids` with every survey block they touch taken whole (a survey is selected, moved and
@@ -207,10 +247,10 @@ export function surveyWays(v: Survey): SurveyWay[] {
     const step = Math.max(1, v.area.length / RING_WAYS);
     out = [];
     for (let k = 0; k < v.area.length && out.length < RING_WAYS; k += step) out.push(way(pathFor(v, v.area[Math.floor(k)]).points, null));
-  } else if (!isGrid(s.pattern) && s.pattern !== "loops") {
+  } else if (!isGrid(s.pattern) && !endsOnly(s.pattern)) {
     out = [way(pathFor(v).points, null)];
   } else {
-    const starts: SurveyStart[] = s.start !== "auto" ? [s.start] : s.pattern === "loops" ? [0, 2] : [0, 1, 2, 3];
+    const starts: SurveyStart[] = s.start !== "auto" ? [s.start] : endsOnly(s.pattern) ? [0, 2] : [0, 1, 2, 3];
     out = starts.map((c) => way(pathFor({ ...v, settings: { ...s, start: c } }).points, c));
   }
   const list = out.filter((w): w is SurveyWay => w !== null);

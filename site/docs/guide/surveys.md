@@ -40,18 +40,19 @@ the first line and home from the last. See [Missions](/guide/missions).
 In the picture, top row: Lines, Crosshatch, Zigzag, Concentric. Bottom row: Spiral, Sector, Expanding
 square, Loops.
 
-| Pattern              | What it flies                                                             | Good for                                       |
-| -------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
-| **Lines**            | Parallel lines, back and forth                                            | Mapping                                        |
-| **Crosshatch**       | The lines, then a second set across them                                  | Mapping with height detail                     |
-| **Zigzag**           | Slanted legs from side to side, one waypoint per turn                     | A quick look over an area                      |
-| **Concentric**       | Rings, each inside the last                                               | Areas with an odd outline                      |
-| **Spiral**           | One continuous path winding in or out                                     | Covering an area without sharp turns back      |
-| **Sector**           | Passes through the center at even angles                                  | Searching around a known point                 |
-| **Expanding square** | From the center outward in growing legs, until a leg would leave the area | Searching outward from a last known position   |
-| **Loops**            | Circles one after another along the line. Only for a survey line          | Looking at each part of a strip from all sides |
+| Pattern              | What it flies                                                                                       | Good for                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Lines**            | Parallel lines, back and forth                                                                      | Mapping                                                           |
+| **Crosshatch**       | The lines, then a second set across them                                                            | Mapping with height detail                                        |
+| **Zigzag**           | Slanted legs from side to side, one waypoint per turn                                               | A quick look over an area                                         |
+| **Concentric**       | Rings, each inside the last                                                                         | Areas with an odd outline                                         |
+| **Spiral**           | One continuous path winding in or out                                                               | Covering an area without sharp turns back                         |
+| **Sector**           | Passes through the center at even angles                                                            | Searching around a known point                                    |
+| **Expanding square** | From the center outward in growing legs, until a leg would leave the area                           | Searching outward from a last known position                      |
+| **Loops**            | Circles one after another along the line. Only for a survey line                                    | Looking at each part of a strip from all sides                    |
+| **Racetrack**        | A half-turn loiter at each end of the line, joined by legs along it, lapped. Only for a survey line | Holding a plane over a stretch, or orbiting a site in a long oval |
 
-Survey lines can use **Lines**, **Zigzag**, **Sector**, **Expanding square** and **Loops**. Circles start
+Survey lines can use **Lines**, **Zigzag**, **Sector**, **Expanding square**, **Loops** and **Racetrack**. Circles start
 as **Sector**, and polygons as **Lines**.
 
 ## Settings
@@ -72,6 +73,9 @@ You see only the settings that the pattern uses.
 | **Edge margin**      | Keeps the path this far inside the boundary                                                                                         |
 | **Start**            | Where to begin. By default, the place nearest the waypoint before it, or home                                                       |
 | **Rings**, **Turns** | From outside in or inside out, and clockwise or counterclockwise                                                                    |
+| **Turn radius**      | Racetrack: the radius of the loiter at each end                                                                                     |
+| **Laps**             | Racetrack: how many times round before the mission goes on. 0 flies it until you take over                                          |
+| **Entry tangent**    | Racetrack: flies into the first loiter along its circle, from the waypoint before                                                   |
 | **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                    |
 | **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands |
 
@@ -85,6 +89,40 @@ once a search speed is set. A survey can have up to 2,000 waypoints; if it needs
 The path doesn't go around notches in an area. If the outline bends inward, the vehicle flies straight
 across the gap. Split the area into two surveys if it must stay out of there.
 :::
+
+## Racetrack
+
+A racetrack flies a long oval along a survey line: a half turn round each end, and legs along the line
+between them, as many laps as you set. It's made for ArduPlane.
+
+![A racetrack along a line with a bend: a loiter circle at each end, the legs following the line on either side with a waypoint at the bend, and its settings in the Survey tab](./images/surveys/racetrack.webp)
+
+1. Pick **Survey line** and click two or more points, then press Enter.
+2. Choose **Racetrack** as the **Pattern**.
+3. Set the **Turn radius**, **Laps**, and **Turns** (clockwise or counterclockwise).
+4. Tick **Entry tangent** to fly into it along the first circle.
+
+What MCS puts in the mission:
+
+- A **LOITER_TURNS** at each end of the line, half a turn, at the **Turn radius**, with **Exit tangent** 1.
+  ArduPilot allows "fractional turns between 0 and 1" and a negative radius for counterclockwise
+  ([Mission commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html)).
+- A waypoint on each circle where the leg arrives, so the plane meets each end already on the circle, as
+  [Entry tangent](/guide/missions#fly-into-a-loiter-along-its-circle) does for a loiter. Its **Accept radius**
+  is half the turn radius.
+- Legs that follow the line one turn radius to either side: out on one side, back on the other. A line with
+  a bend gets a waypoint at the bend on each leg. **Turns** sets which side is which.
+- A waypoint back at the first circle, so each lap is whole, then a **DO_JUMP** back to the first loiter.
+  It repeats one time fewer than **Laps**, or forever (−1) when **Laps** is 0. One lap has no DO_JUMP.
+
+With **Entry tangent**, the first waypoint moves to where the leg from the waypoint before (or home) touches
+the first circle, going the racetrack's way round. That first loiter then turns only as far as the point
+where it leaves, at most half a turn, so the plane leaves at the same place whether it came in from outside
+or round from the last lap. A plane leaves a LOITER_TURNS with **Exit tangent** 1 only once its turns are
+done and it's heading at the next waypoint. If the waypoint before is inside the first circle, the racetrack
+starts at its usual point.
+
+A turn radius over 255 m is rounded down to whole 10 m, as ArduPlane stores it.
 
 ## A survey in the mission
 

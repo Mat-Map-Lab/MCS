@@ -63,4 +63,13 @@ frame: number,
 /**
  * DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands.
  */
-camDist: number, };
+camDist: number, 
+/**
+ * Racetrack: times round; 0 = forever (DO_JUMP repeat -1).
+ */
+laps: number, 
+/**
+ * Racetrack: flown into on a tangent, its first waypoint where the leg from the waypoint
+ * before touches the first loiter's circle going its way round.
+ */
+tangentEntry: boolean, };

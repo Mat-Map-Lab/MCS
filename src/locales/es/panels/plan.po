@@ -92,6 +92,16 @@ msgstr "Tipo de vehículo, P1–P4 sin procesar, herramientas de fila y valores 
 msgid "Fence <0>{summary}</0>"
 msgstr "Valla <0>{summary}</0>"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Laps <0>forever</0>"
+msgstr ""
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "mission table column"
+msgid "Entry tangent"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "Bloqueado: la altitud"
@@ -290,6 +300,10 @@ msgstr "Superposición"
 msgid "Unlock the selected rows"
 msgstr "Desbloquear las filas seleccionadas"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Times round the racetrack before the mission goes on (0 = forever: DO_JUMP repeat -1)"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
@@ -363,6 +377,10 @@ msgctxt "button: finish drawing an area"
 msgid "Finish"
 msgstr "Terminar"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr ""
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "Overlap"
 msgstr "Solapamiento"
@@ -388,6 +406,10 @@ msgstr "Polígono de levantamiento"
 msgid "Start a survey line here"
 msgstr "Empezar una línea de levantamiento aquí"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Lap length <0>{lengthText}</0>"
+msgstr ""
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
 msgstr "Mostrar los elementos de valla seleccionados en el panel Misión"
@@ -407,6 +429,12 @@ msgstr "Deriva <0>{driftText}</0>"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading mission {done}/{total}"
 msgstr "Leyendo misión {done}/{total}"
+
+#: src/panels/plan/SurveyPanel.tsx
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "survey pattern"
+msgid "Racetrack"
+msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -504,6 +532,11 @@ msgstr "Waypoints"
 msgid "Mission Planner set (.waypoints, .fence, .rally)…"
 msgstr "Conjunto de Mission Planner (.waypoints, .fence, .rally)…"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgctxt "racetrack: times round"
+msgid "Laps"
+msgstr ""
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
 msgstr "No hay valla. Elige una forma en la barra de herramientas del mapa de PLAN y haz clic en el mapa (un polígono recibe una esquina por clic), o usa <0>Leer</0> / <1>Cargar</1> / <2>Cargar KML</2>."
@@ -589,6 +622,10 @@ msgstr "Distancia entre giros del mismo lado (al menos {MIN_SPACING} m). Rueda d
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Add corners"
 msgstr "Añadir esquinas"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "along the line"
@@ -702,6 +739,10 @@ msgctxt "the home position"
 msgid "Home"
 msgstr "Home"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
+msgstr ""
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Finish corners"
 msgstr "Terminar esquinas"
@@ -796,6 +837,10 @@ msgctxt "selection chip: the fence's items"
 msgid "Fence"
 msgstr "Valla"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Fly into the racetrack along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr ""
+
 #: src/panels/plan/GcsPanel.tsx
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -830,6 +875,11 @@ msgstr "Ángulo (°)"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Finish points"
 msgstr "Terminar puntos"
+
+#. placeholder {0}: s.laps
+#: src/panels/plan/SurveyPanel.tsx
+msgid "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
+msgstr ""
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Ground stations: home and other crews' antennas Antenna LOS (a map in 3D) checks the path from, and their radio (never sent to the vehicle)"
@@ -1358,6 +1408,10 @@ msgctxt "fence tool: the fence return point"
 msgid "Return"
 msgstr "Retorno"
 
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
+msgstr ""
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan"
 msgstr "Plan de QGroundControl"
@@ -1382,6 +1436,10 @@ msgstr "Planificar la misión (waypoints y comandos)"
 #: src/panels/plan/PositionCells.tsx
 msgid "Type the position as {format} (e.g. {example})"
 msgstr "Escribe la posición como {format} (p. ej. {example})"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Turn radius ({shortUnit})"
+msgstr ""
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
@@ -2085,6 +2143,10 @@ msgstr "Inicio"
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "El vehículo solo usa la valla cuando está habilitada (ArduPilot: FENCE_ENABLE, y FENCE_TYPE incluyendo polígono / círculo; FENCE_ACTION define qué ocurre ante una violación)."
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr ""
 
 #: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."

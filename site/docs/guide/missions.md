@@ -113,19 +113,20 @@ row holds. A column shows only while some item uses it, and **–** means the co
 
 ![The mission table: one column each for radius, turns, jump target, repeat, accept radius and so on, with dashes where a command does not use a column](./images/missions/columns.webp)
 
-| Column               | Meaning                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| Hold (s)             | How long to stay at the point                                                                |
-| Radius (m)           | Loiter radius. Negative flies counterclockwise                                               |
-| Turns                | Number of loiter turns                                                                       |
-| Jump to #, Repeat    | The item to jump to, and how many times. −1 repeats forever                                  |
-| Accept radius (m)    | How close counts as reaching the waypoint                                                    |
-| Pass radius (m)      | Fly past the point by this much                                                              |
-| Exit tangent         | 1 leaves the loiter where the circle points at the next waypoint, so the leg starts straight |
-| Takeoff pitch (°)    | Lowest pitch during takeoff                                                                  |
-| Abort alt (m)        | Height to climb to if a landing is aborted                                                   |
-| Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                            |
-| Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                     |
+| Column               | Meaning                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Hold (s)             | How long to stay at the point                                                                                         |
+| Radius (m)           | Loiter radius. Negative flies counterclockwise                                                                        |
+| Turns                | Number of loiter turns                                                                                                |
+| Jump to #, Repeat    | The item to jump to, and how many times. −1 repeats forever                                                           |
+| Accept radius (m)    | How close counts as reaching the waypoint                                                                             |
+| Pass radius (m)      | Fly past the point by this much                                                                                       |
+| Exit tangent         | 1 leaves the loiter where the circle points at the next waypoint, so the leg starts straight                          |
+| Entry tangent        | Flies into the loiter along its circle. See [Fly into a loiter along its circle](#fly-into-a-loiter-along-its-circle) |
+| Takeoff pitch (°)    | Lowest pitch during takeoff                                                                                           |
+| Abort alt (m)        | Height to climb to if a landing is aborted                                                                            |
+| Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                                                     |
+| Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                                              |
 
 - **A faint, slanted number** means the item holds 0 and the autopilot chooses. MCS shows the value it
   will use. In the picture, 50 is the plane's own waypoint radius.
@@ -206,6 +207,63 @@ parameters to have been read.
 
 The list depends on the vehicle type. ArduPilot explains each one in
 [Mission commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
+
+## Fly into a loiter along its circle
+
+A plane flies straight at a loiter's center and starts circling where it meets the circle, so it arrives
+across the circle and swings wide before it settles. A waypoint on the circle's edge, where the leg in just
+touches the circle, makes it arrive already on the circle and heading along it. **Entry tangent** places that
+waypoint for you. It's for ArduPlane, on LOITER_TURNS, LOITER_TIME and LOITER_UNLIM.
+
+![A LOITER_TURNS with Entry tangent ticked: its row is numbered 3–4, and on the map the leg from waypoint 2 meets the circle's edge](./images/missions/entry-tangent.webp)
+
+1. Tick **Entry tangent** on the loiter's row. The column is next to **Exit tangent**.
+2. MCS adds a waypoint before the loiter, on its circle, where the leg from the point before touches it.
+3. Set the loiter's **Radius** as usual. A negative radius flies counterclockwise, and the waypoint moves to
+   the other side of the circle to match.
+
+How it behaves:
+
+- The loiter and its entry waypoint are one row in the table, numbered with both items (for example **3–4**).
+  The vehicle gets two items: the waypoint, then the loiter.
+- The waypoint has no marker on the map. It moves by itself when you move the loiter, change its radius or
+  direction, or change what is flown before it. Moving or deleting the loiter takes the waypoint with it.
+- If the item before is a loiter with **Exit tangent** 1, the waypoint goes on the line that touches both
+  circles, so the plane flies from one circle straight onto the next.
+- The waypoint is at the loiter's altitude. Its **Accept radius** is half the loiter's radius (255 m at
+  most), and its **Pass radius** is 0, so the plane hands over to the loiter just before the circle.
+- A radius of 0 or ±1, and every LOITER_TIME, flies the vehicle's WP_LOITER_RAD. MCS places the waypoint on
+  that circle: 60 m until the vehicle's own value has been read.
+- If the point before is inside the circle, there is no waypoint until it's outside again.
+- Untick **Entry tangent** to take the waypoint away.
+
+ArduPilot's
+[mission commands page](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html)
+describes how a plane leaves a loiter (**Exit tangent**) but not how it enters one. Check the first flight
+of a new plan in the [simulator](/guide/simulator).
+
+### LOITER_TO_ALT: place the waypoint yourself
+
+LOITER_TO_ALT has no **Entry tangent**. The plane climbs or descends toward a loiter's altitude on the way
+in, as its own climb and sink settings allow (TECS). An entry waypoint has to be at some altitude, and
+whichever one MCS picked would change where and how steeply the plane climbs. That's your decision, so MCS
+leaves it to you.
+
+To enter a LOITER_TO_ALT along its circle:
+
+![A LOITER_TO_ALT with a waypoint placed by hand on the edge of its circle, where the leg from the waypoint before touches it](./images/missions/loiter-to-alt-entry.webp)
+
+1. Add a **WAYPOINT** just before the LOITER_TO_ALT.
+2. Drag it onto the edge of the loiter's circle, at the point where the line from the waypoint before just
+   touches the circle. With a positive **Radius** (clockwise) the circle is on your right as you fly in; with
+   a negative one (counterclockwise), on your left.
+3. Give it the altitude you want the plane to reach the circle at. At the altitude before, the plane flies
+   in level and climbs on the circle. At the loiter's altitude, it climbs on the way in as far as its
+   settings let it, then finishes on the circle.
+4. Optionally set its **Accept radius** to about half the loiter's radius, as **Entry tangent** does.
+
+If you move the loiter or change its radius later, move this waypoint too: MCS doesn't keep it on the
+circle.
 
 ## Check the plan against the terrain
 

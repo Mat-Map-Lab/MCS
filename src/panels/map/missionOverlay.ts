@@ -79,6 +79,8 @@ const LEG_HIT_PX = 6;
 
 /** The survey a PLAN mission row belongs to (planStore's `survey`), if any. */
 const surveyOf = (it: MissionItem | undefined) => (it as { survey?: number } | undefined)?.survey;
+/** A row the editor makes (a survey's, a tangent entry's waypoint): no marker of its own. */
+const madeRow = (it: MissionItem) => surveyOf(it) !== undefined || !!(it as { entryPoint?: boolean }).entryPoint;
 /** Item `i` is a survey row after the first of its block. */
 const insideSurvey = (items: readonly MissionItem[], i: number) => {
   const g = surveyOf(items[i]);
@@ -326,8 +328,8 @@ export class MissionOverlay {
 
     // Item markers (positional items only), reusing marker objects by position in the list. A
     // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
-    // is edited in Survey mode.
-    const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && surveyOf(it) === undefined);
+    // is edited in Survey mode; nor does a loiter's tangent entry waypoint, which follows its loiter.
+    const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && !madeRow(it));
     while (this.slots.length > shown.length) this.dropMarker(this.slots.pop()!.marker);
     shown.forEach(({ it, index }, k) => {
       let slot = this.slots[k];
