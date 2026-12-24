@@ -42,6 +42,10 @@ msgstr ""
 msgid "from terrain cache"
 msgstr ""
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr ""
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -73,19 +77,11 @@ msgid "Boat"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Download the simulator again even if it is already cached"
 msgstr ""
 
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -102,6 +98,10 @@ msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "no terrain data here: 0 {altUnit}"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -163,16 +163,16 @@ msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Heading (°)"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "ArduPilot release channel"
 msgid "Release"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -185,6 +185,14 @@ msgstr ""
 
 #: src/panels/sim/simStart.tsx
 msgid "Set simulator start here"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
@@ -215,6 +223,18 @@ msgid "Rover"
 msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr ""
 
@@ -239,6 +259,10 @@ msgstr ""
 msgid "Simulator start"
 msgstr ""
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr ""
+
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
 msgstr ""
@@ -249,6 +273,10 @@ msgstr ""
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr ""
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
 msgstr ""
 
 #: src/panels/sim/simOptions.ts

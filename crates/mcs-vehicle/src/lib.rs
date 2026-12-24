@@ -10,6 +10,7 @@ pub mod calibration;
 pub mod dataflash_playback;
 pub mod dronecan;
 pub mod firmware_version;
+pub mod flightaxis_relay;
 pub mod ftp;
 pub mod ftp_fake;
 pub mod graphs;

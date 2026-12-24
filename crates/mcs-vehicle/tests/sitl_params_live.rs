@@ -25,11 +25,15 @@ fn real_arduplane_parameters() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: String::new(),
     };
     sitl.start(&opts, &|_, _| None, &|_| {}).expect("start sitl");
     let hub = Hub::new(|_| {});
-    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let cfg = LinkConfig::TcpOut {
+        host: "127.0.0.1".into(),
+        port: SITL_TCP_PORT,
+    };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(Instant::now() < deadline, "SITL never listened on 5760");
@@ -44,7 +48,13 @@ fn real_arduplane_parameters() {
     // MAVFTP download, with defaults.
     let t = Instant::now();
     let ftp = params::download(&hub, 1, None, &|_, _| {}).expect("download");
-    println!("{} parameters via {:?} in {:.1} s, defaults: {}", ftp.params.len(), ftp.via, t.elapsed().as_secs_f32(), ftp.has_defaults);
+    println!(
+        "{} parameters via {:?} in {:.1} s, defaults: {}",
+        ftp.params.len(),
+        ftp.via,
+        t.elapsed().as_secs_f32(),
+        ftp.has_defaults
+    );
     assert_eq!(ftp.via, mcs_vehicle::params::ParamSource::Ftp);
     assert!(ftp.has_defaults);
     assert!(ftp.params.len() > 500);

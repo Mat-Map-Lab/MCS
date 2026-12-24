@@ -13,6 +13,8 @@
 //!
 //! RealFlight (8, 9, Evolution) works as in Mission Planner: `--model flightaxis:<IP>` in the
 //! extra arguments makes SITL fly RealFlight's physics through its "RealFlight Link" (TCP 18083).
+//! SITL reaches it through MCS's relay (`flightaxis_relay.rs`), which turns RealFlight's world so
+//! the aircraft starts facing the heading given here, as with SITL's own physics.
 //!
 //! The installer can carry the stable simulators (`$INSTDIR\sitl\`: ArduPlane / ArduCopter /
 //! ArduRover `.exe`, the cygwin DLLs, `params\…`; fetched at build time by
@@ -250,6 +252,42 @@ fn model_arg(args: &[String]) -> Option<&str> {
     model
 }
 
+/// SITL's `--defaults` value: the frame's files, then the user's own. SITL loads them in turn and
+/// a later file's value wins; it reads both `NAME value` and `NAME,value` lines (checked with
+/// ArduPlane 4.7 SITL: plane.parm, then files setting FLTMODE1 to 11 then 12, gave 12). It splits
+/// the list at commas, so a path with one can't be passed.
+fn defaults_arg(frame_params: &[PathBuf], user: Option<&Path>) -> Result<Option<String>, String> {
+    let mut paths: Vec<String> = frame_params.iter().map(|p| p.display().to_string()).collect();
+    if let Some(user) = user {
+        if !user.is_file() {
+            return Err(format!("parameter file not found: {}", user.display()));
+        }
+        let path = user.display().to_string();
+        if path.contains(',') {
+            return Err(format!(
+                "the simulator can't load a parameter file whose path has a comma: {path}. Rename it or its folder, or move it."
+            ));
+        }
+        paths.push(path);
+    }
+    Ok((!paths.is_empty()).then(|| paths.join(",")))
+}
+
+/// `args` with their (last) `-M` / `--model` set to `model`, written as `--model <model>`.
+fn with_model(args: &[String], model: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(args.len() + 2);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "-M" || a == "--model" {
+            it.next();
+        } else if !(a.starts_with("--model=") || (a.starts_with("-M") && a.len() > 2)) {
+            out.push(a.clone());
+        }
+    }
+    out.extend(["--model".to_string(), model.to_string()]);
+    out
+}
+
 /// The RealFlight PC's address when `model` is SITL's RealFlight link (`flightaxis[:IP]`).
 fn flightaxis_host(model: &str) -> Option<&str> {
     let rest = model.strip_prefix("flightaxis")?;
@@ -293,6 +331,8 @@ pub struct SitlOptions {
     pub home_lon: f64,
     /// Ground altitude AMSL; `None` = look it up in the SRTM cache (0 if missing).
     pub home_alt: Option<f64>,
+    /// Degrees true the vehicle starts facing. With RealFlight, the way RealFlight's aircraft faces at
+    /// its start: the relay turns RealFlight's world to it (`flightaxis_relay.rs`).
     pub heading: f64,
     pub speedup: u32,
     /// Reset parameters/EEPROM to defaults.
@@ -304,6 +344,13 @@ pub struct SitlOptions {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub custom_binary: Option<String>,
+    /// A parameter file of the user's own (`NAME value`, or Mission Planner's `NAME,value`),
+    /// loaded after the frame's defaults so its values win: e.g. the one that comes with an
+    /// ArduPilot RealFlight model. Values saved on the simulated vehicle win over both (`wipe`
+    /// clears them).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
+    pub params_file: Option<String>,
     /// Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
     /// command line"); split on spaces, "double quotes" keep spaces together.
     #[serde(default)]
@@ -356,6 +403,8 @@ pub struct Sitl {
     /// Simulators shipped with the installer (stable channel), copied in when missing.
     bundled: Option<PathBuf>,
     child: Mutex<Option<Child>>,
+    /// Between SITL and RealFlight while SITL flies RealFlight's physics.
+    relay: Mutex<Option<crate::flightaxis_relay::Relay>>,
     #[cfg(windows)]
     job: Option<mcs_util::job::KillOnClose>,
 }
@@ -366,6 +415,7 @@ impl Sitl {
             root,
             bundled: None,
             child: Mutex::new(None),
+            relay: Mutex::new(None),
             #[cfg(windows)]
             job: mcs_util::job::KillOnClose::new(),
         }
@@ -405,6 +455,7 @@ impl Sitl {
         let mut guard = self.child.lock().unwrap();
         let status = guard.as_mut()?.try_wait().ok()??;
         *guard = None;
+        self.relay.lock().unwrap_or_else(|e| e.into_inner()).take();
         Some(format!("simulator exited ({status})"))
     }
 
@@ -413,6 +464,7 @@ impl Sitl {
             let _ = c.kill();
             let _ = c.wait();
         }
+        self.relay.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 
     /// Download what's needed and launch the simulator (replacing any running one).
@@ -530,14 +582,28 @@ impl Sitl {
             "--serial0".into(),
             "tcp:0".into(),
         ]);
-        if !param_paths.is_empty() {
+        let user_params = opts.params_file.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        if let Some(file) = user_params {
+            status(format!("Loading parameters from {file}"), None);
+        }
+        if let Some(defaults) = defaults_arg(&param_paths, user_params.map(Path::new))? {
             args.push("--defaults".into());
-            args.push(param_paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(","));
+            args.push(defaults);
         }
         if opts.wipe {
             args.push("--wipe".into());
         }
-        args.extend(extra.iter().cloned());
+        match realflight {
+            // SITL flies RealFlight's physics through the relay, which turns RealFlight's world to
+            // start at `heading` (flightaxis_relay.rs); RealFlight's address was checked above.
+            Some(host) => {
+                let ip: std::net::IpAddr = host.parse().map_err(|_| format!("RealFlight's address \"{host}\" must be an IP address"))?;
+                let relay = crate::flightaxis_relay::Relay::start(std::net::SocketAddr::new(ip, FLIGHTAXIS_PORT), opts.heading)?;
+                args.extend(with_model(&extra, &format!("flightaxis:{}", relay.addr().ip())));
+                *self.relay.lock().unwrap_or_else(|e| e.into_inner()) = Some(relay);
+            }
+            None => args.extend(extra.iter().cloned()),
+        }
 
         let log_path = run_dir.join("sitl.log");
         let log = File::create(&log_path).map_err(|e| format!("{}: {e}", log_path.display()))?;
@@ -693,6 +759,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: None,
+            params_file: None,
             extra_args: String::new(),
         };
         let messages = Mutex::new(Vec::new());
@@ -757,6 +824,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: Some(elf.display().to_string()),
+            params_file: None,
             extra_args: "--serial1 udpclient:127.0.0.1:14560".into(),
         };
         let messages = Mutex::new(Vec::new());
@@ -822,6 +890,47 @@ mod tests {
         }
     }
 
+    /// The user's parameter file goes last in `--defaults`, so its values win; a missing one, or
+    /// one SITL would split at a comma, is a clear error.
+    #[test]
+    fn the_users_parameter_file_comes_after_the_frames() {
+        let base = std::env::temp_dir().join(format!("mcs-sitl-params-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("a,b")).unwrap();
+        let mine = base.join("Extra 300.param");
+        fs::write(&mine, b"FLTMODE1,12\n").unwrap();
+        let frame = [PathBuf::from(r"C:\sitl\plane.parm"), PathBuf::from(r"C:\sitl\plane-jet.parm")];
+        assert_eq!(defaults_arg(&[], None).unwrap(), None);
+        assert_eq!(defaults_arg(&frame, None).unwrap().unwrap(), r"C:\sitl\plane.parm,C:\sitl\plane-jet.parm");
+        assert_eq!(
+            defaults_arg(&frame, Some(&mine)).unwrap().unwrap(),
+            format!(r"C:\sitl\plane.parm,C:\sitl\plane-jet.parm,{}", mine.display())
+        );
+        assert_eq!(defaults_arg(&[], Some(&mine)).unwrap().unwrap(), mine.display().to_string());
+        let err = defaults_arg(&frame, Some(&base.join("nope.parm"))).unwrap_err();
+        assert!(err.contains("not found"), "{err}");
+        let comma = base.join("a,b").join("x.parm");
+        fs::write(&comma, b"FLTMODE1 12\n").unwrap();
+        let err = defaults_arg(&frame, Some(&comma)).unwrap_err();
+        assert!(err.contains("comma"), "{err}");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// SITL's model replaced by the relay's, the other arguments kept in order.
+    #[test]
+    fn the_model_argument_is_replaced() {
+        let args = |s: &str| split_args(s);
+        assert_eq!(
+            with_model(&args("--uartC tcp:2 --model flightaxis:192.168.1.20"), "flightaxis:127.0.0.2"),
+            args("--uartC tcp:2 --model flightaxis:127.0.0.2")
+        );
+        assert_eq!(
+            with_model(&args("-Mplane --model=flightaxis -S"), "flightaxis:127.0.0.2"),
+            args("-S --model flightaxis:127.0.0.2")
+        );
+        assert_eq!(with_model(&args("-M flightaxis"), "x"), args("--model x"));
+    }
+
     #[test]
     fn model_in_extra_arguments() {
         let args = |s: &str| split_args(s);
@@ -872,6 +981,7 @@ mod tests {
             wipe: false,
             update: false,
             custom_binary: None,
+            params_file: None,
             extra_args: String::new(),
         };
         let err = sitl.start(&opts, &|_, _| None, &|_| {}).unwrap_err();

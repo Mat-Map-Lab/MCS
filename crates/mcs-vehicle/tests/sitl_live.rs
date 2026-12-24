@@ -40,6 +40,7 @@ fn real_arduplane_mission_round_trip() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: String::new(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
@@ -127,6 +128,7 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: String::new(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
@@ -277,6 +279,7 @@ fn real_arducopter_calibrations() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: String::new(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
@@ -392,6 +395,7 @@ fn real_arduplane_loads_terrain_from_mcs() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: "-I3".into(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
@@ -500,6 +504,7 @@ fn real_arduplane_airspeed_source() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: "-I3".into(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
@@ -567,6 +572,7 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: "-I3".into(),
     };
     sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");

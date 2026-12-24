@@ -42,6 +42,10 @@ msgstr "Зупинити"
 msgid "from terrain cache"
 msgstr "із кешу рельєфу"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "Виберіть файл .parm моделі як файл параметрів вище. Режим польоту слідує за перемикачем каналу 8 вашого пульта в RealFlight: на старті й щоразу, коли його рухають."
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -73,20 +77,12 @@ msgid "Boat"
 msgstr "Boat"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Download the simulator again even if it is already cached"
 msgstr "Завантажити симулятор знову, навіть якщо він уже є в кеші"
 
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 msgstr "Стартова позиція симулятора (щоб перемістити її, клацніть карту правою кнопкою або введіть її на панелі «Симулятор»)"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight за адресою {realFlight}. RealFlight 8: версія 8.00.055 або новіша (зв’язок увімкнено завжди). RealFlight 9: увімкніть RealFlight Link у Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Встановіть обидва параметри «Pause Sim…» на No. Після запуску скиньте літальний апарат у RealFlight (пробіл), а потім завантажте файл .parm моделі в АПАРАТ > Повне дерево параметрів."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -103,6 +99,10 @@ msgstr "Стабільна (останній випуск)"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "no terrain data here: 0 {altUnit}"
 msgstr "тут немає даних рельєфу: 0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "Завантажується під час запуску симулятора після типових параметрів фізичної моделі, тож його значення мають перевагу. З RealFlight: файл .parm, що постачається з моделлю RealFlight від ArduPilot."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
@@ -152,7 +152,7 @@ msgstr "Запустити"
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "simulator start position: not one of the listed flying sites"
 msgid "Custom"
-msgstr ""
+msgstr "Власне"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL failed: {error}"
@@ -163,10 +163,6 @@ msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr "Скинути параметри симульованого апарата до типових"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Heading (°)"
 msgstr "Курс (°)"
 
@@ -174,6 +170,10 @@ msgstr "Курс (°)"
 msgctxt "ArduPilot release channel"
 msgid "Release"
 msgstr "Випуск"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "Файли параметрів"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ready: MCS is connected to the simulator."
@@ -188,6 +188,14 @@ msgid "Set simulator start here"
 msgstr "Задати старт симулятора тут"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "Використовувати лише типові значення фізичної моделі"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "З RealFlight: куди дивиться літак RealFlight на старті. MCS повертає світ RealFlight відповідно, тож курс і трек на карті справжні."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr "Додається в кінець командного рядка симулятора, як «Extra command line» у Mission Planner. Значення з пробілами беріть у подвійні лапки."
 
@@ -197,7 +205,7 @@ msgstr "Запускати власну збірку SITL (.exe для Windows �
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Flying site (RealFlight)"
-msgstr ""
+msgstr "Льотне поле (RealFlight)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "ground altitude typed by the user"
@@ -215,6 +223,18 @@ msgid "Rover"
 msgstr "Rover"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "Файл параметрів <0>(необов’язково)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight за адресою {realFlight}. RealFlight 8: версія 8.00.055 або новіша (зв’язок увімкнено завжди). RealFlight 9: увімкніть RealFlight Link у Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Встановіть обидва параметри «Pause Sim…» на No. Після запуску скиньте літальний апарат у RealFlight (пробіл)."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Щоб побачити поле RealFlight на карті, відкрийте в RealFlight той самий аеродром, що й тут у «Льотне поле»: стартова позиція — місце, куди RealFlight ставить літак, курс — куди він там дивиться."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "Вибір випуску ігнорується; файли середовища виконання і далі беруться зі стабільного випуску."
 
@@ -229,7 +249,7 @@ msgstr "Стартова позиція"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
-msgstr ""
+msgstr "Розташування аеродромів RealFlight у реальному світі: задає нижче стартову позицію, висоту землі та курс."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight runs in real time"
@@ -238,6 +258,10 @@ msgstr "RealFlight працює в реальному часі"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "Старт симулятора"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "Лише типові значення фізичної моделі"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -250,6 +274,10 @@ msgstr "Прискорення"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
 msgstr "Вбудована фізична модель SITL для цього апарата (у дужках — назва рами ArduPilot). Кожна модель має власні параметри."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "Значення, уже збережені на симульованому апараті, лишаються. Позначте «Скинути параметри», щоб почати з цього файлу."
 
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"

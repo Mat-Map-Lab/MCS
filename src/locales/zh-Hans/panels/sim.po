@@ -42,6 +42,10 @@ msgstr "停止"
 msgid "from terrain cache"
 msgstr "来自地形缓存"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "在上方的“参数文件”中选择该模型的 .parm 文件。飞行模式跟随你在 RealFlight 中遥控器的第 8 通道开关：启动时以及每次拨动时。"
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -73,20 +77,12 @@ msgid "Boat"
 msgstr "Boat"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr "使用 RealFlight 时，航向由 RealFlight 的飞机决定：此值不起作用。"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Download the simulator again even if it is already cached"
 msgstr "即使已缓存也重新下载模拟器"
 
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 msgstr "模拟器起始位置（右键点击地图或在“模拟器”面板中输入来移动）"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight 位于 {realFlight}。RealFlight 8：需 8.00.055 或更新版本（链接始终开启）。RealFlight 9：在 Settings > Physics 中开启 RealFlight Link；Evolution：Esc > Settings > Physics > Quality。将两个“Pause Sim…”选项都设为 No。点击“启动”后，在 RealFlight 中重置飞行器（空格键），然后在 载具 > 完整参数树 中加载该模型的 .parm 文件。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -103,6 +99,10 @@ msgstr "稳定版（最新发布）"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "no terrain data here: 0 {altUnit}"
 msgstr "此处无地形数据：0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "在模拟器启动时、物理模型的默认参数之后加载，因此以它的值为准。使用 RealFlight 时：即 ArduPilot 的 RealFlight 模型附带的 .parm 文件。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
@@ -163,10 +163,6 @@ msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr "将模拟载具的参数重置为默认值"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr "要在地图上看到 RealFlight 的场地，请在 RealFlight 中打开与此处“飞行场地”相同的机场：起始位置就是 RealFlight 放置飞机的位置。其航向由 RealFlight 决定。"
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Heading (°)"
 msgstr "航向（°）"
 
@@ -174,6 +170,10 @@ msgstr "航向（°）"
 msgctxt "ArduPilot release channel"
 msgid "Release"
 msgstr "版本"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "参数文件"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ready: MCS is connected to the simulator."
@@ -186,6 +186,14 @@ msgstr "使用已下载的模拟器"
 #: src/panels/sim/simStart.tsx
 msgid "Set simulator start here"
 msgstr "在此设置模拟器起点"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "仅使用物理模型的默认值"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "使用 RealFlight 时：RealFlight 中飞机在起点的朝向。MCS 会相应旋转 RealFlight 的世界，使地图上的航向和航迹是真实的。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
@@ -215,6 +223,18 @@ msgid "Rover"
 msgstr "Rover"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "参数文件 <0>（可选）</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight 位于 {realFlight}。RealFlight 8：需 8.00.055 或更新版本（链接始终开启）。RealFlight 9：在 Settings > Physics 中开启 RealFlight Link；Evolution：Esc > Settings > Physics > Quality。将两个“Pause Sim…”选项都设为 No。点击“启动”后，在 RealFlight 中重置飞行器（空格键）。"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "要在地图上看到 RealFlight 的场地，请在 RealFlight 中打开与这里“飞行场地”相同的机场：起始位置是 RealFlight 放置飞机的地方，航向是飞机在那里的朝向。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "版本选择被忽略；运行时文件仍来自稳定版。"
 
@@ -239,6 +259,10 @@ msgstr "RealFlight 以实时速度运行"
 msgid "Simulator start"
 msgstr "模拟器起点"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "仅物理模型的默认值"
+
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
 msgstr "在此启动模拟载具（模拟；正在运行的模拟器在下次启动时使用）"
@@ -250,6 +274,10 @@ msgstr "加速倍数"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
 msgstr "SITL 为此载具内置的物理模型（方括号内为 ArduPilot 的机架名称）。每个模型保留各自的参数。"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "模拟载具上已保存的值会保留。勾选“重置参数”可从此文件开始。"
 
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"

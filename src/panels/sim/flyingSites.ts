@@ -5,14 +5,16 @@
 // Plane-4.6.3): the aircraft's first position from RealFlight, and its position at every RealFlight
 // reset, become the start position and altitude given here. RealFlight's own coordinates are never
 // used, so a site is right when this is the spot where RealFlight puts the aircraft down. Its
-// attitude always comes from RealFlight: `heading` turns the vehicle only with SITL's built-in
-// physics.
+// attitude comes from RealFlight, turned about the vertical by MCS's relay so the aircraft faces
+// `heading` at RealFlight's start (crates/mcs-vehicle/src/flightaxis_relay.rs): a site's heading is
+// the way RealFlight's aircraft faces there, not just the runway's line (the two ends are 180° apart).
 //
 // Where the numbers come from: runway ends from OpenStreetMap (© OpenStreetMap contributors),
 // checked against USGS aerial imagery (basemap.nationalmap.gov, USGSImageryOnly); the ground
 // altitude there from the USGS Elevation Point Query Service (epqs.nationalmap.gov). The start is the
-// middle of the runway, the heading its true bearing. Not yet compared with where RealFlight
-// puts the aircraft.
+// middle of the runway, the heading its true bearing. Superstition Field is where RealFlight Evolution
+// puts the aircraft and the way it faces (read in RealFlight, December 2026); the others are not yet
+// compared with RealFlight, and their heading may be the runway's other end.
 import type { SimOptions } from "./simOptions";
 
 export interface FlyingSite {
@@ -32,8 +34,9 @@ export const FLYING_SITES: readonly FlyingSite[] = [
   // (https://realflight.com/index.php?moreinfo=flying-sites). Runway: OSM way 283593641.
   { id: "eli", name: "Eli Field", lat: 40.059376, lon: -88.551344, alt: 206.1, heading: 43 },
   // Superstition Airpark of the Arizona Model Aviators, Usery Mountain Regional Park, by Apache
-  // Junction, Arizona. Runway: OSM way 710137007.
-  { id: "superstition", name: "Superstition Field", lat: 33.443111, lon: -111.588766, alt: 520.7, heading: 74 },
+  // Junction, Arizona. Runway: OSM way 710137007. Start and heading: RealFlight Evolution's (facing
+  // down the runway to the west-southwest), about 13 m from the runway's middle.
+  { id: "superstition", name: "Superstition Field", lat: 33.4430217, lon: -111.5888472, alt: 520.7, heading: 254 },
   // Morgan Hill, California (https://www.sccmas.org). Runway: OSM way 608471911.
   { id: "skypark", name: "Santa Clara County Model Aircraft Skypark", lat: 37.173023, lon: -121.681603, alt: 102.6, heading: 136 },
   // Woodruff, South Carolina (SC00). The main line is a mown box on runway 03/21 (OSM way 258138267),

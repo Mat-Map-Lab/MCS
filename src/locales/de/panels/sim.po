@@ -42,6 +42,10 @@ msgstr "Stoppen"
 msgid "from terrain cache"
 msgstr "aus dem Gelände-Cache"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "Die .parm-Datei des Modells oben als Parameterdatei wählen. Der Flugmodus folgt dem Schalter auf Kanal 8 Ihres Senders in RealFlight: beim Start und bei jeder Bewegung."
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -73,20 +77,12 @@ msgid "Boat"
 msgstr "Boot"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Download the simulator again even if it is already cached"
 msgstr "Den Simulator erneut herunterladen, auch wenn er bereits im Cache ist"
 
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 msgstr "Startposition des Simulators (zum Verschieben Rechtsklick auf die Karte oder im Simulator-Panel eingeben)"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlight unter {realFlight}. RealFlight 8: Version 8.00.055 oder neuer (der Link ist immer an). RealFlight 9: RealFlight Link unter Settings > Physics einschalten; Evolution: Esc > Settings > Physics > Quality. Beide Optionen „Pause Sim…“ auf No stellen. Nach „Starten“ das Flugzeug in RealFlight zurücksetzen (Leertaste), dann die .parm-Datei des Modells unter FAHRZEUG > Vollständiger Parameterbaum laden."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -103,6 +99,10 @@ msgstr "Stabil (neuestes Release)"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "no terrain data here: 0 {altUnit}"
 msgstr "hier keine Geländedaten: 0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "Wird beim Start des Simulators nach den Standardparametern des Physikmodells geladen, seine Werte haben also Vorrang. Mit RealFlight: die .parm-Datei, die zu ArduPilots RealFlight-Modell gehört."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
@@ -152,7 +152,7 @@ msgstr "Starten"
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "simulator start position: not one of the listed flying sites"
 msgid "Custom"
-msgstr ""
+msgstr "Eigene"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL failed: {error}"
@@ -163,10 +163,6 @@ msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr "Die Parameter des simulierten Fahrzeugs auf Standardwerte zurücksetzen"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Heading (°)"
 msgstr "Steuerkurs (°)"
 
@@ -174,6 +170,10 @@ msgstr "Steuerkurs (°)"
 msgctxt "ArduPilot release channel"
 msgid "Release"
 msgstr "Release"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "Parameterdateien"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ready: MCS is connected to the simulator."
@@ -188,6 +188,14 @@ msgid "Set simulator start here"
 msgstr "Simulator-Start hier setzen"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "Nur die Standardwerte des Physikmodells verwenden"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "Mit RealFlight: die Richtung, in die RealFlights Flugzeug am Start zeigt. MCS dreht RealFlights Welt passend dazu, damit Kurs und Flugspur auf der Karte stimmen."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr "Wird an das Ende der Befehlszeile des Simulators angehängt, wie „Extra command line“ in Mission Planner. Setzen Sie Werte mit Leerzeichen in gerade doppelte Anführungszeichen."
 
@@ -197,7 +205,7 @@ msgstr "Einen eigenen SITL-Build (eine Windows-.exe oder ArduPilot-.elf) statt d
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Flying site (RealFlight)"
-msgstr ""
+msgstr "Fluggelände (RealFlight)"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "ground altitude typed by the user"
@@ -215,6 +223,18 @@ msgid "Rover"
 msgstr "Rover"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "Parameterdatei <0>(optional)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight unter {realFlight}. RealFlight 8: Version 8.00.055 oder neuer (der Link ist immer an). RealFlight 9: RealFlight Link unter Settings > Physics einschalten; Evolution: Esc > Settings > Physics > Quality. Beide Optionen „Pause Sim…“ auf No stellen. Nach „Starten“ das Flugzeug in RealFlight zurücksetzen (Leertaste)."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Um RealFlights Gelände auf der Karte zu sehen, in RealFlight denselben Flugplatz öffnen wie hier unter Fluggelände: Die Startposition ist die Stelle, an die RealFlight das Flugzeug setzt, der Kurs die Richtung, in die es dort zeigt."
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "Das Release wird ignoriert; Laufzeitdateien stammen weiterhin aus dem stabilen Release."
 
@@ -229,7 +249,7 @@ msgstr "Startposition"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
-msgstr ""
+msgstr "Orte von RealFlights Flugplätzen in der echten Welt: setzt Startposition, Geländehöhe und Kurs unten."
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight runs in real time"
@@ -238,6 +258,10 @@ msgstr "RealFlight läuft in Echtzeit"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "Simulator-Start"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "Nur die Standardwerte des Physikmodells"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -250,6 +274,10 @@ msgstr "Zeitraffer"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
 msgstr "Das in SITL eingebaute Physikmodell für dieses Fahrzeug (ArduPilots Rahmenname in Klammern). Jedes Modell behält seine eigenen Parameter."
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "Bereits im simulierten Fahrzeug gespeicherte Werte bleiben erhalten. „Parameter zurücksetzen“ ankreuzen, um mit dieser Datei zu beginnen."
 
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"

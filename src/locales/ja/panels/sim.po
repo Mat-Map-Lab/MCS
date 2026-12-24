@@ -42,6 +42,10 @@ msgstr "停止"
 msgid "from terrain cache"
 msgstr "地形キャッシュから"
 
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "上の「パラメータファイル」でモデルの.parmファイルを選んでください。フライトモードはRealFlightでの送信機のチャンネル8スイッチに従います(開始時と、スイッチを動かすたび)。"
+
 #: src/panels/sim/simOptions.ts
 msgctxt "ArduPilot release channel"
 msgid "Beta"
@@ -73,20 +77,12 @@ msgid "Boat"
 msgstr "ボート"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "With RealFlight, the heading comes from RealFlight's aircraft: this has no effect."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Download the simulator again even if it is already cached"
 msgstr "キャッシュにあってもシミュレーターを再度ダウンロードします"
 
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start position (right-click the map, or type it in the Simulator panel, to move it)"
 msgstr "シミュレーター開始位置(マップの右クリック、またはシミュレーターパネルでの入力で移動)"
-
-#: src/panels/sim/SimSetupPanel.tsx
-msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the model's .parm file on VEHICLE > Full Parameter Tree."
-msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットし(スペースキー)、モデルの.parmファイルを「機体 > 全パラメータツリー」で読み込んでください。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Extra arguments <0>(optional)</0>"
@@ -103,6 +99,10 @@ msgstr "安定版(最新リリース)"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "no terrain data here: 0 {altUnit}"
 msgstr "ここには地形データがありません: 0 {altUnit}"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "シミュレーター開始時に物理モデルのデフォルトパラメータの後で読み込まれるため、こちらの値が優先されます。RealFlightでは、ArduPilotのRealFlightモデルに付属する.parmファイルです。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Starting {vehicle} simulator"
@@ -152,7 +152,7 @@ msgstr "開始"
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "simulator start position: not one of the listed flying sites"
 msgid "Custom"
-msgstr ""
+msgstr "カスタム"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL failed: {error}"
@@ -163,10 +163,6 @@ msgid "Reset the simulated vehicle's parameters to defaults"
 msgstr "シミュレーション機のパラメータをデフォルトに戻します"
 
 #: src/panels/sim/SimSetupPanel.tsx
-msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft. Its heading comes from RealFlight."
-msgstr ""
-
-#: src/panels/sim/SimSetupPanel.tsx
 msgid "Heading (°)"
 msgstr "機首方位(°)"
 
@@ -174,6 +170,10 @@ msgstr "機首方位(°)"
 msgctxt "ArduPilot release channel"
 msgid "Release"
 msgstr "リリース"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter files"
+msgstr "パラメータファイル"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Ready: MCS is connected to the simulator."
@@ -188,6 +188,14 @@ msgid "Set simulator start here"
 msgstr "ここをシミュレーター開始位置に設定"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Use the physics model's defaults only"
+msgstr "物理モデルのデフォルトのみを使う"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "RealFlight 使用時：RealFlight の機体がスタート地点で向いている方位。MCS が RealFlight の世界をそれに合わせて回転させるので、地図上の方位と航跡が正しくなります。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
 msgstr "シミュレーターのコマンドラインの最後に追加します(Mission Plannerの「Extra command line」と同じ)。スペースを含む値は二重引用符で囲んでください。"
 
@@ -197,7 +205,7 @@ msgstr "ダウンロードしたものの代わりに、自分でビルドした
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Flying site (RealFlight)"
-msgstr ""
+msgstr "飛行場（RealFlight）"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgctxt "ground altitude typed by the user"
@@ -215,6 +223,18 @@ msgid "Rover"
 msgstr "Rover"
 
 #: src/panels/sim/SimSetupPanel.tsx
+msgid "Parameter file <0>(optional)</0>"
+msgstr "パラメータファイル<0>(任意)</0>"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlightのアドレス: {realFlight}。RealFlight 8: バージョン8.00.055以降(リンクは常にオン)。RealFlight 9: Settings > PhysicsでRealFlight Linkをオンにします。Evolution: Esc > Settings > Physics > Quality。「Pause Sim…」の2つのオプションは両方Noにします。開始後、RealFlightで機体をリセットしてください(スペースキー)。"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "地図で RealFlight の飛行場を見るには、ここの「飛行場」と同じ空港を RealFlight で開いてください。スタート位置は RealFlight が機体を置く場所、方位はそこで機体が向いている方向です。"
+
+#: src/panels/sim/SimSetupPanel.tsx
 msgid "Release is ignored; runtime files still come from the stable release."
 msgstr "「リリース」は無視されます。ランタイムファイルは引き続き安定版のものを使います。"
 
@@ -229,7 +249,7 @@ msgstr "開始位置"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
-msgstr ""
+msgstr "RealFlight の空港の実世界での場所：下のスタート位置、地面高度、方位を設定します。"
 
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "RealFlight runs in real time"
@@ -238,6 +258,10 @@ msgstr "RealFlightは実時間で動作します"
 #: src/panels/sim/simStart.tsx
 msgid "Simulator start"
 msgstr "シミュレーター開始位置"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "The physics model's defaults only"
+msgstr "物理モデルのデフォルトのみ"
 
 #: src/panels/sim/simStart.tsx
 msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
@@ -250,6 +274,10 @@ msgstr "倍速"
 #: src/panels/sim/SimSetupPanel.tsx
 msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
 msgstr "この機体のSITL組み込み物理モデルです(括弧内はArduPilotのフレーム名)。パラメータはモデルごとに保存されます。"
+
+#: src/panels/sim/SimSetupPanel.tsx
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "シミュレーション機体にすでに保存された値はそのまま残ります。このファイルから始めるには「パラメータをリセット」にチェックを入れてください。"
 
 #: src/panels/sim/simOptions.ts
 msgid "Latest (development)"

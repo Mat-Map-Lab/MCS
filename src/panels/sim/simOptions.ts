@@ -86,6 +86,7 @@ const DEFAULTS: SimOptions = {
   speedup: 1,
   wipe: false,
   customBinary: null,
+  paramsFile: null,
   extraArgs: "",
   frame: null,
 };
