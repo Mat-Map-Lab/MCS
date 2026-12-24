@@ -587,6 +587,10 @@ msgstr "角を3個以上描いてください"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr "滑走路は .waypoints ファイルに含まれません。"
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "北西側"

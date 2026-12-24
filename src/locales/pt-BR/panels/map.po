@@ -814,6 +814,10 @@ msgstr "Geocerca"
 msgid "Altitude frame"
 msgstr "Referência de altitude"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, cabeceira de pouso: arraste para mover, clique com o botão direito para o menu"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "Aviões comerciais e pesados"
@@ -884,6 +888,10 @@ msgstr "Offline: fique online para quadros mais novos."
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name} às {time} (o quadro mais recente)"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, extremidade oposta: arraste para mover, clique com o botão direito para o menu"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

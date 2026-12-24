@@ -587,6 +587,10 @@ msgstr "שרטט לפחות 3 פינות"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr "מסלולים אינם נשמרים בקובצי ‎.waypoints."
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "בצדו הצפון-מערבי"

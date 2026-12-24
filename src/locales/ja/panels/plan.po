@@ -36,6 +36,11 @@ msgstr "障害のある区間の所要時間を計算する速度"
 msgid "Pick {name} on the map"
 msgstr "{name}をマップ上で指定"
 
+#. Drawing a runway: its landing threshold is set
+#: src/panels/plan/planTools.tsx
+msgid "Click the runway's far end"
+msgstr "滑走路の反対側の末端をクリック"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)"
 msgstr ".missionファイル(プラン全体)、QGroundControlの.planファイル、.waypointsファイル(ミッション、フェンス、ラリーポイント。それぞれの一覧に入ります)を開きます"
@@ -51,6 +56,14 @@ msgstr "ホームがまだありません"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Height ({altUnit})"
 msgstr "高さ({altUnit})"
+
+#: src/panels/plan/planTools.tsx
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "滑走路ツール: 着陸側の末端、次に反対側の末端をクリック。その後、ウェイポイントを進入経路上に固定できます"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "The plan's runways and their approaches (RWY)"
+msgstr "プランの滑走路とその進入経路（RWY）"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Raw MAVLink parameter"
@@ -95,6 +108,11 @@ msgstr "フェンス <0>{summary}</0>"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "ロック中: 高度"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "button: land on the runway from its other end"
+msgid "Reverse"
+msgstr "反転"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
@@ -215,6 +233,11 @@ msgstr "この範囲に角を追加"
 msgid "Obstruction criterion"
 msgstr "障害の判定基準"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "反対側の末端"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export for QGroundControl"
 msgstr "QGroundControl用にエクスポート"
@@ -255,6 +278,10 @@ msgstr "ミッション、フェンス、ラリーポイントを1つのQGroundC
 msgid "Load file"
 msgstr "ファイルを読み込む"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Typed, the far end moves"
+msgstr "入力すると反対側の末端が動きます"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# point} other {# points}}"
 msgstr "{corners, plural, other {点#個}}"
@@ -275,6 +302,10 @@ msgstr "位置"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "ここに除外円"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "ウェイポイントをこの滑走路の進入経路上に固定: 中心線の延長上にとどまり、滑走路と一緒に動きます"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -303,6 +334,10 @@ msgstr "{tooSmall, plural, other {角が3個未満のポリゴンが#個あり�
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "プラン全体(ミッション、フェンス、ラリーポイント、サーベイ、オーバーレイ)を{planFile}に保存します"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The end landed over"
+msgstr "着陸時に通過する側の末端"
+
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr "ラリーポイント: 地形をクリックして追加します(ドラッグで移動、Shift+ドラッグで高度を変更)"
@@ -314,6 +349,10 @@ msgstr "区間の両端のウェイポイント"
 #: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "もう一度クリックすると終了します。"
+
+#: src/panels/plan/planTools.tsx
+msgid "Drop this runway (Esc)"
+msgstr "この滑走路を取り消す（Esc）"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -345,6 +384,7 @@ msgstr "ミッションマップまたは3Dマップの地形をクリックし�
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Name"
 msgstr "名前"
@@ -403,6 +443,10 @@ msgstr "漂流 <0>{driftText}</0>"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading mission {done}/{total}"
 msgstr "ミッションを読み込み中 {done}/{total}"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Start a runway here"
+msgstr "ここから滑走路を描く"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -474,6 +518,11 @@ msgstr "機体がとどまるべき円: 中心をクリックします(半径は
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "各直線を範囲の端からこの距離だけ延ばし、範囲の外で旋回します"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its landing direction"
+msgid "Heading (°)"
+msgstr "方位 (°)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
@@ -634,6 +683,11 @@ msgstr "オーバーレイはありません。<0>KMLを読み込む</0>から<1
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, other {{pattern}、ウェイポイント#個}}"
 
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} other {<1>#</1> waypoints + {cam} camera commands}}"
 msgstr "{waypoints, plural, =1 {ウェイポイント<0>#</0>個 + カメラコマンド{cam}個} other {ウェイポイント<1>#</1>個 + カメラコマンド{cam}個}}"
@@ -641,6 +695,10 @@ msgstr "{waypoints, plural, =1 {ウェイポイント<0>#</0>個 + カメラコ�
 #: src/panels/plan/MissionButtons.tsx
 msgid "The fence only, as one .waypoints file"
 msgstr "フェンスだけを1つの.waypointsファイルに保存"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Hold on a runway's approach"
+msgstr "滑走路の進入経路上に固定"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
@@ -650,6 +708,10 @@ msgstr "まだ確認していません"
 msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "ロック解除"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "No runways. Pick <0>RWY</0> in the map's tools, then click the landing threshold and the far end."
+msgstr "滑走路はありません。地図のツールで <0>RWY</0> を選び、着陸側の末端と反対側の末端をクリックしてください。"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
@@ -689,9 +751,17 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "サーベイ"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Remove this runway: the waypoints held on its approach stay where they are, unlocked"
+msgstr "この滑走路を削除: 進入経路上に固定されたウェイポイントは、固定が外れてその場に残ります"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "区間{legName}"
+
+#: src/panels/plan/planTools.tsx
+msgid "Cancel"
+msgstr "キャンセル"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "the home position"
@@ -870,6 +940,14 @@ msgstr "現在の列に表示されていない値:"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Start a survey area: click the map for each corner, then Finish (or Esc)"
 msgstr "サーベイ範囲を開始: マップをクリックして角を置き、「終了」(またはEsc)"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Hold on {runwayName}'s approach"
+msgstr "{runwayName} の進入経路上に固定"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "着陸方向（真方位）: 入力すると滑走路が着陸側の末端を中心に回転します"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
@@ -1084,6 +1162,10 @@ msgstr "このサーベイ範囲を終了します(Esc)。角をドラッグす�
 msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one"
 msgstr "ミッションパネルに表示中です。隠すには、パネルで別の一覧(ミッション、フェンス、ラリー…)を表示してください"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Runways"
+msgstr "滑走路"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "フェンスはありません。ミッションマップのツールバーで図形を選んでマップをクリックするか(ポリゴンはクリックごとに角が1つ)、<0>開く</0> / <1>KMLを読み込む</1>を使ってください。"
@@ -1191,6 +1273,11 @@ msgstr "アンテナの位置。MCSが読み取れる形式(十進度、度分�
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "ウェイポイントツール: マップをクリックすると、ミッションの最後にウェイポイントを追加します"
 
+#: src/panels/plan/PlanModeSwitch.tsx
+msgctxt "plan mode tab: runways, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "同心環"
@@ -1211,6 +1298,11 @@ msgstr "色"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "フレネルゾーンのクリアランス(半径の%)"
+
+#. placeholder {0}: runways.length
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
+msgstr "{0, plural, other {滑走路 # 本 · 機体には送信されません}}"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1250,6 +1342,10 @@ msgstr "Google Earthにエクスポート"
 msgid "Finish line"
 msgstr "線を終了"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Reverse landing direction"
+msgstr "着陸方向を反転"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Spacing ({shortUnit})"
 msgstr "間隔({shortUnit})"
@@ -1277,6 +1373,11 @@ msgstr "最長辺に合わせる"
 #: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "この区間は地面に沿います(端が地形基準)。上昇角はロックできません"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on its approach move to the other end"
+msgstr "逆方向に着陸: 進入経路上に固定されたウェイポイントは反対側の末端に移ります"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading fence {done}/{total}"
@@ -1332,9 +1433,17 @@ msgstr "位置の形式: {posLabel}(設定 > 一般 > 位置)。セルを右ク�
 msgid "Altitude"
 msgstr "高度"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "MCS が読める任意の形式（10 進度、度分秒、UTM、MGRS）。Enter で設定"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML…"
 msgstr "KMLを読み込む…"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)"
+msgstr "滑走路: 地図に描き、ウェイポイントを進入経路上に固定します（機体には送信されません）"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Its marker on the maps, and its name where the path is hovered"
@@ -1478,6 +1587,7 @@ msgstr "ミッションの全項目を削除します(「元に戻す」で復�
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Remove?"
 msgstr "削除しますか?"
 
@@ -1527,6 +1637,10 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "読み込み"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "進入経路上に固定されたミッションのウェイポイント（コマンド一覧の「滑走路」列）"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "方位をロック"
@@ -1566,6 +1680,10 @@ msgstr "{hint}(P{slot})。0: {source}を表示"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "名前を付けて保存"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Delete runway"
+msgstr "滑走路を削除"
 
 #: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
@@ -1705,10 +1823,19 @@ msgstr "フェンスを読み込むには機体を接続してください"
 msgid "Use {name}"
 msgstr "{name}を使用"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} far end"
+msgstr "{runwayName} 反対側の末端"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search"
 msgid "Passes"
 msgstr "通過回数"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "長さ ({lengthUnit})"
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
@@ -1718,6 +1845,11 @@ msgstr "サーベイ範囲: マップに範囲を描き(またはフェンスや
 #: src/panels/plan/GcsPanel.tsx
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, other {#区間、最短{handover}}}"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "滑走路"
 
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
@@ -1779,10 +1911,6 @@ msgstr "すべての距離がロック中: クリックですべて解除"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude frame for new points"
 msgstr "新しい点の高度基準"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "全体表示: プラン全体(ミッション、ジオフェンス、ラリーポイント、サーベイ範囲、地上局)が見えるように拡大縮小します"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
@@ -2082,6 +2210,11 @@ msgstr "機体がフェンスを使うのは、フェンスが有効なときだ
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "投げ縄選択: 選択する点を囲む線を描き、表示中の全一覧から選びます(Ctrlを押すと選択に追加)。Escでツールを終了します。"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "進入経路上"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "該当なし。経路の一部は高度または地形が不明"
@@ -2184,6 +2317,10 @@ msgstr "最初の点、左側"
 msgid "Effective Earth radius factor k"
 msgstr "有効地球半径係数k"
 
+#: src/panels/plan/planTools.tsx
+msgid "Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach"
+msgstr "滑走路: 地形上で着陸側の末端、次に反対側の末端をクリック。その後、ウェイポイントを進入経路上に固定できます"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Edge margin ({shortUnit})"
 msgstr "端の余白({shortUnit})"
@@ -2234,9 +2371,17 @@ msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "最短"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "全体表示: プラン全体(ミッション、ジオフェンス、ラリーポイント、サーベイ範囲、滑走路、地上局)が見えるように拡大縮小します"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every bearing is locked: click to unlock them all"
 msgstr "すべての方位がロック中: クリックですべて解除"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} threshold"
+msgstr "{runwayName} 着陸側の末端"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the fence from the vehicle"
@@ -2377,6 +2522,11 @@ msgstr "F1の%"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "すべての位置をロック({total}件中{n}件ロック中)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "着陸側の末端"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"

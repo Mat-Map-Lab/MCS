@@ -814,6 +814,10 @@ msgstr "Geofence"
 msgid "Altitude frame"
 msgstr "Altitude frame"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, landing threshold: drag to move, right-click for the menu"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "Airliners and heavy"
@@ -884,6 +888,10 @@ msgstr "Offline: go online for newer frames."
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name} as of {time} (the latest frame)"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, far end: drag to move, right-click for the menu"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

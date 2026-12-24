@@ -36,6 +36,11 @@ msgstr "The speed the obstructed stretches are timed at"
 msgid "Pick {name} on the map"
 msgstr "Pick {name} on the map"
 
+#. Drawing a runway: its landing threshold is set
+#: src/panels/plan/planTools.tsx
+msgid "Click the runway's far end"
+msgstr "Click the runway's far end"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)"
 msgstr "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)"
@@ -51,6 +56,14 @@ msgstr "No home yet"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Height ({altUnit})"
 msgstr "Height ({altUnit})"
+
+#: src/panels/plan/planTools.tsx
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "The plan's runways and their approaches (RWY)"
+msgstr "The plan's runways and their approaches (RWY)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Raw MAVLink parameter"
@@ -95,6 +108,11 @@ msgstr "Fence <0>{summary}</0>"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "Locked: the altitude"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "button: land on the runway from its other end"
+msgid "Reverse"
+msgstr "Reverse"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
@@ -215,6 +233,11 @@ msgstr "Add corners to this area"
 msgid "Obstruction criterion"
 msgstr "Obstruction criterion"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "Far end"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export for QGroundControl"
 msgstr "Export for QGroundControl"
@@ -255,6 +278,10 @@ msgstr "Mission, fence and rally points in one QGroundControl .plan file"
 msgid "Load file"
 msgstr "Load file"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Typed, the far end moves"
+msgstr "Typed, the far end moves"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# point} other {# points}}"
 msgstr "{corners, plural, one {# point} other {# points}}"
@@ -275,6 +302,10 @@ msgstr "Position"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "Exclusion circle here"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -303,6 +334,10 @@ msgstr "{tooSmall, plural, one {# polygon has fewer than 3 corners} other {# pol
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The end landed over"
+msgstr "The end landed over"
+
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
 msgstr "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
@@ -314,6 +349,10 @@ msgstr "The leg's two waypoints"
 #: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "Click again to put it down."
+
+#: src/panels/plan/planTools.tsx
+msgid "Drop this runway (Esc)"
+msgstr "Drop this runway (Esc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -345,6 +384,7 @@ msgstr "Place the center with a click on the MISSION map or a 3D map's terrain"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Name"
 msgstr "Name"
@@ -403,6 +443,10 @@ msgstr "Drifts <0>{driftText}</0>"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading mission {done}/{total}"
 msgstr "Reading mission {done}/{total}"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Start a runway here"
+msgstr "Start a runway here"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -474,6 +518,11 @@ msgstr "Circle the vehicle must stay inside: click the center (radius from the C
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "Each line goes on past the area's edge by this much, so the turn is made outside the area"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its landing direction"
+msgid "Heading (°)"
+msgstr "Heading (°)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
@@ -634,6 +683,11 @@ msgstr "No overlays. <0>Load KML</0> and choose <1>Load as overlay</1> to draw a
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} other {<1>#</1> waypoints + {cam} camera commands}}"
 msgstr "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} other {<1>#</1> waypoints + {cam} camera commands}}"
@@ -641,6 +695,10 @@ msgstr "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} othe
 #: src/panels/plan/MissionButtons.tsx
 msgid "The fence only, as one .waypoints file"
 msgstr "The fence only, as one .waypoints file"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Hold on a runway's approach"
+msgstr "Hold on a runway's approach"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
@@ -650,6 +708,10 @@ msgstr "Not checked yet"
 msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "Unlock"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "No runways. Pick <0>RWY</0> in the map's tools, then click the landing threshold and the far end."
+msgstr "No runways. Pick <0>RWY</0> in the map's tools, then click the landing threshold and the far end."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
@@ -689,9 +751,17 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "SURVEY"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Remove this runway: the waypoints held on its approach stay where they are, unlocked"
+msgstr "Remove this runway: the waypoints held on its approach stay where they are, unlocked"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "Leg {legName}"
+
+#: src/panels/plan/planTools.tsx
+msgid "Cancel"
+msgstr "Cancel"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "the home position"
@@ -870,6 +940,14 @@ msgstr "Values not shown in the current columns:"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Start a survey area: click the map for each corner, then Finish (or Esc)"
 msgstr "Start a survey area: click the map for each corner, then Finish (or Esc)"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Hold on {runwayName}'s approach"
+msgstr "Hold on {runwayName}'s approach"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "The landing direction, true: typed, the runway turns about its threshold"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
@@ -1084,6 +1162,10 @@ msgstr "Finish this survey area (Esc); drag its corners to change it"
 msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one"
 msgstr "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Runways"
+msgstr "Runways"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
 msgstr "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
@@ -1191,6 +1273,11 @@ msgstr "The antenna's position, in any format MCS reads (decimal degrees, degree
 msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 msgstr "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
 
+#: src/panels/plan/PlanModeSwitch.tsx
+msgctxt "plan mode tab: runways, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
 msgstr "Concentric rings"
@@ -1211,6 +1298,11 @@ msgstr "Color"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "Fresnel zone clearance (% of its radius)"
+
+#. placeholder {0}: runways.length
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
+msgstr "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1250,6 +1342,10 @@ msgstr "Export to Google Earth"
 msgid "Finish line"
 msgstr "Finish line"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Reverse landing direction"
+msgstr "Reverse landing direction"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Spacing ({shortUnit})"
 msgstr "Spacing ({shortUnit})"
@@ -1277,6 +1373,11 @@ msgstr "Along longest edge"
 #: src/panels/plan/PlanMenu.tsx
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on its approach move to the other end"
+msgstr "Land the other way: the waypoints held on its approach move to the other end"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading fence {done}/{total}"
@@ -1332,9 +1433,17 @@ msgstr "Position as {posLabel} (SETTINGS > General > Position). Right-click a ce
 msgid "Altitude"
 msgstr "Altitude"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML…"
 msgstr "Load KML…"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)"
+msgstr "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Its marker on the maps, and its name where the path is hovered"
@@ -1478,6 +1587,7 @@ msgstr "Remove every item from the mission (Undo brings it back)"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Remove?"
 msgstr "Remove?"
 
@@ -1527,6 +1637,10 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Read"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "Mission waypoints held on its approach (the Command list's Runway column)"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
 msgstr "Lock bearing"
@@ -1566,6 +1680,10 @@ msgstr "{hint} (P{slot}). 0: shows {source}"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "Save as"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Delete runway"
+msgstr "Delete runway"
 
 #: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
@@ -1705,10 +1823,19 @@ msgstr "Connect a vehicle to read its fence"
 msgid "Use {name}"
 msgstr "Use {name}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} far end"
+msgstr "{runwayName} far end"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search"
 msgid "Passes"
 msgstr "Passes"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "Length ({lengthUnit})"
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
@@ -1718,6 +1845,11 @@ msgstr "Survey areas: draw an area on the map (or start from a fence or KML poly
 #: src/panels/plan/GcsPanel.tsx
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "Runway"
 
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
@@ -1779,10 +1911,6 @@ msgstr "Every distance is locked: click to unlock them all"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Altitude frame for new points"
 msgstr "Altitude frame for new points"
-
-#: src/panels/plan/PlanMode.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
@@ -2082,6 +2210,11 @@ msgstr "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENA
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "On approach"
+
 #: src/panels/plan/GcsPanel.tsx
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "None found, altitude or terrain not known for part of the path"
@@ -2184,6 +2317,10 @@ msgstr "First point, left side"
 msgid "Effective Earth radius factor k"
 msgstr "Effective Earth radius factor k"
 
+#: src/panels/plan/planTools.tsx
+msgid "Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach"
+msgstr "Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Edge margin ({shortUnit})"
 msgstr "Edge margin ({shortUnit})"
@@ -2234,9 +2371,17 @@ msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "Shortest"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every bearing is locked: click to unlock them all"
 msgstr "Every bearing is locked: click to unlock them all"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} threshold"
+msgstr "{runwayName} threshold"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the fence from the vehicle"
@@ -2377,6 +2522,11 @@ msgstr "% of F1"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "Lock every position ({n} of {total} locked)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "Threshold"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"

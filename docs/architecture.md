@@ -390,7 +390,8 @@ src/                    web UI (TypeScript/React)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
-                        leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
+                        leg dist / bearing / climb angle, a runway's approach; minimal-perturbation solver for
+                        edits and drags), runways (drawn with two clicks; runwayGeo: their centerline),
                         route (shortest order through selected waypoints and surveys),
                         survey (lines / crosshatch / zigzag / rings / spiral / sector and expanding
                         square searches over an area; lines / zigzag /

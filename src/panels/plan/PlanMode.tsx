@@ -2,7 +2,7 @@
 // it adds to the map is taken off again when the map leaves Plan mode.
 // Every list is editable at once, whatever the Mission panel shows: every tool is in the Tools
 // column (planTools.tsx, the same in the 3D view; Add: home, waypoint, rally point,
-// ground station; Survey: a polygon, a circle, along a line; Fence: the shapes and the return point; Select:
+// ground station, runway; Survey: a polygon, a circle, along a line; Fence: the shapes and the return point; Select:
 // Box, Lasso). The map drives the table: picking a tool, or selecting or dragging an item, shows
 // that list in the Mission panel (planModeStore); its switch still works by hand.
 // Home tool: click sets the plan's home. Waypoint tool: click adds a waypoint. Fence shapes: click (a polygon gets a corner per click
@@ -74,6 +74,8 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
 import { gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
 import { GcsOverlay } from "../map/gcsOverlay";
+import { RunwayOverlay } from "../map/runwayOverlay";
+import { getRunway, getRunways, heldOn, moveRunwayEnd, runwayDrawingStore } from "../../mission/runways";
 import { type LatLonPair, surveyHandles } from "../../mission/survey";
 import {
   addCorner,
@@ -107,6 +109,16 @@ const PLAN_LAYERS: DataLayer[] = [
       return t`Survey areas`;
     },
     layers: ["plan-survey-"],
+  },
+  {
+    id: "runway",
+    get label() {
+      return t`Runways`;
+    },
+    layers: ["plan-runway-"],
+    get title() {
+      return t`The plan's runways and their approaches (RWY)`;
+    },
   },
   {
     id: "gcs",
@@ -152,6 +164,7 @@ const EDITED_LAYERS: Record<PlanMode, string[]> = {
   fence: [P.fence],
   rally: [P.rally],
   survey: ["survey", P.mission],
+  runway: ["runway", P.mission],
   overlay: ["kml"],
   gcs: ["gcs"],
 };
@@ -398,6 +411,29 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       surveyOverlay.update(surveys, surveySelStore.get(), paths);
     };
 
+    // ---- runways: an end dragged takes the waypoints held on the approach along, in one undo step.
+    const runwayOverlay = new RunwayOverlay(m, "plan", {
+      onDrag: (id, end, lat, lon, phase) => {
+        if (phase === "start") {
+          showList("runway");
+          return beginPointDrag();
+        }
+        moveRunwayEnd(id, end, lat, lon, true);
+        if (phase === "end") {
+          endPointDrag();
+          redrawRunways(); // the handle back on the end, where the locks stopped it
+        }
+      },
+      onContextMenu: (id, end, x, y) => {
+        const r = getRunway(id);
+        if (r) setMenu({ x, y, lat: end === 0 ? r.lat : r.endLat, lon: end === 0 ? r.lon : r.endLon, index: null, kind: null, runway: id });
+      },
+    });
+    const redrawRunways = () => {
+      const { items } = planStore.get();
+      runwayOverlay.update(getRunways(), (id) => heldOn(id, items).map((it) => ({ lat: it.x, lon: it.y })), runwayDrawingStore.get());
+    };
+
     // ---- ground stations (Antenna LOS): dragged in GCS mode.
     const gcsOverlay = new GcsOverlay(m, { editable: true, onMove: (id, lat, lon) => updateGcsPoint(id, { lat, lon }) });
     const redrawGcs = () => gcsOverlay.update(gcsStore.get().points);
@@ -459,6 +495,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
     redrawRally();
     redrawSurveys();
     redrawGcs();
+    redrawRunways();
     // The Mission Graph's crosshair, as a point on the route.
     const cursorEl = m.getContainer().ownerDocument.createElement("div");
     cursorEl.className = "graph-cursor-marker lg-plan";
@@ -473,6 +510,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       graphCursorStore.subscribe(showGraphCursor),
       planStore.subscribe(redrawMission),
       planStore.subscribe(redrawSurveys),
+      planStore.subscribe(redrawRunways),
+      runwayDrawingStore.subscribe(redrawRunways),
       surveySelStore.subscribe(redrawSurveys),
       surveyDraftStore.subscribe(redrawSurveys),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
@@ -495,7 +534,9 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
      *  or null. */
     const legUnder = (e: MapMouseEvent) => {
       const { tool, areaTool } = plan.live.current;
-      return (tool === null || tool === "waypoint") && !measure.measuring && !areaTool && !onMarker(e) ? overlay.legAt(e.point) : null;
+      return (tool === null || tool === "waypoint") && runwayDrawingStore.get() === null && !measure.measuring && !areaTool && !onMarker(e)
+        ? overlay.legAt(e.point)
+        : null;
     };
     subs.push(
       m.on("click", (e: MapMouseEvent) => {
@@ -598,6 +639,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       unsubRate();
       cancelAnimationFrame(raf);
       overlay.remove(); // ends a drag in progress (onDragCancel)
+      runwayOverlay.remove();
+      endPointDrag();
       fenceOverlay.remove();
       overlayLayer.remove();
       unsubMeasure();
@@ -646,7 +689,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
               label={t({ message: "Fit", context: "map button: zoom to fit" })}
               icon={<IconFit />}
               onClick={fitPlan}
-              title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)`}
+              title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)`}
             />
           </>
         }

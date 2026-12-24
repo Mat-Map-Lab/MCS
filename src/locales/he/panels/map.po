@@ -814,6 +814,10 @@ msgstr "גדר גאוגרפית"
 msgid "Altitude frame"
 msgstr "מסגרת גובה"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, סף הנחיתה: גררו להזזה, לחצו לחיצה ימנית לתפריט"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "מטוסי נוסעים וכבדים"
@@ -884,6 +888,10 @@ msgstr "לא מקוון: עבור למצב מקוון לתמונות חדשות 
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name} נכון ל-{time} (התמונה האחרונה)"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, הקצה הרחוק: גררו להזזה, לחצו לחיצה ימנית לתפריט"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

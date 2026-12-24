@@ -207,11 +207,11 @@
   inset: 0;
 }
 /* A map in 3D editing the plan: its markers and handles take the pointer (map3d/waypoints3d.ts). */
-:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable {
+:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner, .runway-end).editable {
   pointer-events: auto;
   cursor: grab;
 }
-:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner).editable:active {
+:is(.wp-marker, .rally-marker, .gcs-plan-marker, .fence-vertex, .fence-center, .fence-return, .survey-corner, .runway-end).editable:active {
   cursor: grabbing;
 }
 /* The survey tools in the survey areas' color, as the fence tools are in theirs (styles.css). */
@@ -235,6 +235,26 @@
   background: var(--survey);
   border-color: #fff;
 }
+/* A runway's ends (runwayOverlay.ts): the landing threshold's has the runway's name. */
+.runway-end {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  cursor: move;
+  color: #fff;
+  background: #1d1f22;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.runway-end.threshold {
+  width: auto;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font: 700 11px/14px var(--font);
+  white-space: nowrap;
+}
 /* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
    Their style layers are hidden by MapLibre. */
 /* The mission lists: by group (panels/map/layerGroups.ts: lg-vehicle / lg-plan on each marker). */
@@ -246,6 +266,7 @@
 .hide-vrally .lg-vehicle.rally-marker,
 .hide-prally .lg-plan.rally-marker,
 .hide-gcs .gcs-plan-marker,
+.hide-runway .runway-end,
 .hide-survey :is(.survey-corner, .survey-insert),
 .hide-plugins .map-plugin-pin,
 .hide-heading .map-nav-line.heading,

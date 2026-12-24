@@ -4247,6 +4247,9 @@ button.fav.on {
 .mode-switch button.mode-gcs.active {
   background: #7ab8ff;
 }
+.mode-switch button.mode-runway.active {
+  background: #d8dee6;
+}
 /* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
 .survey-panel .panel-toolbar {
   flex-wrap: wrap;
@@ -4419,8 +4422,12 @@ button.fav.on {
   border-radius: 50%;
   vertical-align: middle;
 }
-.gcs-table input[type="text"]:not(.overlay-name) {
+.gcs-table:not(.runway-table) input[type="text"]:not(.overlay-name),
+.runway-table input[type="text"]:not(.overlay-name, .num) {
   min-width: 190px;
+}
+.runway-table input.num {
+  width: 80px;
 }
 .gcs-table input.invalid {
   border-color: var(--danger);

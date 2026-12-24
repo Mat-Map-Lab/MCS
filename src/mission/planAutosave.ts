@@ -25,7 +25,13 @@ export const SAVE_DELAY_MS = 1000;
 export function restorePlan(p: PlanFile) {
   const empty = (k: MissionKind) => {
     const s = docStore(k).get();
-    return !s.dirty && s.items.length === 0 && !s.surveys?.length && (k !== "mission" || (!overlayStore.get().length && isDefaultGcs(gcsStore.get())));
+    return (
+      !s.dirty &&
+      s.items.length === 0 &&
+      !s.surveys?.length &&
+      !s.runways?.length &&
+      (k !== "mission" || (!overlayStore.get().length && isDefaultGcs(gcsStore.get())))
+    );
   };
   applyPlanFile(p, "clear", empty);
 }

@@ -587,6 +587,10 @@ msgstr "至少绘制 3 个角点"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr ".waypoints 文件不包含跑道。"
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "在其西北侧"

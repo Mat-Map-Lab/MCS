@@ -1,5 +1,5 @@
 // Waypoint constraints: a waypoint's latitude, longitude or altitude, or a leg's distance, bearing
-// or climb angle (AoC), can be locked. Every edit (a marker dragged on the map, a value typed in the
+// or climb angle (AoC), can be locked, and a waypoint held on a runway's approach. Every edit (a marker dragged on the map, a value typed in the
 // table) is then solved so the locks still hold while everything else moves as little as possible
 // ("minimal perturbation": the weighted sum of squared movements, in meters, is the smallest).
 //
@@ -29,6 +29,9 @@ export interface SolvePoint {
   alt: number;
   frame: number;
   locks?: readonly LockAttr[];
+  /** Held on the great circle through this point at this bearing (°): a runway's extended
+   *  centerline (its approach). */
+  line?: { lat: number; lon: number; bearing: number };
   /** Never moved unless an edit sets it (home: it is where the vehicle is, not planned). */
   fixed?: boolean;
 }
@@ -40,7 +43,10 @@ export type SolveEdit =
   /** Values typed in: set exactly, even over the point's own lock (you typed it). */
   | { kind: "set"; point: number; lat?: number; lon?: number; alt?: number }
   /** A leg value typed in, on the row of `point` (see LockAttr for which leg). */
-  | { kind: "leg"; point: number; attr: LegAttr; value: number };
+  | { kind: "leg"; point: number; attr: LegAttr; value: number }
+  /** Points sent somewhere at once, each as near its target as the locks allow: those held on a
+   *  runway's approach when the runway moves, or when they are put on it. */
+  | { kind: "move"; targets: { point: number; lat: number; lon: number }[] };
 
 export interface SolveResult {
   points: { lat: number; lon: number; alt: number }[];
@@ -303,7 +309,8 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     moved: [],
     collapsed: [],
   });
-  if (edit.point < 0 || edit.point >= n) return unchanged(false, Infinity);
+  const editPoints = edit.kind === "move" ? edit.targets.map((g) => g.point) : [edit.point];
+  if (!editPoints.length || editPoints.some((p) => p < 0 || p >= n)) return unchanged(false, Infinity);
   const has = (p: number, l: LockAttr) => points[p].locks?.includes(l) ?? false;
 
   // ---- unknowns: x[3p] east, x[3p+1] north, x[3p+2] up (m, from where the point is now)
@@ -318,11 +325,27 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     if (all || has(p, "pos")) fixed[3 * p] = fixed[3 * p + 1] = 1;
     if (all || has(p, "alt")) fixed[3 * p + 2] = 1;
   }
-  const P = points[edit.point];
-  const east = (lon: number) => wrap180(lon - P.lon) * M_PER_DEG * cosLat[edit.point];
-  const north = (lat: number) => (lat - P.lat) * M_PER_DEG;
-  const e3 = 3 * edit.point;
-  if (edit.kind === "set" || (edit.kind === "drag" && P.fixed)) {
+  const ep = editPoints[0];
+  const P = points[ep];
+  const east = (lon: number, p = ep) => wrap180(lon - points[p].lon) * M_PER_DEG * cosLat[p];
+  const north = (lat: number, p = ep) => (lat - points[p].lat) * M_PER_DEG;
+  const e3 = 3 * ep;
+  if (edit.kind === "move") {
+    // Pulled hard to their targets, their altitudes giving way first, as a dragged point's.
+    for (const g of edit.targets) {
+      const v = 3 * g.point;
+      if (!fixed[v]) {
+        w[v] = w[v + 1] = W_TARGET;
+        x0[v] = east(g.lon, g.point);
+        x0[v + 1] = north(g.lat, g.point);
+        // Starting there: sent together, their locks hold already (a leg turned right round
+        // would else be found the wrong way round, from where it is).
+        x[v] = x0[v];
+        x[v + 1] = x0[v + 1];
+      }
+      w[v + 2] = W_CHEAP;
+    }
+  } else if (edit.kind === "set" || (edit.kind === "drag" && P.fixed)) {
     // Typed values (and moving home): held exactly where they were put.
     const set: [number, number | undefined][] = [
       [e3, edit.lon === undefined ? undefined : east(edit.lon)],
@@ -457,6 +480,28 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       addLeg(leg[0], leg[1], attr, null);
     }
   }
+  // Points held on a line: sideways of it by nothing (their own constraint: a = b).
+  for (let p = 0; p < n; p++) {
+    const L = points[p].line;
+    if (!L) continue;
+    const side = (q: Pos, g: Float64Array, h: Float64Array | null) => {
+      const [la, lo] = q(p);
+      return crossTrackJet(L.lat * RAD, L.lon * RAD, la * RAD, lo * RAD, L.bearing * RAD, g, h);
+    };
+    const jet = (q: Pos, g: Float64Array, h: Float64Array | null) => {
+      const miss = side(q, G4, h && H4);
+      const sc = [1 / (R * cosLat[p]), 1 / R];
+      // East and north are the angles 3 (λ2) and 2 (φ2); only the leg's second end has any.
+      g.fill(0);
+      h?.fill(0);
+      for (let i = 0; i < 2; i++) {
+        g[3 + i] = G4[3 - i] * sc[i];
+        if (h) for (let j = 0; j < 2; j++) h[(3 + i) * 6 + 3 + j] = H4[(3 - i) * 4 + 3 - j] * sc[i] * sc[j];
+      }
+      return miss;
+    };
+    constraints.push({ a: p, b: p, f: (q) => side(q, G4, null), jet });
+  }
   for (const b of hold) {
     const leg = legOf(b, n);
     if (leg && !has(b, "dist") && !(edit.kind === "leg" && edit.attr === "dist" && edited?.[1] === b)) addLeg(leg[0], leg[1], "dist", null);
@@ -464,7 +509,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
 
   // ---- only what the edit can reach: from the edited points along constraints, not through a
   // point that can't move at all.
-  const start = edited ?? [edit.point];
+  const start = edited ?? editPoints;
   const reached = new Uint8Array(n);
   const stuck = (p: number) => fixed[3 * p] && fixed[3 * p + 1] && fixed[3 * p + 2];
   const queue = [...start];
@@ -472,7 +517,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
   const byPoint: number[][] = points.map(() => []);
   constraints.forEach((c, k) => {
     byPoint[c.a].push(k);
-    byPoint[c.b].push(k);
+    if (c.b !== c.a) byPoint[c.b].push(k);
   });
   while (queue.length) {
     const p = queue.pop()!;
@@ -517,6 +562,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     const local: number[] = [];
     const ws: number[] = [];
     [c.a, c.b].forEach((p, side) => {
+      if (side === 0 && c.a === c.b) return; // a point's own constraint
       for (let j = 0; j < 3; j++)
         if (!fixed[3 * p + j]) {
           rows.push(rowOfVar.get(3 * p + j)!);

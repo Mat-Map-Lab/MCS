@@ -12,4 +12,9 @@ locks?: Array<LockAttr>,
 /**
  * The survey that made this row (mission only).
  */
-survey?: number, command: number, frame: number, param1: number, param2: number, param3: number, param4: number, x: number, y: number, z: number, autocontinue: boolean, };
+survey?: number, 
+/**
+ * The runway whose approach this row is held on: its position stays on the runway's
+ * extended centerline (mission only; editor state, never sent).
+ */
+runway?: number, command: number, frame: number, param1: number, param2: number, param3: number, param4: number, x: number, y: number, z: number, autocontinue: boolean, };

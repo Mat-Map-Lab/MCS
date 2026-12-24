@@ -2,6 +2,7 @@
 import type { GroundStations } from "./GroundStations";
 import type { MapOverlay } from "./MapOverlay";
 import type { PlanRow } from "./PlanRow";
+import type { Runway } from "./Runway";
 import type { Survey } from "./Survey";
 
 /**
@@ -45,4 +46,9 @@ overlays: Array<MapOverlay>,
  * The ground stations whose line of sight to the path the 3D Flight Map's Antenna LOS
  * checks, and the radio it checks for; never sent to the vehicle.
  */
-gcs: GroundStations, };
+gcs: GroundStations, 
+/**
+ * The runways drawn on the plan, whose approaches mission rows can be held on
+ * ([`PlanRow::runway`]); never sent to the vehicle.
+ */
+runways?: Array<Runway>, };

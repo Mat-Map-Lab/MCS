@@ -67,6 +67,51 @@ describe("plan tools", () => {
     expect(ps.planStore.get().items.map((i) => i.x)).toEqual([1, 3, 2]);
   });
 
+  it("RWY: the threshold, then the far end; Esc or another tool drops a half-drawn one", async () => {
+    const rw = await import("../../mission/runways");
+    render(<Map />);
+    pick("RWY");
+    expect(ps.planModeStore.get()).toBe("runway");
+    click(40, -87);
+    expect(screen.getByText("Click the runway's far end")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText("Click the runway's far end")).toBeNull();
+    click(40, -87);
+    pick("Waypoint");
+    expect(rw.runwayDrawingStore.get()).toBeNull();
+    pick("RWY");
+    click(40, -87);
+    click(40, -86.99);
+    expect(rw.getRunways()).toMatchObject([{ lat: 40, lon: -87, endLat: 40, endLon: -86.99 }]);
+  });
+
+  it("a waypoint's menu holds it on the approach, and lets it go", async () => {
+    const rw = await import("../../mission/runways");
+    rw.runwayClick(40, -87);
+    rw.runwayClick(40, -86.99);
+    act(() => {
+      ps.setPlanMode("mission");
+      ps.addItem(ps.newWaypoint(40.001, -87.02), true, "mission");
+    });
+    const held = () => ps.planStore.get().items[0].runway;
+    const menu = () =>
+      render(
+        <>
+          <Map />
+          <pm.PlanMenu menu={{ x: 0, y: 0, lat: 40, lon: -87, index: 0, kind: "mission" }} tools={tools} container={document.body} onClose={() => {}} />
+        </>,
+      );
+    render(<Map />);
+    cleanup();
+    menu();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 1's approach/ }));
+    expect(held()).toBe(1);
+    cleanup();
+    menu();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 1's approach/, checked: true }));
+    expect(held()).toBeUndefined();
+  });
+
   it("a fence polygon takes the clicks until Esc; another tool picked ends it", () => {
     render(<Map />);
     pick("Inclusion");
@@ -114,7 +159,7 @@ describe("plan tools", () => {
   it("the survey tools are a group of their own", () => {
     render(<Map />);
     const names = (g: string) => [...screen.getByRole("group", { name: g }).querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
-    expect(names("Add")).toEqual(["Home", "Waypoint", "Rally point", "GCS"]);
+    expect(names("Add")).toEqual(["Home", "Waypoint", "Rally point", "GCS", "RWY"]);
     expect(names("Survey")).toEqual(["Survey polygon", "Survey circle", "Survey line"]);
   });
 

@@ -587,6 +587,10 @@ msgstr "Draw at least 3 corners"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr "Runways aren't in .waypoints files."
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "on its northwest side"

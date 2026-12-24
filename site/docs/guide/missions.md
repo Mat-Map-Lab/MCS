@@ -11,7 +11,7 @@ and landing. You can plan with no vehicle connected, save the plan to a file, an
 
 - **Mission Map** (top): the plan drawn over the map, with the tools on the left.
 - **Mission** (bottom left): the same plan as a table. Its tabs are **Command**, **Fence**, **Rally**,
-  **Overlay**, **Survey** and **GCS**. A dot on a tab means that list has unsaved changes.
+  **Overlay**, **Survey**, **RWY** and **GCS**. A dot on a tab means that list has unsaved changes.
 - **Mission Graph** (bottom right): the plan from the side, against the ground.
 
 This page covers the **Command** tab. For the others, see [Fence and rally points](/guide/fence-rally),
@@ -186,6 +186,18 @@ When a change can't be made without breaking a lock, MCS leaves the plan alone a
 something. **Unlock** clears the locks on the selected rows. Locks help you plan: they're saved in the
 plan file but never sent to the vehicle.
 
+### Line up on a runway
+
+1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. A dashed line
+   shows the approach.
+2. Right-click a waypoint and choose **Hold on RWY 1's approach**, or pick the runway in the
+   **Runway** column of the table.
+
+The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
+the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
+**Reverse** on the **RWY** tab lands the other way and moves them to the other end. To keep a glide
+slope too, lock the **Angle** of the leg to your landing waypoint.
+
 A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
 parameters to have been read.
 
@@ -230,7 +242,7 @@ it to see that place on the map; click to select the nearest waypoint.
 
 ## Read from and write to the vehicle
 
-**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command** and **Survey** that's the
+**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command**, **Survey** and **RWY** that's the
 mission; on **Fence** and **Rally** it's that list. Write each list you changed.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.

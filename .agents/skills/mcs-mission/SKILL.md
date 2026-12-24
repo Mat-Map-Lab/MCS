@@ -8,12 +8,12 @@ description: "Use when changing PLAN, the waypoint table, mission commands and t
 Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission tab (module
 `waypoints`: table, Read / Write, files, undo, Clear, home, summary).
 
-- **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
-  command like Mission Planner does. Every column↔P1-P4 mapping lives in `mission_commands.rs`
+- **Waypoint table columns have FIXED meanings (user requirement).** Never relabel them per
+  command. Every column↔P1-P4 mapping lives in `mission_commands.rs`
   (tests: no slot/field mapped twice); the UI reads/writes params only via
   `mission/catalog.ts` (`getField`/`setField`, one slot each). Unmapped slots are preserved
   (row "+n" badge, "Raw P1–P4" view). A parameter column shows only while an item uses it, leg
-  columns only with a leg. Changing a row's command clears P1-P4.
+  columns only with a leg. A new command clears P1-P4.
 - **Fallbacks** (`mission/fallbacks.ts`): a field whose 0 means "the firmware decides" shows,
   faint in the table and drawn on the maps for radii, what the firmware will use (a parameter
   read by name with `param_read`, never the full list; a firmware constant; a mission value). Add one only where the firmware does it (cite it). A value
@@ -24,9 +24,10 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
   whole; each is one undo step. Map: all lists at once, `selectAcross`.
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
-  leg columns are the leg *to* the row (nav log). Locks toggle in the table (padlocks; header:
-  whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore` lights
-  the same legs on both. Minimal-change solve; home never moves. `locks` are editor state (in `.mission`,
+  leg columns: the leg *to* the row. Locks toggle in the table (padlocks; header:
+  whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore`: legs lit
+  on both. A row's `runway` (`mission/runways.ts`) locks
+  it to that approach. Minimal-change solve; home never moves. `locks` are editor state (in `.mission`,
   stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
   check: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no

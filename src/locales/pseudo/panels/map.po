@@ -814,6 +814,10 @@ msgstr ""
 msgid "Altitude frame"
 msgstr ""
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr ""
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr ""
@@ -883,6 +887,10 @@ msgstr ""
 
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
+msgstr ""
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr ""
 
 #: src/panels/map/FlyTo.tsx

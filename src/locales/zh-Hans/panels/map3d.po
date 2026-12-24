@@ -315,10 +315,6 @@ msgid "Map"
 msgstr "地图"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、地面站）"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "环绕"
@@ -408,6 +404,10 @@ msgstr "等高线，每第 5 条加粗；间隔随载具周围地面自动调整
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "没有地面站能清晰看到载具：路径中有 {length} 的视线被地形遮挡：以 {speed} 约需 {time}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、跑道、地面站）"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"

@@ -1,5 +1,5 @@
 // The tools that edit the plan on a map, the same on the 2D map (PlanMode.tsx) and the 3D view
-// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Survey, Fence, Select), what a click with each
+// (map3d/Map3dPanel.tsx): the Tools column's buttons (Add, Survey, Fence, Select; a runway is one of Add's), what a click with each
 // does, the area being drawn, and the selection across lists. Each map only says where a click
 // landed and which points an outline holds. The right-click menu is PlanMenu.tsx.
 import { plural, t } from "@lingui/core/macro";
@@ -38,6 +38,7 @@ import {
   setReturnPoint,
 } from "../../mission/planStore";
 import { circleRing } from "../../mission/radii";
+import { getRunways, runwayClick, runwayDrawingStore } from "../../mission/runways";
 import { surveyHandles } from "../../mission/survey";
 import { addCorner, getSurvey, getSurveys, newCircleSurvey, newLineSurvey, newSurvey, selectSurvey, surveyDrawingStore } from "../../mission/surveyStore";
 import type { AreaTool } from "../map/areaSelect";
@@ -51,6 +52,7 @@ import {
   IconPolygon,
   IconRally,
   IconReturn,
+  IconRunway,
   IconSurvey,
   IconSurveyCircle,
   IconSurveyLine,
@@ -61,14 +63,14 @@ import {
 /** What a click on the map adds with a fence tool. */
 export type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 /** The add tool picked (setting plan.tool; null: none, a click adds nothing). */
-export type AddTool = "home" | "waypoint" | "rally" | SurveyTool | "gcs" | FenceTool;
+export type AddTool = "home" | "waypoint" | "rally" | SurveyTool | "gcs" | "runway" | FenceTool;
 export type SurveyTool = "survey" | "surveyCircle" | "surveyLine";
 const isSurveyTool = (t: AddTool | null): t is SurveyTool => t === "survey" || t === "surveyCircle" || t === "surveyLine";
 const FENCE_TOOL_IDS: readonly string[] = ["polyIn", "polyOut", "circleIn", "circleOut", "return"];
 const isFenceTool = (t: AddTool | null): t is FenceTool => t !== null && FENCE_TOOL_IDS.includes(t);
 /** The list a tool adds to, shown in the Mission panel when it is picked. */
 const toolMode = (t: AddTool): PlanMode =>
-  t === "waypoint" || t === "home" ? "mission" : t === "rally" ? "rally" : isSurveyTool(t) ? "survey" : t === "gcs" ? "gcs" : "fence";
+  t === "waypoint" || t === "home" ? "mission" : t === "rally" ? "rally" : isSurveyTool(t) ? "survey" : t === "gcs" || t === "runway" ? t : "fence";
 /** The tool before every tool was on the map (settings plan.clickAdds, plan.fenceTool, read once):
  *  the one the list shown then had, if Click adds was on. */
 const OLD_CLICK_ADDS = "plan.clickAdds";
@@ -250,6 +252,19 @@ const ADD_TOOLS: { id: AddTool; label: string; icon: ReactNode; title: string; t
       return t`GCS: click the terrain to place a ground station for Antenna LOS (drag it to move it, Shift+drag to change its antenna's height)`;
     },
   },
+  {
+    id: "runway",
+    get label() {
+      return t({ message: "RWY", context: "map tool: draw a runway, abbreviated" });
+    },
+    icon: <IconRunway />,
+    get title() {
+      return t`Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach`;
+    },
+    get title3d() {
+      return t`Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach`;
+    },
+  },
 ];
 
 /** The map drives the table: shows list `m` in the Mission panel. */
@@ -280,7 +295,7 @@ export function selectLeg(end: number, add: boolean) {
   showList("mission");
 }
 
-/** What Fit shows, as [lon, lat]: mission, geofence, rally points, survey areas and ground
+/** What Fit shows, as [lon, lat]: mission, geofence, rally points, survey areas, runways and ground
  *  stations (the overlay files if there is none of those). `onGround`: without the mission and rally
  *  points, which the 3D view shows at their altitudes. */
 export function planPoints(onGround = false): [number, number][] {
@@ -300,6 +315,10 @@ export function planPoints(onGround = false): [number, number][] {
   getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(unwrapLon(ref, lon), lat)));
   if (!onGround && gcsStore.get().home && s.home && (s.home.x !== 0 || s.home.y !== 0)) add(s.home.y, s.home.x);
   gcsStore.get().points.forEach((p) => add(p.lon, p.lat));
+  for (const r of getRunways()) {
+    add(r.lon, r.lat);
+    add(unwrapLon(r.lon, r.endLon), r.endLat);
+  }
   if (!out.length && !pts.length && !rally.length)
     overlayStore
       .get()
@@ -324,6 +343,8 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
   const [toolsOpen, setToolsOpen] = useState(false);
   /** The survey new clicks add corners to (shared with the Survey editor's "Add corners"). */
   const surveyDrawing = useStore(surveyDrawingStore);
+  /** The runway being drawn has its threshold: the next click puts its far end. */
+  const runwayDrawing = useStore(runwayDrawingStore) !== null;
   const surveys = useThrottledStore(planStore, 100).surveys;
   const surveyDrawn = surveys?.find((v) => v.id === surveyDrawing);
   const surveyCorners = surveyDrawn ? surveyHandles(surveyDrawn).length : 0;
@@ -342,7 +363,12 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     setDrawing(null);
     const drawn = getSurvey(surveyDrawingStore.get());
     if (tool !== null && !(drawn && tool === (drawn.line ? "surveyLine" : "survey"))) surveyDrawingStore.set(null);
+    if (tool !== null && tool !== "runway") runwayDrawingStore.set(null);
   }, [tool, active]);
+  // One thing is drawn at a time: an area started ends a half-drawn runway.
+  useEffect(() => {
+    if (active && (drawing !== null || surveyDrawing !== null)) runwayDrawingStore.set(null);
+  }, [drawing, surveyDrawing, active]);
   useEffect(() => {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
   }, [drawing, drawingCorners]);
@@ -351,6 +377,7 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     if (active) return;
     setAreaTool(null);
     setDrawing(null);
+    runwayDrawingStore.set(null);
   }, [active]);
   // Esc puts Box / Lasso down.
   useEffect(() => {
@@ -362,6 +389,16 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     win.addEventListener("keydown", onKey);
     return () => win.removeEventListener("keydown", onKey);
   }, [areaTool, el]);
+  // Esc drops a runway with only its threshold.
+  useEffect(() => {
+    if (!active || !runwayDrawing) return;
+    const win = el.current?.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") runwayDrawingStore.set(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
+  }, [runwayDrawing, active, el]);
   // Esc / Enter finish the polygon (fence) or the survey area.
   useEffect(() => {
     if (!active || (drawing === null && surveyDrawing === null)) return;
@@ -407,6 +444,11 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
    *  `atEnd`: a waypoint goes at the end of the mission, else after the selected one. */
   const click = (lat: number, lon: number, surveyAt: () => number | null, atEnd: boolean) => {
     const a = live.current.tool;
+    // A runway with its threshold set: its far end, whatever the tool (it may be from the right-click menu).
+    if (runwayDrawingStore.get() !== null) {
+      showList("runway");
+      return runwayClick(lat, lon);
+    }
     // An area being drawn takes the clicks until Finish: a survey's (asked for: whatever the
     // tool) or, with a survey tool, a new one is started.
     const surveyId = surveyDrawingStore.get();
@@ -435,6 +477,7 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     showList(toolMode(a));
     if (a === "home") placeHome(lat, lon);
     else if (a === "gcs") addGcsPoint(lat, lon);
+    else if (a === "runway") runwayClick(lat, lon);
     else if (a === "waypoint") addItem(newWaypoint(lat, lon), atEnd, "mission");
     else if (a === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
     else fenceClick(lat, lon, a);
@@ -449,6 +492,7 @@ export function usePlanTools(el: RefObject<HTMLElement | null>, active = true) {
     /** The survey being drawn goes along a line: it has points, not corners. */
     surveyLine: !!surveyDrawn?.line,
     surveyCorners,
+    runwayDrawing,
     areaTool,
     setAreaTool,
     toolsOpen,
@@ -503,8 +547,18 @@ export function PlanToolbar({ tools, threeD = false }: { tools: PlanTools; three
   };
   return (
     <>
-      <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
-        {ADD_TOOLS.filter((a) => !isSurveyTool(a.id)).map(addButton)}
+      <div className="tool-section">
+        <div className="tool-group add-tools" role="group" aria-label={t({ message: "Add", context: "group of map tools that add items" })}>
+          {ADD_TOOLS.filter((a) => !isSurveyTool(a.id)).map(addButton)}
+        </div>
+        {tools.runwayDrawing && (
+          <div className="tool-context">
+            <Trans comment="Drawing a runway: its landing threshold is set">Click the runway's far end</Trans>
+            <button onClick={() => runwayDrawingStore.set(null)} title={t`Drop this runway (Esc)`}>
+              <Trans>Cancel</Trans>
+            </button>
+          </div>
+        )}
       </div>
       <div className="tool-section">
         <div className="tool-group survey-tools" role="group" aria-label={t({ message: "Survey", context: "plan mode tab: survey areas" })}>

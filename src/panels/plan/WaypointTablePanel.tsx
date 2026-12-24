@@ -66,6 +66,7 @@ import {
   type PlanItem,
   type RowKey,
   activePlanStore,
+  canHold,
   clearLocks,
   litLegsStore,
   editLeg,
@@ -75,6 +76,7 @@ import {
   isVertex,
   legTouchesSurvey,
   listRows,
+  holdOnApproach,
   locksOf,
   moveItem,
   moveItems,
@@ -106,6 +108,7 @@ import {
 } from "../../mission/planStore";
 /** GCS mode (ground stations for Antenna LOS): loaded when first shown, not at startup. */
 const GcsPanel = lazyRetry(() => import("./GcsPanel").then((m) => m.GcsPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
+const RunwayPanel = lazyRetry(() => import("./RunwayPanel").then((m) => m.RunwayPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
 
 const SLOTS = [1, 2, 3, 4] as const;
 /** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
@@ -311,14 +314,24 @@ function headLockTitle(attr: LockAttr, all: boolean, n: number, total: number): 
  *  file and editing controls and a summary, the overlay list, or the surveys. */
 export function WaypointTablePanel() {
   const mode = usePlanMode();
-  return mode === "overlay" ? <OverlayListPanel /> : mode === "survey" ? <SurveyPanel /> : mode === "gcs" ? <GcsPanel /> : <ListTable />;
+  return mode === "overlay" ? (
+    <OverlayListPanel />
+  ) : mode === "survey" ? (
+    <SurveyPanel />
+  ) : mode === "gcs" ? (
+    <GcsPanel />
+  ) : mode === "runway" ? (
+    <RunwayPanel />
+  ) : (
+    <ListTable />
+  );
 }
 
 function ListTable() {
   // The list being edited: mission, fence or rally points (PlanModeSwitch).
   const dragging = useStore(pointDragStore);
   const plan = useThrottledStore(activePlanStore, dragging ? TABLE_DRAG_MS : TABLE_MS);
-  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" / "gcs" here (see WaypointTablePanel)
+  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" / "runway" / "gcs" here (see WaypointTablePanel)
   const isMission = mode === "mission";
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
@@ -858,11 +871,14 @@ function ListTable() {
   // only along a mission path with a leg (Angle: one whose climb angle can be worked out).
   const anyLeg = isMission && arriving.some((l) => l !== null);
   const anyAoc = isMission && arriving.some((l) => l?.aoc != null || l?.terrain);
+  /** The plan's runways: with one, a column says whose approach each waypoint is held on. */
+  const runways = (isMission && plan.runways) || [];
   const show = (key: string) => {
     if (key === "lat" || key === "lon") return !grid;
     if (key === "pos") return grid;
     if (key === "dist" || key === "bearing") return anyLeg;
     if (key === "aoc") return anyAoc;
+    if (key === "runway") return runways.length > 0;
     return true;
   };
   /** A column header's right-click menu (`key`: the column's data-col). */
@@ -1264,6 +1280,7 @@ function ListTable() {
             )}
           </td>
         )}
+        {show("runway") && <td {...cell("runway", "na")}>–</td>}
         <td>
           <div className="row-actions">
             <button title={t`Move up`} disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
@@ -1309,6 +1326,7 @@ function ListTable() {
     fallbacks,
     limits,
     terrainOff,
+    runways.map((r) => `${r.id} ${r.name}`).join("\n"),
   ];
 
   /** A column's name in its menu. */
@@ -1324,6 +1342,7 @@ function ListTable() {
       pos: posLabel,
       alt: t({ message: `Alt (${altUnit})`, context: "mission table column: altitude" }),
       frame: t({ message: "Frame", context: "mission table column: altitude frame" }),
+      runway: t({ message: "Runway", context: "mission table column: the runway whose approach the waypoint is held on" }),
       dist: t({ message: `Dist (${distUnit})`, context: "mission table column: leg distance" }),
       bearing: t({ message: "Bearing (°)", context: "mission table column: leg bearing" }),
       aoc: t({ message: "Angle (°)", context: "mission table column: leg climb angle" }),
@@ -1443,7 +1462,7 @@ function ListTable() {
           <span className="muted sel-count">{selRows > 1 ? t`${selRows} selected` : ""}</span>
           {isMission && (
             <button
-              disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
+              disabled={!plan.items.some((it) => selection.has(it.uid) && (locksOf(it).length > 0 || it.runway !== undefined))}
               onClick={() => clearLocks([...selection])}
               title={t`Unlock the selected rows`}
             >
@@ -1550,6 +1569,13 @@ function ListTable() {
                   </>,
                   "frame-head",
                 )}
+              {show("runway") &&
+                th(
+                  "runway",
+                  colLabel("runway"),
+                  "",
+                  t`Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway`,
+                )}
               <th></th>
               {isMission && <th className="leg-gap" />}
               {isMission && (
@@ -1585,6 +1611,7 @@ function ListTable() {
                   />
                 </td>
                 <td {...cell("frame", "na frame")}>{t({ message: "Abs", context: "altitude frame: above mean sea level, abbreviated" })}</td>
+                {show("runway") && <td {...cell("runway", "na")} />}
                 <td />
                 {legGap(-1)}
                 {legCells("home", "home", locksOf(plan.home))}
@@ -1822,6 +1849,29 @@ function ListTable() {
                             {ALT_FRAMES.map((f) => (
                               <option key={f.id} value={f.id} title={f.label}>
                                 {f.short}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          "–"
+                        )}
+                      </td>
+                    )}
+                    {show("runway") && (
+                      <td {...cell("runway", canHold(it) ? "" : "na")}>
+                        {canHold(it) ? (
+                          <select
+                            value={it.runway ?? ""}
+                            aria-label={t`Hold on a runway's approach`}
+                            onChange={(e) => {
+                              const { selection } = live.current;
+                              holdOnApproach(selection.has(it.uid) ? [...selection] : [it.uid], e.target.value === "" ? null : Number(e.target.value));
+                            }}
+                          >
+                            <option value="">–</option>
+                            {runways.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
                               </option>
                             ))}
                           </select>

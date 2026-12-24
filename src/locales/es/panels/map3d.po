@@ -315,10 +315,6 @@ msgid "Map"
 msgstr "Mapa"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "Ajustar: hacer zoom para mostrar el plan completo (misión, geovalla, puntos de reunión, áreas de levantamiento, estaciones de tierra)"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "Órbita"
@@ -408,6 +404,10 @@ msgstr "Líneas de igual altura del suelo, cada 5.ª más gruesa; el intervalo s
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "Ninguna estación de tierra ve el vehículo con claridad: el terreno bloquea la línea de visión en {length} de la ruta: unos {time} a {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Ajustar: hacer zoom para mostrar el plan completo (misión, geovalla, puntos de reunión, áreas de levantamiento, pistas, estaciones de tierra)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"

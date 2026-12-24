@@ -587,6 +587,10 @@ msgstr ""
 msgid "Plane / QuadPlane"
 msgstr ""
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr ""
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr ""

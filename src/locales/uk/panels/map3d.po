@@ -315,10 +315,6 @@ msgid "Map"
 msgstr "Карта"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, наземні станції)"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "Обліт"
@@ -408,6 +404,10 @@ msgstr "Лінії однакової висоти землі, кожна 5-та
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "Жодна наземна станція не бачить апарат чітко: рельєф перекриває пряму видимість на {length} шляху: приблизно {time} за {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, смуги, наземні станції)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"
