@@ -1059,9 +1059,16 @@ function racetrackStart(
   // Clockwise: angles going down.
   const arc = ((((hand === 1 ? inAt - out : out - inAt) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
   // Joined within an eighth of a turn (45°) of its exit, before it (the plane can miss that heading)
-  // or just past it (round again to reach it): in on the tangent point all the same, then straight
-  // along the first leg; the loiter flown from the second lap.
-  if (arc < SHORT_ENTRY || arc > 1 - SHORT_ENTRY) return { entry: [t.lat, t.lon], turns: 0.5, straight: [t.lat, t.lon] };
+  // or just past it (round again to reach it): no loiter on the first lap (flown from the second).
+  // In along the line in (tangent to the circle at the tangent point) to where it meets the first
+  // leg's line (tangent at the exit): a turn of less than 45° onto the leg there, cutting neither
+  // the circle nor back across the leg. Two tangents meet r / cos(half the angle between) from the
+  // center, on the bisector.
+  if (arc < SHORT_ENTRY || arc > 1 - SHORT_ENTRY) {
+    const [nx, ny] = [Math.cos(inAt) + Math.cos(out), Math.sin(inAt) + Math.sin(out)];
+    const k = r / M_PER_DEG / (1 + Math.cos(inAt - out));
+    return { entry: [t.lat, t.lon], turns: 0.5, straight: [c[0] + ny * k, wrapLon(c[1] + (nx * k) / kx)] };
+  }
   return { entry: [t.lat, t.lon], turns: Math.max(0.01, Math.min(0.5, Math.round(arc * 100) / 100)) };
 }
 
@@ -1072,8 +1079,8 @@ function racetrackStart(
  * back on the first loiter's entry (the lap is whole), and for more than one lap a DO_JUMP back to
  * the first loiter (its target set where the block is: surveyRows.surveyJumps), "-1 will cause the
  * command to repeat indefinitely" (laps 0), else laps - 1 repeats. A tangent entry changes only how
- * the first lap comes in (racetrackStart): joined within 45° of its exit, the first lap goes from
- * the tangent point straight along the first leg instead, and the first loiter is flown at the
+ * the first lap comes in (racetrackStart): joined within 45° of its exit, the first lap comes in
+ * along its tangent to the first leg's line instead, and the first loiter is flown at the
  * end of each lap but the last (before the DO_JUMP, which then goes back to the first leg). LOITER_TURNS: "Fractional turns
  * between 0 and 1 are supported"; radius "Positive values specify clockwise, negative values specify
  * counter-clockwise"; XTrack Tangent "If 1, track the line tangent to the circle to the next
@@ -1110,7 +1117,7 @@ export function racetrackItems(
   const [a, b] = path.loiters;
   let items: MissionItem[];
   if (first.straight) {
-    // In on the tangent point, then straight along the first leg; the first loiter flown after each lap but the last (the DO_JUMP
+    // In along the line in to the first leg's line, then along it; the first loiter flown after each lap but the last (the DO_JUMP
     // goes back to the leg after it: surveyRows.surveyJumps).
     items = [entryWaypoint(at(first.straight), r, family), ...a.via.map(at), entryWaypoint(at(b.entry), r, family), loiterAt(b.center, 0.5), ...b.via.map(at)];
     items.push(entryWaypoint(at(a.entry), r, family));
