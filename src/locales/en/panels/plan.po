@@ -1910,6 +1910,10 @@ msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
 msgstr "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
 
 #: src/panels/plan/SurveyPanel.tsx
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+
+#: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Concentric"
@@ -2182,10 +2186,6 @@ msgstr "Start"
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
-msgstr "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 
 #: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."

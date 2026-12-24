@@ -280,15 +280,14 @@ describe("a racetrack", () => {
     // Drawn: the half turn later laps fly round it (from the DO_JUMP), not only the first lap's 54°.
     const { missionRadii } = await import("./radii");
     const { missionJumps } = await import("./jumps");
-    const { loiterArc, loiterPaths } = await import("./terrainLegs");
+    const { flownVisits, loiterArc, loiterPaths } = await import("./terrainLegs");
     const circles = missionRadii(items(), PLANE, () => undefined);
-    const loiterA = loiterPaths(items(), PLANE, circles).get(2)!;
+    const paths = loiterPaths(items(), PLANE, circles);
+    const loiterA = paths.get(2)!;
     const arcLen = (arc: [number, number][]) => arc.slice(1).reduce((d, q, k) => d + Math.hypot((q[0] - arc[k][0]) * KX, (q[1] - arc[k][1]) * M), 0);
-    near(arcLen(loiterArc(null, items(), loiterA)!), (110 * 54 * Math.PI) / 180, 8);
-    const from = missionJumps(null, items(), PLANE, 1)
-      .filter((j) => j.toIndex === 2)
-      .map((j) => j.from);
-    near(arcLen(loiterArc(null, items(), loiterA, from)!), 110 * Math.PI, 3);
+    near(arcLen(loiterArc(loiterA, flownVisits(null, items(), [], paths))!), (110 * 54 * Math.PI) / 180, 8);
+    const jumps = missionJumps(null, items(), PLANE, 1);
+    near(arcLen(loiterArc(loiterA, flownVisits(null, items(), jumps, paths))!), 110 * Math.PI, 3);
     // Off: in at the loop's entry, half a turn.
     ss.updateSurvey(id, { settings: { tangentEntry: false } });
     near(places()[1]![1], -110);
@@ -389,6 +388,61 @@ describe("a racetrack", () => {
   });
 });
 
+describe("a racetrack's limits", () => {
+  const add = (points: LatLonPair[], width: number, before: [number, number] = [-500, -500]) => {
+    ps.loadMission({ home: null, items: [wp(...before)] }, false, "mission");
+    ps.select(items()[0].uid, "mission");
+    const id = ss.newSurvey([], undefined, { line: { points, width } });
+    ss.updateSurvey(id, { settings: { pattern: "racetrack", laps: 1, turn: "cw", start: 0, tangentEntry: true } });
+  };
+
+  it("a bend too near an end for its turn radius: no path, and why", () => {
+    const settings = { ...sv.defaultSettings(100, 3), pattern: "racetrack" as const, start: 0 as const };
+    const line = { points: [pt(0, 0), pt(100, 0), pt(100, 100)], width: 300 };
+    for (const turn of ["cw", "ccw"] as const) expect(sv.surveyPath([], { ...settings, turn }, null, undefined, line).problem).toMatch(/bends too sharply/);
+    expect(sv.surveyPath([], settings, null, undefined, { ...line, points: [pt(0, 0), pt(1000, 0), pt(1000, 1000)] }).problem).toBeNull();
+  });
+
+  it("joined past its exit from close by: round the first loiter, not back to a point behind", () => {
+    add([pt(0, 0), pt(10000, 0)], 2000, [560, 830]);
+    expect(commands()).toEqual([16, 16, 18, 16, 18, 16]);
+    near(places()[1]![0], 600, 3);
+    near(places()[1]![1], 800, 3);
+    // From farther out on that line: straight onto the first leg.
+    add([pt(0, 0), pt(10000, 0)], 2000, [-200, 1400]);
+    expect(commands()).toEqual([16, 16, 16, 18, 16]);
+  });
+});
+
+describe("a tangent entry's waypoint", () => {
+  const entry = () => items().find((i) => i.entryPoint)!;
+  const load = (loiter: MissionItem) => {
+    ps.loadMission({ home: null, items: [wp(-3000, 0), loiter] }, false, "mission");
+    ps.setTangentEntry([items()[1].uid], true);
+  };
+
+  it("follows the plane's WP_LOITER_RAD once it is read", async () => {
+    const { singleParamStore } = await import("../vehicle/paramStore");
+    const { vehicleStore } = await import("../core/telemetry");
+    load(item(19, 0, 0));
+    near(Math.hypot(...en(entry().x, entry().y)), 60);
+    const undo = ps.historyStore.get().canUndo;
+    vehicleStore.set({ ...(vehicleStore.get() as object), connected: true, sysid: 7 } as ReturnType<typeof vehicleStore.get>);
+    singleParamStore.set({ sysid: 7, values: new Map([["WP_LOITER_RAD", 150]]) });
+    near(Math.hypot(...en(entry().x, entry().y)), 150);
+    expect(ps.planStore.get().dirty).toBe(true);
+    expect(ps.historyStore.get().canUndo).toBe(undo);
+  });
+
+  it("is on the circle a large LOITER_TURNS is kept at; picked alone, it takes its loiter along", () => {
+    load(turns(0, 0, 257));
+    near(Math.hypot(...en(entry().x, entry().y)), 250);
+    ps.select(entry().uid, "mission");
+    ps.removeAllSelected();
+    expect(items()).toHaveLength(1);
+  });
+});
+
 describe("loops of a plane", () => {
   function addLoops(points: LatLonPair[], settings: Partial<import("./survey").SurveySettings> = {}, width = 200) {
     ps.loadMission({ home: null, items: [wp(-900, -500)] }, false, "mission");
@@ -478,7 +532,7 @@ describe("a plane's LOITER_TURNS of less than a turn", () => {
     const { setField, PLANE, COPTER } = await import("./catalog");
     const fam = family === "copter" ? COPTER : PLANE;
     const { missionRadii } = await import("./radii");
-    const { loiterArc, loiterPaths } = await import("./terrainLegs");
+    const { flownVisits, loiterArc, loiterPaths } = await import("./terrainLegs");
     const item = (command: number, lat: number, lon: number): MissionItem => ({
       command,
       frame: 3,
@@ -496,7 +550,7 @@ describe("a plane's LOITER_TURNS of less than a turn", () => {
     const items = [item(16, 40, -87), loiter, item(16, 40.01, -86.99)];
     const circles = missionRadii(items, fam, () => undefined);
     const loiters = loiterPaths(items, fam, circles);
-    return { home, items, loiters, arc: loiterArc(home, items, loiters.get(1)!) };
+    return { home, items, loiters, arc: loiterArc(loiters.get(1)!, flownVisits(home, items, [], loiters)) };
   }
 
   it("is drawn as the part flown: its turns, then on to where it leaves", async () => {
@@ -516,6 +570,38 @@ describe("a plane's LOITER_TURNS of less than a turn", () => {
     const { home, items, loiters } = await plan(0.2);
     const lap = routeLegs(home, items, [], loiters).find((l) => l.loiter === 1)!;
     expect(lap.samples[lap.samples.length - 1].s).toBeCloseTo((Math.PI / 2) * 100, -1);
+  });
+
+  it("ending just past its exit still leaves there, and the next leg starts where its arc ends", async () => {
+    const { distanceM } = await import("../core/fields");
+    const { arc } = await plan(0.26);
+    const n = arc![arc!.length - 1];
+    expect(distanceM(40, -86.99, n[1], n[0])).toBeCloseTo(100, 0);
+    expect(Math.abs(n[0] + 86.99)).toBeLessThan(1e-6);
+  });
+
+  it("is left toward the way it goes on each time round a DO_JUMP", async () => {
+    const { setField, PLANE } = await import("./catalog");
+    const { missionRadii } = await import("./radii");
+    const { missionJumps } = await import("./jumps");
+    const { flownVisits, loiterPaths } = await import("./terrainLegs");
+    const loop = [wp(-1000, 0), turns(0, 0, 100), setField(setField(item(177, 0, 0, { x: 0, y: 0 }), "jumpTo", 1, PLANE), "repeat", 1, PLANE), wp(1000, 0)];
+    const paths = loiterPaths(
+      loop,
+      PLANE,
+      missionRadii(loop, PLANE, () => undefined),
+    );
+    const visits = flownVisits(null, loop, missionJumps(null, loop, PLANE, 1), paths).filter((v) => v.to === 1);
+    expect(visits).toHaveLength(2);
+    near(en(visits[0].leave.lat, visits[0].leave.lon)[0], -100);
+    near(en(visits[1].leave.lat, visits[1].leave.lon)[0], 100);
+  });
+
+  it("a DO_JUMP to no whole item is passed over", async () => {
+    const { nextWaypoint } = await import("./tangents");
+    const { PLANE } = await import("./catalog");
+    const list = [turns(0, 0, 100), item(177, 0, 0, { param1: 1.5, param2: 1, x: 0, y: 0 }), wp(500, 0)];
+    expect(nextWaypoint(list, 0, PLANE)).toBe(list[2]);
   });
 
   it("is the whole circle when its turns and the way on to its exit go round", async () => {

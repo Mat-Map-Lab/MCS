@@ -33,9 +33,21 @@ export function nextWaypoint(items: readonly MissionItem[], index: number, famil
     if (isPositional(it)) return it;
     if (it.command !== DO_JUMP || getField(it, "repeat", family) === 0) continue;
     const to = (getField(it, "jumpTo", family) ?? 0) - FIRST_SEQ;
-    if (to >= 0 && to < items.length) i = to - 1;
+    if (Number.isInteger(to) && to >= 0 && to < items.length) i = to - 1;
   }
   return null;
+}
+
+/** Where a loiter that exits on its tangent leaves its circle toward `next` ([lon, lat]), or null
+ *  when that is inside the circle: no tangent. */
+export function tangentExit(c: RadiusCircle, next: { x: number; y: number }): [number, number] | null {
+  const d = distanceM(c.lat, c.lon, next.x, next.y);
+  if (!(d > c.radius)) return null;
+  // Angle at the center between the next waypoint and the tangent point; a clockwise circle
+  // leaves on the side counter-clockwise of the line to the waypoint, and vice versa.
+  const α = Math.acos(c.radius / d);
+  const toNext = (bearingDeg(c.lat, c.lon, next.x, next.y) * Math.PI) / 180;
+  return destination(c.lat, c.lon, c.radius, c.direction === "cw" ? toNext - α : toNext + α);
 }
 
 /** `circles` are missionRadii's (loiter radius with the parameter fallback and direction). */
@@ -46,15 +58,8 @@ export function missionTangents(items: readonly MissionItem[], family: Family, c
     const exit = getField(items[c.index], "exitTangent", family);
     if (!exit) continue;
     const next = nextWaypoint(items, c.index, family);
-    if (!next) continue;
-    const d = distanceM(c.lat, c.lon, next.x, next.y);
-    if (!(d > c.radius)) continue; // next waypoint inside the circle: no tangent
-    // Angle at the center between the next waypoint and the tangent point; a clockwise circle
-    // leaves on the side counter-clockwise of the line to the waypoint, and vice versa.
-    const α = Math.acos(c.radius / d);
-    const toNext = (bearingDeg(c.lat, c.lon, next.x, next.y) * Math.PI) / 180;
-    const bearing = c.direction === "cw" ? toNext - α : toNext + α;
-    out.push({ index: c.index, from: destination(c.lat, c.lon, c.radius, bearing), to: [next.y, next.x] });
+    const from = next && tangentExit(c, next);
+    if (from) out.push({ index: c.index, from, to: [next.y, next.x] });
   }
   return out;
 }

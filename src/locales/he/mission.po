@@ -562,6 +562,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "בית"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "הקו מתעקל בחדות רבה מדי למסלול מרוצים עם רדיוס פנייה זה"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "התוכנית נשמרה אל {path}: {what} (מאז נפתחה תוכנית אחרת)"
@@ -614,7 +618,7 @@ msgstr "בצדו הדרום-מזרחי"
 
 #: src/mission/survey.ts
 msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
-msgstr ""
+msgstr "עבור ספרה 8, קצות הקו חייבים להיות מרוחקים זה מזה יותר מקוטר הפנייה"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

@@ -562,6 +562,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "家"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "对于此转弯半径的跑道形航线，线的弯折过急"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "已将规划保存到 {path}：{what}（此后已打开另一个规划）"
@@ -614,7 +618,7 @@ msgstr "在其东南侧"
 
 #: src/mission/survey.ts
 msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
-msgstr ""
+msgstr "8 字航线要求线的两端相距大于转弯直径"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

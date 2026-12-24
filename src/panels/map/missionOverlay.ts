@@ -8,7 +8,7 @@ import { CASING, CASING_OPACITY, CASING_PX, DASHES, JUMP_DASHES } from "./missio
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { COPTER, type Family, catalogStore, isPositional } from "../../mission/catalog";
+import { COPTER, PLANE, type Family, catalogStore, isPositional } from "../../mission/catalog";
 import { missionPath } from "../../mission/geo";
 import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
@@ -73,6 +73,7 @@ interface Slot {
 /** ⊕ markers are hidden on legs shorter than this on screen (they'd sit on the waypoints). */
 /** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
 const RTL = 20;
+const LOITER_TURNS = 18;
 const MIN_LEG_PX = 48;
 /** How near (px) to a leg's line a right-click counts as on the leg. */
 const LEG_HIT_PX = 6;
@@ -389,14 +390,7 @@ export class MissionOverlay {
     const arcs = new Map(
       circles.flatMap((c) => {
         const l = c.kind === "loiter" ? loiters.get(c.index) : undefined;
-        const arc =
-          l &&
-          loiterArc(
-            home,
-            items,
-            l,
-            jumps.filter((j) => j.toIndex === c.index).map((j) => j.from),
-          );
+        const arc = l && loiterArc(l, visits);
         return arc ? [[c.index, arc] as const] : [];
       }),
     );
@@ -454,10 +448,13 @@ export class MissionOverlay {
   }
 
   /** The mission as flown (terrainLegs.flownVisits), for the RETURN_TO_LAUNCH leg and jumps to a
-   *  copter's spline waypoints; only when there is one. Kept until its inputs change: the DATA map
+   *  copter's spline waypoints, and the part of its circle a plane's LOITER_TURNS flies; only when there is one. Kept until its inputs change: the DATA map
    *  calls update on every telemetry snapshot. */
   private flown(home: MissionItem | null, items: MissionItem[], family: Family, circles: RadiusCircle[], jumps: JumpLine[]): Visit[] {
-    const needed = items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
+    const needed =
+      items.some((it) => it.command === RTL) ||
+      (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT)) ||
+      (family === PLANE && items.some((it) => it.command === LOITER_TURNS));
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
     // The jumps too: their targets resolve with the catalog and the first sequence number.

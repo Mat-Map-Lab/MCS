@@ -157,16 +157,16 @@ export function normalizeEntries(home: MissionItem | null, items: PlanItem[], mk
   return out.length === items.length && out.every((it, i) => it === items[i]) ? items : out;
 }
 
-/** `uids` with each tangent-entry loiter's waypoint added to it (selected, moved and deleted with
- *  its loiter, as one row). */
+/** `uids` with each tangent-entry loiter's waypoint added to it, and the loiter to its waypoint
+ *  (the Mission Graph can pick that alone): selected, moved and deleted as one row. */
 export function withEntries(items: readonly PlanItem[], uids: readonly number[]): number[] {
   const pick = new Set(uids);
   let added = false;
   items.forEach((it, i) => {
-    if (it.entryPoint && items[i + 1] && pick.has(items[i + 1].uid) && !pick.has(it.uid)) {
-      pick.add(it.uid);
-      added = true;
-    }
+    const loiter = it.entryPoint ? items[i + 1] : undefined;
+    if (!loiter?.tangentEntry || pick.has(it.uid) === pick.has(loiter.uid)) return;
+    pick.add(it.uid).add(loiter.uid);
+    added = true;
   });
   return added ? items.filter((it) => pick.has(it.uid)).map((it) => it.uid) : [...uids];
 }

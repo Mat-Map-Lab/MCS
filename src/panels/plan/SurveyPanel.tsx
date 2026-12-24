@@ -473,7 +473,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               min={convert("short", MIN_WIDTH / 2, units)}
               max={convert("short", MAX_WIDTH / 2, units)}
               onCommit={(si, c) => updateSurvey(v.id, { line: { width: 2 * si } }, { record: !c })}
-              title={t`Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`}
+              title={t`Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`}
             />
           </>
         )}

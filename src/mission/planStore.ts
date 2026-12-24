@@ -18,9 +18,9 @@ import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
 import { type RowMaker, normalizeSurveyRows, surveyJumps, surveysInMission, surveyWays, withWholeBlocks } from "./surveyRows";
-import { ASSUMED_PARAMS, paramRadius } from "./fallbacks";
+import { ASSUMED_PARAMS, loiterRadiusFlown, paramRadius } from "./fallbacks";
 import { type EntryMaker, isMadeRow, normalizeEntries, takesTangentEntry, withEntries } from "./tangentEntry";
-import { autopilotParamValue } from "../vehicle/paramStore";
+import { autopilotParamValue, paramStore, singleParamStore } from "../vehicle/paramStore";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -238,7 +238,8 @@ const entryMaker = (): EntryMaker => {
     ...rowMaker(),
     radius: (it) => {
       const value = getField(it, "radius", family) ?? 0;
-      return paramRadius(it.command, "radius", family, value, planeParam) ?? value;
+      const own = it.command === LOITER_TURNS && family === PLANE ? Math.sign(value) * loiterRadiusFlown(Math.abs(value)) : value;
+      return paramRadius(it.command, "radius", family, value, planeParam) ?? own;
     },
   };
 };
@@ -313,6 +314,24 @@ export function adoptVehicleHome(lat: number, lon: number, alt: number) {
   const home = { ...base, x: lat, y: wrapLon(lon), z: alt };
   docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
+
+/** The plane's own loiter radius read or changed: the rows made with it (tangent entries, a
+ *  survey's loiters) are made again, or the old radius's places would be written to the vehicle. Not
+ *  an edit (no undo step), but the mission is no longer the one saved or written. */
+let radiusUsed = planeParam("WP_LOITER_RAD");
+function followLoiterRadius() {
+  const radius = planeParam("WP_LOITER_RAD");
+  if (radius === radiusUsed) return;
+  radiusUsed = radius;
+  const s = docs.mission.store.get();
+  if (!s.items.some((it) => it.tangentEntry) && !s.surveys?.some((v) => v.settings.loiterTurns)) return;
+  const items = missionRows(s.home, s.items, s.surveys);
+  const same = items.length === s.items.length && items.every((it, i) => it === s.items[i]);
+  if (!same) docs.mission.store.set({ ...s, items, dirty: true });
+}
+paramStore.subscribe(followLoiterRadius);
+singleParamStore.subscribe(followLoiterRadius);
+vehicleStore.subscribe(followLoiterRadius);
 
 const terrainAngleNote = () => t`A leg with a Terrain end follows the ground, so its climb angle can't be set or locked.`;
 

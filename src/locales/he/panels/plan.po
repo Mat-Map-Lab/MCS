@@ -94,17 +94,17 @@ msgstr "גדר <0>{summary}</0>"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Laps <0>forever</0>"
-msgstr ""
+msgstr "הקפות <0>ללא סוף</0>"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column"
 msgid "Entry tangent"
-msgstr ""
+msgstr "משיק כניסה"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
-msgstr ""
+msgstr "כניסה לשיוט הראשון לאורך המעגל שלו: נקודת הציון הראשונה ממוקמת היכן שהקטע מנקודת הציון הקודמת משיק למעגל, בכיוון הפנייה"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
@@ -179,7 +179,7 @@ msgstr "הסרת כל הפריטים מנקודות ההתכנסות (ביטול
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
-msgstr ""
+msgstr "מספר ההקפות לפני שהמשימה ממשיכה. כמו החזרה של DO_JUMP: ‎-1 = ללא סוף, 0 = ללא DO_JUMP (הקפה אחת)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock the climb angle from the previous waypoint"
@@ -324,7 +324,7 @@ msgstr "שמירת התוכנית כולה (משימה, גדר, נקודות ה�
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey: a plane's turns flown as loiters"
 msgid "Loiter turns"
-msgstr ""
+msgstr "פניות בשיוט"
 
 #: src/panels/plan/planTools.tsx
 msgid "Rally point: click the terrain to add one (drag it to move it, Shift+drag to change its altitude)"
@@ -388,7 +388,7 @@ msgstr "סיום"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
-msgstr ""
+msgstr "שיוט של חצי סיבוב בכל קצה של הקו, מחוברים בקטעים שעוקבים אחרי הקו במרחק רדיוס הפנייה מכל צד (נקודת ציון בכל עיקול): לכל שיוט נכנסים על המעגל שלו ויוצאים במשיק, והקפות חוזרות עם DO_JUMP"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Overlap"
@@ -417,7 +417,7 @@ msgstr "התחלת קו סקר כאן"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Lap length <0>{lengthText}</0>"
-msgstr ""
+msgstr "אורך הקפה <0>{lengthText}</0>"
 
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected fence items in the Mission panel"
@@ -443,7 +443,7 @@ msgstr "קורא משימה {done}/{total}"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "survey pattern"
 msgid "Racetrack"
-msgstr ""
+msgstr "מסלול מרוצים"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -544,7 +544,7 @@ msgstr "ערכת Mission Planner (.waypoints, .fence, .rally)…"
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "racetrack: times round"
 msgid "Laps"
-msgstr ""
+msgstr "הקפות"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Read</0> / <1>Load</1> / <2>Load KML</2>."
@@ -634,11 +634,11 @@ msgstr "הוספת פינות"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
-msgstr ""
+msgstr "כניסה לשיוט לאורך המעגל שלו: MCS מוסיף לפניו נקודת ציון, על המעגל היכן שהקטע מהנקודה הקודמת משיק לו בכיוון השיוט, ומזיז אותה עם השיוט, הרדיוס והכיוון שלו"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Min turn radius ({shortUnit})"
-msgstr ""
+msgstr "רדיוס פנייה מזערי ({shortUnit})"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "along the line"
@@ -698,7 +698,7 @@ msgstr "הגדר בלבד, כקובץ .waypoints אחד"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
-msgstr ""
+msgstr "הכיוון סביב השיוט הראשון, כפי שנראה במפה; השני פונה בכיוון ההפוך"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Not checked yet"
@@ -758,7 +758,7 @@ msgstr "בית"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
-msgstr ""
+msgstr "פריטים {entryItem}–{loiterItem}: נקודת הציון ש-MCS מתחזק עבור הכניסה במשיק, ואחריה השיוט"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Finish corners"
@@ -892,7 +892,7 @@ msgstr "סיום נקודות"
 #. placeholder {0}: Math.max(1, s.laps)
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{0, plural, one {<0>#</0> lap} other {<1>#</1> laps}}"
-msgstr ""
+msgstr "{0, plural, one {הקפה <0>#</0>} two {<1>#</1> הקפות} other {<1>#</1> הקפות}}"
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Ground stations: home and other crews' antennas Antenna LOS (a map in 3D) checks the path from, and their radio (never sent to the vehicle)"
@@ -1264,7 +1264,7 @@ msgstr "כלי נקודת ציון: לחיצה על המפה מוסיפה נקו
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
-msgstr ""
+msgstr "שיוט בכל קצה של הקו, בכיוונים מנוגדים, מחוברים בקטעים שמצטלבים ביניהם (מקצה אחד של הקו לשני: העיקולים אינם נלקחים בחשבון): לכל שיוט נכנסים על המעגל שלו ויוצאים במשיק, והקפות חוזרות עם DO_JUMP"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
@@ -1427,7 +1427,7 @@ msgstr "חזרה"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
-msgstr ""
+msgstr "הכיוון סביב שני השיוטים, כפי שנראה במפה: הוא קובע באיזה צד של הקו נמצא כל קטע ישר"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan"
@@ -1456,7 +1456,7 @@ msgstr "הקלד את המיקום כ-{format} (לדוגמה {example})"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Turn radius ({shortUnit})"
-msgstr ""
+msgstr "רדיוס פנייה ({shortUnit})"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
@@ -1511,7 +1511,7 @@ msgstr "גדר"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
-msgstr ""
+msgstr "כניסה לאורך המעגל של השיוט הראשון: נקודת הציון הראשונה ממוקמת היכן שהקטע מנקודת הציון הקודמת משיק למעגל, בכיוון הפנייה, והשיוט הזה פונה רק עד לנקודת היציאה ממנו"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
@@ -1644,7 +1644,7 @@ msgstr "כיוון מנקודת הציון הקודמת (° אמיתי)"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
-msgstr ""
+msgstr "פנייה מקו אחד לבא עם LOITER_TURNS מחוץ לאזור, וחזרה לקו הבא לפני שהוא מתחיל. כבוי: נקודת ציון בכל קצה של קו"
 
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
@@ -1907,7 +1907,11 @@ msgstr "מסגרת {rowFrame}"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
-msgstr ""
+msgstr "הטסת המעגלים כ-LOITER_TURNS. כבוי: טבעות של נקודות ציון"
+
+#: src/panels/plan/SurveyPanel.tsx
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "רדיוס השיוט בכל קצה של הקו (חצי מרוחב הרצועה); מעל 255 מ', ArduPlane מעגל כלפי מטה לכפולה של 10 מ', ולכל היותר 2550 מ'. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey pattern"
@@ -2128,13 +2132,13 @@ msgstr "הוספה במפה"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
-msgstr ""
+msgstr "המעגל ההדוק ביותר שנטס כשיוט (0 = WP_LOITER_RAD של המטוס); הדוקים יותר הם נקודות ציון. אין לרדת מתחת למה שהמטוס מסוגל לפנות: הוא עלול להסתובב בלי סוף"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "survey pattern"
 msgid "Figure 8"
-msgstr ""
+msgstr "ספרה 8"
 
 #: src/panels/plan/MissionButtons.tsx
 msgctxt "button: open a plan file"
@@ -2182,10 +2186,6 @@ msgstr "התחלה"
 #: src/panels/plan/MissionStatus.tsx
 msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
 msgstr "הכלי משתמש בגדר רק כשהיא מופעלת (ArduPilot: FENCE_ENABLE, ו-FENCE_TYPE הכולל polygon / circle; FENCE_ACTION קובע מה קורה בחריגה)."
-
-#: src/panels/plan/SurveyPanel.tsx
-msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to 10 m. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
-msgstr ""
 
 #: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
@@ -2489,7 +2489,7 @@ msgstr "קריאת גדר"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
-msgstr ""
+msgstr "הפנייה ההדוקה ביותר בין קווים (0 = WP_LOITER_RAD של המטוס): קווים קרובים יותר מקבלים פנייה בצורת טיפה ברדיוס הזה. אין לרדת מתחת למה שהמטוס מסוגל לפנות: הוא עלול להסתובב בלי סוף"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"

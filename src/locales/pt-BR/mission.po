@@ -562,6 +562,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Home"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "A linha dobra demais para um hipódromo com este raio de curva"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "Plano salvo em {path}: {what} (outro plano foi aberto desde então)"
@@ -614,7 +618,7 @@ msgstr "no lado sudeste dele"
 
 #: src/mission/survey.ts
 msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
-msgstr ""
+msgstr "Para um oito, as pontas da linha devem estar separadas por mais que o diâmetro da curva"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

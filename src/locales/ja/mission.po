@@ -562,6 +562,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "ホーム"
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "この旋回半径のレーストラックには線の曲がりが急すぎます"
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr "プランを{path}に保存しました: {what}(その後、別のプランが開かれています)"
@@ -614,7 +618,7 @@ msgstr "南東側"
 
 #: src/mission/survey.ts
 msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
-msgstr ""
+msgstr "8の字にするには、線の両端が旋回直径より離れている必要があります"
 
 #: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"

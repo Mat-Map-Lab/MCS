@@ -21,7 +21,7 @@ import {
   SLOPE_WINDOW_M,
   arcSamples,
   flownProfile,
-  lapSweep,
+  visitSweep,
   flownVisits,
   visitSamples,
 } from "./terrainLegs";
@@ -100,7 +100,7 @@ export function routeLegs(
     if (!loiter || v.bearing === undefined) continue;
     // Once round (a plane's LOITER_TURNS of less: its turns), in the direction flown; on to the exit point.
     const c = loiter.circle;
-    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, lapSweep(loiter, v.bearing));
+    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, visitSweep(loiter, v));
     out.push({
       from: v.to,
       to: v.to,

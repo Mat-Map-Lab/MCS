@@ -10,6 +10,7 @@
 import { t } from "@lingui/core/macro";
 import type { MissionItem, RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings } from "../core/types";
 import { type Family, PLANE, setField } from "./catalog";
+import { loiterRadiusFlown } from "./fallbacks";
 import { unwrapLon, wrapLon } from "./greatCircle";
 import { entryWaypoint, tangentPoint } from "./tangentEntry";
 
@@ -214,6 +215,7 @@ function alongLine(line: XY[], m: number): { p: XY; u: XY } {
     left -= len;
   }
 }
+const left90 = (u: XY): XY => [-u[1], u[0]];
 const lengthOf = (line: XY[]) => line.reduce((sum, p, i) => (i ? sum + dist(line[i - 1], p) : 0), 0);
 
 /** The outline of the strip along a line (its points themselves until it has two apart). */
@@ -223,13 +225,6 @@ export function lineArea(l: SurveyLine): LatLonPair[] {
   const line = cleanLine(l.points.map(f.toXY));
   if (line.length < 2) return l.points.slice(0, 1);
   return [...offsetLine(line, l.width / 2), ...offsetLine(line, -l.width / 2).reverse()].map(f.toLatLon);
-}
-
-/** A loiter radius as ArduPlane keeps it: "Magnitudes over 255 are rounded down to a multiple of 10
- *  meters, and limited to 2550 meters" (MAV_CMD_NAV_LOITER_TURNS, param3:
- *  ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html). */
-export function loiterRadiusFlown(r: number): number {
-  return r > 255 ? Math.min(2550, Math.floor(r / 10) * 10) : r;
 }
 
 /** One end of a racetrack or figure 8, or one loop: the loiter's center and the waypoint on its circle it is
@@ -287,7 +282,14 @@ function racetrackXY(way: XY[], radius: number, turn: RingTurn): { pts: XY[]; lo
   // Each leg moved to the left of its way (clockwise; right counter-clockwise).
   const out = offsetLine(way, hand * r);
   const back = offsetLine([...way].reverse(), hand * r);
-  if (out.length < 2 || back.length < 2) return { pts: [], loiters: [] };
+  // Each leg must start and end on its loiters' circles, where it touches them: a bend too sharp
+  // or too near an end for the radius takes away the leg's own first or last stretch (offsetLine).
+  const beside = (p: XY, a: XY, b: XY) => dist(p, add(a, mul(left90(mul(sub(b, a), 1 / dist(a, b))), hand * r))) < 0.01;
+  const touches = (leg: XY[], along: XY[]) => {
+    const [p, q, y, z] = [along[0], along[1], along[along.length - 2], along[along.length - 1]];
+    return leg.length >= 2 && beside(leg[0], p, q) && beside(leg[leg.length - 1], z, add(z, sub(z, y)));
+  };
+  if (!touches(out, way) || !touches(back, [...way].reverse())) return { pts: [], loiters: [] };
   // Half a turn round `c` from `from`, the turn's way (clockwise: angles going down).
   const n = Math.ceil(pointsRound(r, r) / 2);
   const half = (c: XY, from: XY): XY[] => {
@@ -984,6 +986,7 @@ export function surveyPath(area: LatLonPair[], s: SurveySettings, from: LatLonPa
         const r = flyLine(along, s, wide, k);
         if (r.pts.length && dist(r.pts[0], fromXY) < dist(best.pts[0], fromXY) - 1e-6) best = r;
       }
+    if (!best.pts.length && s.pattern === "racetrack") return none(t`The line bends too sharply for a racetrack with this turn radius`);
     if (!best.pts.length || best.pts.length > MAX_POINTS) return tooMany();
     const loiters = best.loiters?.map((l) => ({
       center: f.toLatLon(l.center),
@@ -1212,7 +1215,10 @@ function racetrackStart(
   // leg's line (tangent at the exit): a turn of less than 45° onto the leg there, cutting neither
   // the circle nor back across the leg. Two tangents meet r / cos(half the angle between) from the
   // center, on the bisector.
-  if (arc < SHORT_ENTRY || arc > 1 - SHORT_ENTRY) {
+  // Past the exit, that place is back along the line in: `from` must be farther out than it, else
+  // the plane would turn back to it (then round the loiter, to its exit).
+  const back = Math.hypot((unwrapLon(t.lon, from[1]) - t.lon) * kx, from[0] - t.lat) * M_PER_DEG;
+  if (arc < SHORT_ENTRY || (arc > 1 - SHORT_ENTRY && back > r * Math.tan((1 - arc) * Math.PI))) {
     const [nx, ny] = [Math.cos(inAt) + Math.cos(out), Math.sin(inAt) + Math.sin(out)];
     const k = r / M_PER_DEG / (1 + Math.cos(inAt - out));
     return { entry: [t.lat, t.lon], turns: end.turns, straight: [c[0] + ny * k, wrapLon(c[1] + (nx * k) / kx)] };

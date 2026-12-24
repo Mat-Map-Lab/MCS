@@ -705,8 +705,10 @@ function ListTable() {
   const visibleFields = useMemo(() => {
     const shown = fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family)));
     const exit = shown.findIndex((f) => f.id === "exitTangent");
-    if (!isMission || exit < 0 || !plan.items.some((it) => takesTangentEntry(it.command, family))) return shown;
-    return [...shown.slice(0, exit + 1), entryTangentField(), ...shown.slice(exit + 1)];
+    if (!isMission || !plan.items.some((it) => takesTangentEntry(it.command, family))) return shown;
+    // No Exit tangent column (only a LOITER_UNLIM, which is never left): last.
+    const at = exit < 0 ? shown.length : exit + 1;
+    return [...shown.slice(0, at), entryTangentField(), ...shown.slice(at)];
   }, [fields, plan.items, family, isMission]);
   const visibleSet = useMemo(() => new Set(visibleFields.map((f) => f.id)), [visibleFields]);
   // The plane's climb / descent limits (the autopilot's parameters, once read): a steeper leg's
@@ -1637,7 +1639,8 @@ function ListTable() {
               const frameOff = isMission && !!terrainOff && hasAlt && it.frame === FRAME_TERRAIN;
               /** The leg to this waypoint and its loiter circle against the ground: its Alt is
                *  marked (a DO_JUMP's leg, from the waypoint before it to its target: its Jump to). */
-              const ground = (isMission && groundMarkMap.get(i)) || [];
+              // With those of its tangent entry's waypoint (the leg in), which has no row.
+              const ground = isMission ? [...((entryBefore && groundMarkMap.get(i - 1)) || []), ...(groundMarkMap.get(i) ?? [])] : [];
               const groundLevel = marksLevel(ground);
               const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
               // A row with no altitude of its own (the leg home after a RETURN_TO_LAUNCH): its marks on

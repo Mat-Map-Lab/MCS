@@ -562,6 +562,10 @@ msgctxt "ground station at the home position"
 msgid "Home"
 msgstr ""
 
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr ""
+
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
 msgstr ""

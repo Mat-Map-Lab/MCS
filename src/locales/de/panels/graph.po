@@ -30,7 +30,7 @@ msgstr "Setzen Sie Home, um die Mission entlang ihrer Route zu zeichnen."
 
 #: src/panels/graph/graphs.ts
 msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
-msgstr ""
+msgstr "Entlang der geflogenen Route, jeder Sprung einmal ausgeführt (seine Schleife zweimal geflogen); jeder Loiter-Kreis einmal umrundet (LOITER_TURNS eines Flugzeugs mit weniger als einer Umdrehung: seine Umdrehungen)."
 
 #: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
