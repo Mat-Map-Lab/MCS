@@ -84,6 +84,7 @@ fn real_arduplane_passthrough() {
         wipe: true,
         update: false,
         custom_binary: None,
+        params_file: None,
         extra_args: format!("--serial2 tcpclient:127.0.0.1:{}", device.local_addr().unwrap().port()),
     };
     sitl.start(&opts, &|_, _| None, &|_| {}).expect("start sitl");
