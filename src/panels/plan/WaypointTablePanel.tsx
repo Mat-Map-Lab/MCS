@@ -105,7 +105,7 @@ import {
   rallyStore,
   withCreationDefaults,
 } from "../../mission/planStore";
-import { takesTangentEntry } from "../../mission/tangentEntry";
+import { isMadeRow, takesTangentEntry } from "../../mission/tangentEntry";
 /** GCS mode (ground stations for Antenna LOS): loaded when first shown, not at startup. */
 const GcsPanel = lazyRetry(() => import("./GcsPanel").then((m) => m.GcsPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
 
@@ -1363,8 +1363,8 @@ function ListTable() {
   /** The rows that have a padlock in this column (as the table draws them): home has none. */
   const lockableRows = (attr: LockAttr): typeof plan.items =>
     plan.items.filter((it, i) => {
-      // A survey's waypoints are made from its settings: no locks.
-      if (it.survey !== undefined) return false;
+      // A survey's waypoints, and a tangent entry's, are made: no locks.
+      if (isMadeRow(it)) return false;
       if (attr !== "pos" && attr !== "alt" && legTouchesSurvey(plan.items, i)) return false;
       const def = commandDef(it.command);
       const hasLoc = def?.hasLocation ?? true;

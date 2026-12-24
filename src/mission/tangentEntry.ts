@@ -127,7 +127,8 @@ const sameItem = (a: MissionItem, b: MissionItem) =>
  * (its uid kept while it stays before its loiter), and no other entry waypoint: one left behind
  * (its loiter moved, deleted, no longer a loiter) is taken away. A loiter with nothing to enter
  * from on a tangent (home or the waypoint before inside its circle) has none until there is. A row
- * that is no longer a loiter loses the mark. Returns `items` itself when nothing changes.
+ * that is no longer a loiter loses the mark; for a vehicle that flies none, it keeps the mark but
+ * has no waypoint, so a plane's plan is whole again once a plane is back. Returns `items` itself when nothing changes.
  */
 export function normalizeEntries(home: MissionItem | null, items: PlanItem[], mk: EntryMaker): PlanItem[] {
   if (!items.some((it) => it.tangentEntry || it.entryPoint)) return items;
@@ -135,11 +136,11 @@ export function normalizeEntries(home: MissionItem | null, items: PlanItem[], mk
   items.forEach((row, i) => {
     if (row.entryPoint) return;
     let it = row;
-    if (it.tangentEntry && !takesTangentEntry(it.command, mk.family)) {
+    if (it.tangentEntry && !takesTangentEntry(it.command, PLANE)) {
       const { tangentEntry: _t, ...rest } = it;
       it = rest;
     }
-    if (it.tangentEntry && isPositional(it)) {
+    if (it.tangentEntry && takesTangentEntry(it.command, mk.family) && isPositional(it)) {
       const before = items[i - 1]?.entryPoint ? items[i - 1] : undefined;
       const from = flownFrom(home, out, mk);
       const round = roundOf(it, mk);

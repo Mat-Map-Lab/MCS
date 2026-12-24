@@ -26,6 +26,7 @@ import {
   MIN_SPACING,
   type LatLonPair,
   MAX_WIDTH,
+  MIN_TURN_RADIUS,
   MIN_WIDTH,
   SECTOR_PASSES,
   areaM2,
@@ -332,6 +333,11 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const picking = useStore(surveyPickStore) === v.id;
   const s = v.settings;
   const set = (patch: Partial<SurveySettings>, continuing?: boolean) => updateSurvey(v.id, { settings: patch }, { record: !continuing });
+  /** A racetrack's width is two of its loiters': no wider, or tighter, than ArduPlane flies them. */
+  const pickPattern = (pattern: SurveyPattern) => {
+    const width = v.line && Math.min(2 * MAX_TURN_RADIUS, Math.max(2 * MIN_TURN_RADIUS, v.line.width));
+    updateSurvey(v.id, { settings: { pattern }, ...(isLoiterTrack(pattern) && width !== undefined ? { line: { width } } : {}) });
+  };
   const lines = isGrid(s.pattern);
   const rings = isRings(s.pattern);
   const search = isSearch(s.pattern);
@@ -470,8 +476,8 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
             <LengthField
               value={v.line.width / 2}
               units={units}
-              min={convert("short", MIN_WIDTH / 2, units)}
-              max={convert("short", MAX_WIDTH / 2, units)}
+              min={convert("short", MIN_TURN_RADIUS, units)}
+              max={convert("short", MAX_TURN_RADIUS, units)}
               onCommit={(si, c) => updateSurvey(v.id, { line: { width: 2 * si } }, { record: !c })}
               title={t`Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)`}
             />
@@ -505,7 +511,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
               aria-checked={s.pattern === p.id}
               className={s.pattern === p.id ? "active" : ""}
               title={p.title}
-              onClick={() => set({ pattern: p.id })}
+              onClick={() => pickPattern(p.id)}
             >
               {p.label}
             </button>

@@ -434,6 +434,44 @@ describe("a tangent entry's waypoint", () => {
     expect(ps.historyStore.get().canUndo).toBe(undo);
   });
 
+  it("is made again for the connected vehicle's type; a lost link changes nothing", async () => {
+    const { vehicleStore } = await import("../core/telemetry");
+    const before = vehicleStore.get();
+    load(turns(0, 0, 100));
+    const link = (firmware: string, connected = true) =>
+      vehicleStore.set({ ...(before as object), connected, sysid: 7, firmware } as ReturnType<typeof vehicleStore.get>);
+    link("ArduCopter");
+    expect(items().some((i) => i.entryPoint)).toBe(false);
+    vehicleStore.set(null as unknown as ReturnType<typeof vehicleStore.get>);
+    expect(items().some((i) => i.entryPoint)).toBe(false);
+    link("ArduPlane");
+    expect(items().some((i) => i.entryPoint)).toBe(true);
+  });
+
+  it("comes and goes with the vehicle type picked, which undo and redo put back too", async () => {
+    const { COPTER, PLANE } = await import("./catalog");
+    load(turns(0, 0, 100));
+    ps.setManualFamily(COPTER);
+    expect(items()).toHaveLength(2);
+    ps.undo("mission");
+    expect(ps.currentFamily()).toBe(PLANE);
+    expect(items()).toHaveLength(3);
+    ps.redo("mission");
+    expect(ps.currentFamily()).toBe(COPTER);
+    expect(items()).toHaveLength(2);
+    ps.setManualFamily(PLANE);
+    expect(items()).toHaveLength(3);
+  });
+
+  it("is selected with its loiter once made", () => {
+    ps.loadMission({ home: null, items: [wp(-3000, 0), turns(0, 0, 100)] }, false, "mission");
+    ps.select(items()[1].uid, "mission");
+    ps.setTangentEntry([items()[1].uid], true);
+    expect(ps.planStore.get().selection.sort()).toEqual([entry().uid, items()[2].uid].sort());
+    ps.setTangentEntry([items()[2].uid], false);
+    expect(ps.planStore.get().selection).toEqual([items()[1].uid]);
+  });
+
   it("is on the circle a large LOITER_TURNS is kept at; picked alone, it takes its loiter along", () => {
     load(turns(0, 0, 257));
     near(Math.hypot(...en(entry().x, entry().y)), 250);
@@ -664,7 +702,7 @@ describe("rings and spirals of a plane over a circle", () => {
             near(Math.abs(Math.abs(ls[k - 1].param3) - r), spacing / 2, radius > 255 ? 20.5 : 2.5);
           });
           // The far side of a half circle: where it begins or ends.
-          for (const l of ls) expect(Math.abs(l.param3) - Math.hypot(...en(l.x, l.y))).toBeLessThanOrEqual(radius + 1);
+          for (const l of ls) expect(Math.abs(l.param3) + Math.hypot(...en(l.x, l.y))).toBeLessThanOrEqual(radius + 1);
         }
   });
 
@@ -709,6 +747,38 @@ describe("rings and spirals of a plane over a circle", () => {
         expect(getField(l, "exitTangent", PLANE)).toBe(1);
       });
     }
+  });
+
+  it("wider than a loiter flies, or tighter once rounded: waypoints", () => {
+    addRound(3000, { pattern: "concentric", spacing: 100 });
+    // 3000 to 2600 m by waypoints, then every ring at its own radius.
+    expect(radii().slice(0, 2)).toEqual([2500, 2400]);
+    const widest = Math.max(
+      ...places()
+        .slice(1)
+        .map((p) => (p ? Math.hypot(...p) : 0)),
+    );
+    expect(widest).toBeGreaterThan(2999);
+    addRound(5000, { pattern: "spiral", spacing: 200 });
+    expect(Math.max(...radii())).toBeLessThanOrEqual(2550);
+    expect(
+      Math.max(
+        ...places()
+          .slice(1)
+          .map((p) => (p ? Math.hypot(...p) : 0)),
+      ),
+    ).toBeGreaterThan(4999);
+    // 262.5 m is kept as 260 m.
+    addRound(400, { pattern: "spiral", rings: "outward", spacing: 50, turnRadius: 261 });
+    expect(Math.min(...radii())).toBeGreaterThanOrEqual(261);
+  });
+
+  it("a large ring's way out is still reached at once", async () => {
+    const { getField, PLANE } = await import("./catalog");
+    addRound(900, { pattern: "concentric", spacing: 100 });
+    const l = items().findIndex((i) => i.command === 18);
+    const ahead = Math.sqrt(Math.hypot(...places()[l + 1]!) ** 2 - 900 ** 2);
+    expect(getField(items()[l + 1], "acceptRadius", PLANE)).toBeGreaterThan(ahead);
   });
 
   it("take a tangent entry", () => {

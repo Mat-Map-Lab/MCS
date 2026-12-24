@@ -21,6 +21,7 @@ import {
   isLoiterTrack,
   isRings,
   lineItems,
+  loiterFlies,
   loopItems,
   pathFor,
   racetrackItems,
@@ -58,7 +59,7 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
   // Loops, rings and spirals over a circle, and the turns between lines are loiters for a plane unless its survey says not; other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
   const items = isLoiterTrack(pattern)
     ? racetrackItems(path, v, mk.family, mk.waypoint, from)
-    : pattern === "loops" && byLoiter
+    : pattern === "loops" && byLoiter && v.line && loiterFlies(v.line.width / 2 - Math.max(0, v.settings.margin))
       ? loopItems(path, v, mk.family, mk.waypoint, from)
       : isRings(pattern) && v.circle && byLoiter && path.points.length
         ? ringItems(v, mk.family, mk.waypoint, from, tightest)

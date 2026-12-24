@@ -70,6 +70,11 @@ export const MAX_SKIP = 20;
 export const MAX_LAPS = 1000;
 /** Largest `turnRadius` the editor takes (m): ArduPlane's largest loiter. */
 export const MAX_TURN_RADIUS = 2550;
+/** Smallest: ArduPlane flies its WP_LOITER_RAD for a radius of 1 m or less. */
+export const MIN_TURN_RADIUS = 2;
+/** A circle `r` m in radius a LOITER_TURNS can fly, as ArduPlane keeps its radius, no tighter than
+ *  `tightest` m. */
+export const loiterFlies = (r: number, tightest = MIN_TURN_RADIUS) => r < MAX_TURN_RADIUS + 10 && loiterRadiusFlown(Math.floor(r + 1e-6)) >= tightest;
 /** Laps flown until the pilot takes over: -1, as a DO_JUMP's repeat. */
 export const lapsForever = (laps: number) => laps < 0;
 /** Laps that need a DO_JUMP: more than one, or forever. 0 skips it, as a DO_JUMP's repeat 0 does:
@@ -1357,6 +1362,9 @@ const RING_ACCEPT = 40;
  *  plane is established on it; past them the heading alone ends it, at the exit. */
 const RING_TURNS = 0.8;
 const HALF_TURNS = 0.35;
+/** Farthest the waypoint a ring is left toward is past its exit (m): an accept radius, 255 m at most,
+ *  must reach a quarter past it. */
+const MOST_AHEAD = 200;
 
 /** A stretch of rings or a spiral, in m from the area's center: a loiter, left at bearing `out`
  *  from its own center, or (too tight for one) waypoints. */
@@ -1384,7 +1392,7 @@ const onBearing = (r: number, b: number): XY => [r * Math.sin(b), r * Math.cos(b
 function ringLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, tightest: number): RoundLeg[] {
   const radii: number[] = [];
   for (let r = top; r > s.spacing / 4 || !radii.length; r -= s.spacing) {
-    const flown = r < tightest ? r : loiterRadiusFlown(Math.floor(r + 1e-6));
+    const flown = loiterFlies(r, tightest) ? loiterRadiusFlown(Math.floor(r + 1e-6)) : r;
     if (flown !== radii[radii.length - 1]) radii.push(flown);
   }
   const outward = s.rings === "outward";
@@ -1394,13 +1402,13 @@ function ringLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, tigh
   let from = { r: 0, b: b0 };
   return radii.map((radius, k) => {
     if (k) b = from.b + hand * Math.acos(Math.min(radius, from.r) / Math.max(radius, from.r));
-    if (radius < tightest) {
+    if (!loiterFlies(radius, tightest)) {
       from = { r: radius, b };
       const n = pointsRound(radius, s.spacing);
       return { points: Array.from({ length: n + 1 }, (_, j) => onBearing(radius, b + (hand * 2 * Math.PI * (j % n)) / n)) };
     }
     const last = k === radii.length - 1;
-    const ahead = outward && !last ? 0 : radius / 3;
+    const ahead = outward && !last ? 0 : Math.min(MOST_AHEAD, radius / 3);
     from = { r: Math.hypot(radius, ahead), b: b + hand * Math.atan2(ahead, radius) };
     return { center: [0, 0], radius, out: b, turns: RING_TURNS, ahead, ...(k ? { enter: onBearing(radius, b) } : {}) };
   });
@@ -1423,7 +1431,11 @@ function spiralLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, ti
   for (let k = 0; k < halves; k++) {
     const b = b0 + hand * Math.PI * k;
     const exact = (at + want(k + 1)) / 2;
-    if (exact < tightest) {
+    const grain = exact > 255 ? 10 : 1;
+    let radius = grain * Math.round(exact / grain);
+    // Not out over the edge.
+    if (2 * radius - at > top + 1e-6) radius = grain * Math.floor(exact / grain);
+    if (radius < tightest || radius > MAX_TURN_RADIUS) {
       const n = Math.ceil(pointsRound(exact, s.spacing) / 2);
       const [r0, r1] = [at, want(k + 1)];
       const points = Array.from({ length: n + 1 }, (_, j) => onBearing(r0 + ((r1 - r0) * j) / n, b + (hand * Math.PI * j) / n));
@@ -1432,11 +1444,7 @@ function spiralLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, ti
       at = r1;
       continue;
     }
-    const grain = exact > 255 ? 10 : 1;
-    let radius = Math.min(2550, grain * Math.round(exact / grain));
-    // Not out over the edge.
-    if (2 * radius - at > top + 1e-6) radius = grain * Math.floor(exact / grain);
-    legs.push({ center: onBearing(at - radius, b), radius, out: b + hand * Math.PI, turns: HALF_TURNS, ahead: Math.min(200, radius / 3) });
+    legs.push({ center: onBearing(at - radius, b), radius, out: b + hand * Math.PI, turns: HALF_TURNS, ahead: Math.min(MOST_AHEAD, radius / 3) });
     at = 2 * radius - at;
   }
   return legs;
@@ -1451,7 +1459,8 @@ function spiralLegs(top: number, s: SurveySettings, b0: number, hand: 1 | -1, ti
  * is what ends a loiter once its turns are done (loopItems). The next loiter's own center is inside
  * the circle, where no heading on it points.
  *
- * Circles under `tightest` m (WP_LOITER_RAD, the radius the plane is set up to fly) are waypoints,
+ * Circles under `tightest` m (WP_LOITER_RAD, the radius the plane is set up to fly), or wider than
+ * ArduPlane's widest loiter, are waypoints,
  * as for other vehicles: ArduPlane counts a loiter's turns only once it is on the circle, and one
  * tighter than it can turn may keep it circling for good (seen in SITL: 15 m at 22 m/s).
  * `from`: as for `surveyPath`; with a tangent entry a first loiter is entered along the leg from it.
@@ -1540,14 +1549,17 @@ function lineTurn(a: XY[], b: XY[], tightest: number): LineTurn | null {
   if (gap < 0.5 || gap > 4 * tightest) return null;
   // `x` toward the next line, `y` on past the end of this one.
   const place = (x: number, y: number): XY => add(end, add(mul(side, x), mul(u, y)));
-  if (gap >= 2 * tightest) {
-    const radius = loiterRadiusFlown(Math.round(gap / 2));
+  const half = loiterRadiusFlown(Math.round(gap / 2));
+  if (half >= tightest) {
+    const radius = half;
     // Wider than ArduPlane's steps of 10 m let it meet both lines.
     if (Math.abs(2 * radius - gap) > 1.01) return null;
     const y = Math.max(LINE_LEAD, past + radius / 2);
     return { leave: place(0, y), center: place(gap / 2, y), radius: hand * radius };
   }
-  const radius = loiterRadiusFlown(Math.ceil(tightest));
+  // Rounded up to one ArduPlane keeps.
+  const radius = tightest > 255 ? 10 * Math.ceil(tightest / 10) : Math.ceil(tightest);
+  if (radius > MAX_TURN_RADIUS) return null;
   const away = TURN_AWAY * Math.min(1, Math.max(0.25, Math.sqrt((2 * radius - gap) / radius)));
   const [sin, cos] = [Math.sin(away), Math.cos(away)];
   // How far on the center is for the leg out, `away` off the line, to touch the circle.

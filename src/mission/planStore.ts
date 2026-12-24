@@ -130,6 +130,8 @@ interface Snapshot {
   items: PlanItem[];
   surveys?: Survey[];
   whole?: WholePlan;
+  /** The vehicle type planned for, when the step changed it (setManualFamily). */
+  family?: Family;
 }
 const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
 interface Doc {
@@ -204,11 +206,12 @@ const syncHistory = () => {
 };
 
 /** Save the current state for undo (call before a change; drags call it once at drag start).
- *  `whole`: the overlays, name and notes too (a plan file replacing them). */
-export function checkpoint(kind: MissionKind = active(), whole = false) {
+ *  `whole`: the overlays, name and notes too (a plan file replacing them); `family`: the vehicle type
+ *  planned for, before a change of it. */
+export function checkpoint(kind: MissionKind = active(), whole = false, family?: Family) {
   const d = docs[kind];
   const s = d.store.get();
-  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family }) });
   if (d.past.length > HISTORY) d.past.shift();
   d.future.length = 0;
   syncHistory();
@@ -266,6 +269,7 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
 /** The mission's rows as an edit leaves them: each survey's block whole and made from its
  *  settings (DO_JUMPs following the rows it moves), and the locks that can't hold dropped. */
 function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[] | undefined): PlanItem[] {
+  madeFor = { family: currentFamily(), radius: planeParam("WP_LOITER_RAD") };
   const made = normalizeEntries(home, normalizeSurveyRows(home, items, surveys, rowMaker()), entryMaker());
   // A block made again or put back together moves the rows after it: DO_JUMPs follow them; a
   // survey's own DO_JUMP goes back to its block's first row.
@@ -315,23 +319,30 @@ export function adoptVehicleHome(lat: number, lon: number, alt: number) {
   docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
 
-/** The plane's own loiter radius read or changed: the rows made with it (tangent entries, a
- *  survey's loiters) are made again, or the old radius's places would be written to the vehicle. Not
- *  an edit (no undo step), but the mission is no longer the one saved or written. */
-let radiusUsed = planeParam("WP_LOITER_RAD");
-function followLoiterRadius() {
-  const radius = planeParam("WP_LOITER_RAD");
-  if (radius === radiusUsed) return;
-  radiusUsed = radius;
+/** The vehicle and the loiter radius the mission's made rows (surveys, tangent entries) are for;
+ *  null: not known (a plan from a file, an undo step). */
+let madeFor: { family: Family; radius: number | undefined } | null = null;
+
+/** The connected vehicle's type, or a plane's own loiter radius, read or changed: the rows made with
+ *  them are made again, or the old one's places would be written to the vehicle. Not an edit (no undo
+ *  step), but the mission is no longer the one saved or written. A lost link changes nothing. */
+function followVehicle() {
+  const v = vehicleStore.get();
+  const known = v ? familyOf(v.firmware) : null;
+  const radius = autopilotParamValue("WP_LOITER_RAD");
+  const family = known ?? madeFor?.family ?? currentFamily();
+  if (family === PLANE ? radius === undefined && (!madeFor || madeFor.family === PLANE) : !known) return;
+  if (madeFor?.family === family && (family !== PLANE || radius === madeFor.radius)) return;
   const s = docs.mission.store.get();
-  if (!s.items.some((it) => it.tangentEntry) && !s.surveys?.some((v) => v.settings.loiterTurns)) return;
+  madeFor = { family, radius: planeParam("WP_LOITER_RAD") };
+  if (!s.items.some((it) => it.tangentEntry) && !s.surveys?.length) return;
   const items = missionRows(s.home, s.items, s.surveys);
   const same = items.length === s.items.length && items.every((it, i) => it === s.items[i]);
   if (!same) docs.mission.store.set({ ...s, items, dirty: true });
 }
-paramStore.subscribe(followLoiterRadius);
-singleParamStore.subscribe(followLoiterRadius);
-vehicleStore.subscribe(followLoiterRadius);
+paramStore.subscribe(followVehicle);
+singleParamStore.subscribe(followVehicle);
+vehicleStore.subscribe(followVehicle);
 
 const terrainAngleNote = () => t`A leg with a Terrain end follows the ground, so its climb angle can't be set or locked.`;
 
@@ -367,16 +378,27 @@ function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): Pla
 let epoch = 0;
 export const historyEpoch = () => epoch;
 
+/** What an undo step holds beside its lists put back; its rows may be from before the vehicle or its
+ *  loiter radius changed. */
+function stepTaken(kind: MissionKind, whole?: WholePlan, family?: Family) {
+  if (whole) putWholePlan(whole);
+  if (family !== undefined) setSetting("plan.family", family);
+  if (kind === "mission") {
+    madeFor = null;
+    followVehicle();
+  }
+}
+
 export function undo(kind: MissionKind = active()) {
   const d = docs[kind];
   const prev = d.past.pop();
   if (!prev) return;
   epoch++;
   const s = d.store.get();
-  const { whole, ...lists } = prev;
-  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  const { whole, family, ...lists } = prev;
+  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family: manualFamily() }) });
   d.store.set({ ...s, ...lists, dirty: true });
-  if (whole) putWholePlan(whole);
+  stepTaken(kind, whole, family);
   syncHistory();
 }
 
@@ -386,10 +408,10 @@ export function redo(kind: MissionKind = active()) {
   if (!next) return;
   epoch++;
   const s = d.store.get();
-  const { whole, ...lists } = next;
-  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  const { whole, family, ...lists } = next;
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}), ...(family === undefined ? {} : { family: manualFamily() }) });
   d.store.set({ ...s, ...lists, dirty: true });
-  if (whole) putWholePlan(whole);
+  stepTaken(kind, whole, family);
   syncHistory();
 }
 
@@ -410,17 +432,24 @@ export function withCreationDefaults(item: MissionItem): MissionItem {
 /** Vehicle family the plan is for, when no vehicle is connected. */
 export const useManualFamily = () => useSetting<Family>("plan.family", PLANE);
 
-/** Plan for another vehicle type (no vehicle connected): the surveys are made again for it (a
+const manualFamily = () => getSetting<Family>("plan.family", PLANE);
+
+/** Plan for another vehicle type (no vehicle connected): the surveys and tangent entries are made again for it (a
  *  plane's loops and rings are loiters, others' waypoints), as one undo step. */
 export function setManualFamily(family: Family) {
+  const before = manualFamily();
+  if (family === before) return;
+  const s = docs.mission.store.get();
+  const made = !!s.surveys?.length || s.items.some((it) => it.tangentEntry);
+  if (made) checkpoint("mission", false, before);
   setSetting("plan.family", family);
-  if (docs.mission.store.get().surveys?.length) apply("mission", (s) => ({ surveys: [...(s.surveys ?? [])] }));
+  if (made) apply("mission", (s) => ({ items: [...s.items] }), false);
 }
 
 /** Family of the connected vehicle if known, otherwise the user's choice. */
 export function currentFamily(): Family {
   const v = vehicleStore.get();
-  return (v && familyOf(v.firmware)) || getSetting<Family>("plan.family", PLANE);
+  return (v && familyOf(v.firmware)) || manualFamily();
 }
 
 export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
@@ -515,6 +544,7 @@ export function restoreDoc(
     ...one(null),
     dirty: false,
   });
+  if (kind === "mission") madeFor = null;
   syncHistory();
 }
 
@@ -786,6 +816,14 @@ export function setTangentEntry(uids: readonly number[], on: boolean) {
       return on ? { ...rest, tangentEntry: true } : rest;
     }),
   }));
+  // The entries just made are selected with their loiters, as one row.
+  const { store } = docs.mission;
+  const s = store.get();
+  const selection = withEntries(
+    s.items,
+    s.selection.filter((uid) => s.items.some((it) => it.uid === uid)),
+  );
+  if (selection.length !== s.selection.length) store.set({ ...s, selection });
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
