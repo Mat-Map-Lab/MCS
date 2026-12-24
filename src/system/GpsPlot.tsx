@@ -150,7 +150,7 @@ export function GpsPlot() {
   );
 }
 
-function Scatter({ samples }: { samples: GpsSample[] }) {
+export function Scatter({ samples }: { samples: GpsSample[] }) {
   const units = useUnits();
   const [hover, setHover] = useState<LocalPoint | null>(null);
   const svg = useRef<SVGSVGElement>(null);

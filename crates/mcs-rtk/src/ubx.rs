@@ -8,15 +8,17 @@
 //!   the command arrives on, so MCS needn't know which of the receiver's ports it is plugged into.
 //!   RTCM 3 output ids are class 0xf5 (section 4.3).
 //! - UBX-NAV-SVIN (0x01 0x3b, section 3.15.21): survey-in progress.
+//! - UBX-NAV-PVT (0x01 0x07, section 3.15.13): each position fix, for the base's scatter plot.
 //! - UBX-ACK-ACK / NAK (0x05 0x01 / 0x00, section 3.9).
 
 use crate::packets::ubx_frame;
 
-const CLASS_CFG: u8 = 0x06;
+pub const CLASS_CFG: u8 = 0x06;
 const CFG_MSG: u8 = 0x01;
-const CFG_TMODE3: u8 = 0x71;
+pub const CFG_TMODE3: u8 = 0x71;
 pub const CLASS_NAV: u8 = 0x01;
 pub const NAV_SVIN: u8 = 0x3b;
+pub const NAV_PVT: u8 = 0x07;
 pub const CLASS_ACK: u8 = 0x05;
 pub const ACK_ACK: u8 = 0x01;
 pub const ACK_NAK: u8 = 0x00;
@@ -41,10 +43,11 @@ pub fn message_rate(class: u8, id: u8, rate: u8) -> Vec<u8> {
     ubx_frame(CLASS_CFG, CFG_MSG, &[class, id, rate])
 }
 
-/// Everything a base needs to send corrections and its survey-in progress, in order.
+/// Everything a base needs to send corrections, its survey-in progress and its fixes, in order.
 pub fn base_output() -> Vec<Vec<u8>> {
     let mut v: Vec<Vec<u8>> = BASE_MESSAGES.iter().map(|&(_, id, rate)| message_rate(CLASS_RTCM, id, rate)).collect();
     v.push(message_rate(CLASS_NAV, NAV_SVIN, 1));
+    v.push(message_rate(CLASS_NAV, NAV_PVT, 1));
     v
 }
 
@@ -122,6 +125,47 @@ pub fn parse_survey_in(payload: &[u8]) -> Option<SurveyIn> {
     })
 }
 
+/// UBX-NAV-PVT: the receiver's position fix, the parts the base's plot uses.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pvt {
+    /// GPS time of week of the epoch (ms): tells one fix from the next.
+    pub itow_ms: u32,
+    /// fixType: 0 no fix, 1 dead reckoning, 2 2D, 3 3D, 4 GNSS + dead reckoning, 5 time only.
+    pub fix_type: u8,
+    /// gnssFixOK: within the DOP and accuracy masks.
+    pub fix_ok: bool,
+    pub satellites: u8,
+    /// Degrees; meters above the ellipsoid.
+    pub lat: f64,
+    pub lon: f64,
+    pub height_m: f64,
+    /// Horizontal accuracy estimate (m).
+    pub h_acc_m: f64,
+}
+
+/// None when the message is short or flags3's invalidLlh says the position isn't valid.
+pub fn parse_pvt(payload: &[u8]) -> Option<Pvt> {
+    if payload.len() < 92 {
+        return None;
+    }
+    let u4 = |o: usize| u32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
+    let i4 = |o: usize| i32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
+    let flags3 = u16::from_le_bytes([payload[78], payload[79]]);
+    if flags3 & 1 == 1 {
+        return None;
+    }
+    Some(Pvt {
+        itow_ms: u4(0),
+        fix_type: payload[20],
+        fix_ok: payload[21] & 1 == 1,
+        satellites: payload[23],
+        lon: i4(24) as f64 * 1e-7,
+        lat: i4(28) as f64 * 1e-7,
+        height_m: i4(32) as f64 / 1000.0,
+        h_acc_m: u4(40) as f64 / 1000.0,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,8 +223,37 @@ mod tests {
     #[test]
     fn base_output_is_rtcm_then_survey_in() {
         let msgs = base_output();
-        assert_eq!(msgs.len(), BASE_MESSAGES.len() + 1);
+        assert_eq!(msgs.len(), BASE_MESSAGES.len() + 2);
         assert_eq!(payload(&msgs[1]), &[0xf5, 0x4a, 1]);
-        assert_eq!(payload(msgs.last().unwrap()), &[0x01, 0x3b, 1]);
+        assert_eq!(payload(&msgs[msgs.len() - 2]), &[0x01, 0x3b, 1]);
+        assert_eq!(payload(msgs.last().unwrap()), &[0x01, 0x07, 1]);
+    }
+
+    fn pvt_payload(invalid_llh: bool) -> [u8; 92] {
+        let mut p = [0u8; 92];
+        p[0..4].copy_from_slice(&123_456_000u32.to_le_bytes());
+        p[20] = 3;
+        p[21] = 1;
+        p[23] = 31;
+        p[24..28].copy_from_slice(&(-761_571_128i32).to_le_bytes());
+        p[28..32].copy_from_slice(&394_937_868i32.to_le_bytes());
+        p[32..36].copy_from_slice(&(-11_668i32).to_le_bytes());
+        p[40..44].copy_from_slice(&1_250u32.to_le_bytes());
+        p[78] = invalid_llh as u8;
+        p
+    }
+
+    #[test]
+    fn reads_a_position_fix() {
+        let f = parse_pvt(&pvt_payload(false)).unwrap();
+        assert_eq!((f.itow_ms, f.fix_type, f.fix_ok, f.satellites), (123_456_000, 3, true, 31));
+        assert!((f.lat - 39.4937868).abs() < 1e-9 && (f.lon - -76.1571128).abs() < 1e-9);
+        assert!((f.height_m - -11.668).abs() < 1e-9 && (f.h_acc_m - 1.25).abs() < 1e-9);
+    }
+
+    #[test]
+    fn an_invalid_position_or_a_short_message_is_no_fix() {
+        assert_eq!(parse_pvt(&pvt_payload(true)), None);
+        assert_eq!(parse_pvt(&[0u8; 84]), None);
     }
 }

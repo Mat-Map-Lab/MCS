@@ -31,6 +31,10 @@ const OFF: RtkStatus = {
   acks: 0,
   naks: 0,
   canConfigure: false,
+  surveyInStarting: false,
+  surveyInError: null,
+  surveyInStarts: 0,
+  baseFix: null,
 };
 
 const mount = (name: string, needsPosition: boolean): Mountpoint => ({
@@ -188,5 +192,36 @@ describe("RTK / GPS Inject page", () => {
 
     expect(screen.getByText("Surveying in", { exact: false })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save position" })).toBeNull();
+  });
+
+  // A restart waits for the base to stop its old survey-in; a base that keeps it is said so.
+  it("base GPS: a restarting survey-in, and one that didn't start", async () => {
+    localStorage.clear();
+    let status: RtkStatus = {
+      ...OFF,
+      state: "connected",
+      source: "base GPS on COM76 at 115200",
+      canConfigure: true,
+      surveyInStarting: true,
+    };
+    await startApp({
+      reply: (cmd) => {
+        if (cmd === "rtk_status") return status;
+        if (cmd === "list_ports") return [{ name: "COM76", description: "u-blox GNSS receiver" }];
+        return undefined;
+      },
+    });
+    const { RtkInject } = await import("./RtkInject");
+    const view = render(<RtkInject />);
+    await settle();
+    expect(screen.getByText("Starting the survey-in…")).toBeInTheDocument();
+    expect(screen.getByText("Accuracy (m)")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save position" })).toBeNull();
+    view.unmount();
+
+    status = { ...status, surveyInStarting: false, surveyInError: "the base kept its finished survey-in instead of starting a new one" };
+    render(<RtkInject />);
+    await settle();
+    expect(screen.getByText(/The survey-in didn't start: the base kept its finished survey-in/)).toBeInTheDocument();
   });
 });

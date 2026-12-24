@@ -26,6 +26,11 @@ msgctxt "compass point"
 msgid "E"
 msgstr "东"
 
+#. placeholder {0}: fix.satellites
+#: src/system/BasePlot.tsx
+msgid "Base fixes: {0} satellites, horizontal accuracy ±{accuracy}"
+msgstr ""
+
 #: src/system/RtkInject.tsx
 msgid "{notSent, plural, one {# not sent} other {# not sent}}"
 msgstr "{notSent, plural, other {# 条未发送}}"
@@ -1033,6 +1038,10 @@ msgstr "无"
 msgid "Caster"
 msgstr "Caster"
 
+#: src/system/BasePlot.tsx
+msgid "No fixes from the base yet."
+msgstr ""
+
 #: src/system/SystemSettings.tsx
 msgid "{dir} doesn't exist."
 msgstr "{dir} 不存在。"
@@ -1314,6 +1323,11 @@ msgstr "无（直连）"
 msgid "Keep these colors under a name, to pick them again later"
 msgstr "以名称保留这些颜色，以便以后再次选择"
 
+#: src/system/RtkInject.tsx
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr ""
+
 #: src/system/LogicFunctions.tsx
 msgctxt "new logic function"
 msgid "New"
@@ -1322,11 +1336,6 @@ msgstr "新建"
 #: src/system/LogicFunctions.tsx
 msgid "Remove this action"
 msgstr "移除此动作"
-
-#: src/system/RtkInject.tsx
-msgctxt "survey-in: the position's accuracy"
-msgid "Accuracy"
-msgstr "精度"
 
 #: src/system/TerrainSourceSetting.tsx
 msgid "Vehicle terrain data"
@@ -1425,13 +1434,13 @@ msgctxt "between two values"
 msgid "and"
 msgstr "和"
 
+#: src/system/BasePlot.tsx
+msgid "Base position fixes"
+msgstr ""
+
 #: src/system/LogicFunctions.tsx
 msgid "Vehicle {id}"
 msgstr "载具 {id}"
-
-#: src/system/RtkInject.tsx
-msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Save the position to use it again at this spot without waiting."
-msgstr "基准站对其位置取平均，直到达到精度并运行满时间；随后开始发送改正数。u-blox 建议 5 m 或更小；通常为 2 m 和 60 s。保存该位置，以后在此处可直接再次使用，无需等待。"
 
 #: src/system/RtkInject.tsx
 msgid "RTK / GPS Inject"
@@ -1570,6 +1579,10 @@ msgstr "我已了解，开启"
 #: src/system/ParamDictDialog.tsx
 msgid "Add these to this PC:"
 msgstr "将以下内容添加到本机："
+
+#: src/system/RtkInject.tsx
+msgid "Starting the survey-in…"
+msgstr ""
 
 #: src/system/GcsSysidSetting.tsx
 msgid "Use a whole number from 1 to 255."
@@ -2625,6 +2638,11 @@ msgstr "视频源类型"
 msgid "{connected, plural, one {On now: a vehicle is connected} other {On now: # vehicles are connected}}"
 msgstr "{connected, plural, other {当前已开启：已连接 # 个载具}}"
 
+#. placeholder {0}: props.status.surveyInError
+#: src/system/RtkInject.tsx
+msgid "The survey-in didn't start: {0}"
+msgstr ""
+
 #: src/system/PluginsSettings.tsx
 msgid "A plugin you add is turned on: only add programs you trust"
 msgstr "你添加的插件会被开启：只添加你信任的程序"
@@ -3021,6 +3039,10 @@ msgstr "载具遥测"
 #: src/system/GcsRelay.tsx
 msgid "same as MCS"
 msgstr "与 MCS 相同"
+
+#: src/system/RtkInject.tsx
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr ""
 
 #: src/system/SystemSettings.tsx
 msgid "Maps, mission table, Fly To Here, SIM start (e.g. {example})"

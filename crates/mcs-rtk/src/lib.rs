@@ -47,6 +47,14 @@ const NTRIP_SILENCE: Duration = Duration::from_secs(30);
 /// How often a caster that wants the position gets it (BKG: the client "is allowed to send more
 /// than one NMEA GGA string … at any time"; 10 s keeps a virtual station near a moving vehicle).
 const GGA_EVERY: Duration = Duration::from_secs(10);
+/// A survey-in starts again in two steps: off, then on. The second waits this long after the
+/// first, and for the base's ACK of it (or `SURVEY_OFF_MAX` without one): an off and an on in the
+/// same instant could leave a base that had finished still in its finished survey-in.
+const SURVEY_OFF_MIN: Duration = Duration::from_secs(1);
+const SURVEY_OFF_MAX: Duration = Duration::from_secs(3);
+/// Reports this soon after a survey-in starts that say it isn't running may still describe the
+/// old one; later, a finished and idle report means the base didn't start again.
+const SURVEY_START_GRACE: Duration = Duration::from_secs(3);
 /// What the data rate is averaged over.
 const RATE_WINDOW: Duration = Duration::from_secs(5);
 /// A satellite system counts as present while its messages came this recently.
@@ -176,6 +184,53 @@ pub struct SurveyInStatus {
     pub active: bool,
 }
 
+/// A u-blox base's fix type (UBX-NAV-PVT fixType).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum BaseFixType {
+    NoFix,
+    DeadReckoning,
+    Fix2d,
+    Fix3d,
+    /// GNSS and dead reckoning combined.
+    GnssDeadReckoning,
+    /// Time only: a base in time mode, at its surveyed or fixed position.
+    TimeOnly,
+}
+
+impl BaseFixType {
+    fn from_ubx(fix_type: u8) -> Self {
+        match fix_type {
+            1 => BaseFixType::DeadReckoning,
+            2 => BaseFixType::Fix2d,
+            3 => BaseFixType::Fix3d,
+            4 => BaseFixType::GnssDeadReckoning,
+            5 => BaseFixType::TimeOnly,
+            _ => BaseFixType::NoFix,
+        }
+    }
+}
+
+/// The base's latest position fix (UBX-NAV-PVT), for its scatter plot.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct BaseFix {
+    /// GPS time of week of the fix (ms): a new value is a new fix.
+    pub itow_ms: u32,
+    pub fix_type: BaseFixType,
+    /// Within the receiver's DOP and accuracy masks.
+    pub fix_ok: bool,
+    pub satellites: u8,
+    pub lat: f64,
+    pub lon: f64,
+    /// Above the WGS84 ellipsoid.
+    pub height_m: f64,
+    /// The receiver's horizontal accuracy estimate.
+    pub h_acc_m: f64,
+}
+
 /// One RTCM message number seen on this connection.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -237,6 +292,14 @@ pub struct RtkStatus {
     pub naks: u32,
     /// The source can be set up from here (a serial base): survey-in and saved positions work.
     pub can_configure: bool,
+    /// A survey-in is being started: the base was told to stop the old one, the new one follows.
+    pub survey_in_starting: bool,
+    /// Why the last survey-in didn't start.
+    pub survey_in_error: Option<String>,
+    /// Survey-ins started on this connection: a new one starts the base's plot over.
+    pub survey_in_starts: u32,
+    /// The base's latest position fix (a u-blox base set up from here).
+    pub base_fix: Option<BaseFix>,
 }
 
 #[derive(Default)]
@@ -268,6 +331,26 @@ struct Live {
     acks: u32,
     naks: u32,
     can_configure: bool,
+    /// A survey-in waiting for the base to leave its old mode.
+    survey_pending: Option<PendingSurvey>,
+    /// When the last survey-in was sent, until the base reports it running.
+    survey_sent: Option<Instant>,
+    survey_error: Option<String>,
+    /// ACK / NAK of CFG-TMODE3.
+    tmode_acks: u32,
+    tmode_naks: u32,
+    survey_starts: u32,
+    base_fix: Option<BaseFix>,
+}
+
+/// A survey-in to send once the base has left its old mode.
+#[derive(Debug, Clone, Copy)]
+struct PendingSurvey {
+    settings: SurveyInSettings,
+    /// When the base was told to stop surveying, and its TMODE3 ACKs / NAKs then.
+    since: Instant,
+    acks: u32,
+    naks: u32,
 }
 
 impl Live {
@@ -293,6 +376,13 @@ impl Live {
             acks: 0,
             naks: 0,
             can_configure: false,
+            survey_pending: None,
+            survey_sent: None,
+            survey_error: None,
+            tmode_acks: 0,
+            tmode_naks: 0,
+            survey_starts: 0,
+            base_fix: None,
         }
     }
 
@@ -302,6 +392,38 @@ impl Live {
         while self.recent.front().is_some_and(|(t, _)| now.duration_since(*t) > RATE_WINDOW) {
             self.recent.pop_front();
         }
+    }
+
+    /// The base was told to stop surveying: start `settings` once it has (`survey_step`).
+    fn survey_off_sent(&mut self, settings: SurveyInSettings, now: Instant) {
+        self.survey_pending = Some(PendingSurvey {
+            settings,
+            since: now,
+            acks: self.tmode_acks,
+            naks: self.tmode_naks,
+        });
+        self.survey_sent = None;
+        self.survey_error = None;
+        self.survey_in = None;
+        self.base = None;
+        self.survey_starts += 1;
+    }
+
+    /// The survey-in to send now, if the base has had time to leave its old mode: after
+    /// `SURVEY_OFF_MIN` and its ACK, or after `SURVEY_OFF_MAX` without one.
+    fn survey_due(&mut self, now: Instant) -> Option<SurveyInSettings> {
+        let p = self.survey_pending?;
+        let waited = now.duration_since(p.since);
+        let answered = self.tmode_acks > p.acks || self.tmode_naks > p.naks;
+        if waited < SURVEY_OFF_MIN || (!answered && waited < SURVEY_OFF_MAX) {
+            return None;
+        }
+        if !answered {
+            log::warn!("RTK: the base didn't answer the survey-in stop; starting the new one anyway");
+        }
+        self.survey_pending = None;
+        self.survey_sent = Some(now);
+        Some(p.settings)
     }
 }
 
@@ -384,13 +506,12 @@ impl Rtk {
 
     /// Start the base's survey-in again (a serial base).
     pub fn restart_survey_in(&self, settings: SurveyInSettings) -> Result<RtkStatus, String> {
-        // Off first: a receiver already surveying in starts over with the new limits.
-        self.write_base(&[ubx::disabled(), ubx::survey_in(settings.duration_s, settings.accuracy_m)])?;
-        let mut live = self.shared.live.lock().unwrap();
-        live.survey_in = None;
-        live.base = None;
-        drop(live);
-        log::info!("RTK: survey-in started ({} m, {} s)", settings.accuracy_m, settings.duration_s);
+        // Off first, and the survey-in only once the base has taken that (the connection's
+        // thread sends it): a base that finished a survey-in is in time mode and keeps its
+        // finished survey; it starts over only from off.
+        self.write_base(&[ubx::disabled()])?;
+        self.shared.live.lock().unwrap().survey_off_sent(settings, Instant::now());
+        log::info!("RTK: restarting the survey-in ({} m, {} s)", settings.accuracy_m, settings.duration_s);
         Ok(self.status())
     }
 
@@ -404,6 +525,9 @@ impl Rtk {
         self.write_base(&[ubx::fixed(ecef, position.accuracy_m)])?;
         let mut live = self.shared.live.lock().unwrap();
         live.survey_in = None;
+        live.survey_pending = None;
+        live.survey_sent = None;
+        live.survey_error = None;
         live.base = Some(position.clone());
         drop(live);
         log::info!(
@@ -474,6 +598,10 @@ impl Rtk {
             acks: live.acks,
             naks: live.naks,
             can_configure: live.can_configure,
+            survey_in_starting: live.survey_pending.is_some() || (live.survey_sent.is_some() && live.survey_in.is_none()),
+            survey_in_error: live.survey_error.clone(),
+            survey_in_starts: live.survey_starts,
+            base_fix: live.base_fix.clone(),
         }
     }
 }
@@ -669,11 +797,14 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
 
     if let Conn::Serial(p) = &mut conn {
         if config.ublox_setup {
+            // The survey-in follows once the base has taken the off (`survey_step`): one that
+            // finished before this connection would otherwise stay finished.
             let mut frames = ubx::base_output();
-            frames.push(ubx::survey_in(config.survey_in.duration_s, config.survey_in.accuracy_m));
+            frames.push(ubx::disabled());
             for f in frames {
                 p.write_all(&f).map_err(|e| format!("couldn't set up the base: {e}"))?;
             }
+            set(shared, |l| l.survey_off_sent(config.survey_in, Instant::now()));
             log::info!(
                 "RTK: base set up (RTCM output, survey-in {} m, {} s)",
                 config.survey_in.accuracy_m,
@@ -697,6 +828,7 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
     }
 
     while !stop.load(Ordering::SeqCst) {
+        survey_step(shared);
         // A caster that wants the position: now, then every GGA_EVERY.
         if let Conn::Ntrip { stream, send_position: true } = &mut conn
             && last_gga.is_none_or(|t| t.elapsed() >= GGA_EVERY)
@@ -746,9 +878,52 @@ fn secs_of_day() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() % 86_400.0)
 }
 
-/// Packets out of `data`: RTCM to the vehicle and the counts, UBX into the survey-in status.
+/// Send a pending survey-in once the base has left its old mode.
+fn survey_step(shared: &Shared) {
+    let Some(settings) = shared.live.lock().unwrap().survey_due(Instant::now()) else {
+        return;
+    };
+    let frame = ubx::survey_in(settings.duration_s, settings.accuracy_m);
+    let result = match shared.base_writer.lock().unwrap().as_mut() {
+        Some(w) => w.write_all(&frame).and_then(|()| w.flush()).map_err(|e| e.to_string()),
+        None => Err("the base isn't connected".into()),
+    };
+    match result {
+        Ok(()) => log::info!("RTK: survey-in started ({} m, {} s)", settings.accuracy_m, settings.duration_s),
+        Err(e) => {
+            log::warn!("RTK: couldn't start the survey-in: {e}");
+            set(shared, |l| {
+                l.survey_sent = None;
+                l.survey_error = Some(format!("couldn't write to the base: {e}"));
+            });
+        }
+    }
+}
+
 /// A UBX-NAV-SVIN from the base.
-fn survey_in_report(l: &mut Live, s: &ubx::SurveyIn) {
+fn survey_in_report(l: &mut Live, s: &ubx::SurveyIn, now: Instant) {
+    // Stopping the old survey-in: its reports are the old one's.
+    if l.survey_pending.is_some() {
+        return;
+    }
+    if let Some(sent) = l.survey_sent {
+        if s.active {
+            l.survey_sent = None;
+        } else if now.duration_since(sent) < SURVEY_START_GRACE {
+            // Maybe still the old survey-in: the base may take a moment.
+            return;
+        } else {
+            l.survey_sent = None;
+            if s.valid {
+                log::warn!(
+                    "RTK: the base kept its finished survey-in ({} s, {} observations)",
+                    s.duration_s,
+                    s.observations
+                );
+                l.survey_error = Some("the base kept its finished survey-in instead of starting a new one".into());
+            }
+        }
+    }
     // Before the first observation the mean is all zeros (Earth's center), not a position.
     let position = if s.observations > 0 {
         BasePosition::from_ecef(s.mean, s.accuracy_m)
@@ -825,14 +1000,31 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
             Packet::Ubx { class, id, payload } => {
                 if class == ubx::CLASS_NAV && id == ubx::NAV_SVIN {
                     if let Some(s) = ubx::parse_survey_in(&payload) {
-                        survey_in_report(&mut shared.live.lock().unwrap(), &s);
+                        survey_in_report(&mut shared.live.lock().unwrap(), &s, now);
+                    }
+                } else if class == ubx::CLASS_NAV && id == ubx::NAV_PVT {
+                    if let Some(f) = ubx::parse_pvt(&payload) {
+                        shared.live.lock().unwrap().base_fix = Some(BaseFix {
+                            itow_ms: f.itow_ms,
+                            fix_type: BaseFixType::from_ubx(f.fix_type),
+                            fix_ok: f.fix_ok,
+                            satellites: f.satellites,
+                            lat: f.lat,
+                            lon: f.lon,
+                            height_m: f.height_m,
+                            h_acc_m: f.h_acc_m,
+                        });
                     }
                 } else if class == ubx::CLASS_ACK {
                     let mut l = shared.live.lock().unwrap();
+                    // The payload names the message answered (clsID, msgID).
+                    let tmode = payload.get(..2) == Some(&[ubx::CLASS_CFG, ubx::CFG_TMODE3][..]);
                     if id == ubx::ACK_ACK {
                         l.acks += 1;
+                        l.tmode_acks += tmode as u32;
                     } else if id == ubx::ACK_NAK {
                         l.naks += 1;
+                        l.tmode_naks += tmode as u32;
                     }
                 }
             }
@@ -863,7 +1055,7 @@ mod tests {
     #[test]
     fn a_survey_in_without_observations_has_no_position() {
         let mut l = Live::new(RtkState::Connected, None);
-        survey_in_report(&mut l, &report(0, [0.0; 3], false));
+        survey_in_report(&mut l, &report(0, [0.0; 3], false), Instant::now());
         let sv = l.survey_in.clone().expect("an active survey-in is shown");
         assert_eq!(sv.position, None);
         let json = serde_json::to_value(&sv).unwrap();
@@ -875,7 +1067,7 @@ mod tests {
     fn a_survey_in_with_observations_has_its_position() {
         let mut l = Live::new(RtkState::Connected, None);
         let mean = geo::llh_to_ecef(41.8586, -87.6081, 180.0);
-        survey_in_report(&mut l, &report(75, mean, true));
+        survey_in_report(&mut l, &report(75, mean, true), Instant::now());
         let p = l.survey_in.as_ref().unwrap().position.clone().unwrap();
         assert!((p.lat - 41.8586).abs() < 1e-9 && (p.height_m - 180.0).abs() < 1e-4);
         assert_eq!(l.base, Some(p));
@@ -884,5 +1076,92 @@ mod tests {
     #[test]
     fn earths_center_is_not_a_position() {
         assert_eq!(BasePosition::from_ecef([0.0; 3], 1.0), None);
+    }
+
+    fn finished(duration_s: u32) -> ubx::SurveyIn {
+        ubx::SurveyIn {
+            duration_s,
+            mean: geo::llh_to_ecef(39.4937868, -76.1571128, -11.668),
+            accuracy_m: 1.99,
+            observations: duration_s,
+            valid: true,
+            active: false,
+        }
+    }
+
+    /// A restart sends the survey-in only after the base has taken the off: its ACK and a second.
+    #[test]
+    fn a_restart_waits_for_the_base_to_stop_surveying() {
+        let t0 = Instant::now();
+        let mut l = Live::new(RtkState::Connected, None);
+        survey_in_report(&mut l, &finished(140), t0);
+        assert!(l.base.is_some());
+        l.survey_off_sent(SurveyInSettings::default(), t0);
+        assert!(l.survey_in.is_none() && l.base.is_none(), "the old survey-in isn't shown");
+        // The old survey-in's reports while it stops: not shown.
+        survey_in_report(&mut l, &finished(141), t0 + Duration::from_millis(200));
+        assert!(l.survey_in.is_none() && l.base.is_none());
+        // Acknowledged at once: still a second's wait.
+        l.tmode_acks += 1;
+        assert_eq!(l.survey_due(t0 + Duration::from_millis(500)), None);
+        assert_eq!(l.survey_due(t0 + SURVEY_OFF_MIN), Some(SurveyInSettings::default()));
+        assert_eq!(l.survey_due(t0 + SURVEY_OFF_MAX), None, "sent once");
+    }
+
+    #[test]
+    fn a_restart_without_an_answer_goes_ahead_after_a_while() {
+        let t0 = Instant::now();
+        let mut l = Live::new(RtkState::Connected, None);
+        l.survey_off_sent(SurveyInSettings::default(), t0);
+        assert_eq!(l.survey_due(t0 + Duration::from_secs(2)), None);
+        assert!(l.survey_due(t0 + SURVEY_OFF_MAX).is_some());
+    }
+
+    /// The new survey-in runs: shown from zero, not the old position.
+    #[test]
+    fn a_restarted_survey_in_starts_from_zero() {
+        let t0 = Instant::now();
+        let mut l = Live::new(RtkState::Connected, None);
+        l.survey_off_sent(SurveyInSettings::default(), t0);
+        let sent = t0 + SURVEY_OFF_MAX;
+        l.survey_due(sent).unwrap();
+        // A stale finished report just after: not shown yet.
+        survey_in_report(&mut l, &finished(150), sent + Duration::from_millis(100));
+        assert!(l.survey_in.is_none() && l.base.is_none());
+        survey_in_report(&mut l, &report(0, [0.0; 3], false), sent + Duration::from_secs(1));
+        let sv = l.survey_in.clone().unwrap();
+        assert!(sv.active && !sv.valid && sv.observations == 0);
+        assert!(l.survey_sent.is_none() && l.survey_error.is_none() && l.base.is_none());
+    }
+
+    /// A base still reporting its finished survey-in after the grace didn't start again: said so.
+    #[test]
+    fn a_base_that_keeps_its_finished_survey_in_is_an_error() {
+        let t0 = Instant::now();
+        let mut l = Live::new(RtkState::Connected, None);
+        l.survey_off_sent(SurveyInSettings::default(), t0);
+        let sent = t0 + SURVEY_OFF_MAX;
+        l.survey_due(sent).unwrap();
+        survey_in_report(&mut l, &finished(160), sent + SURVEY_START_GRACE);
+        assert!(l.survey_error.is_some());
+        assert!(l.survey_in.as_ref().unwrap().valid, "what the base reports is shown");
+    }
+
+    /// The ACK that counts is the one for CFG-TMODE3, not the CFG-MSG ones around it.
+    #[test]
+    fn only_a_tmode3_ack_lets_the_survey_in_start() {
+        let shared = Shared {
+            sink: Arc::new(|_| Ok(())),
+            position: Arc::new(|| None),
+            inject: AtomicBool::new(false),
+            live: Mutex::new(Live::new(RtkState::Connected, None)),
+            base_writer: Mutex::new(None),
+        };
+        let mut splitter = Splitter::default();
+        handle(&shared, &mut splitter, &crate::packets::ubx_frame(ubx::CLASS_ACK, ubx::ACK_ACK, &[0x06, 0x01]));
+        assert_eq!(shared.live.lock().unwrap().tmode_acks, 0);
+        handle(&shared, &mut splitter, &crate::packets::ubx_frame(ubx::CLASS_ACK, ubx::ACK_ACK, &[0x06, 0x71]));
+        let l = shared.live.lock().unwrap();
+        assert_eq!((l.acks, l.tmode_acks), (2, 1));
     }
 }

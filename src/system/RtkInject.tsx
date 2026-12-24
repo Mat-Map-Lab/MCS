@@ -26,11 +26,12 @@ import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { BasePosition, Constellation, Mountpoint, PortInfo, RtkStatus } from "../core/types";
-import { formatQ, useUnits } from "../core/units";
+import { formatQ, unit, useUnits } from "../core/units";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
 import { toast } from "../shell/toast";
 import { NumberField, TextField } from "./GcsRelay";
+import { BasePlot } from "./BasePlot";
 import { GpsPlot } from "./GpsPlot";
 import "./system.css";
 
@@ -644,6 +645,7 @@ function SurveyIn(props: {
   /** For the toast's window (the page may be in a pop-out). */
   const section = useRef<HTMLElement>(null);
   const set = (p: Partial<RtkSettings["surveyIn"]>) => props.update({ surveyIn: { ...s, ...p } });
+  const accuracyUnit = unit("short", useUnits()).label;
   return (
     <section className="rtk-stream" aria-label={t`Survey-in`} ref={section}>
       <h3>
@@ -652,12 +654,13 @@ function SurveyIn(props: {
       <p className="muted small">
         <Trans>
           The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60
-          s are usual. Save the position to use it again at this spot without waiting.
+          s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and
+          restart. Save the position to use it again at this spot without waiting.
         </Trans>
       </p>
       <div className="relay-row">
         <span className="relay-label">
-          <Trans context="survey-in: the position's accuracy">Accuracy</Trans>
+          {t({ message: `Accuracy (${accuracyUnit})`, context: "survey-in: the position's accuracy, with its unit (m, ft)" })}
         </span>
         <UnitInput q="short" value={s.accuracyM} decimals={2} onChange={(v) => v !== null && v > 0 && set({ accuracyM: v })} style={{ width: 70 }} />
         <span className="relay-label">
@@ -683,7 +686,10 @@ function SurveyIn(props: {
         />
       </div>
       <div className="system-status">
-        {sv ? (
+        {props.status?.surveyInError && <span className="warn">{t`The survey-in didn't start: ${props.status.surveyInError}`}</span>}
+        {props.status?.surveyInStarting ? (
+          <span>{t`Starting the survey-in…`}</span>
+        ) : sv ? (
           <>
             <span className={sv.valid ? "good" : ""}>
               {[
@@ -697,7 +703,7 @@ function SurveyIn(props: {
         ) : (
           <span className="muted">{props.status?.canConfigure ? t`No survey-in reported yet.` : t`Connect the base GPS to survey in.`}</span>
         )}
-        {base && !sv && (
+        {base && !sv && !props.status?.surveyInStarting && (
           <span className="good">
             <Trans>
               Fixed base at <PositionText p={base} />
@@ -705,6 +711,7 @@ function SurveyIn(props: {
           </span>
         )}
       </div>
+      <BasePlot status={props.status} />
       {base && (sv?.valid ?? true) && (
         <div className="relay-row">
           <span className="relay-label">

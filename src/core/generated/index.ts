@@ -17,6 +17,8 @@ export type { AskFrom } from "./AskFrom";
 export type { AxisBinding } from "./AxisBinding";
 export type { AxisInfo } from "./AxisInfo";
 export type { AxisTarget } from "./AxisTarget";
+export type { BaseFix } from "./BaseFix";
+export type { BaseFixType } from "./BaseFixType";
 export type { BasePosition } from "./BasePosition";
 export type { Battery } from "./Battery";
 export type { BoardInfo } from "./BoardInfo";
