@@ -39,6 +39,7 @@ use mcs_util::log_throttle::{LogThrottle, skipped_note};
 use crate::ftp;
 use crate::link::gcs_sysid;
 use crate::params::id_str;
+use crate::serial::ReadWhenReady;
 use crate::vehicle::is_vehicle_heartbeat;
 
 // ------------------------------------------------------------------ settings and status
@@ -220,7 +221,13 @@ struct Core {
 impl Relay {
     pub fn new(to_vehicle: ToVehicle, notice: Notice) -> Relay {
         Relay {
-            core: Arc::new(Core { cache: Mutex::default(), to_vehicle, notice, next_client: AtomicU64::new(1), epoch: AtomicU64::new(0) }),
+            core: Arc::new(Core {
+                cache: Mutex::default(),
+                to_vehicle,
+                notice,
+                next_client: AtomicU64::new(1),
+                epoch: AtomicU64::new(0),
+            }),
             endpoints: Mutex::default(),
             outs: RwLock::default(),
             views: RwLock::default(),
@@ -247,7 +254,11 @@ impl Relay {
     /// its order: answered as heard ones are, and kept up to date by name from then on.
     pub fn params_read(&self, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
         let count = values.len() as u16;
-        let table = ParamTable { count, by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(), by_name: true };
+        let table = ParamTable {
+            count,
+            by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(),
+            by_name: true,
+        };
         self.core.cache.lock().unwrap().params.insert((sysid, compid), table);
     }
 
@@ -276,9 +287,7 @@ impl Relay {
         let mut endpoints = self.endpoints.lock().unwrap();
         let before = endpoints.len();
         // Those taken out stop (threads joined) as they are dropped, before a port opens again.
-        endpoints.retain(|ep| {
-            ep.shared.error.lock().unwrap().is_none() && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport)
-        });
+        endpoints.retain(|ep| ep.shared.error.lock().unwrap().is_none() && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport));
         let stopped = before - endpoints.len();
         for w in wanted {
             match endpoints.iter_mut().find(|ep| ep.config.id == w.id) {
@@ -290,8 +299,11 @@ impl Relay {
                 None => endpoints.push(Endpoint::start(w.clone(), self.core.clone())),
             }
         }
-        *self.outs.write().unwrap() =
-            endpoints.iter().filter(|ep| ep.shared.error.lock().unwrap().is_none()).map(|ep| ep.shared.out.clone()).collect();
+        *self.outs.write().unwrap() = endpoints
+            .iter()
+            .filter(|ep| ep.shared.error.lock().unwrap().is_none())
+            .map(|ep| ep.shared.out.clone())
+            .collect();
         *self.views.write().unwrap() = endpoints.iter().map(|ep| (ep.config.id.clone(), ep.shared.clone())).collect();
         let running = endpoints.iter().filter(|ep| ep.shared.error.lock().unwrap().is_none()).count();
         if stopped > 0 || running > 0 {
@@ -307,7 +319,14 @@ impl Relay {
     /// Disconnect a ground station from a server endpoint; its address can't connect again until
     /// the endpoint is opened again.
     pub fn kick(&self, endpoint: &str, client: u64) -> Result<(), String> {
-        let ep = self.views.read().unwrap().iter().find(|(id, _)| id == endpoint).map(|(_, ep)| ep.clone()).ok_or("that endpoint isn't running")?;
+        let ep = self
+            .views
+            .read()
+            .unwrap()
+            .iter()
+            .find(|(id, _)| id == endpoint)
+            .map(|(_, ep)| ep.clone())
+            .ok_or("that endpoint isn't running")?;
         if !ep.server {
             return Err("only a server endpoint's ground stations can be disconnected (turn this one off instead)".into());
         }
@@ -366,7 +385,11 @@ struct Settings {
 
 impl Settings {
     fn of(e: &RelayEndpoint) -> Settings {
-        Settings { access: e.access, answer_reads: e.answer_reads, allowed: parse_ips(&e.allowed_ips).unwrap_or_default() }
+        Settings {
+            access: e.access,
+            answer_reads: e.answer_reads,
+            allowed: parse_ips(&e.allowed_ips).unwrap_or_default(),
+        }
     }
 }
 
@@ -375,7 +398,12 @@ enum Out {
     All(MavHeader, MavMessage),
     /// Made by MCS for one client (an answer, a refusal, a notice), during link `epoch`:
     /// dropped once the link changed.
-    To { client: u64, epoch: u64, header: MavHeader, msg: MavMessage },
+    To {
+        client: u64,
+        epoch: u64,
+        header: MavHeader,
+        msg: MavMessage,
+    },
 }
 
 struct Endpoint {
@@ -435,7 +463,11 @@ impl Endpoint {
                 log::warn!("gcs relay {}: could not open: {text}", shared.log_label);
                 (shared.core.notice)(4, format!("GCS relay {}: could not open: {text}", shared.label));
                 *shared.error.lock().unwrap() = Some(text);
-                return Endpoint { config, shared, threads: Vec::new() };
+                return Endpoint {
+                    config,
+                    shared,
+                    threads: Vec::new(),
+                };
             }
         };
         let mut threads = Vec::new();
@@ -510,7 +542,14 @@ impl EpShared {
         if !self.server {
             return;
         }
-        let gone: Vec<_> = self.clients.lock().unwrap().iter().filter(|c| c.ip.is_some_and(|ip| !self.allowed(ip))).cloned().collect();
+        let gone: Vec<_> = self
+            .clients
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|c| c.ip.is_some_and(|ip| !self.allowed(ip)))
+            .cloned()
+            .collect();
         for c in gone {
             self.remove_client(c.id);
             c.close();
@@ -527,7 +566,12 @@ impl EpShared {
     /// A message made for one client (blocks while the queue is full: answers aren't dropped).
     fn send_to(&self, client: &Client, header: MavHeader, msg: MavMessage) {
         let epoch = self.core.epoch.load(Ordering::SeqCst);
-        let _ = self.out.send(Out::To { client: client.id, epoch, header, msg });
+        let _ = self.out.send(Out::To {
+            client: client.id,
+            epoch,
+            header,
+            msg,
+        });
     }
 
     fn client_left(&self, c: &Client) {
@@ -747,10 +791,16 @@ impl Transport {
                 let writer = port.try_clone().map_err(io::Error::other)?;
                 let c = ep.add_client(name, None, Sink::Stream(Mutex::new(Box::new(writer)), None), false);
                 Box::new(move || {
-                    if let Err(e) = stream_loop(&ep, &c, port) {
+                    if let Err(e) = stream_loop(&ep, &c, ReadWhenReady::new(port, POLL)) {
                         ep.client_left(&c);
                         log::warn!("gcs relay {}: serial port lost: {e}", ep.log_label);
-                        (ep.core.notice)(4, format!("GCS relay {}: the serial port was lost ({e}): turn the endpoint off and on to open it again", ep.label));
+                        (ep.core.notice)(
+                            4,
+                            format!(
+                                "GCS relay {}: the serial port was lost ({e}): turn the endpoint off and on to open it again",
+                                ep.label
+                            ),
+                        );
                         *ep.error.lock().unwrap() = Some(format!("the serial port was lost: {e}"));
                     }
                 })
@@ -772,7 +822,13 @@ fn udp_loop(ep: &Arc<EpShared>, socket: &Arc<UdpSocket>, fixed: Option<(IpAddr, 
             Some((ip, c)) if from.ip() == *ip => c.clone(),
             Some(_) => continue,
             None => {
-                let known = ep.clients.lock().unwrap().iter().find(|c| matches!(&c.sink, Sink::Udp(_, a) if *a == from)).cloned();
+                let known = ep
+                    .clients
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .find(|c| matches!(&c.sink, Sink::Udp(_, a) if *a == from))
+                    .cloned();
                 match known {
                     Some(c) => c,
                     None if ep.allowed(from.ip()) => ep.add_client(from.to_string(), Some(from.ip()), Sink::Udp(socket.clone(), from), true),
@@ -812,7 +868,12 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
             Ok((stream.try_clone()?, stream.try_clone()?))
         };
         let Ok((writer, closer)) = setup() else { continue };
-        let c = ep.add_client(from.to_string(), Some(from.ip()), Sink::Stream(Mutex::new(Box::new(writer)), Some(closer)), false);
+        let c = ep.add_client(
+            from.to_string(),
+            Some(from.ip()),
+            Sink::Stream(Mutex::new(Box::new(writer)), Some(closer)),
+            false,
+        );
         let (ep2, c2) = (ep.clone(), c.clone());
         let spawned = std::thread::Builder::new().name("relay-tcp-client".into()).spawn(move || {
             let _ = stream_loop(&ep2, &c2, stream);
@@ -908,24 +969,22 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage
         return;
     }
     match settings.access {
-        RelayAccess::Control => {
-            match (ep.core.to_vehicle)(&h, &m) {
-                Ok(()) => {
-                    c.state.lock().unwrap().to_vehicle += 1;
-                    if let Some(what) = notable(&m) {
-                        log::info!("gcs relay {}: system {sysid} sent {what} to the vehicle", ep.log_label);
-                    }
-                }
-                Err(e) => {
-                    static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(30));
-                    if notable(&m).is_some()
-                        && let Some(skipped) = THROTTLE.allow()
-                    {
-                        log::warn!("gcs relay {}: a secondary's command was not sent: {e}{}", ep.log_label, skipped_note(skipped));
-                    }
+        RelayAccess::Control => match (ep.core.to_vehicle)(&h, &m) {
+            Ok(()) => {
+                c.state.lock().unwrap().to_vehicle += 1;
+                if let Some(what) = notable(&m) {
+                    log::info!("gcs relay {}: system {sysid} sent {what} to the vehicle", ep.log_label);
                 }
             }
-        }
+            Err(e) => {
+                static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(30));
+                if notable(&m).is_some()
+                    && let Some(skipped) = THROTTLE.allow()
+                {
+                    log::warn!("gcs relay {}: a secondary's command was not sent: {e}{}", ep.log_label, skipped_note(skipped));
+                }
+            }
+        },
         RelayAccess::Monitor => monitor(ep, c, &h, &m),
     }
 }
@@ -992,13 +1051,21 @@ fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
                 data: vec![ftp::ERR_FAIL],
                 ..Default::default()
             };
-            let from = MavHeader { system_id: f.target_system.into(), component_id: f.target_component, sequence: 0 };
-            ep.send_to(c, from, MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
-                target_network: 0,
-                target_system: to.0,
-                target_component: to.1,
-                payload: nak.encode(),
-            }));
+            let from = MavHeader {
+                system_id: f.target_system.into(),
+                component_id: f.target_component,
+                sequence: 0,
+            };
+            ep.send_to(
+                c,
+                from,
+                MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
+                    target_network: 0,
+                    target_system: to.0,
+                    target_component: to.1,
+                    payload: nak.encode(),
+                }),
+            );
             return;
         }
         // Reads MCS couldn't answer (answers off, or not heard yet).
@@ -1033,9 +1100,23 @@ fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
         // The value the vehicle has: the secondary's parameter screen shows it unchanged.
         MavMessage::PARAM_SET(p) => {
             let key = (p.target_system, if p.target_component == 0 { v.compid } else { p.target_component });
-            let current = core.cache.lock().unwrap().params.get(&key).and_then(|t| t.by_name(&id_str(&p.param_id)).cloned());
+            let current = core
+                .cache
+                .lock()
+                .unwrap()
+                .params
+                .get(&key)
+                .and_then(|t| t.by_name(&id_str(&p.param_id)).cloned());
             if let Some(value) = current {
-                ep.send_to(c, MavHeader { system_id: key.0.into(), component_id: key.1, sequence: 0 }, MavMessage::PARAM_VALUE(value));
+                ep.send_to(
+                    c,
+                    MavHeader {
+                        system_id: key.0.into(),
+                        component_id: key.1,
+                        sequence: 0,
+                    },
+                    MavMessage::PARAM_VALUE(value),
+                );
             }
         }
         _ => {}
@@ -1055,7 +1136,11 @@ fn maybe_tell(ep: &EpShared, c: &Client, v: Vehicle, text: &str) {
     ep.send_to(
         c,
         v.header(),
-        MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_WARNING, text: text.into(), ..Default::default() }),
+        MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+            severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
+            text: text.into(),
+            ..Default::default()
+        }),
     );
 }
 
@@ -1081,11 +1166,23 @@ fn target_of(m: &MavMessage) -> u8 {
 }
 
 fn command_ack(command: MavCmd, result: apm::MavResult, to: (u8, u8)) -> MavMessage {
-    MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command, result, target_system: to.0, target_component: to.1, ..Default::default() })
+    MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+        command,
+        result,
+        target_system: to.0,
+        target_component: to.1,
+        ..Default::default()
+    })
 }
 
 fn mission_ack(result: apm::MavMissionResult, mission_type: apm::MavMissionType, to: (u8, u8)) -> MavMessage {
-    MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA { target_system: to.0, target_component: to.1, mavtype: result, mission_type, ..Default::default() })
+    MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
+        target_system: to.0,
+        target_component: to.1,
+        mavtype: result,
+        mission_type,
+        ..Default::default()
+    })
 }
 
 /// Answer a read from the cache. False: MCS can't (not heard, or not a read).
@@ -1097,11 +1194,17 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
     match m {
         MavMessage::PARAM_REQUEST_LIST(r) => {
             let key = (v.sysid, component(r.target_component));
-            let Some(table) = cache.params.get(&key).filter(|t| t.complete()) else { return false };
+            let Some(table) = cache.params.get(&key).filter(|t| t.complete()) else {
+                return false;
+            };
             let values: Vec<_> = table.by_index.values().cloned().collect();
             drop(cache);
             let (ep, c) = (ep.clone(), c.clone());
-            let from = MavHeader { system_id: key.0.into(), component_id: key.1, sequence: 0 };
+            let from = MavHeader {
+                system_id: key.0.into(),
+                component_id: key.1,
+                sequence: 0,
+            };
             // Paced on a thread of its own: the reader goes on reading meanwhile. One list at a
             // time per ground station (asking again replaces the one being sent), and none from
             // a link that has since changed. False if it can't start: not answered.
@@ -1124,14 +1227,28 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
         MavMessage::PARAM_REQUEST_READ(r) => {
             let key = (v.sysid, component(r.target_component));
             let Some(table) = cache.params.get(&key) else { return false };
-            let found = if r.param_index >= 0 { table.by_index.get(&(r.param_index as u16)) } else { table.by_name(&id_str(&r.param_id)) };
+            let found = if r.param_index >= 0 {
+                table.by_index.get(&(r.param_index as u16))
+            } else {
+                table.by_name(&id_str(&r.param_id))
+            };
             let Some(p) = found.cloned() else { return false };
             drop(cache);
-            ep.send_to(c, MavHeader { system_id: key.0.into(), component_id: key.1, sequence: 0 }, MavMessage::PARAM_VALUE(p));
+            ep.send_to(
+                c,
+                MavHeader {
+                    system_id: key.0.into(),
+                    component_id: key.1,
+                    sequence: 0,
+                },
+                MavMessage::PARAM_VALUE(p),
+            );
             true
         }
         MavMessage::MISSION_REQUEST_LIST(r) => {
-            let Some(items) = cache.missions.get(&(v.sysid, r.mission_type as u8)) else { return false };
+            let Some(items) = cache.missions.get(&(v.sysid, r.mission_type as u8)) else {
+                return false;
+            };
             let count = items.len() as u16;
             drop(cache);
             let msg = MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
@@ -1145,15 +1262,33 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
             true
         }
         MavMessage::MISSION_REQUEST_INT(r) => {
-            let Some(item) = cache.missions.get(&(v.sysid, r.mission_type as u8)).and_then(|l| l.get(r.seq as usize)).cloned() else {
+            let Some(item) = cache
+                .missions
+                .get(&(v.sysid, r.mission_type as u8))
+                .and_then(|l| l.get(r.seq as usize))
+                .cloned()
+            else {
                 return false;
             };
             drop(cache);
-            ep.send_to(c, v.header(), MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA { target_system: to.0, target_component: to.1, ..item }));
+            ep.send_to(
+                c,
+                v.header(),
+                MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+                    target_system: to.0,
+                    target_component: to.1,
+                    ..item
+                }),
+            );
             true
         }
         MavMessage::MISSION_REQUEST(r) => {
-            let Some(item) = cache.missions.get(&(v.sysid, r.mission_type as u8)).and_then(|l| l.get(r.seq as usize)).cloned() else {
+            let Some(item) = cache
+                .missions
+                .get(&(v.sysid, r.mission_type as u8))
+                .and_then(|l| l.get(r.seq as usize))
+                .cloned()
+            else {
                 return false;
             };
             drop(cache);
@@ -1171,9 +1306,15 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
                 _ => return false,
             };
             let compid = component(cmd.target_component);
-            let Some(msg) = cache.last.get(&(v.sysid, compid, wanted)).cloned() else { return false };
+            let Some(msg) = cache.last.get(&(v.sysid, compid, wanted)).cloned() else {
+                return false;
+            };
             drop(cache);
-            let from = MavHeader { system_id: v.sysid.into(), component_id: compid, sequence: 0 };
+            let from = MavHeader {
+                system_id: v.sysid.into(),
+                component_id: compid,
+                sequence: 0,
+            };
             ep.send_to(c, from, command_ack(cmd.command, apm::MavResult::MAV_RESULT_ACCEPTED, to));
             ep.send_to(c, from, msg);
             true
@@ -1192,7 +1333,11 @@ struct Vehicle {
 
 impl Vehicle {
     fn header(&self) -> MavHeader {
-        MavHeader { system_id: self.sysid.into(), component_id: self.compid, sequence: 0 }
+        MavHeader {
+            system_id: self.sysid.into(),
+            component_id: self.compid,
+            sequence: 0,
+        }
     }
 }
 
@@ -1243,7 +1388,11 @@ struct Transfer {
 
 impl Transfer {
     fn new(count: u16) -> Transfer {
-        Transfer { count, items: BTreeMap::new(), by: (0, 0) }
+        Transfer {
+            count,
+            items: BTreeMap::new(),
+            by: (0, 0),
+        }
     }
 
     fn upload(count: u16, by: (u8, u8)) -> Transfer {
@@ -1290,7 +1439,11 @@ fn ack_for(a: &apm::MISSION_ACK_DATA, by: (u8, u8)) -> bool {
 impl Cache {
     /// The vehicle a request names (0: the only / first one heard).
     fn autopilot_of(&self, sysid: u8) -> Option<Vehicle> {
-        let (sysid, compid) = if sysid == 0 { self.autopilots.iter().next().map(|(s, c)| (*s, *c))? } else { (sysid, *self.autopilots.get(&sysid)?) };
+        let (sysid, compid) = if sysid == 0 {
+            self.autopilots.iter().next().map(|(s, c)| (*s, *c))?
+        } else {
+            (sysid, *self.autopilots.get(&sysid)?)
+        };
         Some(Vehicle { sysid, compid })
     }
 

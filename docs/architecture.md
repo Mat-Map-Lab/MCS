@@ -144,6 +144,7 @@ crates/mcs-serve/  the web planner's container web server (docker/planner.Docker
 crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
                         mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
+  src/serial.rs         serial ports read without holding up sends (Windows runs one operation at a time)
   src/usb_autopilot.rs  an autopilot plugged in but not connected: heard by listening, restarted into its bootloader
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
                         every component heard but ground stations (`Snapshot.components`: the
@@ -160,7 +161,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
-  src/mission.rs        MAVLink mission protocol download/upload (retries), for the three lists
+  src/mission.rs        MAVLink mission protocol download/upload (retries; Write Fast sends ahead), for the three lists
                         (mcs-mission's MissionKind: mission / fence / rally, by mission_type)
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;

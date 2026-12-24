@@ -33,6 +33,7 @@ pub mod readouts;
 pub mod reconnect;
 pub mod relay;
 pub mod rtcm_inject;
+mod serial;
 pub mod serial_passthrough;
 pub mod sitl;
 pub mod sources;
