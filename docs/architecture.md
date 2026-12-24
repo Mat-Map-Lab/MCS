@@ -454,7 +454,8 @@ src/                    web UI (TypeScript/React)
                         Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMode (the map's Plan mode: every list editable at once, every tool in
-                        the Tools column; picking a tool or selecting an item shows its list in the
+                        the Tools column, the corner count and Finish in a box beside it; picking a tool or
+                        selecting an item shows its list in the
                         Mission panel; Box / Lasso select across lists, with chips), planTools (those tools and what a
                         click does) and PlanMenu (the right-click menu), shared with the 3D view, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
