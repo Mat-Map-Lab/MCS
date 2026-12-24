@@ -11,7 +11,8 @@
 //            only on purpose: NOAA blocks addresses that ask for too much)
 //   terrain  shown level 10 over Ohio-Indiana (N40, W077-W086: SRTM squares on the dev PC),
 //            overlays none,terrain
-// Any scenario also takes `plugin`: no tiles, a plugin's drawing (see pluginDrawing).
+// Any scenario also takes `plugin`: no tiles, a plugin's drawing (see pluginDrawing); and `mission`
+// and `expected`: a long mission, without and with its Expected path (see longMission).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,7 +25,15 @@ const SCENARIOS = {
   terrain: { center: [-85.2, 40.5], level: 10, overlays: ["none", "terrain"] },
 };
 /** Tile layers that belong to an overlay (the rest of mcstile:// is the base map). */
-const OVERLAY_LAYER = { terrain: /^TerrainHeatmap$/, iem: /^IemRadar@/, noaa: /^NoaaRadar@/, sectional: /^FaaVfrSectional$/, plugin: /^$/ };
+const OVERLAY_LAYER = {
+  terrain: /^TerrainHeatmap$/,
+  iem: /^IemRadar@/,
+  noaa: /^NoaaRadar@/,
+  sectional: /^FaaVfrSectional$/,
+  plugin: /^$/,
+  mission: /^$/,
+  expected: /^$/,
+};
 /** `plugin`: no tiles; what a plugin draws (src/panels/map/pluginOverlay.ts), as heavy as Antenna
  *  LOS's: a 4000-point track in 20 colored pieces over the whole drag, a filled polygon, points
  *  and two pins (one draggable), put straight into the UI's store as a plugin service would. */
@@ -63,6 +72,24 @@ function pluginDrawing([lon0, lat0]) {
       { id: "end", lat: lat0, lon: lon0 + 10, label: "End", draggable: false },
     ],
   };
+}
+/** `mission`, `expected`: 80 legs zigzagging along the whole `terrain` drag, put straight into the
+ *  UI's stores as read from a plane with ArduPlane's default parameters; `expected` with the
+ *  Expected path on (src/panels/map/ExpectedPathLayer.tsx). */
+function longMission([lon0, lat0]) {
+  const wp = (x, y, z, frame = 3) => ({ command: 16, frame, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z, autocontinue: true });
+  const items = Array.from({ length: 80 }, (_, i) => wp(lat0 + (i % 2 ? 0.03 : -0.03), lon0 + 0.1 * i, 100));
+  const params = {
+    AIRSPEED_CRUISE: 20,
+    TECS_CLMB_MAX: 5,
+    TECS_SINK_MAX: 5,
+    ROLL_LIMIT_DEG: 45,
+    NAVL1_PERIOD: 17,
+    NAVL1_DAMPING: 0.75,
+    WP_RADIUS: 90,
+    WP_LOITER_RAD: 60,
+  };
+  return { mission: { home: wp(lat0, lon0 - 0.1, 200, 0), items }, params };
 }
 const VIEWPORT = { width: 1600, height: 900 };
 const MAP_TYPE = "open-sat";
@@ -105,10 +132,11 @@ let m = await connect();
 async function openView(overlay) {
   const view = { center: scenario.center, zoom: scenario.level - 1 }; // MapLibre zoom = shown level - 1
   const settings = {
-    "mcs.map.view": view,
-    "mcs.map.type": MAP_TYPE,
+    "mcs.omniMap.view": view,
+    "mcs.omniMap.type": MAP_TYPE,
     "mcs.map.online": true,
-    "mcs.map.overlay": { id: overlay === "plugin" ? "none" : overlay, opacity: {} },
+    "mcs.map3d.expectedPath": overlay === "expected",
+    "mcs.map.overlay": { id: ["plugin", "mission", "expected"].includes(overlay) ? "none" : overlay, opacity: {} },
   };
   await m.ev(
     `localStorage.clear(); ${Object.entries(settings)
@@ -137,6 +165,26 @@ async function openView(overlay) {
     })()`);
     if (!n) throw new Error("the plugin drawing did not reach the map");
   }
+  if (overlay === "mission" || overlay === "expected") {
+    const d = longMission(scenario.center);
+    const n = await m.ev(`(async () => {
+      const tel = await import("/src/core/telemetry.ts");
+      const { paramStore } = await import("/src/vehicle/paramStore.ts");
+      const { vehicleMissionStore } = await import("/src/mission/vehicleMission.ts");
+      const params = Object.entries(${JSON.stringify(d.params)}).map(([name, value], index) => ({ name, value, ptype: 9, index }));
+      paramStore.set({ ...paramStore.get(), sysid: 1, compid: 1, component: null, link: tel.linkStore.get().link, params, byName: new Map(params.map((p) => [p.name, p])) });
+      // A vehicle with no position: it never moves the map.
+      const { DEMO_VEHICLE } = await import("/src/panels/hud/hudDemo.ts");
+      tel.snapshotStore.set({ ...tel.snapshotStore.get(), vehicles: [{ ...DEMO_VEHICLE, sysid: 1, connected: false, armed: false, hasPosition: false, home: null }] });
+      // MCS's own telemetry (no vehicle) would take it off again.
+      tel.snapshotStore.set = tel.linkStore.set = () => {};
+      tel.selectedSysidStore.set(1);
+      vehicleMissionStore.set({ sysid: 1, mission: ${JSON.stringify(d.mission)} });
+      await new Promise((r) => setTimeout(r, 1500));
+      return document.querySelectorAll(".wp-marker").length;
+    })()`);
+    if (n < d.mission.items.length) throw new Error("the mission did not reach the map");
+  }
   await waitIdle(await collect());
 }
 
@@ -149,14 +197,16 @@ async function collect() {
       const u = new URL(p.request.url);
       const tile = u.hostname.startsWith("mcstile") ? u.pathname.split("/").filter(Boolean) : null;
       const ipc = u.hostname.startsWith("ipc") ? u.pathname.replace(/^\//, "") : null;
+      // Only what the map asks for: with a vehicle, MCS also asks for other things all the time.
+      if (!tile && ipc !== "terrain_range") return;
       log.reqs.set(p.requestId, { sent: p.timestamp, layer: tile ? decodeURIComponent(tile[0]) : null, ipc, done: null, status: null });
-    } else if (e.method === "Network.responseReceived") {
+    } else {
       const r = log.reqs.get(p.requestId);
-      if (r) r.status = p.response.status;
-    } else if (e.method === "Network.loadingFinished" || e.method === "Network.loadingFailed") {
-      const r = log.reqs.get(p.requestId);
-      if (r) r.done = p.timestamp;
-    } else return;
+      if (!r) return;
+      if (e.method === "Network.responseReceived") r.status = p.response.status;
+      else if (e.method === "Network.loadingFinished" || e.method === "Network.loadingFailed") r.done = p.timestamp;
+      else return;
+    }
     log.lastEvent = Date.now();
   });
   return log;
@@ -244,19 +294,29 @@ async function runOverlay(overlay) {
   mapSize = { width: Math.round(rect.w), height: Math.round(rect.h) };
   const drags = [];
   // How far the map really moved (the Flight Map saves its view after each move): a stroke the
-  // map missed shows here, and that drag's numbers don't compare.
-  const viewLon = async () => JSON.parse(await m.ev(`localStorage.getItem("mcs.map.view")`)).center[0];
+  // map missed shows here, and that drag's numbers don't compare. The Flight Map is a copy of the
+  // Map panel, its view under its own key (src/panels/instances.ts), and an earlier run's may
+  // still be there: the one that moved counts.
+  const viewLons = async () =>
+    JSON.parse(
+      await m.ev(
+        `JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("mcs.omniMap.view")).map((k) => [k, JSON.parse(localStorage.getItem(k)).center[0]])))`,
+      ),
+    );
   const worldPx = 512 * 2 ** (scenario.level - 1);
   for (let d = 0; d < DRAGS; d++) {
     m.offEvents();
     const log = await collect();
-    const before = await viewLon();
+    const before = await viewLons();
     const frames = await drag(rect);
     const idle = await waitIdle(log);
-    const movedPx = Math.round((((await viewLon()) - before) / 360) * worldPx);
+    const moved = Object.entries(await viewLons()).map(([k, lon]) => lon - (before[k] ?? scenario.center[0]));
+    const movedPx = Math.round((Math.max(...moved) / 360) * worldPx);
     drags.push({ ...summarize(log, overlay, frames), movedPx, ...(idle ? {} : { stillLoading: true }) });
   }
   m.offEvents();
+  if ((overlay === "mission" || overlay === "expected") && !(await m.ev(`document.querySelectorAll(".wp-marker").length`)))
+    throw new Error("the mission went off the map");
   return drags;
 }
 

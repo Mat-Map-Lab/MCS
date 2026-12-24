@@ -18,10 +18,10 @@ the map).
 
 ## Scenarios
 
-| Scenario | View (shown zoom level) | Overlays by default |
-|---|---|---|
-| `radar` | 7.5 over the central US (-98, 38.5): PR #31's | none, iem |
-| `terrain` | 10 over Ohio-Indiana (-85.2, 40.5) | none, terrain |
+| Scenario  | View (shown zoom level)                       | Overlays by default |
+| --------- | --------------------------------------------- | ------------------- |
+| `radar`   | 7.5 over the central US (-98, 38.5): PR #31's | none, iem           |
+| `terrain` | 10 over Ohio-Indiana (-85.2, 40.5)            | none, terrain       |
 
 `terrain` crosses SRTM squares N40 W077-W086. Have them in the terrain folder first, or Terrain
 downloads them during the run and its numbers include the downloads.
@@ -30,6 +30,10 @@ downloads them during the run and its numbers include the downloads.
 tiles, but a drawing as heavy as Antenna LOS's (a 4000-point track in 20 colored pieces along
 the whole drag, a filled polygon, 50 points, two pins) put into the UI's store as a plugin
 service would. Its cost shows in FPS / worst frame and in the base tile times.
+
+`--overlays none,mission,expected` (with `terrain`) measures the Expected path
+(`ExpectedPathLayer.tsx`): 80 legs zigzagging along the whole drag, as read from a plane, without
+and with the path. They are put into the UI's stores, with MCS's own telemetry held off.
 
 NOAA (`--overlays none,iem,noaa`) only on purpose and rarely: NOAA blocked the dev PC for 10-20
 minutes after a few thousand requests while PR #31 was measured, which also stops NOAA Radar in
@@ -63,6 +67,7 @@ node .agents/skills/drive-mcs/launch.mjs --stop "$S"
 - **Clean-up:** the script leaves the map without an overlay.
 
 Read the table:
+
 - **Drag:** how long the three strokes took (2.4 s expected; much longer means the PC was busy).
 - **Moved:** how far the map moved (1950 px expected). Less means some strokes were lost (a
   stroke started before the map took input): that drag requested fewer tiles, so its row does
@@ -80,6 +85,37 @@ Read the table:
 
 ## Results
 
+### 2026-12-24, Expected path on the 2D maps
+
+- **Build:** dev build (debug Rust).
+- **PC:** RTX 4080, 240 Hz monitor.
+- **Runs:** `terrain --no-warmup --passes 2`, with `--overlays none,mission,expected`, then
+  `expected,mission`.
+
+| Overlay  | Run              | Drag              | Base tiles   | Median base tile sent | All base tiles loaded | FPS             | Worst frame      |
+| -------- | ---------------- | ----------------- | ------------ | --------------------- | --------------------- | --------------- | ---------------- |
+| none     | 1                | 2.4 / 2.4 / 2.4 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.2 / 1.9 s     | 240 / 240 / 240 | 4 / 4 / 5 ms     |
+| none     | 2                | 2.5 / 2.4 / 2.4 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.2 / 1.9 s     | 240 / 225 / 240 | 5 / 25 / 8 ms    |
+| mission  | 1                | 2.5 / 2.5 / 2.5 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.3 / 2.0 s     | 233 / 181 / 197 | 21 / 17 / 21 ms  |
+| mission  | 2                | 2.5 / 2.5 / 2.5 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.3 / 2.0 s     | 238 / 162 / 172 | 8 / 21 / 13 ms   |
+| mission  | 3                | 2.5 / 2.6 / 2.5 s | 48 / 64 / 56 | 0.8 / 1.2 / 1.0 s     | 1.6 / 2.4 / 2.0 s     | 235 / 146 / 125 | 13 / 33 / 21 ms  |
+| mission  | 4                | 2.5 / 2.5 / 2.5 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.3 / 1.9 s     | 239 / 199 / 200 | 8 / 17 / 17 ms   |
+| expected | 1                | 2.5 / 2.5 / 2.5 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.3 / 1.9 s     | 239 / 178 / 187 | 8 / 17 / 13 ms   |
+| expected | 2 (PC busy)      | 2.8 / 2.7 / 4.2 s | 48 / 64 / 56 | 1.0 / 1.3 / 2.3 s     | 1.9 / 2.5 / 3.7 s     | 195 / 149 / 118 | 46 / 46 / 104 ms |
+| expected | 3                | 2.5 / 2.5 / 2.6 s | 48 / 64 / 56 | 0.8 / 1.1 / 1.0 s     | 1.6 / 2.3 / 2.0 s     | 207 / 95 / 96   | 21 / 21 / 29 ms  |
+| expected | 4 (strokes lost) | 2.5 / 2.5 / 2.5 s | 48 / 48 / 48 | 0.8 / 0.8 / 1.3 s     | 1.6 / 1.7 / 2.1 s     | 231 / 127 / 137 | 8 / 37 / 17 ms   |
+
+**What these show:**
+
+- **Base tiles load at the same times** with the path as without (it makes no requests).
+- **Some frame rate:** without the busy run, 166 FPS on average with the path, 194 with only the
+  mission. The same overlay varies more than that from run to run, so the size of the difference
+  is uncertain.
+- **The mission itself costs more than its path:** 240 FPS without either. This one is far longer
+  than most (80 legs, 800 km).
+- **The script was fixed for this:** since the maps became one Map panel it set the view and map
+  type under old names, and read 0 px moved. Runs from between those changes don't compare.
+
 ### 2026-12-05, plugin drawings (PR #49)
 
 - **Build:** dev build (debug Rust).
@@ -89,23 +125,24 @@ Read the table:
 
 `radar`:
 
-| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | FPS | Worst frame |
-|---|---|---|---|---|---|---|---|---|
-| none | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1352 px | 60 / 100 / 80 | 1.9 / 1.2 / 1.6 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 7 / 8 ms |
-| plugin | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s | 2.4 / 2.3 / 2.3 s | 142 / 144 / 144 | 35 / 8 / 8 ms |
-| none | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.1 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 7 / 8 ms |
-| plugin | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 8 / 8 ms |
+| Overlay | Pass | Drag              | Moved                 | Base tiles     | Median base tile sent | All base tiles loaded | FPS             | Worst frame   |
+| ------- | ---- | ----------------- | --------------------- | -------------- | --------------------- | --------------------- | --------------- | ------------- |
+| none    | 1    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1352 px | 60 / 100 / 80  | 1.9 / 1.2 / 1.6 s     | 2.4 / 2.2 / 2.3 s     | 144             | 8 / 7 / 8 ms  |
+| plugin  | 1    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s     | 2.4 / 2.3 / 2.3 s     | 142 / 144 / 144 | 35 / 8 / 8 ms |
+| none    | 2    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.1 s     | 2.4 / 2.2 / 2.3 s     | 144             | 8 / 7 / 8 ms  |
+| plugin  | 2    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s     | 2.4 / 2.2 / 2.3 s     | 144             | 8 / 8 / 8 ms  |
 
 `terrain` view (no Terrain overlay):
 
-| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | FPS | Worst frame |
-|---|---|---|---|---|---|---|---|---|
-| none | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 7 / 8 ms |
-| plugin | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s | 2.3 / 2.1 / 2.2 s | 143 / 144 / 144 | 21 / 8 / 8 ms |
-| none | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 8 / 7 ms |
-| plugin | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 8 / 8 ms |
+| Overlay | Pass | Drag              | Moved                 | Base tiles   | Median base tile sent | All base tiles loaded | FPS             | Worst frame   |
+| ------- | ---- | ----------------- | --------------------- | ------------ | --------------------- | --------------------- | --------------- | ------------- |
+| none    | 1    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 144             | 8 / 7 / 8 ms  |
+| plugin  | 1    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 143 / 144 / 144 | 21 / 8 / 8 ms |
+| none    | 2    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 144             | 8 / 8 / 7 ms  |
+| plugin  | 2    | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 144             | 8 / 8 / 8 ms  |
 
 **What these show:**
+
 - **Plugin drawings cost the base map nothing:** base tiles are sent and loaded at the same times
   with the drawing as without (they make no requests).
 - **No dropped frames once drawn:** 144 FPS with one-refresh frames, except a single slow frame
@@ -123,20 +160,21 @@ Read the table:
 
 `radar` (PR #31's view):
 
-| Overlay | Drag | Base tiles | Median base tile sent | All base tiles loaded | Overlay requests | All overlay loaded | Overlay tile median | FPS | Worst frame |
-|---|---|---|---|---|---|---|---|---|---|
-| none | 2.4 / 2.4 / 2.4 s | 60 / 100 / 110 | 1.9 / 1.2 / 1.1 s | 2.4 / 2.3 / 2.3 s | 0 | - | - | 144 | 8 ms |
-| IEM | 2.4 / 2.4 / 2.4 s | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s | 2.4 / 2.3 / 2.3 s | 31 / 50 / 55 | 2.7 / 2.5 / 2.5 s | 200 / 155 / 86 ms | 144 | 8 ms |
+| Overlay | Drag              | Base tiles     | Median base tile sent | All base tiles loaded | Overlay requests | All overlay loaded | Overlay tile median | FPS | Worst frame |
+| ------- | ----------------- | -------------- | --------------------- | --------------------- | ---------------- | ------------------ | ------------------- | --- | ----------- |
+| none    | 2.4 / 2.4 / 2.4 s | 60 / 100 / 110 | 1.9 / 1.2 / 1.1 s     | 2.4 / 2.3 / 2.3 s     | 0                | -                  | -                   | 144 | 8 ms        |
+| IEM     | 2.4 / 2.4 / 2.4 s | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s     | 2.4 / 2.3 / 2.3 s     | 31 / 50 / 55     | 2.7 / 2.5 / 2.5 s  | 200 / 155 / 86 ms   | 144 | 8 ms        |
 
 `terrain`:
 
-| Overlay | Drag | Base tiles | Median base tile sent | All base tiles loaded | Overlay requests | All overlay loaded | Overlay tile median | Range calls | FPS | Worst frame |
-|---|---|---|---|---|---|---|---|---|---|---|
-| none | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s | 2.3 / 2.1 / 2.2 s | 0 | - | - | 0 | 144 | 8 ms |
-| Terrain (cold) | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 16 / 28 / 32 | 2.4 / 2.2 / 2.3 s | 96 / 100 / 98 ms | 6 per drag, 2 ms | 144 | 8 ms |
-| Terrain (warm, 2nd pass) | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s | 2.3 / 2.1 / 2.2 s | 16 / 28 / 32 | 2.4 / 2.2 / 2.3 s | 97 / 96 / 95 ms | 6 per drag, 2 ms | 144 | 8 ms |
+| Overlay                  | Drag              | Base tiles   | Median base tile sent | All base tiles loaded | Overlay requests | All overlay loaded | Overlay tile median | Range calls      | FPS | Worst frame |
+| ------------------------ | ----------------- | ------------ | --------------------- | --------------------- | ---------------- | ------------------ | ------------------- | ---------------- | --- | ----------- |
+| none                     | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 0                | -                  | -                   | 0                | 144 | 8 ms        |
+| Terrain (cold)           | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 16 / 28 / 32     | 2.4 / 2.2 / 2.3 s  | 96 / 100 / 98 ms    | 6 per drag, 2 ms | 144 | 8 ms        |
+| Terrain (warm, 2nd pass) | 2.4 / 2.4 / 2.4 s | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s     | 2.3 / 2.1 / 2.2 s     | 16 / 28 / 32     | 2.4 / 2.2 / 2.3 s  | 97 / 96 / 95 ms     | 6 per drag, 2 ms | 144 | 8 ms        |
 
 **What these show:**
+
 - **Terrain costs the base map nothing:** the base tiles load at the same times with it as
   without.
 - **No dropped frames:** the frame rate stays at the monitor's 144 Hz. Its color scale changes
