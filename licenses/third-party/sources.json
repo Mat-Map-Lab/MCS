@@ -115,6 +115,20 @@
         "dispatch": "0.2.0"
       },
       "from": "https://opensource.org/license/MIT (the text of objc2/LICENSE-MIT). dispatch states \"MIT\" (Cargo.toml, author Steven Sheldon) but has no license file in the package or in its repository, https://github.com/SSheldon/rust-dispatch at 82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748 (the commit it was published from, .cargo_vcs_info.json) (macOS build only)"
+    },
+    "crc-catalog": {
+      "packages": {
+        "crc-catalog": "2.5.0"
+      },
+      "from": "https://github.com/akhilles/crc-catalog/tree/ed4ad631f22b05055c21a3a4127eb7cf6d75bb62/LICENSES (the commit the crate was published from, .cargo_vcs_info.json): MIT.txt, Apache-2.0.txt"
+    },
+    "str0m": {
+      "packages": {
+        "is": "0.12.1",
+        "str0m-aws-lc-rs": "0.7.0",
+        "str0m-proto": "0.8.0"
+      },
+      "from": "https://github.com/algesten/str0m/blob/5f2183ce7c67117cd1960dfeb11bed11fc188b66/LICENSE-MIT.txt (the same file, blob 235abe2c, at both commits these crates were published from, .cargo_vcs_info.json: 5f2183ce, 6b996d99)"
     }
   }
 }

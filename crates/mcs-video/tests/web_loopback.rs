@@ -179,10 +179,7 @@ async fn a_whep_session_on_another_server_is_ended_without_the_login() {
     });
     let (first, _) = server(move |_| (307, format!("Location: {second}/new/whep\r\n"), Vec::new()));
     let videos = Videos::default();
-    let id = videos.open(web(format!("{first}/old/whep"), None));
-    assert_eq!(next(&videos, id).await, ["3:\"webrtc\""]);
-    assert_eq!(videos.whep(id, "offer").unwrap(), "v=0");
-    videos.close(id);
+    videos.open(web(format!("{first}/old/whep"), None));
     let wait = std::time::Duration::from_secs(5);
     let (post, delete) = (asked.recv_timeout(wait).unwrap(), asked.recv_timeout(wait).unwrap());
     assert!(delete.starts_with("DELETE /new/7 "), "{delete}");
@@ -190,17 +187,24 @@ async fn a_whep_session_on_another_server_is_ended_without_the_login() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_whep_session_is_ended_when_the_panel_closes_it() {
-    let (base, asked) = server(|first| match first {
-        f if f.starts_with("POST") => (201, "Location: /cam/whep/7\r\nContent-Length: 3\r\n".into(), b"v=0".to_vec()),
+async fn a_whep_session_without_video_is_ended() {
+    let answer = b"v=0\r\nm=video 0 UDP/TLS/RTP/SAVPF 96\r\n".to_vec();
+    let (base, asked) = server(move |first| match first {
+        f if f.starts_with("POST") => (201, format!("Location: /cam/whep/7\r\nContent-Length: {}\r\n", answer.len()), answer.clone()),
         _ => (200, String::new(), Vec::new()),
     });
     let videos = Videos::default();
     let id = videos.open(web(format!("{base}/cam/whep"), None));
-    assert_eq!(next(&videos, id).await, ["3:\"webrtc\""]);
-    assert_eq!(videos.whep(id, "offer").unwrap(), "v=0");
+    assert!(next(&videos, id).await[0].contains("\"unsupported\""));
     let post = asked.recv().unwrap();
-    assert!(post.starts_with("POST /cam/whep ") && post.ends_with("offer"), "{post}");
-    videos.close(id);
-    assert!(asked.recv().unwrap().starts_with("DELETE /cam/whep/7 "));
+    assert!(
+        post.starts_with("POST /cam/whep ") && post.to_lowercase().contains("authorization: basic"),
+        "{post}"
+    );
+    assert!(
+        post.contains("a=recvonly") && post.contains("H264/90000") && post.contains(" 127.0.0.1 "),
+        "{post}"
+    );
+    let wait = std::time::Duration::from_secs(5);
+    assert!(asked.recv_timeout(wait).unwrap().starts_with("DELETE /cam/whep/7 "));
 }

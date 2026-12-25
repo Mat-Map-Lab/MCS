@@ -169,7 +169,7 @@ fn h264_frames_become_pictures() {
     for (w, h) in [(320, 180), (1920, 1080)] {
         let frames = annex_b(mp4(w, h, 12));
         assert_eq!(frames.len(), 12);
-        let mut d = Decoder::new(false).unwrap();
+        let mut d = Decoder::new(Codec::H264).unwrap();
         let (mut shown, mut first) = (0, None);
         let began = Instant::now();
         for (i, f) in frames.iter().enumerate() {
@@ -189,7 +189,7 @@ fn h264_frames_become_pictures() {
 fn h265_frames_become_pictures() {
     let _media = Media::start().unwrap();
     // Both come with Windows' HEVC extension or the graphics driver, or not at all.
-    let (Some(video), Ok(mut d)) = (encoded(true, 640, 360, 12), Decoder::new(true)) else {
+    let (Some(video), Ok(mut d)) = (encoded(true, 640, 360, 12), Decoder::new(Codec::H265)) else {
         println!("no H.265 on this PC: not tested");
         return;
     };
@@ -228,6 +228,59 @@ fn a_file_is_read_and_sought_in() {
     r.seek(1.5).unwrap();
     assert!(first_frame(&mut r).0 <= 1.51);
     assert!(Reader::open(Data::memory(vec![7; 5000]), "video/mp4").is_err());
+}
+
+/// H.264 frames as a Matroska file (RFC 9559), which WebM is a kind of: like most, it doesn't say how
+/// many frames a second it has.
+fn matroska(mp4: Vec<u8>, w: u16, h: u16) -> Vec<u8> {
+    fn element(id: &[u8], content: &[u8]) -> Vec<u8> {
+        let size = (1u64 << 56 | content.len() as u64).to_be_bytes();
+        [id, &size, content].concat()
+    }
+    let (avcc, frames) = units(mp4, false);
+    let head = [element(&[0x42, 0x82], b"matroska"), element(&[0x42, 0x87], &[4]), element(&[0x42, 0x85], &[2])].concat();
+    let ms = |n: usize| n as u32 * 1000 / FPS;
+    let length = (ms(frames.len()) as f32).to_be_bytes();
+    let info = [element(&[0x2a, 0xd7, 0xb1], &1_000_000u32.to_be_bytes()), element(&[0x44, 0x89], &length)].concat();
+    let size = [element(&[0xb0], &w.to_be_bytes()), element(&[0xba], &h.to_be_bytes())].concat();
+    let track = [
+        element(&[0xd7], &[1]),
+        element(&[0x73, 0xc5], &[1]),
+        element(&[0x83], &[1]),
+        element(&[0x86], b"V_MPEG4/ISO/AVC"),
+        element(&[0x63, 0xa2], &avcc),
+        element(&[0xe0], &size),
+    ];
+    let mut cluster = element(&[0xe7], &[0]);
+    for (i, f) in frames.iter().enumerate() {
+        let block = [&[0x81][..], &(ms(i) as u16).to_be_bytes(), &[if i == 0 { 0x80 } else { 0 }], f].concat();
+        cluster.extend(element(&[0xa3], &block));
+    }
+    let segment = [
+        element(&[0x15, 0x49, 0xa9, 0x66], &info),
+        element(&[0x16, 0x54, 0xae, 0x6b], &element(&[0xae], &track.concat())),
+        element(&[0x1f, 0x43, 0xb6, 0x75], &cluster),
+    ];
+    [element(&[0x1a, 0x45, 0xdf, 0xa3], &head), element(&[0x18, 0x53, 0x80, 0x67], &segment.concat())].concat()
+}
+
+#[test]
+fn every_frame_of_a_file_comes_out() {
+    let _media = Media::start().unwrap();
+    let movie = mp4(320, 180, 30);
+    for (kind, bytes) in [("video/mp4", movie.clone()), ("video/webm", matroska(movie, 320, 180))] {
+        let mut r = Reader::open(Data::memory(bytes), kind).unwrap();
+        assert_scene(&first_frame(&mut r).1, [320, 180]);
+        let mut n = 1;
+        loop {
+            match r.read().unwrap() {
+                Read::Frame(..) => n += 1,
+                Read::Nothing => {}
+                Read::End => break,
+            }
+        }
+        assert_eq!(n, 30, "{kind}");
+    }
 }
 
 /// The frames as an MPEG transport stream (ISO/IEC 13818-1): one program, one H.264 stream.
@@ -541,15 +594,29 @@ fn web_streams_play() {
         (movie, ts, jpeg)
     };
     let part = [format!("--b\r\nContent-Length: {}\r\n\r\n", jpeg.len()).as_bytes(), &jpeg, b"\r\n"].concat();
+    // Encrypted by hand with the crate that decrypts it, the piece's number its IV.
+    let locked = {
+        use aws_lc_rs::cipher::{AES_128, EncryptionContext, PaddedBlockEncryptingKey, UnboundCipherKey};
+        let key = PaddedBlockEncryptingKey::cbc_pkcs7(UnboundCipherKey::new(&AES_128, &[7; 16]).unwrap()).unwrap();
+        let mut b = ts.clone();
+        key.less_safe_encrypt(&mut b, EncryptionContext::Iv128(5u128.to_be_bytes().into())).unwrap();
+        b
+    };
+    let secret = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:4\n#EXT-X-GAP\n#EXTINF:1.5,\ngone.ts\n\
+                  #EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:1.5,\nlocked.ts\n#EXT-X-ENDLIST\n";
     let list = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:1.5,\na.ts\n#EXTINF:1.5,\na.ts\n#EXT-X-ENDLIST\n";
     let port = serve(vec![
         ("/a.mp4", "video/mp4", movie),
         ("/a.ts", "video/MP2T", ts),
+        ("/locked.ts", "video/MP2T", locked),
+        ("/key", "application/octet-stream", vec![7; 16]),
+        ("/secret.m3u8", "application/vnd.apple.mpegurl", secret.into()),
         ("/live.m3u8", "application/vnd.apple.mpegurl", list.into()),
         ("/cam", "multipart/x-mixed-replace; boundary=b", part),
     ]);
     let mut players = Players::new(None, true);
     watch(&mut players, &web("hls", port, "/live.m3u8"), |s| s.state == State::Playing);
+    watch(&mut players, &web("secret", port, "/secret.m3u8"), |s| s.state == State::Playing);
     watch(&mut players, &web("mjpeg", port, "/cam"), |s| s.state == State::Playing);
 
     let file = web("file", port, "/a.mp4");

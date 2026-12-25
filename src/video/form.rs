@@ -133,10 +133,7 @@ impl Form {
             wide_list(ui, "web", now, |ui| {
                 ui.selectable_value(&mut w.stream, None, FIND_OUT);
                 for (k, name) in WEB {
-                    // MCS can't play WebRTC yet: only shown where it was chosen before.
-                    if k != WebStreamKind::Webrtc || w.stream == Some(k) {
-                        ui.selectable_value(&mut w.stream, Some(k), name);
-                    }
+                    ui.selectable_value(&mut w.stream, Some(k), name);
                 }
             });
             (&mut w.username, &mut w.password)

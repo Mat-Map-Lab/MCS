@@ -105,6 +105,10 @@ eframe = { version = "0.38.1", default-features = false, features = ["wayland", 
 egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 
+# Encrypted video for the tests of src/video/.
+[target."cfg(windows)".dev-dependencies]
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+
 [target."cfg(windows)".build-dependencies]
 winresource = { version = "0.1", default-features = false }
 

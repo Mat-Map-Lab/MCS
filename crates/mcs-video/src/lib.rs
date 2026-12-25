@@ -3,9 +3,10 @@
 //!
 //! - RTSP cameras ([`rtsp`]): H.264, H.265 or JPEG frames.
 //! - Video sent to a UDP port of this PC ([`rtp`]): H.264 or H.265 frames.
-//! - Web streams ([`web`]): MJPEG ([`mjpeg`]) is received here like RTSP. HLS, WebRTC (WHEP) and
-//!   video files are played by the app; this crate makes their HTTP requests, because the UI
-//!   never reaches outside by itself.
+//! - WebRTC, set up over HTTP ([`webrtc`]): H.264, H.265, VP8, VP9 or AV1 frames.
+//! - Web streams ([`web`]): MJPEG ([`mjpeg`]) is received here like RTSP. HLS and video files are
+//!   played by the app; this crate makes their HTTP requests, because the UI never reaches outside
+//!   by itself.
 //!
 //! Every stream is a session ([`Videos::open`]) with a queue ([`session`]) that the panel empties
 //! with [`Videos::take`]. A slow panel loses frames, never gets them late. Every address MCS
@@ -17,6 +18,7 @@ mod rtp;
 mod rtsp;
 mod session;
 mod web;
+mod webrtc;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -25,7 +27,7 @@ use std::sync::{Arc, Mutex};
 use mcs_net::{NetError, Refusal};
 use serde::{Deserialize, Serialize};
 use session::{Session, Viewer};
-pub use web::{Fetched, FilePart};
+pub use web::{Fetched, FilePart, decrypt};
 
 /// Where a stream is, and its login (empty: none, or the one in the address, `user:password@`).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -237,7 +239,7 @@ impl Videos {
             let s = run.clone();
             let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || match source {
                 VideoSource::Rtsp { address, transport } => rtsp::run(&s, &address, transport),
-                VideoSource::Web { address, stream } => web::run(&s, &address, stream),
+                VideoSource::Web { address, stream } => web::run(&s, &address, stream, local),
                 VideoSource::Udp { port } => rtp::run(&s, port, local),
             }))
             .unwrap_or_else(|_| {
@@ -284,15 +286,6 @@ impl Videos {
     /// A playlist or a piece of an HLS stream. `last` is included.
     pub fn fetch(&self, id: u32, url: &str, first: Option<u64>, last: Option<u64>) -> Result<Fetched, String> {
         web::fetch(&*self.needed(id)?, url, first, last)
-    }
-
-    /// The server's answer to a WebRTC offer (WHEP).
-    pub fn whep(&self, id: u32, offer: &str) -> Result<String, String> {
-        let (session, viewer) = {
-            let open = self.open.lock().unwrap_or_else(|e| e.into_inner());
-            open.get(&id).map(|o| (o.session.clone(), o.viewer.clone())).ok_or(CLOSED)?
-        };
-        web::whep(&session, &viewer, offer)
     }
 
     /// Part of a video file, as its `Range` header asks.
