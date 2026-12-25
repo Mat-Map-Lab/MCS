@@ -99,7 +99,8 @@ describe("Gyro / Accel", () => {
     render(<ImuPanel />);
     fireEvent.click(screen.getByRole("checkbox", { name: "ArduPilot check" }));
     expect(await screen.findByText("⚠ spread 8.10 (IMU 3)")).toBeTruthy();
-    expect(screen.getAllByText("spread 0.00")).toHaveLength(5);
+    // Each axis draws at its own moment.
+    await waitFor(() => expect(screen.getAllByText("spread 0.00")).toHaveLength(5));
     fireEvent.change(screen.getByLabelText("What is graphed"), { target: { value: "differences" } });
     expect(await screen.findByText("+7.90")).toBeTruthy();
   });

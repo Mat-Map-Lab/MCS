@@ -33,6 +33,7 @@ import { NumCell } from "./NumCell";
 import { NameCell } from "./OverlayListPanel";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { PositionInput } from "./PositionInput";
+import "./runwayPanel.css";
 
 export function RunwayPanel() {
   const [dims, setDims] = useSetting(RUNWAY_DIMS_KEY, false);
