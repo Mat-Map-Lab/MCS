@@ -29,10 +29,7 @@ pub fn resolve(root: &Path, url_path: &str) -> Option<PathBuf> {
     let mut path = root.to_path_buf();
     let mut parts = 0;
     for part in url_path.trim_start_matches('/').split('/') {
-        let bad = part.is_empty()
-            || part == "."
-            || part == ".."
-            || part.contains(['\\', ':', '%', '\0']);
+        let bad = part.is_empty() || part == "." || part == ".." || part.contains(['\\', ':', '%', '\0']);
         if bad {
             return None;
         }
@@ -67,7 +64,10 @@ mod tests {
     fn resolves_files_inside_the_root_only() {
         let root = Path::new(r"C:\runs");
         assert_eq!(resolve(root, "/antenna-los/out.html"), Some(root.join("antenna-los").join("out.html")));
-        assert_eq!(resolve(root, "/antenna-los/vendor/plotly.js"), Some(root.join("antenna-los").join("vendor").join("plotly.js")));
+        assert_eq!(
+            resolve(root, "/antenna-los/vendor/plotly.js"),
+            Some(root.join("antenna-los").join("vendor").join("plotly.js"))
+        );
         for bad in [
             "/antenna-los/../secret.txt",
             "/../x/y",

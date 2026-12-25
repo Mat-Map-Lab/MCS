@@ -101,7 +101,12 @@ pub enum PluginPermission {
 }
 
 impl PluginPermission {
-    pub const ALL: [PluginPermission; 4] = [PluginPermission::Telemetry, PluginPermission::Mission, PluginPermission::Map, PluginPermission::Command];
+    pub const ALL: [PluginPermission; 4] = [
+        PluginPermission::Telemetry,
+        PluginPermission::Mission,
+        PluginPermission::Map,
+        PluginPermission::Command,
+    ];
 }
 
 fn default_margin() -> f64 {
@@ -218,17 +223,12 @@ fn is_id(s: &str) -> bool {
 }
 
 fn is_param_id(s: &str) -> bool {
-    (1..=40).contains(&s.len())
-        && s.starts_with(|c: char| c.is_ascii_alphabetic())
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    (1..=40).contains(&s.len()) && s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 /// A relative path that stays inside its folder.
 fn is_inside(p: &str) -> bool {
-    !p.is_empty()
-        && !p.contains(':')
-        && !p.starts_with(['/', '\\'])
-        && p.split(['/', '\\']).all(|part| !part.is_empty() && part != "." && part != "..")
+    !p.is_empty() && !p.contains(':') && !p.starts_with(['/', '\\']) && p.split(['/', '\\']).all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
 /// The `{name}`s in an argument.
@@ -255,7 +255,10 @@ impl PluginManifest {
         if Path::new(&self.exe).is_absolute() {
             return PathBuf::from(&self.exe);
         }
-        self.exe.split(['/', '\\']).filter(|p| !p.is_empty()).fold(dir.to_path_buf(), |path, part| path.join(part))
+        self.exe
+            .split(['/', '\\'])
+            .filter(|p| !p.is_empty())
+            .fold(dir.to_path_buf(), |path, part| path.join(part))
     }
 
     /// The program to run: [`Self::exe_path`] when that file exists (a program in the plugin's
@@ -307,7 +310,10 @@ fn candidates<'a>(name: &str, path: &'a std::ffi::OsStr) -> impl Iterator<Item =
     } else {
         vec![format!("{name}.exe"), format!("{name}.com")]
     };
-    std::env::split_paths(path).filter(|d| d.is_absolute()).flat_map(move |d| names.iter().map(|n| d.join(n)).collect::<Vec<_>>()).filter(|p| p.is_file())
+    std::env::split_paths(path)
+        .filter(|d| d.is_absolute())
+        .flat_map(move |d| names.iter().map(|n| d.join(n)).collect::<Vec<_>>())
+        .filter(|p| p.is_file())
 }
 
 /// Windows' `python` / `python3` in `WindowsApps` when Python isn't installed: a shortcut that
@@ -321,7 +327,9 @@ fn is_store_shortcut(p: &Path) -> bool {
         return false;
     }
     let installed = std::fs::read_dir(dir).is_ok_and(|entries| {
-        entries.flatten().any(|e| e.file_name().to_string_lossy().starts_with("PythonSoftwareFoundation.Python"))
+        entries
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with("PythonSoftwareFoundation.Python"))
     });
     !installed
 }
@@ -335,13 +343,16 @@ pub fn explain_exit(exe: &Path, code: Option<i32>) -> Option<String> {
 }
 
 impl PluginManifest {
-
     pub fn validate(&self) -> Result<(), String> {
         if self.protocol != PROTOCOL {
             return Err(format!(
                 "plugin protocol {} (this MCS understands {PROTOCOL}): {}",
                 self.protocol,
-                if self.protocol > PROTOCOL { "it needs a newer MCS" } else { "update the plugin" }
+                if self.protocol > PROTOCOL {
+                    "it needs a newer MCS"
+                } else {
+                    "update the plugin"
+                }
             ));
         }
         if !is_id(&self.id) {
@@ -382,7 +393,10 @@ impl PluginManifest {
                 };
                 if !ok {
                     return Err(match name {
-                        "mission" | "terrainDir" => format!("{{{name}}} in args needs \"{}\" in inputs", if name == "mission" { "mission" } else { "terrain" }),
+                        "mission" | "terrainDir" => format!(
+                            "{{{name}}} in args needs \"{}\" in inputs",
+                            if name == "mission" { "mission" } else { "terrain" }
+                        ),
                         _ => format!("{{{name}}} in args is not a param or one of {{mission}}, {{terrainDir}}, {{run}}, {{job}}, {{plugin}}"),
                     });
                 }
@@ -516,9 +530,7 @@ impl PluginParam {
     /// Whether `v` is a valid value for this param.
     pub fn accepts(&self, v: &PluginParamValue) -> bool {
         match (self.kind, v) {
-            (PluginParamType::Number, PluginParamValue::Number(n)) => {
-                n.is_finite() && self.min.is_none_or(|lo| *n >= lo) && self.max.is_none_or(|hi| *n <= hi)
-            }
+            (PluginParamType::Number, PluginParamValue::Number(n)) => n.is_finite() && self.min.is_none_or(|lo| *n >= lo) && self.max.is_none_or(|hi| *n <= hi),
             (PluginParamType::Text, PluginParamValue::Text(_)) => true,
             (PluginParamType::Choice, PluginParamValue::Text(s)) => self.choices.iter().any(|c| &c.value == s),
             (PluginParamType::Flag, PluginParamValue::Flag(_)) => true,
@@ -560,7 +572,10 @@ mod tests {
         assert_eq!(m.exe_path(&dir), dir.join("dist").join("AntennaLOS.exe"));
         #[cfg(windows)]
         {
-            let abs = PluginManifest { exe: r"C:\Windows\system32\cmd.exe".into(), ..m };
+            let abs = PluginManifest {
+                exe: r"C:\Windows\system32\cmd.exe".into(),
+                ..m
+            };
             assert_eq!(abs.exe_path(&dir), PathBuf::from(r"C:\Windows\system32\cmd.exe"));
         }
     }
@@ -574,7 +589,10 @@ mod tests {
         std::fs::create_dir_all(&bin).unwrap();
         let exe = if cfg!(windows) { "tool.exe" } else { "tool" };
         std::fs::write(bin.join(exe), b"").unwrap();
-        let m = |exe: &str| PluginManifest { exe: exe.into(), ..manifest(GOOD).unwrap() };
+        let m = |exe: &str| PluginManifest {
+            exe: exe.into(),
+            ..manifest(GOOD).unwrap()
+        };
 
         // On PATH (a PATH of our own: the real one varies by PC).
         let path = std::env::join_paths([Path::new("relative"), &bin]).unwrap();
@@ -589,7 +607,10 @@ mod tests {
 
         // A path into the folder is never looked up on PATH; a missing bare name says so.
         assert!(m("dist/missing.exe").find_exe(&plugin).unwrap_err().starts_with("its program is missing"));
-        assert_eq!(m("no-such-interpreter-x").find_exe(&plugin).unwrap_err(), "no-such-interpreter-x isn't installed (not in the plugin's folder or on PATH)");
+        assert_eq!(
+            m("no-such-interpreter-x").find_exe(&plugin).unwrap_err(),
+            "no-such-interpreter-x isn't installed (not in the plugin's folder or on PATH)"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -620,7 +641,10 @@ mod tests {
     #[cfg(windows)] // the Microsoft Store shortcut is Windows only
     fn the_store_python_shortcut_is_explained() {
         let store = Path::new(r"C:\Users\u\AppData\Local\Microsoft\WindowsApps\python.exe");
-        assert_eq!(explain_exit(store, Some(9009)).unwrap(), "python isn't installed: only the Microsoft Store shortcut to install it was found");
+        assert_eq!(
+            explain_exit(store, Some(9009)).unwrap(),
+            "python isn't installed: only the Microsoft Store shortcut to install it was found"
+        );
         assert_eq!(explain_exit(store, Some(1)), None);
         assert_eq!(explain_exit(Path::new(r"C:\Python312\python.exe"), Some(9009)), None);
     }
@@ -628,12 +652,26 @@ mod tests {
     #[test]
     fn args_are_filled_in() {
         let m = manifest(GOOD).unwrap();
-        let builtin: BTreeMap<&str, String> = [("mission", r"C:\r\mission.waypoints".into()), ("run", r"C:\r".into()), ("terrainDir", r"C:\srtm".into())].into();
+        let builtin: BTreeMap<&str, String> = [
+            ("mission", r"C:\r\mission.waypoints".into()),
+            ("run", r"C:\r".into()),
+            ("terrainDir", r"C:\srtm".into()),
+        ]
+        .into();
         let mut saved = BTreeMap::new();
         let values = m.values(&saved);
         assert_eq!(
             m.expand_args(&builtin, &values),
-            [r"C:\r\mission.waypoints", "-o", r"C:\r/out.html", "--srtm-dir", r"C:\srtm", "--gcs-agl", "1.5", "--crit=geo"]
+            [
+                r"C:\r\mission.waypoints",
+                "-o",
+                r"C:\r/out.html",
+                "--srtm-dir",
+                r"C:\srtm",
+                "--gcs-agl",
+                "1.5",
+                "--crit=geo"
+            ]
         );
         saved.insert("gcsAgl".into(), PluginParamValue::Number(10.0));
         saved.insert("allowMissing".into(), PluginParamValue::Flag(true));
@@ -647,10 +685,10 @@ mod tests {
     fn saved_values_that_no_longer_fit_fall_back_to_defaults() {
         let m = manifest(GOOD).unwrap();
         let saved: BTreeMap<String, PluginParamValue> = [
-            ("gcsAgl".into(), PluginParamValue::Number(500.0)),         // above max
-            ("crit".into(), PluginParamValue::Text("gone".into())),     // not a choice any more
-            ("allowMissing".into(), PluginParamValue::Number(1.0)),     // wrong type
-            ("removed".into(), PluginParamValue::Flag(true)),           // no such param
+            ("gcsAgl".into(), PluginParamValue::Number(500.0)),     // above max
+            ("crit".into(), PluginParamValue::Text("gone".into())), // not a choice any more
+            ("allowMissing".into(), PluginParamValue::Number(1.0)), // wrong type
+            ("removed".into(), PluginParamValue::Flag(true)),       // no such param
         ]
         .into();
         let v = m.values(&saved);

@@ -69,8 +69,19 @@ fn a_service_talks_json_and_stops_when_asked() {
             lines.push(service::parse(&l));
         }
     }
-    assert_eq!(lines[0], Line::Message(FromPlugin::Subscribe { topics: vec![Topic::Telemetry, Topic::Mission], hz: Some(5.0) }));
-    assert_eq!(lines[1], Line::Message(FromPlugin::Status { text: r#"ready, granted ["telemetry"]"#.into() }));
+    assert_eq!(
+        lines[0],
+        Line::Message(FromPlugin::Subscribe {
+            topics: vec![Topic::Telemetry, Topic::Mission],
+            hz: Some(5.0)
+        })
+    );
+    assert_eq!(
+        lines[1],
+        Line::Message(FromPlugin::Status {
+            text: r#"ready, granted ["telemetry"]"#.into()
+        })
+    );
     assert!(matches!(&lines[2], Line::Message(FromPlugin::Overlay { id, geojson: Some(_) }) if id == "area"));
     assert!(matches!(&lines[3], Line::Message(FromPlugin::Marker { id, draggable: true, .. }) if id == "gcs"));
     assert_eq!(lines[4], Line::Text("plain text line".into()));

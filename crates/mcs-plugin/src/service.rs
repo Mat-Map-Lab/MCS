@@ -87,7 +87,9 @@ pub enum FromPlugin {
         hz: Option<f64>,
     },
     /// One line about what it is doing, shown in SYSTEM > Plugins and its panels.
-    Status { text: String },
+    Status {
+        text: String,
+    },
     /// A line for MCS's system log.
     Log {
         #[serde(default)]
@@ -95,11 +97,16 @@ pub enum FromPlugin {
         text: String,
     },
     /// To its page(s), as `{ mcs: 1, type: "service", data }`.
-    Page { data: serde_json::Value },
+    Page {
+        data: serde_json::Value,
+    },
     /// Shapes on the maps (a GeoJSON FeatureCollection, Feature or geometry; `null` removes it).
     /// Styled by simplestyle properties: `stroke`, `stroke-width`, `stroke-opacity`, `fill`,
     /// `fill-opacity`, `marker-color`, `title`. Needs `map`.
-    Overlay { id: String, geojson: Option<serde_json::Value> },
+    Overlay {
+        id: String,
+        geojson: Option<serde_json::Value>,
+    },
     /// A point on the maps, draggable if asked (`markerMoved` comes back). Needs `map`.
     Marker {
         id: String,
@@ -110,7 +117,9 @@ pub enum FromPlugin {
         #[serde(default)]
         draggable: bool,
     },
-    RemoveMarker { id: String },
+    RemoveMarker {
+        id: String,
+    },
     /// A vehicle command: `kind`, `params`, optional `id` (echoed in `commandResult`), `sysid`
     /// (default: the vehicle selected in MCS) and `mission` (for `writeMission`). Checked by the
     /// app, which knows the commands. Needs `command`.
@@ -189,10 +198,18 @@ impl Supervisor {
             run::spawn_reader(p, Stream::Stderr, MAX_LINE, tx.clone());
         }
         drop(tx);
-        let inner = Arc::new(Inner { child: Mutex::new(child), out: Mutex::new(Outbox::default()), wake: Condvar::new(), exited: AtomicBool::new(false) });
+        let inner = Arc::new(Inner {
+            child: Mutex::new(child),
+            out: Mutex::new(Outbox::default()),
+            wake: Condvar::new(),
+            exited: AtomicBool::new(false),
+        });
 
         let w = inner.clone();
-        thread::Builder::new().name("plugin-service-in".into()).spawn(move || write_loop(&w, stdin)).map_err(|e| e.to_string())?;
+        thread::Builder::new()
+            .name("plugin-service-in".into())
+            .spawn(move || write_loop(&w, stdin))
+            .map_err(|e| e.to_string())?;
 
         let d = inner.clone();
         thread::Builder::new()
@@ -248,7 +265,12 @@ fn write_loop(inner: &Inner, mut stdin: ChildStdin) {
             }
         };
         let Some(line) = line else { break };
-        if stdin.write_all(line.as_bytes()).and_then(|_| stdin.write_all(b"\n")).and_then(|_| stdin.flush()).is_err() {
+        if stdin
+            .write_all(line.as_bytes())
+            .and_then(|_| stdin.write_all(b"\n"))
+            .and_then(|_| stdin.flush())
+            .is_err()
+        {
             break;
         }
     }
@@ -325,9 +347,18 @@ mod tests {
     fn lines_are_messages_text_or_bad() {
         assert_eq!(
             parse(r#"{"type":"subscribe","topics":["telemetry"],"hz":50}"#),
-            Line::Message(FromPlugin::Subscribe { topics: vec![Topic::Telemetry], hz: Some(50.0) })
+            Line::Message(FromPlugin::Subscribe {
+                topics: vec![Topic::Telemetry],
+                hz: Some(50.0)
+            })
         );
-        assert_eq!(parse(r#" {"type":"log","text":"hi"}"#), Line::Message(FromPlugin::Log { level: LogLevel::Info, text: "hi".into() }));
+        assert_eq!(
+            parse(r#" {"type":"log","text":"hi"}"#),
+            Line::Message(FromPlugin::Log {
+                level: LogLevel::Info,
+                text: "hi".into()
+            })
+        );
         assert_eq!(parse("Loading terrain"), Line::Text("Loading terrain".into()));
         assert!(matches!(parse(r#"{"type":"launch","what":"missiles"}"#), Line::Bad(_)));
         assert_eq!(clamp_hz(Some(50.0)), MAX_HZ);
