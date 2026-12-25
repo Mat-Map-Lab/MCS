@@ -383,7 +383,8 @@ impl Link {
                     if t.is_finished() {
                         let _ = t.join();
                     } else {
-                        let name = t.thread().name().unwrap_or_default();
+                        let thread = t.thread();
+                        let name = thread.name().unwrap_or_default();
                         log::warn!("{}: closed, but its driver still holds {name}", self.config.describe());
                     }
                 }
