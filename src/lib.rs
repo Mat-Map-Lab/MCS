@@ -287,7 +287,7 @@ impl App {
             map_type: o.map_type,
             three_d: o.three_d,
         };
-        let maps = Maps::new(MapWorld::new(rs, &cc.egui_ctx, sources.tiles, sources.heights.clone()), start);
+        let mut maps = Maps::new(MapWorld::new(rs, &cc.egui_ctx, sources.tiles, sources.heights.clone()), start);
         dock.screen = o.screen.unwrap_or(dock.screen);
         // A picture has all windows in it.
         cc.egui_ctx.set_embed_viewports(o.screenshot.is_some());
@@ -335,8 +335,10 @@ impl App {
         }
         sim.autostart(&sim::options::OPTIONS.get());
         let params = Params::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
+        let services = Services::start(&commands, &params, &cc.egui_ctx);
+        maps.world.plugins.drawings = Some(services.plugins.drawings());
         Ok(Self {
-            services: Services::start(&commands, &params, &cc.egui_ctx),
+            services,
             dock,
             settings,
             vehicle_pages: vehicle.ids(),
@@ -650,7 +652,10 @@ impl App {
                     pointed = pointed.or(g.hover);
                 }
                 Panel::Video => video.ui(ui, &at.copy),
-                Panel::LogMap => review.map.ui(ui, &mut review.review, maps, &cx),
+                Panel::LogMap => {
+                    review.map.take_overlays(plan);
+                    review.map.ui(ui, &mut review.review, maps, &cx);
+                }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
                     let rect = ui.available_rect_before_wrap();
@@ -665,7 +670,7 @@ impl App {
                         Panel::Quick => readouts::quick(ui, v, &at.copy),
                         Panel::Status => readouts::status(ui, v),
                         Panel::Messages => messages.ui(ui),
-                        Panel::DataGraph => live.data(&at.copy).ui(ui, &commands.hub, snapshot.as_ref(), v, &at.copy),
+                        Panel::DataGraph => live.data(&at.copy).ui(ui, params, snapshot.as_ref(), v, &at.copy),
                         Panel::LinkStats => live.link(&at.copy).ui(ui, &commands.hub, &at.copy),
                         Panel::Prearm => scrolled(ui, |ui| fix = prearm.ui(ui, v, messages, &commands.hub, vehicle_pages)),
                         Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),
@@ -894,6 +899,7 @@ impl eframe::App for App {
             self.mission.follow(s, self.commands.hub.is_connected(), &self.commands, &ctx);
             self.params.follow(s, self.selected, params::PULL_ON_CONNECT.get());
         }
+        self.maps.world.traffic.poll(&self.commands.hub, &ctx);
         self.take_vehicle_mission();
         self.poll_setup(&ctx);
         self.home_ground.poll(&mut self.plan, &self.heights, &ctx);

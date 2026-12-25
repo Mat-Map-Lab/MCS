@@ -1,6 +1,7 @@
 //! What lies over the map's pictures: vehicles and their lines, where they were sent, measuring,
 //! the right-click menu, the buttons and readouts at its edges (src/panels/map/).
 
+pub mod adsb;
 pub mod controls;
 pub mod cursor;
 pub mod edge_wrap;
@@ -14,6 +15,7 @@ pub mod loops;
 pub mod measure;
 pub mod notes;
 pub mod overlays;
+pub mod plugins;
 pub mod quick_click;
 pub mod relief;
 pub mod servers;
@@ -51,6 +53,8 @@ pub struct MapUi {
     pub layers_open: bool,
     /// The point right-clicked, which the open menu is for.
     pub menu_at: Option<(f64, f64)>,
+    /// The plugin's marker being dragged.
+    pub held: Option<plugins::Held>,
     /// Asked for: change the plan on this map.
     pub edit_plan: bool,
 }

@@ -14,17 +14,20 @@ use crate::cache::TileCache;
 use crate::gpu::{MAX_SLOTS, MapGpu, TileAtlas};
 use crate::heights::HeightSource;
 use crate::line::{GpuLine, short_steps};
+use crate::map_ui::adsb;
 use crate::map_ui::guided::Targets;
 use crate::map_ui::layers;
 use crate::map_ui::loops::Loops;
 use crate::map_ui::notes::Facts;
 use crate::map_ui::overlays::{self, Overlay};
+use crate::map_ui::plugins;
 use crate::map_ui::servers;
 use crate::map_ui::sources::{self, MapType};
 use crate::map_ui::vehicles::{self, Nav, TargetBearing};
 use crate::markers::MarkerGpu;
 use crate::motion::{Attitude, Fix, Motion};
 use crate::terrain_gpu::GpuAltitudes;
+use crate::theme;
 use crate::tiles::{TileSource, WORKERS};
 use crate::{data_dir, net_ui};
 
@@ -130,6 +133,9 @@ pub struct MapWorld {
     /// The vehicle the panels show; a click on another one changes it.
     pub selected: Option<u8>,
     pub targets: Targets,
+    /// Other aircraft, as the vehicles' ADS-B receivers hear them.
+    pub traffic: adsb::Traffic,
+    pub plugins: plugins::Layer,
     /// Goes up when the last vehicle went: the next one's first position is news again.
     pub epoch: u64,
     pub(crate) render: RenderState,
@@ -156,6 +162,8 @@ impl MapWorld {
             lines: Vec::new(),
             selected: None,
             targets: Targets::default(),
+            traffic: adsb::Traffic::default(),
+            plugins: plugins::Layer::default(),
             epoch: 0,
             render: rs.clone(),
             height_source,
@@ -172,6 +180,7 @@ impl MapWorld {
     pub fn begin(&mut self, ctx: &egui::Context) {
         self.offer.renew();
         self.loops.begin(ctx);
+        self.plugins.renew(&self.gpu, theme::of(ctx).accent);
         let folder = data_dir::moved();
         if std::mem::replace(&mut self.folder, folder) != folder {
             self.cache.forget();

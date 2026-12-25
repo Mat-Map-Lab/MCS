@@ -17,7 +17,7 @@ use crate::map_ui::loops::Feed;
 use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
 use crate::map_ui::relief::{self, Relief};
 use crate::map_ui::sources::{self, MapType};
-use crate::map_ui::{self, MapCx, MapUi, cursor, guided, jump, layers, notes, vehicles};
+use crate::map_ui::{self, MapCx, MapUi, adsb, cursor, guided, jump, layers, notes, vehicles};
 use crate::map_world::{MapWorld, Offer, Track};
 use crate::mission::geo::LatLon;
 use crate::mission::kept::last_home;
@@ -406,6 +406,10 @@ impl MapView {
         }
     }
 
+    fn shows_plugins(&self) -> bool {
+        self.three_d.is_none() && lists::plugins(self.role(), &self.hidden().get())
+    }
+
     /// The plan is edited on this Flight Map ("Edit plan").
     pub fn planning(&self) -> bool {
         self.planning
@@ -512,7 +516,7 @@ impl MapView {
             self.ui_2d(w, ui, &response, ppp, plan, cx);
         }
         let scale = self.three_d.is_none().then(|| cursor::meters_per_point(&self.camera, ppp));
-        let credit = self.credits();
+        let credit = self.credits(&w.plugins);
         self.over.cursor.ui(ui, rect, &w.height_source, &credit, scale);
         response
     }
@@ -659,8 +663,13 @@ impl MapView {
         let flight = self.flight;
         self.mission.show(!flight);
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
-        map_ui::quick_click::on(&response, self.mission.grabs(&response));
         let ppp = f64::from(ui.ctx().pixels_per_point());
+        let pin = self.shows_plugins() && {
+            let camera = self.camera;
+            let seen = View { camera, rect, ppp };
+            w.plugins.grabs(&response, |lat, lon| seen.screen(world(lat, lon)))
+        };
+        map_ui::quick_click::on(&response, pin || self.mission.grabs(&response));
         self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
         if let Some(o) = self.closed_3d {
             self.set_three_d(true, w, ui.ctx());
@@ -674,7 +683,7 @@ impl MapView {
             self.ui_2d(w, ui, &response, ppp, plan, cx);
         }
         let scale = self.three_d.is_none().then(|| cursor::meters_per_point(&self.camera, ppp));
-        let credit = self.credits();
+        let credit = self.credits(&w.plugins);
         ui.scope(|ui| {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
             self.over.cursor.ui(ui, rect, &w.height_source, &credit, scale);
@@ -807,6 +816,12 @@ impl MapView {
         self.menus(w, response, plan, &space, cx);
         // The measuring tool first, then the vehicles, then the mission.
         let measuring = self.over.measure.input(ui, response, |p| Some(seen.lat_lon(p)));
+        let plugins = self.shows_plugins();
+        let holding = plugins && !measuring && {
+            let place = |lat, lon| seen.screen(world(lat, lon));
+            w.plugins.input(ui, response, &mut self.over.held, place, |p| seen.lat_lon(p))
+        };
+        let measuring = measuring || holding;
         let pointed = response
             .hover_pos()
             .filter(|_| !measuring && self.flight)
@@ -817,7 +832,7 @@ impl MapView {
         let picked = pointed.filter(|_| response.clicked());
         w.selected = picked.or(w.selected);
         let dragging = !measuring && picked.is_none() && self.mission.edit(ui, response, plan, &space);
-        if response.dragged() && !dragging {
+        if response.dragged() && !dragging && !holding {
             map_ui::edge_wrap::on(response);
             let d = response.drag_delta();
             if d != Vec2::ZERO {
@@ -886,7 +901,13 @@ impl MapView {
         let live = self.log.is_none();
         let of_vehicles = w.vehicles.values().filter(|_| tracks).map(|v| &v.track);
         let shared = w.lines.iter().filter(|_| live);
-        let lines = shared.chain(&self.lines).chain(self.mission.tracks()).chain(of_vehicles).map(|t| &t.line);
+        let of_plugins = w.plugins.lines.iter().filter(|_| plugins);
+        let lines = shared
+            .chain(of_plugins)
+            .chain(&self.lines)
+            .chain(self.mission.tracks())
+            .chain(of_vehicles)
+            .map(|t| &t.line);
         // The areas of the plan lie between the tiles and the lines.
         let tiles = Tiles {
             all: &self.instances,
@@ -895,8 +916,14 @@ impl MapView {
             opacity: self.look.opacity,
         };
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, tiles, std::iter::empty()));
+        if plugins {
+            w.plugins.under(&painter, |at| view.screen(at));
+        }
         self.mission.under(&painter, &space);
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, Tiles::default(), lines));
+        if plugins {
+            w.plugins.over(&painter, rect, self.over.held.as_ref(), |at| view.screen(at));
+        }
         let place = |lat, lon| Some(view.screen(world(lat, lon)));
         if self.flight && on(&layers::GUIDED) {
             for (id, t) in w.targets.list() {
@@ -908,6 +935,11 @@ impl MapView {
         let markers = self.mission.markers(plan, &cx.shown, &view, true);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
         self.mission.over(&painter, &cx.shown, &space, |_| 0.0);
+
+        let pointer = response.hover_pos().filter(|_| pointed.is_none() && !measuring);
+        let traffic = if self.flight { &*w.traffic.list } else { &[] };
+        let at = |lat, lon| view.screen(world(lat, lon));
+        let aircraft = adsb::paint(&painter, rect, traffic, cx.vehicle, pointer, at);
 
         let mut moving = false;
         let drawn = self.drawn(w);
@@ -942,6 +974,9 @@ impl MapView {
         }
         self.sim_start.paint(&painter, view.screen(start));
         self.over.measure.paint(&painter, place);
+        if let Some(a) = &aircraft {
+            adsb::tip(&painter, rect, a);
+        }
         if moving {
             ui.ctx().request_repaint();
         }
@@ -1128,12 +1163,15 @@ impl MapView {
     }
 
     /// Whose pictures and heights are shown.
-    fn credits(&self) -> Vec<Part> {
+    fn credits(&self, plugins: &map_ui::plugins::Layer) -> Vec<Part> {
         let mut all: Vec<&[Part]> = self.look.layers.iter().map(|l| &*l.layer.attribution).collect();
         if self.three_d.is_some() || self.look.terrain() {
             for c in data_dir::terrain_credit() {
                 all.push(c);
             }
+        }
+        if self.shows_plugins() {
+            all.extend(plugins.credits.iter().map(Vec::as_slice));
         }
         let mut each: Vec<&[Part]> = Vec::new();
         for c in all {

@@ -87,6 +87,15 @@ fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
     response.clicked()
 }
 
+/// The same setting as on SETTINGS > ADS-B traffic, for every Flight Map.
+fn traffic_switch(ui: &mut Ui) {
+    let mut d = super::adsb::DISPLAY.get();
+    let hint = "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)";
+    if layers::switch(ui, &mut d.show, "ADS-B traffic", Swatch::Blank, hint).changed() {
+        super::adsb::DISPLAY.set(&d);
+    }
+}
+
 /// A column of buttons under each other from `at` down.
 fn column<R>(ui: &mut Ui, at: Rect, content: impl FnOnce(&mut Ui) -> R) -> R {
     let b = egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min));
@@ -285,6 +294,7 @@ impl MapView {
                     for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
                         l.ui(ui, &mut hidden);
                     }
+                    traffic_switch(ui);
                 }
                 self.start_switch(ui, Swatch::Blank);
                 self.expected_switch(ui, no_path);

@@ -1,5 +1,6 @@
 //! The SETTINGS screen: this program on this PC, never the vehicle's setup (src/shell/SystemView.tsx).
 
+mod adsb;
 mod general;
 pub mod link;
 mod logs;
@@ -10,11 +11,13 @@ mod spoken;
 mod theme_page;
 mod tile_servers;
 
+use eframe::egui::Ui;
+
 use crate::actions::editor::Editor;
 use crate::confirm_editor::Confirmations;
 use crate::services::Page;
 use crate::settings::Key;
-use crate::setup_screen::{Group, SetupScreen, page};
+use crate::setup_screen::{Cx, Group, SetupScreen, page};
 
 const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 
@@ -49,7 +52,15 @@ fn groups() -> Vec<Group> {
         },
         Group {
             label: "Display",
-            pages: vec![],
+            pages: vec![
+                page(
+                    "adsb",
+                    "ADS-B traffic",
+                    "Aircraft on the Flight Map: on / off, icons, range, altitude, types",
+                    adsb::page as fn(&mut Ui, &mut Cx<'_>),
+                )
+                .find("aircraft receiver transponder squawk airplane"),
+            ],
         },
         Group {
             label: "Connections",
