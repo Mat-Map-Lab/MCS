@@ -166,3 +166,37 @@ fn the_wheel_steps_all_rows_marked() {
     h.wheel(at, true, Modifiers::NONE, &mut draw);
     assert_eq!(alts(&h.plan), [102.0, 112.0, 122.0]);
 }
+
+/// A cell clicked, or reached with Tab, has its whole value selected: typing replaces it.
+#[test]
+fn typing_replaces_the_value_of_a_cell_entered() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    let write = |h: &mut Hand, text: &str, draw: &mut dyn FnMut(&mut Ui, &mut Plan)| h.frame(vec![Event::Text(text.into())], Modifiers::NONE, draw);
+    h.click("110", &mut draw);
+    write(&mut h, "15", &mut draw);
+    write(&mut h, "0", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 150.0, 120.0]);
+    // Stepped with the wheel, it still is.
+    let at = h.find("120");
+    h.click_at(at, &mut draw);
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    write(&mut h, "9", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 150.0, 9.0]);
+    // From the longitude to the altitude.
+    h.click_at(h.find("100") - vec2(73.0, 0.0), &mut draw);
+    let tab = Event::Key {
+        key: egui::Key::Tab,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    h.frame(vec![tab], Modifiers::NONE, &mut draw);
+    h.idle(&mut draw);
+    write(&mut h, "77", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [77.0, 150.0, 9.0]);
+}

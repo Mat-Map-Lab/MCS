@@ -157,7 +157,7 @@ impl ValueBox {
             })
             .inner;
         if r.gained_focus() {
-            select_all(ui.ctx(), self.id, text.len());
+            crate::units::select_all(ui.ctx(), self.id);
         }
         let mut done = None;
         if r.lost_focus() {
@@ -218,13 +218,6 @@ impl ValueBox {
             (keys + wheel) * step
         })
     }
-}
-
-fn select_all(ctx: &egui::Context, id: Id, len: usize) {
-    use egui::text::{CCursor, CCursorRange};
-    let mut s = TextEdit::load_state(ctx, id).unwrap_or_default();
-    s.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(len))));
-    s.store(ctx, id);
 }
 
 #[cfg(test)]
