@@ -20,7 +20,8 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
 4. ~~Runway tool. The new loiters and surveys (#302).~~ Done. The Expected path (#305). *In progress.*
-5. The rest of the tables below, most used first.
+5. The web planner and the demo, see "Browser". *In progress.*
+6. The rest of the tables below, most used first.
 
 CI and packages are worked on beside it, see "Release".
 
@@ -131,8 +132,8 @@ from the opposite one.
 
 ## Browser
 
-The web planner and the demo are to be this app as WebAssembly, in the same PR. `parity/wasm` is the
-start. Still needed: files, threads, clocks and dialogs through `platform`; a WebGL2 run; the website
+The web planner and the demo are to be this app as WebAssembly, in the same PR. *In progress*, first
+the planner, then the demo; no page has run yet. `parity/wasm` is the start. Still needed: files, threads, clocks and dialogs through `platform`; a WebGL2 run; the website
 build. Shaders already avoid compute and storage buffers. #184 is the related "Web browser" relay endpoint.
 
 ## Release
