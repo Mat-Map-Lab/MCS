@@ -110,7 +110,7 @@ MCS doesn't check for buildings, hills or fences on the way. Choose an altitude 
 
 ## Change altitude, speed or loiter radius
 
-Type the value, press **Enter**, then click the button. It stays gray until the value is entered.
+Type the value, then click the button. It stays gray until the box holds a value.
 
 | Row                       | What it does                                                                                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
