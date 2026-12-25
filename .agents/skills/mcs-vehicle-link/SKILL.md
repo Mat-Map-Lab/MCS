@@ -20,7 +20,8 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before it has
   a position).
-- UDP listens on this PC only unless the user asked for the network (`parse_link`, `--lan`).
+- CONNECT listens for UDP on every network (a vehicle on Wi-Fi). `--connect` and runs by script (`--do`,
+  `--screenshot`, `--bench`) listen on this PC only unless given `--lan`.
 - A dropped serial link is opened again by `reconnect.rs`: same COM port only, dead handle closed
   first; any `connect` / `disconnect` ends the wait.
 - An answer belongs to a vehicle **and a link**: the same ids on another link may be another

@@ -123,7 +123,7 @@ fn picture(buffer: &IMFMediaBuffer, area: RECT, stride: i32, lines: usize) -> Re
         return Err(bad());
     }
     // Some converters leave the fourth byte empty, which would be see-through.
-    if bytes[3] != 255 {
+    if bytes.get(3).is_some_and(|a| *a != 255) {
         bytes.iter_mut().skip(3).step_by(4).for_each(|a| *a = 255);
     }
     Ok(Picture {

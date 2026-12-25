@@ -125,7 +125,7 @@ pub struct Options {
     pub map_type: Option<String>,
     /// Connected at start (else from the top bar).
     pub connect: Option<LinkConfig>,
-    /// UDP also from other computers.
+    /// UDP also from other computers, in a run by script too (else only from the top bar).
     pub lan: bool,
     /// The screen shown first (else the last one).
     pub screen: Option<Screen>,
@@ -272,7 +272,9 @@ impl App {
         // Benchmarks and made-up missions keep nothing.
         let real = o.bench.is_none() && o.fake_mission.is_none();
         let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
-        let mut connection = Connection::new(o.lan);
+        // Runs by script stay on this PC.
+        let by_script = o.bench.is_some() || o.screenshot.is_some() || o.script.is_some();
+        let mut connection = Connection::new(o.lan || !by_script);
         data_dir::start();
         map_ui::servers::start(&data_dir::stores().0);
         settings_ui::link::start(&hub);

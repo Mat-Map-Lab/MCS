@@ -114,7 +114,7 @@ from the opposite one.
 | Feature | State | Reference |
 |---|---|---|
 | Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
-| UDP from other computers | **Differs:** the connection bar listens on this PC only unless MCS is started with `--lan` (`src/connection.rs`); the React app listened on every network, so a vehicle on Wi-Fi connected without it | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
+| UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
 | Plugins' own pages | Missing | `src/panels/plugin/` |
 | Profiles | Missing (`parity/profiles`) | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |

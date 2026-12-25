@@ -53,7 +53,7 @@ impl Default for Chosen {
 const BAUDS: [u32; 11] = [9600, 19200, 38400, 57600, 111_100, 115_200, 230_400, 460_800, 500_000, 921_600, 1_500_000];
 
 impl Chosen {
-    /// `lan`: UDP also from other computers (Windows asks about the firewall).
+    /// `lan`: UDP also from other computers, such as a vehicle on Wi-Fi (Windows asks about the firewall).
     fn config(&self, lan: bool) -> LinkConfig {
         let (host, port) = (self.host.trim().to_string(), self.port);
         match &self.kind {
