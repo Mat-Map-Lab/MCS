@@ -7,8 +7,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{Context, TextureId};
-use eframe::egui_wgpu::{RenderState, wgpu};
+use egui::{Context, TextureId};
+use egui_wgpu::{RenderState, wgpu};
 use mcs_net::{ServiceGroup, config};
 use mcs_video::{VideoEnd, VideoEndReason, Videos};
 

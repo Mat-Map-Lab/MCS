@@ -35,6 +35,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
         &["mcs-dataflash", "mcs-firmware", "mcs-geo", "mcs-mission", "mcs-net", "mcs-ulog", "mcs-util"],
     ),
     ("mcs-video", &["mcs-net"]),
+    ("mcs-video-ui", &["egui", "egui-wgpu", "mcs-net", "mcs-platform", "mcs-ui", "mcs-video"]),
     ("mcs-web-std", &[]),
 ];
 
