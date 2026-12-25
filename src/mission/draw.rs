@@ -992,7 +992,8 @@ impl PlanLayer {
     }
 
     /// Each runway's line and the approach to each of its ends (dashed, out past the last waypoint
-    /// held there), the threshold of one being drawn, and the held waypoints' distances.
+    /// held there; in 3D on its glide path, down to the aim point, else on the ground), the threshold
+    /// of one being drawn, and the held waypoints' distances.
     fn runways(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
         const APPROACH: f32 = 1.6;
         self.runway_pins.clear();
@@ -1005,7 +1006,11 @@ impl PlanLayer {
         for r in now.plan.runways() {
             let (held, ends, labels) = (now.plan.held_on(r), runway::ends(r), runway::end_labels(r));
             for (end, at_end) in ends.into_iter().enumerate() {
-                approach.piece(line(&[at_end, runway::approach_start(r, end, &held)]));
+                let start = runway::approach_start(r, end, &held);
+                match now.plan.glide_path(r, end).filter(|_| self.three_d) {
+                    Some(g) => approach.piece(on_glide(runway::aim_point(r, end), start, g.alt, g.tan)),
+                    None => approach.piece(line(&[at_end, start])),
+                }
                 let what = if end == 0 { "landing threshold" } else { "far end" };
                 self.runway_pins.push(Pin {
                     at: at(at_end, floor.over(at_end)),
@@ -1178,6 +1183,11 @@ fn rising(line: &[LatLon], from: f64, to: f64) -> Vec<At> {
         at(line[i], (if total > 0.0 { from + (to - from) * s / total } else { from }) as f32)
     };
     (0..line.len()).map(point).collect()
+}
+
+/// A glide path from its aim point, `alt` high, out to `start`, climbing by `tan` per meter.
+fn on_glide(aim: LatLon, start: LatLon, alt: f64, tan: f64) -> Vec<At> {
+    rising(&great_circle_path(&[aim, start]), alt, alt + tan * distance_m(aim, start))
 }
 
 /// A leg to a waypoint `above` the ground: the vehicle follows the ground along it. `to`: the

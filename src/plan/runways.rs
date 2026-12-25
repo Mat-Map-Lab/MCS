@@ -230,6 +230,11 @@ impl Plan {
         glide_at(r, self.home(), self.rows(), i)
     }
 
+    /// The glide path to a runway's `end`, above sea level. None: no angle set, or its height isn't known.
+    pub fn glide_path(&self, r: &Runway, end: End) -> Option<GlidePath> {
+        glide_for(r, end, self.home(), ABSOLUTE)
+    }
+
     /// The waypoints held on a runway's approaches.
     pub fn held_on(&self, r: &Runway) -> Vec<Held> {
         let rows = self.rows();
