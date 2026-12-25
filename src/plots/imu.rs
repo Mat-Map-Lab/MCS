@@ -136,8 +136,7 @@ fn check_differences(axes: [Three; 3], sensor: Sensor, from: f64) -> [Buffer; IM
         let [Some(x), Some(y), Some(z)] = pair else { return out };
         let pair = [x, y, z];
         let mut at = pair.map(|(_, theirs)| theirs.after(from - GAP));
-        for k in x.0.after(from)..x.0.t.len() {
-            let t = x.0.t[k];
+        for (k, &t) in x.0.t.iter().enumerate().skip(x.0.after(from)) {
             let mut sum = 0.0;
             let mut ok = true;
             for (a, (mine, theirs)) in pair.into_iter().enumerate() {

@@ -191,6 +191,29 @@ pub fn semibold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("semibold".into()))
 }
 
+/// Where Linux systems keep DejaVu Sans, which our packages depend on: Debian and Ubuntu, Fedora,
+/// openSUSE, Arch.
+#[cfg(target_os = "linux")]
+const DEJAVU: [&str; 4] = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+];
+
+/// The symbols the app writes as text (✈ ⚙ ▾): on Windows in Segoe UI Symbol, here in DejaVu Sans.
+/// What that lacks (⌖ ⏸ 🔒) is in the symbol fonts egui brings on Linux (Cargo.toml). Without
+/// DejaVu Sans the app starts all the same, with boxes for a few symbols.
+#[cfg(target_os = "linux")]
+fn linux_symbols() -> Option<FontData> {
+    static TOLD: std::sync::Once = std::sync::Once::new();
+    let font = DEJAVU.iter().find_map(|file| std::fs::read(file).ok()).map(FontData::from_owned);
+    if font.is_none() {
+        TOLD.call_once(|| log::warn!("DejaVu Sans is not installed: some symbols on buttons and tabs show as boxes"));
+    }
+    font
+}
+
 /// Segoe UI, as the app's `--font`: read from Windows, not bundled. Else egui's own font.
 pub fn set_fonts(ctx: &Context) {
     let mut f = FontDefinitions::default();
@@ -218,6 +241,13 @@ pub fn set_fonts(ctx: &Context) {
     };
     // Before egui's own symbols: the browser takes them from here too.
     fallback = with(&f, "symbols", &fallback);
+    // After egui's text font, before its symbols.
+    #[cfg(target_os = "linux")]
+    if let Some(font) = linux_symbols() {
+        f.font_data.insert("symbols".into(), Arc::new(font));
+        fallback.insert(1.min(fallback.len()), "symbols".into());
+        f.families.entry(FontFamily::Monospace).or_default().push("symbols".into());
+    }
     fallback = with(&f, "segoe", &fallback);
     let strong = with(&f, "segoe-bold", &fallback);
     let semi = with(&f, "segoe-semibold", &fallback);

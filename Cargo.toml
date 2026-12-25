@@ -55,6 +55,8 @@ windows = { version = "0.62", features = [
 # The window systems, and the desktop's own file dialogs.
 [target."cfg(target_os = \"linux\")".dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["wayland", "x11"] }
+# Only for its two symbol fonts: they have what DejaVu Sans lacks (src/theme.rs). Windows has its own.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 
 [target."cfg(windows)".build-dependencies]
@@ -68,7 +70,7 @@ name = "mcs"
 maintainer = "MCS contributors"
 extended-description = "Ground control station for ArduPilot and PX4 vehicles: map, missions, parameters, logs."
 section = "science"
-depends = "libc6, libgcc-s1, libudev1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libegl1"
+depends = "libc6, libgcc-s1, libudev1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libegl1, fonts-dejavu-core"
 recommends = "libvulkan1, mesa-vulkan-drivers, xdg-desktop-portal"
 assets = [
     ["packaging/stage/usr/bin/mcs-gcs", "usr/bin/", "755"],
@@ -105,6 +107,7 @@ libX11-xcb = "*"
 libXcursor = "*"
 libXi = "*"
 libglvnd-egl = "*"
+dejavu-sans-fonts = "*"
 
 [package.metadata.generate-rpm.recommends]
 vulkan-loader = "*"
