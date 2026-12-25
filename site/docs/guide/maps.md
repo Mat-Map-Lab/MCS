@@ -54,7 +54,7 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | **Base map**    | The kind of map, its source, and one overlay with its opacity.                                                              |
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
 | **Plan**        | The same three lists as you are editing them in MCS.                                                                        |
-| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start, ADS-B traffic and the expected path. |
+| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
 
 When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.

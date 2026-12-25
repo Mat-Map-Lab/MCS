@@ -272,7 +272,7 @@ fn antenna_los_colors_the_path() {
     }
     let f = b.layer.los_of.clone().expect("checked");
     let kinds = super::super::los::KINDS.iter().filter(|k| f.lines.iter().any(|l| l.0 == **k)).count();
-    let path = |b: &Bench| b.layer.parts[P::Path as usize].tracks.len();
+    let path = |b: &Bench| b.layer.parts[P::Path as usize].tracks.len() + b.layer.blocked().count();
     assert_eq!(path(&b), 1 + kinds);
     // Changed: the mission's own line until it is checked again.
     plan.set_home(40.0, -87.001, Some(900.0), None);

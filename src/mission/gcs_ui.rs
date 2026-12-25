@@ -1,5 +1,5 @@
 //! GCS mode of the Mission panel (src/panels/plan/GcsPanel.tsx): the plan's ground stations, where
-//! a 3D map's Antenna LOS checks the line of sight to the path from. Home is one (while on); each
+//! a map's Antenna LOS checks the line of sight to the path from. Home is one (while on); each
 //! point is another crew's. Below them the radio's criterion, Earth curvature and the cruise speed
 //! the obstructed stretches are timed at, and what the 3D map found ([`LosReport`]). All of it is
 //! in the plan, never sent to the vehicle.
@@ -36,7 +36,7 @@ pub struct Live {
     pub clearance: Option<f64>,
 }
 
-/// What a map in 3D with Antenna LOS on found (src/panels/map3d/antennaLos.ts).
+/// What a map with Antenna LOS on found (src/panels/map3d/antennaLos.ts).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LosReport {
     /// The stations checked; `live` follows their order.
@@ -122,7 +122,7 @@ pub fn toolbar(ui: &mut Ui, plan: &mut Plan) {
     }
     let checked = usize::from(plan.gcs.home) + plan.gcs.points.iter().filter(|p| p.enabled).count();
     let n = plural(checked, "ground station checked", "ground stations checked");
-    ui.weak(format!("{n} · for Antenna LOS on a map in 3D, never sent to the vehicle"));
+    ui.weak(format!("{n} · for Antenna LOS on a map, never sent to the vehicle"));
 }
 
 #[derive(Clone)]
@@ -209,7 +209,7 @@ fn height(ui: &mut Ui, id: impl egui::AsIdSalt, m: &mut f64) -> bool {
 }
 
 /// Everything below the toolbar. `vehicle_home`: the shown vehicle's (0, 0 is none); `report`: from
-/// a map in 3D with Antenna LOS on.
+/// a map with Antenna LOS on.
 pub fn ui(ui: &mut Ui, plan: &mut Plan, vehicle_home: Option<LatLon>, report: Option<&LosReport>) {
     let units = units::of(ui.ctx());
     if plan.gcs_pick.is_some_and(|id| id != NEW && plan.gcs.points.iter().all(|p| p.id != id)) {
@@ -395,10 +395,7 @@ fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units:
     let Some(r) = report else {
         ui.weak("Path");
         let muted = theme::of(ui.ctx()).text_muted;
-        return text(
-            ui,
-            egui::RichText::new("Not checked: turn Antenna LOS on in the Layers of a map in 3D").color(muted),
-        );
+        return text(ui, egui::RichText::new("Not checked: turn Antenna LOS on in the Layers of a map").color(muted));
     };
     if let Some(e) = &r.error {
         ui.weak("Path");

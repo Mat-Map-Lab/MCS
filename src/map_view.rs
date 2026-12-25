@@ -178,7 +178,7 @@ pub(crate) struct Keys3d {
     pub fog: Key<bool>,
     pub ground: Key<String>,
     pub waypoints: Key<bool>,
-    /// The expected path: in 2D too.
+    /// The expected path and Antenna LOS: in 2D too.
     pub expected: Key<bool>,
     pub los: Key<bool>,
     camera: Key<String>,
@@ -1071,6 +1071,7 @@ impl MapView {
         };
         let mut shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
         shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
+        shown.los = self.log.is_none() && self.keys.three_d.los.get();
         if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
             ui.ctx().request_repaint();
         }
@@ -1103,6 +1104,7 @@ impl MapView {
             .chain(&self.lines)
             .chain(self.mission.tracks())
             .chain(of_vehicles)
+            .chain(self.mission.blocked())
             .map(|t| &t.line);
         // The areas of the plan lie between the tiles and the lines.
         let tiles = Tiles {
@@ -1139,6 +1141,14 @@ impl MapView {
 
         let mut moving = false;
         let drawn = self.drawn(w);
+        let sight = shown.los.then(|| {
+            let pose = w.selected.filter(|id| drawn(*id)).and_then(|id| w.vehicles.get(&id)?.motion.shown(now));
+            let pointer = pointer.filter(|_| aircraft.is_none() && !ui.input(|i| i.pointer.any_down()));
+            self.mission.sight(&cx.shown, &space, true, pose.map(|p| (world(p.lat, p.lon), p.alt)), pointer)
+        });
+        if let Some(sight) = &sight {
+            sight.paint_rays(&painter, space.screen);
+        }
         let (heading, bearing) = (self.flight && on(&layers::HEADING), self.flight && on(&layers::BEARING));
         for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
             if self.flight
@@ -1169,6 +1179,9 @@ impl MapView {
             vehicles::icon(&painter, p, pose.angles[2] as f32, v.class, color);
         }
         self.sim_start.paint(&painter, view.screen(start));
+        if let Some(sight) = sight {
+            self.mission.sight_labels(&painter, response, &cx.shown, &space, sight);
+        }
         self.over.measure.paint(&painter, place);
         if let Some(a) = &aircraft {
             adsb::tip(&painter, rect, a);
@@ -1354,7 +1367,7 @@ impl MapView {
             }
         }
         let pointer = response.hover_pos().filter(|_| !measuring && !ui.input(|i| i.pointer.any_down()));
-        let sight = shown.los.then(|| self.mission.sight(&cx.shown, &space, aircraft, pointer));
+        let sight = shown.los.then(|| self.mission.sight(&cx.shown, &space, false, aircraft, pointer));
         for (from, to, color) in sight.iter().flat_map(|s| &s.rays) {
             rays.push(Ray::new(frame.local(from.0, from.1), frame.local(to.0, to.1), 2.0 * ppp, *color));
         }
@@ -1376,6 +1389,7 @@ impl MapView {
             .chain(w.vehicles.values().map(|v| &v.track).filter(|_| tracks))
             .chain(&self.lines)
             .chain(self.mission.tracks())
+            .chain(self.mission.blocked())
             .map(|t| (&t.line, &t.gpu_alts));
         let edge = t.edge();
         let relief = self.relief.as_ref().map_or([0.0; 3], |r| [r.scale[0], r.scale[1], self.look.opacity]);

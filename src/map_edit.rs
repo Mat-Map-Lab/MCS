@@ -244,6 +244,11 @@ impl MissionLayer {
         self.layers.iter().flat_map(PlanLayer::tracks)
     }
 
+    /// What Antenna LOS finds blocked: over every other line.
+    pub fn blocked(&self) -> impl Iterator<Item = &Track> {
+        self.layers.iter().flat_map(PlanLayer::blocked)
+    }
+
     pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
         self.layers.iter_mut().flat_map(PlanLayer::tracks_mut)
     }
@@ -813,12 +818,12 @@ impl MissionLayer {
         self.layers.iter().for_each(|l| l.under(painter, space.screen));
     }
 
-    /// Antenna LOS's lines from the ground stations. `aircraft`: where the vehicle is drawn.
-    pub fn sight(&self, s: &Shown<'_>, space: &Space<'_>, aircraft: Option<([f64; 2], f64)>, pointer: Option<Pos2>) -> Sight {
+    /// Antenna LOS's lines from the ground stations. `flat`: in 2D; `aircraft`: where the vehicle is drawn.
+    pub fn sight(&self, s: &Shown<'_>, space: &Space<'_>, flat: bool, aircraft: Option<([f64; 2], f64)>, pointer: Option<Pos2>) -> Sight {
         // What is over the path has a hover text of its own.
         let free = |p: &Pos2| self.hit(*p).is_none() && self.layers.iter().all(|l| l.label_at(*p).is_none());
         let pointer = pointer.filter(|p| self.drag.is_none() && free(p));
-        Sight::new(&s.sighted(self.editing).los, space.screen, aircraft, pointer)
+        Sight::new(&s.sighted(self.editing).los, space.screen, flat, aircraft, pointer)
     }
 
     pub fn sight_labels(&self, painter: &Painter, response: &Response, s: &Shown<'_>, space: &Space<'_>, sight: Sight) {
