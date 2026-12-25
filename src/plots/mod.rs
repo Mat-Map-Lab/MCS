@@ -325,6 +325,7 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
     });
     r.response.on_hover_text("How much time the graph shows. The last 10 minutes are kept");
     let name = |hz: u16| if hz == 0 { "Vehicle's rate".into() } else { format!("{hz} Hz") };
+    crate::setup::kit::wrap(ui, 112.0);
     ui.add_enabled_ui(!playback, |ui| {
         let list = egui::ComboBox::from_id_salt("rate").width(112.0).selected_text(name(*rate));
         let r = list.show_ui(ui, |ui| {
