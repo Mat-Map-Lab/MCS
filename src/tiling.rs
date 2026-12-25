@@ -99,15 +99,7 @@ pub fn split_off(t: &mut Tree<Pane>, tile: TileId, group: TileId) -> TileId {
     let own = t.tiles.insert_tab_tile(vec![tile]);
     let parent = t.tiles.parent_of(group);
     let both = t.tiles.insert_horizontal_tile(vec![group, own]);
-    match parent.and_then(|p| t.tiles.get_mut(p)) {
-        Some(Tile::Container(c)) => {
-            let _ = c.replace_child(group, both);
-            if let Container::Linear(l) = c {
-                l.shares.replace_with(group, both);
-            }
-        }
-        _ => t.root = Some(both),
-    }
+    crate::tile_drop::swap(t, parent, group, both);
     own
 }
 
@@ -409,6 +401,9 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         if s.active { self.theme.text } else { self.theme.text_muted }
     }
 
+    /// [`crate::tile_drop`] draws where it will land.
+    fn paint_drag_preview(&self, _: &Visuals, _: &egui::Painter, _: Option<egui::Rect>, _: egui::Rect) {}
+
     fn drag_preview_stroke(&self, _visuals: &Visuals) -> Stroke {
         Stroke::new(1.0, self.theme.accent)
     }
@@ -421,6 +416,8 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         SimplificationOptions {
             // Every panel keeps its tab: what it is dragged by.
             all_panes_must_have_tabs: self.tabs,
+            // A group dropped on another joins its tabs.
+            flatten_tabs_in_tabs: true,
             ..Default::default()
         }
     }
@@ -429,7 +426,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
 const GAP: f32 = 1.0;
 
 /// How much a tile wants the room of a growing window: its panels' most.
-fn stretch(tiles: &Tiles<Pane>, id: TileId) -> Room {
+pub(crate) fn stretch(tiles: &Tiles<Pane>, id: TileId) -> Room {
     match tiles.get(id) {
         Some(Tile::Pane(p)) => p.panel.room(),
         Some(Tile::Container(c)) => c.children().map(|c| stretch(tiles, *c)).max().unwrap_or(Room::Rest),
@@ -596,7 +593,7 @@ impl Dock {
         let shown = tree.root().is_some_and(|r| tree.tiles.is_visible_in_layout(r));
         let drawn = catch_unwind(AssertUnwindSafe(|| {
             if shown {
-                tree.ui(&mut b, ui);
+                crate::tile_drop::show(&mut tree, &mut b, ui);
             } else {
                 empty(ui, &mut b, &label, tree.root().is_some());
             }
