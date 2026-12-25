@@ -31,6 +31,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
 | `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
@@ -59,9 +60,7 @@ Cargo.toml              the `mcs` app package, the workspace (crates/) and the s
 src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
-  registry.rs           every panel there is
   connection.rs, telemetry.rs   connecting, watching the Hub
-  hud/, readouts.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   review/, debug/       flight logs; the system log and link panels
@@ -74,8 +73,12 @@ site/                   the website and user guide (`mcs-docs`)
 crates/ui/mcs-ui/  what every part of the window is made of; the app has it under its old paths (`crate::theme`)
   src/theme.rs, units.rs, coords.rs   colors and fonts, display units, positions
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
-  src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
+  src/icons.rs, toast.rs, draw.rs, job.rs   pictures on buttons; toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-hud/   the flight panels; the app has it as `crate::hud`, `crate::plots` and `crate::readouts`
+  src/lib.rs, draw.rs, tapes.rs, layout.rs, items.rs, background.rs   the HUD, its elements, and what is behind it
+  src/editor/           SETTINGS > AHRS / HUD
+  src/plots/, readouts.rs, link_stats.rs   the panels with live graphs; Quick and Status; Link Stats
 crates/ui/mcs-services/   what runs beside flying; the app has it as `crate::services`, `crate::actions` and `crate::sim`
   src/lib.rs            `Services`: all of them, started, polled and stopped together
   src/logic/, joystick/, rtk/, relay/, plugins/   each with its page or panel
@@ -90,6 +93,8 @@ crates/ui/mcs-pages/   what pages and panels share; the app has it under its old
   src/params/           `Params`: the list read from the vehicle, edits, docs, reading and writing
   src/setup_screen.rs   the frame of SETTINGS and VEHICLE, and `Cx`: what a page may use
   src/commands.rs, transfer.rs, messages.rs   sending commands, one mission transfer at a time; Messages
+  src/registry.rs, screen.rs   every panel and every screen there is
+  src/motion.rs, playback.rs   vehicles between two messages; what others do while a log plays
   src/graph.rs, tlog.rs   what draws a live graph; the folder telemetry logs are recorded in
 crates/ui/mcs-video-ui/   the Video panel; the app has it as `crate::video` (a browser has `src/no_video.rs`)
   src/lib.rs, form.rs, source.rs   the panel, the form of a stream, the user's streams

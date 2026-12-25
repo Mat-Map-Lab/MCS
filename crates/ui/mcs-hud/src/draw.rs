@@ -3,8 +3,8 @@
 
 use std::f32::consts::TAU;
 
-use eframe::egui::emath::Rot2;
-use eframe::egui::{Align, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, TextureHandle, Vec2, pos2, vec2};
+use egui::emath::Rot2;
+use egui::{Align, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, TextureHandle, Vec2, pos2, vec2};
 use mcs_vehicle::vehicle::{AirspeedSource, FlightPath, VehicleState};
 
 use super::items::UserItem;
@@ -12,8 +12,8 @@ use super::layout::{self, Element, Kind, Layout, Widget};
 use super::pen::{Pen, bold, font, hex};
 use super::style::{self, Horizon, Zones};
 use super::tapes::{self, AltSource, LimitSpeeds, Reading, SpeedBands, SpeedSource, Targets};
-use crate::theme;
-use crate::units::{Quantity, Units};
+use mcs_ui::theme;
+use mcs_ui::units::{Quantity, Units};
 
 const GREEN: Color32 = hex(0x27a33a);
 const YELLOW: Color32 = hex(0xd9a400);
@@ -168,7 +168,7 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
     };
     match s.v {
         None => {
-            let how = if crate::platform::DESKTOP {
+            let how = if mcs_platform::DESKTOP {
                 "Connect using the controls at the top right"
             } else {
                 "Press Start on SIMULATE"
@@ -235,7 +235,7 @@ fn horizon(p: &Painter, hud: Rect, s: &Scene<'_>, u: f32, ppd: f32, look: &Horiz
             let tall = half / t.aspect_ratio();
             let mut m = Mesh::with_texture(t.id());
             for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-                m.vertices.push(eframe::egui::epaint::Vertex {
+                m.vertices.push(egui::epaint::Vertex {
                     pos: pen.to(x * half, y * tall),
                     uv: pos2((x + 1.0) / 2.0, (y + 1.0) / 2.0),
                     color: WHITE,
@@ -450,11 +450,11 @@ impl Spot<'_> {
         true
     }
 
-    fn center(&self, s: &str, font: eframe::egui::FontId, color: Color32) {
+    fn center(&self, s: &str, font: egui::FontId, color: Color32) {
         self.pen.text(s, self.w / 2.0, self.h / 2.0, Align::Center, font, color);
     }
 
-    fn right(&self, s: &str, font: eframe::egui::FontId, color: Color32) {
+    fn right(&self, s: &str, font: egui::FontId, color: Color32) {
         self.pen.text(s, self.w, self.h / 2.0, Align::Max, font, color);
     }
 

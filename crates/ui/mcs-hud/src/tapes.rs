@@ -2,14 +2,14 @@
 //! which airspeed and altitude, the airspeed color bands on the inside edge, the target markers on
 //! the outside edges.
 
-use eframe::egui::Color32;
+use egui::Color32;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::params::{Params, View};
-use crate::settings::Key;
+use mcs_pages::params::{Params, View};
+use mcs_platform::settings::Key;
 
 pub const BANDS: Key<SpeedBands> = Key::new("hud.speedBands.v1", SpeedBands::default);
 pub const TARGETS: Key<Targets> = Key::new("hud.targets.v1", Targets::default);

@@ -33,12 +33,10 @@ use mcs_pages::messages::Inbox;
 use mcs_pages::params::Params;
 use mcs_pages::screen::Screen;
 use mcs_planner::plan::Plan;
-use mcs_platform::settings::Key;
 use mcs_ui::toast;
 use mcs_ui::units;
 
-/// Logic functions pause while a log plays (Log Playback).
-pub const PAUSE_IN_PLAYBACK: Key<bool> = Key::new("tlog.pauseLogic", || true);
+pub use mcs_pages::playback::PAUSE_IN_PLAYBACK;
 
 pub struct LogicFunctions {
     logic: Arc<Logic>,

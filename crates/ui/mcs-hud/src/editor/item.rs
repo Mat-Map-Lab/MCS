@@ -1,14 +1,14 @@
 //! One of the user's own elements (src/layout/UserItemEditor.tsx): its text, the value in it and
 //! how they show.
 
-use eframe::egui::color_picker::{Alpha, color_edit_button_srgba};
-use eframe::egui::{self, ComboBox, TextEdit, Ui};
+use egui::color_picker::{Alpha, color_edit_button_srgba};
+use egui::{self, ComboBox, TextEdit, Ui};
 use mcs_vehicle::hub::Hub;
 
 use super::super::items::{ITEMS, MARK, MAX_DECIMALS, MAX_TEXT, Side, UserItem};
 use super::{COLUMN, muted};
 use crate::plots::picker::{self, Picker};
-use crate::theme;
+use mcs_ui::theme;
 
 const NAME: f32 = 64.0;
 const NONE: &str = "None (text only)";

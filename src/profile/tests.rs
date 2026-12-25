@@ -304,3 +304,14 @@ fn ten_presets() {
     assert_eq!(now[0].profile.name, "0");
     PRESETS.reset();
 }
+
+#[test]
+fn profiles_know_every_hud_element() {
+    use crate::hud::{items, layout};
+    let mut ids = layout::element_ids();
+    let mut known = parts::HUD_ELEMENTS.to_vec();
+    ids.sort_unstable();
+    known.sort_unstable();
+    assert_eq!(ids, known);
+    assert_eq!((layout::LAYOUT.name.as_ref(), parts::HUD_OWN), (parts::HUD_LAYOUT, items::PREFIX));
+}

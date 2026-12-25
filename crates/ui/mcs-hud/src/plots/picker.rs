@@ -4,13 +4,13 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use eframe::egui::{self, RichText, Sense, Ui, vec2};
+use egui::{self, RichText, Sense, Ui, vec2};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::readouts::{Quantity, READOUTS};
 use mcs_vehicle::sources;
 
-use crate::theme;
-use crate::units::Units;
+use mcs_ui::theme;
+use mcs_ui::units::Units;
 
 pub const NAMED: &str = "named:";
 

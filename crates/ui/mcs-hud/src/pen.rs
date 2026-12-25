@@ -1,10 +1,10 @@
 //! Drawing in a HUD element's own box.
 
-use eframe::egui::emath::Rot2;
-use eframe::egui::epaint::TextShape;
-use eframe::egui::{Align, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, vec2};
+use egui::emath::Rot2;
+use egui::epaint::TextShape;
+use egui::{Align, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, vec2};
 
-use crate::theme;
+use mcs_ui::theme;
 
 pub const fn hex(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)

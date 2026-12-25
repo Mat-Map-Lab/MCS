@@ -18,7 +18,7 @@ pub use crate::registry::Panel;
 use crate::screens::Entry;
 use crate::tiling;
 use crate::window::Window;
-pub use mcs_pages::screen::Screen;
+pub use mcs_pages::screen::{Place, Screen};
 
 /// Goes up when saved layouts no longer fit; an older one is replaced by the default.
 const VERSION: u32 = 2;
@@ -55,16 +55,6 @@ impl<'de> Deserialize<'de> for Pane {
             },
         })
     }
-}
-
-/// Where a panel is being drawn.
-pub struct Place {
-    pub panel: Panel,
-    /// Which copy of it: for `settings::Key::at`.
-    pub copy: String,
-    /// What the screen is for: the built-in screen it is, or was made from.
-    pub kind: Screen,
-    pub screen: Screen,
 }
 
 /// Its panels, as they are until the user moves them.

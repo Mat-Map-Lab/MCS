@@ -4,18 +4,18 @@
 
 use std::collections::HashSet;
 
-use eframe::egui::{Align, Color32, Context, Id};
+use egui::{Align, Color32, Context, Id};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::readouts::{READOUTS, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::params::Params;
 use crate::plots::picker::{self, NAMED};
-use crate::settings::Key;
-use crate::theme;
-use crate::units::{METRIC, Units, fixed};
+use mcs_pages::params::Params;
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
+use mcs_ui::units::{METRIC, Units, fixed};
 
 pub const ITEMS: Key<Items> = Key::new("hud.userItems.v1", Items::default);
 /// What their element ids start with.
@@ -229,7 +229,7 @@ pub fn watch(ctx: &Context, hub: &Hub, params: &Params) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::units::Quantity;
+    use mcs_ui::units::Quantity;
 
     fn read(text: &str) -> Vec<UserItem> {
         serde_json::from_str::<Items>(text).unwrap().0

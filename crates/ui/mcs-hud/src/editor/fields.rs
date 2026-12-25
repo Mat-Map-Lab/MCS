@@ -3,18 +3,18 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use eframe::egui::color_picker::{Alpha, color_edit_button_srgba};
-use eframe::egui::{self, Color32, ComboBox, Key as K, RichText, Sense, Slider, Stroke, Ui, vec2};
+use egui::color_picker::{Alpha, color_edit_button_srgba};
+use egui::{self, Color32, ComboBox, Key as K, RichText, Sense, Slider, Stroke, Ui, vec2};
 
 use super::super::style::{HORIZON, Picture, ZONES, Zones};
 use super::super::tapes::{
     self, ALT_SOURCE, AltSource, BANDS, From, LimitSource, MARKERS, SPEED_SOURCE, Shape, SpeedBands, SpeedSource, TARGETS, Target, Targets, WIDTHS,
 };
 use super::{COLUMN, muted};
-use crate::params::View;
-use crate::platform::FileDialog;
-use crate::theme;
-use crate::units::{self, Quantity, trimmed};
+use mcs_pages::params::View;
+use mcs_platform::FileDialog;
+use mcs_ui::theme;
+use mcs_ui::units::{self, Quantity, trimmed};
 
 /// A titled part of a section.
 fn part(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {

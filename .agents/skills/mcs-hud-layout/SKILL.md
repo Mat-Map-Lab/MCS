@@ -5,7 +5,7 @@ description: "Use when adding or changing a HUD element (tapes, horizon, AOA gau
 
 # The HUD
 
-`src/hud/`: drawn with egui's painter (`draw.rs`), each element in a box at its saved place (`layout.rs`),
+`crates/ui/mcs-hud/src/`: drawn with egui's painter (`draw.rs`), each element in a box at its saved place (`layout.rs`),
 sized from the HUD's size, so it looks the same at any size. Port looks and places from the earlier app
 (`git show react-reference:src/panels/hud/hudWidgets.ts`), not from memory.
 
@@ -13,7 +13,7 @@ sized from the HUD's size, so it looks the same at any size. Port looks and plac
   or not at all); a disconnected vehicle's instruments are grayed. NO POSITION belongs only to views
   that need a position.
 - Fixed colors here are on purpose: sky, ground and warnings look alike in every theme.
-- **Motion:** the attitude is carried on between messages (`src/motion.rs`), the same way as on the
+- **Motion:** the attitude is carried on between messages (`crates/ui/mcs-pages/src/motion.rs`), the same way as on the
   maps; in log playback at the log's speed (`motion::follow`).
 - Values are in the user's units (`mcs-ui-controls`), altitudes named (above home, MSL, ground).
 - **A new element:** an `Element` with its line in `ELEMENTS` (`layout.rs`), its drawing in
@@ -30,10 +30,10 @@ sized from the HUD's size, so it looks the same at any size. Port looks and plac
   is no AOA_CRIT parameter in ArduPilot.
 - **Messages** shown on it: the latest severe one, a few seconds (`hud::MESSAGE`).
 - **Logic functions' texts** are the element `logicText` (`logic::hud_texts`).
-- The HUD keeps its width when the window gets wider (`Last` in `src/registry.rs`) and its shape when it gets
+- The HUD keeps its width when the window gets wider (`Last` in `crates/ui/mcs-pages/src/registry.rs`) and its shape when it gets
   higher (`tiling::keep_hud_shape`); it is a `Many` panel: a
   setting of one copy is a `Key::at(&at.copy)`.
 
 ## Tests
-`cargo test -p mcs --lib -- hud motion`. How it looks is seen only in a picture: beside a fake vehicle,
+`cargo test -p mcs-hud -p mcs-pages`. How it looks is seen only in a picture: beside a fake vehicle,
 armed and not, with a small and a large panel (`drive-mcs`).

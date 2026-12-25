@@ -1,11 +1,11 @@
 //! The SETTINGS screen: this program on this PC, never the vehicle's setup (src/shell/SystemView.tsx).
 
 mod adsb;
+mod bodies;
 mod general;
 pub mod link;
 mod logs;
 mod map_data;
-mod of_services;
 mod online;
 mod param_docs;
 mod profiles;
@@ -22,7 +22,7 @@ use crate::services::Page;
 use crate::services::Services;
 use crate::settings::Key;
 use crate::setup_screen::{self, Group, Lends, SetupScreen, page};
-use of_services::Confirmations;
+use bodies::Confirmations;
 
 /// What SETTINGS' pages get beside what every page has ([`setup_screen::Cx`]).
 pub struct Lent;
@@ -76,7 +76,7 @@ fn groups() -> Vec<Group<Lent>> {
                     "hud",
                     "AHRS / HUD",
                     "Move, resize, show or hide the HUD's elements",
-                    crate::hud::editor::Editor::default(),
+                    crate::hud::editor::Editor::new(crate::services::logic::hud_texts),
                 )
                 .find("layout horizon tapes airspeed altitude user items"),
                 page(

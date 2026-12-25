@@ -6,7 +6,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use eframe::egui::{self, Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2, pos2, vec2};
+use egui::{self, Color32, CornerRadius, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2, pos2, vec2};
+
+use crate::theme;
 
 /// One piece of an icon, in the units of its picture (18 wide for the map's buttons).
 pub enum Part {
@@ -25,6 +27,10 @@ use Part::{Circle, Dashed, Dot, Fill, Line, Text};
 
 pub type Icon = &'static [Part];
 const W: f32 = 1.6;
+
+/// Vehicles seen from above, in 32 × 32.
+pub const PLANE: &str = "M16 2 L18 12 L30 18 L30 20 L18 17 L17.5 25 L21 28 L21 30 L16 28.5 L11 30 L11 28 L14.5 25 L14 17 L2 20 L2 18 L14 12 Z";
+pub const ARROW: &str = "M16 2 L27 29 L16 23 L5 29 Z";
 
 pub const PLUS: Icon = &[Line("M4 9h10M9 4v10", 1.8)];
 pub const MINUS: Icon = &[Line("M4 9h10", 1.8)];
@@ -121,7 +127,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 p.circle_filled(at(pos2(*x, *y)), r * k, color);
             }
             Text(s, x, y, h) => {
-                p.text(at(pos2(*x, *y)), egui::Align2::CENTER_CENTER, s, crate::theme::bold(h * k), color);
+                p.text(at(pos2(*x, *y)), egui::Align2::CENTER_CENTER, s, theme::bold(h * k), color);
             }
         }
     }
@@ -350,6 +356,39 @@ fn triangulate(points: &[Pos2]) -> Vec<[u32; 3]> {
     out
 }
 
+/// A button in one of the columns: it looks like the panel it is on until pointed at or on.
+pub fn plate(ui: &mut Ui, size: egui::Vec2, on: bool, hint: &str) -> (Rect, Response, Color32) {
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
+    let t = theme::of(ui.ctx());
+    let back = if on {
+        t.accent_dim
+    } else if r.hovered() {
+        t.button_hover()
+    } else {
+        t.bg_panel.gamma_multiply(0.92)
+    };
+    let edge = if on { t.accent } else { t.border };
+    // Not faded when it is off: what is on the map there (a tag, the HUD) would show through.
+    let mut p = ui.painter().clone();
+    p.set_opacity(1.0);
+    p.rect(rect, CornerRadius::same(4), back, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    let color = if !ui.is_enabled() { t.text_muted.gamma_multiply(0.5) } else { t.text };
+    (rect, r.on_hover_text(hint).on_disabled_hover_text(hint), color)
+}
+
+/// How large the view's buttons are here.
+pub fn side(ui: &Ui) -> f32 {
+    ui.spacing().interact_size.y
+}
+
+/// A picture alone, as wide as high.
+pub fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
+    let (r, response, color) = plate(ui, Vec2::splat(side(ui)), on, hint);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    paint(ui.painter(), r.shrink(r.width() * 0.19), icon, color);
+    response.clicked()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -371,7 +410,7 @@ mod tests {
     /// The triangles cover the plane's outline exactly: their areas add up to its area.
     #[test]
     fn fills_a_shape_with_corners_pointing_in() {
-        for d in [super::super::vehicles::PLANE, super::super::vehicles::ARROW] {
+        for d in [PLANE, ARROW] {
             let o = &parse(d)[0];
             let p = &o.points;
             let whole: f32 = (0..p.len())

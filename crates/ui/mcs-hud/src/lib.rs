@@ -2,12 +2,18 @@
 //! ([`items`]), and how the tapes, the horizon and the gauge look ([`tapes`], [`style`]). The
 //! attitude is carried on between messages, so the horizon turns smoothly at any rate they come in.
 
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod background;
 pub mod draw;
 pub mod editor;
 pub mod items;
 pub mod layout;
+pub mod link_stats;
 mod pen;
+pub mod plots;
+pub mod readouts;
 mod smooth;
 pub mod style;
 pub mod tapes;
@@ -15,7 +21,7 @@ pub mod tapes;
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, CursorIcon, Id, Rect, Sense, Vec2};
+use egui::{self, CursorIcon, Id, Rect, Sense, Vec2};
 use mcs_util::local_time::{self, LocalTime};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::playback::PlaybackStatus;
@@ -25,13 +31,12 @@ use self::draw::{Look, Scene};
 use self::layout::{Element, Kind};
 use self::smooth::Smooth;
 use self::tapes::LimitSpeeds;
-use crate::dock::{Place, Screen};
-use crate::messages::Message;
-use crate::motion::{self, Attitude, Fix, Motion};
-use crate::params::Params;
-use crate::registry::Panel;
-use crate::services::logic;
-use crate::units;
+use mcs_pages::messages::Message;
+use mcs_pages::motion::{self, Attitude, Fix, Motion};
+use mcs_pages::params::Params;
+use mcs_pages::registry::Panel;
+use mcs_pages::screen::{Place, Screen};
+use mcs_ui::units;
 
 /// How long the vehicle's last message shows, and ARMED after arming.
 pub const MESSAGE: Duration = Duration::from_secs(8);
@@ -48,8 +53,15 @@ pub const DETAILS_BESIDE: [Panel; 7] = [
     Panel::Status,
 ];
 
+/// Where a map has its credits, over which a HUD on it draws nothing.
+pub const CREDITS: f32 = 20.0;
+
+/// The user's own texts (logic functions'), in order: the text, its color and whether it is large.
+pub type Texts = fn(&egui::Context) -> Vec<(String, egui::Color32, bool)>;
+
 #[derive(Default)]
 pub struct Hud {
+    texts: Option<Texts>,
     of: Option<u8>,
     motion: Motion,
     armed: Option<Instant>,
@@ -75,6 +87,13 @@ enum Behind {
 }
 
 impl Hud {
+    pub fn new(texts: Texts) -> Self {
+        Self {
+            texts: Some(texts),
+            ..Self::default()
+        }
+    }
+
     /// The selected vehicle's state (every one, whether or not the panel shows).
     pub fn update(&mut self, v: Option<&VehicleState>, at: Instant) {
         let sysid = v.map(|v| v.sysid);
@@ -203,17 +222,17 @@ impl Hud {
             just_armed: self.armed.is_some_and(|at| now.saturating_duration_since(at) < ARMED),
             clock: clock(&self.log_time.map_or_else(local_time::now, local_time::from_unix_local)),
             units: units::of(ctx),
-            logic: if attitude_only { Vec::new() } else { logic::hud_texts(ctx) },
+            logic: if attitude_only {
+                Vec::new()
+            } else {
+                self.texts.map_or_else(Vec::new, |t| t(ctx))
+            },
             limits: self.limits,
             picture: look.horizon.image.as_ref().filter(|_| own).and_then(|p| p.texture(ctx)),
             over: !own,
             attitude_only,
             position_needed: behind == Behind::NoScene,
-            corner: if matches!(behind, Behind::View(_) | Behind::NoScene) {
-                crate::map_ui::cursor::FOLD
-            } else {
-                0.0
-            },
+            corner: if matches!(behind, Behind::View(_) | Behind::NoScene) { CREDITS } else { 0.0 },
             editing: false,
             sample: false,
         };

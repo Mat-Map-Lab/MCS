@@ -10,7 +10,7 @@ mod snap;
 use std::sync::LazyLock;
 use std::time::Instant;
 
-use eframe::egui::{
+use egui::{
     self, Align, Align2, Color32, ComboBox, CursorIcon, Event, EventFilter, Id, Key as K, Layout as Lay, Pos2, Rect, Response, RichText, ScrollArea, Sense,
     Slider, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2,
 };
@@ -18,12 +18,11 @@ use mcs_vehicle::vehicle::VehicleState;
 
 use super::layout::{self, LAYOUT, Layout, MAX_SCALE, MAX_WIDTH_SCALE, MIN_SCALE, Placement, Widget};
 use super::{Behind, Hud, MESSAGE, draw, tapes};
-use crate::confirm::Risky;
-use crate::settings::Key;
-use crate::settings_ui::{Cx, Lent};
-use crate::setup_screen::Body;
-use crate::theme;
-use crate::units;
+use mcs_pages::setup_screen::Cx;
+use mcs_platform::settings::Key;
+use mcs_ui::confirm::Risky;
+use mcs_ui::theme;
+use mcs_ui::units;
 
 const PREVIEW: Key<String> = Key::new("layout.hud.preview", || "demo".into());
 const SHAPE: Key<String> = Key::new("layout.hud.shape", || MATCH.into());
@@ -106,10 +105,20 @@ pub struct Editor {
     /// The live preview's.
     hud: Hud,
     seen: Option<(u8, u64)>,
+    locked: bool,
 }
 
-impl Body<Lent> for Editor {
-    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+impl Editor {
+    pub fn new(texts: super::Texts) -> Self {
+        Self {
+            hud: Hud::new(texts),
+            ..Self::default()
+        }
+    }
+
+    /// `locked`: screens and panels are, and so is the HUD.
+    pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, locked: bool) {
+        self.locked = locked;
         let all = ui.available_rect_before_wrap();
         ui.allocate_rect(all, Sense::hover());
         let t = theme::of(ui.ctx());
@@ -129,10 +138,6 @@ impl Body<Lent> for Editor {
         for r in [left, right] {
             ui.painter().rect_stroke(r, 0.0, line, StrokeKind::Inside);
         }
-    }
-
-    fn scrolls(&self) -> bool {
-        false
     }
 }
 
@@ -313,7 +318,7 @@ impl Editor {
                 }
                 return;
             }
-            let locked = is_locked(cx);
+            let locked = self.locked;
             let hint = if locked { LOCKED } else { "Delete this item (Hide keeps it for later)" };
             let deleted = ui.add_enabled_ui(!locked, |ui| {
                 let b = Risky::new("delete", ("hud item", id), "Delete item").question("Delete it?");
@@ -347,13 +352,13 @@ impl Editor {
         ui.painter().rect_filled(bar, 0.0, t.bg_panel);
         ui.painter().hline(bar.x_range(), bar.top(), Stroke::new(1.0, t.border));
         let mut under = ui.new_child(UiBuilder::new().id_salt("hud middle").max_rect(bar.shrink2(vec2(10.0, 6.0))));
-        self.middle(&mut under, cx);
+        self.middle(&mut under);
         if stage.height() > 40.0 && stage.width() > 40.0 {
             self.stage(&mut ui, cx, stage, match_size);
         }
     }
 
-    fn middle(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
+    fn middle(&mut self, ui: &mut Ui) {
         ui.horizontal_top(|ui| {
             let title = RichText::new("Center").font(theme::bold(theme::of(ui.ctx()).font_size));
             let hint = "Elements in the middle third of the HUD; their settings show in the right column";
@@ -368,7 +373,7 @@ impl Editor {
                     });
                 });
             });
-            let locked = is_locked(cx);
+            let locked = self.locked;
             let hint = if locked {
                 LOCKED
             } else {
@@ -617,10 +622,6 @@ impl Editor {
             layout::change(&id, |p| (p.x, p.y) = (share(at.x, hud.width()), share(at.y, hud.height())));
         }
     }
-}
-
-fn is_locked(cx: &Cx<'_>) -> bool {
-    cx.dock.is_some_and(|d| d.locked)
 }
 
 /// Every other one darker, so it shows where each ends.

@@ -3,6 +3,18 @@
 use mcs_platform::{self as platform, Edition};
 use serde::{Deserialize, Serialize};
 
+use crate::registry::Panel;
+
+/// Where a panel is being drawn.
+pub struct Place {
+    pub panel: Panel,
+    /// Which copy of it: for `settings::Key::at`.
+    pub copy: String,
+    /// What the screen is for: the built-in screen it is, or was made from.
+    pub kind: Screen,
+    pub screen: Screen,
+}
+
 /// The screens (src/shell/screens.ts), each with a layout of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(into = "String", try_from = "String")]

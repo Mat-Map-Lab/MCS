@@ -8,7 +8,8 @@
 extern crate mcs_web_std as std;
 
 // Under the paths they had in the app.
-pub use mcs_pages::{messages, params, setup_screen, tlog, transfer};
+pub use mcs_hud::{self as hud, link_stats, plots, readouts};
+pub use mcs_pages::{messages, motion, params, registry, setup_screen, tlog, transfer};
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
@@ -27,9 +28,7 @@ pub mod debug;
 pub mod dock;
 mod edit_menu;
 pub mod guard;
-pub mod hud;
 pub mod keep_awake;
-pub mod link_stats;
 pub mod map_edit;
 pub mod map_ui;
 pub mod map_view;
@@ -37,15 +36,11 @@ pub mod map_world;
 pub mod maps;
 pub mod mission;
 pub mod mission_ui;
-pub mod motion;
 pub mod net_ui;
 pub mod old_app;
 pub mod on_screen;
-pub mod plots;
 pub mod popout;
 pub mod profile;
-pub mod readouts;
-pub mod registry;
 pub mod review;
 pub mod screens;
 pub mod script;
@@ -405,7 +400,7 @@ impl App {
             video: video::Videos::new(cc.wgpu_render_state.clone(), o.script.is_some() || o.screenshot.is_some()),
             prearm: health::Prearm::default(),
             vibe: health::Vibe::default(),
-            hud: Hud::default(),
+            hud: Hud::new(services::logic::hud_texts),
             actions: Actions::default(),
             debug: debug::Debug::default(),
             review,

@@ -20,7 +20,7 @@ Adding a panel: `mcs-ui`.
   menus that change a layout are hidden; resizing, tabs and panel contents still work. New UI that
   changes a layout checks it.
 - When the window grows, `First` panels (maps, graphs) take the room and `Last` (the HUD) keep their
-  size: `Room` in `src/registry.rs`, `tiling::resized`.
+  size: `Room` in `crates/ui/mcs-pages/src/registry.rs`, `tiling::resized`.
 
 ## How it works
 - A `Pane` is a panel and its copy (`""` the first, which has the plain settings keys). A screen made

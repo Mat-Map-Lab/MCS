@@ -6,8 +6,8 @@ pub mod tuning;
 
 use std::collections::BTreeMap;
 
-use crate::registry::Panel;
 pub use mcs_pages::graph::*;
+use mcs_pages::registry::Panel;
 
 /// The graph panels: each copy has its own samples and pause.
 #[derive(Default)]

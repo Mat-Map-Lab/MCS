@@ -1,11 +1,11 @@
 //! What a HUD is drawn over (src/panels/hud/hudBackground.ts, src/panels/video/HudVideo.tsx): its own
 //! horizon, the terrain ahead (Synthetic Vision) or one of the user's video streams. Each HUD has its own, chosen in its tab's menu.
 
-use eframe::egui::{self, Button, Id, RichText, Ui};
+use egui::{self, Button, Id, RichText, Ui};
 
-use crate::platform;
-use crate::settings::Key;
-use crate::theme;
+use mcs_platform as platform;
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
 
 const BACKGROUND: Key<String> = Key::new("hud.background", || HORIZON.into());
 const HORIZON: &str = "horizon";
@@ -21,17 +21,17 @@ pub use picture::over_video;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod picture {
-    use eframe::egui::{self, Align2, Color32, Frame, Margin, Rect, RichText, Sense, Ui, UiBuilder, vec2};
+    use egui::{self, Align2, Color32, Frame, Margin, Rect, RichText, Sense, Ui, UiBuilder, vec2};
     use mcs_vehicle::vehicle::VehicleState;
 
     use super::BACKGROUND;
-    use crate::dock::Place;
-    use crate::hud::Hud;
-    use crate::map_ui::{controls, icons};
-    use crate::messages::Message;
-    use crate::registry::Panel;
-    use crate::settings::Key;
-    use crate::video::{self, Players, STREAMS, State, Stream, Streams};
+    use crate::Hud;
+    use mcs_pages::messages::Message;
+    use mcs_pages::registry::Panel;
+    use mcs_pages::screen::Place;
+    use mcs_platform::settings::Key;
+    use mcs_ui::icons;
+    use mcs_video_ui::{self as video, Players, STREAMS, State, Stream, Streams};
 
     /// The picture fills the HUD, its edges cut off; else the whole picture shows.
     const CROP: Key<bool> = Key::new("hud.videoCrop", || true);
@@ -66,7 +66,7 @@ mod picture {
         ui.scope_builder(UiBuilder::new().max_rect(corner), |ui| {
             ui.spacing_mut().interact_size = corner.size();
             let hint = "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture.";
-            if controls::view(ui, icons::CROP, "Crop to fill", crop, hint) {
+            if icons::view(ui, icons::CROP, "Crop to fill", crop, hint) {
                 CROP.at(&at.copy).set(&!crop);
             }
         });
@@ -132,7 +132,7 @@ fn choices() -> Vec<(String, String)> {
     ];
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let streams = crate::video::STREAMS.get();
+        let streams = mcs_video_ui::STREAMS.get();
         all.extend(streams.0.iter().map(|s| (format!("{}{}", picture::VIDEO, s.id), s.shown_name())));
     }
     all

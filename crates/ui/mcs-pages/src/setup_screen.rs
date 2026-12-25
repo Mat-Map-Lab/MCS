@@ -57,6 +57,24 @@ pub struct Cx<'a, L: Lends = ()> {
     pub open: Option<&'static str>,
 }
 
+impl<L: Lends> Cx<'_, L> {
+    /// What every page gets, without what is lent.
+    pub fn plain(&self) -> Cx<'_> {
+        Cx {
+            commands: self.commands,
+            snapshot: self.snapshot,
+            vehicle: self.vehicle,
+            services: None,
+            dock: None,
+            messages: self.messages,
+            params: self.params,
+            p: self.p,
+            pages: self.pages,
+            open: None,
+        }
+    }
+}
+
 impl<'a> Cx<'a> {
     /// The same, and what the program lends.
     pub fn lend<L: Lends>(self, services: &'a mut L::Services, dock: &'a L::Dock) -> Cx<'a, L> {

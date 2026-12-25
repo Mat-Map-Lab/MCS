@@ -6,12 +6,11 @@ use std::time::Instant;
 
 use mcs_vehicle::playback::PlaybackStatus;
 
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 /// Off: vehicles are drawn as last reported, in steps (SETTINGS > General).
 pub const SMOOTHING: Key<bool> = Key::new("motion.smoothing", || true);
-/// The HUD's, while a log plays (Log Playback).
-pub const PLAYBACK_SMOOTHING: Key<bool> = Key::new("tlog.smoothPlayback", || true);
+pub use crate::playback::PLAYBACK_SMOOTHING;
 
 const BLEND_S: f64 = 0.3;
 /// Carry on no further than this past a message (a stalled link stops the vehicle).

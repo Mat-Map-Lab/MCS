@@ -25,7 +25,7 @@ user's own setup. A new file MCS keeps goes in `scripts/own-files.mjs`.
 ## 2. Options for pictures
 - `--screen flight|mission|review|vehicle|simulate|settings`; `--page <id>`: a page of VEHICLE or
   SETTINGS (ids: `vehicle/mod.rs`, `settings_ui/mod.rs`); `--panel "Log Graph,Quick"`: opens
-  panels by title (`src/registry.rs`).
+  panels by title (`registry.rs`).
 - `--fake-tiles`: made-up map and ground. `--view lat,lon,zoom`, `--map satellite|street|topo`,
   `--3d bearing,tilt`.
 - `--plan file`, `--log file` (`cargo run --example fake_log -- out.bin 6 50` makes one; `.tlog` and

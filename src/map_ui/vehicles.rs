@@ -10,8 +10,7 @@ use super::geo::{M_PER_DEG, wrap180};
 use super::icons;
 use crate::motion::Pose;
 
-pub const PLANE: &str = "M16 2 L18 12 L30 18 L30 20 L18 17 L17.5 25 L21 28 L21 30 L16 28.5 L11 30 L11 28 L14.5 25 L14 17 L2 20 L2 18 L14 12 Z";
-pub const ARROW: &str = "M16 2 L27 29 L16 23 L5 29 Z";
+pub use mcs_ui::icons::{ARROW, PLANE};
 /// The icons' picture is 32 wide, drawn this large (points).
 pub const SIZE: f32 = 40.0;
 const LINE: f32 = 200.0;
