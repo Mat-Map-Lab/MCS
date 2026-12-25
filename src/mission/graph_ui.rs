@@ -687,7 +687,7 @@ impl GraphPanel {
         };
         self.worker.request(request, a.heights(), || {
             let ctx = ctx.clone();
-            Box::new(move || ctx.request_repaint())
+            move || ctx.request_repaint()
         });
     }
 

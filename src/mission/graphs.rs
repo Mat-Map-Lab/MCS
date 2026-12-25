@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
@@ -18,6 +18,7 @@ use super::jumps::mission_jumps;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::mission_radii;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
+use super::worker::Worker;
 use crate::plan::{Item, has_altitude, has_position, is_made};
 use crate::units::Quantity;
 
@@ -478,97 +479,47 @@ impl Shown {
     }
 }
 
-#[derive(Default)]
-struct Job {
-    /// The newest one, not started yet.
-    next: Option<(Request, Arc<Ground>)>,
-    started: bool,
-    stop: bool,
-    shown: Option<Arc<Shown>>,
-}
-
-#[derive(Default)]
-struct Jobs {
-    job: Mutex<Job>,
-    work: Condvar,
-}
-
-fn lock(m: &Mutex<Job>) -> MutexGuard<'_, Job> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Works the newest request out on a thread of its own, which ends when this is dropped.
-#[derive(Default)]
+/// Works the newest request out on a thread of its own.
 pub struct GraphWorker {
-    jobs: Arc<Jobs>,
+    worker: Worker<(Request, Arc<Ground>), Shown>,
     asked: Option<Request>,
+}
+
+impl Default for GraphWorker {
+    fn default() -> Self {
+        let worker = Worker::new("mission-graph");
+        Self { worker, asked: None }
+    }
 }
 
 impl GraphWorker {
     /// Call every frame: nothing happens unless something changed. `wake`: a new graph is there.
-    pub fn request(&mut self, r: Request, ground: &Arc<Ground>, wake: impl FnOnce() -> Box<dyn Fn() + Send>) {
+    pub fn request<K: Fn() + Send + 'static>(&mut self, r: Request, ground: &Arc<Ground>, wake: impl FnOnce() -> K) {
         if self.asked.as_ref() == Some(&r) {
             return;
         }
         self.asked = Some(r.clone());
-        let mut job = lock(&self.jobs.job);
-        job.next = Some((r, ground.clone()));
-        if !job.started {
-            job.started = true;
-            let (jobs, wake) = (self.jobs.clone(), wake());
-            if let Err(e) = std::thread::Builder::new().name("mission-graph".into()).spawn(move || run(&jobs, &*wake)) {
-                log::error!("the mission graph could not start: {e}");
-                job.started = false;
-            }
-        }
-        self.jobs.work.notify_one();
+        self.worker.request((r, ground.clone()), || {
+            // The last plan's legs: more ground or another graph needs no new ones.
+            let mut last: Option<(Arc<Input>, Vec<RouteLeg>)> = None;
+            let work = move |(r, ground): (Request, Arc<Ground>)| {
+                let legs = match &last {
+                    Some((of, legs)) if Arc::ptr_eq(of, &r.input) => legs.clone(),
+                    _ => {
+                        let legs = r.input.legs();
+                        last = Some((r.input.clone(), legs.clone()));
+                        legs
+                    }
+                };
+                Shown::new(&r, legs, &ground)
+            };
+            (work, wake())
+        });
     }
 
     /// The last graph worked out: of an earlier request while the newest is in the works.
     pub fn latest(&self) -> Option<Arc<Shown>> {
-        lock(&self.jobs.job).shown.clone()
-    }
-}
-
-impl Drop for GraphWorker {
-    fn drop(&mut self) {
-        lock(&self.jobs.job).stop = true;
-        self.jobs.work.notify_one();
-    }
-}
-
-fn run(jobs: &Jobs, wake: &dyn Fn()) {
-    // The last plan's legs: more ground or another graph needs no new ones.
-    let mut last: Option<(Arc<Input>, Vec<RouteLeg>)> = None;
-    let mut job = lock(&jobs.job);
-    while !job.stop {
-        let Some((r, ground)) = job.next.take() else {
-            job = jobs.work.wait(job).unwrap_or_else(PoisonError::into_inner);
-            continue;
-        };
-        drop(job);
-        let shown = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let legs = match &last {
-                Some((of, legs)) if Arc::ptr_eq(of, &r.input) => legs.clone(),
-                _ => {
-                    let legs = r.input.legs();
-                    last = Some((r.input.clone(), legs.clone()));
-                    legs
-                }
-            };
-            Arc::new(Shown::new(&r, legs, &ground))
-        }));
-        drop(ground);
-        job = lock(&jobs.job);
-        match shown {
-            Ok(s) => {
-                job.shown = Some(s);
-                drop(job);
-                wake();
-                job = lock(&jobs.job);
-            }
-            Err(_) => log::error!("the mission graph failed"),
-        }
+        self.worker.latest()
     }
 }
 

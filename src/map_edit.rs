@@ -265,6 +265,8 @@ impl MissionLayer {
             (l.show.surveys, l.show.gcs, l.show.overlays) = (!theirs && shown.surveys, !theirs && shown.gcs, !theirs && shown.overlays);
             l.show.runways = !theirs && self.editing && shown.runways;
             (l.show.marks, l.show.waypoints) = (shown.marks, shown.waypoints);
+            // Of the vehicle's mission, or of the plan being edited.
+            l.show.expected = shown.expected && theirs != self.editing;
             // Changed since in this frame: with the next one, when what follows from it is known.
             if a.is_of(p) {
                 more |= l.sync(gpu, p, a, theirs, zoom, heights);

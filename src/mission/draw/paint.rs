@@ -17,6 +17,8 @@ use crate::units::{self, Quantity};
 pub type Project<'a> = &'a dyn Fn([f64; 2], f64) -> Option<Pos2>;
 
 const DARK: Color32 = rgb(0x1d1f22);
+/// Antenna LOS's color for no line of sight.
+const BLOCKED: Color32 = rgb(0xd42a2a);
 const RALLY: Color32 = rgb(0xc084fc);
 
 pub struct Fill {
@@ -61,6 +63,13 @@ pub struct Mark {
     pub title: String,
 }
 
+/// A loiter tighter than the aircraft turns.
+pub struct Tight {
+    pub at: At,
+    pub text: String,
+    pub title: String,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum PinKind {
     /// Of an inclusion (true) or exclusion.
@@ -91,6 +100,7 @@ pub struct Pin {
 pub enum Hit {
     Label(usize),
     Mark(usize),
+    Tight(usize),
     Fence(usize),
     Survey(usize),
     Runway(usize),
@@ -112,7 +122,7 @@ fn place(project: Project, p: &At) -> Option<Pos2> {
 impl PlanLayer {
     /// The areas: under the lines.
     pub fn under(&self, painter: &Painter, project: Project) {
-        let now = (painter.ctx().pixels_per_point(), theme::of(painter.ctx()));
+        let now = (painter.ctx().pixels_per_point(), theme::of(painter.ctx()), units::of(painter.ctx()));
         if self.seen.replace(now) != now {
             painter.ctx().request_repaint(); // the lines are made for these
         }
@@ -186,6 +196,23 @@ impl PlanLayer {
         self.tags(painter, project, &self.runway_pins, Hit::Runway, &mut hits);
         self.labels(painter, project, &mut hits);
         self.ground_marks(painter, project, &mut hits);
+        self.too_tight(painter, project, &mut hits);
+    }
+
+    /// Each above its loiter's own marker.
+    fn too_tight(&self, painter: &Painter, project: Project, hits: &mut Vec<(Rect, Hit)>) {
+        let clip = painter.clip_rect().expand(100.0);
+        for (i, l) in self.tight.iter().enumerate() {
+            let Some(p) = place(project, &l.at).filter(|p| clip.contains(*p)) else {
+                continue;
+            };
+            let text = painter.layout_no_wrap(l.text.clone(), theme::bold(11.0), Color32::WHITE);
+            let size = text.size() + vec2(12.0, 6.0);
+            let r = Rect::from_min_size(pos2(p.x - size.x / 2.0, p.y - 15.0 - size.y), size);
+            painter.rect(r, 4.0, DARK, Stroke::new(2.0, BLOCKED), StrokeKind::Inside);
+            painter.galley(r.center() - text.size() / 2.0, text, Color32::WHITE);
+            hits.push((r, Hit::Tight(i)));
+        }
     }
 
     /// The held waypoints' distances to their runway.

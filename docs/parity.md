@@ -19,7 +19,7 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
-4. ~~Runway tool. The new loiters and surveys (#302).~~ Done. The Expected path (#305). *In progress.*
+4. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
 5. The web planner and the demo, see "Browser". *In progress.*
 6. The rest of the tables below, most used first.
 
@@ -58,6 +58,7 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Feature | State | Reference |
 |---|---|---|
 | Waypoints with legs, fence, rally, overlays, surveys, ground stations; Read, Write, files | Done | `src/panels/plan/`, `src/mission/` |
+| Exporting a list or the Mission Planner set marks those lists saved | Missing: only Save and Write do (`Done::Saved` in `src/mission_ui.rs`) | `planFile.ts` |
 | Number cells: wheel steps, whole value selected on entering | Done | `NumCell` |
 | Curved lines, 2D and 3D | Done (`src/line.rs`). Rounder circles than before, and dashes run along the whole path. Not looked at: vehicle and log tracks, 3D close up, other GPUs | #274, #302 |
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
@@ -76,10 +77,11 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | ADS-B traffic | Missing; `mcs_vehicle::adsb` has the logic | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
 | Plugin drawings, this station's position | Missing | `pluginOverlay.ts`, `gcsOverlay.ts` |
 | 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain. New: over terrain not loaded yet, Terrain waypoints and their legs are drawn as if the ground were at home's height | `flownPath.ts` |
-| Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Missing | `expectedPath.ts`, #305 |
-| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Expected path, Antenna LOS, ADS-B traffic, Plugins. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
+| Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Done (`src/mission/expected_path.rs`, on a thread of its own). Not tried in the app: a vehicle's own mission on the Flight Map, a Terrain waypoint's leg following the ground (only in tests), a real plane's parameters | `expectedPath.ts`, #305 |
+| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Antenna LOS, ADS-B traffic, Plugins. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
 | 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle; the lines aren't fainter behind terrain, as they were | `models3d.ts`, `scene3d.ts` |
-| 3D: chase and cockpit cameras, the log's vehicle on the Log Map, antenna line of sight, linked views | Missing | `src/panels/map3d/` |
+| 3D: chase and cockpit cameras, the log's vehicle on the Log Map, linked views | Missing | `src/panels/map3d/` |
+| Antenna LOS in 3D (the path colored by the best line of sight, lines to the vehicle, labels, hover) and its report in MISSION > GCS | Missing. There already: the check (`crates/mcs-map/src/antenna_los.rs`), the GCS tab with the stations, radio and the report's texts (`src/mission/gcs_ui.rs`, whose `report` is always `None`). It checks the mission's own line as drawn in 3D, not the expected path, and its colored line replaces that line. A check is slow: off the UI thread (`src/mission/worker.rs`), never per frame or terrain tile | `antennaLos.ts`, `AntennaLosSection.tsx`, `Map3dPanel.tsx`, #218 |
 | 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Done | `extraLines.ts`, `tangents.ts`, #302 |
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on

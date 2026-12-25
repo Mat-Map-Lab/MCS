@@ -9,6 +9,7 @@ use eframe::egui;
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 
+use super::expected_path::{Follower, Mission};
 use super::fallbacks::fallback_params;
 use super::geo::{self, LatLon, PathPoint};
 use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Options, Request};
@@ -67,6 +68,8 @@ pub struct Analysis {
     pub limits: Option<ClimbLimits>,
     /// The connected vehicle won't follow the ground on this mission's Terrain waypoints.
     pub terrain_off: Option<TerrainOff>,
+    /// What the aircraft is expected to fly of it.
+    pub expected: Follower,
     heights: Arc<dyn HeightSource>,
     ground: GroundCheck,
 }
@@ -92,6 +95,7 @@ impl Analysis {
             extra: Vec::new(),
             limits: None,
             terrain_off: None,
+            expected: Follower::default(),
             ground: GroundCheck::new(heights.clone(), move || wake.request_repaint()),
             heights,
         }
@@ -142,6 +146,16 @@ impl Analysis {
             self.params = params;
             warn = self.work_out(plan, v.is_some_and(View::connected), rally);
         }
+        let list = v.filter(|v| v.editable() && !v.list.params.is_empty());
+        let param = |n: &str| list.and_then(|v| v.list.param(n)).map(|p| p.value);
+        self.expected
+            .update(family, list.is_some(), &param, self.revision, self.ground.ground(), ctx, || Mission {
+                home: plan.home().cloned(),
+                rows: plan.rows().to_vec(),
+                jumps: self.jumps.clone(),
+                loiters: self.loiters.clone(),
+                rally: plan.doc(MissionKind::Rally).rows().to_vec(),
+            });
         let units = units::of(ctx);
         let caution = clearance_of(CLEARANCE.get());
         let datasets = self.heights.datasets();

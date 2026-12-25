@@ -21,6 +21,7 @@ pub const EXAGGERATIONS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 5.0];
 pub const FOG: Key<bool> = Key::new("map3d.fog", || false);
 /// What covers the terrain: "elevation" (colors by height) or "map".
 pub const GROUND: Key<String> = Key::new("map3d.ground", || "elevation".into());
+pub const EXPECTED: Key<bool> = Key::new("map3d.expectedPath", || false);
 pub const WAYPOINTS: Key<bool> = Key::new("map3d.waypoints", || true);
 
 pub struct Layer {
