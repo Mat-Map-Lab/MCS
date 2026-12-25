@@ -54,7 +54,7 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             if [ -n "$files" ] && ! grep -qvE '^(site/|\.agents/.*\.md$|(AGENTS|CLAUDE)\.md$)' <<< "$files"; then app=false; fi
-            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|Cargo\.toml$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
+            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|Cargo\.toml$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
           fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"

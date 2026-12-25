@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { download } from "./download.mjs";
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packaging", "sitl-bundle");
 const SITL = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
@@ -54,9 +55,7 @@ for (const [url, rel] of FILES) {
   if (!update && fs.existsSync(dest)) continue;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   process.stdout.write(`SITL bundle: ${rel} … `);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = await download(url);
   fs.writeFileSync(dest + ".part", bytes);
   fs.renameSync(dest + ".part", dest);
   console.log(`${(bytes.length / 1048576).toFixed(1)} MB`);

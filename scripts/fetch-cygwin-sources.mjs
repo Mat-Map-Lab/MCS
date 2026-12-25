@@ -18,6 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { download } from "./download.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUNDLE = path.join(ROOT, "packaging", "sitl-bundle");
@@ -79,17 +80,11 @@ function unrebased(buf) {
   return b;
 }
 
-async function get(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
-}
-
 async function setupIni() {
   const i = process.argv.indexOf("--mirror");
   for (const m of i > 0 ? [process.argv[i + 1]] : MIRRORS) {
     try {
-      return { mirror: m.replace(/\/$/, ""), text: (await get(`${m}/x86_64/setup.ini`)).toString("utf8") };
+      return { mirror: m.replace(/\/$/, ""), text: (await download(`${m}/x86_64/setup.ini`, [2])).toString("utf8") };
     } catch (e) {
       console.warn(`Cygwin mirror ${m}: ${e.message}`);
     }
@@ -153,7 +148,7 @@ try {
     for (const v of candidates) {
       process.stdout.write(`${dll}: ${pkg} ${v.version} … `);
       const archive = path.join(tmp, path.basename(v.install.path));
-      const data = await get(`${mirror}/${v.install.path}`);
+      const data = await download(`${mirror}/${v.install.path}`);
       if (sha("sha512", data) !== v.install.sha512) throw new Error(`${v.install.path}: SHA-512 differs from setup.ini`);
       fs.writeFileSync(archive, data);
       const r = spawnSync(TAR, ["-xOf", archive, `usr/bin/${dll}`], { maxBuffer: 64 << 20 });
@@ -184,7 +179,7 @@ try {
       continue;
     }
     process.stdout.write(`${s.file} … `);
-    const data = await get(`${mirror}/${s.path}`);
+    const data = await download(`${mirror}/${s.path}`);
     if (sha("sha512", data) !== s.sha512) throw new Error(`${s.path}: SHA-512 differs from setup.ini`);
     fs.writeFileSync(dest, data);
     console.log(`${(data.length / 1048576).toFixed(1)} MB`);
