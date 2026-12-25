@@ -7,7 +7,6 @@ use serde::Serialize;
 
 /// Kind of build (MAVLink FIRMWARE_VERSION_TYPE, the low byte of `flight_sw_version`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum ReleaseType {
     Dev,
@@ -19,7 +18,6 @@ pub enum ReleaseType {
 
 /// A firmware version, e.g. 4.5.7 official, 4.6.0 beta.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FirmwareVersion {
     pub major: u8,

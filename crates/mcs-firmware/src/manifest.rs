@@ -323,7 +323,6 @@ fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
 
 /// Which firmware a flight controller runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum FirmwareVehicle {
     Copter,
@@ -338,7 +337,6 @@ pub enum FirmwareVehicle {
 
 /// Which release.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum FirmwareRelease {
     /// The current stable release (manifest "OFFICIAL").
@@ -353,7 +351,6 @@ pub enum FirmwareRelease {
 
 /// A published autopilot build (.apj) for one board.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FirmwareBuild {
     /// The board's name, e.g. "CubeOrange".

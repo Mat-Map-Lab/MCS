@@ -49,7 +49,6 @@ pub type Sender = Arc<dyn Fn(Target, &Output, bool) -> Result<(), String> + Send
 
 /// Why the joystick turned off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum StopReason {
     /// The user turned it off.
@@ -68,7 +67,6 @@ pub enum StopReason {
 
 /// What the UI hears from the joystick.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum JoystickEvent {
     Started {
@@ -96,7 +94,6 @@ pub enum JoystickEvent {
 
 /// The joystick's state for the Joystick panel (asked for while it is shown).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct JoystickSnapshot {
     /// The game controllers on the PC.
@@ -484,6 +481,10 @@ impl Joystick {
             emit,
             order: Arc::default(),
         };
+        // A page has no threads: the joystick stays off there.
+        if cfg!(target_arch = "wasm32") {
+            return Joystick { h, quit };
+        }
         let (hh, q) = (h.clone(), quit.clone());
         std::thread::Builder::new()
             .name("joystick".into())

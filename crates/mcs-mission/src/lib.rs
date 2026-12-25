@@ -2,9 +2,8 @@
 //! catalog of the waypoint table, `.mission`, `.waypoints` and QGroundControl `.plan` files,
 //! KML / KMZ shapes.
 //!
-//! No I/O (no files, no network, no link): bytes and text in, values out. That is what lets the
-//! web planner (`crates/mcs-web`, the GitHub Pages site) run this same code as WebAssembly. The
-//! MAVLink mission protocol that moves these lists to and from a vehicle is in
+//! No I/O (no files, no network, no link): bytes and text in, values out. That lets a
+//! browser build run this same code as WebAssembly. The MAVLink mission protocol that moves these lists to and from a vehicle is in
 //! `mcs_vehicle::mission`.
 
 pub mod convert;
@@ -19,7 +18,6 @@ use serde::{Deserialize, Serialize};
 /// Which of the vehicle's three lists a transfer is for. ArduPilot and PX4 store the mission,
 /// the geofence and the rally points as separate lists, all moved with the same protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum MissionKind {
     Mission,
@@ -43,7 +41,6 @@ impl MissionKind {
 /// A parameter may be NaN (MAVLink's "not set": a vehicle or a QGroundControl plan can send
 /// one); JSON has no NaN, so it travels as `null` and is read back as NaN.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MissionItem {
     pub command: u16,
@@ -94,7 +91,6 @@ impl MissionItem {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Mission {
     pub home: Option<MissionItem>,

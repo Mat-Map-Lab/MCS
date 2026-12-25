@@ -1,58 +1,52 @@
 ---
 name: mcs-packaging
-description: "Use when changing the installer, the Linux / macOS packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency's license, or the release / nightly workflows; also when SITL start / stop code changes."
+description: "Use when changing the installer, the portable zip, the Linux / macOS packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency, or the release / nightly workflows; also when SITL start / stop code changes."
 ---
 
-# Installer, simulators, licenses
+# Packages, simulators, licenses
 
 ## Licenses
-- MCS is **GPL-3.0-or-later** (`LICENSE`; `license` in `package.json` and every `Cargo.toml`).
-- **License texts are never written from memory.** `LICENSE` and `licenses/` are the official
-  files (gnu.org; GCC's COPYING.RUNTIME and libquadmath COPYING.LIB); `CONTRIBUTING.md` quotes the
-  (optional) DCO from developercertificate.org. Fetch a new text from its official source.
+- MCS is **GPL-3.0-or-later** (`LICENSE`; `license` in every `Cargo.toml`). Every dependency's license
+  must be compatible with it.
+- **License texts are never written from memory.** `LICENSE` and `licenses/` are the official files
+  (gnu.org, GCC); `CONTRIBUTING.md` quotes the optional DCO from developercertificate.org.
 - `THIRD-PARTY-NOTICES.txt` is generated from the dependencies' own license files by
-  `scripts/third-party-notices.mjs` (every platform's crates); `npm run check:notices` fails when a dependency changed. A package published without a license file gets one from
-  `licenses/third-party/` (text from its exact source commit, recorded in `sources.json` with the
-  versions it covers; a new version is reported missing until rechecked).
-- Every dependency's license must be compatible with GPL-3.0-or-later.
+  `node scripts/third-party-notices.mjs` (every platform's crates); `--check` is a CI job. A crate
+  published without a license file gets one from `licenses/third-party/` (text from its exact source
+  commit, recorded in `licenses/third-party/sources.json` with the versions it covers).
 
-## Installer
-NSIS (`bundle.windows.nsis` in `src-tauri/tauri.conf.json`): install mode `both` (just me →
-%LOCALAPPDATA%\MCS, all users → Program Files). `src-tauri/installer-hooks.nsh` adds the "Map
-and terrain data" folder page (after the files are installed: hooks can only add a page at
-`NSIS_HOOK_PREFINISHPAGE`) and records it in SHCTX `Software\MCS` `DataFolder`; written against
-tauri-cli 2.13's installer.nsi. It ships `LICENSE.txt` and
-`THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`), and the command-line tools in
-`bin\` (`mcs-firmware` skill; every OS). **No map tiles or terrain** (user
-decision). **WebView2 is NOT included** (`webviewInstallMode:
-embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). Offline installer (`offlineInstaller`, +130 MB): user decided against it
-for now.
+## Packages
+`node scripts/package.mjs [nsis|portable|deb|rpm|dmg]` builds the `dist` profile and makes this system's
+packages in `target/package/`. Each has `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the command-line
+tools (`mcs-firmware`). Don't build them to check a change: a PR that touches packaging has them built
+by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-version.mjs`).
+- **Windows installer** (`packaging/windows/installer.nsi`, our own NSIS script). It upgrades the
+  earlier Tauri-made MCS in place: uninstall entry, registry keys, folders, shortcuts, the
+  `.mission` type and app id must not change, or a PC ends up with two. `%LOCALAPPDATA%\MCS` holds the
+  user's data: never delete it whole, nor `%LOCALAPPDATA%\com.mcs.app` (the earlier app's settings).
+- The "Map and terrain data" page records `Software\MCS` `DataFolder` (`mcs-map-data`).
+- **No map tiles or terrain** (user decision).
+- **Portable zip:** starts offline (`mcs-policy.json`).
+- **Linux** (.deb, .rpm; `[package.metadata]` in `Cargo.toml`; no AppImage): the program is
+  `/usr/lib/MCS/mcs`, its command `mcs-gcs`, because `/usr/bin/mcs` is Mono's C# compiler: a package must
+  never own that file. `packaging/linux/test.sh` tries an installed one in CI.
+- **macOS** (a .dmg per CPU, ad hoc signed): builds are paused for now. Neither has simulators, so
+  no source packages.
 
-## Linux and macOS
-`.deb` / `.rpm` (Ubuntu 22.04; no AppImage: it bundles LGPL GTK, we'd owe the source), a
-`.dmg` per CPU (ad hoc signed): `tauri.<os>.conf.json`. **No simulators**, so
-no source packages.
-
-## Bundled SITL
-The stable ArduPlane / ArduCopter / ArduRover SITL ship as resources (`src-tauri/sitl-bundle/`
-→ `$INSTDIR\sitl`), fetched by `scripts/fetch-sitl.mjs` in `beforeBuildCommand` (git-ignored;
-ArduPilot publishes Windows SITL only for current stable / beta / master). Only the five 64-bit
-Cygwin DLLs the simulators load are taken (`DLLS` in the script and in `sitl.rs`; the server's
-32-bit ones are never used). The script also writes `VERSION.txt` (version and ArduPilot commit
-per program, for the About dialog) and `sitl\NOTICE.txt`
-(each file's license, and where its source is: the ArduPilot commit URL, and this version's
-GitHub Release for the Cygwin source packages, named from `cygwin-sources.json`), and copies the
-texts in `licenses/` beside it. **No source code goes in the installer.**
-`scripts/fetch-cygwin-sources.mjs` (release step) finds the Cygwin packages whose DLLs match the
-bundled ones and downloads their source to attach to the release.
-`sitl.rs` copies the bundled binaries first (`with_bundled`), takes
-a user's own build (`SitlOptions.custom_binary`), `params_file` and `extra_args`.
-**SITL must die with MCS:** it runs in a kill-on-close Windows job object.
+## Bundled SITL (Windows)
+- Stable ArduPlane / ArduCopter / ArduRover, fetched by `scripts/fetch-sitl.mjs` into
+  `packaging/sitl-bundle/` (git-ignored), installed as `sitl\`. Only the five 64-bit Cygwin DLLs they load
+  (`DLLS` in the script and in `crates/mcs-vehicle/src/sitl.rs`).
+- The script writes `VERSION.txt` and `NOTICE.txt` (each file's license, and where its source is).
+  **No source code goes in the installer:** `scripts/fetch-cygwin-sources.mjs` finds the matching Cygwin
+  source packages, attached to the release and never deleted; ArduPilot's source is its commit.
+- The app copies the bundled programs first (`src/sim/runner.rs`), or takes the user's own build.
+  **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases
-`RELEASING.md`: `release.yml` (one Run workflow) builds and publishes. The Cygwin
-source packages are assets of the release the notice links to, never deleted; ArduPilot's
-source: its commit, not archived (user decision, 2026-12-04). Nightlies: `nightly.yml`, one
-rolling `nightly` prerelease with only the current build and its source packages
-(user decision, 2026-12-07). Both attest the packages; `site/` only
-links them. Planner image: `FROM scratch`, ours only (user decision; RELEASING.md).
+`RELEASING.md` (still describes the Tauri build in places); the workflows are the truth:
+`.github/workflows/release.yml` (one Run workflow) uses `build.yml`; `nightly.yml` keeps one rolling
+prerelease. Both attest the packages. Two repository variables hold back the browser build:
+`WEB_RELEASE` (a tag or `latest`; unset, the website keeps 0.10.0's planner and demo, `pages.yml`) and
+`PUBLISH_PLANNER_IMAGE` (`true` publishes the planner's container, `planner-image.yml`). `site/` only links them. Never publish, tag or run a release
+yourself unless the user asks.

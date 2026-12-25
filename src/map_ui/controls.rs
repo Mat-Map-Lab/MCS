@@ -1,0 +1,523 @@
+//! The buttons over the map (src/panels/map/MapControls.tsx): tools top left, the view top right,
+//! and the Layers panel.
+
+use eframe::egui::{self, Color32, CornerRadius, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
+
+use super::MapCx;
+use super::icons::{self, Icon};
+use super::layers::{self, Swatch, section};
+use super::view_3d::Seat;
+use crate::map_view::MapView;
+use crate::map_world::{MapWorld, Offer};
+use crate::mission::layers::Role;
+use crate::plan::{Mode, Plan};
+use crate::theme;
+use crate::units::{self, Quantity};
+
+pub const TOOL: egui::Vec2 = vec2(58.0, 42.0);
+const VIEW: f32 = 29.0;
+/// Between a column and the map's edge.
+const EDGE: f32 = 10.0;
+
+/// A button in one of the columns: it looks like the panel it is on until pointed at or on.
+fn plate(ui: &mut Ui, size: egui::Vec2, on: bool, hint: &str) -> (Rect, Response, Color32) {
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
+    let t = theme::of(ui.ctx());
+    let back = if on {
+        t.accent_dim
+    } else if r.hovered() {
+        t.button_hover()
+    } else {
+        t.bg_panel.gamma_multiply(0.92)
+    };
+    let edge = if on { t.accent } else { t.border };
+    // Not faded when it is off: what is on the map there (a tag, the HUD) would show through.
+    let mut p = ui.painter().clone();
+    p.set_opacity(1.0);
+    p.rect(rect, CornerRadius::same(4), back, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    let color = if !ui.is_enabled() { t.text_muted.gamma_multiply(0.5) } else { t.text };
+    (rect, r.on_hover_text(hint).on_disabled_hover_text(hint), color)
+}
+
+/// A tool: a picture over its name.
+pub fn tool(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
+    let (r, response, color) = plate(ui, TOOL, on, hint);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    icons::paint(ui.painter(), Rect::from_center_size(r.center() - vec2(0.0, 6.0), vec2(22.0, 22.0)), icon, color);
+    let at = pos2(r.center().x, r.bottom() - 4.0);
+    ui.painter()
+        .text(at, egui::Align2::CENTER_BOTTOM, name, egui::FontId::proportional(10.0), color);
+    response.clicked()
+}
+
+/// A tool of the plan's column, which is drawn round them. `colors`: its picture's, and its
+/// background's when on.
+pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint: &str, colors: Option<(Color32, Color32)>) -> bool {
+    let r = ui.interact(at, ui.scope_id().with(name), Sense::click());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    let t = theme::of(ui.ctx());
+    let (color, back) = colors.unwrap_or((t.text, t.accent_dim));
+    let (fill, edge) = match (on, r.hovered()) {
+        (true, _) => (back, if colors.is_some() { color } else { t.accent }),
+        (false, true) => (t.button_hover(), t.border),
+        _ => (Color32::TRANSPARENT, Color32::TRANSPARENT),
+    };
+    ui.painter().rect(at, 3.0, fill, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    let (icon_color, name_color) = if on { (Color32::WHITE, Color32::WHITE) } else { (color, t.text_muted) };
+    icons::paint(
+        ui.painter(),
+        Rect::from_center_size(at.center() - vec2(0.0, 6.0), vec2(22.0, 22.0)),
+        icon,
+        icon_color,
+    );
+    let bottom = pos2(at.center().x, at.bottom() - 3.0);
+    let font = |size| egui::FontId::proportional(size);
+    let mut text = ui.painter().layout_no_wrap(name.into(), font(10.0), name_color);
+    if text.size().x > at.width() - 2.0 {
+        let size = 10.0 * (at.width() - 2.0) / text.size().x;
+        text = ui.painter().layout_no_wrap(name.into(), font(size), name_color);
+    }
+    let corner = egui::Align2::CENTER_BOTTOM.anchor_size(bottom, text.size()).min;
+    ui.painter().galley(corner, text, name_color);
+    r.on_hover_text(hint).clicked()
+}
+
+/// How large the view's buttons are here.
+fn side(ui: &Ui) -> f32 {
+    ui.spacing().interact_size.y
+}
+
+/// `count` of the view's buttons fit in a map this `high`: smaller ones on a low map.
+fn side_for(count: f32, high: f32) -> f32 {
+    const GAP: f32 = 4.0;
+    let room = high - 2.0 * EDGE - 18.0 - 2.0 * GAP;
+    (room / count - GAP).clamp(18.0, VIEW)
+}
+
+pub(crate) fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
+    let (r, response, color) = plate(ui, Vec2::splat(side(ui)), on, hint);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    icons::paint(ui.painter(), r.shrink(r.width() * 0.19), icon, color);
+    response.clicked()
+}
+
+/// The same setting as on SETTINGS > ADS-B traffic, for every Flight Map.
+fn traffic_switch(ui: &mut Ui) {
+    let mut d = super::adsb::DISPLAY.get();
+    let hint = "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)";
+    if layers::switch(ui, &mut d.show, "ADS-B traffic", Swatch::Blank, hint).changed() {
+        super::adsb::DISPLAY.set(&d);
+    }
+}
+
+/// A column of buttons under each other from `at` down.
+fn column<R>(ui: &mut Ui, at: Rect, content: impl FnOnce(&mut Ui) -> R) -> R {
+    let b = egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min));
+    ui.scope_builder(b, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        content(ui)
+    })
+    .inner
+}
+
+/// The size (1: normal) for the Layers panel to fit without scrolling, a step nearer than `scale`, at
+/// which it is `high`. It grows again only with room to spare, so it never goes to and fro.
+fn fitting(high: f32, room: f32, scale: f32) -> f32 {
+    const STEP: f32 = 0.05;
+    const LEAST: f32 = 0.7;
+    if high > room {
+        (scale - STEP).max(LEAST)
+    } else if scale < 1.0 && high * (scale + STEP) / scale + 10.0 < room {
+        (scale + STEP).min(1.0)
+    } else {
+        scale
+    }
+}
+
+/// What the Layers panel says of the mission.
+struct Notes {
+    /// Why there is no expected path.
+    no_path: Option<&'static str>,
+    /// Of Antenna LOS; true: an error.
+    sight: Option<(String, bool)>,
+}
+
+impl MapView {
+    pub(crate) fn controls(&mut self, w: &mut MapWorld, ui: &mut Ui, rect: Rect, plan: &mut Plan, cx: &MapCx<'_>) {
+        self.hud(w, ui, rect, cx);
+        let (flight, editing) = (self.flight, self.role() == Role::Plan);
+        let left = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(TOOL.x, rect.height()));
+        let (mut beside, mut covered) = (None, None);
+        if editing {
+            // Never over whose pictures these are.
+            let bottom = self.over.cursor.credit.map_or(rect.bottom() - EDGE, |c| c.top() - 4.0);
+            let room = Rect::from_min_max(left.min, pos2(rect.right() - EDGE, bottom));
+            let (tools, notes) = self.mission.toolbar(ui, room, plan);
+            (beside, covered) = (Some(notes), Some(tools));
+        }
+        let under = column(ui, left, |ui| {
+            if let Some(log) = &mut self.log {
+                log.tools(ui);
+                return ui.min_rect().bottom();
+            }
+            if flight {
+                let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
+                if tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
+                    self.over.edit_plan = true;
+                }
+                if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {
+                    w.clear_tracks();
+                }
+            }
+            ui.min_rect().bottom()
+        });
+        self.over.cursor.covered = covered;
+        self.notes(w, ui, rect, beside.unwrap_or(pos2(left.left(), under + 4.0)));
+
+        let right = Rect::from_min_size(rect.right_top() + vec2(-EDGE - VIEW, EDGE), vec2(VIEW, rect.height()));
+        column(ui, right, |ui| self.view_buttons(w, ui, rect, plan, cx));
+    }
+
+    fn view_buttons(&mut self, w: &MapWorld, ui: &mut Ui, rect: Rect, plan: &Plan, cx: &MapCx<'_>) {
+        let (flight, flat) = (self.flight, self.three_d.is_none());
+        let usual = ui.spacing().interact_size;
+        let count = if !flat {
+            11.0
+        } else if flight {
+            7.0
+        } else {
+            5.0
+        };
+        ui.spacing_mut().interact_size = Vec2::splat(side_for(count, rect.height()));
+        let seat = if flat { Seat::Orbit } else { self.seat(w) };
+        // The other cameras are where the vehicle is.
+        let free = seat == Seat::Orbit;
+        for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, "Zoom out", -1.0)] {
+            if ui.add_enabled_ui(free, |ui| view(ui, icon, name, false, name)).inner {
+                match &self.three_d {
+                    Some(t) => self.mover.zoom(&t.orbit, by),
+                    None => {
+                        let mut to = self.going_to();
+                        to.zoom_at(by, [0.0; 2]);
+                        self.ease_to(to, 0.3);
+                    }
+                }
+                ui.ctx().request_repaint();
+            }
+        }
+        if let Some(t) = &self.three_d {
+            ui.add_enabled_ui(free, |ui| {
+                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, "North up");
+                icons::compass(ui.painter(), r.shrink(r.width() * 0.1), t.bearing() as f32, color);
+                if response.clicked() {
+                    self.mover.nudge(&t.orbit, -t.orbit.bearing, 0.0);
+                    ui.ctx().request_repaint();
+                }
+            });
+        }
+        let zoom = self.three_d.as_ref().map_or(self.camera.zoom, |t| t.orbit.to_2d(self.size_px[1]).zoom);
+        let t = theme::of(ui.ctx());
+        let (r, response) = ui.allocate_exact_size(vec2(side(ui), 18.0), Sense::hover());
+        ui.painter().rect_filled(r, 4.0, t.bg_panel.gamma_multiply(0.92));
+        let center = egui::Align2::CENTER_CENTER;
+        ui.painter().text(r.center(), center, format!("{zoom:.1}"), theme::bold(11.0), t.text);
+        response.on_hover_text("Zoom level");
+        ui.add_space(4.0);
+
+        if view(ui, icons::THREE_D, "3D", !flat, "3D terrain") {
+            self.switch_three_d(flat, w, ui.ctx());
+        }
+        if !flat {
+            self.cameras(w, ui, seat, plan);
+        } else if flight {
+            let hint = "Follow: keep the selected vehicle centered (dragging the map stops it)";
+            if view(ui, icons::FOLLOW, "Follow", self.follow, hint) {
+                self.set_follow(!self.follow);
+            }
+            if view(ui, icons::CENTER, "Center", false, "Center on the selected vehicle") {
+                self.center_on_vehicle(w);
+            }
+        }
+        // The Log Map's are the log's, whatever the plan has.
+        let (none, hint) = match &self.log {
+            Some(l) => (l.extent.is_empty(), "Zoom to the log's tracks"),
+            None => {
+                let hint = "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)";
+                (
+                    self.to_fit(plan, cx).is_empty(),
+                    if flight {
+                        "Fit: zoom to the mission, geofence and rally points"
+                    } else {
+                        hint
+                    },
+                )
+            }
+        };
+        ui.add_enabled_ui(!none, |ui| {
+            if view(ui, icons::FIT, "Fit", false, hint) {
+                match self.log.as_ref().map(|l| l.extent.clone()) {
+                    Some(points) => self.show_points(&points, 0.4),
+                    None => self.show_all(&self.to_fit(plan, cx)),
+                }
+            }
+        });
+        if !flat {
+            let on = seat == Seat::Cockpit;
+            let hint = if on {
+                "Draw the HUD over the cockpit view"
+            } else {
+                "The HUD over the view (Cockpit camera)"
+            };
+            let key = &self.keys.three_d.hud;
+            let shown = key.get();
+            if ui.add_enabled_ui(on, |ui| view(ui, icons::HUD, "HUD", on && shown, hint)).inner {
+                key.set(&!shown);
+            }
+        }
+        let open = self.over.layers_open;
+        if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+            self.over.layers_open = !open;
+        }
+        if self.over.layers_open {
+            let top = ui.min_rect().bottom() - side(ui);
+            ui.spacing_mut().interact_size = usual;
+            let of = if self.flight { cx.shown.of_vehicle } else { cx.shown.of_plan };
+            let notes = Notes {
+                no_path: of.expected.off,
+                sight: cx.shown.sighted(!self.flight).los.note(),
+            };
+            self.layers_panel(ui, rect, top, plan.mode(), &w.offer, &notes);
+        }
+    }
+
+    /// The only button over Synthetic Vision, top left.
+    pub(crate) fn layers_button(&mut self, ui: &mut Ui, rect: Rect, mode: Mode, offer: &Offer) {
+        let at = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(VIEW, rect.height()));
+        column(ui, at, |ui| {
+            let usual = ui.spacing().interact_size;
+            ui.spacing_mut().interact_size = Vec2::splat(VIEW);
+            let open = self.over.layers_open;
+            if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+                self.over.layers_open = !open;
+            }
+            if self.over.layers_open {
+                ui.spacing_mut().interact_size = usual;
+                self.layers_panel(ui, rect, at.top(), mode, offer, &Notes { no_path: None, sight: None });
+            }
+        });
+    }
+
+    /// Where the 3D view is looked from.
+    fn cameras(&mut self, w: &MapWorld, ui: &mut Ui, seat: Seat, plan: &Plan) {
+        let vehicle = self.pose_3d(w, std::time::Instant::now()).is_some();
+        for s in Seat::ALL {
+            let can = vehicle || s == Seat::Orbit;
+            let hint = if can {
+                s.hint().to_owned()
+            } else {
+                format!("{} (needs a vehicle's position)", s.hint())
+            };
+            if ui.add_enabled_ui(can, |ui| view(ui, s.icon(), s.name(), seat == s, &hint)).inner && vehicle {
+                self.set_seat(s);
+                ui.ctx().request_repaint();
+            }
+        }
+        let (orbits, with) = (seat == Seat::Orbit, vehicle && self.with_vehicle());
+        let (name, hint) = match (vehicle, orbits, with) {
+            (false, ..) => ("Orbit home", "Orbit home again (Home)"),
+            (true, false, _) => ("Orbit the vehicle", "Orbit the vehicle again (Orbit camera)"),
+            (true, true, true) => ("Orbit the vehicle", "Orbiting the vehicle"),
+            (true, true, false) => ("Orbit the vehicle", "Orbit the vehicle again (Home)"),
+        };
+        if ui.add_enabled_ui(orbits && !with, |ui| view(ui, icons::CENTER, name, false, hint)).inner {
+            self.orbit_vehicle(w, plan);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, notes: &Notes) {
+        const WIDTH: f32 = 250.0;
+        // Beside its button; higher when there is no room below.
+        let right = if self.synthetic {
+            (rect.left() + EDGE + VIEW + 6.0 + WIDTH).min(rect.right() - EDGE)
+        } else {
+            rect.right() - EDGE - VIEW - 6.0
+        };
+        let id = ui.scope_id().with("layers");
+        let (high, scale): (f32, f32) = ui.data(|d| d.get_temp(id)).unwrap_or((300.0, 1.0));
+        let top = top.min(rect.bottom() - high - EDGE).max(rect.top() + EDGE);
+        let area = Rect::from_min_max(pos2((right - WIDTH).max(rect.left()), top), pos2(right, rect.bottom() - EDGE));
+        let t = theme::of(ui.ctx());
+        let shown = Rect::from_min_size(area.min, vec2(area.width(), high.min(area.height())));
+        super::cover(ui, shown, "layers cover");
+        let r = ui.scope_builder(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
+            layers::shrink(ui, scale);
+            egui::Frame::new()
+                .fill(t.bg_panel)
+                .stroke(Stroke::new(1.0, t.border))
+                .corner_radius(4.0)
+                .shadow(egui::Shadow {
+                    offset: [0, 4],
+                    blur: 14,
+                    spread: 0,
+                    color: Color32::from_black_alpha(115),
+                })
+                .inner_margin(egui::Margin::symmetric(10, 8))
+                .show(ui, |ui| {
+                    ui.set_width(area.width() - 22.0);
+                    let content = egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
+                        self.layers_content(ui, mode, offer, notes);
+                    });
+                    // Its whole height, scrolled or not.
+                    content.content_size.y + 18.0
+                })
+                .inner
+        });
+        let now = (r.inner, fitting(r.inner, rect.height() - 2.0 * EDGE, scale));
+        if now != (high, scale) {
+            ui.data_mut(|d| d.insert_temp(id, now));
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer, notes: &Notes) {
+        let three_d = self.three_d.is_some();
+        let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
+        let was = hidden.clone();
+        if three_d {
+            self.terrain_section(ui, &mut hidden);
+        }
+        if !three_d || !self.keys.three_d.elevation() {
+            section(ui, "Base map");
+            self.type_menu(ui, offer, |ui, name, control| layers::field(ui, name, |ui| control(ui)));
+        }
+        match &self.log {
+            Some(log) => log.layers(ui),
+            None if three_d => {
+                self.layers_3d(ui, mode, &mut hidden);
+                if !self.synthetic {
+                    self.expected_switch(ui, notes.no_path);
+                    self.sight_switch(ui, notes);
+                }
+            }
+            None => {
+                crate::mission::layers::ui(ui, self.role(), mode, &mut hidden);
+                if self.flight {
+                    layers::track(ui, &layers::TRACK, &mut hidden);
+                    for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
+                        l.ui(ui, &mut hidden);
+                    }
+                    traffic_switch(ui);
+                }
+                self.start_switch(ui, Swatch::Blank);
+                self.expected_switch(ui, notes.no_path);
+            }
+        }
+        if hidden != was {
+            let key = if three_d { &self.keys.three_d.hidden } else { self.hidden() };
+            key.set(&hidden);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn terrain_section(&self, ui: &mut Ui, hidden: &mut Vec<String>) {
+        let Some(t) = &self.three_d else { return };
+        let keys = &self.keys.three_d;
+        section(ui, "Terrain");
+        layers::field(ui, "Ground", |ui| {
+            let mut map = !keys.elevation();
+            let name = |map: bool| if map { "Map" } else { "Elevation colors" }.to_owned();
+            let hint = "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)";
+            if layers::choose(ui, "ground", &mut map, &[false, true], name, hint) {
+                keys.ground.set(&if map { "map" } else { "elevation" }.into());
+            }
+        });
+        layers::field(ui, "Exaggeration", |ui| {
+            let mut now = keys.exaggeration.get();
+            let hint = "How much taller the terrain is drawn than it is";
+            if layers::choose(ui, "exaggeration", &mut now, &layers::EXAGGERATIONS, |x| format!("{x}×"), hint) {
+                keys.exaggeration.set(&now);
+            }
+        });
+        let mut fog = keys.fog.get();
+        if layers::switch(ui, &mut fog, "Fog", Swatch::Blank, "Haze toward the horizon").changed() {
+            keys.fog.set(&fog);
+        }
+        layers::GRID.ui(ui, hidden);
+        let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
+        let label = step.map_or("Contours".into(), |s| format!("Contours ({s})"));
+        layers::CONTOURS.ui_as(ui, hidden, &label);
+    }
+
+    fn layers_3d(&mut self, ui: &mut Ui, mode: Mode, hidden: &mut Vec<String>) {
+        section(ui, "On this map");
+        let mut waypoints = self.keys.three_d.waypoints.get();
+        if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {
+            self.keys.three_d.waypoints.set(&waypoints);
+        }
+        if self.flight {
+            layers::track(ui, &layers::TRAIL, hidden);
+        }
+        if self.flight && !self.synthetic {
+            for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
+                l.ui(ui, hidden);
+            }
+        }
+        if !self.synthetic {
+            self.start_switch(ui, Swatch::Blank);
+        }
+        crate::mission::layers::overlays_3d(ui, hidden);
+    }
+
+    fn expected_switch(&self, ui: &mut Ui, no_path: Option<&str>) {
+        let key = &self.keys.three_d.expected;
+        let mut on = key.get();
+        if crate::mission::layers::expected_path(ui, &mut on, no_path) {
+            key.set(&on);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn sight_switch(&self, ui: &mut Ui, notes: &Notes) {
+        let key = &self.keys.three_d.los;
+        let mut on = key.get();
+        if crate::mission::layers::antenna_los(ui, &mut on, notes.sight.as_ref()) {
+            key.set(&on);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {
+        let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
+        layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_layers_panel_shrinks_to_fit_and_settles() {
+        let settle = |full: f32, room: f32| {
+            let mut scale = 1.0;
+            for _ in 0..20 {
+                scale = fitting(full * scale, room, scale);
+            }
+            assert_eq!(fitting(full * scale, room, scale), scale);
+            scale
+        };
+        assert_eq!(settle(480.0, 700.0), 1.0);
+        let s = settle(560.0, 480.0);
+        assert!(560.0 * s <= 480.0 && s > 0.75, "{s}");
+        assert_eq!(settle(900.0, 300.0), 0.7);
+        assert_eq!(fitting(300.0, 700.0, 0.95), 1.0);
+    }
+
+    #[test]
+    fn the_views_buttons_fit_a_low_map() {
+        assert_eq!(side_for(11.0, 800.0), VIEW);
+        let s = side_for(11.0, 385.0);
+        assert!(s > 24.0 && 11.0 * (s + 4.0) + 26.0 <= 365.1, "{s}");
+    }
+}

@@ -15,7 +15,6 @@ use crate::param_meta::{get_text, write_atomic};
 
 /// One logged message's documentation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct LogMessageDoc {
     pub description: String,
     /// Field name → what it is.
@@ -24,7 +23,6 @@ pub struct LogMessageDoc {
 
 /// A vehicle's onboard log documentation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct LogDocs {
     /// Message name (ATT, GPS…) → its documentation.
     pub messages: HashMap<String, LogMessageDoc>,

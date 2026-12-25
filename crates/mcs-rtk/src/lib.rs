@@ -13,6 +13,10 @@
 //! packets, sends RTCM frames on (while "send to vehicle" is on), and opens the source again
 //! when it fails. Nothing here blocks a caller for longer than a stop takes.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod geo;
 pub mod nmea;
 pub mod ntrip;
@@ -75,7 +79,6 @@ pub struct RoverPosition {
 
 /// Where corrections come from.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RtkSource {
     /// A base GPS on a serial port (USB).
@@ -102,7 +105,6 @@ pub enum RtkSource {
 /// (Mission Planner's "SurveyIn Acc(m)" and "Time(s)"; ardupilot.org: "Ublox recommends a SurveyIn
 /// ACC of 5m or less. 2m is commonly used", time "usually 60 seconds").
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SurveyInSettings {
     pub accuracy_m: f64,
@@ -120,7 +122,6 @@ impl Default for SurveyInSettings {
 
 /// What to connect to, and how.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RtkConnect {
     pub source: RtkSource,
@@ -133,7 +134,6 @@ pub struct RtkConnect {
 /// A base station position: one surveyed in, or typed (degrees, meters above the WGS84
 /// ellipsoid, as a u-blox base reports it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct BasePosition {
     pub lat: f64,
@@ -158,7 +158,6 @@ impl BasePosition {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum RtkState {
     /// Not connected.
@@ -171,7 +170,6 @@ pub enum RtkState {
 
 /// The survey-in as the base last reported it (UBX-NAV-SVIN).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SurveyInStatus {
     pub duration_s: u32,
@@ -186,7 +184,6 @@ pub struct SurveyInStatus {
 
 /// A u-blox base's fix type (UBX-NAV-PVT fixType).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum BaseFixType {
     NoFix,
@@ -214,7 +211,6 @@ impl BaseFixType {
 
 /// The base's latest position fix (UBX-NAV-PVT), for its scatter plot.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct BaseFix {
     /// GPS time of week of the fix (ms): a new value is a new fix.
@@ -233,22 +229,18 @@ pub struct BaseFix {
 
 /// One RTCM message number seen on this connection.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RtcmMessageStatus {
     pub number: u16,
     pub name: String,
     pub count: u32,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub bytes: u64,
     /// Since the last one (ms).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub ms_ago: u64,
 }
 
 /// The connection now, for SETTINGS > RTK / GPS Inject.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RtkStatus {
     pub state: RtkState,
@@ -258,26 +250,19 @@ pub struct RtkStatus {
     /// Frames go to the vehicle.
     pub inject: bool,
     /// Bytes received on this connection.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub bytes: u64,
     /// Received over the last few seconds (bytes / s).
     pub bytes_per_s: f64,
     /// Whole RTCM frames received, and ones that failed their check.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub frames: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub bad_frames: u64,
     /// Frames sent to the vehicle; ones that couldn't be (no vehicle link) and ones too long.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub sent: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub not_sent: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub too_long: u64,
     /// Why the last frame wasn't sent.
     pub send_error: Option<String>,
     /// Since the last frame (ms).
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub last_frame_ms_ago: Option<u64>,
     pub messages: Vec<RtcmMessageStatus>,
     /// The satellite systems in the stream now.

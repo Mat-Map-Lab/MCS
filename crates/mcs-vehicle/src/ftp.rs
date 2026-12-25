@@ -109,7 +109,6 @@ impl Packet {
 
 /// What a directory entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum FtpEntryKind {
     File,
@@ -118,13 +117,11 @@ pub enum FtpEntryKind {
 
 /// One entry of a vehicle folder.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FtpEntry {
     pub name: String,
     pub kind: FtpEntryKind,
     /// Bytes (0 for folders, and for virtual files whose size the vehicle doesn't know).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub size: u64,
 }
 

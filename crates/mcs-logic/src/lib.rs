@@ -9,6 +9,10 @@
 //! - [`runner`]: the thread that feeds the engine telemetry and carries out its actions.
 //! - [`store`]: the functions' file.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod catalog;
 pub mod engine;
 pub mod model;

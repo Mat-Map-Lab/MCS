@@ -28,7 +28,6 @@ pub const ALL: u8 = PLANE | COPTER | ROVER | SUB;
 
 /// A fixed column of the waypoint table.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FieldDef {
     pub id: &'static str,
@@ -40,7 +39,6 @@ pub struct FieldDef {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Choice {
     pub value: f64,
@@ -49,12 +47,10 @@ pub struct Choice {
 
 /// "Column `field` of this command is stored in parameter slot `slot` (1-4)".
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamMap {
     pub field: &'static str,
     /// 1-4 (test `no_slot_or_field_is_mapped_twice_for_any_vehicle` checks every entry).
-    #[cfg_attr(feature = "ts", ts(type = "1 | 2 | 3 | 4"))]
     pub slot: u8,
     pub vehicles: u8,
     /// If non-empty the value must be one of these (shown as a dropdown).
@@ -62,7 +58,6 @@ pub struct ParamMap {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CommandDef {
     pub id: u16,
@@ -336,7 +331,6 @@ pub fn command(id: u16) -> Option<&'static CommandDef> {
 
 /// The full catalog, for the UI.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {
     pub fields: &'static [FieldDef],

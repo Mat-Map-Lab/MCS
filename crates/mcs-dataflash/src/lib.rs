@@ -9,6 +9,10 @@
 //! `0xA3 0x95 <type>` and its fields, the layout of each type given by an FMT message in the log
 //! itself; FMTU / UNIT / MULT give the units.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod codes;
 pub mod log;
 pub mod series;

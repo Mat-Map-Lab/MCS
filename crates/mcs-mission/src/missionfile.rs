@@ -27,7 +27,6 @@ pub const VERSION: u32 = 1;
 /// Everything in a `.mission` file except its header (`format`, `version`, `generator`, which
 /// [`write`] adds and [`parse`] checks).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct PlanFile {
     /// The plan's name, for the user (may be empty).
@@ -52,13 +51,11 @@ pub struct PlanFile {
     /// The runways drawn on the plan, whose approaches mission rows can be held on
     /// ([`PlanRow::runway`]); never sent to the vehicle.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Runway>>", optional))]
     pub runways: Vec<Runway>,
 }
 
 /// A runway: a line from its threshold to its far end, landed on from either.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Runway {
     pub id: u32,
@@ -74,42 +71,34 @@ pub struct Runway {
     pub approach: RunwayApproach,
     /// The approach to the far end. None: nothing set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub far: Option<RunwayApproach>,
 }
 
 /// The approach to one end of a runway.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RunwayApproach {
     /// The approach angle, degrees above horizontal: waypoints held on the approach are at its
     /// height. None: their altitudes are free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub angle: Option<f64>,
     /// Where on the runway the approach angle leads to. None: the end landed over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub aim: Option<RunwayAim>,
     /// The approach angle's height at the aim point, m in `height_frame`. None: 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub height: Option<f64>,
     /// What `height` is measured from, as a waypoint's altitude frame: 0 sea level, 3 home,
     /// 10 the ground at the aim point. None: the ground.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub height_frame: Option<u8>,
     /// The ground at the aim point, m AMSL, as looked up.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub ground: Option<f64>,
 }
 
 /// An aim point: how far down the runway, from the end landed over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RunwayAim {
     /// The end landed over.
@@ -125,7 +114,6 @@ pub enum RunwayAim {
 /// `points` another (another crew's, to hand the link over to). All share the radio
 /// (`criterion`) and Earth curvature.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct GroundStations {
     /// Home (the vehicle's, else the mission's) is a ground station.
@@ -165,7 +153,6 @@ impl Default for GroundStations {
 
 /// A ground station placed on the map.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct GcsPoint {
     pub id: u32,
@@ -184,7 +171,6 @@ pub struct GcsPoint {
 /// What must be clear between an antenna and the path: the line only, or part of the first
 /// Fresnel zone (the Antenna LOS plugin's choices).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum LosCriterion {
     /// The straight line only.
@@ -200,32 +186,26 @@ pub enum LosCriterion {
 
 /// A vehicle item and what the editor keeps with it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PlanRow {
     #[serde(flatten)]
     pub item: MissionItem,
     /// What is locked on this row (mission and home only; editor state, never sent).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<LockAttr>>", optional))]
     pub locks: Vec<LockAttr>,
     /// The survey that made this row (mission only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub survey: Option<u32>,
     /// The runway whose approach this row is held on: its position stays on the runway's
     /// extended centerline (mission only; editor state, never sent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub runway: Option<u32>,
     /// A loiter flown into on a tangent: the editor keeps the waypoint before it (`entry_point`)
     /// on its circle, where the leg to it meets the circle going the loiter's way round (mission only).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub tangent_entry: bool,
     /// The waypoint the editor made and keeps for the `tangent_entry` loiter after it (mission only).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub entry_point: bool,
 }
 
@@ -245,7 +225,6 @@ impl PlanRow {
 
 /// A lock on a mission row (the UI's mission/constraints.ts says what each holds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum LockAttr {
     /// Position.
@@ -262,7 +241,6 @@ pub enum LockAttr {
 
 /// A survey area and its settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Survey {
     pub id: u32,
@@ -272,12 +250,10 @@ pub struct Survey {
     /// The area is a circle, edited by its center and radius: `area` is its outline, made from
     /// them (a reader that doesn't know circles has the outline).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub circle: Option<SurveyCircle>,
     /// The survey follows a line (a road, a river): `area` is the outline of the strip along it,
     /// made from it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub line: Option<SurveyLine>,
     #[serde(default)]
     pub settings: SurveySettings,
@@ -285,7 +261,6 @@ pub struct Survey {
 
 /// A survey area given as a point and a radius.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SurveyCircle {
     /// Degrees.
@@ -297,7 +272,6 @@ pub struct SurveyCircle {
 
 /// A survey along a line: the points it goes through and how wide a strip it covers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SurveyLine {
     /// [lat, lon] in degrees, in order.
@@ -308,7 +282,6 @@ pub struct SurveyLine {
 
 /// How a survey covers its area (the UI's mission/survey.ts makes the path from these).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct SurveySettings {
     pub pattern: SurveyPattern,
@@ -323,7 +296,6 @@ pub struct SurveySettings {
     pub margin: f64,
     /// Where lines start: "auto" (next to the waypoint before the survey) or a corner of the
     /// grid, 0-3 (along a line: 0 / 1 its first point, left / right side; 2 / 3 its last). The type is enforced by the `survey_start_*` tests.
-    #[cfg_attr(feature = "ts", ts(type = "\"auto\" | 0 | 1 | 2 | 3"))]
     pub start: SurveyStart,
     /// Lines and crosshatch: lines skipped between one pass and the next, for wider turns (flown
     /// later); 0 = flown in order.
@@ -390,7 +362,6 @@ impl Default for SurveySettings {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum SurveyPattern {
     /// Lawnmower lines.
@@ -421,7 +392,6 @@ pub enum SurveyPattern {
 
 /// Concentric rings and spiral: flown from the boundary in, or from the middle out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RingOrder {
     #[default]
@@ -431,7 +401,6 @@ pub enum RingOrder {
 
 /// Direction around each ring (or around the center, for a sector or square search), as seen on the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RingTurn {
     #[default]
@@ -472,7 +441,6 @@ impl<'de> Deserialize<'de> for SurveyStart {
 
 /// Shapes from a KML / KMZ file, drawn on the maps for reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MapOverlay {
     pub id: u32,
@@ -526,7 +494,6 @@ pub fn parse(text: &str) -> Result<PlanFile, String> {
 
 /// What a plan file the user opened turned out to be (`parse_any`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LoadedFile {
     /// A `.mission` file: the whole plan.
@@ -543,7 +510,6 @@ pub enum LoadedFile {
 
 /// A file format the plan can be exported to (besides `.waypoints`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum ExportFormat {
     /// QGroundControl `.plan`.

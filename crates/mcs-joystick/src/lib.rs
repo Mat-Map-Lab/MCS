@@ -12,7 +12,11 @@
 //!   vehicle never keeps the last stick position until its own timeout.
 //!
 //! This crate knows nothing of MAVLink or the link: the app turns an [`mapping::Output`] into
-//! RC_CHANNELS_OVERRIDE / MANUAL_CONTROL and sends it (src-tauri/src/joystick.rs).
+//! RC_CHANNELS_OVERRIDE / MANUAL_CONTROL and sends it (the app does: src/services/joystick).
+
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
 
 pub mod hid;
 pub mod mapping;

@@ -1,58 +1,46 @@
 ---
 name: mcs-map-data
-description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads in tiles.rs, the FAA VFR sectional chart and its editions, the overlay menu, the IEM / NOAA weather radar and loop overlays (memory-only frames), a user's overlay server, or terrain (SRTM or AWS Terrain Tiles: Ground readout, mission checks, SITL home, Terrain overlay)."
+description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads, the FAA VFR sectional chart and its editions, weather radar and loop overlays (memory-only frames), a user's overlay server, or terrain (SRTM or AWS Terrain Tiles: ground heights, mission checks, the vehicle's requests, 3D)."
 ---
 
 # Map and terrain data
 
-Map types, sources and their terms: `mcs-maps`.
+`crates/mcs-map` holds it all; the app's settings and its one store of each are in `src/data_dir.rs`,
+edited only on SETTINGS > General (`src/settings_ui/map_data.rs`). Map types and terms: `mcs-maps`.
 
 ## The data folder (compatible with Mission Planner)
-
-- Map tiles are read from / written to
-  `%ProgramData%\Mission Planner\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg` (as
-  MPDataFetcher). SRTM terrain lives in `...\Mission Planner\srtm\`.
-- The default data folder (`tiles::default_data_dir`) is the installer's choice (registry), else
-  Mission Planner's when it exists, else `%ProgramData%\MCS` (same layout).
-- SETTINGS > General can point both at a custom data folder with the same layout (setting
-  `data.dir`, `core/dataDir.ts` → `set_data_dir` in lib.rs; source "missionPlanner" = the default
-  folder). Tile URLs then carry `?d=<folder hash>` (ignored by Rust) so maps and the WebView cache
-  never mix tiles from two folders; the default folder keeps plain URLs.
-- `layers_present` lists the layers with tiles (empty folders don't count); the map menus use it
-  to offer Google / Bing only where the cache has them (`mcs-maps`).
-- **Never bundle map tiles or terrain** with MCS: providers' terms forbid redistributing tiles.
+- Tiles: `<data>\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg` (as MPDataFetcher); SRTM terrain:
+  `<data>\srtm\`. Never change this layout: other programs share it.
+- The default (`tiles::default_data_dir`): the installer's choice (registry), else Mission Planner's
+  folder when it exists, else `%ProgramData%\MCS`. `MCS_DATA_DIR` for trial runs. The user can choose a
+  custom folder (setting `data.dir`).
+- A changed folder must never show the old one's tiles: the maps load again.
+- `layers_present` lists the layers with tiles (empty folders don't count).
+- **Never bundle map tiles or terrain** with MCS: the providers' terms forbid redistributing them.
 
 ## FAA VFR sectional
+`FaaVfrSectional` is MCS's own folder in that tree: the FAA's ArcGIS service, levels 8-12, US only.
+Charts change every 56 days: editions are counted from the anchor in `tiles::chart_edition_start`. A
+cached tile from an older edition, or a week old, is fetched again when online, else shown with a
+caution (`chart_status`). The edition comes from the ArcGIS catalog item (the MapServer's
+description is not kept up to date). No bulk download: only viewed tiles.
 
-`FaaVfrSectional` is MCS's own folder in that tree (not a Mission Planner layer): the FAA's
-ArcGIS tile service, tile levels 8-12 only (MapLibre enlarges 12), US only. Map type "FAA VFR
-Sectional" (over the open imagery) or "Sectional" in the overlay menu + opacity slider on any
-other map type (setting `map.overlay`, below). Charts change every 56 days: editions are
-computed from the
-anchor 3 Sep 2026 (`tiles::chart_edition_start`); a cached chart tile from an older edition or a
-week old is fetched again when online (else the cached one is shown). The advisory under the
-map-type list (`ChartAdvisory` in baseMap.tsx, from `chart_status`) shows the edition shown or
-"Caution: VFR chart is N days out of date". The service's edition comes from its ArcGIS
-catalog item snippet (the MapServer description is NOT kept up to date). Going online
-reloads the chart (`chartReloadStore`, new URL so no cache reuses stale tiles). No bulk
-download: the service forbids tile export, so only viewed tiles are cached.
-
-## Map overlays (sectional, radar, the user's)
-
-The toolbar's overlay menu (`panels/map/overlaySetting.ts`, setting `map.overlay`, shared by all
-maps): one overlay, an opacity each. Loop overlays (IEM / NOAA radar, a user's "Overlay (loop)"
-server; `crates/mcs-map/src/frame_loop.rs`, `radar.rs`, `panels/map/loopOverlay.ts`): each
-frame is a layer `<base>@<unix seconds>`, tiles **in memory only** (never the data folder),
-dropped once older than the loop. NOAA frames are pinned by raster id, never `time=` (it can't
-reach the newest raster); 512 px. Radar loops preload only while playing. Refused (429, radar 403): the
-gate (`mcs_net::backoff`).
+## Loops (radar)
+IEM / NOAA radar and a user's loop server (`frame_loop.rs`, `radar.rs`): each frame is a layer
+`<base>@<unix seconds>`, tiles **in memory only**, never in the data folder, dropped once older than
+the loop. NOAA frames are pinned by raster id, never `time=` (it can't reach the newest); 512 px.
+Refused (429, radar 403): the gate backs off (`mcs-network`). Radar is old by nature: show its age.
 
 ## Terrain
+- One setting (`terrain.source`) picks SRTM (`srtm.rs`, the default) or the AWS Terrain Tiles
+  (`terrain_tiles.rs`, `<data>\terrarium`). Every lookup names its use and goes through
+  `terrain_source.rs`; the other set may fill gaps, per use, off by default. Plugins always get SRTM.
+- Lookups never block: they answer "downloading", and are asked again later. No height is shown as
+  0: unknown is unknown.
+- The app reads heights through `HeightSource` (`src/heights.rs`), which also feeds the 3D view from
+  Terrarium tiles.
+- Memory: an LRU with the user's limit (`terrain.memoryMb`).
 
-One setting (SETTINGS > General > Map and terrain data, `src/core/terrainSource.ts`) picks SRTM
-(`srtm.rs`, the default; downloads as Mission Planner does, see its header) or the AWS Terrain
-Tiles (`terrain_tiles.rs`, `<data>\terrarium`), in `crates/mcs-map/src/`. Every lookup
-names its use and goes through `terrain_source.rs`, where the other may fill gaps per use (off
-by default). Plugins always get the SRTM folder. Loaded squares: LRU, limit in `src/core/terrainMemory.ts`. Never blocks: answers `Downloading`, ask again.
-`CursorReadout` downloads only at tile level ≥ 9 (user choice; MP uses 7), one lookup at a
-time. Levels shown are tile levels (`tileZoom` = MapLibre zoom + 1). Overlay: `terrain_heatmap.rs`; 3D contours: `terrain_contours.rs`.
+## Tests
+`cargo test -p mcs-map`: servers are fakes on 127.0.0.1 or answers in memory; folders are temporary.
+Trial runs: `--fake-tiles`, or a scratch folder (`drive-mcs`).

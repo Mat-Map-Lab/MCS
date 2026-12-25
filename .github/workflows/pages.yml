@@ -1,20 +1,11 @@
-# The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/, the
-# web planner at /MCS/plan/ (MCS's own UI built with `npm run build:web`: the PLAN screen in a
-# browser, its Rust side as WebAssembly, crates/mcs-web) and the web demo at /MCS/demo/ (`npm run
-# build:demo`: the whole UI in a browser with a pretend vehicle, src/demo/). Needs Settings >
-# Pages > Source: "GitHub Actions".
+# The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/, and the
+# web planner (/MCS/plan/) and web demo (/MCS/demo/) of one release: 0.10.0, the last of the earlier app,
+# until the repository variable WEB_RELEASE names another tag, or "latest" to follow the releases.
+# Needs Settings > Pages > Source: "GitHub Actions".
 #
-# Every publish replaces the whole site, so each one holds all three, from different sources:
-#   - the site from main: published on every push to main that changes it;
-#   - the web planner and the web demo from the latest release (not nightlies, not main): the
-#     release's mcs-web-planner-<version>.zip and mcs-web-demo-<version>.zip (build.yml `web`),
-#     unpacked, published again when a release is published (release.yml publishes it with the
-#     release app's token, which fires `release`). This workflow never checks out or runs a release's code. Until
-#     a release has a zip, main's build of it is used.
-#     The `github-pages` environment deploys from main only, and a `release` run is on the tag,
-#     so that run only starts this workflow again on main (job `on-main`), which publishes.
-# Pull requests that touch any of them build all three from the PR, unpublished, so a broken page
-# or a planner or demo that no longer builds fails the PR before it reaches a release.
+# Every publish replaces the whole site. The `github-pages` environment deploys from main only, and a
+# `release` run is on the tag, so that run only starts this workflow again on main (job `on-main`).
+# Pull requests that change the site build it, unpublished.
 #
 # The Download page reads the releases from GitHub's API in the browser, so a new release or
 # nightly shows there without rebuilding the site. The site hosts no downloads.
@@ -22,24 +13,7 @@ name: pages
 
 on:
   pull_request:
-    paths:
-      [
-        "site/**",
-        "app-icon.svg",
-        ".github/workflows/pages.yml",
-        "src/**",
-        "samples/**",
-        "crates/**",
-        "Cargo.toml",
-        "Cargo.lock",
-        "index.html",
-        "public/**",
-        "vite.config.ts",
-        "tsconfig*.json",
-        "package.json",
-        "package-lock.json",
-        "scripts/build-wasm.mjs",
-      ]
+    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
   push:
     branches: [main]
     paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
@@ -73,65 +47,47 @@ jobs:
         run: gh workflow run pages.yml --ref "$MAIN"
 
   build:
-    name: Build the site, the web planner and the web demo
+    name: Build the site
     if: ${{ github.event_name != 'release' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       # The site: main (or the pull request).
       - uses: actions/checkout@v7
-      # The latest release's planner and demo zips, if it has them: files to serve, nothing is run.
-      - name: The web planner and web demo of the latest release
+      # That release's planner and demo zips: files to serve, nothing is run.
+      - name: The web planner and web demo of the release chosen
         id: release
         if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          WEB_RELEASE: ${{ vars.WEB_RELEASE || 'v0.10.0' }}
         run: |
-          tag=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          tag=$WEB_RELEASE
+          if [ "$tag" = latest ]; then tag=$(gh release view --json tagName --jq .tagName); fi
           for app in planner demo; do
             mkdir -p "$RUNNER_TEMP/$app"
-            if [ -n "$tag" ] && gh release download "$tag" -p "mcs-web-$app-*.zip" -D "$RUNNER_TEMP/$app" 2>/dev/null; then
-              echo "$app=true" >> "$GITHUB_OUTPUT"
-              echo "web $app: the latest release, $tag"
-            else
-              echo "$app=false" >> "$GITHUB_OUTPUT"
-              echo "::warning::The latest release (${tag:-none}) has no web $app zip yet: building main's until one does"
-            fi
+            # None: this run fails, and what is live stays.
+            gh release download "$tag" -p "mcs-web-$app-*.zip" -D "$RUNNER_TEMP/$app"
+            echo "web $app: $tag"
           done
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - if: ${{ steps.release.outputs.planner != 'true' || steps.release.outputs.demo != 'true' }}
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
       - name: Build the site
         working-directory: site
         run: |
           npm ci
           npm run build
       - name: Put the web planner and the web demo into the site, at /MCS/plan/ and /MCS/demo/
-        env:
-          FOUND_PLANNER: ${{ steps.release.outputs.planner }}
-          FOUND_DEMO: ${{ steps.release.outputs.demo }}
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
-          site=site/docs/.vitepress/dist
-          [ -d node_modules ] || [ "$FOUND_PLANNER$FOUND_DEMO" = "truetrue" ] || npm ci
-          # put <in the release: true / false> <folder in the site> <zip name> <build script> <its output>
-          put() {
-            dest="$site/$2"
-            if [ "$1" = "true" ]; then
-              mkdir -p "$dest"
-              unzip -q "$RUNNER_TEMP"/$3/mcs-web-$3-*.zip -d "$dest"
-            else
-              npm run "$4"
-              cp -r "$5" "$dest"
-            fi
-            test -f "$dest/index.html"
+          put() { # <folder in the site> <zip name>
+            zip=$(ls "$RUNNER_TEMP/$2"/mcs-web-"$2"-*.zip 2>/dev/null || true)
+            if [ -n "$zip" ]; then unzip -q "$zip" -d "site/docs/.vitepress/dist/$1"; fi
           }
-          put "$FOUND_PLANNER" plan planner build:web dist-web
-          put "$FOUND_DEMO" demo demo build:demo dist-demo
+          put plan planner
+          put demo demo
       - if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-pages-artifact@v5
         with:

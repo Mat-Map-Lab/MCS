@@ -30,7 +30,6 @@ pub const POSITION_STALE: Duration = Duration::from_secs(3);
 pub const TERRAIN_REPORT_STALE: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Home {
     pub lat: f64,
@@ -42,7 +41,6 @@ pub struct Home {
 /// The flight so far, since the vehicle was last armed (still readable after landing): what MCS
 /// counted while it was in the air (crate::sources).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Flight {
     /// Whole seconds in the air.
@@ -54,7 +52,6 @@ pub struct Flight {
 /// EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
 /// Each value is a normalized test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
 #[derive(Debug, Clone, Copy, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct EkfStatus {
     pub velocity: f32,
@@ -75,7 +72,6 @@ impl EkfStatus {
 
 /// VIBRATION: accelerometer vibration levels (m/s/s) and clipping counts per IMU.
 #[derive(Debug, Clone, Copy, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Vibration {
     pub x: f32,
@@ -89,7 +85,6 @@ pub struct Vibration {
 /// RADIO_STATUS from a telemetry radio (e.g. SiK): signal levels are the radio's raw 0-255
 /// units, as Mission Planner shows them.
 #[derive(Debug, Clone, Copy, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RadioStatus {
     pub rssi: u8,
@@ -105,7 +100,6 @@ pub struct RadioStatus {
 /// Where the vehicle is going, from one GLOBAL_POSITION_INT velocity sample (the HUD's flight
 /// path marker).
 #[derive(Debug, Clone, Copy, Serialize, Default, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FlightPath {
     /// Direction of travel over the ground, degrees true, 0-360.
@@ -129,7 +123,6 @@ impl FlightPath {
 
 /// The autopilot's wind estimate (ArduPilot WIND, PX4 WIND_COV).
 #[derive(Debug, Clone, Copy, Serialize, Default, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Wind {
     /// Degrees true, 0-360: the direction the wind is coming FROM (meteorological convention).
@@ -161,7 +154,6 @@ pub const TECS_SYNAIRSPEED: &str = "TECS_SYNAIRSPEED";
 /// speed minus wind) when TECS_SYNAIRSPEED is 1; otherwise none (TECS holds height with pitch and
 /// sets throttle from THR_CRUISE, not from a speed).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum AirspeedSource {
     Sensor,
@@ -182,7 +174,6 @@ impl AirspeedSource {
 
 /// Short class of vehicle (icons, logic functions), from MAV_TYPE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum VehicleClass {
     Plane,
@@ -198,7 +189,6 @@ pub enum VehicleClass {
 /// Everything the UI needs to draw one vehicle. All angles in degrees, distances in meters,
 /// speeds in m/s. Field names are camelCase on the TypeScript side.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VehicleState {
     pub sysid: u8,
@@ -222,7 +212,6 @@ pub struct VehicleState {
     pub system_status: u8,
     /// True while heartbeats arrive (set at snapshot time).
     pub connected: bool,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub ms_since_heartbeat: u64,
 
     // --- attitude ---
@@ -304,9 +293,7 @@ pub struct VehicleState {
     pub battery_remaining: i8,
 
     // --- link quality (from MAVLink sequence numbers) ---
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub packets_received: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub packets_lost: u64,
     /// 0-100, over the whole connection.
     pub link_quality: f32,
@@ -641,13 +628,6 @@ impl VehicleState {
             Some(AirspeedSource::Synthetic) => Some(self.airspeed),
             Some(AirspeedSource::None) | None => None,
         };
-    }
-
-    /// Test vehicles: a fresh ground velocity, NED m/s (as GLOBAL_POSITION_INT gives it).
-    #[cfg(all(test, feature = "ts"))] // the readout samples
-    pub(crate) fn set_velocity(&mut self, ned: [f32; 3]) {
-        self.velocity_ned = Some(ned);
-        self.last_position = Some(Instant::now());
     }
 
     /// Ground velocity minus the wind estimate, as EAS (ArduPilot's synthetic airspeed: its wind

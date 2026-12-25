@@ -10,8 +10,7 @@ description = "MCS logic functions: model, catalog, engine and the runner beside
 mcs-vehicle = { path = "../mcs-vehicle" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
-# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
-[features]
-ts = ["dep:ts-rs", "mcs-vehicle/ts"]
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }

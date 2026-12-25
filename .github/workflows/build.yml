@@ -1,27 +1,35 @@
-# Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md):
-# the Windows installer and portable zip with the bundled SITL simulators, the Cygwin source
-# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's and
-# web demo's zips. macOS builds are temporarily paused.
-# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the
-# notes) of the calling run.
+# Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md), and of
+# a PR that changes the packaging (check.yml calls it), with
+# scripts/package.mjs: the Windows installer and portable zip with the bundled SITL simulators, the
+# Cygwin source packages the GPL / LGPL requires beside them, and the Linux .deb and .rpm. macOS builds
+# are temporarily paused. Also the web planner and the web demo (scripts/build-web.mjs), a zip each.
+# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the notes)
+# of the calling run.
 #
 # The Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
-# bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
+# bundle), so they need no source packages.
 name: build
 
 on:
   workflow_call:
     inputs:
       version:
-        description: "Version to build as (npm run set-version); empty: the one in package.json"
+        description: "Version to build as (scripts/set-version.mjs); empty: the one in Cargo.toml"
         type: string
         default: ""
+      trial:
+        description: "Only to try the packaging: a quicker build, as a prerelease of the next patch"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  # A trial is of the packaging, not the last bit of speed: the final optimization takes most of the time.
+  CARGO_PROFILE_DIST_LTO: ${{ inputs.trial && 'off' || 'fat' }}
+  CARGO_PROFILE_DIST_CODEGEN_UNITS: ${{ inputs.trial && '16' || '1' }}
 
 jobs:
   windows:
@@ -33,15 +41,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-          cache: npm
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      - name: Version
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
         shell: bash
-        run: npm run set-version -- "$VERSION"
+        run: node scripts/set-version.mjs "${VERSION:-next}"
       - name: Simulators (ArduPilot's current stable SITL)
         run: node scripts/fetch-sitl.mjs
       - name: Cygwin source packages of the bundled DLLs
@@ -49,32 +55,61 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          npx tauri build 2>&1 | tee build.log
+          set -o pipefail
+          node scripts/package.mjs nsis portable 2>&1 | tee build.log
           if grep -q "Cygwin source packages of these DLLs are not recorded" build.log; then
             echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, \"When the workflow fails\")"
             exit 1
           fi
-      # The program without the installer: mcs.exe with what the installer puts beside it (the
-      # licenses it must ship with, the simulators it looks for in its own folder).
-      - name: Portable zip
-        shell: pwsh
-        run: scripts/portable-zip.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: windows
           if-no-files-found: error
           path: |
-            target/release/bundle/nsis/*-setup.exe
-            target/release/bundle/portable/*.zip
-            target/release/bundle/third-party-source/*
+            target/package/nsis/*-setup.exe
+            target/package/portable/*.zip
+            target/package/third-party-source/*
       - uses: actions/upload-artifact@v7
         with:
           name: sitl-version
-          path: src-tauri/sitl-bundle/VERSION.txt
+          path: packaging/sitl-bundle/VERSION.txt
+
+  windows-test:
+    name: Windows update from 0.10.0
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: package
+      - name: Install 0.10.0
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase old -Package package -Out pictures
+      - name: Install this version over it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase update -Package package -Out pictures
+      - name: Start it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase start -Package package -Out pictures
+      - name: Uninstall it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase remove -Package package -Out pictures
+      - name: Start the portable one
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase portable -Package package -Out pictures
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-pictures
+          path: pictures
+          if-no-files-found: ignore
 
   linux:
     name: Linux packages
-    # The oldest Ubuntu GitHub still offers: the packages need its glibc / WebKitGTK or newer.
+    # The oldest Ubuntu GitHub still offers: the packages need its glibc or newer.
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
@@ -83,31 +118,119 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-          cache: npm
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      # A few MB: kept from any run, they take two minutes to build.
+      - uses: actions/cache@v6
+        id: packagers
+        with:
+          path: |
+            ~/.cargo/bin/cargo-deb
+            ~/.cargo/bin/cargo-generate-rpm
+          key: packagers-ubuntu-22.04-deb-3.8.0-rpm-0.21.1
+      - name: Packagers
+        if: ${{ steps.packagers.outputs.cache-hit != 'true' }}
+        run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+      - name: Version
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
-        shell: bash
-        run: npm run set-version -- "$VERSION"
-      - name: Build (.deb, .rpm; src-tauri/tauri.linux.conf.json)
-        run: npx tauri build
+        run: node scripts/set-version.mjs "${VERSION:-next}"
+      - name: Build (.deb, .rpm)
+        run: node scripts/package.mjs deb rpm
+      # Beside Mono, which Mission Planner's users have, and whose compiler is /usr/bin/mcs too.
+      - name: The .deb installs beside Mono, and MCS starts
+        run: |
+          mkdir -p pictures
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-mcs xvfb
+          mono=$(sha256sum /usr/bin/mcs)
+          sudo apt-get install -y ./target/package/deb/*.deb
+          [ "$(sha256sum /usr/bin/mcs)" = "$mono" ]
+          sh packaging/linux/test.sh "$PWD/pictures/deb.png"
+      - name: Each package updates MCS 0.10.0, and starts (Ubuntu, Fedora)
+        run: |
+          try() { docker run --rm -v "$PWD:/mcs" -w /mcs "$1" sh packaging/linux/test-upgrade.sh "./$2" "/mcs/pictures/$3.png"; }
+          try ubuntu:22.04 target/package/deb/*.deb deb-update
+          try fedora:43 target/package/rpm/*.rpm rpm-update
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-pictures
+          path: pictures
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: linux
           if-no-files-found: error
           path: |
-            target/release/bundle/deb/*.deb
-            target/release/bundle/rpm/*.rpm
+            target/package/deb/*.deb
+            target/package/rpm/*.rpm
+
+  web:
+    name: Web planner and demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Of a trial too: its size is what is looked at.
+      CARGO_PROFILE_DIST_LTO: fat
+      CARGO_PROFILE_DIST_CODEGEN_UNITS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - id: bindgen
+        run: echo "version=$(node scripts/wasm-bindgen-version.mjs)" >> "$GITHUB_OUTPUT"
+      # A few MB: kept from any run, it takes two minutes to build.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: tool
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-ubuntu-${{ steps.bindgen.outputs.version }}
+      - name: wasm-bindgen
+        if: ${{ steps.tool.outputs.cache-hit != 'true' }}
+        run: cargo install --locked "wasm-bindgen-cli@${{ steps.bindgen.outputs.version }}"
+      - name: Version
+        if: ${{ inputs.version != '' || inputs.trial }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/set-version.mjs "${VERSION:-next}"
+      - name: Build
+        run: node scripts/build-web.mjs --zip
+      - name: What a browser downloads
+        run: |
+          {
+            echo "| Web planner and demo | bytes | gzipped |"
+            echo "|---|---|---|"
+            for f in target/web/planner/*.wasm target/web/planner/*.js; do
+              echo "| $(basename "$f") | $(stat -c %s "$f") | $(gzip -9c "$f" | wc -c) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Both start in a browser
+        run: |
+          node scripts/try-web.mjs target/web/planner planner.png
+          node scripts/try-web.mjs target/web/demo demo.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: web-pictures
+          path: "*.png"
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          if-no-files-found: error
+          path: target/package/web/*.zip
 
   macos:
     name: macOS app (${{ matrix.name }})
     # Temporarily disabled; remove the `if` condition to resume both architecture builds.
     if: ${{ false }}
-    # One .dmg per architecture (user decision, 2026-12-10), both on the Apple Silicon runner: the
-    # Intel one is cross-compiled. Tauri names them MCS_<version>_aarch64.dmg and _x64.dmg.
+    # One .dmg per architecture, both on the Apple Silicon runner: the Intel one is cross-compiled.
     strategy:
       fail-fast: false
       matrix:
@@ -121,63 +244,22 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-          cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: npm ci
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      - name: Version
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
-        run: npm run set-version -- "$VERSION"
-      # Signed ad hoc only (tauri.macos.conf.json: `signingIdentity: "-"`), not with an Apple
-      # Developer ID nor notarized: macOS asks the user to allow it once (RELEASING.md).
-      - name: Build (.dmg; src-tauri/tauri.macos.conf.json)
+        run: node scripts/set-version.mjs "${VERSION:-next}"
+      # Signed ad hoc only, not with an Apple Developer ID nor notarized: macOS asks the user to
+      # allow it once (RELEASING.md).
+      - name: Build (.dmg)
         env:
           TARGET: ${{ matrix.target }}
-        run: npx tauri build --target "$TARGET"
+        run: node scripts/package.mjs dmg --target "$TARGET"
       - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           if-no-files-found: error
-          path: target/${{ matrix.target }}/release/bundle/dmg/*.dmg
-
-  # The web planner (npm run build:web: MCS's PLAN screen in a browser, its Rust side as
-  # WebAssembly) and the web demo (npm run build:demo: the whole UI in a browser with a pretend
-  # vehicle), each zipped. A release attaches them and the website (pages.yml) unpacks them, so the
-  # site's workflow never runs a release's code. Their paths are relative: they work at any path of
-  # any server.
-  web:
-    name: Web planner and demo
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - run: npm ci
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
-        env:
-          VERSION: ${{ inputs.version }}
-        run: npm run set-version -- "$VERSION"
-      - name: Build
-        run: |
-          npm run build:web
-          npm run build:demo
-          version=$(node -p "require('./package.json').version")
-          (cd dist-web && zip -qr "../mcs-web-planner-$version.zip" .)
-          (cd dist-demo && zip -qr "../mcs-web-demo-$version.zip" .)
-      - uses: actions/upload-artifact@v7
-        with:
-          name: web
-          if-no-files-found: error
-          path: |
-            mcs-web-planner-*.zip
-            mcs-web-demo-*.zip
+          path: target/${{ matrix.target }}/package/dmg/*.dmg

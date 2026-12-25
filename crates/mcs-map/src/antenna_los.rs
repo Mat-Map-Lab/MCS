@@ -35,7 +35,6 @@ const PATH_MAX_SAMPLES: usize = 1000;
 
 /// The ground station's antenna.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosAntenna {
     pub lat: f64,
@@ -46,7 +45,6 @@ pub struct LosAntenna {
 
 /// What must be clear between the antenna and the aircraft.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosRadio {
     /// Part of the first Fresnel zone that must be clear too; null: the line itself only
@@ -58,7 +56,6 @@ pub struct LosRadio {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosFresnel {
     /// The link's frequency, Hz.
@@ -69,7 +66,6 @@ pub struct LosFresnel {
 
 /// What stands between the antenna and a point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum LosStatus {
     /// The line and the Fresnel zone asked for are clear of the terrain.
@@ -84,7 +80,6 @@ pub enum LosStatus {
 
 /// A point checked: where it is and what stands between it and the antenna.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosSample {
     pub lat: f64,
@@ -98,7 +93,6 @@ pub struct LosSample {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosResult {
     /// The ground under the antenna, m AMSL; null when not known (yet).
@@ -130,51 +124,93 @@ fn wrap180(d: f64) -> f64 {
 /// Checks every path (points: lat, lon, m AMSL) from `antenna`, with `ground` giving the terrain
 /// at a point (lat, lon).
 pub fn analyze(antenna: &LosAntenna, radio: &LosRadio, paths: &[Vec<(f64, f64, f64)>], ground: impl Fn(f64, f64) -> Terrain) -> Result<LosResult, String> {
-    if !(antenna.lat.is_finite() && antenna.lon.is_finite() && antenna.lat.abs() <= 90.0) {
-        return Err("The antenna's position isn't a valid latitude and longitude.".into());
-    }
-    if !antenna.height.is_finite() || antenna.height < 0.0 {
-        return Err("The antenna's height above the ground can't be negative.".into());
-    }
-    if let Some(f) = radio.fresnel
-        && !(f.frequency.is_finite() && f.frequency > 0.0 && (0.0..=1.0).contains(&f.clearance))
-    {
-        return Err("The Fresnel zone needs a frequency above 0 and a clearance from 0 to 100%.".into());
-    }
-    if let Some(k) = radio.k_factor
-        && !(k.is_finite() && k > 0.0)
-    {
-        return Err("The Earth radius factor k must be above 0.".into());
-    }
-    let mut pending = false;
-    let antenna_ground = height(ground(antenna.lat, antenna.lon), &mut pending);
-    let ground = Memo::new(ground);
-    let samples = resample(paths);
-    let out = samples
-        .into_iter()
-        .map(|path| {
-            path.into_iter()
-                .map(|(lat, lon, alt)| {
-                    let (status, clearance) = match antenna_ground {
-                        Some(g) => check_ray(antenna, g + antenna.height, radio, (lat, lon, alt), &ground, &mut pending),
-                        None => (LosStatus::Unknown, None),
-                    };
-                    LosSample {
-                        lat,
-                        lon,
-                        alt,
-                        status,
-                        clearance,
-                    }
-                })
-                .collect()
+    let mut a = Analysis::new(antenna, radio, paths, ground)?;
+    a.go_on(usize::MAX);
+    Ok(a.finish())
+}
+
+/// [`analyze`] a few samples at a time, for a page: it has no thread to do it all on.
+pub struct Analysis<F> {
+    antenna: LosAntenna,
+    radio: LosRadio,
+    ground: Memo<F>,
+    /// The path and the sample to check next.
+    next: (usize, usize),
+    result: LosResult,
+}
+
+impl<F: Fn(f64, f64) -> Terrain> Analysis<F> {
+    pub fn new(antenna: &LosAntenna, radio: &LosRadio, paths: &[Vec<(f64, f64, f64)>], ground: F) -> Result<Self, String> {
+        if !(antenna.lat.is_finite() && antenna.lon.is_finite() && antenna.lat.abs() <= 90.0) {
+            return Err("The antenna's position isn't a valid latitude and longitude.".into());
+        }
+        if !antenna.height.is_finite() || antenna.height < 0.0 {
+            return Err("The antenna's height above the ground can't be negative.".into());
+        }
+        if let Some(f) = radio.fresnel
+            && !(f.frequency.is_finite() && f.frequency > 0.0 && (0.0..=1.0).contains(&f.clearance))
+        {
+            return Err("The Fresnel zone needs a frequency above 0 and a clearance from 0 to 100%.".into());
+        }
+        if let Some(k) = radio.k_factor
+            && !(k.is_finite() && k > 0.0)
+        {
+            return Err("The Earth radius factor k must be above 0.".into());
+        }
+        let mut pending = false;
+        let antenna_ground = height(ground(antenna.lat, antenna.lon), &mut pending);
+        let unknown = |(lat, lon, alt)| LosSample {
+            lat,
+            lon,
+            alt,
+            status: LosStatus::Unknown,
+            clearance: None,
+        };
+        let paths = resample(paths).into_iter().map(|p| p.into_iter().map(unknown).collect()).collect();
+        Ok(Self {
+            antenna: *antenna,
+            radio: *radio,
+            ground: Memo::new(ground),
+            next: (0, 0),
+            result: LosResult {
+                antenna_ground,
+                paths,
+                pending,
+            },
         })
-        .collect();
-    Ok(LosResult {
-        antenna_ground,
-        paths: out,
-        pending,
-    })
+    }
+
+    /// Checks up to `samples` more. True: that was the last one.
+    pub fn go_on(&mut self, samples: usize) -> bool {
+        let LosResult {
+            antenna_ground: Some(g),
+            paths,
+            pending,
+        } = &mut self.result
+        else {
+            return true;
+        };
+        let top = *g + self.antenna.height;
+        let mut left = samples;
+        while let Some(path) = paths.get_mut(self.next.0) {
+            let Some(s) = path.get_mut(self.next.1) else {
+                self.next = (self.next.0 + 1, 0);
+                continue;
+            };
+            if left == 0 {
+                return false;
+            }
+            (s.status, s.clearance) = check_ray(&self.antenna, top, &self.radio, (s.lat, s.lon, s.alt), &self.ground, pending);
+            self.next.1 += 1;
+            left -= 1;
+        }
+        true
+    }
+
+    /// What wasn't checked is unknown.
+    pub fn finish(self) -> LosResult {
+        self.result
+    }
 }
 
 /// Ground lookups cached for one check. Rays to neighboring path points cross the same ground
@@ -331,6 +367,16 @@ mod tests {
     }
     fn one(radio: &LosRadio, p: (f64, f64, f64), ground: impl Fn(f64, f64) -> Terrain) -> LosSample {
         analyze(&ANT, radio, &[vec![p]], ground).unwrap().paths[0][0]
+    }
+
+    #[test]
+    fn in_parts_it_finds_the_same() {
+        let paths = [vec![north(200.0, 60.0), north(3000.0, 60.0)], vec![], vec![north(500.0, 300.0)]];
+        let whole = analyze(&ANT, &GEO, &paths, ridge(1000.0)).unwrap();
+        let mut a = Analysis::new(&ANT, &GEO, &paths, ridge(1000.0)).unwrap();
+        let parts = 1 + std::iter::repeat_with(|| a.go_on(7)).take_while(|done| !done).count();
+        assert_eq!(parts, whole.paths.iter().map(Vec::len).sum::<usize>().div_ceil(7));
+        assert_eq!(a.finish(), whole);
     }
 
     #[test]

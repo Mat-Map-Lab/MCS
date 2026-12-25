@@ -1,16 +1,187 @@
-# The Cargo workspace: the Tauri app (src-tauri/, Tauri's standard project folder) and the library
-# crates (crates/), sharing one Cargo.lock and target/ here at the root. Cargo commands run from the
-# repository root. A virtual manifest: no package of its own (https://doc.rust-lang.org/cargo/reference/workspaces.html).
+# The MCS app (src/, this package) and its library crates (crates/): one Cargo.lock, one target/.
+# `cargo run` starts the app; `cargo test --workspace` tests everything.
 [workspace]
+members = ["crates/*"]
 resolver = "3"
-members = ["src-tauri", "crates/*"]
 
-# Profiles only take effect here, in the workspace root's manifest.
+[package]
+name = "mcs"
+version = "0.10.0"
+edition = "2024"
+description = "MCS (Mission Control System): a ground control station for ArduPilot and PX4"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+publish = false
+
+[dependencies]
+mcs-dataflash = { path = "crates/mcs-dataflash" }
+mcs-firmware = { path = "crates/mcs-firmware", features = ["net"] }
+mcs-joystick = { path = "crates/mcs-joystick" }
+mcs-logic = { path = "crates/mcs-logic" }
+mcs-map = { path = "crates/mcs-map" }
+mcs-mission = { path = "crates/mcs-mission" }
+mcs-net = { path = "crates/mcs-net" }
+mcs-plugin = { path = "crates/mcs-plugin" }
+mcs-rtk = { path = "crates/mcs-rtk" }
+mcs-util = { path = "crates/mcs-util" }
+mcs-ulog = { path = "crates/mcs-ulog" }
+mcs-vehicle = { path = "crates/mcs-vehicle" }
+bytemuck = { version = "1", features = ["derive"] }
+eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
+egui_extras = { version = "0.38.1", default-features = false }
+egui_tiles = "0.19"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target."cfg(not(target_arch = \"wasm32\"))".dependencies]
+mcs-video = { path = "crates/mcs-video" }
+rfd = { version = "0.18", default-features = false }
+# Only to wait for what mcs-video receives.
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+url = "2"
+# Only for its Windows "any thread" switch; the version eframe uses.
+winit = { version = "0.30", default-features = false }
+
+# A browser (src/platform/browser.rs): WebGPU, or WebGL 2 where there is none.
+[target."cfg(target_arch = \"wasm32\")".dependencies]
+# As on Linux: its two symbol fonts. Without them the browser draws the symbols, as colored emoji.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
+mcs-web-std = { path = "crates/mcs-web-std" }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Blob",
+    "console",
+    "CustomEvent",
+    "CustomEventInit",
+    "Document",
+    "Element",
+    "File",
+    "FileList",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlInputElement",
+    "MediaQueryList",
+    "Response",
+    "Storage",
+    "Url",
+    "Window",
+] }
+wgpu = { version = "30", default-features = false, features = ["webgl"] }
+
+# Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
+# version the GPU library already brings.
+[target."cfg(windows)".dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Media_MediaFoundation",
+    "Win32_Media_Speech",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# For the `implement` macro.
+windows-core = "0.62"
+
+# The window systems, and the desktop's own file dialogs.
+[target."cfg(target_os = \"linux\")".dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["wayland", "x11"] }
+# Only for its two symbol fonts: they have what DejaVu Sans lacks (src/theme.rs). Windows has its own.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+
+[target."cfg(windows)".build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
+# The Linux packages, made by scripts/package.mjs, which puts their files in packaging/stage/. The
+# program is /usr/lib/MCS/mcs and its command `mcs-gcs`: /usr/bin/mcs is Mono's C# compiler. The
+# window system's libraries are loaded when MCS starts, so the packagers can't see them.
+[package.metadata.deb]
+name = "mcs"
+maintainer = "MCS contributors"
+extended-description = "Ground control station for ArduPilot and PX4 vehicles: map, missions, parameters, logs."
+section = "science"
+depends = "libc6, libgcc-s1, libudev1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libegl1, fonts-dejavu-core"
+recommends = "libvulkan1, mesa-vulkan-drivers, xdg-desktop-portal"
+assets = [
+    ["packaging/stage/usr/bin/mcs-gcs", "usr/bin/", "755"],
+    ["packaging/stage/usr/lib/MCS/mcs", "usr/lib/MCS/", "755"],
+    ["packaging/stage/usr/lib/MCS/bin/*", "usr/lib/MCS/bin/", "755"],
+    ["packaging/stage/usr/lib/MCS/*.txt", "usr/lib/MCS/", "644"],
+    ["packaging/stage/usr/share/**/*", "usr/share/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "mcs"
+license = "GPL-3.0-or-later"
+summary = "Ground control station for ArduPilot and PX4 vehicles"
+assets = [
+    { source = "packaging/stage/usr/bin/mcs-gcs", dest = "/usr/bin/mcs-gcs", mode = "755" },
+    { source = "packaging/stage/usr/lib/MCS/mcs", dest = "/usr/lib/MCS/mcs", mode = "755" },
+    { source = "packaging/stage/usr/lib/MCS/bin/*", dest = "/usr/lib/MCS/bin/", mode = "755" },
+    { source = "packaging/stage/usr/lib/MCS/*.txt", dest = "/usr/lib/MCS/", mode = "644" },
+    { source = "packaging/stage/usr/share/applications/MCS.desktop", dest = "/usr/share/applications/MCS.desktop", mode = "644" },
+    { source = "packaging/stage/usr/share/icons/hicolor/32x32/apps/mcs.png", dest = "/usr/share/icons/hicolor/32x32/apps/mcs.png", mode = "644" },
+    { source = "packaging/stage/usr/share/icons/hicolor/128x128/apps/mcs.png", dest = "/usr/share/icons/hicolor/128x128/apps/mcs.png", mode = "644" },
+    { source = "packaging/stage/usr/share/icons/hicolor/256x256@2/apps/mcs.png", dest = "/usr/share/icons/hicolor/256x256@2/apps/mcs.png", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+systemd-libs = "*"
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+libwayland-client = "*"
+libwayland-cursor = "*"
+libwayland-egl = "*"
+libX11 = "*"
+libX11-xcb = "*"
+libXcursor = "*"
+libXi = "*"
+libglvnd-egl = "*"
+dejavu-sans-fonts = "*"
+
+[package.metadata.generate-rpm.recommends]
+vulkan-loader = "*"
+mesa-vulkan-drivers = "*"
+xdg-desktop-portal = "*"
+
+# Decoding tiles and reading logs unoptimized is slow: dependencies are always optimized, and so
+# are the crates that do that work.
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev.package.mcs-map]
+opt-level = 3
+[profile.dev.package.mcs-dataflash]
+opt-level = 3
+[profile.dev.package.mcs-ulog]
+opt-level = 3
+
+# Quick to rebuild: for trying it out and for measuring.
 [profile.release]
+# unwind (not abort) so a panic in one panel or thread can be caught instead of closing the ground
+# station.
+panic = "unwind"
+incremental = true
+
+# What is shipped: `cargo build --profile dist`.
+[profile.dist]
+inherits = "release"
+incremental = false
 codegen-units = 1
 lto = true
-opt-level = 3
-# unwind (not abort) so a panic in one worker thread can be caught and recovered
-# instead of killing the whole ground station.
-panic = "unwind"
 strip = true

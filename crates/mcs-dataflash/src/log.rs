@@ -123,19 +123,16 @@ struct Group {
 
 /// A field of a message type as the LOGS screen lists it.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewField {
     pub name: String,
     /// Its unit (FMTU), when the value is in it as shown (no other multiplier).
-    #[cfg_attr(feature = "ts", ts(optional))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
 }
 
 /// A message type, or one instance of it, and its fields that are numbers (time left out).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMessage {
     /// "GPS", or "GPS[1]" for its second instance: the start of its fields' series ids
@@ -143,17 +140,14 @@ pub struct ReviewMessage {
     pub name: String,
     /// The message type ("GPS").
     pub kind: String,
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub instance: Option<i64>,
     /// How many there are.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: u64,
     pub fields: Vec<ReviewField>,
 }
 
 /// A parameter as the log recorded it (PARM): its last value.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewParam {
     pub name: String,
@@ -166,7 +160,6 @@ pub struct ReviewParam {
 
 /// A text the vehicle sent or logged (MSG; a .tlog's STATUSTEXT).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewText {
     /// Seconds from the start of the log.
@@ -179,7 +172,6 @@ pub struct ReviewText {
 
 /// A flight mode change (MODE).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMode {
     /// Seconds from the start of the log.
@@ -193,7 +185,6 @@ pub struct ReviewMode {
 /// A position track: a GPS, or the EKF's estimate (POS), thinned to at most the points asked
 /// for. Same length arrays.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewPath {
     /// The message it comes from ("GPS", "GPS[1]", "POS").
@@ -211,7 +202,6 @@ pub struct ReviewPath {
 
 /// A mission item as the vehicle stored it (CMD).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMissionItem {
     /// Its number (ArduPilot: 0 is home).
@@ -232,7 +222,6 @@ pub struct ReviewMissionItem {
 /// A mission item starting (MISE; older logs: the "Mission: 3 WP" text): for a waypoint, the
 /// moment the one before it was reached.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMissionEvent {
     /// Seconds from the start of the log.

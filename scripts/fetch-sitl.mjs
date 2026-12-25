@@ -1,7 +1,6 @@
 // Fetch the ArduPilot SITL simulators that ship inside the MCS installer, into
-// src-tauri/sitl-bundle/ (bundled as $INSTDIR\sitl by tauri.conf.json `bundle.resources`).
-// Runs before every `npm run tauri build` (beforeBuildCommand); files already there are kept,
-// so later builds are offline. `node scripts/fetch-sitl.mjs --update` fetches them again.
+// packaging/sitl-bundle/ (installed as $INSTDIR\sitl; MCS run from the source finds them there too).
+// Files already there are kept, so later builds are offline. `node scripts/fetch-sitl.mjs --update` fetches them again.
 //
 // Same Windows (cygwin) builds Mission Planner and MCS download: the current *stable* release
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
@@ -11,8 +10,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { download } from "./download.mjs";
 
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "sitl-bundle");
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packaging", "sitl-bundle");
 const SITL = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
 const PARAMS = "https://raw.githubusercontent.com/ArduPilot/ardupilot/master/Tools/autotest/";
 const BINARIES = [
@@ -26,8 +26,8 @@ const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc+
 // The source of the Cygwin DLLs is attached to this version's GitHub Release
 // (scripts/fetch-cygwin-sources.mjs, RELEASING.md); the notice links to it. A nightly
 // (<version>-nightly.<date>, nightly.yml) links to the rolling `nightly` release instead.
-const REPO_URL = "https://github.com/Mat-Map-Lab/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
-const VERSION = JSON.parse(fs.readFileSync(path.join(OUT, "..", "..", "package.json"), "utf8")).version;
+const REPO_URL = "https://github.com/Mat-Map-Lab/MCS";
+const VERSION = fs.readFileSync(path.join(OUT, "..", "..", "Cargo.toml"), "utf8").match(/^version = "([^"]+)"/m)[1];
 const RELEASE_URL = `${REPO_URL}/releases/tag/${VERSION.includes("-nightly.") ? "nightly" : `v${VERSION}`}`;
 // Every default parameter file a physics model names (`frames!` in sitl.rs, the one list), so
 // any model starts offline with its defaults. They are a few hundred bytes each.
@@ -55,9 +55,7 @@ for (const [url, rel] of FILES) {
   if (!update && fs.existsSync(dest)) continue;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   process.stdout.write(`SITL bundle: ${rel} … `);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = await download(url);
   fs.writeFileSync(dest + ".part", bytes);
   fs.renameSync(dest + ".part", dest);
   console.log(`${(bytes.length / 1048576).toFixed(1)} MB`);
@@ -81,8 +79,7 @@ const builds = BINARIES.map(([, exe]) => {
 });
 const versions = builds.map((b) => b.version);
 const commits = [...new Set(builds.map((b) => b.commit).filter(Boolean))];
-// One line per program, "ArduPlane V4.7.3 (7881f752)"; vite.config.ts reads the commits from it
-// for the About dialog.
+// One line per program, "ArduPlane V4.7.3 (7881f752)"; for the About window.
 fs.writeFileSync(path.join(OUT, "VERSION.txt"), builds.map((b) => b.version + (b.commit ? ` (${b.commit})` : "")).join("\r\n") + "\r\n");
 const commitUrl = (c) => `https://github.com/ArduPilot/ardupilot/tree/${c}`;
 const cygwin = latin("cygwin1.dll").match(/cygwin-(\d+\.\d+\.\d+-\d+)\//)?.[1] ?? "unknown";

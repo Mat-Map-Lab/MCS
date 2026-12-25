@@ -22,7 +22,6 @@ use serde::{Deserialize, Serialize};
 
 /// A caster and the account on it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Caster {
     /// Its host name or address (no `http://`).
@@ -36,7 +35,6 @@ pub struct Caster {
 /// A stream the caster offers (an STR record of its source table: BKG's Ntrip 1.0 definition,
 /// table 1).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Mountpoint {
     pub name: String,

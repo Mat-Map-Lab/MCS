@@ -9,7 +9,7 @@ pub fn home() -> PathBuf {
     if let Some(dir) = std::env::var_os("MCS_PLUGIN_HOME").filter(|v| !v.is_empty()) {
         return PathBuf::from(dir);
     }
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MCS")
+    mcs_util::app_dir::app_dir().unwrap_or_else(|| std::env::temp_dir().join("MCS"))
 }
 
 /// Installed plugins, one folder each: `plugins\<id>\`.

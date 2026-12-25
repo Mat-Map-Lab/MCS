@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 
 /// An outside service MCS sends requests to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum Service {
     OpenStreetMap,
@@ -46,7 +45,6 @@ pub enum Service {
 /// terrain (its requests reveal where the vehicle flies) is apart from its downloads (#148, open
 /// question 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum ServiceGroup {
     OpenStreetMap,

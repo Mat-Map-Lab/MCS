@@ -1,56 +1,49 @@
 ---
 name: mcs-tests
-description: "Use when writing, placing or running tests in MCS: UI tests (Vitest), end-to-end (e2e/), Tauri command and event tests, core loopback tests, stress tests, or the logic function latency benchmark."
+description: "Use when writing, placing or running tests in MCS: unit tests, panels clicked without a window, loopback tests with fake vehicles, stress tests, benchmarks, live SITL tests."
 ---
 
 # Where tests go and how to run them
 
 ## Placement
-- **UI** (`npm test`): `*.test.ts(x)` next to the code. Vitest + jsdom + React Testing Library;
-  the Rust side is Tauri's `mockIPC`. Code that talks to Rust uses `startApp()` from
-  `src/test/harness.ts`: fresh modules, `sendTelemetry` emits what the pump emits, `commands()`
-  lists what the UI invoked. Engine timing: `vi.useFakeTimers()` before `startApp`. Components:
-  import them after `startApp` (same module instances), render with Testing Library.
-- **End to end**: `e2e/README.md`.
-- **Stress**: print their numbers and assert limits loose enough for any PC (debug builds
-  included): UI `*.stress.test.ts` (`npx vitest run <file> --silent=false`), logic engine
-  `cargo test -p mcs-logic --test engine_stress -- --nocapture` (simulated time).
-- **Dev environment** (`npm run test:dev`, not in CI): starts and kills `npm run dev` in the
-  combinations that broke it (leftover Vite, a running dev / release MCS, another program on the
-  port, a stale PID file, two starts at once) on port 1520 with a fake mcs.exe; no Rust build.
-  A change to `scripts/dev.mjs` gets a case there: `scripts/dev-stress/run.mjs`.
-- **Logic functions**: behavior in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
-  with a fake vehicle, the `logic` commands in `ipc_tests.rs`); the UI's tests cover only its side
-  (`src/logic/*.test.ts`: `startApp({ logic })` sets what `logic_state` answers, `sendLogic` emits
-  the `logic` event).
-- **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
-  mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
-  them, events as it receives them.
-- **Rust crates** (`cargo test --workspace` or `-p <crate>`): unit tests next to the code, loopback
-  tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-vehicle's helpers); real SITL tests are `#[ignore]`.
-- **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
-- **Map panning** (tile loading, frame rate) with and without an overlay: `scripts/map-bench/README.md`;
-  run it for any change to map layers or overlays.
-- **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
-- **Spelling**: American English; names not ours (params, MAVLink, firmware) or
-  stored never change. Frozen: `STORED` in `profile.test.ts`, `theme.test.ts`,
-  `mcs-logic/testdata/logic-v1.json` and its `store.rs` tests.
-- A regression test goes into its area's existing test file, not a new file named after the bug.
+- **Unit tests** beside the code (`mod tests`), in the app and the crates. Logic worth testing is kept
+  apart from its drawing.
+- **A panel or page, without a window:** `draw::testing::Hand` (`src/draw.rs`) draws it, clicks by the text
+  shown, types, and says what is drawn. VEHICLE pages with a vehicle: `src/setup/bench.rs`.
+- **Loopback tests** (real Hub, fake vehicle on 127.0.0.1): the app's in `tests/`, a crate's in its own
+  tests folder, such as `crates/mcs-vehicle/tests/hub_loopback.rs`. Helpers: `crates/mcs-vehicle/tests/common`
+  (mcs-logic has a copy).
+- **Stress:** `cargo test -p mcs-logic --test engine_stress -- --nocapture` prints numbers and has limits
+  loose enough for any PC.
+- **Live SITL:** `#[ignore]`d (`crates/mcs-vehicle/tests/sitl_live.rs` and the like); only when asked: SITL
+  listens on all interfaces.
+- **Map speed:** `mcs-gpu`. **What it looks like:** pictures (`drive-mcs`); no test compares them.
+- A regression test goes into its area's existing test file, not one named after the bug.
 
 ## Rules
-- Sockets bind 127.0.0.1 only (each rebuilt test exe would get a firewall prompt), never a port
-  Mission Planner holds (14550).
-- Fake vehicles only (`crates/mcs-vehicle/examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
-- No wall-clock timing in pass/fail except stress tests' loose limits.
+- **127.0.0.1 only** (else each rebuilt test program gets a firewall prompt), a free port (bind port
+  0), never 14550 (Mission Planner's).
+- Fake vehicles only; never a real serial port, USB device or board. Flashing and motor code reach
+  the outside through something a test replaces (`Outside` in `src/setup/flash.rs`).
+- Never the user's files: the settings store has no file in tests; what does gets a temporary folder.
+  Tests share that store and the process's environment: don't change a default others rely on.
+- No GPU, no internet, no files outside the repository (not the `react-reference` tag either: copy what
+  you compare with into the test).
+- No wall-clock timing in pass / fail but stress tests' loose limits; wait for a state with a
+  deadline, not a sleep.
 - A test that asserts a bug fixed fails without the fix: run it once without it.
+- Frozen, never respelled or regenerated: `crates/mcs-logic/testdata/logic-v1.json`,
+  `crates/mcs-mission/tests/fixtures`, saved themes' and settings' keys.
 
-## Running everything: CI does it
-CI (`.github/workflows/check.yml`) runs the checks of `npm run check` on every PR as parallel
-jobs, each check a named step (Rust tests on Windows, Linux and macOS). A new check goes in both.
-
-- Don't run `npm run check` before a commit or PR, or wait for CI, unless asked (except
-  `check:agents` after editing a skill: `mcs-skills`). A failing step's name says which check.
-- Run a single test or check only when it helps the work, e.g. the test you are writing.
-- Generated files CI only verifies, so make them before committing: after a contract change
-  `npm run check:contract -- --write`; after a dependency change the notices
-  (`.agents/skills/mcs-packaging/SKILL.md`).
+## Running
+```sh
+cargo test -p mcs --lib -- params         # the app's tests with "params" in their path
+cargo test -p mcs --test params           # one file of tests/
+cargo test -p mcs-vehicle                 # one crate
+cargo clippy --all-targets --no-deps -- -D warnings
+```
+Local builds are debug builds: `--release` only to measure drawing (`mcs-gpu`), it is slow to build.
+CI (`.github/workflows/check.yml`) runs on every PR: formatting, clippy, `cargo test --workspace` on
+Windows and Linux, the notices, `scripts/check-agents.mjs`. Don't run it all before a commit or wait for
+CI unless asked: run what your change needs. What CI only verifies you make yourself: the notices
+after a dependency change (`mcs-packaging`).

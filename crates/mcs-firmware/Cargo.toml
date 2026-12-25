@@ -16,12 +16,16 @@ mcs-net = { path = "../mcs-net", optional = true }
 dfu-core = { version = "0.11.1", features = ["std"] }
 flate2 = "1"
 log = "0.4"
-nusb = "0.2.9"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 serialport = "4.10.1"
-# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+nusb = "0.2.9"
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }
 
 # Windows: the USB devices' own product names of the serial ports (find.rs: a bootloader's ends in "-BL").
 [target.'cfg(windows)'.dependencies]
@@ -33,4 +37,3 @@ libc = "0.2"
 
 [features]
 net = ["dep:mcs-net"]
-ts = ["dep:ts-rs", "mcs-net?/ts"]

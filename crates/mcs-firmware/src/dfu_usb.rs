@@ -24,7 +24,6 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 
 /// A board in the chip's DFU mode, as found on USB.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DfuDevice {
     /// "STM32  BOOTLOADER" on most chips.

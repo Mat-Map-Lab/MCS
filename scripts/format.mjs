@@ -1,10 +1,9 @@
-// `npm run format`: formats Rust (rustfmt, rustfmt.toml) and every file type Prettier
-// knows (TS, JS, CSS, JSON, YAML, HTML, Markdown: .prettierrc.json, minus .prettierignore), a
-// whole file at a time, and only the files you change: the repository isn't formatted yet, so
-// files catch up as they are edited (.agents/skills/mcs-format/SKILL.md).
-//   npm run format                  files changed against origin/main, committed or not
-//   npm run format -- <files…>      those files
-//   npm run format -- --all         every file (the one-time reformat, not done yet)
+// Formats Rust (rustfmt, rustfmt.toml), a whole file at a time, and only the files you change: the
+// library crates aren't all formatted yet, so files catch up as they are edited
+// (.agents/skills/mcs-format/SKILL.md).
+//   node scripts/format.mjs                  files changed against origin/main, committed or not
+//   node scripts/format.mjs <files…>      those files
+//   node scripts/format.mjs --all         every file (the one-time reformat, not done yet)
 //   --check                         report, don't write; exit 1 if a file would change
 //   --base <ref>                    files changed since <ref> instead of origin/main (CI: the PR's base)
 //   --staged                        the pre-commit hook (.githooks/pre-commit): the staged files;
@@ -75,34 +74,9 @@ function changedFiles() {
   return [...diffFiles(mergeBase), ...lines(git("ls-files", "-z", "--others", "--exclude-standard"))];
 }
 
-let prettier = null;
-async function loadPrettier() {
-  try {
-    prettier ??= await import("prettier");
-  } catch {
-    console.error("format: Prettier isn't installed: run `npm install`.");
-    process.exit(1);
-  }
-  return prettier;
-}
-
-/** Which formatter a file goes to: "rust", "prettier", "ignored" (Prettier knows the type but
- *  .gitignore / .prettierignore leave it out: listed as skipped), or null (no formatter: not listed). */
-async function kind(file) {
-  if (file.endsWith(".rs")) return "rust";
-  const p = await loadPrettier();
-  const abs = path.join(ROOT, file);
-  const info = await p.getFileInfo(abs, { ignorePath: [path.join(ROOT, ".gitignore"), path.join(ROOT, ".prettierignore")] });
-  if (!info.ignored) return info.inferredParser ? "prettier" : null;
-  // An ignored file gets no parser: ask again without the ignore files.
-  return (await p.getFileInfo(abs, { ignorePath: [] })).inferredParser ? "ignored" : null;
-}
-
 let rustfmtMissing = false;
-/** The formatted text, or throws with rustfmt's / Prettier's message. Null: skipped. */
+/** The formatted text, or throws with rustfmt's message. Null: skipped. */
 async function format(file, k, text) {
-  const abs = path.join(ROOT, file);
-  if (k === "ignored") return null;
   if (k === "rust") {
     if (rustfmtMissing) return null;
     const r = spawnSync("rustfmt", ["--config-path", RUSTFMT_CONFIG, "--emit", "stdout"], { input: text, encoding: "utf8", maxBuffer: 64 << 20 });
@@ -114,9 +88,7 @@ async function format(file, k, text) {
     if (r.status !== 0) throw new Error(r.stderr.trim());
     return r.stdout;
   }
-  const p = await loadPrettier();
-  const options = (await p.resolveConfig(abs)) ?? {};
-  return p.format(text, { ...options, filepath: abs });
+  return null;
 }
 
 let files;
@@ -134,8 +106,7 @@ if (staged) {
 const kinds = new Map();
 for (const f of new Set(files)) {
   if (!fs.existsSync(path.join(ROOT, f))) continue;
-  const k = await kind(f);
-  if (k) kinds.set(f, k);
+  if (f.endsWith(".rs")) kinds.set(f, "rust");
 }
 files = [...kinds.keys()];
 
@@ -175,7 +146,7 @@ if (staged && written.length) git("add", "--", ...written);
 // says what was checked.
 if (!staged) {
   for (const f of ok) console.log(`  ok          ${f}`);
-  for (const f of skipped) console.log(`  skipped     ${f} (in .prettierignore / .gitignore, or no rustfmt)`);
+  for (const f of skipped) console.log(`  skipped     ${f} (no rustfmt)`);
 }
 for (const f of written) console.log(`  formatted   ${f}`);
 const counts = [
@@ -186,18 +157,18 @@ const counts = [
   [skipped.length, "skipped"],
 ].filter(([n]) => n);
 const checked = files.length;
-if (!checked) console.log("format: no files rustfmt or Prettier formats");
+if (!checked) console.log("format: no Rust files");
 else
   console.log(
-    `format: ${checked} file${checked === 1 ? "" : "s"} (rustfmt, Prettier)${counts.length ? ": " + counts.map(([n, w]) => `${n} ${w}`).join(", ") : ""}`,
+    `format: ${checked} file${checked === 1 ? "" : "s"} (rustfmt)${counts.length ? ": " + counts.map(([n, w]) => `${n} ${w}`).join(", ") : ""}`,
   );
 for (const f of failed) console.error(`format: could not format ${f}`);
 if (unformatted.length) {
   console.error(`format: not formatted:\n${unformatted.map((f) => `  ${f}`).join("\n")}`);
   console.error(
     staged
-      ? "These are partly staged: stage them whole, or run `npm run format -- <file>` and stage the result."
-      : "Run `npm run format` (or `npm run format -- <file>`) and commit the result.",
+      ? "These are partly staged: stage them whole, or run `node scripts/format.mjs <file>` and stage the result."
+      : "Run `node scripts/format.mjs` (or `node scripts/format.mjs <file>`) and commit the result.",
   );
 }
 process.exit(unformatted.length || failed.length ? 1 : 0);

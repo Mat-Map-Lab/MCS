@@ -10,7 +10,6 @@ use crate::log::Values;
 /// values, same length. One sample on each side of the stretch is included, so a line runs to
 /// the graph's edges.
 #[derive(Debug, Clone, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewSeries {
     /// The field ("GPS[1].Alt").
@@ -18,7 +17,6 @@ pub struct ReviewSeries {
     pub time: Vec<f64>,
     pub value: Vec<f64>,
     /// Samples in the stretch before thinning.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub samples: u64,
 }
 
@@ -79,11 +77,9 @@ pub fn thin(id: &str, v: &Values, from: f64, to: f64, columns: usize) -> ReviewS
 /// A field's samples between two moments, summed up, and the straight line that fits them best
 /// (least squares): value = intercept + slope × (time − from).
 #[derive(Debug, Clone, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewFit {
     pub id: String,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: u64,
     pub min: Option<f64>,
     pub max: Option<f64>,

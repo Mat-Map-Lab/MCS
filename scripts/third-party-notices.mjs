@@ -1,11 +1,11 @@
 // Writes THIRD-PARTY-NOTICES.txt: every third-party package compiled into MCS (Rust crates built
-// for Windows, Linux or macOS, one file for all; npm production dependencies) with its license, and
+// for Windows, Linux or macOS, one file for all) with its license, and
 // the license files each package ships, copied verbatim (identical texts printed once, under every package that uses them).
 // Nothing here is written from memory: a package without a license file is listed as such.
 //
 //   node scripts/third-party-notices.mjs          (re-run after changing dependencies)
 //   node scripts/third-party-notices.mjs --check  (fails if the file is out of date)
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +18,6 @@ const OWN = new Set([
   "mcs-util",
   "mcs-net",
   "mcs-mission",
-  "mcs-web",
   "mcs-convert",
   "mcs-serve",
   "mcs-vehicle",
@@ -32,11 +31,11 @@ const OWN = new Set([
   "mcs-video",
   "mcs-firmware",
   "mcs-flash",
+  "mcs-web-std",
 ]);
 
 const opts = (cwd) => ({ cwd, encoding: "utf8", maxBuffer: 1 << 28 });
-// npm is a .cmd on Windows: run it through the shell (fixed arguments only).
-const run = (cmd, args, cwd) => (cmd === "npm" ? execSync(`npm ${args.join(" ")}`, opts(cwd)) : execFileSync(cmd, args, opts(cwd)));
+const run = (cmd, args, cwd) => execFileSync(cmd, args, opts(cwd));
 
 function licenseFiles(dir) {
   let names = [];
@@ -46,13 +45,26 @@ function licenseFiles(dir) {
   return names.sort().map((n) => ({ name: n, text: fs.readFileSync(path.join(dir, n), "utf8").replace(/\r\n/g, "\n").trimEnd() }));
 }
 
+// License files a crate keeps in a folder of its own: the fonts egui comes with, each under another
+// license than egui.
+const NESTED = { epaint_default_fonts: "fonts" };
+const nested = (name, dir) =>
+  !NESTED[name]
+    ? []
+    : fs
+        .readdirSync(path.join(dir, NESTED[name]))
+        .filter((n) => n.endsWith(".txt"))
+        .sort()
+        .map((n) => ({ name: `${NESTED[name]}/${n}`, text: fs.readFileSync(path.join(dir, NESTED[name], n), "utf8").replace(/\r\n/g, "\n").trimEnd() }));
+
 // Rust: the crates `cargo tree` builds for the released targets (normal dependencies only): the
-// Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml.
-const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"];
+// Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml, and
+// the app for the browser (scripts/build-web.mjs).
+const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin", "wasm32-unknown-unknown"];
 const cargoDir = ROOT;
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
 const built = new Set(
-  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", "--workspace"], cargoDir).split("\n"))
+  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", ...(t.startsWith("wasm32") ? ["-p", "mcs"] : ["--workspace"])], cargoDir).split("\n"))
     .map((l) =>
       l
         .replace(/ \(\*\)$/, "")
@@ -70,36 +82,29 @@ const rust = meta.packages
     license: p.license ?? (p.license_file ? `see ${p.license_file}` : "not stated"),
     url: p.repository ?? "",
     files: licenseFiles(path.dirname(p.manifest_path)),
+    nested: nested(p.name, path.dirname(p.manifest_path)),
   }));
-
-// npm: production dependencies (what the UI bundle is built from).
-const npmTree = JSON.parse(run("npm", ["ls", "--omit=dev", "--all", "--json", "--long"], ROOT));
-const npmPkgs = new Map();
-(function walk(deps) {
-  for (const d of Object.values(deps ?? {})) {
-    if (!d.path || !d.version) continue;
-    const key = `${d.name}@${d.version}`;
-    if (!npmPkgs.has(key) && !OWN.has(d.name)) {
-      const pj = JSON.parse(fs.readFileSync(path.join(d.path, "package.json"), "utf8"));
-      const lic = typeof pj.license === "string" ? pj.license : (pj.license?.type ?? "not stated");
-      const repo = typeof pj.repository === "string" ? pj.repository : (pj.repository?.url ?? pj.homepage ?? "");
-      npmPkgs.set(key, { eco: "npm package", name: d.name, version: d.version, license: lic, url: repo, files: licenseFiles(d.path) });
-    }
-    walk(d.dependencies);
-  }
-})(npmTree.dependencies);
 
 // Packages published without a license file: the texts in licenses/third-party/, each taken from
 // the exact source its sources.json names, used only for the versions listed there.
 const EXTRA = path.join(ROOT, "licenses", "third-party");
 const extra = JSON.parse(fs.readFileSync(path.join(EXTRA, "sources.json"), "utf8")).folders;
-for (const p of [...rust, ...npmPkgs.values()]) {
-  if (p.files.length) continue;
+// A package used in two versions has a folder for each.
+const used = new Set();
+for (const p of rust) {
   const hit = Object.entries(extra).find(([, f]) => f.packages[p.name] === p.version);
-  if (!hit) continue;
-  p.files = licenseFiles(path.join(EXTRA, hit[0]));
-  p.from = hit[1].from;
+  if (hit && !p.files.length) {
+    p.files = licenseFiles(path.join(EXTRA, hit[0]));
+    p.from = hit[1].from;
+    used.add(`${p.name} ${p.version}`);
+  }
+  p.files.push(...p.nested);
 }
+const unused = Object.entries(extra).flatMap(([folder, f]) =>
+  Object.entries(f.packages)
+    .filter(([name, version]) => !used.has(`${name} ${version}`))
+    .map(([name, version]) => `${name} ${version} (${folder})`),
+);
 
 // Data files compiled into MCS from other projects: each folder's SOURCE.txt names the source
 // (a commit URL) and the license; its license file is copied verbatim like a package's.
@@ -117,7 +122,7 @@ const vendored = VENDORED.map(({ name, dir }) => {
   };
 });
 
-const all = [...rust, ...npmPkgs.values(), ...vendored].sort(
+const all = [...rust, ...vendored].sort(
   (a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
 );
 
@@ -133,7 +138,7 @@ const out = [
   "It is built with the third-party packages listed below, each under its own license.",
   "Each package's license files are reproduced verbatim in the second part, as",
   "[T<n>] (a text shared by several packages is printed once).",
-  "It lists the packages of both the Windows and the Linux build; each build",
+  "It lists the packages of the Windows, Linux and macOS builds; each build",
   "contains the ones its platform uses. Every package ships this file and LICENSE",
   "with the program.",
   "The ArduPilot SITL simulators shipped with the Windows installer have their own",
@@ -170,7 +175,8 @@ if (process.argv.includes("--check")) {
 } else {
   fs.writeFileSync(OUT, result);
   console.log(
-    `${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
+    `${all.length} packages (${rust.length} Rust, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
   );
 }
+for (const u of unused) console.log(`  not used any more, remove it from licenses/third-party/sources.json: ${u}`);
 for (const p of missing) console.log(`  no license file: ${p.name} ${p.version} (${p.license})`);

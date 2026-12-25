@@ -48,7 +48,6 @@ const SILENCE: Duration = Duration::from_millis(1500);
 
 /// What to join.
 #[derive(Debug, Clone, Copy, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PassthroughOptions {
     pub sysid: u8,
@@ -66,7 +65,6 @@ pub struct PassthroughOptions {
 
 /// A parameter changed for the passthrough.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PassthroughChange {
     pub name: String,

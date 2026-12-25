@@ -1,0 +1,109 @@
+//! What the vehicle's parameters say about joystick control (src/joystick/checks.ts, which cites
+//! ArduPilot's docs): for the panel, and before turning it on (an error refuses).
+
+use mcs_joystick::mapping::{JoystickConfig, JoystickPreset};
+
+use super::setups::{channels_of, mode_channel_param};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    Error,
+    Warn,
+    Ok,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Check {
+    pub level: Level,
+    pub text: String,
+}
+
+pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) -> Option<f64>, gcs_id: u8) -> Vec<Check> {
+    let mut out = Vec::new();
+    let mut add = |level, text: String| out.push(Check { level, text });
+    let gcs_param = if get("MAV_GCS_SYSID").is_some() { "MAV_GCS_SYSID" } else { "SYSID_MYGCS" };
+    // Newer firmware may take a range of ids: no verdict from the id then.
+    if let Some(id) = get(gcs_param).filter(|id| *id != f64::from(gcs_id) && get("MAV_GCS_SYSID_HI").is_none()) {
+        add(
+            Level::Error,
+            format!("The vehicle takes sticks only from ground station {id} ({gcs_param}); MCS is {gcs_id} (SETTINGS > General > This GCS ID)."),
+        );
+    }
+    if p == JoystickPreset::Sub {
+        let timeout = get("FS_PILOT_TIMEOUT").map_or("?".into(), |t| t.to_string());
+        let stop = format!("If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle");
+        match get("FS_PILOT_INPUT") {
+            None => {}
+            Some(0.0) => add(
+                Level::Warn,
+                "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.".into(),
+            ),
+            Some(1.0) => add(Level::Ok, format!("{stop} warns only (FS_PILOT_INPUT).")),
+            Some(2.0) => add(Level::Ok, format!("{stop} disarms (FS_PILOT_INPUT).")),
+            Some(n) => add(Level::Ok, format!("{stop} does action {n} (FS_PILOT_INPUT).")),
+        }
+        return out;
+    }
+    match get("RC_OVERRIDE_TIME") {
+        None => {}
+        Some(0.0) => add(Level::Error, "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0.".into()),
+        Some(t) if t < 0.0 => add(
+            Level::Warn,
+            "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.".into(),
+        ),
+        Some(t) => add(
+            Level::Ok,
+            format!(
+                "If MCS stops sending, the vehicle goes back to its RC radio after {t} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+            ),
+        ),
+    }
+    if get("RC_OPTIONS").is_some_and(|o| o as i64 & 2 != 0) {
+        add(
+            Level::Error,
+            "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1).".into(),
+        );
+    }
+    if let Some(name) = mode_channel_param(p)
+        && let Some(ch) = get(name)
+        && channels_of(c).any(|n| f64::from(n) == ch)
+    {
+        add(
+            Level::Error,
+            format!("Channel {ch} is the flight mode channel ({name}): take it off the joystick and use a mode button instead."),
+        );
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn checks(p: JoystickPreset, params: &[(&str, f64)]) -> Vec<Check> {
+        let c = JoystickConfig::preset(p, &[]);
+        vehicle_checks(p, &c, |n| params.iter().rev().find(|x| x.0 == n).map(|x| x.1), 255)
+    }
+
+    #[test]
+    fn what_makes_overrides_useless_or_dangerous_refuses() {
+        use JoystickPreset::*;
+        let good = [("SYSID_MYGCS", 255.0), ("RC_OVERRIDE_TIME", 3.0), ("RC_OPTIONS", 32.0), ("FLTMODE_CH", 8.0)];
+        let with = |more: &[(&'static str, f64)]| checks(Plane, &[&good, more].concat());
+        assert!(with(&[]).iter().all(|c| c.level == Level::Ok));
+        let refused = |c: Vec<Check>| c.iter().any(|c| c.level == Level::Error);
+        assert!(refused(with(&[("RC_OVERRIDE_TIME", 0.0)])));
+        assert!(refused(with(&[("RC_OPTIONS", 2.0)])));
+        assert!(refused(with(&[("FLTMODE_CH", 4.0)])));
+        assert!(refused(with(&[("SYSID_MYGCS", 252.0)])));
+        assert!(refused(with(&[("MAV_GCS_SYSID", 252.0)])), "the newer name wins");
+        assert!(!refused(with(&[("MAV_GCS_SYSID", 252.0), ("MAV_GCS_SYSID_HI", 255.0)])));
+        assert_eq!(with(&[("RC_OVERRIDE_TIME", -1.0)])[0].level, Level::Warn);
+        assert_eq!(checks(Sub, &[("FS_PILOT_INPUT", 0.0)])[0].level, Level::Warn);
+        assert!(
+            checks(Sub, &[("FS_PILOT_INPUT", 2.0), ("FS_PILOT_TIMEOUT", 3.0)])[0]
+                .text
+                .contains("3 s (FS_PILOT_TIMEOUT), the vehicle disarms")
+        );
+    }
+}

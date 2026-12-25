@@ -1,0 +1,529 @@
+//! Drawing the 2D map with wgpu, inside egui's render pass: all tiles in one texture array, drawn in
+//! one instanced call; lines from point buffers that only grow. Tiles, lines and pipelines are shared
+//! by all maps; each has its own view of them ([`ViewGpu`]).
+//!
+//! The 2D map must never pay for a 3D one: a 3D view (terrain, globe) gets its own pipelines and
+//! depth buffer, made when it first opens, and shares only data ([`TileAtlas`], the loader).
+
+use bytemuck::{Pod, Zeroable};
+use eframe::egui;
+use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, wgpu};
+
+use crate::line::{GpuLine, UNITS, split};
+use crate::tiles::TILE;
+
+/// Tiles kept on the GPU, 256 KB each. A 4K map of two layers shows up to ~600.
+pub const MAX_SLOTS: u32 = 1024;
+const MAX_LINES: usize = 256;
+/// Uniform offsets are multiples of 256 (wgpu's default limit).
+const LINE_STRIDE: u64 = 256;
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct TileInstance {
+    /// Left, top, right, bottom in physical px from the center.
+    pub rect: [f32; 4],
+    pub uv: [f32; 4],
+    pub slot: u32,
+    pub opacity: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct LineView {
+    color: [f32; 4],
+    center: [i32; 2],
+    rest: [f32; 2],
+    half_size: [f32; 2],
+    scale: f32,
+    half_width: f32,
+}
+
+/// What egui's own pass has beside its colors, so everything drawn in it is made for it. In a
+/// browser eframe has no stencil there: depth is used as one ([`in_eguis_pass`]).
+pub const STENCIL: wgpu::TextureFormat = if cfg!(target_arch = "wasm32") {
+    wgpu::TextureFormat::Depth24Plus
+} else {
+    wgpu::TextureFormat::Stencil8
+};
+
+/// For what is drawn in egui's pass and doesn't look at the stencil.
+pub fn no_stencil() -> Option<wgpu::DepthStencilState> {
+    Some(wgpu::DepthStencilState {
+        format: STENCIL,
+        depth_write_enabled: Some(false),
+        depth_compare: Some(wgpu::CompareFunction::Always),
+        stencil: Default::default(),
+        bias: Default::default(),
+    })
+}
+
+/// A see-through line covers each pixel once: only where its number isn't yet, and a `core` leaves
+/// it there. Edges add up, as those of lines side by side should.
+pub fn once(core: bool) -> wgpu::StencilState {
+    let face = wgpu::StencilFaceState {
+        compare: wgpu::CompareFunction::NotEqual,
+        fail_op: wgpu::StencilOperation::Keep,
+        depth_fail_op: wgpu::StencilOperation::Keep,
+        pass_op: if core {
+            wgpu::StencilOperation::Replace
+        } else {
+            wgpu::StencilOperation::Keep
+        },
+    };
+    wgpu::StencilState {
+        front: face,
+        back: face,
+        read_mask: 0xff,
+        write_mask: 0xff,
+    }
+}
+
+/// [`once`], or None for all pixels, for a line drawn in egui's pass.
+fn in_eguis_pass(core: Option<bool>) -> Option<wgpu::DepthStencilState> {
+    let mut d = no_stencil()?;
+    match core {
+        // The line's number is its depth.
+        Some(core) if STENCIL.has_depth_aspect() => {
+            (d.depth_write_enabled, d.depth_compare) = (Some(core), Some(wgpu::CompareFunction::NotEqual));
+        }
+        Some(core) => d.stencil = once(core),
+        None => {}
+    }
+    Some(d)
+}
+
+/// The number of a view's `i`th line in the stencil; 0 is none's.
+pub fn stencil_number(i: usize) -> u32 {
+    (i % 255) as u32 + 1
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct TileView {
+    half_size: [f32; 2],
+    relief: [f32; 2],
+    relief_opacity: f32,
+    _pad: [f32; 3],
+}
+
+/// A map's tiles, bottom first.
+#[derive(Clone, Default)]
+pub struct Tiles<'a> {
+    pub all: &'a [TileInstance],
+    /// Those of them that are heights, drawn as the Terrain overlay ...
+    pub relief: std::ops::Range<usize>,
+    /// ... between this lowest and highest ground (m), and covering this much. In these instances
+    /// `opacity` is a texel's width, m.
+    pub scale: [f32; 2],
+    pub opacity: f32,
+}
+
+/// The array layers the device must allow for [`MAX_SLOTS`] tiles (what the adapter has at most).
+pub fn device_limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
+    let has = adapter.limits();
+    wgpu::Limits {
+        max_texture_array_layers: has.max_texture_array_layers.min(MAX_SLOTS),
+        max_texture_dimension_2d: has.max_texture_dimension_2d.min(16_384),
+        max_buffer_size: has.max_buffer_size.min(1 << 30),
+        ..if adapter.get_info().backend == wgpu::Backend::Gl {
+            wgpu::Limits::downlevel_webgl2_defaults()
+        } else {
+            wgpu::Limits::default()
+        }
+    }
+}
+
+/// The tiles' pixels on the GPU: one texture array, a slot per tile.
+pub struct TileAtlas {
+    queue: wgpu::Queue,
+    texture: wgpu::Texture,
+    pub slots: u32,
+}
+
+/// A solid line is drawn in one go; a see-through one's core first, then its edges.
+#[derive(Clone)]
+pub struct LinePipelines {
+    pub solid: wgpu::RenderPipeline,
+    pub core: wgpu::RenderPipeline,
+    pub edge: wgpu::RenderPipeline,
+}
+
+/// The 2D maps' pipelines, one for all of them.
+pub struct MapGpu {
+    pub(crate) device: wgpu::Device,
+    pub(crate) queue: wgpu::Queue,
+    tile_pipeline: wgpu::RenderPipeline,
+    relief_pipeline: wgpu::RenderPipeline,
+    lines: LinePipelines,
+    tile_layout: wgpu::BindGroupLayout,
+    line_layout: wgpu::BindGroupLayout,
+    tiles: wgpu::TextureView,
+    slots: u32,
+    sampler: wgpu::Sampler,
+}
+
+/// One map's per-frame buffers: several maps are drawn in the same frame.
+pub struct ViewGpu {
+    tile_bind: wgpu::BindGroup,
+    tile_view: wgpu::Buffer,
+    instances: wgpu::Buffer,
+    line_bind: wgpu::BindGroup,
+    line_views: wgpu::Buffer,
+}
+
+impl TileAtlas {
+    /// For `slots` tiles, or as many as the GPU takes.
+    pub fn new(rs: &RenderState, slots: u32) -> Self {
+        let device = &rs.device;
+        let slots = device.limits().max_texture_array_layers.min(slots);
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("map tiles"),
+            size: wgpu::Extent3d {
+                width: TILE,
+                height: TILE,
+                depth_or_array_layers: slots,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            // Not sRGB: egui's target takes gamma-encoded values, which tiles already are.
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        Self {
+            queue: rs.queue.clone(),
+            texture,
+            slots,
+        }
+    }
+
+    pub fn view(&self) -> wgpu::TextureView {
+        self.texture.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
+        })
+    }
+
+    pub fn upload(&self, slot: u32, rgba: &[u8]) {
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x: 0, y: 0, z: slot },
+                aspect: wgpu::TextureAspect::All,
+            },
+            rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(TILE * 4),
+                rows_per_image: None,
+            },
+            wgpu::Extent3d {
+                width: TILE,
+                height: TILE,
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+}
+
+impl MapGpu {
+    pub fn new(rs: &RenderState, atlas: &TileAtlas) -> Self {
+        let (device, queue) = (rs.device.clone(), rs.queue.clone());
+        let texture_view = atlas.view();
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let uniform = |dynamic, size: usize| wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: dynamic,
+                min_binding_size: wgpu::BufferSize::new(size as u64),
+            },
+            count: None,
+        };
+        let tile_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("map tiles"),
+            entries: &[
+                uniform(false, size_of::<TileView>()),
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+        let line_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("map lines"),
+            entries: &[uniform(true, size_of::<LineView>())],
+        });
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("map"),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("relief.wgsl"), include_str!("map.wgsl")).into()),
+        });
+        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], core| {
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(label),
+                bind_group_layouts: &[Some(layout)],
+                immediate_size: 0,
+            });
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some(vs),
+                    compilation_options: Default::default(),
+                    buffers,
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleStrip,
+                    ..Default::default()
+                },
+                depth_stencil: in_eguis_pass(core),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some(fs),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: rs.target_format,
+                        blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let per_instance = |stride, attributes| {
+            Some(wgpu::VertexBufferLayout {
+                array_stride: stride,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes,
+            })
+        };
+        let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32, 3 => Float32];
+        let tile_buffers = [per_instance(size_of::<TileInstance>() as u64, &tile_attrs)];
+        let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, None);
+        let (tile_pipeline, relief_pipeline) = (of_tiles("tile_fs"), of_tiles("relief_fs"));
+        let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
+        let ends = [0, 1, 2, 3].map(|i| [wgpu::VertexAttribute { offset: 0, ..ends[i] }]);
+        let ends = [0, 1, 2, 3].map(|i| per_instance(8, &ends[i]));
+        let line = |fs, core| pipeline("map lines", &line_layout, "line_vs", fs, &ends, core);
+        let lines = LinePipelines {
+            solid: line("line_fs", None),
+            core: line("line_core_fs", Some(true)),
+            edge: line("line_fs", Some(false)),
+        };
+        Self {
+            device,
+            queue,
+            tile_pipeline,
+            relief_pipeline,
+            lines,
+            tile_layout,
+            line_layout,
+            tiles: texture_view,
+            slots: atlas.slots,
+            sampler,
+        }
+    }
+}
+
+impl ViewGpu {
+    pub fn new(gpu: &MapGpu) -> Self {
+        let device = &gpu.device;
+        let buffer = |label, size, usage| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size,
+                usage: usage | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        };
+        let tile_view = buffer("map view", size_of::<TileView>() as u64, wgpu::BufferUsages::UNIFORM);
+        // Every slot can be drawn four times over (a parent standing in for several tiles).
+        let instance_bytes = u64::from(gpu.slots) * 4 * size_of::<TileInstance>() as u64;
+        let instances = buffer("map tile instances", instance_bytes, wgpu::BufferUsages::VERTEX);
+        let line_views = buffer("map line views", MAX_LINES as u64 * LINE_STRIDE, wgpu::BufferUsages::UNIFORM);
+
+        let tile_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("map tiles"),
+            layout: &gpu.tile_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: tile_view.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&gpu.tiles),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&gpu.sampler),
+                },
+            ],
+        });
+        let line_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("map lines"),
+            layout: &gpu.line_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                    buffer: &line_views,
+                    offset: 0,
+                    size: wgpu::BufferSize::new(size_of::<LineView>() as u64),
+                }),
+            }],
+        });
+        Self {
+            tile_bind,
+            tile_view,
+            instances,
+            line_bind,
+            line_views,
+        }
+    }
+
+    /// The shape that draws this frame's map in `rect`; `lines` are drawn in order over the tiles.
+    pub fn paint<'a>(
+        &self,
+        gpu: &MapGpu,
+        rect: egui::Rect,
+        pixels_per_point: f32,
+        camera: &crate::camera::Camera,
+        tiles: Tiles<'_>,
+        lines: impl Iterator<Item = &'a GpuLine>,
+    ) -> egui::Shape {
+        let half = rect.size() * pixels_per_point / 2.0;
+        let max = (self.instances.size() / size_of::<TileInstance>() as u64) as usize;
+        let all = &tiles.all[..tiles.all.len().min(max)];
+        // The second shape of a frame has lines only: it leaves the first one's as they are.
+        if !all.is_empty() {
+            let view = TileView {
+                half_size: [half.x, half.y],
+                relief: tiles.scale,
+                relief_opacity: tiles.opacity,
+                _pad: [0.0; 3],
+            };
+            gpu.queue.write_buffer(&self.tile_view, 0, bytemuck::bytes_of(&view));
+            gpu.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(all));
+        }
+        let [a, b] = [tiles.relief.start, tiles.relief.end].map(|i| i.min(all.len()));
+        let part = |r: std::ops::Range<usize>, pipeline: &wgpu::RenderPipeline| (!r.is_empty()).then(|| (pipeline.clone(), r));
+        let parts = [
+            part(0..a, &gpu.tile_pipeline),
+            part(a..b, &gpu.relief_pipeline),
+            part(b..all.len(), &gpu.tile_pipeline),
+        ];
+
+        let mut draws = Vec::new();
+        let mut views = Vec::new();
+        let (center, rest) = split([camera.x, camera.y]);
+        let scale = camera.scale() / UNITS;
+        for l in lines.take(MAX_LINES) {
+            let Some((buffer, segments)) = l.at_scale(scale) else { continue };
+            let view = LineView {
+                // Premultiplied and gamma-encoded, as egui's own colors.
+                color: l.color.to_array().map(|c| f32::from(c) / 255.0),
+                center,
+                rest,
+                half_size: [half.x, half.y],
+                scale: scale as f32,
+                half_width: l.width * pixels_per_point / 2.0,
+            };
+            views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
+            views.extend_from_slice(bytemuck::bytes_of(&view));
+            draws.push((buffer.clone(), segments, l.see_through()));
+        }
+        gpu.queue.write_buffer(&self.line_views, 0, &views);
+        egui_wgpu::Callback::new_paint_callback(
+            rect,
+            Paint {
+                parts,
+                tile_bind: self.tile_bind.clone(),
+                instances: self.instances.clone(),
+                pipelines: gpu.lines.clone(),
+                line_bind: self.line_bind.clone(),
+                lines: draws,
+            },
+        )
+        .into()
+    }
+}
+
+struct Paint {
+    /// The tiles, bottom first: heights are drawn otherwise.
+    parts: [Option<(wgpu::RenderPipeline, std::ops::Range<usize>)>; 3],
+    tile_bind: wgpu::BindGroup,
+    instances: wgpu::Buffer,
+    pipelines: LinePipelines,
+    line_bind: wgpu::BindGroup,
+    /// Points, segments, see-through.
+    lines: Vec<(wgpu::Buffer, std::ops::Range<u32>, bool)>,
+}
+
+impl CallbackTrait for Paint {
+    fn paint(&self, info: egui::PaintCallbackInfo, pass: &mut wgpu::RenderPass<'static>, _resources: &CallbackResources) {
+        for (pipeline, r) in self.parts.iter().flatten() {
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, &self.tile_bind, &[]);
+            // From where they start, not with a first instance: WebGL2 has none.
+            pass.set_vertex_buffer(0, self.instances.slice((r.start * size_of::<TileInstance>()) as u64..));
+            pass.draw(0..4, 0..r.len() as u32);
+        }
+        let viewport = info.viewport_in_pixels();
+        let depth = |pass: &mut wgpu::RenderPass<'_>, from, to| {
+            let [x, y, w, h] = [viewport.left_px, viewport.top_px, viewport.width_px, viewport.height_px].map(|v| v as f32);
+            pass.set_viewport(x, y, w, h, from, to);
+        };
+        for (i, (points, segments, see_through)) in self.lines.iter().enumerate() {
+            pass.set_bind_group(0, &self.line_bind, &[i as u32 * LINE_STRIDE as u32]);
+            for k in 0..4 {
+                pass.set_vertex_buffer(k, points.slice(u64::from(k) * 8..));
+            }
+            if STENCIL.has_depth_aspect() {
+                let number = stencil_number(i) as f32 / 256.0;
+                depth(pass, number, number);
+            }
+            self.pipelines.draw(pass, i, segments.clone(), *see_through);
+        }
+        if STENCIL.has_depth_aspect() {
+            depth(pass, 0.0, 1.0);
+        }
+    }
+}
+
+impl LinePipelines {
+    /// The `i`th line of a view, its buffers set.
+    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, i: usize, segments: std::ops::Range<u32>, see_through: bool) {
+        if see_through {
+            pass.set_stencil_reference(stencil_number(i));
+            pass.set_pipeline(&self.core);
+            pass.draw(0..4, segments.clone());
+            pass.set_pipeline(&self.edge);
+        } else {
+            pass.set_pipeline(&self.solid);
+        }
+        pass.draw(0..4, segments);
+    }
+}

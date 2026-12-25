@@ -10,16 +10,24 @@ description = "MCS's one gate for requests to outside services (RFC #148): the s
 log = "0.4.35"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
-# platform-verifier: certificates are checked against the system's store (lib.rs `agent`).
 # HTTP Basic logins (video streams).
 base64 = "0.22"
+# Without TLS in a browser, where the page fetches by itself once `check` lets it.
+ureq = { version = "3.5.2", default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# platform-verifier: certificates are checked against the system's store (lib.rs `agent`).
 ureq = { version = "3.5.2", features = ["platform-verifier"] }
 # Only to recognize a certificate error (lib.rs `rejected_server_text`): the rustls ureq builds with.
 rustls = { version = "0.23.46", default-features = false, features = ["std"] }
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
-[features]
-ts = ["dep:ts-rs"]
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["AbortSignal", "Headers", "RequestCredentials", "RequestInit", "Response", "Window"] }
 
 [target."cfg(windows)".dependencies]
 # metered.rs: GetNetworkConnectivityHint (loaded at run time); proxy.rs: the system proxy

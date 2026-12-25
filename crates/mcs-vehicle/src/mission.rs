@@ -97,7 +97,7 @@ pub(crate) fn item_from_float(m: &apm::MISSION_ITEM_DATA) -> MissionItem {
     }
 }
 
-fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: MissionKind) -> Result<MavMessage, String> {
+pub(crate) fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: MissionKind) -> Result<MavMessage, String> {
     let command = MavCmd::from_u16(item.command).ok_or_else(|| format!("item {seq}: command {} is not supported", item.command))?;
     let frame = MavFrame::from_u8(item.frame).ok_or_else(|| format!("item {seq}: frame {} is not supported", item.frame))?;
     let (x, y) = if is_global(item.frame) {

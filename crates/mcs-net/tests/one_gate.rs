@@ -1,6 +1,5 @@
 //! Every request to an outside service goes through `mcs-net` (RFC #148): no other crate
-//! depends on an HTTP client, and no code outside the gate names one. Like `check:contract` for
-//! the UI boundary, this fails the build instead of a review catching it.
+//! depends on an HTTP client, and no code outside the gate names one. This fails the build instead of a review catching it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,8 +16,6 @@ const CLIENTS: &[&str] = &[
     "surf",
     "ehttp",
     "http_req",
-    "tauri-plugin-http",
-    "tauri-plugin-upload",
 ];
 
 fn workspace() -> PathBuf {
@@ -74,8 +71,8 @@ fn only_the_gate_has_an_http_client() {
     let root = workspace();
     let gate = root.join("crates").join("mcs-net");
     let mut all = vec![root.join("Cargo.toml")];
-    // The Rust side: the library crates and the Tauri app (not the rest of the repository).
-    for dir in ["crates", "src-tauri"] {
+    // The Rust side: the library crates and the app (not the rest of the repository).
+    for dir in ["crates", "src"] {
         files(&root.join(dir), &mut all);
     }
     assert!(

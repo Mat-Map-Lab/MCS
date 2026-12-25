@@ -18,7 +18,6 @@ pub const MAX_AIRCRAFT: usize = 500;
 
 /// ADS-B emitter category (ADSB_EMITTER_TYPE): what kind of aircraft or object it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AdsbCategory {
     /// No information (or one of the unassigned codes).
@@ -83,7 +82,6 @@ impl From<AdsbEmitterType> for AdsbCategory {
 
 /// What an aircraft's altitude is measured by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AdsbAltitudeKind {
     /// Barometric, QNH (above mean sea level as an altimeter set to local pressure reads).
@@ -94,7 +92,6 @@ pub enum AdsbAltitudeKind {
 
 /// One aircraft as last reported. Meters, m/s, degrees; `None` = the report marked it invalid.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct AdsbAircraft {
     /// 24-bit ICAO address (shown as 6 hex digits).

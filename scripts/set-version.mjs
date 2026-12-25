@@ -1,19 +1,15 @@
-// Sets MCS's version everywhere it is kept, for a release (RELEASING.md):
-//
-//   npm run set-version -- 0.2.0
-//
-// package.json is the one source: tauri.conf.json reads it ("version": "../package.json"), and
-// with it the About dialog, the installer's name and the release link in sitl\NOTICE.txt.
-// This script writes it there, in package-lock.json, and in the app crate's Cargo.toml and
-// Cargo.lock entry (Cargo can't read package.json). build.yml runs it for a release or nightly,
-// and release.yml commits its result to main as the tagged "Version <version>" commit.
+// Sets MCS's version, for a release (RELEASING.md): node scripts/set-version.mjs 0.11.0
+// `next`: a prerelease of the next patch (0.10.0 -> 0.10.1-pr), for packages only tried (build.yml).
+// Cargo.toml is the one source (the About window, the installer's name and the release link in
+// sitl\NOTICE.txt read it); Cargo.lock repeats it.
 import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const version = process.argv[2];
+const now = fs.readFileSync(path.join(ROOT, "Cargo.toml"), "utf8").match(/^version = "(\d+)\.(\d+)\.(\d+)/m);
+const version = process.argv[2] === "next" ? `${now[1]}.${now[2]}.${Number(now[3]) + 1}-pr` : process.argv[2];
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "")) {
-  console.error("usage: npm run set-version -- <major.minor.patch>, e.g. 0.2.0");
+  console.error("usage: node scripts/set-version.mjs <major.minor.patch>, e.g. 0.2.0");
   process.exit(1);
 }
 
@@ -29,8 +25,5 @@ function edit(rel, ...patterns) {
   console.log(`${rel}: ${version}`);
 }
 
-edit("package.json", /^(  "version": ")[^"]+"/m);
-// The root's version and packages[""]'s.
-edit("package-lock.json", /^(  "version": ")[^"]+"/m, /(\n    "": \{\r?\n      "name": "mcs",\r?\n      "version": ")[^"]+"/);
-edit("src-tauri/Cargo.toml", /^(version = ")[^"]+"/m);
+edit("Cargo.toml", /^(version = ")[^"]+"/m);
 edit("Cargo.lock", /(\[\[package\]\]\r?\nname = "mcs"\r?\nversion = ")[^"]+"/);

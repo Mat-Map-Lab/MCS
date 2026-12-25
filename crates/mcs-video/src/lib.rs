@@ -1,10 +1,10 @@
-//! MCS video: receives the streams of the Video panel. Nothing is decoded here: the WebView has
-//! hardware decoders (WebCodecs, `<video>`), so MCS bundles no codecs.
+//! MCS video: receives the streams of the Video panel. Nothing is decoded here: the app does it
+//! with the system's decoders (`src/video/`), so MCS bundles no codecs.
 //!
 //! - RTSP cameras ([`rtsp`]): H.264, H.265 or JPEG frames.
 //! - Video sent to a UDP port of this PC ([`rtp`]): H.264 or H.265 frames.
 //! - Web streams ([`web`]): MJPEG ([`mjpeg`]) is received here like RTSP. HLS, WebRTC (WHEP) and
-//!   video files are played by the WebView; this crate makes their HTTP requests, because the UI
+//!   video files are played by the app; this crate makes their HTTP requests, because the UI
 //!   never reaches outside by itself.
 //!
 //! Every stream is a session ([`Videos::open`]) with a queue ([`session`]) that the panel empties
@@ -29,7 +29,6 @@ pub use web::{Fetched, FilePart};
 
 /// Where a stream is, and its login (empty: none, or the one in the address, `user:password@`).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoAddress {
     pub url: String,
@@ -40,7 +39,6 @@ pub struct VideoAddress {
 /// How an RTSP camera sends its video: over the RTSP connection (TCP: nothing lost, late on a
 /// poor link), or as UDP packets (losses show, but it stays current).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RtspTransport {
     Tcp,
@@ -49,7 +47,6 @@ pub enum RtspTransport {
 
 /// The kinds of web stream MCS plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum WebStreamKind {
     /// HTTP Live Streaming: an `.m3u8` playlist.
@@ -64,7 +61,6 @@ pub enum WebStreamKind {
 
 /// What to open.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "lowercase", rename_all_fields = "camelCase")]
 pub enum VideoSource {
     Rtsp {
@@ -84,7 +80,6 @@ pub enum VideoSource {
 
 /// How the frames that follow are encoded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoConfig {
     /// WebCodecs' name for the codec (`avc1.64001f`), or `jpeg`: each frame is a JPEG picture.
@@ -96,7 +91,6 @@ pub struct VideoConfig {
 
 /// Why a stream ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum VideoEndReason {
     /// MCS may not connect now (offline, the group is off or asks first, the policy).
@@ -110,7 +104,6 @@ pub enum VideoEndReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoEnd {
     pub reason: VideoEndReason,
@@ -198,9 +191,18 @@ struct Open {
 pub struct Videos {
     open: Mutex<HashMap<u32, Open>>,
     next: AtomicU32,
+    local: bool,
 }
 
 impl Videos {
+    /// For tests and trial runs: UDP video from this PC only, so Windows' firewall doesn't ask.
+    pub fn local() -> Self {
+        Self {
+            local: true,
+            ..Self::default()
+        }
+    }
+
     /// Start receiving, or watch along if another panel already receives the same source (one
     /// connection to the camera). Returns at once: how it goes is in what [`Videos::take`] brings.
     pub fn open(&self, source: VideoSource) -> u32 {
@@ -230,13 +232,13 @@ impl Videos {
                 return id;
             }
         }
-        let run = session.clone();
+        let (run, local) = (session.clone(), self.local);
         let spawned = std::thread::Builder::new().name("video".into()).spawn(move || {
             let s = run.clone();
             let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || match source {
                 VideoSource::Rtsp { address, transport } => rtsp::run(&s, &address, transport),
                 VideoSource::Web { address, stream } => web::run(&s, &address, stream),
-                VideoSource::Udp { port } => rtp::run(&s, port),
+                VideoSource::Udp { port } => rtp::run(&s, port, local),
             }))
             .unwrap_or_else(|_| {
                 log::error!("video: the stream's thread panicked");

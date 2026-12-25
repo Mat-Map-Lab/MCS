@@ -38,7 +38,6 @@ use serde::{Deserialize, Serialize};
 
 /// A vehicle position of the six-position accelerometer calibration (ACCELCAL_VEHICLE_POS).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AccelPosition {
     Level,
@@ -69,7 +68,6 @@ impl AccelPosition {
 
 /// Where a six-position accelerometer calibration is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AccelCalStep {
     /// Asked to start; the autopilot hasn't named the first position yet.
@@ -108,7 +106,6 @@ impl AccelCalStep {
 
 /// MAG_CAL_STATUS of one compass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum MagCalStatus {
     NotStarted,
@@ -152,7 +149,6 @@ impl MagCalStatus {
 /// off-diagonals are in the compass parameters' own terms (COMPASS_OFS_*, COMPASS_DIA_*,
 /// COMPASS_ODI_*: parameters are never converted).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MagCalReport {
     /// RMS of the fit's residuals (lower is better; the autopilot's limit is COMPASS_CAL_FIT).
@@ -173,7 +169,6 @@ pub struct MagCalReport {
 
 /// One compass's onboard calibration.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MagCal {
     /// Compass number from 0 (COMPASS_* is 0, COMPASS_*2 is 1…).
@@ -238,7 +233,6 @@ impl MagCal {
 
 /// One battery monitor's reading (BATTERY_STATUS), SI.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Battery {
     /// Monitor instance from 0 (ArduPilot: 0 = BATT_*, 1 = BATT2_*…).
@@ -282,7 +276,6 @@ impl Battery {
 
 /// The protocol a Spektrum satellite receiver binds with (MAVLink RC_SUB_TYPE).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum DsmProtocol {
     Dsm2,
@@ -304,7 +297,6 @@ impl DsmProtocol {
 
 /// A VEHICLE setup command for the vehicle's autopilot.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SetupCommand {
     /// Gyro offsets: keep the vehicle still.

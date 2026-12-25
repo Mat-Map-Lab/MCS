@@ -13,7 +13,6 @@ use crate::manifest::{self, MANIFEST_FILE, PluginManifest, PluginParamValue, Plu
 
 /// A plugin as SYSTEM > Plugins shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInfo {
     /// Its folder (the key for changing it).

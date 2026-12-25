@@ -7,7 +7,6 @@ use serde::Serialize;
 
 /// A satellite system whose observations a correction stream carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum Constellation {
     Gps,

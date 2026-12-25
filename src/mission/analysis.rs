@@ -1,0 +1,266 @@
+//! What follows from a plan's mission: its legs, loiter circles, jumps, curves and the check
+//! against the ground. Worked out once per change, for the table, the map and the graph alike.
+
+use std::collections::{BTreeSet, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::Arc;
+use std::time::Duration;
+
+use eframe::egui;
+use mcs_mission::MissionKind;
+use mcs_mission::mission_commands::{COPTER, PLANE};
+use mcs_mission::missionfile::GroundStations;
+
+use super::expected_path::{Follower, Mission};
+use super::fallbacks::fallback_params;
+use super::geo::{self, LatLon, PathPoint};
+use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Options, Request};
+use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
+use super::los::{self, Aircraft, Ask, Los};
+use super::radii::{RadiusCircle, mission_radii};
+use super::spline::{path_curves, spline_stops};
+use super::terrain_legs::{
+    ClimbLimits, LoiterPaths, TerrainOff, VehicleModel, Visit, clearance_of, climb_limits, flown_visits, has_terrain_waypoint, loiter_arc, loiter_paths,
+    terrain_off_for,
+};
+use crate::heights::HeightSource;
+use crate::params::View;
+use crate::plan::{Item, Plan};
+use crate::settings::Key;
+use crate::units::{self, Quantity};
+
+/// Closer to the ground than this (m) is marked; the same setting as the app's.
+pub const CLEARANCE: Key<Option<f64>> = Key::new("plan.clearance", || None);
+/// ArduPilot's DO_JUMPs count home as 0.
+pub const FIRST_SEQ: u16 = 1;
+
+/// The rally points a RETURN_TO_LAUNCH may go to.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Rally {
+    /// The plan's own.
+    Plan,
+    /// The vehicle's (its list in `Plan`), read or not yet.
+    Vehicle { read: bool },
+}
+
+pub struct Analysis {
+    of: Option<u64>,
+    checked_of: Option<u64>,
+    /// The mission and the rally points it was worked out from.
+    lists: [u64; 2],
+    /// Goes up when anything but the ground check changed.
+    pub revision: u64,
+    /// The vehicle's parameters that matter here, as far as known.
+    pub params: HashMap<String, f64>,
+    pub path: Vec<PathPoint>,
+    /// The leg to each row.
+    pub legs: Vec<Option<geo::Leg>>,
+    pub circles: Vec<RadiusCircle>,
+    pub loiters: LoiterPaths,
+    pub jumps: Vec<JumpLine>,
+    /// Every leg as flown, jumps and the return included.
+    pub visits: Vec<Visit>,
+    /// Curved legs, by the row they go to.
+    pub curves: HashMap<usize, Vec<LatLon>>,
+    /// Rows where a copter stops on its spline path (`SPLINE_STOP_NOTE`).
+    pub spline_stops: BTreeSet<usize>,
+    /// Loiters flown less than once round: the part flown, by row.
+    pub arcs: HashMap<usize, Vec<LatLon>>,
+    /// Jumps and the return, as drawn.
+    pub extra: Vec<ExtraLine>,
+    pub limits: Option<ClimbLimits>,
+    /// The connected vehicle won't follow the ground on this mission's Terrain waypoints.
+    pub terrain_off: Option<TerrainOff>,
+    /// What the aircraft is expected to fly of it.
+    pub expected: Follower,
+    /// Where the ground stations see it from.
+    pub los: Los,
+    heights: Arc<dyn HeightSource>,
+    ground: GroundCheck,
+}
+
+impl Analysis {
+    pub fn new(heights: Arc<dyn HeightSource>, ctx: &egui::Context) -> Self {
+        let wake = ctx.clone();
+        Self {
+            of: None,
+            checked_of: None,
+            lists: [u64::MAX; 2],
+            revision: 0,
+            params: HashMap::new(),
+            path: Vec::new(),
+            legs: Vec::new(),
+            circles: Vec::new(),
+            loiters: LoiterPaths::new(),
+            jumps: Vec::new(),
+            visits: Vec::new(),
+            curves: HashMap::new(),
+            spline_stops: BTreeSet::new(),
+            arcs: HashMap::new(),
+            extra: Vec::new(),
+            limits: None,
+            terrain_off: None,
+            expected: Follower::default(),
+            los: Los::default(),
+            ground: GroundCheck::new(heights.clone(), move || wake.request_repaint()),
+            heights,
+        }
+    }
+
+    /// It is of this plan as it is now.
+    pub fn is_of(&self, plan: &Plan) -> bool {
+        let [mission, _, rallies] = plan.revisions();
+        self.lists == [mission, rallies]
+    }
+
+    pub fn param(&self, name: &str) -> Option<f64> {
+        self.params.get(name).copied()
+    }
+
+    /// The check against the ground: may be of the plan just before this one, while it runs.
+    pub fn ground(&self) -> Arc<GroundCheckResult> {
+        self.ground.latest()
+    }
+
+    /// Terrain heights, for others who need them.
+    pub fn heights(&self) -> &Arc<Ground> {
+        self.ground.ground()
+    }
+
+    pub fn marks(result: &GroundCheckResult, row: usize) -> &[GroundMark] {
+        result.marks.get(&row).map_or(&[], Vec::as_slice)
+    }
+
+    /// `v`: the shown vehicle's parameters, when the plan is for it. Call every frame: it works
+    /// only when something changed. The text to warn with, when terrain following is found off.
+    pub fn update(&mut self, plan: &Plan, v: Option<&View>, rally: Rally, ctx: &egui::Context) -> Option<&'static str> {
+        let family = plan.family;
+        let get = |n: &str| v.and_then(|v| v.get(n));
+        let params: HashMap<String, f64> = fallback_params(family).iter().filter_map(|n| Some((n.to_string(), get(n)?))).collect();
+        let [mission, _, rallies] = plan.revisions();
+        self.lists = [mission, rallies];
+        let mut h = DefaultHasher::new();
+        (mission, rallies, family, v.is_some(), matches!(rally, Rally::Vehicle { read: true })).hash(&mut h);
+        for n in fallback_params(family) {
+            params.get(*n).map(|p| p.to_bits()).hash(&mut h);
+        }
+        let of = h.finish();
+        let mut warn = None;
+        if self.of != Some(of) {
+            self.of = Some(of);
+            self.revision += 1;
+            self.params = params;
+            warn = self.work_out(plan, v.is_some_and(View::connected), rally);
+        }
+        let list = v.filter(|v| v.editable() && !v.list.params.is_empty());
+        let param = |n: &str| list.and_then(|v| v.list.param(n)).map(|p| p.value);
+        self.expected
+            .update(family, list.is_some(), &param, self.revision, self.ground.ground(), ctx, || Mission {
+                home: plan.home().cloned(),
+                rows: plan.rows().to_vec(),
+                jumps: self.jumps.clone(),
+                loiters: self.loiters.clone(),
+                rally: plan.doc(MissionKind::Rally).rows().to_vec(),
+            });
+        let units = units::of(ctx);
+        let caution = clearance_of(CLEARANCE.get());
+        let datasets = self.heights.datasets();
+        (
+            caution.to_bits(),
+            units.format(Quantity::Dist, 1000.0, 0),
+            units.format(Quantity::Alt, 1000.0, 0),
+        )
+            .hash(&mut h);
+        format!("{datasets:?}").hash(&mut h);
+        let of = h.finish();
+        if self.checked_of != Some(of) {
+            self.checked_of = Some(of);
+            if plan.rows().is_empty() {
+                self.ground.cancel();
+            } else {
+                self.ground.request(Request {
+                    home: plan.home().cloned(),
+                    rows: plan.rows().to_vec(),
+                    family,
+                    rally: (rally != Rally::Vehicle { read: false }).then(|| plan.doc(MissionKind::Rally).rows().to_vec()),
+                    options: Options {
+                        first_seq: FIRST_SEQ,
+                        caution,
+                        params: self.params.clone(),
+                        terrain_off_plane: self.terrain_off.as_ref().is_some_and(|t| t.plane),
+                        terrain: datasets,
+                        distance: Arc::new(move |m| units.format(Quantity::Dist, m, 0)),
+                        altitude: Arc::new(move |m| units.format(Quantity::Alt, m, 0)),
+                    },
+                });
+            }
+        }
+        warn
+    }
+
+    /// The plan's ground stations' line of sight to this mission (`of`: what it was worked out from)
+    /// and the vehicle, while a map shows it. Call every frame, after `update`. `rest`: checked once
+    /// it was left alone so long.
+    pub fn check_los(&mut self, of: &Plan, gcs: &GroundStations, vehicle_home: Option<LatLon>, vehicle: Option<Aircraft>, rest: Duration, ctx: &egui::Context) {
+        let positive = |v: Option<f64>| v.filter(|v| *v > 0.0);
+        let cruise = positive(self.param("AIRSPEED_CRUISE")).or_else(|| positive(self.param("TRIM_ARSPD_CM")).map(|cm| cm / 100.0));
+        let home = vehicle_home.filter(|h| *h != (0.0, 0.0));
+        let ask = Ask {
+            gcs,
+            home: home.or_else(|| geo::home_set(of.home()).map(|h| (h.x, h.y))),
+            vehicle,
+            cruise,
+            revision: self.revision,
+            rest,
+        };
+        self.los.update(ask, self.ground.ground(), &self.heights, ctx, || los::Mission {
+            home: of.home().cloned(),
+            rows: of.rows().to_vec(),
+            rally: of.doc(MissionKind::Rally).rows().to_vec(),
+            family: of.family,
+            path: self.path.clone(),
+            jumps: self.jumps.clone(),
+            loiters: self.loiters.clone(),
+            params: self.params.clone(),
+        });
+    }
+
+    fn work_out(&mut self, plan: &Plan, connected: bool, rally: Rally) -> Option<&'static str> {
+        let (home, rows, family) = (plan.home(), plan.rows(), plan.family);
+        let params = &self.params;
+        let param = |n: &str| params.get(n).copied();
+        let rally_points: &[Item] = plan.doc(MissionKind::Rally).rows();
+        self.path = plan.path();
+        self.legs = plan.legs();
+        self.circles = mission_radii(rows, family, &param);
+        self.loiters = loiter_paths(rows, family, &self.circles);
+        self.jumps = mission_jumps(home, rows, family, FIRST_SEQ);
+        let vehicle = VehicleModel {
+            family,
+            param: &param,
+            rally: rally_points,
+        };
+        self.visits = flown_visits(home, rows, &self.jumps, &self.loiters, Some(&vehicle));
+        self.arcs = self.loiters.iter().filter_map(|(k, l)| Some((*k, loiter_arc(l, &self.visits)?))).collect();
+        self.curves = path_curves(&self.path, rows, family == COPTER);
+        self.spline_stops = spline_stops(&self.path, rows, family == COPTER);
+        let flown = self.visits.iter().filter_map(|v| {
+            let curve = v.curve.as_ref()?;
+            Some((v.jump?, curve.iter().map(|s| s.at).collect()))
+        });
+        let back = self.visits.iter().find(|v| v.rtl).map(|v| ReturnLeg {
+            row: v.to,
+            from: v.a.at,
+            to: v.b.at,
+            rally: v.rally,
+        });
+        let read = rally != Rally::Vehicle { read: false };
+        self.extra = extra_lines(home, rows, family, &self.loiters, &self.jumps, &flown.collect(), back.as_ref(), read);
+        self.limits = climb_limits(family, &param);
+        let was = self.terrain_off.take().map(|t| t.text);
+        if connected && matches!(family, PLANE | COPTER) && has_terrain_waypoint(rows) {
+            self.terrain_off = terrain_off_for(family, &param);
+        }
+        self.terrain_off.as_ref().map(|t| t.text).filter(|t| was != Some(*t))
+    }
+}

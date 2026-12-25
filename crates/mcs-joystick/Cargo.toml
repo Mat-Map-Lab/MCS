@@ -9,8 +9,10 @@ description = "MCS joystick / gamepad control: reading gamepads, mapping sticks 
 [dependencies]
 log = "0.4"
 serde = { version = "1.0.229", features = ["derive"] }
-# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }
 
 [target."cfg(windows)".dependencies]
 # pad.rs: XInput (xinput1_4.dll); hid.rs: raw HID game controllers (hid.dll, cfgmgr32.dll, overlapped
@@ -28,6 +30,3 @@ windows-sys = { version = "0.101.0", features = [
 
 [dev-dependencies]
 serde_json = "1"
-
-[features]
-ts = ["dep:ts-rs"]

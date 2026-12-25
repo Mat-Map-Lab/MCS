@@ -20,7 +20,6 @@ const CACHE_TILES: usize = 2000;
 
 /// A looping overlay the maps ask about.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LoopSource {
     /// IEM's NEXRAD mosaic (continental US).
@@ -33,26 +32,21 @@ pub enum LoopSource {
 
 /// A looping overlay's frames, for the maps.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LoopStatus {
     /// Time the newest frame shows (ms since 1970, UTC); None = not known yet (offline since
     /// start-up, or the server didn't answer). The last one known is kept while offline.
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub latest_ms: Option<i64>,
     /// The loop's frames (ms since 1970, UTC, whole seconds), oldest first, the newest last. A
     /// frame's layer is `<source>@<ms / 1000>`.
-    #[cfg_attr(feature = "ts", ts(type = "number[]"))]
     pub frames_ms: Vec<i64>,
     /// The source refused requests (too many): MCS doesn't ask it again until then (ms since
     /// 1970); None = asked as usual.
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub refused_until_ms: Option<i64>,
 }
 
 /// How a user's loop server writes a frame's time in its address (`{time}`), always UTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum TimeFormat {
     /// `202612050340` (YYYYMMDDHHmm), as IEM names its frames.
@@ -69,7 +63,6 @@ pub enum TimeFormat {
 /// `delay_minutes` before now (the server publishes a frame that long after its time), `frames`
 /// of them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LoopSpec {
     pub time_format: TimeFormat,

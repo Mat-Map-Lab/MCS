@@ -49,7 +49,6 @@ pub const RESTART_MAGIC: u64 = 0xAC_CE55_1B1E;
 
 /// A node's health (NodeStatus).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum CanHealth {
     Ok,
@@ -60,7 +59,6 @@ pub enum CanHealth {
 
 /// A node's mode (NodeStatus).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum CanMode {
     Operational,
@@ -97,7 +95,6 @@ impl CanMode {
 
 /// A node on the bus, as the node table shows it.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanNode {
     pub id: u8,
@@ -124,7 +121,6 @@ pub struct CanNode {
 
 /// What kind of transfer an inspector entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum CanTransferKind {
     Message,
@@ -134,7 +130,6 @@ pub enum CanTransferKind {
 
 /// One message type heard from one node.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanMessageEntry {
     pub node: u8,
@@ -145,16 +140,13 @@ pub struct CanMessageEntry {
     pub type_id: u16,
     /// Service transfers: the other node.
     pub peer: Option<u8>,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: u64,
     pub hz: f64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub age_ms: u64,
 }
 
 /// A decoded field for the inspector: a value, or children (structs, arrays of structs).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct InspectField {
     pub name: String,
@@ -166,7 +158,6 @@ pub struct InspectField {
 
 /// The latest value of one inspector entry, and its last few (oldest first, as text).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanInspect {
     pub fields: Vec<InspectField>,
@@ -174,7 +165,6 @@ pub struct CanInspect {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum CanLogLevel {
     Debug,
@@ -185,7 +175,6 @@ pub enum CanLogLevel {
 
 /// A node's debug.LogMessage.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanLogEntry {
     pub node: u8,
@@ -198,11 +187,10 @@ pub struct CanLogEntry {
 
 /// A parameter's value (DroneCAN param.Value).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", content = "value", rename_all = "lowercase")]
 pub enum CanParamValue {
     Empty,
-    Integer(#[cfg_attr(feature = "ts", ts(type = "number"))] i64),
+    Integer(i64),
     Real(f64),
     Boolean(bool),
     String(String),
@@ -242,7 +230,6 @@ impl CanParamValue {
 
 /// A node parameter.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanParam {
     pub index: u16,
@@ -272,7 +259,6 @@ fn param_from(index: u16, v: &Value) -> CanParam {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum CanUpdatePhase {
     /// Downloading the firmware from the internet.
@@ -292,22 +278,18 @@ pub enum CanUpdatePhase {
 
 /// A firmware update's progress.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanUpdateState {
     pub node: u8,
     pub file: String,
     pub phase: CanUpdatePhase,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub sent: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub total: u64,
     pub message: Option<String>,
 }
 
 /// A parameter read in progress.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanParamProgress {
     pub node: u8,
@@ -317,7 +299,6 @@ pub struct CanParamProgress {
 /// A row of bus counters a node reports (dronecan.protocol.CanStats per interface,
 /// dronecan.protocol.Stats).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanStatsRow {
     pub node: u8,
@@ -330,7 +311,6 @@ pub struct CanStatsRow {
 
 /// Everything the DroneCAN page shows, polled a few times a second.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DroneCanState {
     pub connected: bool,
@@ -339,12 +319,9 @@ pub struct DroneCanState {
     /// Why the session stopped, or a lasting problem.
     pub error: Option<String>,
     pub local_node: u8,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub rx_frames: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub tx_frames: u64,
     /// Transfers that failed their CRC or could not be decoded.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub rx_errors: u64,
     pub nodes: Vec<CanNode>,
     /// Newest first.

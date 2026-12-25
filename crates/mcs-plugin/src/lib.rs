@@ -11,6 +11,10 @@
 //! listed by the [`registry`] (folders the user added, and MCS's own plugins folder). A plugin can
 //! also be a [`service`]: kept running, talking to MCS in JSON lines.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod manifest;
 pub mod paths;
 pub mod registry;

@@ -1,10 +1,10 @@
-//! MCS serve: the web server of the web planner's container image (docker/planner.Dockerfile).
-//! It serves one folder of static files (the planner build) over plain HTTP and does nothing
+//! MCS serve: a web server for a browser build of MCS, small enough for a container image of its
+//! own (none is built now). It serves one folder of static files over plain HTTP and does nothing
 //! else: GET and HEAD, no uploads, no directory listings, nothing outside the folder. TLS, if
 //! wanted, is the job of whatever is in front of it (a reverse proxy).
 //!
-//! Only the standard library, on purpose: the image is this one program, statically linked
-//! with musl, plus the planner and the license texts. No third-party program is redistributed.
+//! Only the standard library, on purpose: an image is then this one program, statically linked
+//! with musl, plus the files it serves and the license texts. No third-party program is redistributed.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};

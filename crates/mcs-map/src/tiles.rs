@@ -114,21 +114,15 @@ fn parse_service_edition(json: &str) -> Option<i64> {
 
 /// What the UI needs for the "chart out of date" advisory.
 #[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ChartStatus {
     /// Day (since 1970) the oldest chart tile shown since start-up was fetched; None = none shown.
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub oldest_tile_day: Option<i64>,
     /// Edition the FAA service says it holds (from its description); None = not known (offline).
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub service_edition_day: Option<i64>,
     /// Edition in force today by the 56-day cycle.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub current_edition_day: i64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub cycle_days: i64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub today: i64,
 }
 
@@ -237,7 +231,6 @@ pub const LAYERS: &[Layer] = &[
 
 /// Whether Google / Bing tiles are downloaded. Cached ones are shown either way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TilePolicy {
     /// Missing Google / Bing tiles are downloaded (the user turned it on, and it isn't locked).
@@ -254,7 +247,6 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
 /// A tile server the user added (SYSTEM > Online services). Its name, attribution and whether it is a
 /// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CustomTileServer {
     /// Letters, digits and '-' (1-40 of them): its layer is `Custom-<id>`, also its cache folder.
@@ -267,7 +259,6 @@ pub struct CustomTileServer {
     /// An "Overlay (loop)" server: its frames (the address has `{time}`). Its tiles are kept in
     /// memory only, as frame layers `Custom-<id>@<unix seconds>` (`frame_loop.rs`).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub frame_loop: Option<LoopSpec>,
 }
 
@@ -1004,44 +995,6 @@ pub fn quadkey(x: u32, y: u32, z: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The open layers' tile servers for the web planner (src/web/, the GitHub Pages site), which
-    /// fetches tiles from them directly instead of through this cache. Google / Bing are left out:
-    /// the web planner never offers them.
-    #[test]
-    fn export_bindings_tile_layers() {
-        let Ok(dir) = std::env::var("TS_RS_EXPORT_DIR") else { return };
-        let layers: Vec<String> = LAYERS
-            .iter()
-            .filter(|l| !l.commercial)
-            .map(|l| {
-                format!(
-                    "  {{ name: {:?}, url: {:?}, minZoom: {}, maxZoom: {} }},\n",
-                    l.name, l.url, l.min_zoom, l.max_zoom
-                )
-            })
-            .collect();
-        // Every built-in layer's download group (the radar loops' frames by their base name), so
-        // a map can say which of the data it shows is only what is cached.
-        let groups: Vec<String> = LAYERS
-            .iter()
-            .map(|l| (l.name, l.service))
-            .chain([(radar::IEM_BASE, Service::IemRadar), (radar::NOAA_BASE, Service::NoaaRadar)])
-            .map(|(name, s)| format!("  {name}: {},\n", serde_json::to_string(&s.info().group).unwrap()))
-            .collect();
-        let text = format!(
-            "// Generated from crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.\n\n\
-             import type {{ ServiceGroup }} from \"./ServiceGroup\";\n\n\
-             /** The open map layers' tile servers (the web planner fetches tiles from them directly). */\n\
-             export const OPEN_TILE_LAYERS: {{ name: string; url: string; minZoom: number; maxZoom: number }}[] = [\n{}];\n\n\
-             /** The download group (SYSTEM > Online services) of every built-in layer and radar loop. */\n\
-             export const LAYER_GROUPS: Record<string, ServiceGroup> = {{\n{}}};\n",
-            layers.concat(),
-            groups.concat()
-        );
-        std::fs::write(std::path::Path::new(&dir).join("tileLayers.ts"), text).unwrap();
-    }
-
     #[test]
     fn chart_cycle_dates_and_refresh() {
         let d = |y, m, dd| days_from_civil(y, m, dd);

@@ -1,0 +1,97 @@
+// Builds MCS for the browser: the web planner and the web demo, one program with two pages
+// (packaging/web/index.html), each a folder of files any web server can serve:
+//
+//   node scripts/build-web.mjs [planner] [demo] [--dev] [--no-build] [--zip]
+//
+// They go to <target folder>/web/<planner | demo>/; `--zip`: also as <target folder>/package/web/
+// mcs-web-<planner | demo>-<version>.zip. `--dev`: quick to build, slow and large. Needs the Rust
+// target wasm32-unknown-unknown and `wasm-bindgen` in the version of Cargo.lock (WASM_BINDGEN: its path):
+//
+//   cargo install --locked "wasm-bindgen-cli@$(node scripts/wasm-bindgen-version.mjs)"
+//
+// To see one: MCS_SERVE_DIR=target/web/planner MCS_SERVE_ADDR=127.0.0.1:8080 cargo run -p mcs-serve
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { wasmBindgenVersion } from "./wasm-bindgen-version.mjs";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const APPS = {
+  planner: { title: "MCS web planner", description: "Plan ArduPilot and PX4 missions in the browser" },
+  demo: { title: "MCS web demo", description: "The MCS ground station in the browser, with a simulated plane" },
+};
+
+const args = process.argv.slice(2);
+const has = (flag) => args.includes(flag);
+const named = args.filter((a) => !a.startsWith("--"));
+for (const a of named) if (!APPS[a]) fail(`${a}: not one of ${Object.keys(APPS).join(", ")}`);
+const apps = named.length ? named : Object.keys(APPS);
+
+function fail(message) {
+  console.error(`build-web: ${message}`);
+  process.exit(1);
+}
+const run = (cmd, a, opts = {}) => execFileSync(cmd, a, { cwd: ROOT, stdio: "inherit", ...opts });
+const output = (cmd, a) => execFileSync(cmd, a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
+
+const meta = JSON.parse(output("cargo", ["metadata", "--format-version", "1", "--no-deps", "--locked"]));
+const version = meta.packages.find((p) => p.name === "mcs").version;
+const wanted = wasmBindgenVersion(path.join(ROOT, "Cargo.lock"));
+const bindgen = process.env.WASM_BINDGEN ?? "wasm-bindgen";
+let found = "";
+try {
+  found = output(bindgen, ["--version"]).trim().split(" ").pop();
+} catch {
+  // not installed
+}
+if (found !== wanted) fail(`needs wasm-bindgen ${wanted}${found && `, not ${found}`}: cargo install --locked wasm-bindgen-cli@${wanted}`);
+
+if (!has("--no-build")) {
+  let commit = process.env.MCS_COMMIT;
+  try {
+    commit ??= output("git", ["rev-parse", "HEAD"]).trim();
+  } catch {
+    // not a git checkout: "commit unknown"
+  }
+  run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
+    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }) },
+  });
+}
+const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");
+if (!fs.existsSync(built)) fail(`${built} isn't built`);
+
+const WEB = path.join(meta.target_directory, "web");
+const bound = path.join(WEB, "bound");
+fs.rmSync(bound, { recursive: true, force: true });
+run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? ["--keep-debug"] : ["--remove-producers-section"])]);
+
+// Named by their content: a browser never puts a new script with an old program from its cache.
+const wasmBytes = fs.readFileSync(path.join(bound, "mcs_bg.wasm"));
+const hash = (b) => crypto.createHash("sha256").update(b).digest("hex").slice(0, 12);
+const wasm = `mcs-${hash(wasmBytes)}.wasm`;
+const js = fs.readFileSync(path.join(bound, "mcs.js"), "utf8").replaceAll("mcs_bg.wasm", wasm);
+const script = `mcs-${hash(js)}.js`;
+
+for (const app of apps) {
+  const out = path.join(WEB, app);
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  const fill = { app, ...APPS[app], script, wasm, bytes: String(wasmBytes.length) };
+  const page = fs.readFileSync(path.join(ROOT, "packaging/web/index.html"), "utf8");
+  fs.writeFileSync(path.join(out, "index.html"), page.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k] ?? fail(`index.html: {{${k}}}?`)));
+  fs.writeFileSync(path.join(out, script), js);
+  fs.writeFileSync(path.join(out, wasm), wasmBytes);
+  fs.copyFileSync(path.join(ROOT, "packaging/icons/128x128.png"), path.join(out, "icon.png"));
+  for (const f of ["LICENSE", "THIRD-PARTY-NOTICES.txt"]) fs.copyFileSync(path.join(ROOT, f), path.join(out, f));
+  if (has("--zip")) {
+    const to = path.join(meta.target_directory, "package/web", `mcs-web-${app}-${version}.zip`);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.rmSync(to, { force: true });
+    if (process.platform === "win32") run(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-a", "-cf", to, "-C", out, "."]);
+    else run("zip", ["-qr", to, "."], { cwd: out });
+    console.log(to);
+  }
+  console.log(out);
+}
+console.log(`${wasm}: ${(wasmBytes.length / 1e6).toFixed(1)} MB`);

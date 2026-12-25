@@ -42,7 +42,6 @@ const DLLS: &[&str] = &["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll",
 pub const SITL_TCP_PORT: u16 = 5760;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum SitlVehicle {
     Plane,
@@ -54,7 +53,6 @@ pub enum SitlVehicle {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum SitlChannel {
     /// Latest development build (master).
@@ -130,7 +128,6 @@ macro_rules! frames {
         /// and default parameters. Frames for external simulators, CAN / PPP peripherals or Lua
         /// frame scripts are left out (they need more than a Windows SITL program).
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-        #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
         pub enum SitlFrame {
             $(#[serde(rename = $name)] $frame,)*
         }
@@ -210,7 +207,6 @@ fn frame_info(frame: SitlFrame) -> &'static FrameInfo {
 
 /// A physics model the SIMULATE screen offers for a vehicle.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SitlFrameInfo {
     pub frame: SitlFrame,
@@ -318,13 +314,11 @@ fn check_flightaxis(host: &str, port: u16) -> Result<(), String> {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SitlOptions {
     pub vehicle: SitlVehicle,
     /// The physics model (one of `vehicle`'s frames); `None` = the vehicle's default.
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub frame: Option<SitlFrame>,
     pub channel: SitlChannel,
     pub home_lat: f64,
@@ -342,19 +336,16 @@ pub struct SitlOptions {
     /// A SITL program of the user's own (Windows build, `.exe` or `.elf`) to run instead of the
     /// downloaded one; the vehicle still picks the model and default parameters.
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub custom_binary: Option<String>,
     /// A parameter file of the user's own (`NAME value`, or Mission Planner's `NAME,value`),
     /// loaded after the frame's defaults so its values win: e.g. the one that comes with an
     /// ArduPilot RealFlight model. Values saved on the simulated vehicle win over both (`wipe`
     /// clears them).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub params_file: Option<String>,
     /// Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
     /// command line"); split on spaces, "double quotes" keep spaces together.
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(as = "Option<String>", optional))]
     pub extra_args: String,
 }
 
@@ -390,7 +381,6 @@ pub fn split_args(s: &str) -> Vec<String> {
 
 /// Progress reports while preparing / running.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum SitlEvent {
     Status { message: String, progress: Option<f32> },
@@ -435,11 +425,7 @@ impl Sitl {
 
     /// `%LOCALAPPDATA%\MCS\sitl`.
     pub fn default_root() -> PathBuf {
-        std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("MCS")
-            .join("sitl")
+        mcs_util::app_dir::app_dir().unwrap_or_else(|| std::env::temp_dir().join("MCS")).join("sitl")
     }
 
     pub fn is_running(&self) -> bool {

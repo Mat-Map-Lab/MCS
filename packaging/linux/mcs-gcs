@@ -1,0 +1,3 @@
+#!/bin/sh
+# The command that starts MCS. Not `mcs`: that is Mono's C# compiler, in a package of its own.
+exec /usr/lib/MCS/mcs "$@"

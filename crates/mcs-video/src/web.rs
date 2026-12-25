@@ -1,5 +1,5 @@
 //! Web streams: finding out what an address sends, receiving MJPEG, and the HTTP requests of the
-//! streams the WebView plays itself (HLS, WebRTC, files).
+//! streams the app plays itself (HLS, WebRTC, files).
 
 use std::io::{BufReader, Read};
 use std::time::Instant;
@@ -156,7 +156,6 @@ pub struct Fetched {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoFetchHead {
     /// Where it came from after redirects: a playlist's addresses are relative to it.
@@ -215,7 +214,7 @@ pub(crate) fn fetch(session: &Session, url: &str, first: Option<u64>, last: Opti
 }
 
 /// WHEP (<https://datatracker.ietf.org/doc/draft-ietf-wish-whep/>): POST the offer, the answer is
-/// the server's. The media then flows between the WebView and that server directly.
+/// the server's. The media then flows between the app and that server directly.
 pub(crate) fn whep(session: &Session, viewer: &Viewer, offer: &str) -> Result<String, String> {
     let target = target_of(session)?;
     let url = target.url.as_str();
@@ -241,7 +240,7 @@ pub struct FilePart {
     pub bytes: Vec<u8>,
 }
 
-/// `range`: the `Range` header of the WebView's `<video>` (`bytes=0-`). At most [`FILE_PART`] is
+/// `range`: the `Range` header of the player (`bytes=0-`). At most [`FILE_PART`] is
 /// sent, whatever it asks for: it asks again for what follows.
 pub(crate) fn file_part(session: &Session, range: Option<&str>) -> Result<FilePart, String> {
     let target = target_of(session)?;

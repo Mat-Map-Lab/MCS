@@ -25,7 +25,6 @@ use crate::firmware_version::{FirmwareVersion, ReleaseType};
 use crate::modes::Firmware;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamMeta {
     pub display_name: String,
@@ -46,7 +45,6 @@ pub struct ParamMeta {
 
 /// How well a documentation set matches the vehicle's firmware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum DocsMatch {
     /// ArduPilot's documentation for exactly the vehicle's release.
@@ -62,7 +60,6 @@ pub enum DocsMatch {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MetaSet {
     /// Where the descriptions came from, for the UI ("ArduPilot 4.5.7", "Mission Planner").
@@ -79,7 +76,6 @@ pub struct MetaSet {
 
 /// One vehicle type's documentation available for offline use (SYSTEM > Settings).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsCatalog {
     pub firmware: Firmware,
@@ -92,7 +88,6 @@ pub struct DocsCatalog {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsRelease {
     pub version: String,
@@ -102,7 +97,6 @@ pub struct DocsRelease {
 
 /// A documentation file carried in a UI profile: gzip-compressed apm.pdef.xml, base64.
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsFile {
     pub firmware: Firmware,
@@ -155,11 +149,7 @@ fn mp_sections(fw: Firmware) -> &'static [&'static str] {
 }
 
 pub fn default_cache_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("MCS")
-        .join("params")
+    mcs_util::app_dir::app_dir().unwrap_or_else(|| std::env::temp_dir().join("MCS")).join("params")
 }
 
 fn mission_planner_files() -> Vec<PathBuf> {
@@ -417,6 +407,12 @@ pub fn remove(fw: Firmware, version: Option<&str>, cache_dir: &Path) -> Result<(
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("{}: {e}", path.display())),
         _ => Ok(()),
     }
+}
+
+/// Keep a release's documentation that comes with the program (the web demo's vehicle).
+pub fn add(cache_dir: &Path, fw: Firmware, version: (u8, u8, u8), xml: &str) -> Result<(), String> {
+    let family = release_family(fw).ok_or("not an ArduPilot vehicle")?;
+    write_atomic(&release_path(cache_dir, family, version), xml.as_bytes())
 }
 
 /// Every documentation file this PC has, compressed, for a UI profile.

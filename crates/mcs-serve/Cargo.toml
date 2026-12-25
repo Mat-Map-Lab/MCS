@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mat-Map-Lab/MCS"
-description = "The web planner's container web server: serves a folder of static files over HTTP; std only, so the image holds no third-party program"
+description = "A web server for a browser build: serves a folder of static files over HTTP; std only"
 
-# No dependencies on purpose: the container image (docker/planner.Dockerfile) is this binary, the
-# planner's files and their license texts, and nothing else.
+# No dependencies on purpose: a container image can then be this binary, the files it serves and
+# their license texts, and nothing else.
 [dependencies]

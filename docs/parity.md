@@ -1,0 +1,203 @@
+# Parity with the React app
+
+Where the Rust app (this branch, `experimental/egui`, PR #309) stands against the earlier React / Tauri
+app, so that anyone can take the work over. Remove this file once everything here is done.
+
+- **Goal:** someone who updates from 0.10.0 doesn't notice the switch: same features, defaults, wording,
+  places, shortcuts, file formats and folders, and what they had saved is still there.
+- **Reference:** the tag `react-reference`. `git worktree add ../mcs-react react-reference` gives its files;
+  paths below ending in `.ts` / `.tsx` are there. Its tests and the merged PRs say what is intended.
+- **Rules:** `AGENTS.md` and the skills it lists. Code maps: `docs/architecture.md`, `docs/frontend.md`.
+- **Keeping it current:** whoever finishes, starts or drops something changes its line here in the same
+  commit. "Done" means in this branch, with tests, and looked at on screen.
+
+Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
+
+## Next, in this order
+
+1. ~~The plan kept between runs, then Mission Graph.~~ Done.
+2. **Old settings brought over at first start, where it makes sense for this app** (decided: not
+   everything has to be). Done on Windows. See "Saved data".
+3. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
+4. The web planner and the demo, see "Browser". *In progress.*
+5. The rest of the tables below, most used first.
+
+CI and packages are worked on beside it, see "Release".
+
+## Flight
+
+| Feature | State | Reference |
+|---|---|---|
+| HUD | Done (`src/hud/`): every element at its saved place, size and visibility; tapes, horizon, AOA zones and own items as saved, with the React app's keys (`hud.*`); its column keeps its shape as the window is resized (`tiling::keep_hud_shape`); logic functions' texts; the log's time while one plays. Clicking Not Ready to Arm, EKF or VIBE opens its panel, on the Cockpit camera's HUD too. Tried with a fake plane's AIRSPEED_* parameters, not a real one's; not tried: terrain reports | `src/panels/hud/` |
+| Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
+| Actions panel | Done (`src/actions/`): the grid, presets by vehicle type, its page in SETTINGS, users' buttons and switches, the joystick tile. Each tile tried against fake vehicles, never a real one; not tried: a connected joystick, PX4. The page's picture shows no mission items | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
+| HUD layout editor, presets, editors of the tapes, horizon, AOA zones, own items | Done: SETTINGS > AHRS / HUD (`src/hud/editor/`), with sample data or the vehicle's. A horizon picture and a narrow window were tried on screen; Upload image… in the web demo; not tried: its file dialog on the PC | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
+| Video panel, SETTINGS > Video streams | Done (`src/video/`), decoded by Windows, with made-up streams over 127.0.0.1: RTSP, UDP, MJPEG, HLS recordings (MPEG-TS), MP4. After 0.11.0 (decided): WebRTC (WHEP), encrypted HLS, anything but MJPEG on Linux. Not tried: a real camera or capture device, live HLS, HLS in MP4 pieces, WebM | `src/panels/video/`, #296 |
+| Video behind the HUD, Synthetic Vision | Done: chosen in the HUD tab's menu. Video (`src/hud/background.rs`) with Crop to fill, tried with a made-up MJPEG camera only. Synthetic Vision (`MapView::ui_synthetic`) with its Layers, NO POSITION over the HUD's own horizon, and the maps' credits on a line under the HUD; tried with made-up terrain, a mission, fence and rally points, in the app and in the web demo; not with real terrain, nor seen with the vehicle's own track ahead | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
+| Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. The Data Graph has the PID "Stream" check boxes too. 10 minutes of samples at 50 Hz: about 10 ms a frame in a debug build. Not tried: a telemetry radio's report, a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
+| Pre-arm, EKF and vibration panels | Done, from the panel menu or a click on the HUD | `src/panels/registry.ts`, `HudPopups.tsx` |
+| Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
+| `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
+| Log chip in the top bar | Done | `src/shell/LogChip.tsx` |
+
+## Mission
+
+| Feature | State | Reference |
+|---|---|---|
+| Waypoints with legs, fence, rally, overlays, surveys, ground stations; Read, Write, files | Done | `src/panels/plan/`, `src/mission/` |
+| Exporting a list or the Mission Planner set marks those lists saved | Done (`Done::Saved` in `src/mission_ui.rs`), in tests | `planFile.ts` |
+| Number cells: wheel steps, whole value selected on entering | Done | `NumCell` |
+| Curved lines, 2D and 3D | Done (`src/line.rs`). Rounder circles than before, and dashes run along the whole path. Not looked at: vehicle and log tracks, 3D close up, other GPUs | #274, #302 |
+| Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
+| Mission Graph panel, several Mission panels | Done; several copies side by side and pop-outs not tried | `src/panels/graph/` |
+| Runway tool | Done (`src/plan/runways.rs`, `src/mission/runway*.rs`): RWY tool and tab, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
+| Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`src/mission/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
+| Great circle legs | Done; not looked at on a leg long enough to see its curve | `greatCircle.ts` |
+
+## Map
+
+| Feature | State | Reference |
+|---|---|---|
+| 2D and 3D, several maps, measuring, Jump to, Fly To Here, layers, wind | Done | `src/panels/map/` |
+| Map types and sources: Satellite, Hybrid, Street, Topo, FAA sectional; Google / Bing (opt-in only); users' tile servers with their editor | Done (`src/map_ui/{sources,servers,type_menu}.rs`), only with made-up tiles: no real service, Google / Bing or user's server was asked | `mapTypes.ts`, `customTiles.ts`, `src/system/TileServersEditor.tsx` |
+| Overlays with opacity: sectional, radar loops with their player and cautions, terrain colors with legend, users' servers; the "cached only" note | Done (`src/map_ui/{overlays,loops,relief,notes}.rs`), only with made-up tiles. In 3D the terrain colors end where the 3D terrain does | `overlaySetting.ts`, `loopOverlay.ts`, `terrainOverlay.ts`, `cachedOnly.ts` |
+| ADS-B traffic on the Flight Maps, with SETTINGS > ADS-B traffic | Done (`src/map_ui/adsb.rs`, `src/settings_ui/adsb.rs`) with a fake vehicle's six aircraft; no real receiver | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
+| Plugin drawings, ground stations | Done (`src/map_ui/plugins.rs`, `src/mission/draw.rs`) with a test plugin | `pluginOverlay.ts`, `gcsOverlay.ts` |
+| 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain. New: over terrain not loaded yet, Terrain waypoints and their legs are drawn as if the ground were at home's height | `flownPath.ts` |
+| Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Done (`src/mission/expected_path.rs`, on a thread of its own). Not tried in the app: a vehicle's own mission on the Flight Map, a Terrain waypoint's leg following the ground (only in tests), a real plane's parameters | `expectedPath.ts`, #305 |
+| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
+| 3D: vehicle models by class, the line down to the ground, the heading and target lines, faint behind terrain | Done (`src/vehicle_models.rs`, `Ray` in `src/terrain_gpu.rs`) against a fake vehicle | `models3d.ts`, `scene3d.ts` |
+| 3D: Orbit, Chase and Cockpit cameras with the HUD, 2D and 3D looking at the same place, measuring, the position under the mouse, the log's vehicle on the Log Map | Done (`src/map_ui/view_3d.rs`, `src/terrain.rs`) with a fake vehicle and made-up terrain. On the Log Map the HUD has only the attitude: the track has no speeds. | `src/panels/map3d/` |
+| Antenna LOS in 3D (the path colored by the best line of sight, lines to the vehicle, labels, hover) and its report in MISSION > GCS | Done (`src/mission/los.rs`, on threads of its own; `src/mission/draw/sight.rs`). It checks the mission's own line, not the expected path; on the Flight Map the vehicle's mission, or the plan while that isn't read. Unlike before, a leg whose altitude hangs on ground that isn't known is drawn gray, not left out, and Layers says how much isn't known. Not tried: real downloaded terrain, the Fresnel criteria on screen, long missions with many stations | `antennaLos.ts`, `AntennaLosSection.tsx`, `Map3dPanel.tsx`, #218 |
+| 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Done | `extraLines.ts`, `tangents.ts`, #302 |
+
+New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
+from the opposite one.
+
+## Review and Simulate
+
+| Feature | State | Reference |
+|---|---|---|
+| Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`); seen with a made-up `.tlog` | `track.ts` |
+| Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
+| "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
+| Playback Graph | Done: it is the Log Graph panel, on any screen, as before. Paging along and going to a moment are tested with a made-up log | `PlaybackGraph.tsx`, `timeline.ts` |
+| "Download via MAVLink…" in Review | Done (`src/setup/logs.rs`): Log Graph's start page, Log Playback and the LOG menu, beside MAVFTP, all with one list; against a fake vehicle. From a popped-out window it opens in the main one | `src/vehicle/VehicleLogsButton.tsx` |
+| Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/review/on_map.rs`) | `src/panels/map/` |
+| Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
+
+## Vehicle
+
+| Feature | State | Reference |
+|---|---|---|
+| Parameters, groups, failsafes, battery, servo output, preflight, hardware ID | Done | `src/vehicle/` |
+| Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
+| Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
+| Tuning page, PID Tuning and PID Graph panels | Done against a fake Plane and Copter; Rover, Sub and QuadPlane layouts not looked at | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
+| OSD | Done (`src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle. Which OSD shows which item, screens, grids and warnings follow ArduPilot's wiki and parameter documentation. No document gives how wide an item is, that the horizon and compass are centered on their position, nor the sidebars' size: these are guesses, and the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
+| Serial passthrough | Done (`src/setup/passthrough.rs`, `passthrough_host.rs`), only with a fake over 127.0.0.1: never over USB, nor with a device behind it. What it changed is kept in the same `passthrough.json`, so either app puts it back | `Passthrough.tsx` |
+
+## Settings and the rest
+
+| Feature | State | Reference |
+|---|---|---|
+| Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
+| UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
+| Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done. A joystick button asks the way SETTINGS › Confirmations says for that button; not tried with a real joystick | `src/system/`, `src/panels/joystick/` |
+| Plugins' own pages | Missing | `src/panels/plugin/` |
+| Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
+| The window, its menus and keys | Done (`src/window.rs`, `src/edit_menu.rs`, `src/top_bar.rs`): starts maximized, the taskbar id of the installer's shortcuts, the shortcuts, a `mcs file` opens the plan or log, Cut / Copy / Paste on a right-click in every text field, arrows at the screen strip. New: the window opens where it was left (Windows; elsewhere only its size), and by the system's choice if that monitor is gone; closing asks only if the plan can't be kept. As before, a second `mcs` is a second window, and pop-outs aren't reopened at start. Not tried: several monitors, mixed scaling, grouping in the taskbar | `src/shell/editMenu.ts`, `src/shell/Workspace.tsx`, `src-tauri/tauri.conf.json` |
+| Report an issue | Done (`src/debug/report.rs`). New: file paths, user and computer names, addresses and logins are left out of what MCS adds, and what plugins wrote. In place of crash.log: the end of the last run's log, if it crashed. Not tried: opening the browser | `src/debug/ReportIssueDialog.tsx`, #16 |
+| Recovery after a crash | Done for 0.11.0 (`src/guard.rs`): a panic in any part of a frame is caught, the part tried again at once, after 2 s and 5 s, then left off with a line that names it; nothing is sent or written twice, a layout is never lost, a pop-out window's panels go back. In place of a broken top bar: a plain one with the screens, CONNECT / DISCONNECT, armed state, mode and the way to the Actions (RTL). Each part tried with a made-up panic (`MCS_BREAK`). Left for 0.12.0 on purpose, if at all: a new window after the GPU or the window itself fails, and the recovery page (#311); until then that ends MCS | #293, #311 |
+| Translations | Left for a later release, on purpose | - |
+| The web planner on a phone | Left for a later release, on purpose | `src/web/PhoneApp.tsx`, #119 |
+
+## Saved data
+
+- The Rust app keeps its files in the app's data folder (`mcs_util::app_dir::app_dir()`), with the React
+  app's setting keys.
+- The React app kept most settings, layouts and screens in its web view's local storage, under keys
+  `mcs.<key>`: LevelDB in `%LOCALAPPDATA%\com.mcs.app\EBWebView\Default\Local Storage\leveldb`, page
+  `http://tauri.localhost`. On a first start (no settings file here yet) `src/old_app/` reads it once and applies
+  it like a profile. It never changes the old files, nor what is set here. If they can't be
+  opened, it tries again next time, then without the layouts.
+- Comes over: everything a profile holds (units, theme, connection, map types and tile servers, parameter
+  groups, confirmations, Actions grid and presets, joystick, RTK bases, simulator, folders…), screens and
+  layouts, profile presets, RTK and caster login, GCS relay, video streams, recent logs, new waypoints'
+  defaults. Logic functions, users' buttons, plugins, Online services and the plan are files both apps share.
+- Deliberately not carried over:
+  - Panels there are none for here (a plugin's own): left out of their layout, noted in the log.
+  - Layouts in a format older than 0.10.0's: the new default, as 0.10.0 itself did.
+  - The 3D choice, camera and antenna view of a map, and Synthetic Vision's options where nothing reads them yet: their keys
+    are kept, for when it does.
+  - The page, tab or function last selected, the language, the name of the plan's file: trifles.
+  - Windows a layout had popped out: their panels are back in the main window.
+  - Linux and macOS: their web views keep the storage in other formats, each needing a reader of its own.
+- Tried with storage a real WebView2 made from made-up settings (it is the tests' `src/old_app/fixture/`), never
+  with a real user's.
+
+## Browser
+
+The web planner and the demo are this app as WebAssembly, in the same PR. *In progress*. The whole app
+compiles for `wasm32-unknown-unknown`, and a check keeps it so. How it works: `src/platform/` (which
+edition it is, work beside the UI, file dialogs), `crates/mcs-web-std` (a clock, files kept in the
+browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
+
+- Runs in a page, on WebGL2: the planner with its maps in 2D and 3D, table, tools, graph, Antenna LOS and
+  settings; the plan is kept between visits. A page has no threads, so long work goes in parts
+  (`Worker::request_in_parts` in `src/mission/worker.rs`).
+- Left out because a browser can't do it, or its owners don't allow it: links, firmware, plugins, joystick,
+  video, logs, folders, pop-out windows, radar loops, Google and Bing maps.
+  The planner has no UI profiles; the demo has them, without the parts that are for a PC.
+- The demo's plane is an ArduPilot in the page that speaks MAVLink (`crates/mcs-vehicle/src/demo/`), so links,
+  parameters, missions and commands take the same way as a real vehicle's. It flies a sample mission from the
+  start, and SIMULATE puts it at the start position. It isn't a flight model. VEHICLE has only the pages it can answer:
+  no calibrations, radio, ESCs, motors, CAN, files or firmware. Its parameters are read although it is armed.
+- The earlier web planner's plan and settings come over on the first visit, from the same browser
+  (`src/old_app/page.rs`); its copies stay. The demo keeps its own, apart from the planner's, and starts afresh.
+- Load, Save, Save as and every Export tried in Edge, with the files looked at. Saving is always a download: there is
+  no picking a place in Chrome and Edge, as there was.
+- Releases carry `mcs-web-planner-*.zip` and `mcs-web-demo-*.zip` (`build.yml`).
+- **Two repository variables on GitHub switch the rest on; until they are set, a release publishes neither:**
+  - `WEB_RELEASE`: whose planner and demo the website shows (`pages.yml`). Unset: 0.10.0's, the earlier app's. A tag:
+    that release's. `latest`: always the newest release's. The site is built again at the next release, change of
+    `site/` on main, or run by hand.
+  - `PUBLISH_PLANNER_IMAGE`: `true` publishes the planner's container at each release (`planner-image.yml`). Unset: it
+    is only built and tested.
+- The demo has every page, panel and setting that worked in the earlier demo, but for pop-out windows and connecting
+  and disconnecting its plane (SIMULATE's Start and Stop do that). **Differs:** the earlier one also listed what it
+  couldn't do, grayed out and marked "Not available in the web demo" (#134); this one leaves it out, and a hint on
+  "Web demo" at the top says what needs the program.
+- Phones: left for a later release, on purpose. A small touch screen gets a note, and can go on anyway.
+- Not tried: WebGPU, Firefox, Safari.
+- The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).
+
+#184 is the related "Web browser" relay endpoint.
+
+## Release
+
+- Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The PR's checks
+  build them. The Windows ones were also built locally, but the installer was never run.
+- The checks update an installed 0.10.0 silently and pass on Windows, Ubuntu 22.04 and Fedora 43: same
+  folder, one entry, user files kept, MCS starts, and on Windows it uninstalls
+  (`packaging/windows/test.ps1`, `packaging/linux/test-upgrade.sh`). An earlier Windows run hung there with
+  its log lost; never explained, not seen again. The installer's windows, and updating while MCS runs, are
+  untested. To run them without the next push cancelling them: `gh workflow run check.yml --ref <branch>
+  -f packages=true`.
+- Linux symbols on tabs and buttons: from DejaVu Sans (`src/theme.rs`; the packages depend on it), and from
+  Noto Emoji (OFL) and emoji-icon-font (MIT), which egui's `monochrome_emoji_fonts` puts into the Linux program
+  and the browser build only (0.7 MB). Bundling these two is a choice that can be reversed: remove the `egui` lines for Linux and
+  wasm32 in `Cargo.toml`, and ⌖ ⏮ ⏸ 📁 📄 📌 🔒 🔓 need drawn icons instead.
+- On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
+- Linux prereleases have `~` in the version (`0.11.0~nightly…`), so that the release sorts after them.
+- Every bundled package has its license text (`THIRD-PARTY-NOTICES.txt`).
+
+## Never tried
+
+These have only met fakes or scripted input. Try them before a release; on hardware, propellers off.
+
+- A real vehicle: any link, commands, calibrations, motor test, firmware install, DroneCAN adapters.
+- Serial passthrough over USB with a GPS or a radio behind it; the OSD page beside a real OSD.
+- A real gamepad, RTK base, NTRIP caster, and the spoken alerts out loud.
+- Real logs, real SITL, RealFlight.
+- Quick clicks and edge dragging with a real mouse, several monitors with different scaling, Wayland.

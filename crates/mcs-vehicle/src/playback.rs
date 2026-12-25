@@ -38,13 +38,11 @@ use crate::tlog;
 
 /// What the user sees while a log plays.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaybackStatus {
     /// The log file.
     pub path: String,
     /// Unix time in ms of the log's first message.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub start_time: u64,
     /// Seconds from the log's time zero to the moment shown: LOG REVIEW's time axis (a .bin's
     /// first record, a .tlog's first message).

@@ -8,6 +8,10 @@
 //! The format: <https://docs.px4.io/main/en/dev_log/ulog_file_format.html>. What a topic's fields
 //! mean: PX4's message definitions, <https://docs.px4.io/main/en/msg_docs/>.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod log;
 #[doc(hidden)]
 pub mod synth;

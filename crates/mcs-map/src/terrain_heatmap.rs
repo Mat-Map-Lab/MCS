@@ -114,7 +114,6 @@ type Square = (i32, i32);
 
 /// The lowest and highest ground in a map view, for the overlay's color scale.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainRange {
     /// Lowest ground sampled, m AMSL; `null` when no terrain in the view is known.
@@ -128,7 +127,6 @@ pub struct TerrainRange {
     pub downloading: bool,
     /// Goes up each time downloaded terrain has arrived, or the terrain setting changed: the
     /// maps load their tiles again.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub generation: u64,
 }
 

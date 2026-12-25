@@ -54,7 +54,6 @@ pub type TerrainSource = Arc<dyn Fn(f64, f64) -> GroundHeight + Send + Sync>;
 
 /// Why MCS can't send terrain for an area the vehicle asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum TerrainGap {
     /// Being downloaded: MCS answers once it arrives.
@@ -68,7 +67,6 @@ pub enum TerrainGap {
 
 /// An area of terrain data the vehicle asked for that MCS couldn't send (yet).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainArea {
     /// The source's name for it, e.g. the SRTM square `N41W088`.
@@ -78,7 +76,6 @@ pub struct TerrainArea {
 
 /// What MCS has done about one vehicle's terrain requests since it connected.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainSupply {
     /// The vehicle has asked for terrain (TERRAIN_REQUEST) since it connected.
@@ -94,7 +91,6 @@ pub struct TerrainSupply {
 /// The vehicle's terrain database as it reports it (TERRAIN_REPORT, ArduPilot: with its
 /// telemetry, for its own position).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainReport {
     /// Ground height under the vehicle, m AMSL; None when its database has none there.

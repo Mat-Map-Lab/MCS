@@ -27,7 +27,6 @@ use crate::pad::{AxisKind, GAMEPAD_BACK, PadInfo, PadKind, PadState, device_name
 
 /// Which message carries the sticks: chosen by the vehicle's firmware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum OutputKind {
     /// RC_CHANNELS_OVERRIDE: ArduPlane, ArduCopter, ArduRover.
@@ -38,7 +37,6 @@ pub enum OutputKind {
 
 /// A MANUAL_CONTROL axis (ArduSub: x forward, y lateral, z vertical, r yaw).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum ManualAxis {
     X,
@@ -49,7 +47,6 @@ pub enum ManualAxis {
 
 /// What an axis drives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AxisTarget {
     /// An RC channel, 1 to 8 (RC_CHANNELS_OVERRIDE).
@@ -61,7 +58,6 @@ pub enum AxisTarget {
 /// An RC channel's range on the vehicle: RCn_MIN, RCn_TRIM, RCn_MAX (PWM µs; parameters are never
 /// converted).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelRange {
     pub min: u16,
@@ -71,7 +67,6 @@ pub struct ChannelRange {
 
 /// One axis of a device and what it drives.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct AxisBinding {
     /// The device (PadInfo.id): a setup can use several (a stick, pedals, a throttle).
@@ -96,13 +91,11 @@ pub struct AxisBinding {
     /// RC channels: the vehicle's RCn_MIN / TRIM / MAX, filled in by the UI from the parameters
     /// when it turns the joystick on (required then).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub range: Option<ChannelRange>,
 }
 
 /// What a device button does while the joystick is on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ButtonAction {
     /// Sub: held = MANUAL_CONTROL button `index` (0-15), whose job is the vehicle's
@@ -116,7 +109,6 @@ pub enum ButtonAction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ButtonBinding {
     /// The device (PadInfo.id).
@@ -129,7 +121,6 @@ pub struct ButtonBinding {
 /// The whole setup for one kind of vehicle. Each binding names its device, so one setup can take
 /// pitch and roll from a stick, yaw from rudder pedals and throttle from a throttle unit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct JoystickConfig {
     pub output: OutputKind,
@@ -150,7 +141,6 @@ fn pressed(r: &Readings, b: &ButtonBinding) -> bool {
 
 /// The vehicles a default setup is made for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum JoystickPreset {
     Plane,
@@ -161,7 +151,6 @@ pub enum JoystickPreset {
 
 /// What goes to the vehicle (`JoystickOutput` in the UI).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, rename = "JoystickOutput"))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Output {
     /// RC_CHANNELS_OVERRIDE chan1-8 (0 = released to the radio).

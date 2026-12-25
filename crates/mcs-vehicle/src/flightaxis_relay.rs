@@ -374,6 +374,9 @@ fn close_after_sitl(mut client: &TcpStream) {
 
 /// End a connection with a reset (SO_LINGER 0) when it is dropped: no TIME_WAIT on either side.
 fn reset(s: &TcpStream) {
+    #[cfg(target_arch = "wasm32")]
+    let _ = s;
+    #[cfg(not(target_arch = "wasm32"))]
     let _ = socket2::SockRef::from(s).set_linger(Some(Duration::ZERO));
 }
 

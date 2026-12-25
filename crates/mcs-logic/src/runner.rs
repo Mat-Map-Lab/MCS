@@ -43,7 +43,6 @@ const REBOOT: f64 = 246.0;
 
 /// What became of one of a button's / switch's own actions.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ActionOutcome {
     /// The action in words ("change mode to Loiter").
@@ -56,10 +55,8 @@ pub struct ActionOutcome {
 
 /// A question waiting for the user: Send / Don't send.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Ask {
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub id: u64,
     /// Who asks: a logic function or a plugin.
     pub from: AskFrom,
@@ -73,7 +70,6 @@ pub struct Ask {
 
 /// Who is asking to send a vehicle command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AskFrom {
     Function,
@@ -100,7 +96,6 @@ pub type RequestDone = Box<dyn FnOnce(ActionOutcome, Option<Mission>) + Send>;
 
 /// Everything the UI shows of the running functions.
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LogicState {
     /// Which functions are active, by id.
@@ -122,7 +117,6 @@ pub struct LogicState {
 
 /// What the UI needs on start (and after a reload).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LogicSnapshot {
     pub rules: Vec<LogicRule>,
@@ -134,7 +128,6 @@ pub struct LogicSnapshot {
 
 /// Messages to the UI.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LogicEvent {
     /// The state changed (sent when it does; live values alone at most 5 times a second).
@@ -159,12 +152,10 @@ pub enum LogicEvent {
     /// A new question (also listed in the state).
     Ask(Ask),
     AskClosed {
-        #[cfg_attr(feature = "ts", ts(type = "number"))]
         id: u64,
     },
     /// "Write the mission" needs the planned mission: answer with [`Logic::plan_reply`].
     NeedPlan {
-        #[cfg_attr(feature = "ts", ts(type = "number"))]
         request: u64,
     },
     /// A function read the vehicle's mission: the vehicle's mission now; `plan`: show it in PLAN
@@ -189,7 +180,6 @@ pub enum LogicEvent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum SwitchState {
     On,
@@ -275,6 +265,10 @@ impl Logic {
             }),
             cv: Condvar::new(),
         });
+        // A page has no threads: the functions can be edited there, not run.
+        if cfg!(target_arch = "wasm32") {
+            return Self { inner, thread: None };
+        }
         let i = inner.clone();
         let thread = std::thread::Builder::new()
             .name("logic".into())

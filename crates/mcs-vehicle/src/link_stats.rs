@@ -38,7 +38,6 @@ const MAX_GAP: u8 = 128;
 
 /// One whole second of the link.
 #[derive(Debug, Clone, Copy, Default, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkSecond {
     /// Bytes received (MAVLink 2 framing, without signatures).
@@ -57,7 +56,6 @@ pub struct LinkSecond {
 
 /// RADIO_STATUS signal and noise, raw 0-255 units (SiK: about 1.9 per dB).
 #[derive(Debug, Clone, Copy, Default, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RadioLevels {
     pub rssi: u8,
@@ -68,7 +66,6 @@ pub struct RadioLevels {
 
 /// The telemetry radio's latest RADIO_STATUS.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkRadio {
     pub levels: RadioLevels,
@@ -84,22 +81,18 @@ pub struct LinkRadio {
     /// Free space in the radio's transmit buffer, percent.
     pub txbuf: u8,
     /// Ms since it arrived.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub age_ms: u64,
 }
 
 /// One sender (system / component) heard on the link.
 #[derive(Debug, Clone, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkSender {
     pub sysid: u8,
     pub compid: u8,
     /// Its heartbeat's MAV_TYPE without `MAV_TYPE_` (`QUADROTOR`, `GCS`), once one arrived.
     pub mav_type: Option<String>,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub packets: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub lost: u64,
     /// Percent received over the last 3 s; None: nothing from it then.
     pub quality: Option<f32>,
@@ -108,27 +101,19 @@ pub struct LinkSender {
 
 /// What the Link Stats panel shows.
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkStatsSnapshot {
     /// Which counting this is: a new link, a seek in a played log or a Reset starts another.
     /// The panel's Reset names the one it shows, so it never clears a newer one.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub epoch: u64,
     /// The link was closed: what it counted until then (the clock stopped with it).
     pub closed: bool,
     /// Ms counted (since the link opened or Reset).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub counted_ms: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub rx_bytes: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub rx_packets: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub lost: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub tx_bytes: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub tx_packets: u64,
     /// Over the last 3 whole seconds.
     pub rx_bytes_per_sec: f32,
@@ -141,10 +126,8 @@ pub struct LinkStatsSnapshot {
     /// Percent received over everything counted; None: nothing yet.
     pub quality_total: Option<f32>,
     /// The longest wait between two packets, ms (Mission Planner's "Max time between packets").
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub max_gap_ms: u64,
     /// Ms since the last packet arrived; None: none yet.
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub silence_ms: Option<u64>,
     pub radio: Option<LinkRadio>,
     /// By system id, then component id.

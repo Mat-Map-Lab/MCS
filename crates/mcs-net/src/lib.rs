@@ -6,8 +6,7 @@
 //! administrator's [`policy`]), holds back a server that refused requests or a network that
 //! failed ([`backoff`]), and sends it through the one HTTP agent with the honest User-Agent, the
 //! service's timeouts and the proxy ([`proxy`]). No other code builds an HTTP client:
-//! `tests/one_gate.rs` fails the build if one does. The web planner (`mcs-web`) never depends on
-//! this crate.
+//! `tests/one_gate.rs` fails the build if one does.
 //!
 //! Vehicle links, the phone / LAN server, local SITL and plugins are not outside services and
 //! never pass through here: going offline never touches them.
@@ -16,10 +15,17 @@
 //! group, and servers that refuse requests are logged; [`stats`] counts the rest (the settings
 //! page, Report an issue). Addresses are never logged: they can carry a key or a position.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod backoff;
 pub mod config;
 mod metered;
+#[cfg(target_arch = "wasm32")]
+mod page;
 pub mod policy;
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))] // a page has the browser's proxy
 pub mod proxy;
 mod services;
 
@@ -105,13 +111,10 @@ fn outside_agent() -> &'static ureq::Agent {
 }
 
 fn agent_config() -> ureq::config::Config {
-    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-    ureq::Agent::config_builder()
-        .http_status_as_error(false)
-        .max_redirects(0)
-        .proxy(None)
-        .tls_config(tls)
-        .build()
+    let config = ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).proxy(None);
+    #[cfg(not(target_arch = "wasm32"))]
+    let config = config.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
+    config.build()
 }
 
 /// Why the gate didn't send a request. Its text is for the user (errors reach the UI).
@@ -135,6 +138,8 @@ pub enum Refusal {
     RefusedByServer { left: Duration },
     /// The last request to this server found no network: not asked again for this long.
     NoConnection { left: Duration },
+    /// In a browser: asked, and no answer yet. Asked again later, it is there.
+    UnderWay,
     /// The server redirected to an address this service may not use.
     RedirectedElsewhere,
     /// The policy's proxy can't be used: nothing is sent without it.
@@ -163,6 +168,7 @@ impl fmt::Display for Refusal {
             Refusal::Metered { group } => write!(f, "the connection is metered: {} downloads wait for your answer", group.label()),
             Refusal::RefusedByServer { left } => write!(f, "waiting: the server limits requests (again in {} s)", secs(left)),
             Refusal::NoConnection { left } => write!(f, "no connection (trying again in {} s)", secs(left)),
+            Refusal::UnderWay => f.write_str("on its way"),
             Refusal::RedirectedElsewhere => f.write_str("the server sent MCS on to an address it may not use"),
             Refusal::BadProxy => f.write_str("the proxy your organization set can't be used"),
             Refusal::StreamPastProxy => f.write_str("this stream can't go through the proxy your organization set"),
@@ -215,6 +221,12 @@ impl From<ureq::Error> for NetError {
 
 /// A server certificate this computer didn't accept, in words the user can act on (the system's
 /// certificate store decides: `agent`). `None` for any other error.
+#[cfg(target_arch = "wasm32")]
+fn rejected_server_text(_: &ureq::Error) -> Option<String> {
+    None
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn rejected_server_text(e: &ureq::Error) -> Option<String> {
     // rustls's own error, or the same wrapped in an I/O error by the TLS stream.
     let tls = match e {
@@ -238,7 +250,6 @@ fn rejected_server_text(e: &ureq::Error) -> Option<String> {
 /// The user is asked whether a group may download (its setting is Ask, or a large download on a
 /// metered connection). Answered with [`answer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetAsk {
     pub group: ServiceGroup,
@@ -335,7 +346,7 @@ fn after_refusal(service: Service, r: Refusal) {
         Refusal::BadProxy => 8,
         Refusal::StreamPastProxy => 9,
         // Logged by the back-off (refusals), or by the caller (its failure).
-        Refusal::RefusedByServer { .. } | Refusal::NoConnection { .. } => return,
+        Refusal::RefusedByServer { .. } | Refusal::NoConnection { .. } | Refusal::UnderWay => return,
     };
     if LOGGED.lock().unwrap_or_else(|e| e.into_inner()).insert((group, kind)) {
         if kind == 0 {
@@ -367,7 +378,6 @@ pub fn set_state(state: NetworkState) -> Result<NetworkState, String> {
 
 /// What the status indicator shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetStatus {
     pub state: NetworkState,
@@ -395,19 +405,14 @@ pub fn status() -> NetStatus {
 
 /// Requests a service was asked for since start-up (for the settings page and Report an issue).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceStats {
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub requests: u64,
     /// Sent, without an answer (network) or with an error status.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub failed: u64,
     /// Not sent: the gate held them back.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub refused: u64,
     /// When the last request was sent (ms since 1970).
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub last_request_ms: Option<i64>,
 }
 
@@ -426,7 +431,6 @@ fn count(service: Service, f: impl FnOnce(&mut ServiceStats)) {
 
 /// One group on the settings page.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct GroupRow {
     pub group: ServiceGroup,
@@ -437,7 +441,6 @@ pub struct GroupRow {
 
 /// One service on the settings page.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceRow {
     pub service: Service,
@@ -453,7 +456,6 @@ pub struct ServiceRow {
 
 /// Everything the settings page shows.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetOverview {
     pub status: NetStatus,
@@ -534,6 +536,15 @@ pub fn report() -> String {
 }
 
 // ------------------------------------------------------------------ requests
+
+#[cfg(target_arch = "wasm32")]
+pub use page::take_under_way;
+
+/// Whether a request since the last call is still under way ([`Refusal::UnderWay`]).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn take_under_way() -> bool {
+    false
+}
 
 /// A GET for `service` (send it with [`Request::bytes`], [`Request::text`] or [`Request::stream`]).
 pub fn get(service: Service, url: impl Into<String>) -> Request {
@@ -761,11 +772,39 @@ impl Request {
         self
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn asked(&self, limit: u64) -> Result<page::Answer, NetError> {
+        page::ask(self.service, &self.url, self.key.as_deref(), &self.headers, limit)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn bytes(self) -> Result<Vec<u8>, NetError> {
+        self.asked(self.limit).map(|a| a.bytes)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn text(self) -> Result<String, NetError> {
+        self.asked(self.limit).map(|a| String::from_utf8_lossy(&a.bytes).into_owned())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn stream(self) -> Result<Download, NetError> {
+        self.asked(u64::from(u32::MAX)).map(|a| Download {
+            len: Some(a.bytes.len() as u64),
+            content_type: a.content_type,
+            content_range: a.content_range,
+            url: a.url,
+            body: Box::new(std::io::Cursor::new(a.bytes)),
+        })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn bytes(self) -> Result<Vec<u8>, NetError> {
         let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         resp.body_mut().with_config().limit(self.limit).read_to_vec().map_err(|e| self.failed(e))
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn text(self) -> Result<String, NetError> {
         let mut resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         resp.body_mut()
@@ -777,6 +816,7 @@ impl Request {
     }
 
     /// The body as it arrives (large downloads with progress). No limit: the caller stops reading.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn stream(self) -> Result<Download, NetError> {
         let resp = send(self.service, &self.url, self.key.as_deref(), &Method::Get, &self.headers, self.not_this_pc)?;
         let len = resp.body().content_length();
@@ -790,6 +830,7 @@ impl Request {
         })
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn failed(&self, e: ureq::Error) -> NetError {
         count(self.service, |s| s.failed += 1);
         e.into()
@@ -797,6 +838,7 @@ impl Request {
 }
 
 enum Method<'a> {
+    #[cfg_attr(target_arch = "wasm32", expect(dead_code))] // page.rs
     Get,
     Head,
     Post(&'a str),
