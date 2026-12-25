@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align2, Color32, FontId, Id, Mesh, Pos2, Rect, RichText, Shape, Stroke, Ui, vec2};
 use mcs_map::srtm::Terrain;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::sitl::{SitlFrame, SitlFrameInfo, SitlVehicle};
+use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlFrame, SitlFrameInfo, SitlVehicle};
 
 use crate::coords::{self, Format};
 use crate::heights::HeightSource;
@@ -25,7 +25,7 @@ use crate::platform::DESKTOP;
 use crate::theme::{self, Theme};
 use crate::units::{self, Quantity};
 use field::{Number, Position};
-use options::{CHANNELS, SITES, SPEEDS, SimOptions, VEHICLES, realflight_host, with_realflight};
+use options::{CHANNELS, SITES, SPEEDS, SimOptions, VEHICLES, realflight_host, valid_port, with_realflight};
 use runner::Runner;
 
 const LAT_LON_STEP: f64 = 1e-5;
@@ -95,7 +95,8 @@ impl Sim {
 
     fn start(&mut self, o: &SimOptions) {
         let name = VEHICLES.iter().find(|v| v.0 == o.vehicle).map_or("", |v| v.1);
-        self.runner.start(name, o.sitl(self.update, self.runner.port()));
+        let port = self.runner.forced_port().unwrap_or(o.port);
+        self.runner.start(name, o.sitl(self.update, port), port);
         self.updating = self.update;
     }
 
@@ -279,6 +280,25 @@ impl Sim {
                     r.on_disabled_hover_text("RealFlight runs in real time");
                 });
             });
+            if DESKTOP {
+                ui.vertical(|ui| {
+                    let hint = "The port the simulator listens on for MCS. Change it when another program, such as a second simulator, uses it. The simulator also uses the ports 2 and 3 after it, so leave 10 between two simulators (5760, 5770). Empty: 5760.";
+                    label(ui, t, "TCP port", "").on_hover_text(hint);
+                    let default = SITL_TCP_PORT.to_string();
+                    let port = Number {
+                        id: Id::unique(("sim", "port")),
+                        width: 70.0,
+                        value: Some(o.port.into()),
+                        decimals: 0,
+                        empty: Some(&default),
+                        valid: valid_port,
+                        wheel: None,
+                    };
+                    if let Some(v) = port.ui(ui, hint) {
+                        o.port = v.map_or(SITL_TCP_PORT, |v| v as u16);
+                    }
+                });
+            }
         });
 
         ui.add_space(6.0);

@@ -41,6 +41,56 @@ const DLLS: &[&str] = &["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll",
 /// The TCP port SITL's first serial port listens on (`--serial0 tcp:0`).
 pub const SITL_TCP_PORT: u16 = 5760;
 
+/// Whether SITL can listen on TCP `port` and on the ports it opens after it, else why not and which
+/// port would do. Asked before it starts: with another simulator there, SITL gives up only after
+/// MCS may have connected to that one.
+///
+/// SERIAL1 and SERIAL2 listen 2 and 3 after SERIAL0, unless `extra_args` sends them elsewhere
+/// (https://ardupilot.org/dev/docs/sitl-serial-mapping.html); a taken one ends SITL too.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn check_ports(port: u16, extra_args: &str) -> Result<(), String> {
+    let extra = split_args(extra_args);
+    let set = |names: [&str; 2]| extra.iter().any(|a| names.iter().any(|n| a.split('=').next() == Some(n)));
+    let mut offsets = vec![0];
+    if !set(["--serial1", "--uartC"]) {
+        offsets.push(2);
+    }
+    if !set(["--serial2", "--uartD"]) {
+        offsets.push(3);
+    }
+    let first_bad = |base: u16| offsets.iter().filter_map(|o| base.checked_add(*o)).find_map(|p| Some((p, bind_port(p).err()?)));
+    let Some((bad, e)) = first_bad(port) else { return Ok(()) };
+    let why = match e.kind() {
+        io::ErrorKind::AddrInUse => "is already used by another program".to_string(),
+        _ => format!("can't be used ({e})"),
+    };
+    let what = if bad == port {
+        format!("TCP port {port} {why}.")
+    } else {
+        format!("with TCP port {port}, the simulator also needs port {bad}, which {why}.")
+    };
+    let free = (SITL_TCP_PORT..SITL_TCP_PORT + 500).step_by(10).find(|&p| first_bad(p).is_none());
+    let then = free.map_or("Set another TCP port".into(), |p| format!("Set TCP port to {p}, which is free,"));
+    Err(format!("{what} {then} in the Simulator panel."))
+}
+
+/// Binds without listening, so no firewall asks.
+#[cfg(not(target_arch = "wasm32"))]
+fn bind_port(port: u16) -> io::Result<()> {
+    use socket2::{Domain, Socket, Type};
+    use std::net::Ipv4Addr;
+    // Both: on Windows a program listening on one of them doesn't keep the other from being bound.
+    for ip in [Ipv4Addr::UNSPECIFIED, Ipv4Addr::LOCALHOST] {
+        let s = Socket::new(Domain::IPV4, Type::STREAM, None)?;
+        // Elsewhere a port just closed counts as taken without it; on Windows it would allow one
+        // in use.
+        #[cfg(not(windows))]
+        s.set_reuse_address(true)?;
+        s.bind(&std::net::SocketAddr::from((ip, port)).into())?;
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SitlVehicle {
@@ -765,6 +815,27 @@ mod tests {
         }
         assert!(root.join("params").join("models").join("plane.parm").is_file());
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn ports_in_use_are_refused() {
+        let base = (21000..22000).step_by(10).find(|&p| check_ports(p, "").is_ok()).unwrap();
+        let hold = |port: u16| std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
+        let own = hold(base);
+        let refused = check_ports(base, "").unwrap_err();
+        assert!(refused.starts_with(&format!("TCP port {base} is already used")), "{refused}");
+        drop(own);
+        // SERIAL1's and SERIAL2's, unless they are sent elsewhere.
+        for (offset, elsewhere) in [(2, "--serial1 udpclient:127.0.0.1:14560"), (3, "--serial2=none")] {
+            let _other = hold(base + offset);
+            let refused = check_ports(base, "").unwrap_err();
+            assert!(
+                refused.contains(&format!("also needs port {}, which is already used", base + offset)),
+                "{refused}"
+            );
+            assert_eq!(check_ports(base, elsewhere), Ok(()));
+        }
+        assert_eq!(check_ports(base, ""), Ok(()));
     }
 
     #[test]

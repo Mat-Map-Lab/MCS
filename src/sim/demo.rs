@@ -9,7 +9,7 @@ use mcs_vehicle::sitl::{SitlEvent, SitlOptions};
 
 use super::runner::Shared;
 
-pub fn start_and_connect(me: &Arc<Shared>, _turn: u64, o: &SitlOptions) -> Result<(), String> {
+pub fn start_and_connect(me: &Arc<Shared>, _turn: u64, o: &SitlOptions, _port: u16) -> Result<(), String> {
     let alt = o.home_alt.unwrap_or_else(|| match me.heights.at_home(o.home_lat, o.home_lon) {
         Terrain::Height(h) => h,
         _ => 0.0,
