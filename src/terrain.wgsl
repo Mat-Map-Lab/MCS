@@ -311,6 +311,12 @@ fn line_fs(in: LineOut) -> @location(0) vec4f {
     return line.color * c;
 }
 
+// Behind the terrain it is still seen, faintly.
+@fragment
+fn line_behind_fs(in: LineOut) -> @location(0) vec4f {
+    return line.color * coverage(in.q, in.len, in.before, in.after, line.half_width) * 0.35;
+}
+
 // Of a see-through line first what it covers whole, each pixel once, then its edges around that.
 @fragment
 fn line_core_fs(in: LineOut) -> @location(0) vec4f {

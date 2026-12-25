@@ -295,7 +295,8 @@ impl Range {
         if self.of.is_some_and(|(p, r, n)| near(p) && r == radius && n == heights.revision()) {
             return false;
         }
-        if self.at.is_some_and(|t| t.elapsed() < EVERY) {
+        // (With none found yet the ground is gray: look with every tile that comes.)
+        if self.found.is_some() && self.at.is_some_and(|t| t.elapsed() < EVERY) {
             return true;
         }
         let step = 2.0 / f64::from(SIDE);
@@ -638,6 +639,24 @@ mod tests {
             tilt,
             dist: 5000.0,
         }
+    }
+
+    /// The ground stayed gray for half a second after its shape showed.
+    #[test]
+    fn colors_come_with_the_first_heights() {
+        let (mut range, mut heights, at) = (Range::default(), Heights::default(), world(36.1, -112.1));
+        range.update(&heights, at, 30_000.0);
+        assert_eq!(range.found, None);
+        let n = f64::from(1u32 << heights::MIN_Z);
+        let key = TileKey {
+            layer: 0,
+            z: heights::MIN_Z,
+            x: (at[0] * n) as u32,
+            y: (at[1] * n) as u32,
+        };
+        heights.insert(key, [130, 0, 0, 255].repeat(256 * 256));
+        range.update(&heights, at, 30_000.0);
+        assert_eq!(range.found, Some((512.0, 512.0)));
     }
 
     #[test]

@@ -138,6 +138,8 @@ pub struct TerrainGpu {
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
     lines: LinePipelines,
+    /// Of a line, what is behind the terrain.
+    hidden: wgpu::RenderPipeline,
     /// Behind the terrain, and before it.
     vehicle: [wgpu::RenderPipeline; 2],
     copy: wgpu::RenderPipeline,
@@ -389,7 +391,7 @@ impl TerrainGpu {
             stencil: Default::default(),
         });
         let ends = std::array::from_fn::<_, 8, _>(|i| per_instance(if i < 4 { 8 } else { 4 }, &ends[i]));
-        let line = |fs, stencil| {
+        let line = |fs, stencil, behind| {
             pipeline(Kind {
                 label: "3D lines",
                 shader: &shader,
@@ -398,16 +400,17 @@ impl TerrainGpu {
                 buffers: &ends,
                 topology: wgpu::PrimitiveTopology::TriangleStrip,
                 depth: Some(false),
-                behind: false,
+                behind,
                 blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
                 stencil,
             })
         };
-        let solid = line("line_fs", Default::default());
+        let hidden = line("line_behind_fs", Default::default(), true);
+        let solid = line("line_fs", Default::default(), false);
         let lines = if with_stencil {
             LinePipelines {
-                core: line("line_core_fs", once(true)),
-                edge: line("line_fs", once(false)),
+                core: line("line_core_fs", once(true), false),
+                edge: line("line_fs", once(false), false),
                 solid,
             }
         } else {
@@ -445,6 +448,7 @@ impl TerrainGpu {
             ground,
             sky,
             lines,
+            hidden,
             vehicle,
             copy,
             copy_layout,
@@ -591,6 +595,7 @@ impl TerrainGpu {
                 ground: self.ground.clone(),
                 sky: self.sky.clone(),
                 pipelines: self.lines.clone(),
+                hidden: self.hidden.clone(),
                 with_stencil: self.with_stencil,
                 vehicle: self.vehicle.clone(),
                 copy: self.copy.clone(),
@@ -616,6 +621,7 @@ struct Paint {
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
     pipelines: LinePipelines,
+    hidden: wgpu::RenderPipeline,
     with_stencil: bool,
     vehicle: [wgpu::RenderPipeline; 2],
     copy: wgpu::RenderPipeline,
@@ -677,6 +683,8 @@ impl CallbackTrait for Paint {
                 pass.set_vertex_buffer(k, places.slice(u64::from(k) * 8..));
                 pass.set_vertex_buffer(k + 4, alts.slice(u64::from(k) * 4..));
             }
+            pass.set_pipeline(&self.hidden);
+            pass.draw(0..4, segments.clone());
             self.pipelines.draw(&mut pass, i, segments.clone(), *see_through && self.with_stencil);
         }
         Vec::new()
