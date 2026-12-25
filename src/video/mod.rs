@@ -36,6 +36,40 @@ pub struct Picture {
     pub bgra: bool,
 }
 
+/// How the frames of a stream are encoded.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Codec {
+    H264,
+    H265,
+    Vp8,
+    Vp9,
+    Av1,
+}
+
+impl Codec {
+    /// From WebCodecs' name for it.
+    fn of(name: &str) -> Option<Self> {
+        Some(match name.split('.').next()? {
+            "avc1" | "avc3" => Self::H264,
+            "hvc1" | "hev1" => Self::H265,
+            "vp8" => Self::Vp8,
+            "vp09" => Self::Vp9,
+            "av01" => Self::Av1,
+            _ => return None,
+        })
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::H264 => "H.264",
+            Self::H265 => "H.265",
+            Self::Vp8 => "VP8",
+            Self::Vp9 => "VP9",
+            Self::Av1 => "AV1",
+        }
+    }
+}
+
 fn lost(message: impl Into<String>) -> VideoEnd {
     VideoEnd {
         reason: VideoEndReason::Lost,
