@@ -51,7 +51,7 @@ CI and packages are worked on beside it, see "Release".
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
 | Mission Graph panel, several Mission panels | Done; several copies side by side and pop-outs not tried | `src/panels/graph/` |
 | Runway tool | Done (`crates/mcs-planner/src/plan/runways.rs`, `crates/mcs-planner/src/runway.rs`, `src/mission/runway_ui.rs`): RWY tool and tab, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
-| Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`src/mission/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
+| Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`crates/mcs-planner/src/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
 | Great circle legs | Done; not looked at on a leg long enough to see its curve | `greatCircle.ts` |
 
 ## Map
