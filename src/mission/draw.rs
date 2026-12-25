@@ -29,9 +29,10 @@ use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
+use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, distance_m};
 use crate::mission::ground_check::{GroundCheckResult, Level};
-use crate::mission::jumps::leg_points;
+use crate::mission::jumps::{ExtraKind, leg_points};
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{block_start, path_of};
@@ -50,6 +51,10 @@ pub const PLAN: Color32 = rgb(0x36e2e2);
 /// DO_JUMPs, loiter exits, the return.
 const JUMP: Color32 = rgb(0xff9f43);
 const ACCEPT: Color32 = rgb(0x7fd0ff);
+/// Waypoints' lines down to the ground: the markers' yellow.
+const STALK: Color32 = rgb(0xffe14d);
+/// 3D: points of the path closer (m) to it than this are left out.
+const FLOWN_OFF_M: f64 = 0.2;
 const LOCK: Color32 = rgb(0xc084fc);
 const INCLUSION: Color32 = rgb(0x3ddc84);
 const EXCLUSION: Color32 = rgb(0xff453a);
@@ -202,7 +207,7 @@ pub struct PlanLayer {
     legs: HashMap<usize, Range<usize>>,
     /// Jumps, tangents and the return, by the row they belong to.
     extra: Vec<(usize, Vec<At>)>,
-    /// 3D: the altitude of each of the analysis's circles.
+    /// 3D: the altitude of each of the analysis's circles; NaN: part of the path.
     circle_alts: Vec<f32>,
     /// Goes up when the path is made again.
     geometry: u64,
@@ -445,8 +450,27 @@ impl PlanLayer {
         };
         let alts: Vec<f64> = a.path.iter().map(alt).collect();
 
+        // In 3D as flown: a loiter's circles at their altitudes, joined and left where the plane does.
+        let rally = plan.doc(MissionKind::Rally).rows();
+        let flown = (self.three_d).then(|| flown_path(plan.home(), plan.rows(), rally, plan.family, a, &|p| ground(p.0, p.1)));
+        let flown = flown.flatten();
+        let as_flown = flown.is_some();
         let mut pen = Pen::default();
-        for (k, w) in a.path.windows(2).enumerate() {
+        for piece in flown.into_iter().flatten() {
+            let line: Vec<At> = piece.points.iter().map(|(p, z)| at(*p, *z as f32)).collect();
+            let within = piece.points.first().map_or(0.0, |(p, _)| FLOWN_OFF_M * per_meter(p.0));
+            let joined = piece.joined && pen.points.last().is_some_and(finite);
+            if !joined {
+                pen.lift();
+            }
+            let from = pen.points.len() - usize::from(joined);
+            simpler(&line, within).into_iter().skip(usize::from(joined)).for_each(|p| pen.to(p));
+            if let Some(row) = piece.leg {
+                self.legs.entry(row).or_insert(from..pen.points.len());
+            }
+        }
+        self.curved |= as_flown;
+        for (k, w) in a.path.windows(2).enumerate().filter(|_| !as_flown) {
             let Some(row) = w[1].row else { continue };
             let line = leg_points(w[0].at(), w[1].at(), a.curves.get(&row).map(Vec::as_slice));
             let follows = self.three_d && item(&w[1]).is_some_and(|it| it.frame == TERRAIN);
@@ -477,7 +501,8 @@ impl PlanLayer {
             let k = a.path.partition_point(|p| p.row.is_none_or(|r| r <= row));
             k.checked_sub(1).and_then(|k| alts.get(k)).copied().unwrap_or(0.0)
         };
-        for l in &a.extra {
+        // Where a loiter is left is part of the line as flown.
+        for l in a.extra.iter().filter(|l| !(as_flown && l.kind == ExtraKind::Tangent)) {
             let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else {
                 continue;
             };
@@ -496,6 +521,10 @@ impl PlanLayer {
         }
         for c in &a.circles {
             let z = of_row(c.index) as f32;
+            if as_flown && a.loiters.contains_key(&c.index) {
+                self.circle_alts.push(f32::NAN);
+                continue;
+            }
             self.circle_alts.push(z);
             if let Some(way) = c.direction {
                 self.loiters.push(Loiter {
@@ -512,7 +541,18 @@ impl PlanLayer {
                 });
             }
         }
-        Vec::new()
+        if !self.three_d {
+            return Vec::new();
+        }
+        // Down to the ground from each marker.
+        let mut pen = Pen::default();
+        let marked = |p: &PathPoint| p.row.and_then(|r| plan.rows().get(r)).is_none_or(|r| r.survey.is_none() && !r.entry_point);
+        for (p, z) in a.path.iter().zip(&alts).filter(|(p, _)| marked(p)) {
+            if let Some(g) = ground(p.lat, p.lon) {
+                pen.piece([at(p.at(), *z as f32), at(p.at(), g as f32)]);
+            }
+        }
+        track(now.gpu, STALK.gamma_multiply(0.45), 1.5, &pen.points).into_iter().collect()
     }
 
     fn path(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
@@ -555,7 +595,7 @@ impl PlanLayer {
         let most = CIRCLE_DASHES / circles.len().max(1);
         // Fainter when the radius is the vehicle's parameter, fainter still when that is a guess.
         let mut pens: BTreeMap<(bool, u8), Pen> = BTreeMap::new();
-        for (c, z) in circles.iter().zip(&self.circle_alts) {
+        for (c, z) in circles.iter().zip(&self.circle_alts).filter(|(_, z)| z.is_finite()) {
             let opacity = if c.assumed {
                 77
             } else if c.from_param {

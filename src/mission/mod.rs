@@ -6,6 +6,7 @@ pub mod constraints;
 pub mod draw;
 pub mod fallbacks;
 pub mod files;
+pub mod flown_path;
 pub mod gcs_ui;
 pub mod geo;
 pub mod graph_ui;

@@ -75,7 +75,10 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Overlays: radar loops, terrain colors, sectional, opacity | Missing (`parity/map`) | `loopOverlay.ts`, `terrainOverlay.ts` |
 | ADS-B traffic | Missing; `mcs_vehicle::adsb` has the logic | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
 | Plugin drawings, this station's position | Missing | `pluginOverlay.ts`, `gcsOverlay.ts` |
-| 3D: chase and cockpit cameras, vehicle models, antenna line of sight, linked views | Missing | `src/panels/map3d/` |
+| 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain | `flownPath.ts` |
+| Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Missing | `expectedPath.ts`, #305 |
+| 3D: vehicle models, the heading and target lines, chase and cockpit cameras, antenna line of sight, linked views | Missing: the vehicle is an arrow | `src/panels/map3d/` |
+| 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Missing | `extraLines.ts`, `tangents.ts`, #302 |
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
 from the opposite one.
