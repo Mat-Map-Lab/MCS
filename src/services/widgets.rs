@@ -5,6 +5,7 @@
 use eframe::egui::{self, Response, RichText, Ui};
 
 use crate::theme;
+pub use crate::theme::primary;
 
 pub fn heading(ui: &mut Ui, text: &str) {
     ui.add_space(12.0);
@@ -22,11 +23,6 @@ pub fn muted(ui: &mut Ui, text: &str) -> Response {
 pub fn small(ui: &mut Ui, text: &str) -> Response {
     let color = theme::of(ui.ctx()).text_muted;
     ui.label(RichText::new(text).color(color).small())
-}
-
-pub fn primary(ui: &mut Ui, text: &str) -> Response {
-    let t = theme::of(ui.ctx());
-    ui.add(theme::colored(text, t.accent_dim, t.accent))
 }
 
 /// A text field whose value is taken on Enter or on leaving it; Escape puts the old one back.

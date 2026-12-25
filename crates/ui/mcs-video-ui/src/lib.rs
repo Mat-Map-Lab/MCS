@@ -1,13 +1,11 @@
 //! Video: the user's streams, what plays them, and the Video panel (src/panels/video/).
 
 mod form;
-mod hls;
 #[cfg(windows)]
 mod mf;
 #[cfg(not(windows))]
 #[path = "no_mf.rs"]
 mod mf;
-mod nal;
 mod play;
 mod player;
 mod source;
@@ -16,15 +14,15 @@ mod tests;
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Color32, Rect, RichText, Vec2, vec2};
-use eframe::egui_wgpu::RenderState;
+use egui::{Color32, Rect, RichText, Vec2, vec2};
+use egui_wgpu::RenderState;
 use mcs_video::{VideoEnd, VideoEndReason};
 use serde::{Deserialize, Serialize};
 
-use crate::services::widgets::primary;
-use crate::settings::Key;
-use crate::theme;
 pub use form::{Form, Page};
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
+use mcs_ui::theme::primary;
 pub use player::{File, Players, Shown, State};
 pub use source::{Kind, STREAMS, Stream, Streams};
 

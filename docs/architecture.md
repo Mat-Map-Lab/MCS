@@ -29,6 +29,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
 | `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
+| `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
@@ -59,7 +60,6 @@ src/                    the app
   confirm_editor.rs     the page to choose how each risky button asks
   connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
   hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
-  video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
@@ -77,6 +77,9 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-video-ui/   the Video panel; the app has it as `crate::video` (a browser has `src/no_video.rs`)
+  src/lib.rs, form.rs, source.rs   the panel, the form of a stream, the user's streams
+  src/player.rs, play.rs, mf.rs   the players, once for all that show a stream; Windows (Media Foundation) decodes
 crates/ui/mcs-render/   drawing maps on the graphics card; the app has it under its old paths (`crate::gpu`)
   src/gpu.rs, map.wgsl, line.rs, line.wgsl, markers.rs, markers.wgsl   the 2D map, its lines and markers
   src/tiles.rs, cache.rs   loading tiles, and which are on the graphics card
@@ -306,7 +309,8 @@ crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
   src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
-crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`src/video/` does)
+crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`mcs-video-ui` does)
+  src/hls.rs, nal.rs    HLS: which pieces to fetch when; H.264 / H.265 setup data as decoders want it
   src/lib.rs            `Videos`: the open streams, each received on its own thread, once for all that show it
   src/session.rs        a stream, each viewer's queue and the records `video_take` hands over; late frames are dropped
   src/rtsp.rs           RTSP cameras (the retina crate): H.264, H.265, JPEG

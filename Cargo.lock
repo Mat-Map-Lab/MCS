@@ -2216,7 +2216,6 @@ dependencies = [
 name = "mcs"
 version = "0.10.0"
 dependencies = [
- "aws-lc-rs",
  "base64 0.23.1",
  "bytemuck",
  "eframe",
@@ -2242,18 +2241,15 @@ dependencies = [
  "mcs-ulog",
  "mcs-util",
  "mcs-vehicle",
- "mcs-video",
+ "mcs-video-ui",
  "mcs-web-std",
  "serde",
  "serde_json",
- "tokio",
- "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
  "wgpu",
  "windows",
- "windows-core",
  "winit",
  "winresource",
 ]
@@ -2515,6 +2511,27 @@ dependencies = [
  "str0m",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "mcs-video-ui"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "egui",
+ "egui-wgpu",
+ "image",
+ "log",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-video",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+ "windows",
+ "windows-core",
 ]
 
 [[package]]

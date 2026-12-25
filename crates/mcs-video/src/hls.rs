@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::Duration;
 
-use mcs_video::{Videos, decrypt};
+use crate::{Videos, decrypt};
 use url::Url;
 
 /// A live stream begins this many pieces before its end: closer, and the next may not be there yet.

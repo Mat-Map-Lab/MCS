@@ -4,15 +4,14 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32, RichText, Stroke, TextEdit, vec2};
+use egui::{Color32, RichText, Stroke, TextEdit, vec2};
 use mcs_video::{RtspTransport, WebStreamKind};
 
 use super::mf;
 use super::source::{Device, Kind, STREAMS, Stream, Streams};
-use crate::confirm::Risky;
-use crate::services::widgets::primary;
-use crate::setup_screen::{Body, Cx};
-use crate::theme;
+use mcs_ui::confirm::Risky;
+use mcs_ui::theme;
+use mcs_ui::theme::primary;
 
 const WIDTH: f32 = 440.0;
 /// How often a list of devices is looked up while it shows.
@@ -241,8 +240,8 @@ pub struct Page {
     form: Option<Form>,
 }
 
-impl Body for Page {
-    fn ui(&mut self, ui: &mut egui::Ui, _: &mut Cx<'_>) {
+impl Page {
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
         let mut kept = STREAMS.get();
         let before = kept.clone();
         page(ui, &mut kept, &mut self.form);

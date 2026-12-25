@@ -9,10 +9,11 @@ use serde_json::Value;
 
 use super::form::is_device;
 use super::mf::{Data, Decoder, Read, Reader, device_end};
-use super::nal::Setup;
 use super::player::{File, Shared};
 use super::source::{Device, Kind, Stream};
-use super::{Codec, Picture, hls, lost, unsupported};
+use super::{Codec, Picture, lost, unsupported};
+use mcs_video::hls;
+use mcs_video::nal::Setup;
 
 /// Decoder errors in a row (a frame lost on the way can cause one) before giving up.
 const MAX_ERRORS: u32 = 5;

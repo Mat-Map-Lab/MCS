@@ -12,6 +12,8 @@ pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
+#[cfg(not(target_arch = "wasm32"))]
+pub use mcs_video_ui as video;
 
 mod about;
 pub mod actions;
@@ -62,7 +64,8 @@ pub mod tiling;
 pub mod tlog;
 mod top_bar;
 pub mod vehicle;
-#[cfg_attr(target_arch = "wasm32", path = "video/none.rs")]
+#[cfg(target_arch = "wasm32")]
+#[path = "no_video.rs"]
 pub mod video;
 #[cfg(target_arch = "wasm32")]
 mod web;

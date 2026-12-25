@@ -154,6 +154,12 @@ pub fn screen() -> SetupScreen {
     SetupScreen::new("Settings", subject, |t| t.mcs_accent, PAGE, groups)
 }
 
+impl crate::setup_screen::Body for crate::video::Page {
+    fn ui(&mut self, ui: &mut Ui, _: &mut Cx<'_>) {
+        self.ui(ui);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

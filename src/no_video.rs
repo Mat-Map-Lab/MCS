@@ -3,8 +3,6 @@
 use eframe::egui::Ui;
 use eframe::egui_wgpu::RenderState;
 
-use crate::setup_screen::{Body, Cx};
-
 pub struct Videos;
 
 impl Videos {
@@ -23,6 +21,6 @@ impl Videos {
 #[derive(Default)]
 pub struct Page;
 
-impl Body for Page {
-    fn ui(&mut self, _ui: &mut Ui, _cx: &mut Cx<'_>) {}
+impl Page {
+    pub fn ui(&mut self, _ui: &mut Ui) {}
 }
