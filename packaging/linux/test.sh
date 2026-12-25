@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks the installed MCS package: its files are there, Mono's `mcs` still is Mono's, and the
-# program's screens are as they should be (packaging/screens.mjs, with Node), on a virtual screen with a
+# program's screens are as they should be (scripts/try-screens.mjs, with Node), on a virtual screen with a
 # software GPU. For build.yml: sh packaging/linux/test.sh <folder for the pictures>
 set -eu
 pictures="$1"
@@ -16,4 +16,5 @@ mcs-gcs --help | grep '^mcs '
 /usr/lib/MCS/bin/mcs-flash --help > /dev/null
 if ldd /usr/lib/MCS/mcs | grep 'not found'; then exit 1; fi
 
-timeout 900 xvfb-run -a -s "-screen 0 1280x800x24" node "$(dirname "$0")/../screens.mjs" mcs-gcs "$pictures"
+# Room for MCS's whole window (1600 x 900): in a smaller one some tabs are only in a menu.
+timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" node "$(dirname "$0")/../../scripts/try-screens.mjs" mcs-gcs "$pictures"

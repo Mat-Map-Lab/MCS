@@ -1067,6 +1067,11 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
 
 impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        if self.script.is_some() || self.screenshot.is_some() {
+            // Behind other windows too: a hidden one isn't drawn, and the script would wait forever.
+            // It holds for one frame.
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::RequestPaintWhileHidden);
+        }
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
             s.feed(input, &self.on_screen);
         }
@@ -1079,6 +1084,9 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if let Some(s) = &mut self.script {
+            s.was_read();
+        }
         self.part(&ctx, Part::Look, |_| {
             theme::apply_saved(&ctx);
             units::apply(&ctx);

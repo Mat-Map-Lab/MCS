@@ -44,10 +44,16 @@ fn button(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
     }
 }
 
+fn is_pointer(e: &Event) -> bool {
+    matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. })
+}
+
 pub struct Script {
     /// Each with the wait before it, ms.
     steps: VecDeque<(u64, Step)>,
     last: Instant,
+    /// Given, but not read by the UI yet.
+    unread: Option<Event>,
 }
 
 impl Script {
@@ -116,6 +122,7 @@ impl Script {
         Some(Self {
             steps: steps.0,
             last: Instant::now(),
+            unread: None,
         })
     }
 
@@ -124,13 +131,22 @@ impl Script {
         self.steps.is_empty() && self.last.elapsed() > Duration::from_millis(1500)
     }
 
+    /// The UI is being drawn: it has what was given.
+    pub fn was_read(&mut self) {
+        self.unread = None;
+    }
+
     /// What is due now, in place of the real pointer.
     pub fn feed(&mut self, input: &mut RawInput, screen: &OnScreen) {
         // Keys count too while the user works in another window.
         input.focused = true;
-        input
-            .events
-            .retain(|e| !matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. }));
+        input.events.retain(|e| !is_pointer(e));
+        // When a redraw comes late eframe draws nothing and gives the input again, and the script's own
+        // was just taken out of it with the real pointer's.
+        if let Some(e) = &self.unread {
+            input.events.push(e.clone());
+            return;
+        }
         let waited = self.last.elapsed();
         let Some((wait, step)) = self.steps.front() else { return };
         let wait = Duration::from_millis(*wait);
@@ -154,8 +170,35 @@ impl Script {
                 self.steps.push_front((0, Step::Do(Event::PointerMoved(p))));
             }
         } else if let Some((_, Step::Do(e))) = self.steps.pop_front() {
+            self.unread = Some(e.clone()).filter(is_pointer);
             input.events.push(e);
         }
         self.last = Instant::now();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_click_is_given_until_the_ui_has_read_it() {
+        let mut s = Script::parse("click:5,6").unwrap();
+        s.steps.iter_mut().for_each(|s| s.0 = 0);
+        let screen = OnScreen::default();
+        let real = Event::PointerMoved(pos2(90.0, 90.0));
+        let mut input = RawInput::default();
+        // Twice without drawing: the input comes back, with what the real pointer did meanwhile.
+        for _ in 0..2 {
+            input.events.push(real.clone());
+            s.feed(&mut input, &screen);
+            assert_eq!(input.events, [Event::PointerMoved(pos2(5.0, 6.0))]);
+        }
+        for down in [true, false] {
+            s.was_read();
+            input = RawInput::default();
+            s.feed(&mut input, &screen);
+            assert_eq!(input.events, [button(pos2(5.0, 6.0), PointerButton::Primary, down)]);
+        }
     }
 }

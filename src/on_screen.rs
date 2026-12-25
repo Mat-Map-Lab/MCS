@@ -1,5 +1,5 @@
 //! What is on screen, by its text: for `--texts`, which writes it to a file beside a `--screenshot`
-//! (packaging/screens.mjs checks the packages with it), and for the steps of `--do` that look for a text.
+//! (scripts/try-screens.mjs checks the packages with it), and for the steps of `--do` that look for a text.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};

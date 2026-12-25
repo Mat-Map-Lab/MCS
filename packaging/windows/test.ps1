@@ -5,7 +5,7 @@
 #
 # In phases, each a step of the job, so that one that never ends is named even without its log: old,
 # update, start, remove, portable. MCS 0.10.0, the last with the old installer, then this one over it: one MCS stays, where it was,
-# with the user's files untouched; its screens are as they should be (packaging/screens.mjs); it opens .mission files; it uninstalls and leaves
+# with the user's files untouched; its screens are as they should be (scripts/try-screens.mjs); it opens .mission files; it uninstalls and leaves
 # those files. Then the portable zip's screens too, offline.
 param(
   [Parameter(Mandatory)][ValidateSet('old', 'update', 'start', 'remove', 'portable')][string]$Phase,
@@ -49,7 +49,10 @@ function Shortcuts {
 # Every screen by its texts, a vehicle, a plan, a log and the bundled simulator, drawn with Windows'
 # software GPU; a picture of each in the folder.
 function Test-Screens([string]$exe, [string]$pictures) {
-  & node "$PSScriptRoot\..\screens.mjs" $exe $pictures --simulator
+  # GitHub's desktop is 1024 x 768; MCS's whole window is 1600 x 900, and in a smaller one some tabs are
+  # only in a menu.
+  Set-DisplayResolution -Width 1920 -Height 1080 -Force
+  & node "$PSScriptRoot\..\..\scripts\try-screens.mjs" $exe $pictures --simulator
   Check 'its screens are as they should be' ($LASTEXITCODE -eq 0)
 }
 

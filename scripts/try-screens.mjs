@@ -2,7 +2,7 @@
 // vehicle, a plan and a log. Fails when a text is missing, a panel has stopped working, a symbol is
 // an empty box, or the log has an error. For build.yml, which gives it the packaged programs:
 //
-//   node packaging/screens.mjs <mcs program> <folder for the pictures> [--simulator]
+//   node scripts/try-screens.mjs <mcs program> <folder for the pictures> [--simulator]
 //
 // Each run is of a new user, offline, with files of its own and made-up map tiles; the vehicle is
 // this script, on 127.0.0.1. --simulator also starts the one that comes with MCS (Windows): it
@@ -12,13 +12,13 @@ import dgram from "node:dgram";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ownFiles } from "../scripts/own-files.mjs";
+import { ownFiles } from "./own-files.mjs";
 
 const args = process.argv.slice(2);
 const simulator = args.includes("--simulator");
 const [program, out] = args.filter((a) => !a.startsWith("--"));
 if (!program || !out) {
-  console.error("usage: screens.mjs <mcs program> <folder for the pictures> [--simulator]");
+  console.error("usage: try-screens.mjs <mcs program> <folder for the pictures> [--simulator]");
   process.exit(2);
 }
 if (simulator && process.env.GITHUB_ACTIONS !== "true") {
@@ -180,7 +180,7 @@ socket.close();
 
 // By itself: it needs the PC. The name is the vehicle's, in the top bar.
 if (simulator) {
-  await look({ name: "simulator", options: ["--screen", "simulate"], steps: "press:Start see:1-FIXED_WING see:DISARMED", expected: ["1-FIXED_WING", "DISARMED"] });
+  await look({ name: "simulator", options: ["--screen", "simulate"], steps: "press:Start see:DISARMED", expected: ["1-FIXED_WING", "DISARMED"] });
 }
 
 fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });

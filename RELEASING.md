@@ -40,7 +40,7 @@ fails.
      untouched; it uninstalls; the portable one runs too. Linux
      (`packaging/linux/test.sh`, `test-upgrade.sh`): both packages update 0.10.0 with nothing left
      behind and install beside Mono, on Ubuntu and Fedora. Each is then looked at
-     (`packaging/screens.mjs`): every screen by its texts, a vehicle, a plan and a log, on Windows also
+     (`scripts/try-screens.mjs`): every screen by its texts, a vehicle, a plan and a log, on Windows also
      the bundled simulator; a missing text, a panel that stopped working, a symbol no font has or an
      error in the log fails it.
      The pictures of the windows and their texts are the run's artifacts. A failure stops the release here, like a
