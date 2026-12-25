@@ -10,8 +10,14 @@ on:
   push:
     branches: [main]
   workflow_call:
-  # dependabot-notices.yml, after it commits the regenerated notices to a Dependabot PR.
+  # dependabot-notices.yml, after it commits the regenerated notices to a Dependabot PR; or by hand, on
+  # any branch: gh workflow run check.yml --ref <branch> -f packages=true. A push doesn't cancel it.
   workflow_dispatch:
+    inputs:
+      packages:
+        description: "Build and test the packages too"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,8 +48,9 @@ jobs:
       - id: files
         env:
           EVENT: ${{ github.event_name }}
+          PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || false }}
         run: |
-          app=true packages=false
+          app=true packages=$PACKAGES
           if [ "$EVENT" = "pull_request" ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             if [ -n "$files" ] && ! grep -qvE '^(site/|\.agents/.*\.md$|(AGENTS|CLAUDE)\.md$)' <<< "$files"; then app=false; fi
@@ -114,13 +121,15 @@ jobs:
       # Every test binary runs even after one fails, so the PR shows all failures at once.
       - run: cargo test --workspace --locked --no-fail-fast
 
-  # A PR that changes the packaging: every package, built and installed. Releases and nightlies call
+  # A PR that changes the packaging, or a run that asks for it: every package, built and installed. Releases and nightlies call
   # build.yml themselves.
   packages:
     name: Packages
     needs: changes
     if: ${{ needs.changes.outputs.packages == 'true' }}
     uses: ./.github/workflows/build.yml
+    with:
+      trial: true
 
   # A program to try: download it from the run's page (`windows`, when the packages are built).
   try-it:

@@ -14,18 +14,22 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "Version to build as (scripts/set-version.mjs); empty: the one in Cargo.toml, in a PR the next patch's prerelease"
+        description: "Version to build as (scripts/set-version.mjs); empty: the one in Cargo.toml"
         type: string
         default: ""
+      trial:
+        description: "Only to try the packaging: a quicker build, as a prerelease of the next patch"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   CARGO_TERM_COLOR: always
-  # A PR tries the packaging, not the last bit of speed: the final optimization takes most of the time.
-  CARGO_PROFILE_DIST_LTO: ${{ github.event_name == 'pull_request' && 'off' || 'fat' }}
-  CARGO_PROFILE_DIST_CODEGEN_UNITS: ${{ github.event_name == 'pull_request' && '16' || '1' }}
+  # A trial is of the packaging, not the last bit of speed: the final optimization takes most of the time.
+  CARGO_PROFILE_DIST_LTO: ${{ inputs.trial && 'off' || 'fat' }}
+  CARGO_PROFILE_DIST_CODEGEN_UNITS: ${{ inputs.trial && '16' || '1' }}
 
 jobs:
   windows:
@@ -39,7 +43,7 @@ jobs:
           node-version: lts/*
       - uses: dtolnay/rust-toolchain@stable
       - name: Version
-        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
         shell: bash
@@ -105,7 +109,7 @@ jobs:
         if: ${{ steps.packagers.outputs.cache-hit != 'true' }}
         run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
       - name: Version
-        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
         run: node scripts/set-version.mjs "${VERSION:-next}"
@@ -162,7 +166,7 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - name: Version
-        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
+        if: ${{ inputs.version != '' || inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
         run: node scripts/set-version.mjs "${VERSION:-next}"
