@@ -30,7 +30,7 @@ bytemuck = { version = "1", features = ["derive"] }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
 egui_tiles = "0.19"
-base64 = "0.22"
+base64 = "0.23"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
