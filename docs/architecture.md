@@ -320,8 +320,8 @@ crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them th
   `actions::Commands`: a thread → `Hub` method → link, the answer in Messages.
 - **Nothing blocks the UI thread.** Files, network and waits run on threads; a frame looks whether
   the answer is there. A frame is drawn only when something changed.
-- **Fault isolation:** link callbacks and panels run inside `catch_unwind`; the shipped profiles use
-  `panic = "unwind"` (Cargo.toml): don't switch to abort.
+- **Fault isolation:** link callbacks, panels and the other parts of a frame (`src/guard.rs`) run inside
+  `catch_unwind`; the shipped profiles use `panic = "unwind"` (Cargo.toml): don't switch to abort.
 - **System log** (`src/debug/syslog.rs`): `log::…!` from every crate and panics go to memory (last
   2000 lines: the System Log panel) and `%LOCALAPPDATA%\MCS\mcs.log`. `MCS_LOG=debug` for more;
   other people's crates only at warn and up.

@@ -73,6 +73,7 @@ impl App {
             _ => {}
         }
         self.failed.clear();
+        self.guards.layouts_reset();
         self.services.reload();
         if let Some(later) = settings_ui::link::reload(&self.commands.hub) {
             note.warnings.push(later.into());

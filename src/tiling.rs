@@ -3,12 +3,14 @@
 //! window is resized.
 
 use std::collections::{BTreeMap, HashMap};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use eframe::egui::{self, Button, Color32, RichText, Stroke, Ui, Vec2, Visuals, vec2};
 use egui_tiles::{Container, EditAction, LinearDir, SimplificationOptions, TabState, Tabs, Tile, TileId, Tiles, Tree, UiResponse};
 
 use crate::dock::{Dock, Pane, Panel, Place, Screen};
+use crate::guard::Part;
 use crate::maps::is_map;
 use crate::platform;
 use crate::registry::{Group, Room};
@@ -548,8 +550,12 @@ fn keep_hud_shape(tiles: &mut Tiles<Pane>, root: TileId, size: Vec2, shape: f32)
 impl Dock {
     /// Draw the screen's panels, each in its place, and the windows of all screens, with `draw`.
     pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place)) {
-        if self.screen.is_tiled() {
-            self.screen_ui(ui, &mut draw);
+        let screen = self.screen;
+        if self.rests == Some(screen) {
+            let text = format!("{}'s layout stopped working. The other screens still work.", self.label(screen));
+            ui.centered_and_justified(|ui| ui.label(text));
+        } else if screen.is_tiled() && crate::guard::catch(Part::Layout(screen), || self.screen_ui(ui, &mut draw)).is_none() {
+            self.broke = Some(screen);
         }
         self.windows(ui.ctx(), draw);
     }
@@ -588,13 +594,19 @@ impl Dock {
         b.tabs = self.tabs;
         b.reset = resettable.then(|| label.clone());
         let shown = tree.root().is_some_and(|r| tree.tiles.is_visible_in_layout(r));
-        if shown {
-            tree.ui(&mut b, ui);
-        } else {
-            empty(ui, &mut b, &label, tree.root().is_some());
-        }
+        let drawn = catch_unwind(AssertUnwindSafe(|| {
+            if shown {
+                tree.ui(&mut b, ui);
+            } else {
+                empty(ui, &mut b, &label, tree.root().is_some());
+            }
+        }));
         let (acts, moved) = (b.acts, b.moved);
+        // Also when it panicked: the user's layout is never lost with it.
         self.trees.insert(screen, tree);
+        if let Err(e) = drawn {
+            resume_unwind(e);
+        }
         if moved || !acts.is_empty() {
             self.hud_shape.remove(&screen);
         }

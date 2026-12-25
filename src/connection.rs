@@ -221,6 +221,41 @@ impl Connection {
         });
     }
 
+    /// What the plain top bar has ([`crate::guard`]): connecting by the link chosen, and ending it.
+    /// Nothing here is shared with [`Self::ui`]'s drawing, which may be what broke.
+    pub fn plain(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &Chosen) {
+        let status = hub.link_status();
+        let asking = Id::unique("plain disconnect");
+        let busy = self.job.is_some();
+        let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
+        if status.reconnecting {
+            if button("STOP RECONNECTING") {
+                let hub = hub.clone();
+                self.job = Some(away(ui.ctx(), move || {
+                    hub.stop_reconnecting();
+                    Ok(())
+                }));
+            }
+        } else if status.connected {
+            // Always asks: click again within 3 s.
+            let asked = ui.data(|d| d.get_temp::<Instant>(asking)).filter(|a| a.elapsed() < Duration::from_secs(3));
+            let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
+            if button(if asked.is_some() { "DISCONNECT?" } else { "DISCONNECT" }) {
+                if asked.is_some() {
+                    ui.data_mut(|d| d.remove::<Instant>(asking));
+                    self.disconnect(hub, ui.ctx());
+                } else {
+                    ui.data_mut(|d| d.insert_temp(asking, Instant::now()));
+                }
+            }
+            if asked.is_some() {
+                ui.ctx().request_repaint_after(Duration::from_millis(500));
+            }
+        } else if button(&format!("CONNECT ({})", link.name())) {
+            self.connect(hub, link.config(self.lan), ui.ctx());
+        }
+    }
+
     fn fields(&mut self, ui: &mut egui::Ui, link: &mut Chosen) {
         let list = egui::ComboBox::from_id_salt("link").selected_text(link.name()).width(84.0).show_ui(ui, |ui| {
             for kind in [Kind::Udp, Kind::UdpClient, Kind::Tcp] {

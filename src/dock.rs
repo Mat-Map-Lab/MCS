@@ -317,6 +317,12 @@ pub struct Dock {
     pub opened: Vec<(MapId, Option<MapId>)>,
     pub(crate) popouts: Vec<Popout>,
     pub(crate) tabs: bool,
+    /// Not to be drawn now: laying it out broke ([`crate::guard`]).
+    pub(crate) rests: Option<Screen>,
+    /// Its layout panicked while it was drawn; taken by the app.
+    pub(crate) broke: Option<Screen>,
+    /// A window did, and closed.
+    pub(crate) window_broke: bool,
     file: Option<PathBuf>,
     /// As last saved.
     saved: String,
@@ -368,6 +374,9 @@ impl Dock {
             opened: Vec::new(),
             popouts: Vec::new(),
             tabs: true,
+            rests: None,
+            broke: None,
+            window_broke: false,
             file,
             saved: text,
         };

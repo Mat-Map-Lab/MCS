@@ -16,7 +16,7 @@ use crate::screens::{ICONS, NAME, Start};
 use crate::theme::{self, Theme};
 use crate::{App, about, selected, units};
 
-const HEIGHT: f32 = 62.0;
+pub(crate) const HEIGHT: f32 = 62.0;
 /// The network status and what is under it.
 const TOOL: egui::Vec2 = vec2(132.0, 25.0);
 const RESET: f32 = 118.0;
@@ -215,6 +215,7 @@ impl App {
             if reset.ui(ui, hint) {
                 self.dock.reset_screens();
                 self.failed.clear();
+                self.guards.layouts_reset();
             }
         });
     }
@@ -359,6 +360,7 @@ impl App {
             if ui.button(format!("Reset {label} layout")).on_hover_text(hint).clicked() {
                 self.dock.reset_layout(s);
                 self.failed.clear();
+                self.guards.layouts_reset();
                 ui.close();
             }
         }
@@ -427,6 +429,7 @@ impl App {
                 if s.is_tiled() && !matches!(s, Screen::User(_)) && ui.button(format!("Reset {} layout", self.dock.label(s))).clicked() {
                     self.dock.reset_layout(s);
                     self.failed.clear();
+                self.guards.layouts_reset();
                     ui.close();
                 }
                 ui.separator();
@@ -443,6 +446,7 @@ impl App {
                 if reset.ui(ui, hint) {
                     self.dock.reset_all();
                     self.failed.clear();
+                self.guards.layouts_reset();
                     ui.close();
                 }
             }

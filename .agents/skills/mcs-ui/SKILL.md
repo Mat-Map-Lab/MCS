@@ -37,9 +37,10 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   browser"): one piece of work is `platform::spawn` or a job, work that goes on a `platform::Worker` of
   short steps, files the user picks `platform::FileDialog::open` / `save` `.then(..)`. What a page can't do
   is hidden unless `platform::DESKTOP`; a dependency that can't compile there goes in Cargo.toml's
-  "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it once).
-- A panel that panics is replaced by a message (`catch_unwind` in `App::panels`, pages in
-  `src/setup_screen.rs`); the top bar and overlays have no such guard. No `unwrap` on outside data.
+  "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it).
+- A panel that panics is replaced by a message (`App::panels`, pages in
+  `src/setup_screen.rs`). The rest of a frame is `App::part`s (`src/guard.rs`): new work gets one and
+  takes an order before doing it, so no retry repeats it. No `unwrap` on outside data.
 
 ## egui 0.38 traps
 - Ids: `Id::unique("name")` for one of its kind, `ui.push_id` in loops, `ui.scope_id()` rather than

@@ -25,6 +25,7 @@ pub mod draw;
 mod edit_menu;
 pub mod gcs_id;
 pub mod gpu;
+pub mod guard;
 pub mod health;
 pub mod heights;
 pub mod hud;
@@ -97,6 +98,7 @@ use bench::Bench;
 use camera::{Camera, lat_lon};
 use connection::Connection;
 use dock::{Dock, Pane, Panel, Screen};
+use guard::Part;
 use heights::HeightSource;
 use hud::Hud;
 use map_edit::HomeGround;
@@ -266,6 +268,8 @@ struct App {
     shared: vehicle::Shared,
     /// Panels that broke: they show that until opened again, the rest goes on.
     failed: BTreeSet<Pane>,
+    /// The parts of a frame outside the panels, and which of them broke.
+    guards: guard::Guards,
     /// Asked before closing with unsaved changes; `close`: answered.
     ask_close: bool,
     close: bool,
@@ -388,6 +392,7 @@ impl App {
             graphs: BTreeMap::new(),
             graph_at: None,
             failed: BTreeSet::new(),
+            guards: guard::Guards::default(),
             ask_close: false,
             close: o.bench.is_some() || o.screenshot.is_some(),
             telemetry: Telemetry::start(hub, move || wake.request_repaint()),
@@ -587,6 +592,71 @@ impl App {
             armed: v.is_some_and(|v| v.armed),
             firmware: v.map_or(Firmware::Unknown, |v| v.firmware),
         }
+    }
+
+    /// What goes on in each frame before anything is drawn.
+    fn work(&mut self, ctx: &egui::Context) {
+        self.part(ctx, Part::Messages, |s| s.messages.poll());
+        self.part(ctx, Part::Review, |s| {
+            s.review.review.poll();
+            motion::follow(s.review.review.playback.as_ref(), std::time::Instant::now());
+        });
+        self.part(ctx, Part::Link, |s| {
+            if let Some(e) = s.connection.poll() {
+                toast::bad(ctx, &e);
+                s.commands.inbox.say(3, e);
+            }
+        });
+        self.part(ctx, Part::Mission, |s| {
+            s.mission.poll(&mut s.plan, &s.commands, s.snapshot.as_ref());
+            if let Some(now) = &s.snapshot {
+                s.mission.follow(now, s.commands.hub.is_connected(), &s.commands, ctx);
+            }
+        });
+        self.part(ctx, Part::Params, |s| {
+            if let Some(now) = &s.snapshot {
+                s.params.follow(now, s.selected, params::PULL_ON_CONNECT.get());
+            }
+        });
+        self.part(ctx, Part::Hud, |s| {
+            let v = selected(s.snapshot.as_ref(), s.selected);
+            s.hud.follow(ctx, v, &s.params, &s.commands.hub, s.review.review.playback.as_ref());
+            s.maps.world.traffic.poll(&s.commands.hub, ctx);
+        });
+        self.part(ctx, Part::VehicleLists, Self::take_vehicle_mission);
+        self.part(ctx, Part::VehiclePages, |s| s.poll_setup(ctx));
+        self.part(ctx, Part::PlanChecks, |s| {
+            s.home_ground.poll(&mut s.plan, &s.heights, ctx);
+            s.work_out(ctx);
+        });
+        self.part(ctx, Part::PlanKept, |s| {
+            if let Some(problem) = s.kept.poll(&s.plan, ctx) {
+                toast::warn(ctx, problem);
+            }
+        });
+        self.part(ctx, Part::Services, |s| {
+            let env = Env {
+                commands: &s.commands,
+                snapshot: s.snapshot.as_ref(),
+                v: selected(s.snapshot.as_ref(), s.selected),
+            };
+            if let Some(p) = services::take_open_page(ctx) {
+                s.dock.screen = Screen::Settings;
+                s.settings.open(p.id());
+            }
+            if hud::background::take_streams(ctx) {
+                s.dock.screen = Screen::Settings;
+                s.settings.open("video");
+            }
+            s.services.poll(env, &mut s.plan, &mut s.mission, &mut s.dock.screen, ctx);
+        });
+        self.part(ctx, Part::Keys, |s| {
+            // Only where the plan is seen: Delete must not reach it from another screen.
+            let shown = [Panel::PlanMap, Panel::Waypoints, Panel::MissionGraph].iter().any(|p| s.dock.shows_here(*p));
+            if s.dock.kind() == Screen::Mission || shown || (s.maps.planning() && s.dock.shows_here(Panel::Map)) {
+                mission_ui::shortcuts(ctx, &mut s.plan);
+            }
+        });
     }
 
     /// The VEHICLE pages' work goes on whichever screen shows.
@@ -834,10 +904,30 @@ impl App {
 
     /// The screen shown: its panels, or its page.
     fn screen(&mut self, ui: &mut egui::Ui) {
+        let (ctx, screen) = (ui.ctx().clone(), self.dock.screen);
+        if matches!(screen, Screen::Vehicle | Screen::Settings) {
+            let part = Part::Pages(screen);
+            if self.part(&ctx, part, |s| s.pages(ui)).is_none() && self.guards.off().any(|p| p == part) {
+                ui.centered_and_justified(|ui| ui.label("This screen stopped working. The other screens still work."));
+            }
+        }
+        let (now, frame) = (std::time::Instant::now(), ctx.cumulative_frame_nr());
+        let part = Part::Layout(self.dock.screen);
+        self.dock.rests = (!self.guards.may_run(part, now, frame)).then_some(self.dock.screen);
+        // Always: the windows of every screen are drawn too.
+        self.part(&ctx, Part::Panels, |s| s.panels(ui));
+        if let Some(broke) = self.dock.broke.take() {
+            self.guards.failed(Part::Layout(broke), &ctx);
+        }
+        if std::mem::take(&mut self.dock.window_broke) {
+            toast::bad(&ctx, "A window of its own stopped working: its panels are back in MCS.");
+        }
+    }
+
+    fn pages(&mut self, ui: &mut egui::Ui) {
         let screen = match self.dock.screen {
             Screen::Vehicle => &mut self.vehicle,
-            Screen::Settings => &mut self.settings,
-            _ => return self.panels(ui),
+            _ => &mut self.settings,
         };
         let vehicle = selected(self.snapshot.as_ref(), self.selected);
         let mut cx = Cx {
@@ -860,8 +950,6 @@ impl App {
             self.vehicle.open(id);
             self.dock.screen = Screen::Vehicle;
         }
-        // Always: the windows of every screen are drawn too.
-        self.panels(ui);
     }
 
     /// Report an issue (⚙ menu).
@@ -968,16 +1056,27 @@ impl eframe::App for App {
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
             s.feed(input);
         }
-        edit_menu::feed(ctx, input);
+        if self.guards.may_run(Part::EditMenu, std::time::Instant::now(), ctx.cumulative_frame_nr())
+            && guard::catch(Part::EditMenu, || edit_menu::feed(ctx, input)).is_none()
+        {
+            self.guards.failed(Part::EditMenu, ctx);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        theme::apply_saved(&ctx);
-        units::apply(&ctx);
-        self.load_profile(&ctx);
-        self.bring_over(&ctx);
-        self.take_telemetry();
+        self.part(&ctx, Part::Look, |_| {
+            theme::apply_saved(&ctx);
+            units::apply(&ctx);
+        });
+        self.part(&ctx, Part::Saved, |s| {
+            s.load_profile(&ctx);
+            s.bring_over(&ctx);
+        });
+        let told = self.part(&ctx, Part::Telemetry, Self::take_telemetry).is_some();
+        // Not told how the vehicles are: the buttons ask as if one were armed.
+        let armed = !told || self.snapshot.as_ref().is_some_and(|s| s.vehicles.iter().any(|v| v.armed));
+        confirm_styles::share(&ctx, armed);
         // Not again for a frame drawn a second time.
         if ctx.current_pass_index() == 0 {
             self.count_frame(&ctx);
@@ -991,52 +1090,18 @@ impl eframe::App for App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
-        let armed = self.snapshot.as_ref().is_some_and(|s| s.vehicles.iter().any(|v| v.armed));
-        confirm_styles::share(&ctx, armed);
-        self.messages.poll();
-        self.review.review.poll();
-        motion::follow(self.review.review.playback.as_ref(), std::time::Instant::now());
-        if let Some(e) = self.connection.poll() {
-            toast::bad(&ctx, &e);
-            self.commands.inbox.say(3, e);
-        }
-        self.mission.poll(&mut self.plan, &self.commands, self.snapshot.as_ref());
-        if let Some(s) = &self.snapshot {
-            self.mission.follow(s, self.commands.hub.is_connected(), &self.commands, &ctx);
-            self.params.follow(s, self.selected, params::PULL_ON_CONNECT.get());
-        }
-        let v = selected(self.snapshot.as_ref(), self.selected);
-        self.hud.follow(&ctx, v, &self.params, &self.commands.hub, self.review.review.playback.as_ref());
-        self.maps.world.traffic.poll(&self.commands.hub, &ctx);
-        self.take_vehicle_mission();
-        self.poll_setup(&ctx);
-        self.home_ground.poll(&mut self.plan, &self.heights, &ctx);
-        self.work_out(&ctx);
-        if let Some(problem) = self.kept.poll(&self.plan, &ctx) {
-            toast::warn(&ctx, problem);
-        }
-        let env = Env {
-            commands: &self.commands,
-            snapshot: self.snapshot.as_ref(),
-            v: selected(self.snapshot.as_ref(), self.selected),
-        };
-        if let Some(p) = services::take_open_page(&ctx) {
-            self.dock.screen = Screen::Settings;
-            self.settings.open(p.id());
-        }
-        if hud::background::take_streams(&ctx) {
-            self.dock.screen = Screen::Settings;
-            self.settings.open("video");
-        }
-        self.services.poll(env, &mut self.plan, &mut self.mission, &mut self.dock.screen, &ctx);
-        // Only where the plan is seen: Delete must not reach it from another screen.
-        let shown = [Panel::PlanMap, Panel::Waypoints, Panel::MissionGraph].iter().any(|p| self.dock.shows_here(*p));
-        if self.dock.kind() == Screen::Mission || shown || (self.maps.planning() && self.dock.shows_here(Panel::Map)) {
-            mission_ui::shortcuts(&ctx, &mut self.plan);
-        }
+        self.work(&ctx);
+
         ui.spacing_mut().item_spacing.y = 0.0;
         if self.bench.is_none() {
-            self.top_bar(ui);
+            let top = ui.available_rect_before_wrap();
+            let top = top.with_max_y(top.top() + top_bar::HEIGHT);
+            let bar = || egui::UiBuilder::new().max_rect(top);
+            if self.part(&ctx, Part::TopBar, |s| ui.scope_builder(bar(), |ui| s.top_bar(ui))).is_none() {
+                ui.scope_builder(bar(), |ui| self.plain_bar(ui));
+            }
+            ui.advance_cursor_after_rect(top);
+            self.guards.lines(ui);
         }
         let mut below = ui.available_rect_before_wrap();
         let mut bar = None;
@@ -1050,30 +1115,36 @@ impl eframe::App for App {
         ui.painter().rect_filled(below, 0.0, egui::Color32::BLACK);
         ui.scope_builder(egui::UiBuilder::new().max_rect(below), |ui| self.screen(ui));
         if let Some(bar) = bar {
-            ui.painter().rect_filled(bar, 0.0, theme::of(&ctx).bg_bar);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(egui::vec2(6.0, 2.0))), |ui| self.status(ui));
+            self.part(&ctx, Part::DebugBar, |s| {
+                ui.painter().rect_filled(bar, 0.0, theme::of(&ctx).bg_bar);
+                ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(egui::vec2(6.0, 2.0))), |ui| s.status(ui));
+            });
         }
-        self.mission.ask_kml(&ctx, &mut self.plan, &self.commands);
-        self.mission.toast(&ctx);
-        self.params.dialogs(&ctx);
-        self.services.overlay(&ctx);
-        toast::ui(&ctx);
-        about::ui(&ctx);
-        self.report(&ctx);
-        edit_menu::ui(&ctx);
-        net_ui::ask(&ctx);
+        self.part(&ctx, Part::KmlQuestion, |s| s.mission.ask_kml(&ctx, &mut s.plan, &s.commands));
+        self.part(&ctx, Part::ParamQuestions, |s| s.params.dialogs(&ctx));
+        self.part(&ctx, Part::ServiceQuestions, |s| s.services.overlay(&ctx));
+        self.part(&ctx, Part::Toasts, |s| {
+            s.mission.toast(&ctx);
+            toast::ui(&ctx);
+        });
+        self.part(&ctx, Part::About, |_| about::ui(&ctx));
+        self.part(&ctx, Part::Report, |s| s.report(&ctx));
+        self.part(&ctx, Part::EditMenu, |_| edit_menu::ui(&ctx));
+        self.part(&ctx, Part::NetQuestion, |_| net_ui::ask(&ctx));
         if self.script.is_some() {
             ctx.request_repaint_after(Duration::from_millis(20));
         }
-        self.closing(&ctx);
-        self.review.review.settle();
-        if self.bench.is_none() && self.screenshot.is_none() {
-            self.dock.window.note(&ctx);
-        }
-        if ctx.input(|i| i.pointer.any_released()) {
-            self.dock.save();
-            self.maps.save();
-        }
+        self.part(&ctx, Part::Closing, |s| s.closing(&ctx));
+        self.part(&ctx, Part::WindowPlace, |s| {
+            s.review.review.settle();
+            if s.bench.is_none() && s.screenshot.is_none() {
+                s.dock.window.note(&ctx);
+            }
+            if ctx.input(|i| i.pointer.any_released()) {
+                s.dock.save();
+                s.maps.save();
+            }
+        });
 
         if self.screenshot.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
@@ -1093,11 +1164,19 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
-        self.kept.stop(&self.plan);
-        self.services.stop();
+        // Each by itself: the plan is kept and the vehicle let go whatever else broke.
+        let done = [
+            guard::catch(Part::PlanKept, || self.kept.stop(&self.plan)),
+            guard::catch(Part::Services, || self.services.stop()),
+            guard::catch(Part::WindowPlace, || {
+                self.maps.save();
+                self.dock.save();
+            }),
+        ];
+        if done.contains(&None) {
+            log::error!("something could not be kept or stopped on closing");
+        }
         services::store::flush();
-        self.maps.save();
-        self.dock.save();
         settings::flush();
     }
 }

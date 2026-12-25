@@ -242,17 +242,26 @@ impl Dock {
             }
             let locked = self.locked;
             let acts = ctx.show_viewport_immediate(id, builder, |ui, _| {
-                let mut b = Behavior::new(ui.ctx(), &mut draw, (kind, screen), &titles, locked);
-                b.window = Some(p.on_top);
-                b.groups = tiling::groups(&p.tree);
-                p.tree.ui(&mut b, ui);
-                if ui.input(|i| i.viewport().close_requested()) {
-                    b.acts.push(Act::Return);
-                }
-                crate::toast::ui(ui.ctx());
-                crate::edit_menu::ui(ui.ctx());
-                b.acts
+                // Caught in here: past this, a panic would leave egui in the middle of two windows.
+                let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let mut b = Behavior::new(ui.ctx(), &mut draw, (kind, screen), &titles, locked);
+                    b.window = Some(p.on_top);
+                    b.groups = tiling::groups(&p.tree);
+                    p.tree.ui(&mut b, ui);
+                    if ui.input(|i| i.viewport().close_requested()) {
+                        b.acts.push(Act::Return);
+                    }
+                    crate::toast::ui(ui.ctx());
+                    crate::edit_menu::ui(ui.ctx());
+                    crate::guard::break_window();
+                    b.acts
+                }));
+                drawn.ok()
             });
+            if acts.is_none() {
+                self.window_broke = true;
+            }
+            let acts = acts.unwrap_or_else(|| vec![Act::Return]);
             for a in acts {
                 closed.extend(self.in_window(i, a));
             }
