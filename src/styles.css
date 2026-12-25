@@ -4247,6 +4247,9 @@ button.fav.on {
 .mode-switch button.mode-gcs.active {
   background: #7ab8ff;
 }
+.mode-switch button.mode-runway.active {
+  background: #d8dee6;
+}
 /* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
 .survey-panel .panel-toolbar {
   flex-wrap: wrap;

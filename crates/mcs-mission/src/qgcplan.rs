@@ -269,6 +269,9 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
     if !plan.gcs.points.is_empty() {
         warn.push("Ground stations (Antenna LOS) aren't in .plan files: they were left out.".into());
     }
+    if !plan.runways.is_empty() {
+        warn.push("Runways aren't in .plan files: they were left out.".into());
+    }
     if plan.home.iter().chain(&plan.mission).any(|r| !r.locks.is_empty()) {
         warn.push("Locks aren't in .plan files: they were left out.".into());
     }

@@ -11,7 +11,7 @@ and landing. You can plan with no vehicle connected, save the plan to a file, an
 
 - **Mission Map** (top): the plan drawn over the map, with the tools on the left.
 - **Mission** (bottom left): the same plan as a table. Its tabs are **Command**, **Fence**, **Rally**,
-  **Overlay**, **Survey** and **GCS**. A dot on a tab means that list has unsaved changes.
+  **Overlay**, **Survey**, **RWY** and **GCS**. A dot on a tab means that list has unsaved changes.
 - **Mission Graph** (bottom right): the plan from the side, against the ground.
 
 This page covers the **Command** tab. For the others, see [Fence and rally points](/guide/fence-rally),
@@ -188,6 +188,44 @@ When a change can't be made without breaking a lock, MCS leaves the plan alone a
 something. **Unlock** clears the locks on the selected rows. Locks help you plan: they're saved in the
 plan file but never sent to the vehicle.
 
+### Line up on a runway
+
+1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. Dashed
+   lines show the approach to each end.
+2. Right-click a waypoint and choose **Hold on RWY 09/27's approach** (with your runway's name), or pick
+   the runway in the **Runway** column of the table.
+
+MCS names the runway as real ones are: the magnetic headings of its two directions, in tens of degrees.
+Each end shows its own number on the map. Turn the runway and the name follows, unless you typed your own
+on the **RWY** tab. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
+
+The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
+the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
+**Reverse** on the **RWY** tab lands the other way and moves them to the other end. Each end keeps its own
+approach settings.
+
+Turn on **Show distances** on the **RWY** tab to see how far each held waypoint is from the runway. The
+maps draw it beside the centerline, like a dimension on a drawing: **WP 7 [600 m]**, measured from the
+nearer end.
+
+For a glide path, pick the runway on the **RWY** tab and type an **Approach angle**, 3° for example. Each
+direction has its own, so 09 and 27 can differ. The waypoints on that side of the runway then get their
+altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
+
+**Aim point** is where on the runway the path leads to, counted from the end you land over: the runway's
+start, 1/4 or 1/3 of the way down, its midpoint, or its end. **Elevation** says how high the path is there,
+and the frame next to it what that is measured from: the ground there (Terrain), home (Rel) or sea level
+(Abs). At 0 above the terrain it meets the ground at the aim point; at 15 m it passes 15 m above it. If one
+side is measured from home and the other isn't, set home first. Waypoints with altitudes above terrain
+don't follow the angle.
+
+A **LAND** or **VTOL_LAND** held on the runway snaps to the aim point of the direction it's flown from: the
+side the waypoint before it is on. It moves with the aim point until you drag it somewhere else.
+
+With two waypoints in a row on the approach, the runway sets the **Bearing** between them (and the
+**Angle**, with an approach angle), so those cells are locked. To change them, edit the runway or
+take one waypoint off the approach.
+
 A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
 parameters to have been read.
 
@@ -289,7 +327,7 @@ it to see that place on the map; click to select the nearest waypoint.
 
 ## Read from and write to the vehicle
 
-**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command** and **Survey** that's the
+**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command**, **Survey** and **RWY** that's the
 mission; on **Fence** and **Rally** it's that list. Write each list you changed.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.

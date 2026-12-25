@@ -13,8 +13,10 @@ import {
   type PlanMode,
   type RowKey,
   addItem,
+  canHold,
   docStore,
   hasAltitude,
+  holdOnApproach,
   isCircle,
   isInclusion,
   isVertex,
@@ -28,6 +30,7 @@ import {
   removeItem,
   removeItems,
   removePolygon,
+  removeRunway,
   selectedCounts,
   selectedUids,
   setFenceType,
@@ -36,6 +39,7 @@ import {
   setPolygonInclusion,
   setReturnPoint,
 } from "../../mission/planStore";
+import { getRunway, getRunways, reverseRunway, runwayClick, runwayDrawingStore } from "../../mission/runways";
 import { surveyHandles } from "../../mission/survey";
 import {
   addCorner,
@@ -66,6 +70,8 @@ export interface PlanMenuAt {
   leg?: number;
   /** Survey mode: the survey corner (a line: its point) right-clicked. */
   corner?: { survey: number; i: number };
+  /** The runway whose end was right-clicked (its id). */
+  runway?: number;
 }
 
 export function PlanMenu({
@@ -129,6 +135,23 @@ export function PlanMenu({
       </MenuItem>
     );
   };
+  /** Hold the clicked waypoint (on a selected row: every selected one) on a runway's approach. */
+  const approachToggle = (index: number, id: number, runwayName: string) => {
+    const s = planStore.get();
+    const it = s.items[index];
+    const on = it.runway === id;
+    const sel = selectedUids(s);
+    const rows = sel.length > 1 && sel.includes(it.uid) ? sel : [it.uid];
+    const label = t`Hold on ${runwayName}'s approach`;
+    const count = rows.length;
+    return (
+      <MenuItem key={`rwy${id}`} role="menuitemcheckbox" aria-checked={on} onClick={() => menuAction(() => holdOnApproach(rows, on ? null : id))}>
+        <span className="menu-check">{on ? "✓" : ""}</span>
+        {count > 1 ? t`${label} (${count} selected)` : label}
+      </MenuItem>
+    );
+  };
+  const runway = menu.runway === undefined ? undefined : getRunway(menu.runway);
   /** The leg menu.leg's two ends ("3 → 4", H = home) and why its climb angle can't be locked
    *  (altitude frames that can't be compared, a leg that follows the ground), if it can't. */
   const menuLeg = (() => {
@@ -189,8 +212,24 @@ export function PlanMenu({
             )
           );
         })()}
+      {/* ---- a runway's end */}
+      {runway && (
+        <>
+          <div className="menu-coords">{runway.name}</div>
+          <MenuItem
+            title={t`Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle`}
+            onClick={() => menuAdd("runway", () => reverseRunway(runway.id))}
+          >
+            <Trans>Reverse landing direction</Trans>
+          </MenuItem>
+          <MenuItem onClick={() => menuAdd("runway", () => removeRunway(runway.id))}>
+            <Trans>Delete runway</Trans>
+          </MenuItem>
+          <hr />
+        </>
+      )}
       {/* ---- the map (or a leg): what every list can add here; an area being drawn first */}
-      {menu.index === null && !menu.corner && (
+      {menu.index === null && !menu.corner && !runway && (
         <>
           {drawing !== null && (
             <>
@@ -273,6 +312,19 @@ export function PlanMenu({
           <MenuItem onClick={() => menuAdd("survey", () => surveyDrawingStore.set(newLineSurvey([[menu.lat, menu.lon]])))}>
             <Trans>Start a survey line here</Trans>
           </MenuItem>
+          <MenuItem
+            onClick={() =>
+              menuAdd("runway", () => {
+                // Its threshold; the next click puts the far end. An area being drawn ends.
+                tools.setDrawing(null);
+                surveyDrawingStore.set(null);
+                runwayDrawingStore.set(null);
+                runwayClick(menu.lat, menu.lon);
+              })
+            }
+          >
+            <Trans>Start a runway here</Trans>
+          </MenuItem>
           <hr />
         </>
       )}
@@ -296,6 +348,7 @@ export function PlanMenu({
           <div className="menu-coords">{t`Waypoint ${itemNumber}`}</div>
           {lockToggle(menu.index!, "pos", t`Lock position`)}
           {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", t`Lock altitude`)}
+          {canHold(menuItem) && getRunways().map((r) => approachToggle(menu.index!, r.id, r.name))}
           <hr />
         </>
       )}

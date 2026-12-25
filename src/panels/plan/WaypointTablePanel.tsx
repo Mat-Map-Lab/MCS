@@ -15,6 +15,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { MissionButtons } from "./MissionButtons";
+import { toast } from "../../shell/toast";
 import { NumCell } from "./NumCell";
 import { FORMAT_LABEL, PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt } from "./PositionCells";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
@@ -66,6 +67,7 @@ import {
   type PlanItem,
   type RowKey,
   activePlanStore,
+  canHold,
   clearLocks,
   litLegsStore,
   editLeg,
@@ -73,8 +75,10 @@ import {
   firstSeq,
   hasAltitude,
   isVertex,
+  glideAt,
   legTouchesSurvey,
   listRows,
+  holdOnApproach,
   locksOf,
   moveItem,
   moveItems,
@@ -108,6 +112,7 @@ import {
 import { isMadeRow, takesTangentEntry } from "../../mission/tangentEntry";
 /** GCS mode (ground stations for Antenna LOS): loaded when first shown, not at startup. */
 const GcsPanel = lazyRetry(() => import("./GcsPanel").then((m) => m.GcsPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
+const RunwayPanel = lazyRetry(() => import("./RunwayPanel").then((m) => m.RunwayPanel), <div className="panel-empty">{t`Loading…`}</div>).component;
 
 const SLOTS = [1, 2, 3, 4] as const;
 /** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
@@ -162,12 +167,17 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
-/** Padlock (closed when locked); drawn in the text color, so themes apply. */
-function LockIcon({ locked }: { locked: boolean }) {
+/** Padlock (closed when locked); drawn in the text color, so themes apply. `implied`: its body is
+ *  an outline, for a value other locks set (a runway's approach). */
+function LockIcon({ locked, implied = false }: { locked: boolean; implied?: boolean }) {
   return (
     <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
       <path d={locked ? "M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" : "M2.5 5V3.5a2.5 2.5 0 0 1 5 0"} fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor" />
+      {implied ? (
+        <rect x="1.6" y="5.6" width="6.8" height="5.3" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      ) : (
+        <rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor" />
+      )}
     </svg>
   );
 }
@@ -175,8 +185,14 @@ function LockIcon({ locked }: { locked: boolean }) {
 /** What a lock holds, for its padlock's tooltip: [locked, unlocked]. */
 type LockTitles = readonly [string, string];
 
+/** A leg's bearing as the table shows it: 005. */
+const fmtBearing = (v: number) => String(Math.round(v) % 360).padStart(3, "0");
+
+/** A climb angle as the table shows it: -3.0. */
+const fmtAngle = (v: number) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
+
 /** Lock toggle in a cell. Fixed size whatever its state (buttons never change size). */
-function LockBtn(props: { locked: boolean; what: LockTitles; onToggle: () => void }) {
+function LockBtn(props: { locked: boolean; implied?: boolean; what: LockTitles; onToggle: () => void }) {
   return (
     <button
       type="button"
@@ -186,7 +202,7 @@ function LockBtn(props: { locked: boolean; what: LockTitles; onToggle: () => voi
       onPointerDown={(e) => e.stopPropagation()}
       onClick={props.onToggle}
     >
-      <LockIcon locked={props.locked} />
+      <LockIcon locked={props.locked} implied={props.implied} />
     </button>
   );
 }
@@ -321,14 +337,24 @@ function headLockTitle(attr: LockAttr, all: boolean, n: number, total: number): 
  *  file and editing controls and a summary, the overlay list, or the surveys. */
 export function WaypointTablePanel() {
   const mode = usePlanMode();
-  return mode === "overlay" ? <OverlayListPanel /> : mode === "survey" ? <SurveyPanel /> : mode === "gcs" ? <GcsPanel /> : <ListTable />;
+  return mode === "overlay" ? (
+    <OverlayListPanel />
+  ) : mode === "survey" ? (
+    <SurveyPanel />
+  ) : mode === "gcs" ? (
+    <GcsPanel />
+  ) : mode === "runway" ? (
+    <RunwayPanel />
+  ) : (
+    <ListTable />
+  );
 }
 
 function ListTable() {
   // The list being edited: mission, fence or rally points (PlanModeSwitch).
   const dragging = useStore(pointDragStore);
   const plan = useThrottledStore(activePlanStore, dragging ? TABLE_DRAG_MS : TABLE_MS);
-  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" / "gcs" here (see WaypointTablePanel)
+  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" / "runway" / "gcs" here (see WaypointTablePanel)
   const isMission = mode === "mission";
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
@@ -877,11 +903,14 @@ function ListTable() {
   // only along a mission path with a leg (Angle: one whose climb angle can be worked out).
   const anyLeg = isMission && arriving.some((l) => l !== null);
   const anyAoc = isMission && arriving.some((l) => l?.aoc != null || l?.terrain);
+  /** The plan's runways: with one, a column says whose approach each waypoint is held on. */
+  const runways = (isMission && plan.runways) || [];
   const show = (key: string) => {
     if (key === "lat" || key === "lon") return !grid;
     if (key === "pos") return grid;
     if (key === "dist" || key === "bearing") return anyLeg;
     if (key === "aoc") return anyAoc;
+    if (key === "runway") return runways.length > 0;
     return true;
   };
   /** A column header's right-click menu (`key`: the column's data-col). */
@@ -1007,6 +1036,34 @@ function ListTable() {
   const terrainAngleOf = (i: number) => (arriving[i]?.terrain ? terrainAngle(terrainLegs.get(i), legIsSloped(plan.items[i])) : null);
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
+  /** The runway that sets the bearing of the leg to row `i`: both its ends are held on that approach. */
+  const bearingRunway = (i: number) => {
+    const id = plan.items[i].runway;
+    if (id === undefined || !isPositional(plan.items[i])) return undefined;
+    const from = plan.items.slice(0, i).filter(isPositional).at(-1);
+    return from?.runway === id ? runways.find((r) => r.id === id) : undefined;
+  };
+  /** The runway that sets the climb angle of the leg to row `i` too: both its ends are on the glide path. */
+  const angleRunway = (i: number) => {
+    const r = bearingRunway(i);
+    const from = r && plan.items.slice(0, i).filter(isPositional).at(-1);
+    if (!r || !from) return undefined;
+    // On the same end's, and neither past its aim point, where it is level.
+    const a = glideAt(r, plan.home, plan.items, from);
+    const b = glideAt(r, plan.home, plan.items, plan.items[i]);
+    return a && b && a.end === b.end && a.before > -1 && b.before > -1 ? r : undefined;
+  };
+  /** A leg value a runway sets, read-only, with an outlined padlock that doesn't open: a click says why. */
+  const implied = (why: string, input: React.ReactNode) => (
+    <div className="lock-cell is-locked" title={why}>
+      <LockBtn locked implied what={[why, why]} onToggle={() => toast(why, { severity: "warn" })} />
+      {input}
+    </div>
+  );
+  const bearingWhy = (runwayName: string) =>
+    t`Set by ${runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.`;
+  const angleWhy = (runwayName: string) =>
+    t`Set by ${runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach.`;
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
    *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
   const legCells = (i: number | "home", key: RowKey, locks: readonly LockAttr[]) => {
@@ -1031,6 +1088,8 @@ function ListTable() {
       </div>
     );
     const name = i === "home" ? null : legName[i];
+    const setBy = i === "home" || locks.includes("bearing") ? undefined : bearingRunway(i);
+    const angleBy = i === "home" || locks.includes("aoc") ? undefined : angleRunway(i);
     const ter = i === "home" ? null : terrainAngleOf(i);
     /** Why this leg's Angle is marked: steeper than the vehicle can fly. */
     const steep = !it || !leg || leg.terrain || !legIsSloped(it) ? null : steepLeg(leg.aoc, limits);
@@ -1063,19 +1122,21 @@ function ListTable() {
           <td {...cell("bearing", cls)}>
             {leg &&
               at(
-                lockable(
-                  <NumCell
-                    value={leg.bearing}
-                    decimals={2}
-                    format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
-                    wheelStep={1}
-                    wrap={360}
-                    title={t`Bearing from the previous waypoint (° true)`}
-                    onCommit={typeLeg(key, "bearing")}
-                  />,
-                  "bearing",
-                  [t`Locked: the bearing from the previous waypoint`, t`Lock the bearing from the previous waypoint`],
-                ),
+                setBy
+                  ? implied(bearingWhy(setBy.name), <NumCell value={leg.bearing} decimals={2} format={fmtBearing} disabled onCommit={() => false} />)
+                  : lockable(
+                      <NumCell
+                        value={leg.bearing}
+                        decimals={2}
+                        format={fmtBearing}
+                        wheelStep={1}
+                        wrap={360}
+                        title={t`Bearing from the previous waypoint (° true)`}
+                        onCommit={typeLeg(key, "bearing")}
+                      />,
+                      "bearing",
+                      [t`Locked: the bearing from the previous waypoint`, t`Lock the bearing from the previous waypoint`],
+                    ),
               )}
           </td>
         )}
@@ -1093,19 +1154,21 @@ function ListTable() {
                 : at(
                     leg.aoc === null
                       ? "–"
-                      : lockable(
-                          <NumCell
-                            value={leg.aoc}
-                            decimals={2}
-                            format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
-                            wheelStep={0.1}
-                            validate={(v) => Math.abs(v) < 89}
-                            title={marks.length ? marks.map((m) => m.text).join(" ") : t`Climb angle from the previous waypoint (negative = descending)`}
-                            onCommit={typeLeg(key, "aoc")}
-                          />,
-                          "aoc",
-                          [t`Locked: the climb angle from the previous waypoint`, t`Lock the climb angle from the previous waypoint`],
-                        ),
+                      : angleBy
+                        ? implied(angleWhy(angleBy.name), <NumCell value={leg.aoc} decimals={2} format={fmtAngle} disabled onCommit={() => false} />)
+                        : lockable(
+                            <NumCell
+                              value={leg.aoc}
+                              decimals={2}
+                              format={fmtAngle}
+                              wheelStep={0.1}
+                              validate={(v) => Math.abs(v) < 89}
+                              title={marks.length ? marks.map((m) => m.text).join(" ") : t`Climb angle from the previous waypoint (negative = descending)`}
+                              onCommit={typeLeg(key, "aoc")}
+                            />,
+                            "aoc",
+                            [t`Locked: the climb angle from the previous waypoint`, t`Lock the climb angle from the previous waypoint`],
+                          ),
                     marksLevel(marks),
                   )}
           </td>
@@ -1287,6 +1350,7 @@ function ListTable() {
             )}
           </td>
         )}
+        {show("runway") && <td {...cell("runway", "na")}>–</td>}
         <td>
           <div className="row-actions">
             <button title={t`Move up`} disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
@@ -1332,6 +1396,7 @@ function ListTable() {
     fallbacks,
     limits,
     terrainOff,
+    runways.map((r) => `${r.id} ${r.name}`).join("\n"),
   ];
 
   /** A column's name in its menu. */
@@ -1347,6 +1412,7 @@ function ListTable() {
       pos: posLabel,
       alt: t({ message: `Alt (${altUnit})`, context: "mission table column: altitude" }),
       frame: t({ message: "Frame", context: "mission table column: altitude frame" }),
+      runway: t({ message: "Runway", context: "mission table column: the runway whose approach the waypoint is held on" }),
       dist: t({ message: `Dist (${distUnit})`, context: "mission table column: leg distance" }),
       bearing: t({ message: "Bearing (°)", context: "mission table column: leg bearing" }),
       aoc: t({ message: "Angle (°)", context: "mission table column: leg climb angle" }),
@@ -1371,8 +1437,8 @@ function ListTable() {
       if (attr === "pos") return hasLoc;
       if (attr === "alt") return hasLoc && (def?.hasAlt ?? true);
       if (attr === "dist") return legs[i] != null;
-      if (attr === "bearing") return arriving[i] != null;
-      return arriving[i]?.aoc != null;
+      if (attr === "bearing") return arriving[i] != null && (locksOf(it).includes(attr) || !bearingRunway(i));
+      return arriving[i]?.aoc != null && (locksOf(it).includes(attr) || !angleRunway(i));
     });
   /** The padlock in a lockable column's header: closed when every row is locked, closed and faint
    *  when some are, open when none. A click locks the rest, or unlocks all when all are locked
@@ -1466,7 +1532,7 @@ function ListTable() {
           <span className="muted sel-count">{selRows > 1 ? t`${selRows} selected` : ""}</span>
           {isMission && (
             <button
-              disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
+              disabled={!plan.items.some((it) => selection.has(it.uid) && (locksOf(it).length > 0 || it.runway !== undefined))}
               onClick={() => clearLocks([...selection])}
               title={t`Unlock the selected rows`}
             >
@@ -1573,6 +1639,13 @@ function ListTable() {
                   </>,
                   "frame-head",
                 )}
+              {show("runway") &&
+                th(
+                  "runway",
+                  colLabel("runway"),
+                  "",
+                  t`Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway`,
+                )}
               <th></th>
               {isMission && <th className="leg-gap" />}
               {isMission && (
@@ -1608,6 +1681,7 @@ function ListTable() {
                   />
                 </td>
                 <td {...cell("frame", "na frame")}>{t({ message: "Abs", context: "altitude frame: above mean sea level, abbreviated" })}</td>
+                {show("runway") && <td {...cell("runway", "na")} />}
                 <td />
                 {legGap(-1)}
                 {legCells("home", "home", locksOf(plan.home))}
@@ -1682,6 +1756,8 @@ function ListTable() {
                 JSON.stringify(terrainAngleOf(i)),
                 legName[i],
                 legTouchesSurvey(plan.items, i),
+                bearingRunway(i)?.id,
+                angleRunway(i)?.id,
                 selLegs.has(i),
                 hovLegs.has(i),
                 JSON.stringify(gapLines.get(i)),
@@ -1872,6 +1948,29 @@ function ListTable() {
                             {ALT_FRAMES.map((f) => (
                               <option key={f.id} value={f.id} title={f.label}>
                                 {f.short}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          "–"
+                        )}
+                      </td>
+                    )}
+                    {show("runway") && (
+                      <td {...cell("runway", canHold(it) ? "" : "na")}>
+                        {canHold(it) ? (
+                          <select
+                            value={it.runway ?? ""}
+                            aria-label={t`Hold on a runway's approach`}
+                            onChange={(e) => {
+                              const { selection } = live.current;
+                              holdOnApproach(selection.has(it.uid) ? [...selection] : [it.uid], e.target.value === "" ? null : Number(e.target.value));
+                            }}
+                          >
+                            <option value="">–</option>
+                            {runways.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
                               </option>
                             ))}
                           </select>

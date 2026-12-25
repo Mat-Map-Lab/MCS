@@ -569,6 +569,11 @@ msgstr "{direction}°からの風、{windSpeed}(オートパイロットの推�
 msgid "Latest frame: {name} as of {time} ({local} local)."
 msgstr "最新フレーム: {name}、{time}時点(現地時刻{local})。"
 
+#. On the map: a waypoint's number and its distance to the runway. WP: waypoint
+#: src/panels/map/runwayOverlay.ts
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
 #: src/panels/map/adsb.ts
 msgid "{alt} GNSS"
 msgstr "{alt} GNSS"
@@ -830,6 +835,10 @@ msgstr "ジオフェンス"
 msgid "Altitude frame"
 msgstr "高度基準"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}、着陸側の滑走路末端: ドラッグで移動、右クリックでメニュー"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "旅客機と重量機"
@@ -904,6 +913,10 @@ msgstr "オフライン: 新しいフレームを得るにはオンラインに�
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name}、{time}時点(最新フレーム)"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}、反対側の末端: ドラッグで移動、右クリックでメニュー"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

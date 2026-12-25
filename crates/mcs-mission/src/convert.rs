@@ -176,14 +176,15 @@ pub fn read_kml(bytes: &[u8], name: &str, how: KmlAs) -> Result<(PlanFile, Vec<S
     Ok((p, warn))
 }
 
-/// Only these lists of a plan (the others emptied; surveys go with the mission, overlays and
-/// ground stations too).
+/// Only these lists of a plan (the others emptied; surveys go with the mission, overlays,
+/// ground stations and runways too).
 pub fn keep_only(mut p: PlanFile, lists: &[MissionKind]) -> PlanFile {
     if !lists.contains(&MissionKind::Mission) {
         p.mission.clear();
         p.surveys.clear();
         p.overlays.clear();
         p.gcs = Default::default();
+        p.runways.clear();
     }
     if !lists.contains(&MissionKind::Fence) {
         p.fence.clear();
@@ -219,6 +220,9 @@ pub fn waypoints_losses(p: &PlanFile, kinds: &[MissionKind]) -> Vec<String> {
     }
     if !p.gcs.points.is_empty() {
         warn.push("Ground stations (Antenna LOS) aren't in .waypoints files.".into());
+    }
+    if !p.runways.is_empty() {
+        warn.push("Runways aren't in .waypoints files.".into());
     }
     // Every .waypoints file carries home (list_as_waypoints), so its locks are lost with any list.
     let locked = |k: MissionKind| {

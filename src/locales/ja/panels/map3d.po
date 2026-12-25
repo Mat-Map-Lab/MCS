@@ -315,10 +315,6 @@ msgid "Map"
 msgstr "マップ"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "全体表示: プラン全体(ミッション、ジオフェンス、ラリーポイント、サーベイ範囲、地上局)が見えるように拡大縮小します"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "周回"
@@ -408,6 +404,10 @@ msgstr "同じ標高を結ぶ線で、5本ごとに太線になります。間�
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "どの地上局からも機体が良好に見えません: 経路の{length}で地形が見通しを遮っています({speed}で約{time})"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "全体表示: プラン全体(ミッション、ジオフェンス、ラリーポイント、サーベイ範囲、滑走路、地上局)が見えるように拡大縮小します"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"

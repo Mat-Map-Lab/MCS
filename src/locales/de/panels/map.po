@@ -569,6 +569,11 @@ msgstr "Wind aus {direction}° mit {windSpeed} (Schätzung des Autopiloten)"
 msgid "Latest frame: {name} as of {time} ({local} local)."
 msgstr "Neuestes Bild: {name}, Stand {time} ({local} Ortszeit)."
 
+#. On the map: a waypoint's number and its distance to the runway. WP: waypoint
+#: src/panels/map/runwayOverlay.ts
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
 #: src/panels/map/adsb.ts
 msgid "{alt} GNSS"
 msgstr "{alt} GNSS"
@@ -830,6 +835,10 @@ msgstr "Geofence"
 msgid "Altitude frame"
 msgstr "Höhenbezug"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, Landeschwelle: zum Verschieben ziehen, Rechtsklick für das Menü"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "Verkehrsflugzeuge und schwere"
@@ -904,6 +913,10 @@ msgstr "Offline: Gehen Sie für neuere Bilder online."
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name}, Stand {time} (das neueste Bild)"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, anderes Ende: zum Verschieben ziehen, Rechtsklick für das Menü"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

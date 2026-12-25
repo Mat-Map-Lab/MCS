@@ -569,6 +569,11 @@ msgstr "风来自 {direction}°，风速 {windSpeed}（飞控估计）"
 msgid "Latest frame: {name} as of {time} ({local} local)."
 msgstr "最新帧：{name}，截至 {time}（当地时间 {local}）。"
 
+#. On the map: a waypoint's number and its distance to the runway. WP: waypoint
+#: src/panels/map/runwayOverlay.ts
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
 #: src/panels/map/adsb.ts
 msgid "{alt} GNSS"
 msgstr "{alt} GNSS"
@@ -830,6 +835,10 @@ msgstr "电子围栏"
 msgid "Altitude frame"
 msgstr "高度坐标系"
 
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}，着陆入口：拖动可移动，右键单击打开菜单"
+
 #: src/panels/map/adsb.ts
 msgid "Airliners and heavy"
 msgstr "客机和重型机"
@@ -904,6 +913,10 @@ msgstr "离线：联网以获取更新的帧。"
 #: src/panels/map/baseMap.tsx
 msgid "{name} as of {time} (the latest frame)"
 msgstr "{name}，截至 {time}（最新帧）"
+
+#: src/panels/map/runwayOverlay.ts
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}，远端：拖动可移动，右键单击打开菜单"
 
 #: src/panels/map/FlyTo.tsx
 msgid "Switch to Guided and fly here at the current altitude, then hold here"

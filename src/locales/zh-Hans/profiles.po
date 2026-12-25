@@ -126,6 +126,10 @@ msgid "A folder on this PC: the other PC may not have it"
 msgstr "本机上的文件夹：另一台电脑可能没有"
 
 #: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways"
+msgstr "任务表和任务图表用于标记航段的地形警戒距离；地图的添加工具；到跑道的距离"
+
+#: src/profiles/profile.ts
 msgid "MCS defaults"
 msgstr "MCS 默认值"
 
@@ -137,10 +141,6 @@ msgstr "参数组和收藏"
 msgctxt "profile part group"
 msgid "Settings"
 msgstr "设置"
-
-#: src/profiles/profile.ts
-msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
-msgstr "任务表和任务图表用于标记航段的地形警戒距离；地图的添加工具"
 
 #: src/profiles/profile.ts
 msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"

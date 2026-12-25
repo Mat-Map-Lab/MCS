@@ -315,10 +315,6 @@ msgid "Map"
 msgstr "מפה"
 
 #: src/panels/map3d/Map3dPanel.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גדר גאוגרפית, נקודות התכנסות, אזורי סקר, תחנות קרקע)"
-
-#: src/panels/map3d/Map3dPanel.tsx
 msgctxt "3D map camera"
 msgid "Orbit"
 msgstr "הקפה"
@@ -408,6 +404,10 @@ msgstr "קווים של גובה קרקע שווה, כל חמישי מודגש; 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path: about {time} at {speed}"
 msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
+
+#: src/panels/map3d/Map3dPanel.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "התאמה: זום להצגת התוכנית כולה (משימה, גדר גאוגרפית, נקודות התכנסות, אזורי סקר, מסלולים, תחנות קרקע)"
 
 #: src/panels/map3d/Map3dPanel.tsx
 msgid "Plan matches vehicle"

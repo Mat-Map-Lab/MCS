@@ -93,6 +93,10 @@ msgctxt "compass point"
 msgid "SE"
 msgstr "ПдСх"
 
+#: src/mission/planStore.ts
+msgid "That conflicts with {runwayName}'s approach or a locked value: take a waypoint off the approach or unlock a value first."
+msgstr "Це суперечить заходу на {runwayName} або заблокованому значенню: спершу зніміть точку із заходу або розблокуйте значення."
+
 #: src/mission/groundCheck.ts
 msgid "on its south side"
 msgstr "з південного боку"
@@ -101,6 +105,10 @@ msgstr "з південного боку"
 msgctxt "a file with no shapes in it"
 msgid "nothing"
 msgstr "нічого"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle starts from the ground at its aim point, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
+msgstr "Кут заходу {runwayName} починається від землі в точці прицілювання, а висота там невідома: виберіть Abs або Rel для висоти на вкладці RWY і введіть її."
 
 #. placeholder {0}: m.items.length
 #: src/mission/vehicleMission.ts
@@ -152,6 +160,10 @@ msgstr "Rover / Boat"
 #: src/mission/vehicleMission.ts
 msgid "Fence from the telemetry log: {what}"
 msgstr "Геозона з логу телеметрії: {what}"
+
+#: src/mission/planStore.ts
+msgid "Altitudes above terrain don't follow {runwayName}'s approach angle: choose Rel or Abs for those waypoints."
+msgstr "Висоти над рельєфом не відповідають куту заходу {runwayName}: виберіть для цих точок Rel або Abs."
 
 #: src/mission/groundCheck.ts
 msgid "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground."
@@ -468,6 +480,10 @@ msgstr "{lines, plural, one {# лінія} few {# лінії} many {# ліній
 msgid "Can't compare these altitude frames without home: set home first."
 msgstr "Без домашньої точки ці системи відліку висоти не можна порівняти: спершу задайте домашню точку."
 
+#: src/mission/planStore.ts
+msgid "Set home first: {runwayName}'s approach angle can't be compared with these waypoints' altitudes without it."
+msgstr "Спершу задайте дім: без нього кут заходу {runwayName} не можна порівняти з висотами цих точок."
+
 #: src/mission/fallbacks.ts
 msgid "ArduPlane's default takeoff pitch"
 msgstr "типовий тангаж зльоту ArduPlane"
@@ -615,6 +631,10 @@ msgstr "Намалюйте щонайменше 3 кути"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr "Злітно-посадкові смуги не зберігаються у файлах .waypoints."
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "з північно-західного боку"
@@ -688,6 +708,10 @@ msgstr "Місія на апараті ідентична, але домашня
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "з північного боку"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle conflicts with a locked value, so it was taken off: unlock the value, then set the angle again."
+msgstr "Кут заходу {runwayName} суперечить заблокованому значенню, тому його знято: розблокуйте значення й задайте кут знову."
 
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"

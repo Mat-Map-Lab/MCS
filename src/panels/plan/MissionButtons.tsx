@@ -104,7 +104,7 @@ export function MissionButtons(props: {
   // Overlay and GCS mode have no vehicle list: only Load KML applies in Overlay (the list hooks
   // below still need a kind). Survey mode edits the mission (its surveys make mission waypoints).
   const overlay = planMode === "overlay";
-  const mode: MissionKind = editsNoList(planMode) || planMode === "survey" ? "mission" : planMode;
+  const mode: MissionKind = editsNoList(planMode) || planMode === "survey" || planMode === "runway" ? "mission" : planMode;
   const busy = transfer !== null;
   // The web planner has no vehicle: files only.
   const show = PLANNER ? (props.show === "vehicle" ? "none" : "file") : (props.show ?? "both");

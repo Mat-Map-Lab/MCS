@@ -45,11 +45,11 @@ export function handlePlanKey(e: KeyboardEvent, active: boolean) {
   // A window open over the app (Jump to, KML import…): its keys are its own, wherever the focus
   // is in it (a button) or behind it (the page body after a click on the window's background).
   const modal = (target?.ownerDocument ?? document).querySelector(".modal-backdrop");
-  // Overlay and GCS mode edit no list: undo / delete would act on one that isn't shown. Survey mode
-  // edits the mission through its surveys: undo / redo, but no select-all / delete of rows it
+  // Overlay and GCS mode edit no list: undo / delete would act on one that isn't shown. Survey and
+  // RWY mode edit the mission through its surveys and runways: undo / redo, but no select-all / delete of rows it
   // doesn't show.
   if (typing || modal || editsNoList(planModeStore.get())) return;
-  const survey = planModeStore.get() === "survey";
+  const survey = planModeStore.get() === "survey" || planModeStore.get() === "runway";
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   if (ctrl && key === "z" && !e.shiftKey) {

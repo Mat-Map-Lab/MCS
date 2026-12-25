@@ -474,6 +474,13 @@ export const IconAntenna = () => (
     <path d="M6.5 6a3.5 3.5 0 0 1 5 0M4.5 4a6.4 6.4 0 0 1 9 0" />
   </Svg>
 );
+/** Draw a runway: the strip with its centerline, and the approach to it. */
+export const IconRunway = () => (
+  <Svg>
+    <path d="M7 2.5h4l1.5 9h-7Z" />
+    <path d="M9 4.5v1.5M9 8v1.5M9 13v1M9 15.5v1" strokeWidth="1.2" />
+  </Svg>
+);
 /** Add a survey area: a polygon with its lawnmower lines. */
 export const IconSurvey = () => (
   <Svg>

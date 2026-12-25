@@ -93,6 +93,10 @@ msgctxt "compass point"
 msgid "SE"
 msgstr ""
 
+#: src/mission/planStore.ts
+msgid "That conflicts with {runwayName}'s approach or a locked value: take a waypoint off the approach or unlock a value first."
+msgstr ""
+
 #: src/mission/groundCheck.ts
 msgid "on its south side"
 msgstr ""
@@ -100,6 +104,10 @@ msgstr ""
 #: src/mission/overlays.ts
 msgctxt "a file with no shapes in it"
 msgid "nothing"
+msgstr ""
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle starts from the ground at its aim point, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
 msgstr ""
 
 #. placeholder {0}: m.items.length
@@ -151,6 +159,10 @@ msgstr ""
 
 #: src/mission/vehicleMission.ts
 msgid "Fence from the telemetry log: {what}"
+msgstr ""
+
+#: src/mission/planStore.ts
+msgid "Altitudes above terrain don't follow {runwayName}'s approach angle: choose Rel or Abs for those waypoints."
 msgstr ""
 
 #: src/mission/groundCheck.ts
@@ -468,6 +480,10 @@ msgstr ""
 msgid "Can't compare these altitude frames without home: set home first."
 msgstr ""
 
+#: src/mission/planStore.ts
+msgid "Set home first: {runwayName}'s approach angle can't be compared with these waypoints' altitudes without it."
+msgstr ""
+
 #: src/mission/fallbacks.ts
 msgid "ArduPlane's default takeoff pitch"
 msgstr ""
@@ -615,6 +631,10 @@ msgstr ""
 msgid "Plane / QuadPlane"
 msgstr ""
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr ""
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr ""
@@ -687,6 +707,10 @@ msgstr ""
 
 #: src/mission/groundCheck.ts
 msgid "on its north side"
+msgstr ""
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle conflicts with a locked value, so it was taken off: unlock the value, then set the angle again."
 msgstr ""
 
 #: src/mission/kmlImport.ts

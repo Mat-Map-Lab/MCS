@@ -189,6 +189,10 @@ import {
 } from "./antennaLos";
 import { AntennaLosSection } from "./AntennaLosSection";
 import { gcsStore } from "../../mission/gcs";
+import { getRunway, heldPoints, moveRunwayEnd, runwayDrawingStore, runwaySelStore } from "../../mission/runways";
+import { RUNWAY_DIMS_KEY } from "../../mission/runwayDims";
+import { runwayEndLabels } from "../../mission/runwayNames";
+import { RunwayLayers, runwayFeatures } from "../map/runwayOverlay";
 import { gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
@@ -248,8 +252,9 @@ const JUMP_DIST_M = 1500;
 const radiusOf = (it: MissionItem | undefined) => (it ? (fenceShapes([it]).circles[0]?.radius ?? 0) : 0);
 
 /** What a handle on the ground edits (areaShown): a fence item (by its index in the fence list) or
- *  a survey area's corner (a circle's center or edge: surveyHandles). */
-type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number };
+ *  a survey area's corner (a circle's center or edge: surveyHandles), or a runway's end (0: the
+ *  landing threshold). */
+type AreaHandle = { kind: "fence"; index: number } | { kind: "survey"; id: number; i: number } | { kind: "runway"; id: number; end: 0 | 1 };
 
 /** What a marker drag does (dragMarker): moves the point over the ground at its altitude, or with
  *  Shift its altitude (`lift`: false for none). `first`: the drag's first change (its undo step). */
@@ -812,6 +817,8 @@ function View3d({
   const areaBox = useRef<HTMLDivElement>(null);
   const areaMarksRef = useRef<WaypointMarks | null>(null);
   const surveysRef = useRef<Surveys3d | null>(null);
+  /** While editing: the plan's runways and their approaches, draped on the terrain. */
+  const runwaysRef = useRef<RunwayLayers | null>(null);
   /** The ground check's marks (CFIT: groundMarks3d.ts). */
   const groundBox = useRef<HTMLDivElement>(null);
   const groundMarksRef = useRef<GroundMarks3d | null>(null);
@@ -873,6 +880,9 @@ function View3d({
   const surveyDraft = useStore(surveyDraftStore);
   const planSurveys = useMemo(() => planned && shownSurveys(planned, surveyDraft), [planned, surveyDraft]);
   const surveySel = useStore(surveySelStore);
+  const { runways: planRunways, items: planItems } = useStore(planStore);
+  const runwayDrawing = useStore(runwayDrawingStore);
+  const [runwayDims] = useSetting(RUNWAY_DIMS_KEY, false);
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -995,6 +1005,8 @@ function View3d({
     areaMarksRef.current = areaMarks;
     const surveys = new Surveys3d(map);
     surveysRef.current = surveys;
+    const runwayLayers = new RunwayLayers(map, "runways3d");
+    runwaysRef.current = runwayLayers;
     scene.showMarks = showMarksRef.current;
     const groundMarks = new GroundMarks3d(groundBox.current!);
     groundMarksRef.current = groundMarks;
@@ -1121,6 +1133,7 @@ function View3d({
         terrain.setGrid(!hiddenRef.current.has("grid"));
         fence.add();
         surveys.add();
+        runwayLayers.add();
         kml.add();
         map.addLayer(scene);
         setLayersOn(true);
@@ -1496,6 +1509,7 @@ function View3d({
       areaMarks.dispose();
       areaMarksRef.current = null;
       surveysRef.current = null;
+      runwaysRef.current = null;
       groundMarks.dispose();
       groundMarksRef.current = null;
       stopTiles();
@@ -2023,6 +2037,27 @@ function View3d({
             end: dropHandle,
           });
         }
+        if (src.kind === "runway") {
+          if (planModeStore.get() !== "runway") setPlanMode("runway");
+          runwaySelStore.set(src.id);
+          const end = (): [number, number] | null => {
+            const r = getRunway(src.id);
+            return r ? (src.end === 0 ? [r.lon, r.lat] : [r.endLon, r.endLat]) : null;
+          };
+          const at = end();
+          if (!at) return;
+          // One undo step; the waypoints held on its approach go along.
+          beginPointDrag();
+          return go(e, {
+            now: end,
+            alt: groundAt(at[0], at[1]),
+            move: (lat, lon) => moveRunwayEnd(src.id, src.end, lat, lon, true),
+            liftBase: () => 0,
+            lift: false,
+            liftText: () => "",
+            end: endPointDrag,
+          });
+        }
         const uid = fenceStore.get().items[src.index]?.uid;
         if (uid === undefined || pressRow("fence", uid, e)) return;
         const at = () => fenceStore.get().items.find((x) => x.uid === uid);
@@ -2061,6 +2096,13 @@ function View3d({
         const src = areaRef.current[mark.index]?.src;
         if (!src) return;
         if (src.kind === "fence") return listMenu("fence", src.index, e);
+        if (src.kind === "runway") {
+          const r = getRunway(src.id);
+          const [lat, lon] = r ? (src.end === 0 ? [r.lat, r.lon] : [r.endLat, r.endLon]) : [0, 0];
+          runwaySelStore.set(src.id);
+          if (r) setMenu({ x: e.clientX, y: e.clientY, lat, lon, index: null, kind: null, runway: r.id });
+          return;
+        }
         const v = getSurvey(src.id);
         const c = v && surveyHandles(v)[src.i];
         if (c) setMenu({ x: e.clientX, y: e.clientY, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: src.id, i: src.i } });
@@ -2093,7 +2135,13 @@ function View3d({
     const picksLegs = () => {
       const { tool, areaTool, drawing } = tools.live.current;
       return (
-        (tool === null || tool === "waypoint") && !areaTool && drawing === null && surveyDrawingStore.get() === null && !measure.measuring && !pickRef.current
+        (tool === null || tool === "waypoint") &&
+        !areaTool &&
+        drawing === null &&
+        surveyDrawingStore.get() === null &&
+        runwayDrawingStore.get() === null &&
+        !measure.measuring &&
+        !pickRef.current
       );
     };
     const measure = new MeasureTool(map, "view3d", { onGround: ({ x, y }) => pickGround(map, x, y) !== null, under: sceneRef.current?.id });
@@ -2304,21 +2352,35 @@ function View3d({
           i,
         }),
       );
+    for (const r of planRunways ?? []) {
+      const [near, far] = runwayEndLabels(r);
+      const cls = (label: string) => `runway-end${label ? " tagged" : ""}`;
+      push(r.lon, r.lat, near, cls(near), { kind: "runway", id: r.id, end: 0 });
+      push(r.endLon, r.endLat, far, cls(far), { kind: "runway", id: r.id, end: 1 });
+    }
     return out;
-  }, [editing, fenceState.items, planSurveys]);
+  }, [editing, fenceState.items, planSurveys, planRunways]);
   const areaRef = useRef(areaShown);
   areaRef.current = areaShown;
   useEffect(() => {
     const sel = new Set(selectedUids(fenceState));
     const items = fenceState.items;
     areaMarksRef.current?.setSelected(
-      new Set(areaShown.flatMap(({ mark, src }) => ((src.kind === "fence" ? sel.has(items[src.index]?.uid) : src.id === surveySel) ? [mark.index] : []))),
+      new Set(
+        areaShown.flatMap(({ mark, src }) =>
+          (src.kind === "fence" ? sel.has(items[src.index]?.uid) : src.kind === "survey" && src.id === surveySel) ? [mark.index] : [],
+        ),
+      ),
     );
   }, [areaShown, fenceState, surveySel, mapInstance]);
   useEffect(() => {
     fenceRef.current?.setEditing(editing);
     surveysRef.current?.set(editing ? (planSurveys ?? []) : [], surveySel);
   }, [editing, planSurveys, surveySel, mapInstance, ready]);
+  useEffect(() => {
+    const held = (id: number) => heldPoints(id, planItems);
+    runwaysRef.current?.set(runwayFeatures(editing ? (planRunways ?? []) : [], held, editing ? runwayDrawing : null, runwayDims));
+  }, [editing, planRunways, planItems, runwayDrawing, runwayDims, units, mapInstance, ready]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -3043,7 +3105,7 @@ function View3d({
                   label={t({ message: "Fit", context: "map button: zoom to fit" })}
                   icon={<IconFit />}
                   onClick={() => viewRef.current?.fit() && toOrbit()}
-                  title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)`}
+                  title={t`Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)`}
                 />
               )}
               <ViewButton

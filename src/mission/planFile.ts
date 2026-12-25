@@ -1,6 +1,6 @@
 // The plan as one .mission file (crates/mcs-mission/src/missionfile.rs): the mission (with
-// home), the geofence, the rally points, the survey areas, the map overlays and the ground
-// stations (Antenna LOS). Here: what such a file holds, putting one into the editor, and the file
+// home), the geofence, the rally points, the survey areas, the runways, the map overlays and the
+// ground stations (Antenna LOS). Here: what such a file holds, putting one into the editor, and the file
 // the plan is linked to (opened from or last saved to: Save writes there). The buttons are panels/plan/MissionButtons.tsx; the copy
 // kept across restarts is mission/planAutosave.ts.
 import { plural, t } from "@lingui/core/macro";
@@ -32,14 +32,24 @@ function toRow({
   poly: _poly,
   locks,
   survey,
+  runway,
   tangentEntry,
   entryPoint,
   ...it
-}: MissionItem & { uid?: number; poly?: number; locks?: readonly LockAttr[]; survey?: number; tangentEntry?: boolean; entryPoint?: boolean }): PlanRow {
+}: MissionItem & {
+  uid?: number;
+  poly?: number;
+  locks?: readonly LockAttr[];
+  survey?: number;
+  runway?: number;
+  tangentEntry?: boolean;
+  entryPoint?: boolean;
+}): PlanRow {
   return {
     ...it,
     ...(locks?.length ? { locks: [...locks] } : {}),
     ...(survey !== undefined ? { survey } : {}),
+    ...(runway !== undefined ? { runway } : {}),
     ...(tangentEntry ? { tangentEntry } : {}),
     ...(entryPoint ? { entryPoint } : {}),
   };
@@ -71,6 +81,7 @@ export function toPlanFile(): PlanFile {
     surveys: m.surveys ?? [],
     overlays: overlayStore.get(),
     gcs: gcsStore.get(),
+    ...(m.runways?.length ? { runways: m.runways } : {}),
   };
 }
 
@@ -81,7 +92,7 @@ export function toPlanFile(): PlanFile {
 export function applyPlanFile(p: PlanFile, history: "clear" | "keep", only: (k: MissionKind) => boolean = () => true) {
   generation++;
   if (only("mission")) {
-    restoreDoc("mission", p.home, p.mission, p.surveys, history);
+    restoreDoc("mission", p.home, p.mission, p.surveys, history, p.runways);
     overlayStore.set(p.overlays);
     replaceGcs(p.gcs);
   }
@@ -173,9 +184,12 @@ export function setPaths(path: string): Record<MissionKind, string> {
 }
 
 /** What .waypoints files written with the mission leave out, said like the other exports' losses
- *  (convert.rs `waypoints_losses`): the plan's ground stations. */
+ *  (convert.rs `waypoints_losses`): the plan's ground stations and runways. */
 function waypointsLosses(): string[] {
-  return gcsStore.get().points.length ? [t`Ground stations (Antenna LOS) aren't in .waypoints files.`] : [];
+  return [
+    ...(gcsStore.get().points.length ? [t`Ground stations (Antenna LOS) aren't in .waypoints files.`] : []),
+    ...(docStore("mission").get().runways?.length ? [t`Runways aren't in .waypoints files.`] : []),
+  ];
 }
 
 /** Export every list as Mission Planner files (all three, an empty list too, so no older file of

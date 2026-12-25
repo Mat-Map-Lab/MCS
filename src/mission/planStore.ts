@@ -8,12 +8,13 @@ import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore, useStoreValue } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
-import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
+import type { MapOverlay, Mission, MissionItem, MissionKind, Runway, RunwayApproach } from "../core/types";
 import { distanceM } from "../core/fields";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
-import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffsets, solve } from "./constraints";
-import { FRAME_TERRAIN } from "./geo";
+import { type GlidePath, type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, type SolveResult, altOffsets, solve } from "./constraints";
+import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
+import { type RunwayEnd, aimAlong, aimPoint, alongRunway, approachOf, endAt, onCenterline, runwayHeading, runwayLength, withApproach } from "./runwayGeo";
 import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
@@ -34,6 +35,9 @@ export interface PlanItem extends MissionItem {
   /** Mission: the survey this row belongs to (kept in .mission files, never sent): its block of
    *  rows is made from the survey's settings and shown as one row (mission/surveyRows.ts). */
   survey?: number;
+  /** Mission: the runway whose approach (extended centerline) this row is held on: a lock like
+   *  `locks` (kept in .mission files, never sent). */
+  runway?: number;
   /** Mission: a loiter flown into on a tangent; the editor keeps its `entryPoint` waypoint as the
    *  row before it (kept in .mission files, never sent: mission/tangentEntry.ts). */
   tangentEntry?: boolean;
@@ -59,6 +63,9 @@ export interface PlanState {
    *  survey made carry its id. Kept with the items so undo / redo takes a survey and its
    *  waypoints back together. */
   surveys?: Survey[];
+  /** Mission only: the runways (mission/runways.ts), with the items so undo / redo takes a
+   *  runway and the waypoints held on its approach back together. Never sent. */
+  runways?: Runway[];
 }
 
 export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
@@ -129,11 +136,12 @@ interface Snapshot {
   home: PlanHome | null;
   items: PlanItem[];
   surveys?: Survey[];
+  runways?: Runway[];
   whole?: WholePlan;
   /** The vehicle type planned for, when the step changed it (setManualFamily). */
   family?: Family;
 }
-const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
+const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys, runways: s.runways });
 interface Doc {
   store: ReturnType<typeof createStore<PlanState>>;
   past: Snapshot[];
@@ -155,15 +163,17 @@ export const docStore = (kind: MissionKind) => docs[kind].store;
 // ---------------------------------------------------------------- mode
 /** What the PLAN table and map show: one of the vehicle lists, the map overlays (KML lines
  *  shown for reference; not a vehicle list, see mission/overlays.ts), the survey areas (they
- *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts), or the
+ *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts), the
+ *  runways (kept with the mission, whose waypoints they hold: mission/runways.ts), or the
  *  ground stations (Antenna LOS; not a vehicle list, see mission/gcs.ts). */
-export type PlanMode = MissionKind | "overlay" | "survey" | "gcs";
+export type PlanMode = MissionKind | "overlay" | "survey" | "runway" | "gcs";
 /** Modes that edit no vehicle list. */
 export const editsNoList = (mode: PlanMode): mode is "overlay" | "gcs" => mode === "overlay" || mode === "gcs";
 const MODE_KEY = "plan.mode";
 const savedMode = getSetting<PlanMode>(MODE_KEY, "mission");
-/** The vehicle list a mode edits: Survey edits the mission; Overlay and GCS none (null). */
-const listOf = (mode: PlanMode): MissionKind | null => (editsNoList(mode) ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
+/** The vehicle list a mode edits: Survey and Runway edit the mission; Overlay and GCS none (null). */
+const listOf = (mode: PlanMode): MissionKind | null =>
+  editsNoList(mode) ? null : mode === "survey" || mode === "runway" ? "mission" : docs[mode] ? mode : null;
 /** Which document the table and map edit. Shared by PLAN and DATA, and remembered. */
 export const planModeStore = createStore<PlanMode>(editsNoList(savedMode) || listOf(savedMode) ? savedMode : "mission");
 /** The list actions work on: the mode's list, or in Overlay / GCS mode the list last edited. */
@@ -274,7 +284,38 @@ function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[]
   // A block made again or put back together moves the rows after it: DO_JUMPs follow them; a
   // survey's own DO_JUMP goes back to its block's first row.
   const out = surveyJumps(made !== items ? keepJumpTargets(items, made) : items, currentFamily());
-  return dropTerrainAngleLocks(home, dropSurveyLegLocks(out));
+  return dropTerrainAngleLocks(home, dropSurveyLegLocks(dropRunwayTies(out)));
+}
+
+/** `it` held on runway `id`'s approach, or on none. */
+export function withRunway<T extends PlanItem>(it: T, id: number | undefined): T {
+  if (id !== undefined) return { ...it, runway: id };
+  const { runway: _r, ...rest } = it;
+  return rest as T;
+}
+/** A row with no position, or made by the editor (a survey's, a tangent entry's), isn't held on an approach. */
+const dropRunwayTies = (items: PlanItem[]) =>
+  items.some((it) => it.runway !== undefined && !canHold(it))
+    ? items.map((it) => (it.runway !== undefined && !canHold(it) ? withRunway(it, undefined) : it))
+    : items;
+/** Whether a mission row can be held on a runway's approach. */
+export const canHold = (it: PlanItem) => !isMadeRow(it) && isPositional(it);
+/** A landing: LAND, VTOL_LAND. Held on a runway, it goes to the aim point there. */
+const isLand = (it: Pick<PlanItem, "command">) => it.command === 21 || it.command === 85;
+/** The runway end whose approach held row `it` is on: the nearer one; for a landing, whose aim point
+ *  may be anywhere on the runway, the one it is flown to from the waypoint before it. */
+export function heldEnd(r: Runway, items: readonly PlanItem[], it: PlanItem): RunwayEnd {
+  const from = isLand(it)
+    ? items
+        .slice(
+          0,
+          items.findIndex((x) => x.uid === it.uid),
+        )
+        .filter((x) => isPositional(x) && !isLand(x))
+        .at(-1)
+    : undefined;
+  const { x, y } = from ?? it;
+  return endAt(r, x, y);
 }
 
 const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
@@ -511,7 +552,7 @@ export function toMission(kind: MissionKind = active()): Mission {
   const home = docs.mission.store.get().home;
   return {
     home: home && (({ locks: _locks, ...h }) => h)(home),
-    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, tangentEntry: _te, entryPoint: _ep, ...it }) => it),
+    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, runway: _runway, tangentEntry: _te, entryPoint: _ep, ...it }) => it),
   };
 }
 
@@ -523,9 +564,10 @@ export function toMission(kind: MissionKind = active()): Mission {
 export function restoreDoc(
   kind: MissionKind,
   home: PlanHome | null,
-  items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[],
+  items: (MissionItem & Pick<PlanItem, "locks" | "survey" | "runway">)[],
   surveys?: Survey[],
   history: "clear" | "keep" = "clear",
+  runways?: Runway[],
 ) {
   const d = docs[kind];
   // The mission's step holds the overlays, name and notes too (applyPlanFile replaces them).
@@ -535,12 +577,14 @@ export function restoreDoc(
     d.future.length = 0;
   }
   epoch++;
-  const rows = items.map(withUid);
+  // A row held on a runway the plan doesn't have is held on none.
+  const known = new Set(runways?.map((r) => r.id));
+  const rows = items.map(withUid).map((it) => (it.runway !== undefined && !known.has(it.runway) ? withRunway(it, undefined) : it));
   d.store.set({
     ...d.store.get(),
     home: kind === "mission" ? home && normalize(home) : null,
     items: kind === "fence" ? normalizeFence(assignPolygons(rows)) : rows,
-    ...(kind === "mission" ? { surveys: surveys?.length ? surveys : undefined } : {}),
+    ...(kind === "mission" ? { surveys: surveys?.length ? surveys : undefined, runways: runways?.length ? runways : undefined } : {}),
     ...one(null),
     dirty: false,
   });
@@ -602,6 +646,7 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
       poly: it.poly,
       locks: it.locks,
       survey: it.survey,
+      runway: it.runway,
       tangentEntry: it.tangentEntry,
       entryPoint: it.entryPoint,
     };
@@ -791,17 +836,30 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
+  const before = kind === "mission" ? docs.mission.store.get().items.find((it) => it.uid === uid) : undefined;
+  // A waypoint held on a runway made a landing goes to its aim point.
+  const landing = before?.runway !== undefined && !isLand(before) && isLand(fn(before));
   apply(
     kind,
     (s) => ({
       items: s.items.map((it) =>
         it.uid === uid
-          ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey, tangentEntry: it.tangentEntry, entryPoint: it.entryPoint }
+          ? {
+              ...normalize(fn(it)),
+              uid,
+              poly: it.poly,
+              locks: it.locks,
+              survey: it.survey,
+              runway: it.runway,
+              tangentEntry: it.tangentEntry,
+              entryPoint: it.entryPoint,
+            }
           : it,
       ),
     }),
     record,
   );
+  if (landing) landOnRunway(uid);
 }
 
 /** Fly mission loiters `uids` into on a tangent, or not: their entry waypoints are made (or taken
@@ -1038,8 +1096,8 @@ export function placeHome(lat: number, lon: number) {
 }
 
 /** While a square downloads, ask again this often, this many times (~30 s). */
-const HOME_GROUND_RETRY_MS = 1500;
-const HOME_GROUND_TRIES = 20;
+export const HOME_GROUND_RETRY_MS = 1500;
+export const HOME_GROUND_TRIES = 20;
 /** groundHome: a lookup is running; `homeGroundAgain`: home moved meanwhile, look again. */
 let homeGroundBusy = false;
 let homeGroundAgain = false;
@@ -1192,15 +1250,53 @@ export const litLegsStore = createStore<{ selected: number[]; hovered: number[] 
 /** The point under the Mission Graph's crosshair (null: not hovered), for the PLAN map's marker. */
 export const graphCursorStore = createStore<{ lat: number; lon: number } | null>(null);
 /** Why a typed value was refused, or what a command did: a toast. */
-const note = (text: string, severity: ToastSeverity = "warn") => toast(text, { severity });
+export const note = (text: string, severity: ToastSeverity = "warn") => toast(text, { severity });
 
 const homeOnMap = (h: MissionItem | null): h is PlanHome => !!h && (h.x !== 0 || h.y !== 0);
 
+/** What an approach's height at its aim point is measured from: the ground there, unless set. */
+export const heightFrame = (a: RunwayApproach) => a.heightFrame ?? FRAME_TERRAIN;
+/** The height above sea level (m) altitudes in `frame` start from at approach `a`'s aim point; null: not known. */
+export const frameZero = (a: RunwayApproach, home: PlanHome | null, frame: number): number | null =>
+  frame === FRAME_ABS ? 0 : frame === FRAME_REL ? (homeOnMap(home) ? home.z : null) : frame === FRAME_TERRAIN ? (a.ground ?? null) : null;
+
+/** The glide path to `end` of runway `r` in row `it`'s altitude frame. Undefined with no angle, or
+ *  where the two can't be compared: home or the ground at the aim point not known, a waypoint's
+ *  altitude above the terrain. */
+function glideFor(r: Runway, end: RunwayEnd, home: PlanHome | null, it: Pick<PlanItem, "frame">): GlidePath | undefined {
+  const a = approachOf(r, end);
+  if (a.angle === undefined || it.frame === FRAME_TERRAIN) return undefined;
+  const tan = Math.tan((a.angle * Math.PI) / 180);
+  const at = aimAlong(r, end);
+  const height = a.height ?? 0;
+  if (heightFrame(a) === it.frame) return { alt: height, tan, at };
+  const from = frameZero(a, home, heightFrame(a));
+  const zero = frameZero(a, home, it.frame);
+  return from === null || zero === null ? undefined : { alt: from + height - zero, tan, at };
+}
+
+/** Where row `it` is to be on the glide path of the runway end it is held to (`heldEnd`): that end, its
+ *  altitude there, and how far (m) before the aim point it is (negative: past it, where the path is
+ *  level). Undefined: its altitude is free. */
+export function glideAt(
+  r: Runway,
+  home: PlanHome | null,
+  items: readonly PlanItem[],
+  it: PlanItem,
+): { end: RunwayEnd; alt: number; before: number } | undefined {
+  const end = heldEnd(r, items, it);
+  const g = glideFor(r, end, home, it);
+  if (!g) return undefined;
+  const before = (end === 0 ? 1 : -1) * (g.at - alongRunway(r, it.x, it.y));
+  return { end, alt: g.alt + g.tan * Math.max(0, before), before };
+}
+
 /** The mission as the solver's points: home (fixed), then every positional item, as geo.ts
  *  draws the path. `keys[i]` is the row of point i. */
-function solverPoints(s: PlanState) {
+function solverPoints(s: Pick<PlanState, "home" | "items" | "runways">) {
   const points: SolvePoint[] = [];
   const keys: RowKey[] = [];
+  const lines = new Map(s.runways?.map((r) => [r.id, { r, lat: r.lat, lon: r.lon, bearing: runwayHeading(r) }]));
   if (homeOnMap(s.home)) {
     points.push({ lat: s.home.x, lon: s.home.y, alt: s.home.z, frame: 0, locks: locksOf(s.home), fixed: true });
     keys.push("home");
@@ -1208,7 +1304,20 @@ function solverPoints(s: PlanState) {
   for (const it of s.items) {
     if (!isPositional(it)) continue;
     // A survey's waypoints are made from its settings: the solver doesn't move them.
-    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks, ...(isMadeRow(it) ? { fixed: true } : {}) });
+    const on = it.runway === undefined ? undefined : lines.get(it.runway);
+    // Nearer one end or the other; a landing is on its own end's path wherever it is.
+    const split = !on ? 0 : !isLand(it) ? runwayLength(on.r) / 2 : heldEnd(on.r, s.items, it) === 0 ? Infinity : -Infinity;
+    const near = on && glideFor(on.r, 0, s.home, it);
+    const far = on && glideFor(on.r, 1, s.home, it);
+    const held = on && { lat: on.lat, lon: on.lon, bearing: on.bearing, glide: near || far ? { split, near, far } : undefined };
+    points.push({
+      lat: it.x,
+      lon: it.y,
+      alt: it.z,
+      frame: it.frame,
+      locks: it.locks,
+      ...(isMadeRow(it) ? { fixed: true } : held ? { line: held } : {}),
+    });
     keys.push(it.uid);
   }
   return { points, keys, homeAlt: homeOnMap(s.home) ? s.home.z : null };
@@ -1222,7 +1331,7 @@ function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: b
   if (point < 0) return "off-path";
   const res = solve(points, homeAlt, edit(point));
   if (!res.ok) return false;
-  const moved = new Map(res.moved.map((i) => [keys[i], res.points[i]]));
+  const moved = movedRows(res, keys);
   if (!moved.size) return true;
   if (!record) dragUndoStep();
   apply(
@@ -1232,10 +1341,7 @@ function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: b
       return {
         // Home's altitude is its ground height: never solved.
         home: h && s.home ? normalize({ ...s.home, x: h.lat, y: h.lon }) : s.home,
-        items: s.items.map((it) => {
-          const p = moved.get(it.uid);
-          return p ? normalize({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
-        }),
+        items: s.items.map((it) => movedTo(it, moved)),
       };
     },
     record,
@@ -1243,7 +1349,27 @@ function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: b
   return true;
 }
 
+type Moved = Map<RowKey, { lat: number; lon: number; alt: number }>;
+/** The rows a solve moved, and where to. */
+const movedRows = (res: SolveResult, keys: RowKey[]): Moved => new Map(res.moved.map((i) => [keys[i], res.points[i]]));
+const movedTo = (it: PlanItem, moved: Moved): PlanItem => {
+  const p = moved.get(it.uid);
+  return p ? normalize({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
+};
+
 const refusedNote = () => t`That conflicts with the locked values: unlock one of them first.`;
+/** Why an edit of mission row `key`, or of the leg to it, was refused: names the runway whose
+ *  approach holds either end, since no padlock shows that lock. */
+function refusedAt(key: RowKey) {
+  const { items, runways } = docs.mission.store.get();
+  const path = items.filter(isPositional);
+  const i = path.findIndex((it) => it.uid === key);
+  const held = path[i]?.runway ?? path[i - 1]?.runway;
+  const runwayName = runways?.find((r) => r.id === held)?.name;
+  return runwayName === undefined
+    ? refusedNote()
+    : t`That conflicts with ${runwayName}'s approach or a locked value: take a waypoint off the approach or unlock a value first.`;
+}
 
 /** (`record` false: part of the same undo step as the edit before, e.g. mouse-wheel ticks.)
  *  A latitude, longitude or altitude typed into a mission row: set exactly (even over its own
@@ -1260,7 +1386,7 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
     if (homeMoved) groundHome();
     return true;
   }
-  if (!r) note(refusedNote());
+  if (!r) note(refusedAt(key));
   else if (homeMoved) groundHome();
   return r;
 }
@@ -1284,7 +1410,7 @@ export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true
   const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
   const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
   if (r === true) return true;
-  note(r === false ? refusedNote() : t`This row has no leg there.`);
+  note(r === false ? refusedAt(key) : t`This row has no leg there.`);
   return false;
 }
 
@@ -1334,12 +1460,12 @@ export function setLock(keys: RowKey[], attr: LockAttr, on: boolean) {
   setLocks(keys, (locks) => (on ? (locks.includes(attr) ? locks : [...locks, attr]) : locks.filter((a) => a !== attr)));
 }
 
-/** Unlock everything on these mission rows (one undo step). */
+/** Unlock everything on these mission rows, a runway's approach too (one undo step). */
 export function clearLocks(keys: RowKey[]) {
-  setLocks(keys, () => []);
+  setLocks(keys, () => [], true);
 }
 
-function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly LockAttr[]) {
+function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly LockAttr[], untie = false) {
   const pick = new Set(keys);
   const store = docs.mission.store;
   const s = store.get();
@@ -1352,8 +1478,9 @@ function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly L
   const home = pick.has("home") && s.home ? change(s.home) : s.home;
   // A survey's rows take no locks, nor the legs into and out of it (Dist, Bearing, Angle): rows
   // selected with others keep only the locks that can hold.
-  const items = s.items.map((it, i) => {
-    if (!pick.has(it.uid) || isMadeRow(it)) return it;
+  const items = s.items.map((row, i) => {
+    if (!pick.has(row.uid) || isMadeRow(row)) return row;
+    const it = untie && row.runway !== undefined ? withRunway(row, undefined) : row;
     if (!legTouchesSurvey(s.items, i)) return change(it);
     const keep = (locks: readonly LockAttr[]) => locks.filter((a) => !LEG_LOCKS.includes(a));
     const was = locksOf(it);
@@ -1363,4 +1490,154 @@ function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly L
   if (home === s.home && items.every((it, i) => it === s.items[i])) return;
   checkpoint("mission");
   store.set({ ...s, home, items });
+}
+
+// ---------------------------------------------------------------- runways
+// A mission row can be held on a runway's approach (its extended centerline): one more lock, solved
+// with the others. The runways are edited in mission/runways.ts; what moves waypoints is here.
+
+/** Set the runways and the rows as an edit of them leaves both (one undo step unless `record` is
+ *  false). Neither is sent to the vehicle: the mission is marked changed only if a waypoint moved. */
+function putRunways(runways: Runway[], items: PlanItem[], moved: Moved, record: boolean) {
+  if (!record) dragUndoStep();
+  const { dirty } = docs.mission.store.get();
+  apply("mission", () => ({ runways: runways.length ? runways : undefined, items: moved.size ? items.map((it) => movedTo(it, moved)) : items }), record);
+  if (!moved.size) docs.mission.store.set({ ...docs.mission.store.get(), dirty });
+}
+
+/** Add or change runway `next` (by its id). Moved or turned, the waypoints held on its approach go
+ *  with it, each as far from the end it is nearer to as it was; the other locks still hold. False, and
+ *  nothing changes, when they don't allow it (`quiet`: without a note), or it has no length. */
+export function putRunway(next: Runway, record = true, quiet = false): boolean {
+  if (!(runwayLength(next) >= 1)) return false;
+  const s = docs.mission.store.get();
+  const all = s.runways ?? [];
+  const old = all.find((r) => r.id === next.id);
+  // An aim point moved: the ground there is looked up again (mission/runways.ts).
+  if (old)
+    for (const end of [0, 1] as const) {
+      const { ground } = approachOf(next, end);
+      const was = aimPoint(old, end);
+      const now = aimPoint(next, end);
+      if (ground !== undefined && ground === approachOf(old, end).ground && Math.hypot(was.lat - now.lat, was.lon - now.lon) > 1e-9)
+        next = withApproach(next, end, { ground: undefined });
+    }
+  const runways = old ? all.map((r) => (r === old ? next : r)) : [...all, next];
+  const ends: (keyof Runway)[] = ["lat", "lon", "endLat", "endLon", "angle", "aim", "height", "heightFrame", "ground", "far"];
+  let moved: Moved = new Map();
+  if (old && ends.some((k) => old[k] !== next[k])) {
+    const { points, keys, homeAlt } = solverPoints({ ...s, runways });
+    const longer = runwayLength(next) - runwayLength(old);
+    const targets = s.items
+      .filter((it) => it.runway === next.id && canHold(it))
+      .map((it) => {
+        const point = keys.indexOf(it.uid);
+        // A landing at the aim point goes with it; one moved off it by hand goes as the others do.
+        const end = heldEnd(old, s.items, it);
+        const aim = aimPoint(old, end);
+        if (isLand(it) && distanceM(aim.lat, aim.lon, it.x, it.y) < 1) return { point, ...aimPoint(next, end) };
+        return { point, ...onCenterline(next, alongRunway(old, it.x, it.y) + (endAt(old, it.x, it.y) === 1 ? longer : 0)) };
+      });
+    if (targets.length) {
+      const res = solve(points, homeAlt, { kind: "move", targets });
+      if (!res.ok) {
+        if (!quiet) note(refusedNote());
+        return false;
+      }
+      moved = movedRows(res, keys);
+    }
+  }
+  putRunways(runways, s.items, moved, record);
+  return true;
+}
+
+/** Put the waypoints held on a runway's glide path back on it, where something else moved it off
+ *  them: home's altitude, their altitude frame. Part of the undo step before. */
+export function settleGlide() {
+  const s = docs.mission.store.get();
+  const off = s.items.filter((it) => {
+    const r = it.runway === undefined || !canHold(it) ? undefined : s.runways?.find((x) => x.id === it.runway);
+    const g = r && glideAt(r, s.home, s.items, it);
+    return g && Math.abs(it.z - g.alt) > GLIDE_OFF_M;
+  });
+  if (!off.length) return;
+  const { points, keys, homeAlt } = solverPoints(s);
+  const res = solve(points, homeAlt, { kind: "move", targets: off.map((it) => ({ point: keys.indexOf(it.uid), lat: it.x, lon: it.y })) });
+  const moved = movedRows(res, keys);
+  if (res.ok && moved.size) putRunways(s.runways ?? [], s.items, moved, false);
+}
+/** Closer to the glide path than this (m), a waypoint is on it. */
+const GLIDE_OFF_M = 0.05;
+
+/** Take a runway away; the waypoints held on its approach stay where they are, free (one undo step). */
+export function removeRunway(id: number) {
+  const s = docs.mission.store.get();
+  if (!s.runways?.some((r) => r.id === id)) return;
+  const items = s.items.some((it) => it.runway === id) ? s.items.map((it) => (it.runway === id ? withRunway(it, undefined) : it)) : s.items;
+  putRunways(
+    s.runways.filter((r) => r.id !== id),
+    items,
+    new Map(),
+    true,
+  );
+}
+
+/** Say why some waypoints held on runway `id` don't follow the approach angle to their end, if any don't. */
+export function glideNote(id: number) {
+  const { home, items, runways } = docs.mission.store.get();
+  const r = runways?.find((x) => x.id === id);
+  if (!r) return;
+  const runwayName = r.name;
+  const held = items
+    .filter((it) => it.runway === id && canHold(it))
+    .map((it) => ({ frame: it.frame, a: approachOf(r, heldEnd(r, items, it)) }))
+    .filter(({ a }) => a.angle !== undefined);
+  if (!homeOnMap(home) && held.some(({ frame, a }) => frame !== FRAME_TERRAIN && (frame === FRAME_REL) !== (heightFrame(a) === FRAME_REL)))
+    note(t`Set home first: ${runwayName}'s approach angle can't be compared with these waypoints' altitudes without it.`);
+  else if (held.some((it) => it.frame === FRAME_TERRAIN))
+    note(t`Altitudes above terrain don't follow ${runwayName}'s approach angle: choose Rel or Abs for those waypoints.`);
+}
+
+/** Where held row `it` goes when it is put on runway `r`: a landing to its aim point, any other to the
+ *  nearest point of the approach (from where it is). */
+const heldTarget = (r: Runway, items: readonly PlanItem[], it: PlanItem) => (isLand(it) ? aimPoint(r, heldEnd(r, items, it)) : { lat: it.x, lon: it.y });
+
+/** Send a landing held on a runway to its aim point, as part of the undo step before. */
+function landOnRunway(uid: number) {
+  const s = docs.mission.store.get();
+  const it = s.items.find((x) => x.uid === uid);
+  const r = s.runways?.find((x) => x.id === it?.runway);
+  if (!it || !r || !canHold(it)) return;
+  const { points, keys, homeAlt } = solverPoints(s);
+  const res = solve(points, homeAlt, { kind: "move", targets: [{ point: keys.indexOf(uid), ...heldTarget(r, s.items, it) }] });
+  if (!res.ok) return note(refusedNote());
+  const moved = movedRows(res, keys);
+  if (moved.size) putRunways(s.runways ?? [], s.items, moved, false);
+}
+
+/** Hold these mission rows on runway `id`'s approach, or on none (null): each goes to the nearest
+ *  point of it that its other locks allow, a landing to the aim point. One undo step; false, with a note, when they allow none. */
+export function holdOnApproach(uids: number[], id: number | null): boolean {
+  const s = docs.mission.store.get();
+  const r = s.runways?.find((x) => x.id === id);
+  if (id !== null && !r) return false;
+  const pick = new Set(uids);
+  const want = id ?? undefined;
+  const changed = s.items.filter((it) => pick.has(it.uid) && canHold(it) && it.runway !== want);
+  if (!changed.length) return true;
+  const which = new Set(changed.map((it) => it.uid));
+  const items = s.items.map((it) => (which.has(it.uid) ? withRunway(it, want) : it));
+  let moved: Moved = new Map();
+  if (r) {
+    const { points, keys, homeAlt } = solverPoints({ ...s, items });
+    const res = solve(points, homeAlt, { kind: "move", targets: changed.map((it) => ({ point: keys.indexOf(it.uid), ...heldTarget(r, s.items, it) })) });
+    if (!res.ok) {
+      note(refusedNote());
+      return false;
+    }
+    moved = movedRows(res, keys);
+  }
+  putRunways(s.runways ?? [], items, moved, true);
+  if (id !== null) glideNote(id);
+  return true;
 }

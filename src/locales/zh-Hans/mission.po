@@ -93,6 +93,10 @@ msgctxt "compass point"
 msgid "SE"
 msgstr "东南"
 
+#: src/mission/planStore.ts
+msgid "That conflicts with {runwayName}'s approach or a locked value: take a waypoint off the approach or unlock a value first."
+msgstr "这与 {runwayName} 的进近航道或锁定的值冲突：请先将一个航点移出进近航道，或解锁一个值。"
+
 #: src/mission/groundCheck.ts
 msgid "on its south side"
 msgstr "在其南侧"
@@ -101,6 +105,10 @@ msgstr "在其南侧"
 msgctxt "a file with no shapes in it"
 msgid "nothing"
 msgstr "无内容"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle starts from the ground at its aim point, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
+msgstr "{runwayName} 的进近角从瞄准点处的地面算起，但该处高度未知：请在 RWY 选项卡中为标高选择 Abs 或 Rel，并输入数值。"
 
 #. placeholder {0}: m.items.length
 #: src/mission/vehicleMission.ts
@@ -152,6 +160,10 @@ msgstr "Rover / Boat"
 #: src/mission/vehicleMission.ts
 msgid "Fence from the telemetry log: {what}"
 msgstr "来自遥测日志的围栏：{what}"
+
+#: src/mission/planStore.ts
+msgid "Altitudes above terrain don't follow {runwayName}'s approach angle: choose Rel or Abs for those waypoints."
+msgstr "相对地形的高度不遵循 {runwayName} 的进近角：请为这些航点选择 Rel 或 Abs。"
 
 #: src/mission/groundCheck.ts
 msgid "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground."
@@ -468,6 +480,10 @@ msgstr "{lines, plural, other {# 条线}}"
 msgid "Can't compare these altitude frames without home: set home first."
 msgstr "没有家无法比较这些高度参考系：请先设置家。"
 
+#: src/mission/planStore.ts
+msgid "Set home first: {runwayName}'s approach angle can't be compared with these waypoints' altitudes without it."
+msgstr "请先设置家的位置：没有家，就无法将 {runwayName} 的进近角与这些航点的高度进行比较。"
+
 #: src/mission/fallbacks.ts
 msgid "ArduPlane's default takeoff pitch"
 msgstr "ArduPlane 的默认起飞俯仰角"
@@ -615,6 +631,10 @@ msgstr "至少绘制 3 个角点"
 msgid "Plane / QuadPlane"
 msgstr "Plane / QuadPlane"
 
+#: src/mission/planFile.ts
+msgid "Runways aren't in .waypoints files."
+msgstr ".waypoints 文件不包含跑道。"
+
 #: src/mission/groundCheck.ts
 msgid "on its northwest side"
 msgstr "在其西北侧"
@@ -688,6 +708,10 @@ msgstr "载具上的任务完全相同，但载具的家距计划的家 {distanc
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "在其北侧"
+
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle conflicts with a locked value, so it was taken off: unlock the value, then set the angle again."
+msgstr "{runwayName} 的进近角与锁定的值冲突，因此已被移除：请解锁该值，然后重新设置角度。"
 
 #: src/mission/kmlImport.ts
 msgid "{zones, plural, one {added # exclusion zone to the fence ({corners} corners)} other {added # exclusion zones to the fence ({corners} corners)}}"

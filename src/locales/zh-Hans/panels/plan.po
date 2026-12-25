@@ -36,6 +36,11 @@ msgstr "计算受阻路段时间所用的速度"
 msgid "Pick {name} on the map"
 msgstr "在地图上选取 {name}"
 
+#. Drawing a runway: its landing threshold is set
+#: src/panels/plan/planTools.tsx
+msgid "Click the runway's far end"
+msgstr "单击跑道的远端"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)"
 msgstr "打开 .mission 文件（整个计划）、QGroundControl .plan 文件、.waypoints 文件（任务、围栏或集结点：各自进入对应列表）"
@@ -51,6 +56,14 @@ msgstr "尚无家"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Height ({altUnit})"
 msgstr "高度（{altUnit}）"
+
+#: src/panels/plan/planTools.tsx
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "跑道工具：单击着陆入口，然后单击远端；之后可将航点保持在其进近航道上"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "The plan's runways and their approaches (RWY)"
+msgstr "计划中的跑道及其进近航道（RWY）"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Raw MAVLink parameter"
@@ -72,6 +85,11 @@ msgstr "飞行日志（其中的任务）"
 msgid "This list (rally points) as .waypoints…"
 msgstr "此列表（集结点）为 .waypoints…"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "进近角 (°)"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "在此创建包含圆"
@@ -92,6 +110,10 @@ msgstr "载具类型、原始 P1–P4、行工具和新点的默认值"
 msgid "Fence <0>{summary}</0>"
 msgstr "围栏 <0>{summary}</0>"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "进近角在瞄准点处的高度，以旁边的基准计。相对地形为 0：在该处接地；15：从其上方 15 处通过"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Laps <0>forever</0>"
 msgstr "圈数 <0>无限</0>"
@@ -109,6 +131,11 @@ msgstr "沿圆进入第一个盘旋：其第一个航点位于从前一航点飞
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "已锁定：高度"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "button: land on the runway from its other end"
+msgid "Reverse"
+msgstr "反向"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
@@ -233,6 +260,11 @@ msgstr "向此区域添加角点"
 msgid "Obstruction criterion"
 msgstr "遮挡判据"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "远端"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export for QGroundControl"
 msgstr "导出给 QGroundControl"
@@ -273,6 +305,10 @@ msgstr "任务、围栏和集结点合在一个 QGroundControl .plan 文件中"
 msgid "Load file"
 msgstr "加载文件"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Typed, the far end moves"
+msgstr "输入后，远端会移动"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# point} other {# points}}"
 msgstr "{corners, plural, other {# 个点}}"
@@ -293,6 +329,10 @@ msgstr "位置"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "在此创建排除圆"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "将航点保持在此跑道的进近航道上：航点始终位于中心线延长线上，并随跑道移动"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -321,6 +361,10 @@ msgstr "{tooSmall, plural, other {# 个多边形少于 3 个角点}}"
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "将整个计划（任务、围栏、集结点、测绘、叠加层）保存到 {planFile}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The end landed over"
+msgstr "着陆时飞越的一端"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey: a plane's turns flown as loiters"
 msgid "Loiter turns"
@@ -337,6 +381,10 @@ msgstr "航段的两个航点"
 #: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "再次点击以放下。"
+
+#: src/panels/plan/planTools.tsx
+msgid "Drop this runway (Esc)"
+msgstr "放弃此跑道（Esc）"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -368,9 +416,14 @@ msgstr "在任务地图或 3D 地图的地形上点击以放置中心"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Name"
 msgstr "名称"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: elevation frame"
+msgstr "{runwayName}，方向 {direction}：标高基准"
 
 #. placeholder {0}: lists[k].length
 #: src/panels/plan/MissionButtons.tsx
@@ -440,6 +493,10 @@ msgstr "正在读取任务 {done}/{total}"
 msgctxt "survey pattern"
 msgid "Racetrack"
 msgstr "跑道形"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Start a runway here"
+msgstr "从此处开始绘制跑道"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -511,6 +568,11 @@ msgstr "载具必须保持在内的圆：点击圆心（半径取自默认圆半
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "每条线越过区域边缘的距离，使转弯在区域外进行"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its landing direction"
+msgid "Heading (°)"
+msgstr "航向 (°)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
@@ -684,6 +746,16 @@ msgstr "没有叠加层。使用<0>加载 KML</0>并选择<1>作为叠加层加�
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, other {{pattern}，# 个航点}}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "瞄准点"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} other {<1>#</1> waypoints + {cam} camera commands}}"
 msgstr "{waypoints, plural, other {<1>#</1> 个航点 + {cam} 条相机命令}}"
@@ -691,6 +763,10 @@ msgstr "{waypoints, plural, other {<1>#</1> 个航点 + {cam} 条相机命令}}"
 #: src/panels/plan/MissionButtons.tsx
 msgid "The fence only, as one .waypoints file"
 msgstr "仅围栏，保存为一个 .waypoints 文件"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Hold on a runway's approach"
+msgstr "保持在跑道的进近航道上"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
@@ -704,6 +780,10 @@ msgstr "尚未检查"
 msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "解锁"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "No runways. Pick <0>RWY</0> in the map's tools, then click the landing threshold and the far end."
+msgstr "没有跑道。在地图工具中选择 <0>RWY</0>，然后单击着陆入口和远端。"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
@@ -743,9 +823,17 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "测绘"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Remove this runway: the waypoints held on its approach stay where they are, unlocked"
+msgstr "移除此跑道：保持在其进近航道上的航点留在原处并解除锁定"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "航段 {legName}"
+
+#: src/panels/plan/planTools.tsx
+msgid "Cancel"
+msgstr "取消"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "the home position"
@@ -813,6 +901,10 @@ msgstr "导出任务"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export rally points"
 msgstr "导出集结点"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "相对水平面的进近角：保持在进近航道上的航点由此得到高度，在瞄准点处降至其标高。留空：其高度不受约束"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
@@ -934,6 +1026,14 @@ msgstr "当前列中未显示的值："
 msgid "Start a survey area: click the map for each corner, then Finish (or Esc)"
 msgstr "开始测绘区域：点击地图添加每个角点，然后点完成（或 Esc）"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Hold on {runwayName}'s approach"
+msgstr "保持在 {runwayName} 的进近航道上"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "着陆方向（真航向）：输入后，跑道绕其入口旋转"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
 msgstr "任务路径、围栏和集结点，用于在 Google Earth 中查看（贴地：无高度）"
@@ -960,6 +1060,10 @@ msgstr "家"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "编辑此测绘的区域、图案、间距、高度和相机（测绘模式）"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "在地图上绘制保持在进近航道上的每个航点到跑道较近一端的距离"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -1030,6 +1134,10 @@ msgstr "框选：拖出矩形以选择其中所有显示列表的点（按住 Ct
 #: src/panels/plan/GcsPanel.tsx
 msgid "Home is the only ground station. Click the map (or <0>Add on map</0>) to place another crew's, to check where the link can be handed over."
 msgstr "家是唯一的地面站。点击地图（或<0>在地图上添加</0>）放置其他机组的地面站，以检查可在何处交接链路。"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "进近角通向跑道上的哪个位置，从着陆飞越的一端算起"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -1127,6 +1235,10 @@ msgctxt "altitude frame: above mean sea level, abbreviated"
 msgid "Abs"
 msgstr "绝对"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "由 {runwayName} 决定：两个航点都保持在其进近航道上。要更改，请转动跑道，或将其中一个移出进近航道。"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read rally points"
 msgstr "读取集结点"
@@ -1146,6 +1258,11 @@ msgstr "完成此测绘区域（Esc）；拖动角点以修改"
 #: src/panels/plan/PlanMode.tsx
 msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one"
 msgstr "显示在任务面板中：在那里显示另一个列表（任务、围栏、集结点…）即可隐藏此列表"
+
+#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Runways"
+msgstr "跑道"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
@@ -1246,6 +1363,10 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "路径"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "跑道的两个着陆方向，各有自己的进近"
+
 #: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "天线位置，可用 MCS 能识别的任意格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设置"
@@ -1257,6 +1378,15 @@ msgstr "航点工具：点击地图在任务末尾添加航点"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "在线的两端各盘旋一次，方向相反，由在中间交叉的航段连接（从线的一端直飞另一端：不沿弯折飞行）：每个盘旋都在其圆上进入、沿切线离开，用 DO_JUMP 重复绕圈"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgctxt "plan mode tab: runways, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach."
+msgstr "由 {runwayName} 决定：两个航点都保持在其进近角上。请在 RWY 选项卡中更改角度，或将其中一个移出进近航道。"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
@@ -1278,6 +1408,11 @@ msgstr "颜色"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "菲涅耳区净空（占其半径的 %）"
+
+#. placeholder {0}: runways.length
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
+msgstr "{0, plural, other {# 条跑道 · 绝不发送到飞行器}}"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1317,6 +1452,10 @@ msgstr "导出到 Google Earth"
 msgid "Finish line"
 msgstr "完成线"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Reverse landing direction"
+msgstr "反转着陆方向"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Spacing ({shortUnit})"
 msgstr "间距（{shortUnit}）"
@@ -1332,6 +1471,15 @@ msgstr "在任务地图或 3D 地图的地形上点击以放置"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "沿线条带的宽度，线两侧各一半；绕圈和搜索与其同宽。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "标高 ({altUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: approach angle"
+msgstr "{runwayName}，方向 {direction}：进近角"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Rings inside the boundary, each `spacing` inside the last"
@@ -1360,6 +1508,11 @@ msgstr "已锁定：从前一航点开始的爬升角"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "将整个计划保存到另一个 .mission 文件，之后“保存”将写入该文件"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "反方向着陆：保持在一侧进近航道上的航点移至另一侧。每一端保留自己的进近角"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
@@ -1403,9 +1556,17 @@ msgstr "位置格式为 {posLabel}（设置 > 常规 > 位置）。右键单元�
 msgid "Altitude"
 msgstr "高度"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "MCS 可读取的任意格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设置"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML…"
 msgstr "加载 KML…"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)"
+msgstr "跑道：在地图上绘制，用于将航点保持在其进近航道上（绝不发送到飞行器）"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Its marker on the maps, and its name where the path is hovered"
@@ -1428,6 +1589,11 @@ msgstr "地图上所见的两个盘旋的方向：它决定每条直线航段位
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan"
 msgstr "QGroundControl 计划"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "方向"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
@@ -1561,6 +1727,7 @@ msgstr "移除任务中的所有项（撤销可恢复）"
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Remove?"
 msgstr "移除？"
 
@@ -1575,6 +1742,10 @@ msgstr "飞行搜索的速度，在第一个航点处设置到载具（DO_CHANGE
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
 msgstr "{how}：从前一航点爬升 {angle}°；在 {stretch} 内最陡：上升 {up}°，下降 {down}°。无法设置或锁定。"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Show distances"
+msgstr "显示距离"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the rally points from the vehicle"
@@ -1609,6 +1780,10 @@ msgstr "{passes, plural, other {<1>#</1> 条线}}"
 msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "读取"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "保持在其进近航道上的任务航点（命令列表的“跑道”列）"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
@@ -1646,6 +1821,11 @@ msgstr "在区域外用 LOITER_TURNS 从一条线转到下一条线，并在下�
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "在任务面板中显示所选航点"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "跑道末端"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint}（P{slot}）。0：显示 {source}"
@@ -1658,6 +1838,10 @@ msgstr "快速写入"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "另存为"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Delete runway"
+msgstr "删除跑道"
 
 #: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
@@ -1797,10 +1981,19 @@ msgstr "连接载具以读取其围栏"
 msgid "Use {name}"
 msgstr "使用 {name}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} far end"
+msgstr "{runwayName} 远端"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search"
 msgid "Passes"
 msgstr "穿越次数"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "长度 ({lengthUnit})"
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
@@ -1811,6 +2004,11 @@ msgstr "测绘区域：在地图上绘制区域（或从围栏或 KML 多边形�
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, other {# 段，最短 {handover}}}"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "跑道"
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "在任务面板中显示所选集结点"
@@ -1818,6 +2016,11 @@ msgstr "在任务面板中显示所选集结点"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "删除此角点"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "跑道中点"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Time <0>{timeText}</0>"
@@ -1872,10 +2075,6 @@ msgstr "所有距离均已锁定：点击全部解锁"
 msgid "Altitude frame for new points"
 msgstr "新点的高度参考系"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、地面站）"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
 msgstr "{surveyName}，点 {corner}"
@@ -1923,6 +2122,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "同心环"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "1/3 处"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, other {# 个角点（需 3 个以上）}}"
@@ -1955,6 +2159,10 @@ msgstr "{0, plural, other {{files} 已存在。是否替换？}}"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "向此多边形添加角点"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: aim point"
+msgstr "{runwayName}，方向 {direction}：瞄准点"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -2146,6 +2354,11 @@ msgctxt "button: open a plan file"
 msgid "Load"
 msgstr "加载"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "跑道起点"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "altitude frames that differ"
 msgid "Mixed"
@@ -2191,6 +2404,11 @@ msgstr "载具仅在围栏启用时才使用它（ArduPilot：FENCE_ENABLE，且
 #: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "套索选择：在要选择的点周围画一个圈，包括所有显示的列表（按住 Ctrl 添加到选择）。Esc 放下工具。"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "进近航道上"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "None found, altitude or terrain not known for part of the path"
@@ -2294,6 +2512,10 @@ msgstr "第一个点，左侧"
 msgid "Effective Earth radius factor k"
 msgstr "等效地球半径系数 k"
 
+#: src/panels/plan/planTools.tsx
+msgid "Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach"
+msgstr "跑道：在地形上单击着陆入口，然后单击远端；之后可将航点保持在其进近航道上"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Edge margin ({shortUnit})"
 msgstr "边缘余量（{shortUnit}）"
@@ -2344,9 +2566,17 @@ msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "最短"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "适应：缩放以显示整个计划（任务、电子围栏、集结点、测绘区域、跑道、地面站）"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every bearing is locked: click to unlock them all"
 msgstr "所有方位角均已锁定：点击全部解锁"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} threshold"
+msgstr "{runwayName} 入口"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the fence from the vehicle"
@@ -2484,9 +2714,19 @@ msgstr "读取任务"
 msgid "% of F1"
 msgstr "F1 的 %"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "1/4 处"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "锁定所有位置（已锁定 {n}/{total}）"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "入口"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
@@ -2499,6 +2739,10 @@ msgstr "线与线之间的最小转弯（0 = 飞机的 WP_LOITER_RAD）：间距
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"
 msgstr "宽度 ({shortUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "标高的基准：家 (Rel)、海平面 (Abs) 或瞄准点处的地面（地形）。更改后进近航道保持原位"
 
 #: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"

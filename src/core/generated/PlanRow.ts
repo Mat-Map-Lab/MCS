@@ -14,6 +14,11 @@ locks?: Array<LockAttr>,
  */
 survey?: number, 
 /**
+ * The runway whose approach this row is held on: its position stays on the runway's
+ * extended centerline (mission only; editor state, never sent).
+ */
+runway?: number, 
+/**
  * A loiter flown into on a tangent: the editor keeps the waypoint before it (`entry_point`)
  * on its circle, where the leg to it meets the circle going the loiter's way round (mission only).
  */

@@ -36,6 +36,11 @@ msgstr "Швидкість, за якою обчислюється час пер
 msgid "Pick {name} on the map"
 msgstr "Вибрати {name} на карті"
 
+#. Drawing a runway: its landing threshold is set
+#: src/panels/plan/planTools.tsx
+msgid "Click the runway's far end"
+msgstr "Клацніть дальній кінець смуги"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)"
 msgstr "Відкрити файл .mission (увесь план), файл .plan QGroundControl або файл .waypoints (місія, геозона чи точки збору: кожне потрапляє у свій список)"
@@ -51,6 +56,14 @@ msgstr "Домашньої точки ще немає"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Height ({altUnit})"
 msgstr "Висота ({altUnit})"
+
+#: src/panels/plan/planTools.tsx
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "Смуга: клацніть посадковий поріг, потім дальній кінець; після цього точки маршруту можна утримувати на заході на посадку"
+
+#: src/panels/plan/PlanMode.tsx
+msgid "The plan's runways and their approaches (RWY)"
+msgstr "Смуги плану та заходи на посадку на них (RWY)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Raw MAVLink parameter"
@@ -72,6 +85,11 @@ msgstr "Логи польоту (місія з них)"
 msgid "This list (rally points) as .waypoints…"
 msgstr "Цей список (точки збору) як .waypoints…"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "Кут заходу (°)"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Inclusion circle here"
 msgstr "Дозволене коло тут"
@@ -92,6 +110,10 @@ msgstr "Тип апарата, необроблені P1–P4, інструме�
 msgid "Fence <0>{summary}</0>"
 msgstr "Геозона <0>{summary}</0>"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "На якій висоті кут заходу проходить над точкою прицілювання, у системі відліку поруч. 0 над рельєфом: там він сягає землі; 15: проходить на 15 вище"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Laps <0>forever</0>"
 msgstr "Кола <0>без кінця</0>"
@@ -109,6 +131,11 @@ msgstr "Входити в перше барражування вздовж йо�
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "Заблоковано: висота"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "button: land on the runway from its other end"
+msgid "Reverse"
+msgstr "Розвернути"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
@@ -233,6 +260,11 @@ msgstr "Додати кути до цієї ділянки"
 msgid "Obstruction criterion"
 msgstr "Критерій перекриття"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "Дальній кінець"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export for QGroundControl"
 msgstr "Експортувати для QGroundControl"
@@ -273,6 +305,10 @@ msgstr "Місія, геозона й точки збору в одному фа
 msgid "Load file"
 msgstr "Завантажити файл"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Typed, the far end moves"
+msgstr "Після введення переміщується дальній кінець"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# point} other {# points}}"
 msgstr "{corners, plural, one {# точка} few {# точки} many {# точок} other {# точки}}"
@@ -293,6 +329,10 @@ msgstr "Позиція"
 #: src/panels/plan/PlanMenu.tsx
 msgid "Exclusion circle here"
 msgstr "Заборонене коло тут"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "Утримує точку на заході на цю смугу: вона лишається на продовженні осьової лінії й рухається разом зі смугою"
 
 #: src/panels/plan/SurveyPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
@@ -321,6 +361,10 @@ msgstr "{tooSmall, plural, one {# полігон має менше ніж 3 ку
 msgid "Save the whole plan (mission, fence, rally points, surveys, overlays) to {planFile}"
 msgstr "Зберегти весь план (місію, геозону, точки збору, зйомки, оверлеї) до {planFile}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The end landed over"
+msgstr "Кінець, над яким заходять на посадку"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey: a plane's turns flown as loiters"
 msgid "Loiter turns"
@@ -337,6 +381,10 @@ msgstr "Дві точки маршруту відрізка"
 #: src/panels/plan/planTools.tsx
 msgid "Click again to put it down."
 msgstr "Клацніть ще раз, щоб відкласти."
+
+#: src/panels/plan/planTools.tsx
+msgid "Drop this runway (Esc)"
+msgstr "Скасувати цю смугу (Esc)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every distance ({n} of {total} locked)"
@@ -368,9 +416,14 @@ msgstr "Розмістити центр клацанням на карті ек�
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Name"
 msgstr "Назва"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: elevation frame"
+msgstr "{runwayName}, напрямок {direction}: система відліку висоти"
 
 #. placeholder {0}: lists[k].length
 #: src/panels/plan/MissionButtons.tsx
@@ -440,6 +493,10 @@ msgstr "Читання місії {done}/{total}"
 msgctxt "survey pattern"
 msgid "Racetrack"
 msgstr "Іподром"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Start a runway here"
+msgstr "Почати смугу тут"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey area"
@@ -511,6 +568,11 @@ msgstr "Коло, всередині якого має лишатися апар
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
 msgstr "Кожна лінія продовжується за край ділянки на цю відстань, щоб розворот був поза ділянкою"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its landing direction"
+msgid "Heading (°)"
+msgstr "Курс (°)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock position"
@@ -684,6 +746,16 @@ msgstr "Немає оверлеїв. Клацніть <0>Завантажити 
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, one {{pattern}, # точка маршруту} few {{pattern}, # точки маршруту} many {{pattern}, # точок маршруту} other {{pattern}, # точки маршруту}}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "Точка прицілювання"
+
+#: src/panels/plan/planTools.tsx
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "{waypoints, plural, one {<0>#</0> waypoint + {cam} camera commands} other {<1>#</1> waypoints + {cam} camera commands}}"
 msgstr "{waypoints, plural, one {<0>#</0> точка маршруту + команди камери: {cam}} few {<1>#</1> точки маршруту + команди камери: {cam}} many {<1>#</1> точок маршруту + команди камери: {cam}} other {<1>#</1> точки маршруту + команди камери: {cam}}}"
@@ -691,6 +763,10 @@ msgstr "{waypoints, plural, one {<0>#</0> точка маршруту + кома
 #: src/panels/plan/MissionButtons.tsx
 msgid "The fence only, as one .waypoints file"
 msgstr "Лише геозона, одним файлом .waypoints"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Hold on a runway's approach"
+msgstr "Утримувати на заході на смугу"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
@@ -704,6 +780,10 @@ msgstr "Ще не перевірено"
 msgctxt "button: unlock the selected rows"
 msgid "Unlock"
 msgstr "Розблокувати"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "No runways. Pick <0>RWY</0> in the map's tools, then click the landing threshold and the far end."
+msgstr "Смуг немає. Виберіть <0>RWY</0> серед інструментів карти, потім клацніть посадковий поріг і дальній кінець."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Change the altitude frame of every mission item"
@@ -743,9 +823,17 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "ЗЙОМКА"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Remove this runway: the waypoints held on its approach stay where they are, unlocked"
+msgstr "Вилучити цю смугу: точки, утримувані на заході, лишаються на місці, розблоковані"
+
 #: src/panels/plan/PlanMenu.tsx
 msgid "Leg {legName}"
 msgstr "Відрізок {legName}"
+
+#: src/panels/plan/planTools.tsx
+msgid "Cancel"
+msgstr "Скасувати"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "the home position"
@@ -813,6 +901,10 @@ msgstr "Експортувати місію"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export rally points"
 msgstr "Експортувати точки збору"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "Кут заходу над горизонтом: точки, утримувані на заході, отримують від нього висоту, аж до висоти в точці прицілювання. Порожньо: їхні висоти вільні"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
@@ -934,6 +1026,14 @@ msgstr "Значення, яких немає в поточних стовпця
 msgid "Start a survey area: click the map for each corner, then Finish (or Esc)"
 msgstr "Почати ділянку зйомки: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Hold on {runwayName}'s approach"
+msgstr "Утримувати на заході на {runwayName}"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "Напрямок посадки, істинний: після введення смуга повертається навколо свого порога"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)"
 msgstr "Шлях місії, геозона й точки збору для перегляду в Google Earth (на землі: без висот)"
@@ -960,6 +1060,10 @@ msgstr "Дім"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "Редагувати ділянку, схему, інтервал, висоту й камеру цієї зйомки (режим «Зйомка»)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "Показувати на картах, як далеко кожна точка, утримувана на заході, від ближчого кінця смуги"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
@@ -1030,6 +1134,10 @@ msgstr "Вибір рамкою: розтягніть прямокутник, щ
 #: src/panels/plan/GcsPanel.tsx
 msgid "Home is the only ground station. Click the map (or <0>Add on map</0>) to place another crew's, to check where the link can be handed over."
 msgstr "Домашня точка — єдина наземна станція. Клацніть карту (або <0>Додати на карті</0>), щоб розмістити станцію іншого екіпажу й перевірити, де можна передати зв’язок."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "Куди на смузі веде кут заходу, рахуючи від кінця, над яким сідають"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -1127,6 +1235,10 @@ msgctxt "altitude frame: above mean sea level, abbreviated"
 msgid "Abs"
 msgstr "Абс."
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "Визначає {runwayName}: обидві точки утримуються на заході. Щоб змінити, поверніть смугу або зніміть одну з точок із заходу."
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read rally points"
 msgstr "Прочитати точки збору"
@@ -1146,6 +1258,11 @@ msgstr "Завершити цю ділянку зйомки (Esc); перетя�
 #: src/panels/plan/PlanMode.tsx
 msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one"
 msgstr "Показано на панелі «Місія»: щоб сховати цей список, покажіть там інший («Місія», «Геозона», «Збір»…)"
+
+#: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Runways"
+msgstr "Смуги"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use <0>Load</0> / <1>Load KML</1>."
@@ -1246,6 +1363,10 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "Шлях"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "Два напрямки посадки на смугу, кожен зі своїм заходом"
+
 #: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "Позиція антени в будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає її"
@@ -1257,6 +1378,15 @@ msgstr "Інструмент точок маршруту: клацання на 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "Барражування на кожному кінці лінії в протилежних напрямках, з’єднані відрізками, що перетинаються між ними (від одного кінця лінії до іншого: згини не враховуються): у кожне барражування входять на його колі й виходять по дотичній, кола повторює DO_JUMP"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgctxt "plan mode tab: runways, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+#: src/panels/plan/WaypointTablePanel.tsx
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach."
+msgstr "Визначає {runwayName}: обидві точки утримуються на куті заходу. Змініть кут на вкладці RWY або зніміть одну з точок із заходу."
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Concentric rings"
@@ -1278,6 +1408,11 @@ msgstr "Колір"
 #: src/panels/plan/GcsPanel.tsx
 msgid "Fresnel zone clearance (% of its radius)"
 msgstr "Вільна частина зони Френеля (% її радіуса)"
+
+#. placeholder {0}: runways.length
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
+msgstr "{0, plural, one {# смуга · ніколи не надсилається на апарат} few {# смуги · ніколи не надсилаються на апарат} many {# смуг · ніколи не надсилаються на апарат} other {# смуги · ніколи не надсилаються на апарат}}"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
@@ -1317,6 +1452,10 @@ msgstr "Експортувати до Google Earth"
 msgid "Finish line"
 msgstr "Завершити лінію"
 
+#: src/panels/plan/PlanMenu.tsx
+msgid "Reverse landing direction"
+msgstr "Змінити напрямок посадки на протилежний"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Spacing ({shortUnit})"
 msgstr "Інтервал ({shortUnit})"
@@ -1332,6 +1471,15 @@ msgstr "Розмістити клацанням на карті екрана М�
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Ширина смуги вздовж лінії, по половині з кожного боку; кола й пошуки такі ж завширшки. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "Висота ({altUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: approach angle"
+msgstr "{runwayName}, напрямок {direction}: кут заходу"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Rings inside the boundary, each `spacing` inside the last"
@@ -1360,6 +1508,11 @@ msgstr "Заблоковано: кут набору від попередньо�
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Зберегти весь план в інший файл .mission, у який далі записуватиме «Зберегти»"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "Сідати з іншого боку: точки, утримувані на одному заході, переходять на інший. Кожен кінець зберігає свій кут заходу"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
@@ -1403,9 +1556,17 @@ msgstr "Позиція у форматі {posLabel} (НАЛАШТУВАННЯ > 
 msgid "Altitude"
 msgstr "Висота"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "У будь-якому форматі, який читає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter застосовує"
+
 #: src/panels/plan/MissionButtons.tsx
 msgid "Load KML…"
 msgstr "Завантажити KML…"
+
+#: src/panels/plan/PlanModeSwitch.tsx
+msgid "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)"
+msgstr "Смуги: накреслені на карті, щоб утримувати точки на заході на посадку (ніколи не надсилаються на апарат)"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "Its marker on the maps, and its name where the path is hovered"
@@ -1428,6 +1589,11 @@ msgstr "Напрямок обох барражувань, як видно на �
 #: src/panels/plan/MissionButtons.tsx
 msgid "QGroundControl plan"
 msgstr "План QGroundControl"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "Напрямок"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
@@ -1561,6 +1727,7 @@ msgstr "Прибрати всі елементи місії («Скасуват�
 
 #: src/panels/plan/GcsPanel.tsx
 #: src/panels/plan/OverlayListPanel.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Remove?"
 msgstr "Прибрати?"
 
@@ -1575,6 +1742,10 @@ msgstr "Швидкість, з якою виконується пошук: за�
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
 msgstr "{how}: набирає висоту під кутом {angle}° від попередньої точки маршруту; найкрутіше на {stretch}: {up}° угору, {down}° униз. Не можна задати чи заблокувати."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Show distances"
+msgstr "Показувати відстані"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the rally points from the vehicle"
@@ -1609,6 +1780,10 @@ msgstr "{passes, plural, one {<0>#</0> лінія} few {<1>#</1> лінії} man
 msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Прочитати"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "Точки місії, утримувані на заході (стовпець «Смуга» списку команд)"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Lock bearing"
@@ -1646,6 +1821,11 @@ msgstr "Розвертатися з однієї лінії на наступн�
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "Показати вибрані точки маршруту на панелі «Місія»"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "Кінець смуги"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: показує {source}"
@@ -1658,6 +1838,10 @@ msgstr "Швидкий запис"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save as"
 msgstr "Зберегти як"
+
+#: src/panels/plan/PlanMenu.tsx
+msgid "Delete runway"
+msgstr "Видалити смугу"
 
 #: src/panels/plan/planTools.tsx
 msgid "Box select: drag a rectangle to select the points seen inside it, of every list shown (hold Ctrl to add to the selection). Right-drag still moves the view. Esc puts the tool down."
@@ -1797,10 +1981,19 @@ msgstr "Під’єднайте апарат, щоб прочитати його
 msgid "Use {name}"
 msgstr "Використовувати {name}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} far end"
+msgstr "{runwayName}, дальній кінець"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgctxt "survey sector search"
 msgid "Passes"
 msgstr "Проходи"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "Довжина ({lengthUnit})"
 
 #: src/panels/plan/PlanModeSwitch.tsx
 msgid "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints"
@@ -1811,6 +2004,11 @@ msgstr "Ділянки зйомки: намалюйте ділянку на ка
 msgid "{0, plural, one {# stretch, {handover}} other {# stretches, shortest {handover}}}"
 msgstr "{0, plural, one {# ділянка, {handover}} few {# ділянки, найкоротша {handover}} many {# ділянок, найкоротша {handover}} other {# ділянки, найкоротша {handover}}}"
 
+#: src/panels/plan/WaypointTablePanel.tsx
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "Смуга"
+
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected rally points in the Mission panel"
 msgstr "Показати вибрані точки збору на панелі «Місія»"
@@ -1818,6 +2016,11 @@ msgstr "Показати вибрані точки збору на панелі 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Delete this corner"
 msgstr "Видалити цей кут"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "Середина смуги"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Time <0>{timeText}</0>"
@@ -1872,10 +2075,6 @@ msgstr "Усі відстані заблоковано: клацніть, щоб
 msgid "Altitude frame for new points"
 msgstr "Система відліку висоти для нових точок"
 
-#: src/panels/plan/PlanMode.tsx
-msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)"
-msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, наземні станції)"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "{surveyName}, point {corner}"
 msgstr "{surveyName}, точка {corner}"
@@ -1923,6 +2122,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Концентрична"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "Через 1/3"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, one {# кут (потрібно 3+)} few {# кути (потрібно 3+)} many {# кутів (потрібно 3+)} other {# кута (потрібно 3+)}}"
@@ -1955,6 +2159,10 @@ msgstr "{0, plural, one {{files} уже існує. Замінити?} few {{fil
 #: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "Додати кути до цього полігона"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: aim point"
+msgstr "{runwayName}, напрямок {direction}: точка прицілювання"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -2146,6 +2354,11 @@ msgctxt "button: open a plan file"
 msgid "Load"
 msgstr "Завантажити"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "Початок смуги"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "altitude frames that differ"
 msgid "Mixed"
@@ -2191,6 +2404,11 @@ msgstr "Апарат використовує геозону, лише коли 
 #: src/panels/plan/planTools.tsx
 msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down."
 msgstr "Вибір ласо: обведіть точки петлею, щоб вибрати їх з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Esc відкладає інструмент."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "На заході"
 
 #: src/panels/plan/GcsPanel.tsx
 msgid "None found, altitude or terrain not known for part of the path"
@@ -2294,6 +2512,10 @@ msgstr "Перша точка, лівий бік"
 msgid "Effective Earth radius factor k"
 msgstr "Коефіцієнт ефективного радіуса Землі k"
 
+#: src/panels/plan/planTools.tsx
+msgid "Runway: click the landing threshold on the terrain, then the far end; waypoints can then be held on its approach"
+msgstr "Смуга: клацніть на рельєфі посадковий поріг, потім дальній кінець; після цього точки маршруту можна утримувати на заході на посадку"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Edge margin ({shortUnit})"
 msgstr "Відступ від краю ({shortUnit})"
@@ -2344,9 +2566,17 @@ msgctxt "button: shortest order for the selected rows"
 msgid "Shortest"
 msgstr "Найкоротший"
 
+#: src/panels/plan/PlanMode.tsx
+msgid "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Умістити: показати весь план (місію, геозону, точки збору, ділянки зйомки, смуги, наземні станції)"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every bearing is locked: click to unlock them all"
 msgstr "Усі пеленги заблоковано: клацніть, щоб розблокувати всі"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName} threshold"
+msgstr "{runwayName}, поріг"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the fence from the vehicle"
@@ -2484,9 +2714,19 @@ msgstr "Прочитати місію"
 msgid "% of F1"
 msgstr "% від F1"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "Через 1/4"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "Заблокувати всі позиції (заблоковано {n} з {total})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "Поріг"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Read fence"
@@ -2499,6 +2739,10 @@ msgstr "Найтісніший розворот між лініями (0 = WP_LO
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"
 msgstr "Ширина ({shortUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "Від чого вимірюється висота: від дому (Rel), рівня моря (Abs) чи землі в точці прицілювання (рельєф). Після зміни захід лишається на місці"
 
 #: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"
