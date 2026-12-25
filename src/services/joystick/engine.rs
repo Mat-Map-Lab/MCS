@@ -804,6 +804,7 @@ impl Handle {
             controls: snapshot.as_ref().map_or(&[], |s| &s.controls),
             switch_on: &|id| snapshot.as_ref().is_some_and(|s| s.state.switches.get(id) == Some(&true)),
             mission_command: &|wp| hub.mission_command(v.sysid, wp),
+            style: &crate::confirm_styles::of,
         };
         let step = match action_for(item, &v, &known) {
             Ok(a) => presses.press(key, name, item, a, v.armed, Instant::now()),

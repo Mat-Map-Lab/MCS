@@ -23,6 +23,8 @@ const LOG_LINES: usize = 200;
 pub struct State {
     pub running: bool,
     pub starting: bool,
+    /// The last start got as far as a connection.
+    pub ready: bool,
     pub message: String,
     pub progress: Option<f32>,
     pub log: VecDeque<String>,
@@ -136,7 +138,7 @@ impl Runner {
             let mut s = self.state();
             s.log.clear();
             s.message.clear();
-            (s.starting, s.progress) = (true, None);
+            (s.starting, s.ready, s.progress) = (true, false, None);
             s.say(&format!("Starting {vehicle} simulator"));
         }
         let me = self.0.clone();
@@ -154,7 +156,10 @@ impl Runner {
             let mut s = lock(&me.state);
             s.starting = false;
             match done {
-                Ok(()) => s.say("Ready: MCS is connected to the simulator."),
+                Ok(()) => {
+                    s.ready = true;
+                    s.say("Ready: MCS is connected to the simulator.");
+                }
                 Err(e) => {
                     s.say(&format!("Failed: {e}"));
                     (s.running, s.progress) = (false, None);
@@ -275,6 +280,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         let s = r.state();
+        assert!(!s.ready);
         assert!(!s.starting && !s.running);
         let last = s.log.back().unwrap();
         assert!(last.contains("Failed: custom simulator not found"), "{last}");

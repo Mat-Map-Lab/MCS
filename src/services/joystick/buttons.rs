@@ -15,8 +15,9 @@ use mcs_mission::mission_commands;
 use mcs_vehicle::modes::{self, Firmware};
 use mcs_vehicle::vehicle::VehicleState;
 
+use crate::confirm_styles::{Mode, Style};
+
 const DOUBLE: Duration = Duration::from_millis(3000);
-const HOLD: Duration = Duration::from_millis(3000);
 const QUICK_SLOTS: usize = 7;
 
 /// QUICK_MODES in src/panels/actions/actionTiles.tsx.
@@ -101,11 +102,28 @@ pub struct Known<'a> {
     pub switch_on: &'a dyn Fn(&str) -> bool,
     /// The command of the vehicle's mission item with this number.
     pub mission_command: &'a dyn Fn(u16) -> Option<u16>,
+    /// How a button of the Actions tab asks (SETTINGS > Confirmations).
+    pub style: &'a dyn Fn(&str) -> Style,
 }
 
-/// What `item` does for this vehicle now, or why it can't. How each asks is the app's default
-/// (src/shell/confirmStyles.ts).
+/// What `item` does for this vehicle now, or why it can't.
 pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Action, String> {
+    // Asks as chosen for the button `id`.
+    let styled = |id: &str, a: Action| {
+        let s = (known.style)(id);
+        let how = match s.mode {
+            _ if s.only_armed && !v.armed => How::Now,
+            Mode::None => How::Now,
+            Mode::Double => How::Twice,
+            Mode::Hold => How::Hold(Duration::from_millis(s.hold_ms.into())),
+            Mode::Dialog => How::Dialog,
+        };
+        Action {
+            how,
+            allow_armed: s.allow_armed,
+            ..a
+        }
+    };
     if let Some(mode) = item.strip_prefix("mode:") {
         let name = match mode.strip_prefix("quick:") {
             Some(n) => n.parse::<usize>().ok().and_then(|n| quick_modes(v.firmware).get(n)).copied(),
@@ -116,7 +134,7 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
         let m = modes::modes(fw).iter().find(|m| m.name.eq_ignore_ascii_case(name));
         let m = m.ok_or_else(|| format!("{fw:?} has no {name} mode"))?;
         return Ok(if m.name == "RTL" {
-            action("RTL", "RTL?", How::Twice, Run::Rtl)
+            styled("rtl", action("RTL", "RTL?", How::Now, Run::Rtl))
         } else {
             action(m.name, format!("{}?", m.name), How::Now, Run::Mode(m.number))
         });
@@ -141,15 +159,24 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
         });
     }
     match item {
-        "arm" if v.armed => Ok(action("Disarm", "Disarm?", How::Twice, Run::Arm(false))),
-        "arm" => Ok(action("Arm", "Arm?", How::Twice, Run::Arm(true))),
+        "arm" if v.armed => Ok(styled("disarm", action("Disarm", "Disarm?", How::Now, Run::Arm(false)))),
+        "arm" => Ok(styled("arm", action("Arm", "Arm?", How::Now, Run::Arm(true)))),
         "safety" => match v.outputs_active {
             None => Err("the vehicle doesn't report a safety switch".into()),
-            Some(true) => Ok(action("Safe the servos", "Safe the servos?", How::Hold(HOLD), Run::Servos(false))),
-            Some(false) => Ok(action("Make servos live", "Make servos live?", How::Twice, Run::Servos(true))),
+            Some(true) => Ok(styled(
+                "servosSafe",
+                action("Safe the servos", "Safe the servos?", How::Now, Run::Servos(false)),
+            )),
+            Some(false) => Ok(styled(
+                "servosLive",
+                action("Make servos live", "Make servos live?", How::Now, Run::Servos(true)),
+            )),
         },
-        "reboot" => Ok(action("Reboot Vehicle", "Reboot now?", How::Dialog, Run::Reboot)),
-        "wpPrev" | "wpNext" | "restartMission" => waypoint(item, v, known.mission_command),
+        "reboot" => Ok(styled("rebootVehicle", action("Reboot Vehicle", "Reboot now?", How::Now, Run::Reboot))),
+        "wpPrev" | "wpNext" | "restartMission" => {
+            let a = waypoint(item, v, known.mission_command)?;
+            Ok(if item == "restartMission" { styled(item, a) } else { a })
+        }
         _ => Err("a joystick button can't press that button".into()),
     }
 }
@@ -170,7 +197,7 @@ fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) 
     let name = mission_commands::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into());
     let what = format!("Set current to {} - {name}", to - first + 1);
     Ok(if item == "restartMission" {
-        action("Restart Mission", "Restart from 1?", How::Twice, Run::SetCurrent(to))
+        action("Restart Mission", "Restart from 1?", How::Now, Run::SetCurrent(to))
     } else {
         action(what.clone(), what + "?", How::Now, Run::SetCurrent(to))
     })
@@ -256,12 +283,15 @@ impl Presses {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::confirm_styles::Styles;
 
     const NOTHING: Known<'static> = Known {
         controls: &[],
         switch_on: &|_| false,
         mission_command: &|_| None,
+        style: &|id| Styles::default().get(id),
     };
+    const HOLD: Duration = Duration::from_millis(3000);
 
     fn plane() -> VehicleState {
         let mut v = VehicleState::new(1, 1);
@@ -301,6 +331,32 @@ mod tests {
         );
         p.clear();
         assert!(matches!(p.press(a(), "A", "arm", arm, false, later(4700)), Step::Tell(_)), "turned off between");
+    }
+
+    #[test]
+    fn asks_as_chosen_for_the_button() {
+        let mut chosen = Styles::default();
+        let style = |mode, allow_armed| Style {
+            mode,
+            hold_ms: 1200,
+            allow_armed,
+            only_armed: false,
+        };
+        chosen.set("rtl", style(Mode::Hold, true));
+        chosen.set("arm", style(Mode::Dialog, true));
+        chosen.set("rebootVehicle", style(Mode::None, false));
+        let known = Known {
+            style: &|id| chosen.get(id),
+            ..NOTHING
+        };
+        let how = |item: &str| action_for(item, &plane(), &known).unwrap().how;
+        assert_eq!(how("mode:RTL"), How::Hold(Duration::from_millis(1200)));
+        assert_eq!((how("arm"), how("mode:Loiter")), (How::Dialog, How::Now));
+        let reboot = action_for("reboot", &plane(), &known).unwrap();
+        assert!(matches!(
+            Presses::default().press(a(), "A", "reboot", reboot, true, Instant::now()),
+            Step::Refuse(_)
+        ));
     }
 
     #[test]

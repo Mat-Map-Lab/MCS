@@ -53,8 +53,9 @@ pub struct Sim {
     runner: Runner,
     heights: Arc<dyn HeightSource>,
     frames: Vec<SitlFrameInfo>,
-    /// "Re-download simulator": for one start, never saved.
+    /// "Re-download simulator": until a start with it worked, never saved.
     update: bool,
+    updating: bool,
     ground: Ground,
     browsing: Option<(File, Receiver<Option<PathBuf>>)>,
 }
@@ -72,6 +73,7 @@ impl Sim {
             heights,
             frames: mcs_vehicle::sitl::frames(),
             update: false,
+            updating: false,
             ground: Ground::default(),
             browsing: None,
         }
@@ -94,10 +96,13 @@ impl Sim {
     fn start(&mut self, o: &SimOptions) {
         let name = VEHICLES.iter().find(|v| v.0 == o.vehicle).map_or("", |v| v.1);
         self.runner.start(name, o.sitl(self.update, self.runner.port()));
-        self.update = false;
+        self.updating = self.update;
     }
 
     fn poll(&mut self, o: &mut SimOptions, ctx: &egui::Context) {
+        if self.updating && self.runner.state().ready {
+            (self.update, self.updating) = (false, false);
+        }
         if let Some((file, rx)) = &self.browsing {
             match rx.try_recv() {
                 Err(TryRecvError::Empty) => {}
