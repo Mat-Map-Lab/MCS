@@ -11,25 +11,24 @@ app, so that anyone can take the work over. Remove this file once everything her
 - **Keeping it current:** whoever finishes, starts or drops something changes its line here in the same
   commit. "Done" means in this branch, with tests, and looked at on screen.
 
-Last gone through: 2026-12-24, at `e226ccac`.
+Last gone through: 2026-12-24, at `9aa1447f`.
 
 ## Next, in this order
 
-1. Curved lines (spirals, loiters, splines) drawn cleanly at every zoom. *In progress.*
-2. Telemetry recording (`.tlog`), on by default, same folder and file names. *In progress.*
-3. The plan kept between runs, then Mission Graph. *Started: `parity/mission-kept`.*
-4. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
+1. Telemetry recording (`.tlog`), on by default, same folder and file names. *In progress.*
+2. The plan kept between runs, then Mission Graph. *In progress.*
+3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
-5. Runway tool, then the new loiters and surveys (#302).
-6. The rest of the tables below, most used first.
+4. Runway tool, then the new loiters and surveys (#302).
+5. The rest of the tables below, most used first.
 
 CI and packages are worked on beside it, see "Release".
 
 ## Unfinished work
 
 Each branch is one unfinished commit on an older state of this branch. None was reviewed, and none was
-checked to compile: treat it as a draft. Merge this branch into it first. They are local to the PC the
-work was done on until someone pushes them.
+checked to compile: treat it as a draft. Merge this branch into it first. They exist only
+on the PC the work was done on: what they hold comes to this branch piece by piece, once it works.
 
 | Branch | Holds |
 |---|---|
@@ -59,7 +58,7 @@ work was done on until someone pushes them.
 |---|---|---|
 | Waypoints with legs, fence, rally, overlays, surveys, ground stations; Read, Write, files | Done | `src/panels/plan/`, `src/mission/` |
 | Number cells: wheel steps, whole value selected on entering | Done | `NumCell` |
-| Curved lines | In progress | `src/mission/` |
+| Curved lines, 2D and 3D | Done (`src/line.rs`). Rounder circles than before, and dashes run along the whole path. Not looked at: vehicle and log tracks, 3D close up, other GPUs | #274, #302 |
 | Plan kept between runs, last home | Missing (`parity/mission-kept`) | `planAutosave.ts`, `lastHome.ts` |
 | Mission Graph panel | Missing (`parity/mission-kept`; drawing in `src/mission/graph_ui.rs`) | `src/panels/graph/` |
 | Runway tool | Missing; plans keep their runways | #306 |
