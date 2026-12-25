@@ -368,10 +368,13 @@ impl LogMap {
         let uid = row.map(|i| self.plan.uid(i));
         self.plan.show_current(uid);
         let heights = &world.height_source;
-        let analyses = self.analyses.get_or_insert_with(|| [0, 1].map(|_| Analysis::new(heights.clone(), ui.ctx())));
+        let analyses = self
+            .analyses
+            .get_or_insert_with(|| [0, 1].map(|_| Analysis::new(heights.clone(), &crate::mission::waker(ui.ctx()))));
+        let (shown, wake) = (crate::mission::lengths(ui.ctx()), crate::mission::waker(ui.ctx()));
         // The log's vehicle isn't the one connected: no parameters.
-        analyses[0].update(&self.plan, None, Rally::Vehicle { read: false }, ui.ctx());
-        analyses[1].update(&self.none, None, Rally::Plan, ui.ctx());
+        analyses[0].update(&self.plan, None, Rally::Vehicle { read: false }, &shown, &wake);
+        analyses[1].update(&self.none, None, Rally::Plan, &shown, &wake);
         let cx = &MapCx {
             shown: Shown {
                 vehicle: &self.plan,

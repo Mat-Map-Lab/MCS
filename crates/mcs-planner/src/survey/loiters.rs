@@ -8,8 +8,8 @@
 //! (ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
 
 use super::*;
-use crate::mission::fallbacks::loiter_radius_flown;
-use crate::mission::tangent::{Round, entry_waypoint, tangent_point};
+use crate::fallbacks::loiter_radius_flown;
+use crate::tangent::{Round, entry_waypoint, tangent_point};
 
 const LOITER_TURNS: u16 = 18;
 const DO_JUMP: u16 = 177;

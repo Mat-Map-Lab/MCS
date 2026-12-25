@@ -24,8 +24,8 @@ use crate::confirm::{Confirm, How};
 use crate::dock::Screen;
 use crate::mission::analysis::Analysis;
 use crate::mission::files::{self, Save};
-use crate::mission::gcs_ui::LosReport;
 use crate::mission::holds::{self, HomeMatch};
+use crate::mission::los::LosReport;
 use crate::mission::overlay_ui::{self, plural};
 use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
@@ -1319,8 +1319,14 @@ mod tests {
         plan.set_mode(Mode::Mission);
         let (mut panel, mut a) = (MissionPanel::default(), None);
         let mut draw = |ui: &mut Ui, plan: &mut Plan| {
-            let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), ui.ctx()));
-            a.update(plan, None, crate::mission::analysis::Rally::Plan, ui.ctx());
+            let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), &crate::mission::waker(ui.ctx())));
+            a.update(
+                plan,
+                None,
+                crate::mission::analysis::Rally::Plan,
+                &crate::mission::lengths(ui.ctx()),
+                &crate::mission::waker(ui.ctx()),
+            );
             panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a, None);
         };
         let mut h = Hand::new(plan);

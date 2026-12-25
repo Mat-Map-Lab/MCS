@@ -8,6 +8,7 @@
 extern crate mcs_web_std as std;
 
 // Under the paths they had in the app.
+pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
 
@@ -45,7 +46,6 @@ pub mod net_ui;
 pub mod old_app;
 pub mod on_screen;
 pub mod params;
-pub mod plan;
 pub mod plots;
 pub mod popout;
 pub mod profile;
@@ -106,13 +106,16 @@ use map_world::{MapWorld, VehicleUpdate};
 use maps::{Maps, Start};
 use mcs_mission::MissionKind;
 use messages::{Inbox, Messages};
+use mission::analysis::VehicleParams;
 use mission::analysis::{Analysis, Rally};
 use mission::fallbacks::fallback_params;
+use mission::files::GENERATOR;
 use mission::geo::LatLon;
 use mission::graph_ui::GraphPanel;
 use mission::kept::{self, Kept};
 use mission::los::Aircraft;
 use mission::table::selected_legs;
+use mission::{lengths, waker};
 use mission_ui::{MissionPanel, Target};
 use motion::{Attitude, Fix};
 use params::Params;
@@ -315,7 +318,7 @@ impl App {
         let old_app = real.then(|| old_app::look(first, &dock, &cc.egui_ctx)).flatten();
         #[cfg(target_arch = "wasm32")]
         old_app::storage::take_plan();
-        let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
+        let kept_plan = Kept::start(kept::file().filter(|_| real), GENERATOR, &waker(&cc.egui_ctx));
         // Runs by script stay on this PC.
         let by_script = o.bench.is_some() || o.screenshot.is_some() || o.script.is_some();
         let mut connection = Connection::new(o.lan || !by_script);
@@ -364,7 +367,7 @@ impl App {
         if let Some(p) = o.plan {
             mission.open_path(p, &cc.egui_ctx);
         }
-        let [of_plan, of_vehicle] = [0, 1].map(|_| Analysis::new(sources.heights.clone(), &cc.egui_ctx));
+        let [of_plan, of_vehicle] = [0, 1].map(|_| Analysis::new(sources.heights.clone(), &waker(&cc.egui_ctx)));
         let commands = Commands {
             hub: hub.clone(),
             inbox: inbox.clone(),
@@ -539,13 +542,14 @@ impl App {
             self.params.ask_for(fallback_params(family));
         }
         let view = self.params.view();
-        let params = v.map(|_| &view);
+        let params = v.map(|_| &view as &dyn VehicleParams);
+        let (shown, wake) = (lengths(ctx), waker(ctx));
         self.plan.follow_vehicle(target.own_family(), params.and_then(|v| v.get("WP_LOITER_RAD")));
-        if let Some(warning) = self.of_plan.update(&self.plan, params, Rally::Plan, ctx) {
+        if let Some(warning) = self.of_plan.update(&self.plan, params, Rally::Plan, &shown, &wake) {
             toast::warn(ctx, warning);
         }
         let read = self.has_read()[2];
-        self.of_vehicle.update(&self.on_vehicle, params, Rally::Vehicle { read }, ctx);
+        self.of_vehicle.update(&self.on_vehicle, params, Rally::Vehicle { read }, &shown, &wake);
         let home = v.and_then(|v| v.home.as_ref()).map(|h| (h.lat, h.lon));
         let now = v.filter(|v| v.has_position && v.position_fresh).map(|v| Aircraft {
             sysid: v.sysid,
@@ -553,8 +557,8 @@ impl App {
             alt: f64::from(v.alt_msl),
         });
         // Not at every step of a drag.
-        self.of_plan.check_los(&self.plan, &self.plan.gcs, home, now, Duration::from_millis(400), ctx);
-        self.of_vehicle.check_los(&self.on_vehicle, &self.plan.gcs, home, now, Duration::ZERO, ctx);
+        self.of_plan.check_los(&self.plan, &self.plan.gcs, home, now, Duration::from_millis(400), &wake);
+        self.of_vehicle.check_los(&self.on_vehicle, &self.plan.gcs, home, now, Duration::ZERO, &wake);
         self.plan.lit_legs.0 = selected_legs(&self.plan, &self.of_plan.legs);
         // Started with a view to look at: the plan it was started with doesn't move it.
         if self.plan.fit.is_some() && std::mem::take(&mut self.view_given) {
@@ -640,11 +644,11 @@ impl App {
         self.part(ctx, Part::VehicleLists, Self::take_vehicle_mission);
         self.part(ctx, Part::VehiclePages, |s| s.poll_setup(ctx));
         self.part(ctx, Part::PlanChecks, |s| {
-            s.home_ground.poll(&mut s.plan, &s.heights, ctx);
+            s.home_ground.poll(&mut s.plan, &s.heights, &waker(ctx));
             s.work_out(ctx);
         });
         self.part(ctx, Part::PlanKept, |s| {
-            if let Some(problem) = s.kept.poll(&s.plan, ctx) {
+            if let Some(problem) = s.kept.poll(&s.plan, &waker(ctx)) {
                 toast::warn(ctx, problem);
             }
         });

@@ -3,7 +3,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
-use crate::platform::{self, Next};
+use mcs_platform::{self as platform, Next};
 use mcs_util::sync::lock;
 
 struct Job<R, T> {

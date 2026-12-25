@@ -29,8 +29,8 @@ fn alts(p: &Plan) -> Vec<f64> {
 fn shown() -> impl FnMut(&mut Ui, &mut Plan) {
     let (mut table, mut a) = (Table::default(), None);
     move |ui: &mut Ui, plan: &mut Plan| {
-        let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), ui.ctx()));
-        a.update(plan, None, Rally::Plan, ui.ctx());
+        let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), &crate::mission::waker(ui.ctx())));
+        a.update(plan, None, Rally::Plan, &crate::mission::lengths(ui.ctx()), &crate::mission::waker(ui.ctx()));
         table.ui(ui, plan, Mission, a);
     }
 }

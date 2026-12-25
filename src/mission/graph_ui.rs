@@ -15,10 +15,11 @@ use mcs_mission::MissionKind;
 
 use super::analysis::{Analysis, CLEARANCE};
 use super::geo::{LatLon, home_set};
-use super::graphs::{Caution, Graph, GraphKind, GraphWorker, Ink, Input, Request, Shown, nice_ticks, terrain_assumption};
+use super::graphs::{Caution, Graph, GraphKind, GraphWorker, Ink, Input, Measure, Request, Shown, nice_ticks, terrain_assumption};
 use super::ground_check::Level;
 use super::profile::RouteLeg;
 use super::terrain_legs::{GroundStatus, clearance_of, has_terrain_waypoint};
+use crate::data_dir::mission_ground;
 use crate::plan::{Plan, Uid};
 use crate::settings::Key;
 use crate::theme::{self, Theme};
@@ -292,6 +293,13 @@ fn vline(px: f32, axes: &Axes, stroke: Stroke) -> Shape {
     Shape::vline(px, axes.plot.y_range(), stroke)
 }
 
+fn quantity(m: Measure) -> Quantity {
+    match m {
+        Measure::Alt => Quantity::Alt,
+        Measure::Dist => Quantity::Dist,
+    }
+}
+
 /// The grid, the y axis, and the lines to read the values against.
 fn frame(g: &Graph, axes: &Axes, u: &Units, t: &Theme, x_label: &str, d: &mut Drawn) {
     let plot = axes.plot;
@@ -303,14 +311,14 @@ fn frame(g: &Graph, axes: &Axes, u: &Units, t: &Theme, x_label: &str, d: &mut Dr
         strong: false,
         outlined: false,
     };
-    let per = g.y.map_or(1.0, |q| u.convert(q, 1.0));
+    let per = g.y.map_or(1.0, |m| u.convert(quantity(m), 1.0));
     for v in nice_ticks(axes.y.0 * per, axes.y.1 * per, f64::from((plot.height() / 40.0).floor()).max(2.0)) {
         let y = axes.py(v / per);
         d.back.push(Shape::hline(plot.x_range(), y, Stroke::new(1.0, t.row_line)));
         let text = units::trimmed(v, 6) + if g.y.is_none() { "°" } else { "" };
         d.texts.push(muted(pos2(plot.left() - 4.0, y), Align2::RIGHT_CENTER, text));
     }
-    let unit = g.y.map_or("deg", |q| u.label(q));
+    let unit = g.y.map_or("deg", |m| u.label(quantity(m)));
     d.texts.push(muted(axes.all.min + vec2(4.0, 13.0), Align2::LEFT_BOTTOM, unit.into()));
     d.texts.push(muted(pos2(plot.right(), axes.all.bottom()), Align2::RIGHT_BOTTOM, x_label.into()));
 }
@@ -684,6 +692,7 @@ impl GraphPanel {
                 m,
                 text: units::of(ctx).format(Quantity::Alt, m, 0),
             },
+            dataset: mission_ground(),
         };
         self.worker.request(request, a.heights(), || {
             let ctx = ctx.clone();
@@ -971,10 +980,10 @@ impl GraphPanel {
                 if let Some(v) = v.filter(|v| v.is_finite()) {
                     inside.circle(pos2(x, axes.py(v)), 4.0, color, Stroke::new(2.0, t.bg_panel));
                 }
-                let value = v.map_or("—".into(), |v| format_y(s.graph.y, v, &u));
+                let value = v.map_or("—".into(), |v| format_y(s.graph.y.map(quantity), v, &u));
                 lines.push((Some(color), t.text, vec![(format!("{}: ", series.name), false), (value, true)]));
             }
-            if s.graph.y != Some(Quantity::Alt)
+            if s.graph.y != Some(Measure::Alt)
                 && let Some(alt) = q.alt
             {
                 lines.push(muted_line(format!("Altitude {} AMSL", u.format(Quantity::Alt, alt, 0)), &t));
@@ -1172,7 +1181,7 @@ mod tests {
                 ..Default::default()
             };
             panel.kind_key().set(&kind);
-            let a = Analysis::new(Arc::new(FakeHeights), &ctx);
+            let a = Analysis::new(Arc::new(FakeHeights), &crate::mission::waker(&ctx));
             let mut t = Self {
                 ctx,
                 panel,
@@ -1193,7 +1202,13 @@ mod tests {
                 ..Default::default()
             };
             let mut out = self.ctx.clone().run_ui(input, |ui| {
-                self.a.update(&self.plan, None, Rally::Plan, ui.ctx());
+                self.a.update(
+                    &self.plan,
+                    None,
+                    Rally::Plan,
+                    &crate::mission::lengths(ui.ctx()),
+                    &crate::mission::waker(ui.ctx()),
+                );
                 self.panel.ui(ui, &mut self.plan, &self.a);
             });
             out.textures_delta.clear();

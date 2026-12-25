@@ -9,6 +9,7 @@ use mcs_map::antenna_los::LosStatus;
 use mcs_mission::missionfile::LosCriterion;
 
 use super::geo::{LatLon, home_set, wrap_lon};
+use super::los::{Live, LosReport, Site, Station};
 use super::overlay_ui::{FONT, Head, color_cell, empty, name_cell, plural, remove_button, table};
 use crate::coords;
 use crate::plan::Plan;
@@ -21,56 +22,28 @@ pub const HOME_COLOR: Color32 = Color32::from_rgb(0x2f, 0x7f, 0xd8);
 /// A new ground station, in `Plan::gcs_pick`.
 const NEW: u32 = 0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Station {
-    Home,
-    /// A point, by its id.
-    Point(u32),
+/// Map data, the same in every theme.
+pub const fn los_color(s: LosStatus) -> Color32 {
+    match s {
+        LosStatus::Clear => Color32::from_rgb(0x1a, 0x9e, 0x4b),
+        LosStatus::Fresnel => Color32::from_rgb(0xf2, 0xc2, 0x00),
+        LosStatus::Blocked => Color32::from_rgb(0xd4, 0x2a, 0x2a),
+        LosStatus::Unknown => Color32::from_rgb(0x8a, 0x8f, 0x98),
+    }
 }
 
-/// The line to the vehicle now.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Live {
-    pub status: LosStatus,
-    /// m against the criterion (negative: obstructed by that much).
-    pub clearance: Option<f64>,
-}
-
-/// What a map with Antenna LOS on found (src/panels/map3d/antennaLos.ts).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct LosReport {
-    /// The stations checked; `live` follows their order.
-    pub stations: Vec<Station>,
-    /// Why the check failed.
-    pub error: Option<String>,
-    /// The obstructed stretches' lengths, m.
-    pub obstructed: Vec<f64>,
-    /// With several stations: the lengths of the stretches two or more see clearly.
-    pub overlapped: Vec<f64>,
-    /// The share (0..1) of the path whose terrain isn't known; None: not checked yet.
-    pub unknown: Option<f64>,
-    /// The share where a second clear link isn't known.
-    pub overlap_unknown: Option<f64>,
-    /// Parts of the path have no known altitude.
-    pub partial: bool,
-    /// None: no vehicle position.
-    pub live: Vec<Option<Live>>,
-    /// Used while the plan has no cruise speed, m/s.
-    pub vehicle_cruise: Option<f64>,
-}
-
-impl LosReport {
-    /// None: this station isn't checked.
-    fn live_of(&self, s: Station) -> Option<Option<Live>> {
-        let i = self.stations.iter().position(|x| *x == s)?;
-        Some(self.live.get(i).copied().flatten())
+/// A station's, as in its table.
+pub fn site_color(s: &Site) -> Color32 {
+    match s.station {
+        Station::Home => HOME_COLOR,
+        Station::Point(_) => theme::from_hex(&s.color).unwrap_or(Color32::WHITE),
     }
 }
 
 pub fn status_color(ui: &Ui, s: LosStatus) -> Color32 {
     match s {
         LosStatus::Unknown => theme::of(ui.ctx()).text_muted,
-        s => super::los::color(s),
+        s => los_color(s),
     }
 }
 

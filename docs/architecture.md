@@ -28,6 +28,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-geo`, `mcs-util`, `mcs-net`                                                                                                                                                          |
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
 | `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
+| `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
@@ -60,7 +61,7 @@ src/                    the app
   video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   gpu.rs, markers.rs, cache.rs, tiles.rs, terrain.rs, terrain_gpu.rs, heights.rs   drawing maps
-  plan.rs, mission_ui.rs, mission/   the plan, its panel, and what follows from it
+  mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
   web.rs                the page's start, in a browser
@@ -79,6 +80,15 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
 crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` and `crate::settings`
   src/lib.rs, desktop.rs, browser.rs   work beside the UI, file dialogs, downloads: a thread, or a page's turns
   src/settings.rs       saved settings: `Key`, each declared once with its default
+crates/mcs-planner/   the plan and what follows from it; the app has it as `crate::plan` and in `crate::mission`
+  src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection and undo; its runways
+  src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
+  src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
+  src/survey.rs, survey_rows.rs   surveys, and the rows made from them
+  src/constraints.rs, fallbacks.rs   locks between waypoints; what the firmware uses for 0
+  src/ground_check.rs, los.rs, expected_path.rs   the long work, each on a thread (`worker.rs`); the
+                        ground is given to it (`GroundSource`), and so is how to ask for a frame (`Wake`)
+  src/kept.rs           the plan kept between runs
 crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count

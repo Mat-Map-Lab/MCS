@@ -23,6 +23,7 @@ mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-mission = { path = "crates/mcs-mission" }
 mcs-net = { path = "crates/mcs-net" }
+mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
 mcs-plugin = { path = "crates/mcs-plugin" }
 mcs-rtk = { path = "crates/mcs-rtk" }

@@ -6,15 +6,15 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 use std::time::Duration;
 
-use eframe::egui;
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_mission::missionfile::GroundStations;
 
+use super::Wake;
 use super::expected_path::{Follower, Mission};
 use super::fallbacks::fallback_params;
 use super::geo::{self, LatLon, PathPoint};
-use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Options, Request};
+use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, GroundSource, Length, Options, Request};
 use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
 use super::los::{self, Aircraft, Ask, Los};
 use super::radii::{RadiusCircle, mission_radii};
@@ -23,11 +23,8 @@ use super::terrain_legs::{
     ClimbLimits, LoiterPaths, TerrainOff, VehicleModel, Visit, clearance_of, climb_limits, flown_visits, has_terrain_waypoint, loiter_arc, loiter_paths,
     terrain_off_for,
 };
-use crate::heights::HeightSource;
-use crate::params::View;
 use crate::plan::{Item, Plan};
-use crate::settings::Key;
-use crate::units::{self, Quantity};
+use mcs_platform::settings::Key;
 
 /// Closer to the ground than this (m) is marked; the same setting as the app's.
 pub const CLEARANCE: Key<Option<f64>> = Key::new("plan.clearance", || None);
@@ -41,6 +38,23 @@ pub enum Rally {
     Plan,
     /// The vehicle's (its list in `Plan`), read or not yet.
     Vehicle { read: bool },
+}
+
+/// The shown vehicle's parameters.
+pub trait VehicleParams {
+    fn connected(&self) -> bool;
+    /// Its full list was read.
+    fn loaded(&self) -> bool;
+    /// From the full list.
+    fn listed(&self, name: &str) -> Option<f64>;
+    /// From the full list, else as read by name.
+    fn get(&self, name: &str) -> Option<f64>;
+}
+
+/// Lengths (m) as the user reads them, in whole numbers.
+pub struct Lengths {
+    pub distance: Length,
+    pub altitude: Length,
 }
 
 pub struct Analysis {
@@ -75,13 +89,13 @@ pub struct Analysis {
     pub expected: Follower,
     /// Where the ground stations see it from.
     pub los: Los,
-    heights: Arc<dyn HeightSource>,
+    heights: Arc<dyn GroundSource>,
     ground: GroundCheck,
 }
 
 impl Analysis {
-    pub fn new(heights: Arc<dyn HeightSource>, ctx: &egui::Context) -> Self {
-        let wake = ctx.clone();
+    pub fn new(heights: Arc<dyn GroundSource>, wake: &Wake) -> Self {
+        let wake = wake.clone();
         Self {
             of: None,
             checked_of: None,
@@ -102,7 +116,7 @@ impl Analysis {
             terrain_off: None,
             expected: Follower::default(),
             los: Los::default(),
-            ground: GroundCheck::new(heights.clone(), move || wake.request_repaint()),
+            ground: GroundCheck::new(heights.clone(), move || wake.now()),
             heights,
         }
     }
@@ -131,9 +145,10 @@ impl Analysis {
         result.marks.get(&row).map_or(&[], Vec::as_slice)
     }
 
-    /// `v`: the shown vehicle's parameters, when the plan is for it. Call every frame: it works
+    /// `v`: the shown vehicle's parameters, when the plan is for it. `shown`: how the texts give
+    /// lengths. Call every frame: it works
     /// only when something changed. The text to warn with, when terrain following is found off.
-    pub fn update(&mut self, plan: &Plan, v: Option<&View>, rally: Rally, ctx: &egui::Context) -> Option<&'static str> {
+    pub fn update(&mut self, plan: &Plan, v: Option<&dyn VehicleParams>, rally: Rally, shown: &Lengths, wake: &Wake) -> Option<&'static str> {
         let family = plan.family;
         let get = |n: &str| v.and_then(|v| v.get(n));
         let params: HashMap<String, f64> = fallback_params(family).iter().filter_map(|n| Some((n.to_string(), get(n)?))).collect();
@@ -150,27 +165,21 @@ impl Analysis {
             self.of = Some(of);
             self.revision += 1;
             self.params = params;
-            warn = self.work_out(plan, v.is_some_and(View::connected), rally);
+            warn = self.work_out(plan, v.is_some_and(VehicleParams::connected), rally);
         }
-        let list = v.filter(|v| v.editable() && !v.list.params.is_empty());
-        let param = |n: &str| list.and_then(|v| v.list.param(n)).map(|p| p.value);
+        let list = v.filter(|v| v.loaded());
+        let param = |n: &str| list.and_then(|v| v.listed(n));
         self.expected
-            .update(family, list.is_some(), &param, self.revision, self.ground.ground(), ctx, || Mission {
+            .update(family, list.is_some(), &param, self.revision, self.ground.ground(), wake, || Mission {
                 home: plan.home().cloned(),
                 rows: plan.rows().to_vec(),
                 jumps: self.jumps.clone(),
                 loiters: self.loiters.clone(),
                 rally: plan.doc(MissionKind::Rally).rows().to_vec(),
             });
-        let units = units::of(ctx);
         let caution = clearance_of(CLEARANCE.get());
         let datasets = self.heights.datasets();
-        (
-            caution.to_bits(),
-            units.format(Quantity::Dist, 1000.0, 0),
-            units.format(Quantity::Alt, 1000.0, 0),
-        )
-            .hash(&mut h);
+        (caution.to_bits(), (shown.distance)(1000.0), (shown.altitude)(1000.0)).hash(&mut h);
         format!("{datasets:?}").hash(&mut h);
         let of = h.finish();
         if self.checked_of != Some(of) {
@@ -189,8 +198,8 @@ impl Analysis {
                         params: self.params.clone(),
                         terrain_off_plane: self.terrain_off.as_ref().is_some_and(|t| t.plane),
                         terrain: datasets,
-                        distance: Arc::new(move |m| units.format(Quantity::Dist, m, 0)),
-                        altitude: Arc::new(move |m| units.format(Quantity::Alt, m, 0)),
+                        distance: shown.distance.clone(),
+                        altitude: shown.altitude.clone(),
                     },
                 });
             }
@@ -201,7 +210,7 @@ impl Analysis {
     /// The plan's ground stations' line of sight to this mission (`of`: what it was worked out from)
     /// and the vehicle, while a map shows it. Call every frame, after `update`. `rest`: checked once
     /// it was left alone so long.
-    pub fn check_los(&mut self, of: &Plan, gcs: &GroundStations, vehicle_home: Option<LatLon>, vehicle: Option<Aircraft>, rest: Duration, ctx: &egui::Context) {
+    pub fn check_los(&mut self, of: &Plan, gcs: &GroundStations, vehicle_home: Option<LatLon>, vehicle: Option<Aircraft>, rest: Duration, wake: &Wake) {
         let positive = |v: Option<f64>| v.filter(|v| *v > 0.0);
         let cruise = positive(self.param("AIRSPEED_CRUISE")).or_else(|| positive(self.param("TRIM_ARSPD_CM")).map(|cm| cm / 100.0));
         let home = vehicle_home.filter(|h| *h != (0.0, 0.0));
@@ -213,7 +222,7 @@ impl Analysis {
             revision: self.revision,
             rest,
         };
-        self.los.update(ask, self.ground.ground(), &self.heights, ctx, || los::Mission {
+        self.los.update(ask, self.ground.ground(), &self.heights, wake, || los::Mission {
             home: of.home().cloned(),
             rows: of.rows().to_vec(),
             rally: of.doc(MissionKind::Rally).rows().to_vec(),

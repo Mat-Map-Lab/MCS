@@ -5,7 +5,7 @@ use eframe::egui::{self, Color32, Ui};
 use mcs_map::antenna_los::LosStatus;
 
 use super::draw::{EXPECTED, PLAN, VEHICLE};
-use super::los;
+use super::gcs_ui::los_color;
 use crate::map_ui::layers::{self, Layer, Swatch, section};
 use crate::plan::Mode;
 use crate::theme;
@@ -222,9 +222,9 @@ pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) ->
     let t = theme::of(ui.ctx());
     let scale = [
         t.los_overlap,
-        los::color(LosStatus::Clear),
-        los::color(LosStatus::Fresnel),
-        los::color(LosStatus::Blocked),
+        los_color(LosStatus::Clear),
+        los_color(LosStatus::Fresnel),
+        los_color(LosStatus::Blocked),
     ];
     let changed = layers::switch(ui, on, "Antenna LOS", Swatch::Scale(scale), HELP).changed();
     if let Some((text, error)) = note.filter(|_| *on) {

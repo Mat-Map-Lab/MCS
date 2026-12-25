@@ -13,7 +13,7 @@ use mcs_vehicle::mission as protocol;
 use super::overlay_ui::plural;
 use crate::plan::{KINDS, Mode, Plan};
 
-pub(super) const GENERATOR: &str = concat!("MCS ", env!("CARGO_PKG_VERSION"));
+pub const GENERATOR: &str = concat!("MCS ", env!("CARGO_PKG_VERSION"));
 
 /// A plan, a list or a flight log with one in it.
 pub fn read(path: &Path) -> Result<LoadedFile, String> {

@@ -1088,9 +1088,9 @@ pub fn has_terrain_waypoint(rows: &[Item]) -> bool {
     rows.iter().any(|r| r.item.frame == TERRAIN && has_position(&r.item))
 }
 
-/// Plans for the tests here and beside.
-#[cfg(test)]
-pub(super) mod fixtures {
+/// Plans for the tests here and in the app. Always there, not behind a feature: Cargo would compile this
+/// crate twice for it.
+pub mod fixtures {
     use super::super::radii::LoiterDirection;
     use super::*;
 

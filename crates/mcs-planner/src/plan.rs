@@ -14,15 +14,15 @@ use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, P
 use mcs_mission::{Mission, MissionItem, MissionKind};
 use serde::{Deserialize, Serialize};
 
-use crate::mission::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
-use crate::mission::fallbacks::{assumed_param, param_radius};
-use crate::mission::geo::{self, LatLon, home_set, wrap_lon};
-use crate::mission::route::{Way, shortest_stops};
-use crate::mission::survey_rows::{self, RowMaker};
-use crate::mission::tangent::{normalize_entries, takes_tangent_entry, with_entries};
-use crate::settings::Key;
+use crate::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
+use crate::fallbacks::{assumed_param, param_radius};
+use crate::geo::{self, LatLon, home_set, wrap_lon};
+use crate::route::{Way, shortest_stops};
+use crate::survey_rows::{self, RowMaker};
+use crate::tangent::{normalize_entries, takes_tangent_entry, with_entries};
+use mcs_platform::settings::Key;
 
-pub use crate::mission::geo::PathPoint;
+pub use crate::geo::PathPoint;
 pub use runways::{GroundAsked, can_hold, height_frame, is_made};
 
 const UNDO_STEPS: usize = 200;
@@ -1861,7 +1861,7 @@ impl Plan {
         out.extend(self.rally.rows().iter().filter(|r| has_position(&r.item)).map(Item::at));
         out.extend(self.surveys().iter().flat_map(|v| v.area.iter().map(|p| (p[0], p[1]))));
         out.extend(self.gcs.points.iter().map(|p| (p.lat, p.lon)));
-        out.extend(self.runways().iter().flat_map(crate::mission::runway::ends));
+        out.extend(self.runways().iter().flat_map(crate::runway::ends));
         if out.is_empty() {
             out = self.overlays.iter().filter(|o| o.visible).flat_map(|o| shape_points(&o.shapes)).collect();
         }

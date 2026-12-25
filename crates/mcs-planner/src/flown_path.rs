@@ -296,11 +296,18 @@ mod tests {
         near(*over.last().unwrap(), 400.0, 10.0);
     }
 
+    struct NoGround;
+    impl crate::ground_check::GroundSource for NoGround {
+        fn lookup(&self, _: f64, _: f64) -> mcs_map::srtm::Terrain {
+            mcs_map::srtm::Terrain::Missing
+        }
+    }
+
     /// Legs over terrain not loaded yet are drawn above home's height, without a gap.
     #[test]
     fn over_unknown_ground_the_line_goes_on() {
         let rows = [wp(40.01, -87.0, 100.0), item(16, 40.02, -87.0, 107.0, TERRAIN), wp(40.03, -87.0, 100.0)];
-        let a = Analysis::new(std::sync::Arc::new(crate::heights::FakeHeights), &Default::default());
+        let a = Analysis::new(std::sync::Arc::new(NoGround), &Default::default());
         let home = home();
         let line = |ground: Option<f64>| flown_path(Some(&home), &rows, &[], PLANE, &a, &|_| ground).unwrap();
         let line = all(&line(None));
