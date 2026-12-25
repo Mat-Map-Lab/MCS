@@ -2236,6 +2236,7 @@ dependencies = [
  "mcs-planner",
  "mcs-platform",
  "mcs-plugin",
+ "mcs-render",
  "mcs-rtk",
  "mcs-ui",
  "mcs-ulog",
@@ -2410,6 +2411,23 @@ dependencies = [
  "mcs-web-std",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mcs-render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "egui-wgpu",
+ "image",
+ "log",
+ "mcs-map",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-vehicle",
+ "mcs-web-std",
 ]
 
 [[package]]

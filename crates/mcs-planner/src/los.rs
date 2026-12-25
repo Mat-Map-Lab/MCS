@@ -12,13 +12,14 @@ use std::time::{Duration, Instant};
 
 use mcs_map::antenna_los::{Analysis, LosAntenna, LosFresnel, LosRadio, LosStatus, analyze};
 use mcs_map::srtm::Terrain;
+use mcs_map::terrain_source::GroundSource;
 use mcs_mission::MissionItem;
 use mcs_mission::missionfile::{GroundStations, LosCriterion};
 
 use super::Wake;
 use super::flown_path::{Point, known_path};
 use super::geo::{LatLon, PathPoint, distance_m, unwrap_lon, wrap_lon};
-use super::ground_check::{Ground, GroundSource};
+use super::ground_check::Ground;
 use super::jumps::JumpLine;
 use super::terrain_legs::LoiterPaths;
 use super::worker::Worker;

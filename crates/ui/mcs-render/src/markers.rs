@@ -4,8 +4,8 @@
 //! Made when the first marker is: a map without any pays nothing.
 
 use bytemuck::{Pod, Zeroable};
-use eframe::egui::{self, Color32, FontId};
-use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, wgpu};
+use egui::{Color32, FontId};
+use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, wgpu};
 
 use crate::camera::Camera;
 
@@ -163,7 +163,7 @@ impl MarkerGpu {
             self.glyphs.remove(0);
         }
         let new = {
-            let font = crate::theme::bold(11.0);
+            let font = mcs_ui::theme::bold(11.0);
             let (rows, font_image) = ctx.fonts_mut(|f| {
                 let rows: Vec<_> = GLYPHS
                     .chars()
