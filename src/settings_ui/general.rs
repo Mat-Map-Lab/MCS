@@ -59,6 +59,7 @@ impl Body for General {
             smoothing(ui);
         }
         if platform::DESKTOP {
+            frame_rate(ui);
             link::connection(ui, &cx.commands.hub);
         }
         if platform::edition() != platform::Edition::Planner {
@@ -117,6 +118,19 @@ fn smoothing(ui: &mut Ui) {
                      the last speed and turn rate. Untick to see each value as reported, in steps.";
         if check(ui, &mut on, "Smooth vehicle motion between telemetry messages", about) {
             motion::SMOOTHING.set(&on);
+        }
+    });
+}
+
+/// Not in a browser: it sets the pace there.
+fn frame_rate(ui: &mut Ui) {
+    section(ui, "Frame rate", |ui| {
+        rule(ui);
+        let mut on = crate::LIMIT_FRAME_RATE.get();
+        let about = "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something \
+                     moves: less delay, but more GPU load, heat and battery use, and the picture may tear.";
+        if check(ui, &mut on, "Limit the frame rate to the display's refresh rate", about) {
+            crate::LIMIT_FRAME_RATE.set(&on);
         }
     });
 }

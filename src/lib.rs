@@ -165,15 +165,21 @@ pub struct Options {
     pub script: Option<script::Script>,
 }
 
+/// How finished frames reach the screen: at its refresh rate, or as fast as they are drawn.
+fn surface_config(vsync: bool) -> eframe::SurfaceConfig {
+    eframe::SurfaceConfig {
+        present_mode: if vsync {
+            wgpu::PresentMode::AutoVsync
+        } else {
+            wgpu::PresentMode::AutoNoVsync
+        },
+        desired_maximum_frame_latency: Some(1),
+    }
+}
+
 /// How the window's contents are drawn.
 fn gpu_setup(vsync: bool) -> WgpuConfiguration {
-    let mut wgpu_options = WgpuConfiguration::default();
-    wgpu_options.surface.present_mode = if vsync {
-        wgpu::PresentMode::AutoVsync
-    } else {
-        wgpu::PresentMode::AutoNoVsync
-    };
-    wgpu_options.surface.desired_maximum_frame_latency = Some(1);
+    let mut wgpu_options = WgpuConfiguration::default().with_surface_config(surface_config(vsync));
     if let WgpuSetup::CreateNew(setup) = &mut wgpu_options.wgpu_setup {
         setup.device_descriptor = Arc::new(|adapter| wgpu::DeviceDescriptor {
             label: Some("mcs"),
@@ -1035,6 +1041,8 @@ impl App {
     }
 }
 
+/// No more frames than the display shows (vsync); SETTINGS > General. A benchmark has `--vsync` instead.
+pub const LIMIT_FRAME_RATE: settings::Key<bool> = settings::Key::new("native.limitFrameRate.v1", || true);
 /// The bottom bar with the frame rate and the map's numbers (⚙ menu).
 const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", || false);
 
@@ -1088,6 +1096,10 @@ impl eframe::App for App {
         // Not again for a frame drawn a second time.
         if ctx.current_pass_index() == 0 {
             self.count_frame(&ctx);
+        }
+        if self.bench.is_none() {
+            // Of every window; costs nothing while it stays the same.
+            frame.set_wgpu_surface_config(surface_config(LIMIT_FRAME_RATE.get()));
         }
         if let Some(b) = &mut self.bench {
             ctx.request_repaint();
