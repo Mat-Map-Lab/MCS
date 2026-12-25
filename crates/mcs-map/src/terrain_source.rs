@@ -104,7 +104,12 @@ pub struct TerrainSources {
 
 impl TerrainSources {
     pub fn new(srtm: Arc<Srtm>, tiles: Arc<TerrainTiles>) -> Self {
-        Self { srtm, tiles, settings: RwLock::new(TerrainSettings::default()), revision: AtomicU64::new(0) }
+        Self {
+            srtm,
+            tiles,
+            settings: RwLock::new(TerrainSettings::default()),
+            revision: AtomicU64::new(0),
+        }
     }
 
     /// Both in their folders of the default data folder.
@@ -194,6 +199,27 @@ impl TerrainSources {
     }
 }
 
+/// Where ground heights come from.
+pub trait GroundSource: Send + Sync {
+    /// The ground at one point, for the mission; a missing square is downloaded. Reads files: not
+    /// for the UI thread.
+    fn lookup(&self, lat: f64, lon: f64) -> Terrain;
+    /// The same as chosen for the maps, which may be another terrain; `fetch`: a missing square is
+    /// downloaded. Reads files too.
+    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
+        let _ = fetch;
+        self.lookup(lat, lon)
+    }
+    /// What `lookup` reads, in order.
+    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
+        (TerrainDataset::Srtm, None)
+    }
+    /// Goes up when `lookup` may now answer something else: another folder or another terrain.
+    fn changes(&self) -> u64 {
+        0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,7 +232,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&data);
         let srtm_dir = crate::srtm::dir_in(&data);
         std::fs::create_dir_all(&srtm_dir).unwrap();
-        std::fs::write(srtm_dir.join("N41W088.hgt"), (0..1201 * 1201).flat_map(|_| 100i16.to_be_bytes()).collect::<Vec<u8>>()).unwrap();
+        std::fs::write(
+            srtm_dir.join("N41W088.hgt"),
+            (0..1201 * 1201).flat_map(|_| 100i16.to_be_bytes()).collect::<Vec<u8>>(),
+        )
+        .unwrap();
         let tiles_dir = crate::terrain_tiles::dir_in(&data);
         let p = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, 47.6, -122.3).unwrap();
         let file = tiles_dir.join(p.key.0.to_string()).join(p.key.1.to_string()).join(format!("{}.png", p.key.2));
@@ -222,14 +252,29 @@ mod tests {
         let (s, data) = sources("chosen");
         // Default: SRTM only.
         assert_eq!(s.settings(), TerrainSettings::default());
-        assert_eq!(s.lookup(TerrainUse::Maps, 41.5, -87.5, true), Sourced { terrain: Terrain::Height(100.0), dataset: TerrainDataset::Srtm });
+        assert_eq!(
+            s.lookup(TerrainUse::Maps, 41.5, -87.5, true),
+            Sourced {
+                terrain: Terrain::Height(100.0),
+                dataset: TerrainDataset::Srtm
+            }
+        );
         assert_eq!(s.lookup(TerrainUse::Maps, 47.6, -122.3, true).terrain, Terrain::Offline);
         // Terrain Tiles chosen: every use reads them.
         let rev = s.revision();
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::TerrainTiles,
+            ..Default::default()
+        });
         assert!(s.revision() > rev);
         for purpose in [TerrainUse::Maps, TerrainUse::Mission, TerrainUse::Vehicle, TerrainUse::Sitl] {
-            assert_eq!(s.lookup(purpose, 47.6, -122.3, true), Sourced { terrain: Terrain::Height(56.0), dataset: TerrainDataset::TerrainTiles });
+            assert_eq!(
+                s.lookup(purpose, 47.6, -122.3, true),
+                Sourced {
+                    terrain: Terrain::Height(56.0),
+                    dataset: TerrainDataset::TerrainTiles
+                }
+            );
             assert_eq!(s.lookup(purpose, 41.5, -87.5, true).terrain, Terrain::Offline);
         }
         assert_eq!(s.elevation(TerrainUse::Sitl, 47.6, -122.3), Some(56.0));
@@ -239,13 +284,38 @@ mod tests {
     #[test]
     fn the_other_fills_gaps_only_where_allowed() {
         let (s, data) = sources("gaps");
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: false, ..Default::default() } });
-        assert_eq!(s.lookup(TerrainUse::Maps, 47.6, -122.3, true), Sourced { terrain: Terrain::Height(56.0), dataset: TerrainDataset::TerrainTiles });
-        assert_eq!(s.lookup(TerrainUse::Vehicle, 47.6, -122.3, true), Sourced { terrain: Terrain::Offline, dataset: TerrainDataset::Srtm });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                vehicle: false,
+                ..Default::default()
+            },
+        });
+        assert_eq!(
+            s.lookup(TerrainUse::Maps, 47.6, -122.3, true),
+            Sourced {
+                terrain: Terrain::Height(56.0),
+                dataset: TerrainDataset::TerrainTiles
+            }
+        );
+        assert_eq!(
+            s.lookup(TerrainUse::Vehicle, 47.6, -122.3, true),
+            Sourced {
+                terrain: Terrain::Offline,
+                dataset: TerrainDataset::Srtm
+            }
+        );
         // Where the chosen one has it, it answers.
         assert_eq!(s.lookup(TerrainUse::Maps, 41.5, -87.5, true).dataset, TerrainDataset::Srtm);
         // Neither: the chosen one's reason.
-        assert_eq!(s.lookup(TerrainUse::Maps, -33.9, 151.2, true), Sourced { terrain: Terrain::Offline, dataset: TerrainDataset::Srtm });
+        assert_eq!(
+            s.lookup(TerrainUse::Maps, -33.9, 151.2, true),
+            Sourced {
+                terrain: Terrain::Offline,
+                dataset: TerrainDataset::Srtm
+            }
+        );
         let _ = std::fs::remove_dir_all(data);
     }
 
@@ -254,13 +324,22 @@ mod tests {
         let (s, data) = sources("one-time");
         let here = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, 41.5, -87.5).unwrap().key;
         s.tiles().pretend_downloading(here);
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, fill_gaps: TerrainFillGaps { sitl: true, ..Default::default() } });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::TerrainTiles,
+            fill_gaps: TerrainFillGaps {
+                sitl: true,
+                ..Default::default()
+            },
+        });
         // Lookups that come back later wait for the chosen one ...
         assert_eq!(s.lookup(TerrainUse::Sitl, 41.5, -87.5, false).terrain, Terrain::Downloading);
         // ... the simulator's home, read once, takes SRTM's height on disk.
         assert_eq!(s.elevation(TerrainUse::Sitl, 41.5, -87.5), Some(100.0));
         // Only where the setting allows it.
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::TerrainTiles,
+            ..Default::default()
+        });
         assert_eq!(s.elevation(TerrainUse::Sitl, 41.5, -87.5), None);
         let _ = std::fs::remove_dir_all(data);
     }
@@ -268,14 +347,34 @@ mod tests {
     #[test]
     fn a_setting_change_drops_the_tiles_waiting_their_turn() {
         let (s, data) = sources("waiting");
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                vehicle: true,
+                ..Default::default()
+            },
+        });
         let key = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, -33.9, 151.2).unwrap().key;
         s.tiles().pretend_waiting(key);
         // The same setting again: nothing changes.
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                vehicle: true,
+                ..Default::default()
+            },
+        });
         assert_eq!(s.tiles().waiting(), 1);
         // Vehicle gap filling off, Maps on: the waiting tile may have been the vehicle's.
-        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        s.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                ..Default::default()
+            },
+        });
         assert_eq!(s.tiles().waiting(), 0);
         let _ = std::fs::remove_dir_all(data);
     }
@@ -284,7 +383,14 @@ mod tests {
     fn a_setting_change_waits_for_a_lookup_running_now() {
         let (s, data) = sources("running");
         let s = Arc::new(s);
-        let vehicle = TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } };
+        let vehicle = TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                vehicle: true,
+                ..Default::default()
+            },
+        };
         s.set_settings(vehicle);
         let key = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, -33.9, 151.2).unwrap().key;
         // A lookup under the old setting, between reading it and queueing its tile (as `lookup`
@@ -292,7 +398,15 @@ mod tests {
         let reading = s.settings.read().unwrap();
         let changer = {
             let s = s.clone();
-            std::thread::spawn(move || s.set_settings(TerrainSettings { fill_gaps: TerrainFillGaps { maps: true, ..Default::default() }, ..vehicle }))
+            std::thread::spawn(move || {
+                s.set_settings(TerrainSettings {
+                    fill_gaps: TerrainFillGaps {
+                        maps: true,
+                        ..Default::default()
+                    },
+                    ..vehicle
+                })
+            })
         };
         std::thread::sleep(Duration::from_millis(100));
         assert!(!changer.is_finished(), "the change waits for the lookup");

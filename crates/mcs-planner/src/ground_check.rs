@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
-use mcs_map::terrain_source::TerrainDataset;
+use mcs_map::terrain_source::{GroundSource, TerrainDataset};
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_util::sync::lock;
@@ -115,27 +115,6 @@ impl Heights {
             self.wanted.remove(&cell);
         }
         Some((cell, some))
-    }
-}
-
-/// Where ground heights come from.
-pub trait GroundSource: Send + Sync {
-    /// The ground at one point, for the mission; a missing square is downloaded. Reads files: not
-    /// for the UI thread.
-    fn lookup(&self, lat: f64, lon: f64) -> Terrain;
-    /// The same as chosen for the maps, which may be another terrain; `fetch`: a missing square is
-    /// downloaded. Reads files too.
-    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
-        let _ = fetch;
-        self.lookup(lat, lon)
-    }
-    /// What `lookup` reads, in order.
-    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
-        (TerrainDataset::Srtm, None)
-    }
-    /// Goes up when `lookup` may now answer something else: another folder or another terrain.
-    fn changes(&self) -> u64 {
-        0
     }
 }
 

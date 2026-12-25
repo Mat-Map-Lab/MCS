@@ -9,14 +9,11 @@ use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::{FADE_3D_M, MAX_LEVEL, MAX_RADIUS_3D_M, MIN_LEVEL_3D, Radius3d, TerrainHeatmap};
-use mcs_map::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
-
-use mcs_planner::ground_check::GroundSource;
+use mcs_map::terrain_source::{GroundSource, TerrainDataset, TerrainSources, TerrainUse};
 
 use crate::camera::world;
-use crate::data_dir;
-use crate::platform::{Next, Worker};
 use crate::tiles::{MapLayer, TILE, TileKey, TileSource};
+use mcs_platform::{Next, Worker};
 
 pub const MIN_Z: u8 = MIN_LEVEL_3D as u8;
 pub const MAX_Z: u8 = MAX_LEVEL as u8;
@@ -56,6 +53,7 @@ struct Looking {
 /// The app's terrain: SRTM or the AWS Terrain Tiles.
 pub struct MapHeights {
     sources: Arc<TerrainSources>,
+    changes: fn() -> u64,
     heatmap: TerrainHeatmap,
     looking: Mutex<Option<Looking>>,
     revision: AtomicU64,
@@ -64,10 +62,12 @@ pub struct MapHeights {
 }
 
 impl MapHeights {
-    pub fn new(sources: Arc<TerrainSources>) -> Arc<Self> {
+    /// `changes`: goes up when the ground may now come out different (another folder or terrain).
+    pub fn new(sources: Arc<TerrainSources>, changes: fn() -> u64) -> Arc<Self> {
         Arc::new_cyclic(|this| Self {
             heatmap: TerrainHeatmap::new(sources.clone()),
             sources,
+            changes,
             looking: Mutex::new(None),
             revision: AtomicU64::new(0),
             watcher: OnceLock::new(),
@@ -118,7 +118,7 @@ impl GroundSource for MapHeights {
     }
 
     fn changes(&self) -> u64 {
-        data_dir::terrain_changes()
+        (self.changes)()
     }
 
     fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
@@ -150,7 +150,7 @@ impl HeightSource for MapHeights {
     }
 
     fn revision(&self) -> u64 {
-        self.revision.load(Ordering::Relaxed) + data_dir::terrain_changes()
+        self.revision.load(Ordering::Relaxed) + (self.changes)()
     }
 
     fn at_home(&self, lat: f64, lon: f64) -> Terrain {
@@ -158,7 +158,7 @@ impl HeightSource for MapHeights {
     }
 
     fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
-        Self::new(self.sources.clone())
+        Self::new(self.sources.clone(), self.changes)
     }
 
     fn as_tiles(self: Arc<Self>) -> Arc<dyn TileSource> {

@@ -10,6 +10,7 @@ extern crate mcs_web_std as std;
 // Under the paths they had in the app.
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
+pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
 #[cfg(not(target_arch = "wasm32"))]
 pub use mcs_video_ui as video;
@@ -17,8 +18,6 @@ pub use mcs_video_ui as video;
 mod about;
 pub mod actions;
 pub mod bench;
-pub mod cache;
-pub mod camera;
 mod confirm_editor;
 pub mod connection;
 pub mod data_dir;
@@ -26,20 +25,16 @@ pub mod debug;
 pub mod dock;
 mod edit_menu;
 pub mod gcs_id;
-pub mod gpu;
 pub mod guard;
 pub mod health;
-pub mod heights;
 pub mod hud;
 pub mod keep_awake;
-pub mod line;
 pub mod link_stats;
 pub mod map_edit;
 pub mod map_ui;
 pub mod map_view;
 pub mod map_world;
 pub mod maps;
-pub mod markers;
 pub mod messages;
 pub mod mission;
 pub mod mission_ui;
@@ -64,15 +59,11 @@ pub mod sim;
 pub mod speech;
 pub mod spoken;
 pub mod telemetry;
-pub mod terrain;
-pub mod terrain_gpu;
 pub mod tile_drop;
-pub mod tiles;
 pub mod tiling;
 pub mod tlog;
 mod top_bar;
 pub mod vehicle;
-pub mod vehicle_models;
 #[cfg(target_arch = "wasm32")]
 #[path = "no_video.rs"]
 pub mod video;
@@ -846,8 +837,9 @@ impl App {
                         Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),
                         Panel::Vibe => scrolled(ui, |ui| vibe.ui(ui, v)),
                         Panel::Imu => {
-                            let acc = params.view().first(&["ARMING_ACCTHRESH"]).map(|p| p.value);
-                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), acc);
+                            let view = params.view();
+                            let param = |name: &str| view.first(&[name]).map(|p| p.value);
+                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), &param);
                         }
                         Panel::Actions => {
                             let cx = actions::Cx {

@@ -2,8 +2,8 @@
 //! far the view is from where the line began, and for a long line also with fewer points, for
 //! looking at it from far away.
 
-use eframe::egui::Color32;
-use eframe::egui_wgpu::wgpu;
+use egui::Color32;
+use egui_wgpu::wgpu;
 
 use crate::gpu::MapGpu;
 

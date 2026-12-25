@@ -5,8 +5,7 @@
 use std::ops::Range;
 
 use bytemuck::{Pod, Zeroable};
-use eframe::egui;
-use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, ScreenDescriptor, wgpu};
+use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, ScreenDescriptor, wgpu};
 use mcs_vehicle::vehicle::VehicleClass;
 
 use crate::gpu::{LinePipelines, TileAtlas, no_stencil, once};
