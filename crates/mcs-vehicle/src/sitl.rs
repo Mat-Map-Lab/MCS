@@ -425,11 +425,7 @@ impl Sitl {
 
     /// `%LOCALAPPDATA%\MCS\sitl`.
     pub fn default_root() -> PathBuf {
-        std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("MCS")
-            .join("sitl")
+        mcs_util::app_dir::app_dir().unwrap_or_else(|| std::env::temp_dir().join("MCS")).join("sitl")
     }
 
     pub fn is_running(&self) -> bool {

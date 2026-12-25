@@ -229,7 +229,7 @@ impl log::Log for Logger {
 
 fn default_file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_LOG").map(PathBuf::from);
-    own.or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("MCS").join("mcs-native.log")))
+    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("mcs-native.log")))
 }
 
 /// Start logging: once, first thing in `main`. No file is touched here.

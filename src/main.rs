@@ -139,6 +139,6 @@ fn init_network() {
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from));
     let file = std::env::var_os("MCS_NETWORK_FILE")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MCS").join("network.json")));
+        .or_else(|| Some(mcs_util::app_dir::app_dir()?.join("network.json")));
     mcs_net::config::init(file, mcs_net::policy::load(exe_dir.as_deref()));
 }

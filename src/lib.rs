@@ -720,7 +720,7 @@ const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", 
 /// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
 fn layout_file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
-    own.or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("MCS").join("native-layout.json")))
+    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("native-layout.json")))
 }
 
 fn selected(s: Option<&Snapshot>, sysid: Option<u8>) -> Option<&VehicleState> {

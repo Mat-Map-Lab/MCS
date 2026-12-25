@@ -149,11 +149,7 @@ fn mp_sections(fw: Firmware) -> &'static [&'static str] {
 }
 
 pub fn default_cache_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("MCS")
-        .join("params")
+    mcs_util::app_dir::app_dir().unwrap_or_else(|| std::env::temp_dir().join("MCS")).join("params")
 }
 
 fn mission_planner_files() -> Vec<PathBuf> {
