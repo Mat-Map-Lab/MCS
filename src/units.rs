@@ -70,7 +70,8 @@ pub fn choices(q: Quantity) -> &'static [Unit] {
     }
 }
 
-fn key(q: Quantity) -> &'static str {
+/// Its name in saved settings.
+pub fn key(q: Quantity) -> &'static str {
     match q {
         Quantity::Speed => "speed",
         Quantity::Alt => "alt",

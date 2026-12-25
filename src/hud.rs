@@ -171,7 +171,7 @@ impl Hud {
         let now = Instant::now();
         let smooth = motion::hud_smoothing();
         let angles = self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles.map(|a| a as f32));
-        self.draw(&p, rect, v, angles, message, now, &units::of(ui.ctx()));
+        self.draw(&p, rect, v, angles, message, now, &units::of(ui.ctx()), true);
         if smooth && self.motion.changing(now) {
             ui.ctx().request_repaint();
         }
@@ -179,12 +179,20 @@ impl Hud {
         ui.ctx().request_repaint_after(Duration::from_secs(1));
     }
 
+    /// Over the 3D view out of the vehicle, turned as that is.
+    pub fn over(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: [f64; 3]) {
+        let p = ui.painter_at(rect);
+        let angles = angles.map(|a| a as f32);
+        self.draw(&p, rect, v, angles, message, Instant::now(), &units::of(ui.ctx()), false);
+        ui.ctx().request_repaint_after(Duration::from_secs(1));
+    }
+
     #[expect(clippy::too_many_arguments, reason = "what it shows")]
-    fn draw(&self, p: &Painter, rect: Rect, v: Option<&VehicleState>, angles: [f32; 3], message: Option<&Message>, now: Instant, units: &Units) {
+    fn draw(&self, p: &Painter, rect: Rect, v: Option<&VehicleState>, angles: [f32; 3], message: Option<&Message>, now: Instant, units: &Units, sky: bool) {
         let (w, h) = (rect.width(), rect.height());
         let u = (w / 560.0).min(h / 420.0).clamp(0.6, 2.2);
         let ppd = h / 50.0;
-        horizon(p, rect, angles, u, ppd);
+        horizon(p, rect, angles, u, ppd, sky);
         aircraft(p, rect.center(), u);
         // In the app's order: later ones on top.
         let pen = |x: f32, y: f32, w: f32, h: f32| {
@@ -194,7 +202,11 @@ impl Hud {
         };
         roll_arc(p, rect, angles[0], u);
         let r = placed(rect, 0.5, 0.04, w * 0.7, 32.0 * u);
-        heading(p, r, v.map_or(0.0, |v| v.heading), u);
+        let level = if sky { 0.0 } else { angles[2].rem_euclid(360.0) };
+        heading(p, r, v.map_or(level, |v| v.heading), u);
+        if !sky && v.is_none() {
+            return;
+        }
         for tape in [speed(v), altitude(v)] {
             let r = placed(rect, if tape.left { 0.055 } else { 0.945 }, 0.5, 62.0 * u, h * 0.62);
             tape.draw(p, r, u, units);
@@ -337,7 +349,8 @@ impl Hud {
     }
 }
 
-fn horizon(p: &Painter, rect: Rect, [roll, pitch, _]: [f32; 3], u: f32, ppd: f32) {
+/// `sky`: with the sky and the ground.
+fn horizon(p: &Painter, rect: Rect, [roll, pitch, _]: [f32; 3], u: f32, ppd: f32, sky: bool) {
     let (w, h) = (rect.width(), rect.height());
     let turn = Rot2::from_angle(-roll.to_radians());
     let pen = Pen {
@@ -347,9 +360,9 @@ fn horizon(p: &Painter, rect: Rect, [roll, pitch, _]: [f32; 3], u: f32, ppd: f32
     };
     // Far enough at any pitch.
     let big = w.hypot(h) * 2.0 + 90.0 * ppd;
-    let (sky, ground) = ([hex(0x0f4fa8), hex(0x5aa0f0)], [hex(0x9a6a33), hex(0x4a3014)]);
+    let (above, ground) = ([hex(0x0f4fa8), hex(0x5aa0f0)], [hex(0x9a6a33), hex(0x4a3014)]);
     let mut m = Mesh::default();
-    for (y0, y1, [c0, c1]) in [(-big, -h, [sky[0]; 2]), (-h, 0.0, sky), (0.0, h, ground), (h, big, [ground[1]; 2])] {
+    for (y0, y1, [c0, c1]) in [(-big, -h, [above[0]; 2]), (-h, 0.0, above), (0.0, h, ground), (h, big, [ground[1]; 2])] {
         let i = m.vertices.len() as u32;
         for (x, y, c) in [(-big, y0, c0), (big, y0, c0), (big, y1, c1), (-big, y1, c1)] {
             m.colored_vertex(pen.to(x, y), c);
@@ -357,7 +370,9 @@ fn horizon(p: &Painter, rect: Rect, [roll, pitch, _]: [f32; 3], u: f32, ppd: f32
         m.add_triangle(i, i + 1, i + 2);
         m.add_triangle(i, i + 2, i + 3);
     }
-    p.add(m);
+    if sky {
+        p.add(m);
+    }
     pen.line(&[(-big, 0.0), (big, 0.0)], 2.0, WHITE);
     for a in (-90..=90).step_by(5).filter(|a| *a != 0) {
         // Clear of the roll arc's labels.

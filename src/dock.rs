@@ -331,7 +331,7 @@ pub struct Dock {
 }
 
 /// A layout as saved, made fit: no unknown panels, and each at most once unless it may have copies.
-fn read_tree(id: egui::Id, v: Value, mission: bool) -> Option<Tree<Pane>> {
+pub(crate) fn read_tree(id: egui::Id, v: Value, mission: bool) -> Option<Tree<Pane>> {
     let read: Tree<Pane> = serde_json::from_value(v).ok()?;
     let mut tree = Tree::new(id, read.root()?, read.tiles);
     for t in tree.tiles.tiles_mut() {
@@ -494,15 +494,21 @@ impl Dock {
         split_off(tree, host, pane, LinearDir::Vertical, 0.6);
     }
 
-    /// Save the layouts if they changed. Call it when no drag is going on.
-    pub fn save(&mut self) {
-        let Some(file) = &self.file else { return };
+    /// The layouts with their pop-outs back in place.
+    pub(crate) fn whole_trees(&self) -> BTreeMap<Screen, Tree<Pane>> {
         let mut trees = self.trees.clone();
         for p in &self.popouts {
             if let Some(t) = trees.get_mut(&p.screen) {
                 p.back(t);
             }
         }
+        trees
+    }
+
+    /// Save the layouts if they changed. Call it when no drag is going on.
+    pub fn save(&mut self) {
+        let Some(file) = &self.file else { return };
+        let trees = self.whole_trees();
         let value = |t| serde_json::to_value(t).unwrap_or_default();
         let now = Saved {
             version: VERSION,

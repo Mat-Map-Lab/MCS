@@ -22,6 +22,7 @@ pub mod servers;
 pub mod sources;
 pub mod type_menu;
 pub mod vehicles;
+pub mod view_3d;
 pub mod wind;
 
 use eframe::egui::{self, Pos2, Rect, Response, Ui};
@@ -29,6 +30,8 @@ use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::vehicle::VehicleState;
 
 use crate::actions::Commands;
+use crate::hud::Hud;
+use crate::messages::Message;
 use crate::params::Params;
 
 /// What the map is shown with.
@@ -40,6 +43,8 @@ pub struct MapCx<'a> {
     pub params: &'a Params,
     /// The vehicle's lists, and what follows from them and from the plan.
     pub shown: crate::map_edit::Shown<'a>,
+    /// The HUD, for the 3D view out of the vehicle, and its last message.
+    pub hud: (&'a Hud, Option<&'a Message>),
 }
 
 /// The state of all this.

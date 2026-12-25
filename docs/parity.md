@@ -35,7 +35,6 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 |---|---|
 | `parity/hud` | HUD layout, styles, tapes, smoothing (`src/hud/`) |
 | `parity/setup` | OSD page (`src/setup/osd*.rs`) |
-| `parity/profiles` | `.mcsprofile` export and import, reading the old app's layouts (`src/profile/`) |
 
 ## Flight
 
@@ -79,8 +78,8 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain. New: over terrain not loaded yet, Terrain waypoints and their legs are drawn as if the ground were at home's height | `flownPath.ts` |
 | Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Done (`src/mission/expected_path.rs`, on a thread of its own). Not tried in the app: a vehicle's own mission on the Flight Map, a Terrain waypoint's leg following the ground (only in tests), a real plane's parameters | `expectedPath.ts`, #305 |
 | Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Antenna LOS (*in progress*). New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
-| 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle; these lines aren't fainter behind terrain, as they were (the mission's and tracks are) | `models3d.ts`, `scene3d.ts` |
-| 3D: chase and cockpit cameras, the log's vehicle on the Log Map, linked views | Missing | `src/panels/map3d/` |
+| 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle | `models3d.ts`, `scene3d.ts` |
+| 3D: Orbit, Chase and Cockpit cameras with the HUD, 2D and 3D looking at the same place, measuring, the position under the mouse, the log's vehicle on the Log Map | Done (`src/map_ui/view_3d.rs`, `src/terrain.rs`) with a fake vehicle and made-up terrain. On the Log Map the HUD has only the attitude: the track has no speeds. | `src/panels/map3d/` |
 | Antenna LOS in 3D (the path colored by the best line of sight, lines to the vehicle, labels, hover) and its report in MISSION > GCS | Missing. There already: the check (`crates/mcs-map/src/antenna_los.rs`), the GCS tab with the stations, radio and the report's texts (`src/mission/gcs_ui.rs`, whose `report` is always `None`). It checks the mission's own line as drawn in 3D, not the expected path, and its colored line replaces that line. A check is slow: off the UI thread (`src/mission/worker.rs`), never per frame or terrain tile | `antennaLos.ts`, `AntennaLosSection.tsx`, `Map3dPanel.tsx`, #218 |
 | 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Done | `extraLines.ts`, `tangents.ts`, #302 |
 
@@ -91,6 +90,7 @@ from the opposite one.
 
 | Feature | State | Reference |
 |---|---|---|
+| Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`), only in tests | `track.ts` |
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
 | "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
 | Playback Graph | Missing | `PlaybackGraph.tsx` |
@@ -117,7 +117,7 @@ from the opposite one.
 | UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
 | Plugins' own pages | Missing | `src/panels/plugin/` |
-| Profiles | Missing (`parity/profiles`) | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
+| Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
 | Report an issue | Missing | `src/shell/SettingsMenu.tsx` |
 | Recovery after a crash | To decide: a panic in a panel is caught, one in the top bar or the GPU ends MCS | #293 |
 | Translations | Left for a later release, on purpose | - |
@@ -129,8 +129,7 @@ from the opposite one.
 - The React app kept most settings, layouts and screens in its web view's local storage, under keys
   `mcs.<key>`. Nothing reads that yet. On Windows it should be a LevelDB folder under
   `%LOCALAPPDATA%\com.mcs.app\EBWebView`; the exact path and encoding are unchecked. Try it on copies only.
-- Turning the old layouts and screens into the new ones is started in `parity/profiles`
-  (`src/profile/dockview.rs`).
+- Old layouts and screens can be turned into the new ones: `src/profile/dockview.rs`, used by profiles.
 
 ## Browser
 

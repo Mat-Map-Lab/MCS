@@ -28,8 +28,15 @@ const MAX_CHUNK_Z: u8 = 17;
 /// A piece's grid is 64 cells: a height tile two levels up gives it one height per corner.
 const HEIGHTS_UP: u8 = 2;
 const HEIGHT_SLOTS: u32 = 256;
-/// How far the camera stays above the ground, m.
+/// How far the camera stays above the ground, m; out of the vehicle, which stands on it.
 const CLEARANCE_M: f64 = 5.0;
+const COCKPIT_CLEARANCE_M: f64 = 3.0;
+/// Chase: the camera is this far behind and above the vehicle, m.
+const CHASE: [f64; 2] = [150.0, 45.0];
+/// Half the cockpit's view as a tangent: a degree is as high in its middle as on the HUD's ladder.
+const COCKPIT_HALF: f64 = 25.0 * std::f64::consts::PI / 180.0;
+pub const MIN_TILT: f64 = 3.0;
+pub const MAX_TILT: f64 = 90.0;
 pub const MIN_DIST: f64 = 30.0;
 pub const MAX_DIST: f64 = 80_000.0;
 
@@ -72,6 +79,28 @@ impl Orbit {
         }
     }
 
+    /// Where to look, and from how far (m), to see all these from any side.
+    pub fn to_fit(&self, points: &[[f64; 2]], size_px: [f64; 2]) -> ([f64; 2], f64) {
+        const LEAST_M: f64 = 100.0;
+        const ROOM: f64 = 1.1;
+        // Near the first point's longitude, over the antimeridian too.
+        let x0 = points[0][0];
+        let near = |p: &[f64; 2]| [x0 + (p[0] - x0) - (p[0] - x0).round(), p[1]];
+        let mid = |i: usize| {
+            let ends = points
+                .iter()
+                .map(|p| near(p)[i])
+                .fold([f64::MAX, f64::MIN], |[lo, hi], v| [lo.min(v), hi.max(v)]);
+            f64::midpoint(ends[0], ends[1])
+        };
+        let to = [mid(0), mid(1)];
+        let far = points.iter().map(near).map(|p| (p[0] - to[0]).hypot(p[1] - to[1])).fold(0.0, f64::max);
+        let half = half_fov().tan();
+        let narrow = (half * (size_px[0] / size_px[1].max(1.0)).min(1.0)).atan();
+        let dist = (far * meters_per_world(to)).max(LEAST_M) * ROOM / narrow.sin();
+        ([to[0].rem_euclid(1.0), to[1]], dist.clamp(MIN_DIST, MAX_DIST))
+    }
+
     /// Move the pivot so the ground follows a drag of `dx`, `dy` physical px.
     pub fn pan_px(&mut self, dx: f64, dy: f64, height_px: f64) {
         let m_per_px = self.dist * half_fov().tan() / (height_px / 2.0).max(1.0);
@@ -99,6 +128,17 @@ pub fn meters_per_world(p: [f64; 2]) -> f64 {
     EARTH_M * lat_lon(p).0.to_radians().cos()
 }
 
+/// Where the camera is.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub enum Place {
+    #[default]
+    Orbit,
+    /// Behind the vehicle, which is at the pivot and flies this way.
+    Chase { yaw: f64 },
+    /// At the pivot, turned as the vehicle: roll, pitch, yaw.
+    Cockpit([f64; 3]),
+}
+
 /// Where everything is drawn from in one frame.
 #[derive(Clone, Copy)]
 pub struct Frame {
@@ -112,13 +152,23 @@ pub struct Frame {
     pub eye: [f64; 3],
     pub right: [f64; 3],
     pub up: [f64; 3],
+    /// 1 / tan(half the vertical field of view).
+    focal: f64,
     pub size_px: [f64; 2],
 }
 
 impl Frame {
     /// 1 / tan(half the vertical field of view).
     pub fn view_proj_focal(&self) -> f32 {
-        (1.0 / half_fov().tan()) as f32
+        self.focal as f32
+    }
+
+    /// The horizon on the screen: how far it is turned (radians), and how far above the middle, in
+    /// half heights.
+    pub fn horizon(&self) -> [f64; 2] {
+        let back = cross(self.right, self.up);
+        let steep = self.right[2].hypot(self.up[2]).max(1e-6);
+        [self.right[2].atan2(self.up[2]), (back[2] * self.focal / steep).clamp(-50.0, 50.0)]
     }
 
     /// A world point at an altitude, in drawing coordinates.
@@ -139,6 +189,18 @@ impl Frame {
 }
 
 impl Frame {
+    /// Whether no ground is before a point (drawing coordinates).
+    pub fn sees(&self, p: [f64; 3], height: impl Fn([f64; 2]) -> Option<f64>) -> bool {
+        const STEPS: u32 = 32;
+        // Not the last bit: a line down to the ground ends in it.
+        (1..STEPS).all(|i| {
+            let k = f64::from(i) / f64::from(STEPS);
+            let [x, y, z] = std::array::from_fn(|j| self.eye[j] + (p[j] - self.eye[j]) * k);
+            let at = [self.origin[0] + x / self.meters, self.origin[1] - y / self.meters];
+            height(at).is_none_or(|h| z >= h * self.exaggeration - self.z0)
+        })
+    }
+
     /// The world point where the ground is seen at `px` (physical, from the view's center, y
     /// down). `height`: the terrain there, m AMSL. None: the sky.
     pub fn ground_at(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<[f64; 2]> {
@@ -195,15 +257,20 @@ fn unit(a: [f64; 3]) -> [f64; 3] {
 }
 
 /// Perspective with reversed, endless depth (1 near, 0 far: no fighting surfaces far away) times
-/// the view from `eye` toward `target`; also the camera's right and up.
-fn look(eye: [f64; 3], target: [f64; 3], bearing: f64, aspect: f64) -> (Mat4, [f64; 3], [f64; 3]) {
-    const NEAR: f64 = 1.0;
+/// the view from `eye` toward `target`, `turn`ed (bearing, roll); also the camera's right and up.
+fn look(eye: [f64; 3], target: [f64; 3], [bearing, roll]: [f64; 2], aspect: f64, f: f64) -> (Mat4, [f64; 3], [f64; 3]) {
+    const NEAR: f64 = 0.1;
     let back = unit([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
     // From the bearing, not "up": right stays right looking straight down.
     let (s, c) = bearing.to_radians().sin_cos();
     let right = [c, -s, 0.0];
     let up = cross(back, right);
-    let f = 1.0 / half_fov().tan();
+    // Rolling right lowers the right side.
+    let (s, c) = roll.to_radians().sin_cos();
+    let (right, up): ([f64; 3], [f64; 3]) = (
+        std::array::from_fn(|i| right[i] * c - up[i] * s),
+        std::array::from_fn(|i| up[i] * c + right[i] * s),
+    );
     let rows = [
         (right.map(|v| v * f / aspect), -dot(right, eye) * f / aspect),
         (up.map(|v| v * f), -dot(up, eye) * f),
@@ -315,6 +382,7 @@ impl Range {
 
 pub struct Terrain3d {
     pub orbit: Orbit,
+    pub place: Place,
     pub look: Look,
     range: Range,
     /// Terrain is drawn this far around the pivot, m; a plane beyond.
@@ -347,6 +415,7 @@ impl Terrain3d {
         let heights_gpu = TileCache::new(atlas, source.clone().as_tiles(), 4, wake);
         Self {
             orbit,
+            place: Place::default(),
             look: Look::default(),
             range: Range::default(),
             radius_m: mcs_map::terrain_heatmap::RADIUS_3D_M,
@@ -417,13 +486,34 @@ impl Terrain3d {
         let o = &self.orbit;
         let meters = meters_per_world(o.pivot);
         let z0 = o.alt * self.look.exaggeration;
-        let mut eye = o.eye();
+        let (mut eye, mut target) = (o.eye(), [0.0; 3]);
+        let (mut turn, mut focal, mut clear) = ([o.bearing, 0.0], 1.0 / half_fov().tan(), CLEARANCE_M);
+        match self.place {
+            Place::Orbit => {}
+            Place::Chase { yaw } => {
+                let (s, c) = yaw.to_radians().sin_cos();
+                eye = [-CHASE[0] * s, -CHASE[0] * c, CHASE[1]];
+                turn[0] = yaw;
+            }
+            Place::Cockpit([roll, pitch, yaw]) => {
+                // Straight up or down has no bearing.
+                let ((sy, cy), (sp, cp)) = (yaw.to_radians().sin_cos(), pitch.clamp(-89.9, 89.9).to_radians().sin_cos());
+                (eye, target) = ([0.0; 3], [sy * cp, cy * cp, sp]);
+                (turn, focal, clear) = ([yaw, roll], 1.0 / COCKPIT_HALF, COCKPIT_CLEARANCE_M);
+            }
+        }
         // Never under the ground.
         let under = [o.pivot[0] + eye[0] / meters, o.pivot[1] - eye[1] / meters];
-        if let Some(g) = self.heights.ground(under) {
-            eye[2] = eye[2].max(f64::from(g) * self.look.exaggeration - z0 + CLEARANCE_M);
+        if let Some(g) = self.heights.ground_between(under).or_else(|| self.heights.ground(under).map(f64::from)) {
+            let least = g * self.look.exaggeration - z0 + clear;
+            if eye[2] < least {
+                if matches!(self.place, Place::Cockpit(_)) {
+                    target[2] += least - eye[2];
+                }
+                eye[2] = least;
+            }
         }
-        let (view_proj, right, up) = look(eye, [0.0; 3], o.bearing, size_px[0] / size_px[1].max(1.0));
+        let (view_proj, right, up) = look(eye, target, turn, size_px[0] / size_px[1].max(1.0), focal);
         Frame {
             origin: o.pivot,
             meters,
@@ -433,7 +523,16 @@ impl Terrain3d {
             eye,
             right,
             up,
+            focal,
             size_px,
+        }
+    }
+
+    /// The way the camera looks, degrees from north.
+    pub fn bearing(&self) -> f64 {
+        match self.place {
+            Place::Orbit => self.orbit.bearing,
+            Place::Chase { yaw } | Place::Cockpit([_, _, yaw]) => yaw,
         }
     }
 
@@ -505,7 +604,7 @@ impl Terrain3d {
         let away = |c: f64, e: f64| ((c - e).abs() - half).max(0.0);
         let dz = (bottom - f.eye[2]).max(f.eye[2] - top).max(0.0);
         let dist = away(cx, f.eye[0]).hypot(away(cy, f.eye[1])).hypot(dz).max(1.0);
-        let px = 2.0 * half / dist * f.size_px[1] / 2.0 / half_fov().tan();
+        let px = 2.0 * half / dist * f.size_px[1] / 2.0 * f.focal;
         if px > SPLIT_PX && key.z < MAX_CHUNK_Z {
             for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
                 let child = TileKey {
@@ -615,9 +714,65 @@ mod tests {
     use super::*;
     use crate::camera::world;
 
+    #[test]
+    fn rolled_right_the_horizon_drops_on_the_left() {
+        let ahead = [0.0, 1.0, 0.0];
+        let (_, right, up) = look([0.0; 3], ahead, [0.0, 30.0], 1.0, 2.0);
+        let f = Frame {
+            right,
+            up,
+            focal: 2.0,
+            ..frame(&Orbit::from_2d(&Camera::at(41.0, -87.0, 14.0), 900.0))
+        };
+        let [turned, high] = f.horizon();
+        assert!((turned + 30f64.to_radians()).abs() < 1e-9 && high.abs() < 1e-9, "{turned} {high}");
+        // Looking up 10 degrees it is below the middle.
+        let (s, c) = 10f64.to_radians().sin_cos();
+        let (_, right, up) = look([0.0; 3], [0.0, c, s], [0.0; 2], 1.0, 2.0);
+        let [_, high] = Frame { right, up, ..f }.horizon();
+        assert!((high + 2.0 * 10f64.to_radians().tan()).abs() < 1e-9, "{high}");
+    }
+
+    #[test]
+    fn a_hill_hides_what_is_behind_it() {
+        let f = frame(&Orbit {
+            tilt: 10.0,
+            ..Orbit::from_2d(&Camera::at(41.0, -87.0, 14.0), 900.0)
+        });
+        // A wall south of the pivot, where the camera is.
+        let wall = |high: f64| move |w: [f64; 2]| Some(if (w[1] - f.origin[1]) * f.meters > 100.0 { high } else { -1.0 });
+        assert!(f.sees([0.0; 3], wall(-1.0)));
+        assert!(!f.sees([0.0; 3], wall(1e4)));
+        assert!(f.sees([0.0; 3], |_| None));
+    }
+
+    #[test]
+    fn all_of_a_plan_fits() {
+        let o = Orbit::from_2d(&Camera::at(41.0, -87.0, 14.0), 900.0);
+        let k = 1.0 / meters_per_world(o.pivot);
+        let points = [[o.pivot[0], o.pivot[1]], [o.pivot[0] + 4000.0 * k, o.pivot[1]]];
+        let (to, dist) = o.to_fit(&points, [1600.0, 900.0]);
+        assert!((to[0] - o.pivot[0] - 2000.0 * k).abs() < 1e-9);
+        for bearing in [0.0, 45.0, 90.0] {
+            let f = frame(&Orbit {
+                pivot: to,
+                bearing,
+                tilt: 30.0,
+                dist,
+                ..o
+            });
+            for p in points {
+                let (px, _) = f.project(f.local(p, o.alt)).unwrap();
+                assert!(px[0].abs() < 800.0 && px[1].abs() < 450.0, "{px:?}");
+            }
+        }
+        assert!(o.to_fit(&points[..1], [1600.0, 900.0]).1 > 100.0);
+    }
+
     fn frame(o: &Orbit) -> Frame {
         let size_px = [1600.0, 900.0];
-        let (view_proj, right, up) = look(o.eye(), [0.0; 3], o.bearing, 16.0 / 9.0);
+        let focal = 1.0 / half_fov().tan();
+        let (view_proj, right, up) = look(o.eye(), [0.0; 3], [o.bearing, 0.0], 16.0 / 9.0, focal);
         Frame {
             origin: o.pivot,
             meters: meters_per_world(o.pivot),
@@ -627,6 +782,7 @@ mod tests {
             eye: o.eye(),
             right,
             up,
+            focal,
             size_px,
         }
     }

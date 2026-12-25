@@ -197,7 +197,6 @@ impl Dock {
         None
     }
 
-    #[cfg(test)]
     pub(crate) fn close_windows(&mut self) {
         while let Some(id) = self.popouts.first().map(|p| p.id) {
             self.close_window(id);

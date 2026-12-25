@@ -148,7 +148,7 @@ impl Bench {
                     home: None,
                     nav: None,
                 });
-                shared.append_track(id, &[(world(lat, lon), 2500.0)]);
+                shared.append_track(id, &[(world(lat, lon), 2500.0, f64::NAN)]);
             }
         }
 

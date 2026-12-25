@@ -159,6 +159,12 @@ impl Services {
         }
     }
 
+    /// Their saved settings changed (a profile).
+    pub fn reload(&mut self) {
+        self.joystick.reload();
+        self.rtk.reload();
+    }
+
     /// The window closes: let go of the vehicle.
     pub fn stop(&mut self) {
         self.joystick.stop();

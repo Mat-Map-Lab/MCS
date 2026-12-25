@@ -101,6 +101,7 @@ impl Bench {
             vehicle,
             messages: &self.messages,
             services: None,
+            dock: None,
             params: &self.params,
             p: &self.params.view(),
             pages: &[],

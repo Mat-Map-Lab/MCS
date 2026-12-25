@@ -26,6 +26,7 @@ use crate::map_ui::sources::{self, MapType};
 use crate::map_ui::vehicles::{self, Nav, TargetBearing};
 use crate::markers::MarkerGpu;
 use crate::motion::{Attitude, Fix, Motion};
+use crate::telemetry::TrackPoint;
 use crate::terrain_gpu::GpuAltitudes;
 use crate::theme;
 use crate::tiles::{TileSource, WORKERS};
@@ -81,6 +82,8 @@ pub(crate) struct Vehicle {
     pub(crate) bearing: TargetBearing,
     pub(crate) track: Track,
     pub(crate) last_point: Option<([f64; 2], f32)>,
+    /// The track's points while a log plays, for a jump in it.
+    flown: Vec<TrackPoint>,
 }
 
 /// What the map needs to know of a vehicle.
@@ -136,6 +139,8 @@ pub struct MapWorld {
     /// Other aircraft, as the vehicles' ADS-B receivers hear them.
     pub traffic: adsb::Traffic,
     pub plugins: plugins::Layer,
+    /// The tracks up to where the log playing jumped, until their vehicles are heard again.
+    kept: BTreeMap<u8, Vec<TrackPoint>>,
     /// Goes up when the last vehicle went: the next one's first position is news again.
     pub epoch: u64,
     pub(crate) render: RenderState,
@@ -164,6 +169,7 @@ impl MapWorld {
             targets: Targets::default(),
             traffic: adsb::Traffic::default(),
             plugins: plugins::Layer::default(),
+            kept: BTreeMap::new(),
             epoch: 0,
             render: rs.clone(),
             height_source,
@@ -218,11 +224,27 @@ impl MapWorld {
         for v in self.vehicles.values_mut() {
             v.track = Track::new(vehicles::TRACK, 2.0);
             v.last_point = None;
+            v.flown.clear();
+        }
+        self.kept.clear();
+    }
+
+    /// The log playing jumped to this moment (ms). Back: the tracks lose what came after it, and go on
+    /// from there. Forward: what comes next isn't joined to them.
+    pub fn jump(&mut self, ms: f64) {
+        for (id, v) in std::mem::take(&mut self.vehicles) {
+            if !v.flown.is_empty() {
+                self.kept.insert(id, v.flown);
+            }
+        }
+        for points in self.kept.values_mut() {
+            cut(points, ms);
         }
     }
 
     pub fn clear_vehicles(&mut self) {
         self.vehicles.clear();
+        self.kept.clear();
         self.epoch += 1;
     }
 
@@ -237,6 +259,11 @@ impl MapWorld {
     }
 
     pub fn update_vehicle(&mut self, u: &VehicleUpdate) {
+        let kept = if self.vehicles.contains_key(&u.sysid) {
+            None
+        } else {
+            self.kept.remove(&u.sysid)
+        };
         let v = self.vehicles.entry(u.sysid).or_insert_with(|| Vehicle {
             motion: Motion::default(),
             connected: false,
@@ -246,7 +273,14 @@ impl MapWorld {
             bearing: TargetBearing::default(),
             track: Track::new(vehicles::TRACK, 2.0),
             last_point: None,
+            flown: Vec::new(),
         });
+        if let Some(points) = kept {
+            let line: Vec<_> = points.iter().map(|p| (p.0, p.1)).collect();
+            v.track.append(&self.gpu, &line);
+            v.last_point = line.last().copied().filter(|p| p.0[0].is_finite());
+            v.flown = points;
+        }
         v.motion.update(u.fix, u.attitude, u.at);
         (v.connected, v.class, v.home, v.nav) = (u.connected, u.class, u.home, u.nav);
         if let Some(n) = u.nav {
@@ -254,26 +288,44 @@ impl MapWorld {
         }
     }
 
-    pub fn append_track(&mut self, sysid: u8, points: &[([f64; 2], f32)]) {
+    pub fn append_track(&mut self, sysid: u8, points: &[TrackPoint]) {
         let Some(v) = self.vehicles.get_mut(&sysid) else { return };
         let mut new = Vec::with_capacity(points.len());
-        for p in points {
+        for (p, ms) in points.iter().map(|p| ((p.0, p.1), p.2)) {
             if let Some((at, alt)) = v.last_point {
                 let m = world_m(at, p.0);
                 if m > TRACK_JUMP_M {
                     v.track = Track::new(vehicles::TRACK, 2.0);
                     new.clear();
+                    v.flown.clear();
                 } else if m < TRACK_STEP_M && (p.1 - alt).abs() < TRACK_STEP_M as f32 {
                     continue;
                 }
             }
-            v.last_point = Some(*p);
-            new.push(*p);
+            v.last_point = Some(p);
+            new.push(p);
+            if ms.is_finite() {
+                v.flown.push((p.0, p.1, ms));
+            }
         }
         if !new.is_empty() {
             v.track.append(&self.gpu, &new);
         }
-        v.track.trim(&self.gpu, layers::TRACK_LENGTH.get().max(2));
+        let most = layers::TRACK_LENGTH.get().max(2);
+        v.track.trim(&self.gpu, most);
+        if v.flown.len() > 2 * most {
+            v.flown.drain(..v.flown.len() - most);
+        }
+    }
+}
+
+/// A track at a jump of the log to `ms`: only what was flown by then, or a gap after all of it.
+fn cut(points: &mut Vec<TrackPoint>, ms: f64) {
+    let last = points.iter().rev().find(|p| p.0[0].is_finite()).map(|p| p.2);
+    if last.is_some_and(|l| ms < l) {
+        points.retain(|p| p.2 <= ms);
+    } else if points.last().is_some_and(|p| p.0[0].is_finite()) {
+        points.push(([f64::NAN; 2], 0.0, ms));
     }
 }
 
@@ -282,4 +334,22 @@ fn world_m(a: [f64; 2], b: [f64; 2]) -> f64 {
     let dx = b[0] - a[0];
     let cos = 1.0 / (std::f64::consts::PI * (1.0 - 2.0 * a[1])).cosh();
     (dx - dx.round()).hypot(b[1] - a[1]) * 40_075_016.686 * cos
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_jump_back_cuts_the_track_and_one_ahead_leaves_a_gap() {
+        let mut track: Vec<TrackPoint> = (0..5).map(|i| ([0.5 + f64::from(i) * 1e-6, 0.5], 10.0, f64::from(i) * 1000.0)).collect();
+        cut(&mut track, 9000.0);
+        assert!(track.len() == 6 && track[5].0[0].is_nan());
+        cut(&mut track, 9500.0);
+        assert_eq!(track.len(), 6, "one gap is enough");
+        cut(&mut track, 2500.0);
+        assert_eq!(track.iter().map(|p| p.2).collect::<Vec<_>>(), [0.0, 1000.0, 2000.0]);
+        cut(&mut track, -1.0);
+        assert!(track.is_empty());
+    }
 }

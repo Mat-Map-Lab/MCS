@@ -20,6 +20,12 @@ pub fn apply_saved() {
     }
 }
 
+/// The saved one isn't the one in use.
+pub fn is_pending() -> bool {
+    let id = ID.get();
+    id != 0 && id != gcs_sysid()
+}
+
 /// Under a heading of its page. `live`: a link is open, so a change is confirmed first: a vehicle that counts the old id stops
 /// counting MCS's heartbeats, and its GCS failsafe trips.
 pub fn ui(ui: &mut Ui, p: &View, live: bool) {

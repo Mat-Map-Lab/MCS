@@ -75,6 +75,7 @@ impl Maps {
             let mut map = MapView::new(world, (screen, pane), s.camera, s.map_type.clone());
             if let Some((bearing, tilt)) = s.three_d {
                 map.size_px = [1600.0, 850.0];
+                map.seat = Some(crate::map_ui::view_3d::Seat::Orbit);
                 map.set_three_d(true, world, ctx);
                 if let Some(t) = &mut map.three_d {
                     (t.orbit.bearing, t.orbit.tilt) = (bearing, tilt);
@@ -95,6 +96,12 @@ impl Maps {
     /// A map that broke is made anew when it is opened again.
     pub fn forget(&mut self, screen: Screen, pane: &Pane) {
         self.views.remove(&(screen, pane.clone()));
+    }
+
+    /// Each is made anew from what is saved.
+    pub fn forget_all(&mut self) {
+        self.views.clear();
+        self.last = None;
     }
 
     /// After all of a frame's maps are drawn.

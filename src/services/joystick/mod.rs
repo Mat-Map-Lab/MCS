@@ -54,6 +54,10 @@ impl Joystick {
         self.js.clone()
     }
 
+    pub fn reload(&self) {
+        self.js.reload(Setups::load());
+    }
+
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
         self.js.select(env.v.map(|v| engine::Selected {

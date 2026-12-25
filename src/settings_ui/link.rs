@@ -23,6 +23,17 @@ pub fn start(hub: &Arc<Hub>) {
     spoken::start(hub);
 }
 
+/// They changed (a profile). Returns what waits for the next start: a vehicle that counts the old
+/// id's heartbeats would take MCS for lost.
+pub fn reload(hub: &Hub) -> Option<&'static str> {
+    hub.set_auto_reconnect(AUTO_RECONNECT.get());
+    if !hub.is_connected() {
+        gcs_id::apply_saved();
+        return None;
+    }
+    gcs_id::is_pending().then_some("This GCS ID: it changes when MCS is started again, not while a vehicle is connected.")
+}
+
 pub fn connection(ui: &mut Ui, hub: &Hub) {
     section(ui, "Connection", |ui| {
         let mut on = AUTO_RECONNECT.get();

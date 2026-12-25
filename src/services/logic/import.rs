@@ -44,9 +44,20 @@ fn text(v: &Value, key: &str) -> String {
 struct Ids {
     rules: HashMap<String, String>,
     controls: HashMap<String, String>,
+    /// Everything gets a new one: these are copies.
+    new: bool,
+}
+
+/// The value's own id, else a new one.
+fn id_of(v: &Value) -> String {
+    v.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()).map_or_else(new_id, String::from)
 }
 
 impl Ids {
+    fn inner(&self, v: &Value) -> Value {
+        if self.new { new_id() } else { id_of(v) }.into()
+    }
+
     fn input(&self, id: &str) -> String {
         let new = match id.split_once(':') {
             Some(("rule", r)) => self.rules.get(r).map(|n| format!("rule:{n}")),
@@ -59,7 +70,7 @@ impl Ids {
     fn actions(&self, of: &[Value], lost: &mut Vec<String>) -> Vec<Action> {
         let one = |v: &Value| {
             let mut v = v.clone();
-            v["id"] = new_id().into();
+            v["id"] = self.inner(&v);
             let mut a: Action = serde_json::from_value(v).ok()?;
             if a.kind == ActionKind::SetSwitch
                 && let Some(new) = self.controls.get(&a.text("control"))
@@ -81,13 +92,27 @@ pub fn import(file: &str) -> Result<Imported, String> {
     if v.get("format").and_then(Value::as_str) != Some(FORMAT) || !v.get("rules").is_some_and(Value::is_array) {
         return Err(not());
     }
-    let new_ids = |key| list(&v, key).iter().map(|x| (text(x, "id"), new_id())).collect();
+    Ok(read(&v, true))
+}
+
+/// A profile's, which take the place of the ones here: they keep their ids, by which the Actions
+/// tab shows a button.
+pub fn restore(v: &Value) -> Imported {
+    read(v, false)
+}
+
+fn read(v: &Value, new: bool) -> Imported {
+    let new_ids = |key| {
+        let id = |x: &Value| if new { new_id() } else { id_of(x) };
+        list(v, key).iter().map(|x| (text(x, "id"), id(x))).collect()
+    };
     let ids = Ids {
         rules: new_ids("rules"),
         controls: new_ids("controls"),
+        new,
     };
     let mut out = Imported::default();
-    for c in list(&v, "controls") {
+    for c in list(v, "controls") {
         let mut lost = Vec::new();
         let kind = if text(c, "type") == "button" {
             ControlType::Button
@@ -111,12 +136,12 @@ pub fn import(file: &str) -> Result<Imported, String> {
         out.controls.push(to);
     }
     let mut losses = Vec::new();
-    for r in list(&v, "rules") {
+    for r in list(v, "rules") {
         let mut lost = Vec::new();
         let mut conditions = Vec::new();
         for c in list(r, "conditions") {
             let mut c = c.clone();
-            c["id"] = new_id().into();
+            c["id"] = ids.inner(&c);
             c["input"] = ids.input(&text(&c, "input")).into();
             match serde_json::from_value::<Condition>(c.clone()) {
                 Ok(c) => conditions.push(c),
@@ -152,7 +177,7 @@ pub fn import(file: &str) -> Result<Imported, String> {
             out.lost.push((format!("\"{}\"", r.name), lost));
         }
     }
-    Ok(out)
+    out
 }
 
 #[cfg(test)]
