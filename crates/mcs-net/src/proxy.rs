@@ -77,6 +77,7 @@ fn proxy_without_policy(url: &str, resolve: bool) -> (Option<ureq::Proxy>, Proxy
 
 /// The proxy WinHTTP's list names for this scheme: `host:port`, or `http=h:p;https=h:p` (an
 /// entry per scheme), separated by `;` or spaces. SOCKS entries are not used.
+#[cfg(any(windows, test))]
 pub(crate) fn pick_proxy(list: &str, https: bool) -> Option<String> {
     let want = if https { "https=" } else { "http=" };
     let entries: Vec<&str> = list.split([';', ' ', '\t']).map(str::trim).filter(|e| !e.is_empty()).collect();
@@ -95,6 +96,7 @@ pub(crate) fn pick_proxy(list: &str, https: bool) -> Option<String> {
 }
 
 /// Does the system proxy's exception list (`*.corp.com;10.*;<local>`) cover `host`?
+#[cfg(any(windows, test))]
 pub(crate) fn bypassed(list: &str, host: &str) -> bool {
     let host = host.to_ascii_lowercase();
     list.split([';', ' ', ',', '\t'])
@@ -108,6 +110,7 @@ pub(crate) fn bypassed(list: &str, host: &str) -> bool {
         })
 }
 
+#[cfg(any(windows, test))]
 fn glob(pattern: &str, text: &str) -> bool {
     match pattern.split_once('*') {
         None => pattern == text,
