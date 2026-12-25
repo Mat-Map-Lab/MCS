@@ -4,6 +4,16 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=packaging/icons/icon.ico");
+    // Media Foundation's DLLs are loaded when the first video opens: not at every start, and
+    // Windows "N" editions, which have none, still run MCS (src/video/mf.rs asks before a call).
+    if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc") {
+        for dll in ["mf", "mfplat", "mfreadwrite"] {
+            println!("cargo:rustc-link-arg=/DELAYLOAD:{dll}.dll");
+        }
+        println!("cargo:rustc-link-arg=delayimp.lib");
+        // Test programs that use none of them are fine too.
+        println!("cargo:rustc-link-arg=/IGNORE:4199");
+    }
     // The host's own `cfg(windows)` first: the resource compiler is a Windows program.
     #[cfg(windows)]
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {

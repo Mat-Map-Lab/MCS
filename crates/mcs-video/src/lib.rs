@@ -1,10 +1,10 @@
-//! MCS video: receives the streams of the Video panel. Nothing is decoded here: the WebView has
-//! hardware decoders (WebCodecs, `<video>`), so MCS bundles no codecs.
+//! MCS video: receives the streams of the Video panel. Nothing is decoded here: the app does it
+//! with the system's decoders (`src/video/`), so MCS bundles no codecs.
 //!
 //! - RTSP cameras ([`rtsp`]): H.264, H.265 or JPEG frames.
 //! - Video sent to a UDP port of this PC ([`rtp`]): H.264 or H.265 frames.
 //! - Web streams ([`web`]): MJPEG ([`mjpeg`]) is received here like RTSP. HLS, WebRTC (WHEP) and
-//!   video files are played by the WebView; this crate makes their HTTP requests, because the UI
+//!   video files are played by the app; this crate makes their HTTP requests, because the UI
 //!   never reaches outside by itself.
 //!
 //! Every stream is a session ([`Videos::open`]) with a queue ([`session`]) that the panel empties
@@ -191,9 +191,18 @@ struct Open {
 pub struct Videos {
     open: Mutex<HashMap<u32, Open>>,
     next: AtomicU32,
+    local: bool,
 }
 
 impl Videos {
+    /// For tests and trial runs: UDP video from this PC only, so Windows' firewall doesn't ask.
+    pub fn local() -> Self {
+        Self {
+            local: true,
+            ..Self::default()
+        }
+    }
+
     /// Start receiving, or watch along if another panel already receives the same source (one
     /// connection to the camera). Returns at once: how it goes is in what [`Videos::take`] brings.
     pub fn open(&self, source: VideoSource) -> u32 {
@@ -223,13 +232,13 @@ impl Videos {
                 return id;
             }
         }
-        let run = session.clone();
+        let (run, local) = (session.clone(), self.local);
         let spawned = std::thread::Builder::new().name("video".into()).spawn(move || {
             let s = run.clone();
             let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || match source {
                 VideoSource::Rtsp { address, transport } => rtsp::run(&s, &address, transport),
                 VideoSource::Web { address, stream } => web::run(&s, &address, stream),
-                VideoSource::Udp { port } => rtp::run(&s, port),
+                VideoSource::Udp { port } => rtp::run(&s, port, local),
             }))
             .unwrap_or_else(|_| {
                 log::error!("video: the stream's thread panicked");

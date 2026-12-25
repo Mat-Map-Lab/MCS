@@ -3,7 +3,7 @@
 //! gate has no part in it.
 //!
 //! The codec is found out from the packets (their payload type is up to the sender). Frames go to
-//! the WebView in Annex B form, the parameter sets in front of each key frame, so that no avcC or
+//! the app in Annex B form, the parameter sets in front of each key frame, so that no avcC or
 //! hvcC has to be built ([`VideoConfig::description`] stays empty).
 //!
 //! RTP: RFC 3550. H.264 in it: RFC 6184. H.265 in it: RFC 7798. The codec names: RFC 6381 and
@@ -38,25 +38,27 @@ const MAX_SETS: usize = 64 << 10;
 /// Packets that aren't RTP, before anything that is, until the user is told.
 const NOT_RTP: u32 = 20;
 
-pub(crate) fn run(session: &Session, port: u16) -> Result<(), VideoEnd> {
+/// `local`: only what this PC sends.
+pub(crate) fn run(session: &Session, port: u16, local: bool) -> Result<(), VideoEnd> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| VideoEnd::lost(e.to_string()))?;
     runtime.block_on(async {
         tokio::select! {
-            r = async { receive(session, listen(port).await?).await } => r,
+            r = async { receive(session, listen(port, local).await?).await } => r,
             () = session.stopped() => Ok(()),
         }
     })
 }
 
-/// The port, on every network of this PC. Tried again for a second: a panel that just closed the
+/// The port, on every network of this PC (or, `local`, on none). Tried again for a second: a panel that just closed the
 /// same stream may still hold it.
-async fn listen(port: u16) -> Result<UdpSocket, VideoEnd> {
+async fn listen(port: u16, local: bool) -> Result<UdpSocket, VideoEnd> {
+    let at = if local { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED };
     let mut tries = 0;
     loop {
-        match bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), port)) {
+        match bind(SocketAddr::new(IpAddr::V4(at), port)) {
             Ok(s) => return Ok(s),
             Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && tries >= 10 => {
                 return Err(VideoEnd::lost(format!("Another program on this PC uses UDP port {port}.")));

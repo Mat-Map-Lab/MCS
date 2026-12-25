@@ -26,6 +26,7 @@ mcs-rtk = { path = "crates/mcs-rtk" }
 mcs-util = { path = "crates/mcs-util" }
 mcs-ulog = { path = "crates/mcs-ulog" }
 mcs-vehicle = { path = "crates/mcs-vehicle" }
+mcs-video = { path = "crates/mcs-video" }
 bytemuck = { version = "1", features = ["derive"] }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
@@ -35,22 +36,33 @@ log = "0.4"
 rfd = { version = "0.18", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Only to wait for what mcs-video receives.
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+url = "2"
 # Only for its Windows "any thread" switch; the version eframe uses.
 winit = { version = "0.30", default-features = false }
 
-# Speech, sounds, keeping the PC awake. The version the GPU library already brings.
+# Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
+# version the GPU library already brings.
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Media_Audio",
+    "Win32_Media_MediaFoundation",
     "Win32_Media_Speech",
     "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
     "Win32_System_Console",
+    "Win32_System_LibraryLoader",
     "Win32_System_Power",
     "Win32_System_SystemServices",
     "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
 ] }
+# For the `implement` macro.
+windows-core = "0.62"
 
 # The window systems, and the desktop's own file dialogs.
 [target."cfg(target_os = \"linux\")".dependencies]

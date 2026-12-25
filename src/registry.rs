@@ -38,6 +38,7 @@ panels! {
     Status, "Status", Flight, Many, Rest;
     DataGraph, "Data Graph", Flight, Many, Rest;
     LinkStats, "Link Stats", Flight, Many, Rest;
+    Video, "Video", Flight, Many, Rest;
     Imu, "Gyro / Accel", Flight, One, Rest;
     Prearm, "Pre-arm checks", Flight, One, Rest;
     Ekf, "EKF status", Flight, One, Rest;
