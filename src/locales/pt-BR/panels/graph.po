@@ -29,6 +29,10 @@ msgid "Set home to draw the mission along its route."
 msgstr "Defina o home para desenhar a missão ao longo da rota."
 
 #: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
+msgstr "Ao longo da rota como voada, cada salto feito uma vez (o laço voado duas vezes); cada círculo de loiter voado com uma volta (um LOITER_TURNS de avião com menos de uma volta: suas voltas)."
+
+#: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
 msgstr "Presume que o seguimento de terreno está ligado (TERRAIN_ENABLE = 1): com ele desligado, os waypoints em Terreno não são voados como desenhado."
 
@@ -93,10 +97,6 @@ msgstr "Em frente"
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
 msgstr "Loiter (item {item}): o círculo voado com uma volta, a partir de onde o trecho de chegada o alcança."
-
-#: src/panels/graph/graphs.ts
-msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
-msgstr "Ao longo da rota como voada, cada salto feito uma vez (o laço voado duas vezes); cada círculo de loiter voado com uma volta."
 
 #: src/panels/graph/MissionGraphPanel.tsx
 msgctxt "graph label: home (one letter)"

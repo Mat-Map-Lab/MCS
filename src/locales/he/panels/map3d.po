@@ -61,7 +61,7 @@ msgstr "במפה זו"
 msgid "Fog"
 msgstr "ערפל"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Expected path"
 msgstr "מסלול צפוי"
 
@@ -113,7 +113,7 @@ msgstr "אובך לכיוון האופק"
 msgid "No ground station sees the vehicle clearly: Terrain blocks the line of sight for {length} of the path (no cruise speed known for a time)"
 msgstr "אף תחנת קרקע לא רואה את הכלי בבירור: פני השטח חוסמים את קו הראייה לאורך {length} מהמסלול (מהירות השיוט לא ידועה לחישוב זמן)"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
 msgstr "הערכה של מה שכלי הטיס יטוס מהמשימה, לפי הפרמטרים שלו: מהירות אוויר, פניות (ניווט L1, מגבלת הטיה), טיפוסים וירידות (TECS). ביצועים היפותטיים, לא תחזית שאפשר לסמוך עליה: אוויר שקט, וכלי טיס שמשיג את מה שהפרמטרים שלו מבקשים. טיפוס בפניות חדות עשוי להימשך מעט יותר מהמוצג. אין להשתמש בזה להערכת מרווח מפני שטח או ממכשולים."
 
@@ -236,7 +236,7 @@ msgstr "לחץ על פני השטח כדי להציב את מרכז הסקר (מ
 msgid "The Fresnel zone is obstructed for {length} of the path: about {time} at {speed}"
 msgstr "אזור פרנל חסום לאורך {length} מהמסלול: כ-{time} במהירות {speed}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "פריט {item}: עיגול ברדיוס {radius} הדוק יותר מיכולת הפנייה של כלי טיס זה: כ-{least} במהירות {speed} ובמגבלת הטיה של {bank}°, באוויר שקט. הוא עלול להמשיך להקיף לצדו ולעולם לא להמשיך במשימה, לא משנה מה המסלול הצפוי מראה אחריו."
 
@@ -393,7 +393,7 @@ msgstr "מוריד פני שטח…"
 msgid "Fresnel {amount}"
 msgstr "פרנל {amount}"
 
-#: src/panels/map3d/Map3dPanel.tsx
+#: src/panels/map3d/expectedPathUi.tsx
 msgid "Too tight: min ~{least}"
 msgstr "הדוק מדי: מינימום ~{least}"
 

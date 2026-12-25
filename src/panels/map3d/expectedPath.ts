@@ -1,7 +1,8 @@
-// The 3D Flight Map's Expected path: an estimate of what an ArduPlane aircraft flies of its
-// mission, from its parameters. The mission's line (flownPath.ts) joins the items; this flies a
-// simple aircraft along them in still air, a fraction of a second at a time, so turns are cut or
-// overshot, loiters are joined and left on curves, and climbs take the time they take.
+// The maps' Expected path (2D: map/ExpectedPathLayer.tsx; 3D: Map3dPanel.tsx): an estimate of what
+// an ArduPlane aircraft flies of its mission, from its parameters. The mission's line (flownPath.ts)
+// joins the items; this flies a simple aircraft along them in still air, a fraction of a second at a
+// time, so turns are cut or overshot, loiters are joined and left on curves, and climbs take the
+// time they take.
 //
 // Behavior looked up in the parameter docs (ardupilot.org, ArduPlane) and ArduPlane 4.7.3's source
 // (4.6 is the same where used here); none of its code is used:
@@ -749,6 +750,21 @@ const NO_LINES: Point3[][] = [];
 const NO_POINTS: Pos[] = [];
 const NONE_TIGHT: TightLoiter[] = [];
 
+/** The vehicle's parameters, and why they give no expected path (null: they do). */
+function useAircraftParams(family: Family, sysid: number | null): { param: Lookup; off: string | null } {
+  const params = useStore(paramStore);
+  useStore(linkStore); // onThisLink
+  const loaded = paramsLoaded(params, sysid);
+  // The list's own map: a new one only when a value changed or it was read again.
+  const { byName } = params;
+  const param = useMemo<Lookup>(() => (n) => byName.get(n)?.value, [byName]);
+  const aircraft = useMemo(() => (loaded ? aircraftOf(param) : null), [loaded, param]);
+  return { param, off: expectedPathOff(family, loaded, aircraft) };
+}
+
+/** Why there can't be an expected path for vehicle `sysid` now, or null (its switch). */
+export const useExpectedPathOff = (family: Family, sysid: number | null): string | null => useAircraftParams(family, sysid).off;
+
 /** The expected path of the mission shown (none while `on` is false), worked out again when the
  *  mission, a parameter or the ground under a Terrain leg changes; `off`: why there can't be one.
  *  Only the full list counts as loaded: MCS never reads it on its own. */
@@ -758,14 +774,7 @@ export function useExpectedPath(
   sysid: number | null,
   route: Omit<ExpectedPathInput, "param" | "ground"> | null,
 ): { lines: Point3[][]; tight: TightLoiter[]; off: string | null } {
-  const params = useStore(paramStore);
-  useStore(linkStore); // onThisLink
-  const loaded = paramsLoaded(params, sysid);
-  // The list's own map: a new one only when a value changed or it was read again.
-  const { byName } = params;
-  const param = useMemo<Lookup>(() => (n) => byName.get(n)?.value, [byName]);
-  const aircraft = useMemo(() => (loaded ? aircraftOf(param) : null), [loaded, param]);
-  const off = expectedPathOff(family, loaded, aircraft);
+  const { param, off } = useAircraftParams(family, sysid);
   const [points, setPoints] = useState<Pos[]>(NO_POINTS);
   const version = useGroundLookup(points);
   const path = useMemo(

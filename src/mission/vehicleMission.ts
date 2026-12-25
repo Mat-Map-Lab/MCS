@@ -4,10 +4,13 @@ import { plural, t } from "@lingui/core/macro";
 import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
-import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
+import { linkStore, logMessage, selectedSysidStore, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
-import type { Mission, MissionKind, TransferProgress } from "../core/types";
-import { adoptVehicleHome, docStore, loadMission, planStore } from "./planStore";
+import type { Firmware, Mission, MissionKind, TransferProgress } from "../core/types";
+import { type ToastSeverity, toast } from "../shell/toast";
+import { adoptVehicleHome, docStore, loadMission, markSaved, planStore, toMission } from "./planStore";
+import { type HomeMatch, matchHome, noHome } from "./homeMatch";
+import { vehicleHolds } from "./vehicleHolds";
 
 type VehicleList = { sysid: number; mission: Mission } | null;
 const lists: Record<MissionKind, ReturnType<typeof createStore<VehicleList>>> = {
@@ -59,17 +62,80 @@ export async function readFromVehicle(sysid: number, kind: MissionKind = "missio
   }
 }
 
-export async function writeToVehicle(sysid: number, mission: Mission, kind: MissionKind = "mission"): Promise<void> {
+/** A vehicle's firmware, for `vehicleHolds`. */
+export const firmwareOf = (sysid: number | null): Firmware => snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? "Unknown";
+
+/** The home a vehicle reports now (it sets it again as it arms), else null. */
+const reportedHome = (sysid: number | null) => {
+  const h = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.home;
+  return h ? { x: h.lat, y: h.lon, z: h.alt } : null;
+};
+
+/** How the selected vehicle's home compares with the plan's, live: the home it reports, else the one
+ *  last read. */
+export function homeMatchNow(): HomeMatch {
+  const sysid = selectedSysidStore.get();
+  const read = vehicleMissionStore.get();
+  return matchHome(planStore.get().home, reportedHome(sysid) ?? (read?.sysid === sysid ? read.mission.home : null));
+}
+
+/** What a Read says of a mission identical to the plan's, with how its home compares. */
+function identicalMission(sysid: number, mission: Mission): { text: string; severity: ToastSeverity } {
+  // PX4's mission has no home item: the home it reports.
+  const home = matchHome(planStore.get().home, noHome(mission.home) ? reportedHome(sysid) : mission.home);
+  switch (home.is) {
+    case "same":
+      return { text: t`The mission on the vehicle is identical: no changes. Home matches.`, severity: "info" };
+    case "noVehicle":
+      return { text: t`The mission on the vehicle is identical. The vehicle has no home yet.`, severity: "warn" };
+    case "noPlan":
+      return { text: t`The mission on the vehicle is identical: no changes`, severity: "info" };
+    case "off": {
+      const { distance, height } = home;
+      const text = home.higher
+        ? t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} higher.`
+        : t`The mission on the vehicle is identical, but the vehicle's home is ${distance} from the plan's and ${height} lower.`;
+      return { text, severity: "warn" };
+    }
+  }
+}
+
+/** A mission just read, with the plan's home when the vehicle has none yet (ArduPilot without a
+ *  position answers 0, 0): a home the user set isn't lost for one that says nothing. A home the
+ *  vehicle reports (PX4's mission has none) is filled in by startVehicleMission. */
+function withPlanHome(sysid: number, mission: Mission): Mission {
+  const home = planStore.get().home;
+  return noHome(home) || !noHome(mission.home) || !noHome(reportedHome(sysid)) ? mission : { ...mission, home };
+}
+
+/** Put a list just read from a vehicle in the plan. When it is what the plan already holds, the plan
+ *  stays as it is (the vehicle has a survey's waypoints, not the survey) and a toast says so. */
+export function showInPlan(sysid: number, mission: Mission, kind: MissionKind = "mission", doc?: Document) {
+  if (!vehicleHolds(toMission(kind).items, mission.items, firmwareOf(sysid))) {
+    const shown = kind === "mission" ? withPlanHome(sysid, mission) : mission;
+    loadMission(shown, false, kind);
+    if (shown !== mission) toast(t`The vehicle has no home yet: the plan keeps its own.`, { severity: "warn", doc });
+    return;
+  }
+  markSaved(kind);
+  if (kind === "mission") {
+    const { text, severity } = identicalMission(sysid, mission);
+    toast(text, { severity, doc });
+    return;
+  }
+  const text = kind === "fence" ? t`The fence on the vehicle is identical: no changes` : t`The rally points on the vehicle are identical: no changes`;
+  toast(text, { severity: "info", doc });
+}
+
+export async function writeToVehicle(sysid: number, mission: Mission, kind: MissionKind = "mission", fast = false): Promise<void> {
   try {
-    await api.missionUpload(sysid, kind, mission);
+    await api.missionUpload(sysid, kind, mission, fast);
     lists[kind].set({ sysid, mission });
     logMessage(writtenMessage(kind, mission));
   } finally {
     transferStore.set(null);
   }
 }
-
-const isZero = (m: { x: number; y: number } | null) => !m || (m.x === 0 && m.y === 0);
 
 /** Read a vehicle's mission, fence and rally points one after another (one transfer at a time),
  *  showing each in its PLAN document unless the user is already working on that one. */
@@ -78,7 +144,7 @@ async function readAll(sysid: number) {
     try {
       const m = await readFromVehicle(sysid, kind);
       const p = docStore(kind).get();
-      if (!p.dirty && p.items.length === 0 && m.items.length > 0) loadMission(m, false, kind);
+      if (!p.dirty && p.items.length === 0 && m.items.length > 0) loadMission(kind === "mission" ? withPlanHome(sysid, m) : m, false, kind);
     } catch (err) {
       if (kind === "mission") throw err;
       // Old firmware may not support fences/rally points over the mission protocol: not an error.
@@ -127,7 +193,7 @@ export async function startVehicleMission() {
   vehicleStore.subscribe(() => {
     const v = vehicleStore.get();
     const p = planStore.get();
-    if (v?.home && isZero(p.home) && (v.home.lat !== 0 || v.home.lon !== 0)) {
+    if (v?.home && noHome(p.home) && (v.home.lat !== 0 || v.home.lon !== 0)) {
       adoptVehicleHome(v.home.lat, v.home.lon, v.home.alt);
     }
   });

@@ -67,6 +67,10 @@ msgstr "{flown}, {leg} goes into {surface} {place} (first) (towers and wires are
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "The mission on the vehicle is identical: no changes"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "Fence exclusion polygon {number} ({corners} corners)"
@@ -219,6 +223,10 @@ msgstr "The copter stops here: the altitude frame changes between Terrain and no
 msgid ", "
 msgstr ", "
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "The rally points on the vehicle are identical: no changes"
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr "Spacing must be at least {MIN_SPACING} m"
@@ -247,6 +255,10 @@ msgstr "{0, plural, one {# overlay} other {# overlays}}"
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
 msgstr "on its southwest side"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "The mission on the vehicle is identical. The vehicle has no home yet."
 
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
@@ -439,9 +451,17 @@ msgstr "the circle"
 msgid "Exported for Mission Planner: {files}"
 msgstr "Exported for Mission Planner: {files}"
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "The fence on the vehicle is identical: no changes"
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, one {# polygon} other {# polygons}}"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
 
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
@@ -543,6 +563,10 @@ msgstr "Could not read fence from vehicle {sysid}: {error}"
 msgid "on its west side"
 msgstr "on its west side"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "The mission on the vehicle is identical: no changes. Home matches."
+
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
 msgid "Fence"
@@ -577,6 +601,10 @@ msgstr "The area has no size"
 msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "Home"
+
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "The line bends too sharply for a racetrack with this turn radius"
 
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
@@ -633,6 +661,10 @@ msgid "on its southeast side"
 msgstr "on its southeast side"
 
 #: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr "For a figure 8 the line's ends must be more than the turn diameter apart"
+
+#: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"
 msgstr "The area's center is outside it: draw an area that surrounds its center"
 
@@ -669,6 +701,10 @@ msgstr "the return to rally point {rally}"
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} has no polygons, lines or points"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "on its north side"
@@ -684,6 +720,10 @@ msgstr "{zones, plural, one {added # exclusion zone to the fence ({corners} corn
 #: src/mission/surveyStore.ts
 msgid "line {number}"
 msgstr "line {number}"
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "The vehicle has no home yet: the plan keeps its own."
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"

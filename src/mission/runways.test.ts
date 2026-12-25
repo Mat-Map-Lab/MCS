@@ -462,6 +462,28 @@ describe("runways", () => {
     });
   });
 
+  it("holds a loiter with a tangent entry, but not the entry waypoint the editor makes for it", () => {
+    const r = draw();
+    add(40.03, -87.08);
+    const c = add(40.002, -87.04);
+    ps.updateItem(c, (it) => ({ ...it, command: 18, param1: 2, param3: 100 }), true, "mission");
+    ps.setTangentEntry([c], true);
+    const entry = () => ps.planStore.get().items.find((i) => i.entryPoint)!;
+    expect(ps.canHold(entry())).toBe(false);
+    expect(ps.holdOnApproach([entry().uid, c], r.id)).toBe(true);
+    expect(off(c)).toBeLessThan(0.02);
+    expect(entry().runway).toBeUndefined();
+    expect(item(c)).toMatchObject({ runway: r.id, tangentEntry: true });
+    expect(ps.toMission("mission").items.some((i) => "runway" in i || "tangentEntry" in i)).toBe(false);
+    const radius = () => distanceM(entry().x, entry().y, item(c).x, item(c).y);
+    const was = radius();
+    const at = { ...entry() };
+    // Moved with the runway, the entry is still on its circle.
+    expect(move(r.id, 1, 40.009, -86.99)).toBe(true);
+    expect(entry().x).not.toBe(at.x);
+    expect(radius()).toBeCloseTo(was, 1);
+  });
+
   it("is kept in the plan file with what it holds, and never sent", () => {
     const r = draw();
     const a = add(40, -87.03);

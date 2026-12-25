@@ -5,7 +5,7 @@
 //!   or bug can never take the link down.
 //! * The **heartbeat thread** sends a GCS HEARTBEAT once a second (vehicles use it to detect
 //!   GCS loss for failsafes).
-//! * Sending is thread-safe and never waits on the reader (the library uses separate locks).
+//! * Sending is thread-safe and never waits on the reader (separate locks; serial: [`crate::serial`]).
 
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -15,14 +15,15 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
-use mavlink::error::MessageReadError;
-use mavlink::{Connectable, Connection, MavConnection, MavHeader, SerialConfig, TcpConfig, TcpMode, UdpConfig, UdpMode};
+use mavlink::error::{MessageReadError, MessageWriteError};
+use mavlink::{Connectable, Connection, MavConnection, MavHeader, TcpConfig, TcpMode, UdpConfig, UdpMode};
 use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
 use crate::open_log::{self, OpenLog};
 use crate::playback::Player;
+use crate::serial::SerialConnection;
 
 /// Our system id on the MAVLink network unless the user picks another (SYSTEM > Settings >
 /// Connection). 255/190 is what Mission Planner uses, so vehicle parameters such as SYSID_MYGCS
@@ -134,13 +135,9 @@ impl LinkConfig {
         }
     }
 
-    fn is_serial(&self) -> bool {
-        matches!(self, Self::Serial { .. })
-    }
-
-    fn open(&self) -> io::Result<Connection<MavMessage>> {
-        match self {
-            Self::Serial { port, baud } => SerialConfig::new(port.clone(), *baud).timeout(READ_TIMEOUT).connect(),
+    fn open(&self) -> io::Result<Conn> {
+        let mut conn = match self {
+            Self::Serial { port, baud } => return Ok(Conn::Serial(SerialConnection::open(port, *baud, READ_TIMEOUT)?)),
             Self::UdpIn { port, local_only } => {
                 let ip = if *local_only { "127.0.0.1" } else { "0.0.0.0" };
                 UdpConfig::new(format!("{ip}:{port}"), UdpMode::Udpin).read_timeout(READ_TIMEOUT).connect()
@@ -148,6 +145,32 @@ impl LinkConfig {
             Self::UdpOut { host, port } => UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout).read_timeout(READ_TIMEOUT).connect(),
             Self::TcpOut { host, port } => TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect(),
             Self::Tlog { .. } => Err(io::Error::other("a telemetry log is played, not connected to")),
+        }?;
+        // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
+        conn.set_allow_recv_any_version(true);
+        Ok(Conn::Net(conn))
+    }
+}
+
+/// The open transport.
+enum Conn {
+    /// UDP or TCP.
+    Net(Connection<MavMessage>),
+    Serial(SerialConnection),
+}
+
+impl Conn {
+    fn recv(&self) -> Result<(MavHeader, MavMessage), MessageReadError> {
+        match self {
+            Self::Net(c) => c.recv(),
+            Self::Serial(c) => c.recv(),
+        }
+    }
+
+    fn send(&self, header: &MavHeader, msg: &MavMessage) -> Result<usize, MessageWriteError> {
+        match self {
+            Self::Net(c) => c.send(header, msg),
+            Self::Serial(c) => c.send(header, msg),
         }
     }
 }
@@ -195,7 +218,7 @@ pub struct Link {
 
 enum Transport {
     Live {
-        conn: Arc<Connection<MavMessage>>,
+        conn: Arc<Conn>,
         on_sent: SentHook,
         stop: Arc<AtomicBool>,
         threads: Vec<JoinHandle<()>>,
@@ -225,20 +248,16 @@ impl Link {
                 config,
             });
         }
-        let mut conn = config.open()?;
-        // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
-        conn.set_allow_recv_any_version(true);
-        let conn = Arc::new(conn);
+        let conn = Arc::new(config.open()?);
         let stop = Arc::new(AtomicBool::new(false));
 
         let reader = {
             let conn = conn.clone();
             let stop = stop.clone();
-            let serial = config.is_serial();
             let udp = matches!(config, LinkConfig::UdpIn { .. } | LinkConfig::UdpOut { .. });
             std::thread::Builder::new()
                 .name("mav-reader".into())
-                .spawn(move || reader_loop(conn, stop, serial, udp, on_event))?
+                .spawn(move || reader_loop(conn, stop, udp, on_event))?
         };
         let heartbeat = {
             let conn = conn.clone();
@@ -331,16 +350,13 @@ impl Drop for Link {
     }
 }
 
-fn reader_loop<F>(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, serial: bool, udp: bool, mut on_event: F)
+fn reader_loop<F>(conn: Arc<Conn>, stop: Arc<AtomicBool>, udp: bool, mut on_event: F)
 where
     F: FnMut(LinkEvent),
 {
     let mut io_errors_since_ok = 0u32;
     while !stop.load(Ordering::Relaxed) {
-        // Serial `recv` retries timeouts internally (so it could never see `stop`); `try_recv`
-        // does a single read bounded by the port timeout instead.
-        let result = if serial { conn.try_recv() } else { conn.recv() };
-        match result {
+        match conn.recv() {
             Ok((header, msg)) => {
                 io_errors_since_ok = 0;
                 let outcome = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
@@ -398,7 +414,7 @@ fn notify_sent(on_sent: &SentHook, header: &MavHeader, msg: &MavMessage) {
     }
 }
 
-fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, on_sent: SentHook) {
+fn heartbeat_loop(conn: Arc<Conn>, stop: Arc<AtomicBool>, on_sent: SentHook) {
     let msg = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
         custom_mode: 0,
         mavtype: apm::MavType::MAV_TYPE_GCS,

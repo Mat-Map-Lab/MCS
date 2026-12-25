@@ -171,6 +171,10 @@ msgctxt "ADS-B: a simulated aircraft"
 msgid "Simulated"
 msgstr ""
 
+#: src/panels/map/ListsLegend.tsx
+msgid "Home matches"
+msgstr ""
+
 #: src/panels/map/terrainOverlay.ts
 msgid "downloading…"
 msgstr ""
@@ -249,6 +253,10 @@ msgstr ""
 
 #: src/panels/map/FlightMode.tsx
 msgid "Plugin drawings"
+msgstr ""
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} higher"
 msgstr ""
 
 #: src/panels/map/baseMap.tsx
@@ -372,6 +380,10 @@ msgstr ""
 #: src/panels/map/FlyTo.tsx
 #: src/panels/map/JumpTo.tsx
 msgid "Cancel"
+msgstr ""
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} lower"
 msgstr ""
 
 #: src/panels/map/baseMap.tsx
@@ -522,6 +534,10 @@ msgstr ""
 
 #: src/panels/map/baseMap.tsx
 msgid "VFR chart: zoom in to see it"
+msgstr ""
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
 msgstr ""
 
 #: src/panels/map/overlaySetting.ts
@@ -856,6 +872,10 @@ msgstr ""
 msgid "The selected vehicle's rally points, as read from it"
 msgstr ""
 
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet"
+msgstr ""
+
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"
 msgstr ""
@@ -1092,6 +1112,10 @@ msgstr ""
 #: src/panels/map/mapTypes.ts
 msgctxt "map kind: the user's own tile servers"
 msgid "Other"
+msgstr ""
+
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet: heights from the plan's home"
 msgstr ""
 
 #: src/panels/map/loopOverlay.ts

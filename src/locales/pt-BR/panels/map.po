@@ -171,6 +171,10 @@ msgctxt "ADS-B: a simulated aircraft"
 msgid "Simulated"
 msgstr "Simulada"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "Home matches"
+msgstr "Home coincide"
+
 #: src/panels/map/terrainOverlay.ts
 msgid "downloading…"
 msgstr "baixando…"
@@ -250,6 +254,10 @@ msgstr "Sobreposição do mapa"
 #: src/panels/map/FlightMode.tsx
 msgid "Plugin drawings"
 msgstr "Desenhos de plugins"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "Home do veículo a {distance}, {height} mais alto"
 
 #: src/panels/map/baseMap.tsx
 msgid "Opacity"
@@ -373,6 +381,10 @@ msgstr "FAA VFR Sectional"
 #: src/panels/map/JumpTo.tsx
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "Home do veículo a {distance}, {height} mais baixo"
 
 #: src/panels/map/baseMap.tsx
 msgid "Map source: {source} (the only one for this base map)"
@@ -523,6 +535,10 @@ msgstr "Aproxime para baixá-lo."
 #: src/panels/map/baseMap.tsx
 msgid "VFR chart: zoom in to see it"
 msgstr "Carta VFR: aproxime para vê-la"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "As altitudes relativas são medidas a partir do home do veículo, que ele define de novo ao armar. \"Usar home do veículo\" (MISSÃO, painel Missão) põe ali o do plano."
 
 #: src/panels/map/overlaySetting.ts
 msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes."
@@ -856,6 +872,10 @@ msgstr "Começa como a referência de altitude da aba Waypoints"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Os pontos de rally do veículo selecionado, como lidos dele"
 
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet"
+msgstr "O veículo ainda não tem home"
+
 #: src/panels/map/baseMap.tsx
 msgid "How see-through {overlay} is"
 msgstr "Quão transparente é {overlay}"
@@ -1093,6 +1113,10 @@ msgstr "A missão do veículo selecionado, como lida dele"
 msgctxt "map kind: the user's own tile servers"
 msgid "Other"
 msgstr "Outro"
+
+#: src/panels/map/ListsLegend.tsx
+msgid "No vehicle home yet: heights from the plan's home"
+msgstr "O veículo ainda não tem home: alturas a partir do home do plano"
 
 #: src/panels/map/loopOverlay.ts
 msgid "{min, plural, one {# minute} other {# minutes}}"

@@ -10,7 +10,7 @@ import { type Units, formatQ, useUnits } from "../../core/units";
 import { FAMILIES, type Family } from "../../mission/catalog";
 import { badPolygons, fenceShapes, fenceSummary } from "../../mission/fence";
 import { totalDistance } from "../../mission/geo";
-import { activePlanStore, clearMission, historyStore, redo, setHome, undo, useManualFamily, usePlanFamily } from "../../mission/planStore";
+import { activePlanStore, clearMission, historyStore, redo, setHome, setManualFamily, undo, useManualFamily, usePlanFamily } from "../../mission/planStore";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 
 /** Mission length: meters shown as km (a mission is usually kilometers long), feet as miles. */
@@ -24,7 +24,7 @@ export function formatTotal(m: number, units: Units): string {
 export function PlanFor() {
   const vehicle = useThrottledStore(vehicleStore, 500);
   const { fromVehicle } = usePlanFamily();
-  const [manualFamily, setManualFamily] = useManualFamily();
+  const [manualFamily] = useManualFamily();
   if (fromVehicle && vehicle) {
     const sysid = vehicle.sysid;
     const firmware = vehicle.firmware;

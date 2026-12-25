@@ -75,10 +75,12 @@ pub async fn mission_download(app: AppHandle, state: State<'_, AppState>, sysid:
     transfer(app, &state, TransferOp::Download, kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
 }
 
+/// `fast`: Write Fast, items sent ahead of the vehicle's requests (`mission::upload_fast`).
 #[tauri::command]
-pub async fn mission_upload(app: AppHandle, state: State<'_, AppState>, sysid: u8, kind: MissionKind, mission: Mission) -> Result<(), String> {
+pub async fn mission_upload(app: AppHandle, state: State<'_, AppState>, sysid: u8, kind: MissionKind, mission: Mission, fast: bool) -> Result<(), String> {
     transfer(app, &state, TransferOp::Upload, kind, move |hub, p| {
-        mission::upload(hub, sysid, kind, &mission, p)
+        let upload = if fast { mission::upload_fast } else { mission::upload };
+        upload(hub, sysid, kind, &mission, p)
     })
     .await
 }

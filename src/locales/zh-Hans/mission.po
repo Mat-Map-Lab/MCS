@@ -67,6 +67,10 @@ msgstr "{flown}，{leg}在{place}进入{surface}（第一处）（未检查塔�
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "超出此载具可飞的坡度：爬升 {angle}°，限制 {limit}°（{source}）。请拉开航点间距或更改高度。"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "载具上的任务完全相同：无更改"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "围栏排除多边形 {number}（{corners} 个角点）"
@@ -219,6 +223,10 @@ msgstr "多旋翼会在此处停下：高度参考系在地形与非地形之间
 msgid ", "
 msgstr "、"
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "载具上的集结点完全相同：无更改"
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr "间距必须至少为 {MIN_SPACING} m"
@@ -247,6 +255,10 @@ msgstr "{0, plural, other {# 个叠加层}}"
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
 msgstr "在其西南侧"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "载具上的任务完全相同。载具尚无家。"
 
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
@@ -439,9 +451,17 @@ msgstr "该圆"
 msgid "Exported for Mission Planner: {files}"
 msgstr "已导出供 Mission Planner 使用：{files}"
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "载具上的围栏完全相同：无更改"
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, other {# 个多边形}}"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "载具上的任务完全相同，但载具的家距计划的家 {distance}，低 {height}。"
 
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
@@ -543,6 +563,10 @@ msgstr "无法从载具 {sysid} 读取围栏：{error}"
 msgid "on its west side"
 msgstr "在其西侧"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "载具上的任务完全相同：无更改。家一致。"
+
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
 msgid "Fence"
@@ -577,6 +601,10 @@ msgstr "区域没有面积"
 msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "家"
+
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "对于此转弯半径的跑道形航线，线的弯折过急"
 
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
@@ -633,6 +661,10 @@ msgid "on its southeast side"
 msgstr "在其东南侧"
 
 #: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr "8 字航线要求线的两端相距大于转弯直径"
+
+#: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"
 msgstr "区域的中心在区域之外：请绘制一个包围其中心的区域"
 
@@ -669,6 +701,10 @@ msgstr "返回集结点 {rally} 的航段"
 msgid "{file} has no polygons, lines or points"
 msgstr "{file} 中没有多边形、线或点"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "载具上的任务完全相同，但载具的家距计划的家 {distance}，高 {height}。"
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "在其北侧"
@@ -684,6 +720,10 @@ msgstr "{zones, plural, other {已向围栏添加 # 个排除区（{corners} 个
 #: src/mission/surveyStore.ts
 msgid "line {number}"
 msgstr "线 {number}"
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "载具尚无家：计划保留自己的家。"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"

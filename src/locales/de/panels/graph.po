@@ -29,6 +29,10 @@ msgid "Set home to draw the mission along its route."
 msgstr "Setzen Sie Home, um die Mission entlang ihrer Route zu zeichnen."
 
 #: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
+msgstr "Entlang der geflogenen Route, jeder Sprung einmal ausgeführt (seine Schleife zweimal geflogen); jeder Loiter-Kreis einmal umrundet (LOITER_TURNS eines Flugzeugs mit weniger als einer Umdrehung: seine Umdrehungen)."
+
+#: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
 msgstr "Setzt voraus, dass die Geländefolge an ist (TERRAIN_ENABLE = 1): Ist sie aus, werden Gelände-Wegpunkte nicht wie gezeichnet geflogen."
 
@@ -93,10 +97,6 @@ msgstr "Geradeaus"
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
 msgstr "Loiter (Element {item}): sein Kreis, einmal umrundet, ab der Stelle, an der der Anflug ihn erreicht."
-
-#: src/panels/graph/graphs.ts
-msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
-msgstr "Entlang der geflogenen Route, jeder Sprung einmal ausgeführt (seine Schleife zweimal geflogen); jeder Loiter-Kreis einmal umrundet."
 
 #: src/panels/graph/MissionGraphPanel.tsx
 msgctxt "graph label: home (one letter)"

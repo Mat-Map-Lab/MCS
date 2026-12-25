@@ -29,6 +29,10 @@ msgid "Set home to draw the mission along its route."
 msgstr ""
 
 #: src/panels/graph/graphs.ts
+msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round (a plane's LOITER_TURNS of less than a turn: its turns)."
+msgstr ""
+
+#: src/panels/graph/graphs.ts
 msgid "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn."
 msgstr ""
 
@@ -92,10 +96,6 @@ msgstr ""
 
 #: src/panels/graph/MissionGraphPanel.tsx
 msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
-msgstr ""
-
-#: src/panels/graph/graphs.ts
-msgid "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round."
 msgstr ""
 
 #: src/panels/graph/MissionGraphPanel.tsx

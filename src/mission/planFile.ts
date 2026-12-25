@@ -33,9 +33,26 @@ function toRow({
   locks,
   survey,
   runway,
+  tangentEntry,
+  entryPoint,
   ...it
-}: MissionItem & { uid?: number; poly?: number; locks?: readonly LockAttr[]; survey?: number; runway?: number }): PlanRow {
-  return { ...it, ...(locks?.length ? { locks: [...locks] } : {}), ...(survey !== undefined ? { survey } : {}), ...(runway !== undefined ? { runway } : {}) };
+}: MissionItem & {
+  uid?: number;
+  poly?: number;
+  locks?: readonly LockAttr[];
+  survey?: number;
+  runway?: number;
+  tangentEntry?: boolean;
+  entryPoint?: boolean;
+}): PlanRow {
+  return {
+    ...it,
+    ...(locks?.length ? { locks: [...locks] } : {}),
+    ...(survey !== undefined ? { survey } : {}),
+    ...(runway !== undefined ? { runway } : {}),
+    ...(tangentEntry ? { tangentEntry } : {}),
+    ...(entryPoint ? { entryPoint } : {}),
+  };
 }
 
 /** Writes of the plan's files, one at a time in the order asked: an older plan's write never lands

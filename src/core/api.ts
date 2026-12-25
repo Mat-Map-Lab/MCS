@@ -188,7 +188,8 @@ export const api = {
   // PLAN
   missionCatalog: () => call("mission_catalog"),
   missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
-  missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
+  /** `fast`: Write Fast, items sent ahead of the vehicle's requests. */
+  missionUpload: (sysid: number, kind: MissionKind, mission: Mission, fast: boolean) => call("mission_upload", { sysid, kind, mission, fast }),
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
   /** A plan file: a .mission (the whole plan) or a .waypoints file, told apart by its contents. */
   planLoadFile: (path: string) => call("plan_load_file", { path }),

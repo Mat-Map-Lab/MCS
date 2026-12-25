@@ -64,6 +64,7 @@ import { VIEW_IDS, useListGroups } from "../map/listGroups";
 import { ListsLegend } from "../map/ListsLegend";
 import { DataLayerToggles, IconFit, LayersSection, MapControls, ViewButton, useDataLayers } from "../map/MapControls";
 import type { DataLayer } from "../map/dataLayers";
+import { ExpectedPathLayer, ExpectedPathSwitch } from "../map/ExpectedPathLayer";
 import { FenceOverlay, RallyOverlay } from "../map/fenceOverlay";
 import { PluginOverlay } from "../map/pluginOverlay";
 import { MissionOverlay } from "../map/missionOverlay";
@@ -710,6 +711,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
             </LayersSection>
             <LayersSection title={t`On this map`}>
               <DataLayerToggles defs={OTHER_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} locked={editedLocked} />
+              <ExpectedPathSwitch />
             </LayersSection>
           </>
         }
@@ -717,6 +719,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
         <SelectionChips />
         <ListsLegend state={lists} />
       </MapControls>
+      <ExpectedPathLayer map={map} mode="plan" />
       <CursorReadout map={map} pos={cursor} decimals={7} />
       {menu && (
         <PlanMenu menu={menu} tools={plan} container={containerRef.current} onClose={() => setMenu(null)}>

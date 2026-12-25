@@ -70,8 +70,7 @@ void main() {
 /** The track (where the vehicle has flown): purple, as on the 2D maps (FlightMode.tsx TRACK_COLOR). */
 export const TRAIL_CSS = "#a970ff";
 const TRAIL = [0xa9 / 255, 0x70 / 255, 1.0, 0.9];
-/** The expected path (expectedPath.ts). */
-export const EXPECTED_CSS = "#d933bf";
+/** The expected path (expectedPathUi.tsx EXPECTED_CSS). */
 const EXPECTED = [0.85, 0.2, 0.75, 0.95];
 /** The 2D Flight Map's lines ahead of the vehicle and toward its target (--nav-heading, --nav-target). */
 const NAV_HEADING = [1.0, 0x20 / 255, 0x20 / 255, 1.0];
@@ -167,7 +166,7 @@ export class Scene3d implements CustomLayerInterface {
   onOtherMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** The dashed other path, cut again only for another path or dash length. */
   private dashedOf = new Map<string, { of: Point3[][]; len: number; parts: Point3[][][] }>();
-  /** The missions' dashed orange lines (mission/extraLines.ts: DO_JUMPs, loiter exits, the return
+  /** The missions' dashed orange lines (mission/extraLines.ts: DO_JUMPs, the return
    *  after a RETURN_TO_LAUNCH), and the points of their labels and arrowheads, placed as the
    *  waypoint markers, to onJumpPoints (null: the missions are hidden). */
   jumpLines: { lines: Point3[][]; color: number[] }[] = [];

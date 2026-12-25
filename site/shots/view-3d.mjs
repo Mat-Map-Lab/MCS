@@ -62,7 +62,7 @@ export default async ({ mcs, page, pic, expect }) => {
   }
   await tool("Waypoint");
   // Written, so the vehicle's old mission isn't drawn beside it.
-  await table.getByRole("button", { name: /Write/ }).click();
+  await table.getByRole("button", { name: /Write$/ }).click();
   await expect(table.locator(".pill")).toHaveCount(0, { timeout: 30_000 });
   await tool("3D");
   await expect(plan.getByRole("button", { name: "Orbit", exact: true })).toBeVisible();

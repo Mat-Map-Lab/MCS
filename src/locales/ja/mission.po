@@ -67,6 +67,10 @@ msgstr "{flown}、{leg}は{place}で{surface}にぶつかります(最初の箇�
 msgid "Steeper than this vehicle can fly: a {angle}° climb, limit {limit}° ({source}). Move the waypoints apart or change the altitudes."
 msgstr "この機体には急すぎます: 上昇角{angle}°、限界{limit}°({source})。ウェイポイントの間隔を広げるか、高度を変更してください。"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "機体のミッションは同一です: 変更なし"
+
 #: src/mission/surveyStore.ts
 msgid "Fence exclusion polygon {number} ({corners} corners)"
 msgstr "フェンス除外ポリゴン{number}(角{corners}個)"
@@ -219,6 +223,10 @@ msgstr "コプターはここで停止します: 高度基準が地形とそれ�
 msgid ", "
 msgstr ", "
 
+#: src/mission/vehicleMission.ts
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "機体のラリーポイントは同一です: 変更なし"
+
 #: src/mission/survey.ts
 msgid "Spacing must be at least {MIN_SPACING} m"
 msgstr "間隔は{MIN_SPACING} m以上にしてください"
@@ -247,6 +255,10 @@ msgstr "{0, plural, other {オーバーレイ#件}}"
 #: src/mission/groundCheck.ts
 msgid "on its southwest side"
 msgstr "南西側"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "機体のミッションは同一です。機体のホームはまだ設定されていません。"
 
 #. Ground check: a later one of several places the path goes into the ground
 #: src/mission/groundCheck.ts
@@ -439,9 +451,17 @@ msgstr "旋回円"
 msgid "Exported for Mission Planner: {files}"
 msgstr "Mission Planner用にエクスポートしました: {files}"
 
+#: src/mission/vehicleMission.ts
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "機体のフェンスは同一です: 変更なし"
+
 #: src/mission/overlays.ts
 msgid "{polygons, plural, one {# polygon} other {# polygons}}"
 msgstr "{polygons, plural, other {ポリゴン#個}}"
+
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} lower."
+msgstr "機体のミッションは同一ですが、機体のホームはプランのホームから {distance} 離れており、{height} 低い位置にあります。"
 
 #: src/mission/planStore.ts
 msgctxt "plan list, in a sentence"
@@ -543,6 +563,10 @@ msgstr "機体{sysid}からフェンスを読み込めませんでした: {error
 msgid "on its west side"
 msgstr "西側"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "機体のミッションは同一です: 変更なし。ホームも一致しています。"
+
 #: src/mission/planStore.ts
 msgctxt "plan list: the geofence"
 msgid "Fence"
@@ -577,6 +601,10 @@ msgstr "範囲に面積がありません"
 msgctxt "ground station at the home position"
 msgid "Home"
 msgstr "ホーム"
+
+#: src/mission/survey.ts
+msgid "The line bends too sharply for a racetrack with this turn radius"
+msgstr "この旋回半径のレーストラックには線の曲がりが急すぎます"
 
 #: src/mission/planFile.ts
 msgid "Saved the plan to {path}: {what} (another plan has been opened since)"
@@ -633,6 +661,10 @@ msgid "on its southeast side"
 msgstr "南東側"
 
 #: src/mission/survey.ts
+msgid "For a figure 8 the line's ends must be more than the turn diameter apart"
+msgstr "8の字にするには、線の両端が旋回直径より離れている必要があります"
+
+#: src/mission/survey.ts
 msgid "The area's center is outside it: draw an area that surrounds its center"
 msgstr "範囲の中心が範囲の外にあります: 中心を囲む範囲を描いてください"
 
@@ -669,6 +701,10 @@ msgstr "ラリーポイント{rally}への帰還"
 msgid "{file} has no polygons, lines or points"
 msgstr "{file}にポリゴン、線、点がありません"
 
+#: src/mission/vehicleMission.ts
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} higher."
+msgstr "機体のミッションは同一ですが、機体のホームはプランのホームから {distance} 離れており、{height} 高い位置にあります。"
+
 #: src/mission/groundCheck.ts
 msgid "on its north side"
 msgstr "北側"
@@ -684,6 +720,10 @@ msgstr "{zones, plural, other {フェンスに除外ゾーン#個を追加しま
 #: src/mission/surveyStore.ts
 msgid "line {number}"
 msgstr "線 {number}"
+
+#: src/mission/vehicleMission.ts
+msgid "The vehicle has no home yet: the plan keeps its own."
+msgstr "機体のホームはまだ設定されていません。プランのホームをそのまま使います。"
 
 #: src/mission/planFile.ts
 msgid "Imported {path}: {what}"

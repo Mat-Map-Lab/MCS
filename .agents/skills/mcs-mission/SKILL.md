@@ -16,7 +16,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   columns only with a leg. A new command clears P1-P4.
 - **Fallbacks** (`mission/fallbacks.ts`): a field whose 0 means "the firmware decides" shows,
   faint in the table and drawn on the maps for radii, what the firmware will use (a parameter
-  read by name with `param_read`, never the full list; a firmware constant; a mission value). Add one only where the firmware does it (cite it). A value
+  read by name with `param_read`, never the full list; a firmware constant; a mission value). Cite the firmware for each. A value
   the firmware ignores (Plane LOITER_TIME radius): yellow.
 - **Selection** (per list, shared by the table and the PLAN map): `selected` is the row last
   clicked (new items go after it; Shift ranges start there), `selection` all selected uids; read
@@ -24,21 +24,23 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
   whole; each is one undo step. Map: all lists at once, `selectAcross`.
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
-  leg columns: the leg *to* the row. Locks toggle in the table (padlocks) and on the
-  PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore`: legs lit on both. A row's `runway` (`mission/runways.ts`) locks
-  it to its approaches (LAND: aim point). Minimal-change solve; home never moves. `locks` are
-  editor state (in `.mission`, stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
+  leg columns are the leg *to* the row (nav log). Locks toggle in the table (header:
+  whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore` lights
+  the same legs on both. `runway`: held on it (`runways.ts`). Home never moves. `locks` are editor state (in `.mission`,
+  stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
   check: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no
   home item; fence always frame GLOBAL). Commands 5000-5004 / 5100 carry `kind`; a polygon is a
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on
   every edit (UI `poly` id per vertex). Mode: `planModeStore` (`plan.mode`). `.waypoints` files
   hold all three (with home); loading sorts items by command.
-- **Map overlays** (`mission/overlays.ts`): KML shapes under everything, not clickable;
+- **Map overlays** (`mission/overlays.ts`): KML shapes under everything, no clicks;
   "Load KML" (`kmlImport.ts`) asks inclusion / exclusion / overlay. **Ground stations**
   (`mission/gcs.ts`, `GcsPanel`): home + placed points, radio, for 3D Antenna LOS. Both are
   plan modes, not lists (`editsNoList`), never sent, no undo.
-- **Surveys** (`survey*.ts`): a block of rows tagged `survey`, one table row, no markers; `apply` keeps blocks whole, made from `PlanState.surveys` (`normalizeSurveyRows`).
+- **Surveys** (`survey*.ts`): rows tagged `survey`, one table row, no markers, from
+  `PlanState.surveys` (`normalizeSurveyRows`, `surveyJumps`); entries: `tangentEntry.ts`.
+- **Read** keeps a plan the vehicle has (`vehicleHolds.ts`).
 - **`.mission`** (`missionfile.rs`, versioned JSON): the plan. Files: `planFile.ts`;
   kept across restarts: `planAutosave.ts`. Never in settings.
 - **Web planner:** model, catalog, `.waypoints`, KML are `mcs-mission` (no I/O), also run in
