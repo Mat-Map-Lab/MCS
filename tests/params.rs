@@ -3,7 +3,7 @@
 #[path = "../examples/param_vehicle.rs"]
 mod fake;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use eframe::egui::Context;
@@ -41,6 +41,13 @@ fn join(hub: &Hub, sysid: u8, armed: bool, slow: bool) {
     });
 }
 
+/// For a test that reads a whole list. MCS runs one MAVFTP transfer at a time, and these tests are
+/// one program: during another's, a list would come over the parameter protocol instead.
+fn one_at_a_time() -> MutexGuard<'static, ()> {
+    static ONE: Mutex<()> = Mutex::new(());
+    ONE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Drive the store as the window does until `done`.
 fn until(hub: &Hub, p: &Params, pull: bool, done: impl Fn(&View) -> bool) -> View {
     let start = Instant::now();
@@ -57,6 +64,7 @@ fn until(hub: &Hub, p: &Params, pull: bool, done: impl Fn(&View) -> bool) -> Vie
 
 #[test]
 fn read_on_connect_and_written_values_confirmed() {
+    let _one = one_at_a_time();
     let (hub, p) = connect(false, false);
     let v = until(&hub, &p, true, View::editable);
     assert_eq!(v.list.params.len(), parse(FEW).len());
@@ -104,6 +112,7 @@ fn never_read_unasked() {
 
 #[test]
 fn armed_waits_and_reading_can_be_stopped() {
+    let _one = one_at_a_time();
     let (hub, p) = connect(true, true);
     let v = until(&hub, &p, true, |v| v.waiting_for_disarm == Some(7));
     assert!(v.loading.is_none());
@@ -118,6 +127,7 @@ fn armed_waits_and_reading_can_be_stopped() {
 /// A read left behind when its link closed holds up no read on the next one, and says nothing.
 #[test]
 fn the_next_vehicle_is_read_after_a_disconnect_during_a_read() {
+    let _one = one_at_a_time();
     let (hub, p) = connect(false, true);
     until(&hub, &p, true, |v| v.loading.is_some_and(|l| l.0 > 2));
     hub.disconnect();
