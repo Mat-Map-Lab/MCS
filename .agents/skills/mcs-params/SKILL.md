@@ -5,7 +5,7 @@ description: "Use when changing how parameters are read, written, compared or sa
 
 # Parameters
 
-`src/params/` (`Params`, a handle any thread may use; how to call it: the top of `src/params/mod.rs`) on
+`crates/ui/mcs-pages/src/params/` (`Params`, a handle any thread may use; how to call it: the top of its `mod.rs`) on
 `crates/mcs-vehicle/src/params.rs` (the protocol). Pages: `src/vehicle/` (settings of the aircraft),
 `src/setup/` (what acts on hardware).
 
@@ -30,7 +30,7 @@ description: "Use when changing how parameters are read, written, compared or sa
 ## Documentation ("parameter dictionary")
 Downloaded from ArduPilot (`crates/mcs-vehicle/src/param_meta.rs`), never bundled (GPL), matched to the
 vehicle's firmware version: that release, else the nearest of its series, else the latest, else
-Mission Planner's copy. The UI says which is shown and how well it fits (`src/params/docs.rs`).
+Mission Planner's copy. The UI says which is shown and how well it fits (its `docs.rs`).
 Offline copies: SETTINGS > Online services (`src/settings_ui/param_docs.rs`).
 
 ## VEHICLE pages

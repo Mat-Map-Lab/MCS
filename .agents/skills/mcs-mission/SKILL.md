@@ -29,7 +29,7 @@ plus surveys, overlays, ground stations. That crate also works out what follows 
 - **A Flight Map changes nothing** until "Edit plan"; what each map shows: `src/mission/layers.rs`.
 - **The vehicle's lists** are kept apart from the plan. A Read that finds the same list keeps the plan
   with its surveys and locks (`src/mission/holds.rs`). One transfer at a time: `Transfer` in
-  `src/services/transfer.rs`.
+  `crates/ui/mcs-pages/src/transfer.rs`.
 
 ## Files (`mcs-mission`, no I/O; `src/mission/files.rs`)
 - `.mission` (`missionfile.rs`): MCS's own, versioned JSON; `crates/mcs-mission/tests/fixtures/` has a file

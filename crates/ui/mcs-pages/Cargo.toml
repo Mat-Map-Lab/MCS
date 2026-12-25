@@ -1,0 +1,24 @@
+[package]
+name = "mcs-pages"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "What MCS's pages and panels share: the vehicle's parameters, sending commands, messages, the frame of the setup screens"
+
+[dependencies]
+mcs-net = { path = "../../mcs-net" }
+mcs-platform = { path = "../../mcs-platform" }
+mcs-ui = { path = "../mcs-ui" }
+mcs-util = { path = "../../mcs-util" }
+mcs-vehicle = { path = "../../mcs-vehicle" }
+egui = { version = "0.38.1", default-features = false }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../../mcs-web-std" }
+
+# The time as Windows writes times.
+[target."cfg(windows)".dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Globalization"] }

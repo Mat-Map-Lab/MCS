@@ -10,8 +10,9 @@ use mcs_net::{GroupRow, GroupSetting, NetOverview, ProxySource, Service, Service
 
 use super::param_docs::ParamDocs;
 use super::tile_servers::TileServers;
+use super::{Cx, Lent};
 use crate::net_ui::{self, Polled, tag};
-use crate::setup_screen::{Body, Cx, Level, note, section, status};
+use crate::setup_screen::{Body, Level, note, section, status};
 use crate::theme;
 
 #[derive(Default)]
@@ -50,7 +51,7 @@ fn proxy_from(s: ProxySource) -> &'static str {
 
 const LOCKED: &str = "Set by your organization's policy";
 
-impl Body for Online {
+impl Body<Lent> for Online {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         note(
             ui,

@@ -20,7 +20,8 @@ use crate::confirm_editor::{frame, intro, table};
 use crate::confirm_styles::Place;
 use crate::services::joystick::Handle;
 use crate::services::logic;
-use crate::setup_screen::{Body, Cx};
+use crate::settings_ui::{Cx, Lent};
+use crate::setup_screen::Body;
 use crate::theme::{self, Theme};
 use crate::toast;
 
@@ -149,7 +150,7 @@ fn cells_text(t: &GridTile) -> String {
     format!("{} × {} cell{s}, column {}, row {}", t.w, t.h, t.x + 1, t.y + 1)
 }
 
-impl Body for Editor {
+impl Body<Lent> for Editor {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let joystick = cx.services.as_ref().map(|s| s.joystick.handle());
         let mut kept = Settings::load();

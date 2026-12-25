@@ -13,9 +13,9 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   `App::panels` (`src/lib.rs`). The id is saved in layouts: never rename it.
 - **A page:** a struct implementing `setup_screen::Body` and one `page(..)` line in `groups` of
   `src/vehicle/mod.rs` (the aircraft) or `src/settings_ui/mod.rs` (this program); never mix the two.
-  What pages are made of: `src/vehicle/kit.rs`, `section` / `note` / `check` in `src/setup_screen.rs`.
-- Nothing is listed before it works: no dead buttons, no empty pages.
-- `src/lib.rs`, `src/dock.rs`, `src/registry.rs` are everybody's: small edits, the work in your own module.
+  What pages are made of: `src/vehicle/kit.rs`, `section` / `note` / `check` in `setup_screen.rs` of `mcs-pages`.
+- Nothing is listed before it works: no dead buttons or empty pages.
+- `src/lib.rs`, `src/dock.rs`, `src/registry.rs` are everybody's: small edits, your work in its own module.
 
 ## State
 - `One` panels may keep state in `App`. A `Many` panel's state is keyed by `at.screen` **and**
@@ -39,7 +39,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   is hidden unless `platform::DESKTOP`; a dependency that can't compile there goes in Cargo.toml's
   "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it).
 - A panel that panics is replaced by a message (`App::panels`, pages in
-  `src/setup_screen.rs`). The rest of a frame is `App::part`s (`src/guard.rs`): new work gets one and
+  `setup_screen.rs`). The rest of a frame is `App::part`s (`src/guard.rs`): new work gets one and
   takes an order before doing it, so no retry repeats it. No `unwrap` on outside data.
 
 ## egui 0.38 traps

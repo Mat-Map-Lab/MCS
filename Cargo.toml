@@ -23,6 +23,7 @@ mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-mission = { path = "crates/mcs-mission" }
 mcs-net = { path = "crates/mcs-net" }
+mcs-pages = { path = "crates/ui/mcs-pages" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
 mcs-plugin = { path = "crates/mcs-plugin" }
@@ -72,7 +73,6 @@ wgpu = { version = "30", default-features = false, features = ["webgl"] }
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
-    "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_Media_Speech",

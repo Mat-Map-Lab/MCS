@@ -259,13 +259,7 @@ pub fn ask_at(
     (r.inner, r.response.rect)
 }
 
-/// In a row that wraps: go to the next line unless this much room is left (egui does it for
-/// single widgets only).
-pub fn wrap(ui: &mut Ui, width: f32) {
-    if ui.layout().main_wrap() && ui.available_size_before_wrap().x < width {
-        ui.end_row();
-    }
-}
+pub use mcs_ui::draw::wrap;
 
 /// These pages use the window's whole width, and have some air between their rows.
 pub fn wide(ui: &mut Ui) {

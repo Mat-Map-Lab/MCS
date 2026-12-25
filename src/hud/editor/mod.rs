@@ -20,7 +20,8 @@ use super::layout::{self, LAYOUT, Layout, MAX_SCALE, MAX_WIDTH_SCALE, MIN_SCALE,
 use super::{Behind, Hud, MESSAGE, draw, tapes};
 use crate::confirm::Risky;
 use crate::settings::Key;
-use crate::setup_screen::{Body, Cx};
+use crate::settings_ui::{Cx, Lent};
+use crate::setup_screen::Body;
 use crate::theme;
 use crate::units;
 
@@ -107,7 +108,7 @@ pub struct Editor {
     seen: Option<(u8, u64)>,
 }
 
-impl Body for Editor {
+impl Body<Lent> for Editor {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let all = ui.available_rect_before_wrap();
         ui.allocate_rect(all, Sense::hover());

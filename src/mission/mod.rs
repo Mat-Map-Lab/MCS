@@ -43,17 +43,20 @@ pub fn lengths(ctx: &egui::Context) -> Lengths {
     }
 }
 
-impl VehicleParams for View {
+/// The vehicle's parameters as the planner asks for them.
+pub struct Known<'a>(pub &'a View);
+
+impl VehicleParams for Known<'_> {
     fn connected(&self) -> bool {
-        self.connected()
+        self.0.connected()
     }
     fn loaded(&self) -> bool {
-        self.editable() && !self.list.params.is_empty()
+        self.0.editable() && !self.0.list.params.is_empty()
     }
     fn listed(&self, name: &str) -> Option<f64> {
-        self.list.param(name).map(|p| p.value)
+        self.0.list.param(name).map(|p| p.value)
     }
     fn get(&self, name: &str) -> Option<f64> {
-        self.get(name)
+        self.0.get(name)
     }
 }

@@ -8,6 +8,7 @@
 extern crate mcs_web_std as std;
 
 // Under the paths they had in the app.
+pub use mcs_pages::{messages, params, setup_screen, tlog};
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
@@ -35,14 +36,12 @@ pub mod map_ui;
 pub mod map_view;
 pub mod map_world;
 pub mod maps;
-pub mod messages;
 pub mod mission;
 pub mod mission_ui;
 pub mod motion;
 pub mod net_ui;
 pub mod old_app;
 pub mod on_screen;
-pub mod params;
 pub mod plots;
 pub mod popout;
 pub mod profile;
@@ -54,14 +53,12 @@ pub mod script;
 pub mod services;
 pub mod settings_ui;
 pub mod setup;
-pub mod setup_screen;
 pub mod sim;
 pub mod speech;
 pub mod spoken;
 pub mod telemetry;
 pub mod tile_drop;
 pub mod tiling;
-pub mod tlog;
 mod top_bar;
 pub mod vehicle;
 #[cfg(target_arch = "wasm32")]
@@ -109,7 +106,7 @@ use mission::graph_ui::GraphPanel;
 use mission::kept::{self, Kept};
 use mission::los::Aircraft;
 use mission::table::selected_legs;
-use mission::{lengths, waker};
+use mission::{Known, lengths, waker};
 use mission_ui::{MissionPanel, Target};
 use motion::{Attitude, Fix};
 use params::Params;
@@ -262,7 +259,7 @@ struct App {
     graphs: BTreeMap<(Screen, String), GraphPanel>,
     graph_at: Option<LatLon>,
     dock: Dock,
-    settings: SetupScreen,
+    settings: SetupScreen<settings_ui::Lent>,
     vehicle: SetupScreen,
     /// Of `vehicle`.
     vehicle_pages: Vec<&'static str>,
@@ -370,8 +367,11 @@ impl App {
         let shared = vehicle::Shared::default();
         let (mut settings, mut vehicle) = (settings_ui::screen(), vehicle::screen(&shared));
         if let Some(page) = o.page {
-            let screen = if dock.screen == Screen::Vehicle { &mut vehicle } else { &mut settings };
-            screen.open(&page);
+            if dock.screen == Screen::Vehicle {
+                vehicle.open(&page);
+            } else {
+                settings.open(&page);
+            }
         }
         let mut sim = sim::Sim::new(hub.clone(), inbox.clone(), sources.heights.clone(), &cc.egui_ctx);
         let mut review = review::LogPanels::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
@@ -536,7 +536,8 @@ impl App {
             self.params.ask_for(fallback_params(family));
         }
         let view = self.params.view();
-        let params = v.map(|_| &view as &dyn VehicleParams);
+        let known = Known(&view);
+        let params = v.map(|_| &known as &dyn VehicleParams);
         let (shown, wake) = (lengths(ctx), waker(ctx));
         self.plan.follow_vehicle(target.own_family(), params.and_then(|v| v.get("WP_LOITER_RAD")));
         if let Some(warning) = self.of_plan.update(&self.plan, params, Rally::Plan, &shown, &wake) {
@@ -677,8 +678,8 @@ impl App {
             commands: &self.commands,
             snapshot: self.snapshot.as_ref(),
             vehicle: selected(self.snapshot.as_ref(), self.selected),
-            services: Some(&mut self.services),
-            dock: Some(&self.dock),
+            services: None,
+            dock: None,
             messages: &self.messages,
             params: &self.params,
             p: &self.params.view(),
@@ -939,28 +940,29 @@ impl App {
     }
 
     fn pages(&mut self, ui: &mut egui::Ui) {
-        let screen = match self.dock.screen {
-            Screen::Vehicle => &mut self.vehicle,
-            _ => &mut self.settings,
-        };
         let vehicle = selected(self.snapshot.as_ref(), self.selected);
         let mut cx = Cx {
             commands: &self.commands,
             snapshot: self.snapshot.as_ref(),
             vehicle,
-            services: Some(&mut self.services),
-            dock: Some(&self.dock),
+            services: None,
+            dock: None,
             messages: &self.messages,
             params: &self.params,
             p: &self.params.view(),
             pages: &self.vehicle_pages,
             open: None,
         };
-        if self.dock.screen == Screen::Vehicle {
-            screen.subject = vehicle::subject(vehicle);
-        }
-        screen.ui(ui, &mut cx);
-        if let Some(id) = cx.open {
+        let open = if self.dock.screen == Screen::Vehicle {
+            self.vehicle.subject = vehicle::subject(vehicle);
+            self.vehicle.ui(ui, &mut cx);
+            cx.open
+        } else {
+            let mut cx = cx.lend(&mut self.services, &self.dock);
+            self.settings.ui(ui, &mut cx);
+            cx.open
+        };
+        if let Some(id) = open {
             self.vehicle.open(id);
             self.dock.screen = Screen::Vehicle;
         }

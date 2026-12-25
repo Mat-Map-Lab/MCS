@@ -5,10 +5,10 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, Color32, FontId, RichText, Sense};
-use mcs_vehicle::hub::HubEvent;
+use egui::{self, Color32, FontId, RichText, Sense};
+use mcs_vehicle::hub::{HubEvent, StatusText};
 
-use crate::theme::{self, Theme};
+use mcs_ui::theme::{self, Theme};
 
 const MOST: usize = 1000;
 
@@ -30,6 +30,8 @@ pub struct Message {
 struct Shared {
     new: Mutex<Vec<Message>>,
     ctx: OnceLock<egui::Context>,
+    /// Told what a vehicle says, when it says it.
+    heard: OnceLock<fn(&StatusText)>,
 }
 
 /// Where messages are put, from any thread.
@@ -59,6 +61,12 @@ impl Inbox {
         }
     }
 
+    /// Who else hears the vehicles (to speak it), on the link's thread: it must not wait.
+    pub fn heard_by(self, heard: fn(&StatusText)) -> Self {
+        let _ = self.0.heard.set(heard);
+        self
+    }
+
     /// A message from MCS itself.
     pub fn say(&self, severity: u8, text: impl Into<String>) {
         self.put(0, severity, text.into(), false);
@@ -68,7 +76,9 @@ impl Inbox {
     pub fn take(&self, e: HubEvent) {
         match e {
             HubEvent::StatusText(s) => {
-                crate::spoken::heard(&s);
+                if let Some(heard) = self.0.heard.get() {
+                    heard(&s);
+                }
                 self.put(s.sysid, s.severity, s.text, true);
             }
             HubEvent::GcsMessage(s) => self.put(s.sysid, s.severity, s.text, false),
@@ -165,8 +175,7 @@ impl Messages {
         self.gcs_failsafe.get(&sysid)
     }
 
-    /// All of them, newest first.
-    #[cfg(test)]
+    /// All of them, newest first (for tests, here and in the app).
     pub fn texts(&self) -> Vec<&str> {
         self.list.iter().map(|r| r.m.text.as_str()).collect()
     }
@@ -324,7 +333,6 @@ fn clock(unix_ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mcs_vehicle::hub::StatusText;
 
     #[test]
     fn newest_first_and_never_more_than_kept() {

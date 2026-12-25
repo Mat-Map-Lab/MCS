@@ -41,7 +41,7 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
   never sends the vehicle messages of its own.
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
-- The Hub records every live link into the folder `src/tlog.rs` gives it: on by default; SETTINGS >
+- The Hub records every live link into the folder `crates/ui/mcs-pages/src/tlog.rs` gives it: on by default; SETTINGS >
   General changes both, from the next connection.
 - Mission Planner's format, by default in Documents\MCS\logs (`MCS_TLOG_DIR` for trial runs). Link
   threads only encode; a writer thread writes.

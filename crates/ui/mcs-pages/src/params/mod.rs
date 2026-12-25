@@ -35,7 +35,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use eframe::egui;
 use mcs_vehicle::firmware_version::FirmwareVersion;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::modes::Firmware;
@@ -43,12 +42,12 @@ pub use mcs_vehicle::param_meta::ParamMeta;
 pub use mcs_vehicle::params::Param;
 
 use crate::messages::Inbox;
-use crate::platform::Ask;
-use crate::settings::Key;
 pub use docs::Docs;
 pub use docs::folder as docs_folder;
 pub use files::CompareRow;
 pub use groups::{FAVORITES, GROUPS, Group, MOST_GROUPS};
+use mcs_platform::Ask;
+use mcs_platform::settings::Key;
 pub use write::with_bit;
 
 /// Read every parameter when a vehicle connects.

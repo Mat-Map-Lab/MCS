@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 pub const MOST_GROUPS: usize = 20;
 /// Groups a new user starts with.

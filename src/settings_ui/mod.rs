@@ -16,15 +16,27 @@ use eframe::egui::Ui;
 
 use crate::actions::editor::Editor;
 use crate::confirm_editor::Confirmations;
+use crate::dock::Dock;
 use crate::platform::{DESKTOP, Edition, edition};
 use crate::services::Page;
+use crate::services::Services;
 use crate::settings::Key;
-use crate::setup_screen::{Cx, Group, SetupScreen, page};
+use crate::setup_screen::{self, Group, Lends, SetupScreen, page};
+
+/// What SETTINGS' pages get beside what every page has ([`setup_screen::Cx`]).
+pub struct Lent;
+
+impl Lends for Lent {
+    type Services = Services;
+    type Dock = Dock;
+}
+
+pub type Cx<'a> = setup_screen::Cx<'a, Lent>;
 
 const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 
 /// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
-fn groups() -> Vec<Group> {
+fn groups() -> Vec<Group<Lent>> {
     let general = if DESKTOP {
         "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
     } else {
@@ -143,7 +155,7 @@ fn is_in(id: &str, e: Edition) -> bool {
     }
 }
 
-pub fn screen() -> SetupScreen {
+pub fn screen() -> SetupScreen<Lent> {
     let mut groups = groups();
     groups.iter_mut().for_each(|g| g.pages.retain(|p| is_in(p.id, edition())));
     let subject = if DESKTOP {
@@ -154,7 +166,7 @@ pub fn screen() -> SetupScreen {
     SetupScreen::new("Settings", subject, |t| t.mcs_accent, PAGE, groups)
 }
 
-impl crate::setup_screen::Body for crate::video::Page {
+impl crate::setup_screen::Body<Lent> for crate::video::Page {
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx<'_>) {
         self.ui(ui);
     }
