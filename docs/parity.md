@@ -17,8 +17,8 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 1. The rest of "Flight": the HUD, with video and Synthetic Vision behind it. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
-3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
-   notices. See "Saved data".
+3. **Old settings brought over at first start, where it makes sense for this app** (decided: not
+   everything has to be). Layouts and screens only if it is simple; else the new default. *In progress.* See "Saved data".
 4. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
 5. The web planner and the demo, see "Browser". *In progress.*
 6. The rest of the tables below, most used first.
