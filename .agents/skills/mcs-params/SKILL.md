@@ -6,8 +6,8 @@ description: "Use when changing how parameters are read, written, compared or sa
 # Parameters
 
 `crates/ui/mcs-pages/src/params/` (`Params`, a handle any thread may use; how to call it: the top of its `mod.rs`) on
-`crates/mcs-vehicle/src/params.rs` (the protocol). Pages: `src/vehicle/` (settings of the aircraft),
-`src/setup/` (what acts on hardware).
+`crates/mcs-vehicle/src/params.rs` (the protocol). Pages: `crates/ui/mcs-setup/src/vehicle/` (settings of the aircraft),
+`crates/ui/mcs-setup/src/setup/` (what acts on hardware).
 
 ## When they are read (user requirement)
 - **MCS never reads the full list on its own.** Only: Refresh Params, on connect while "Pull params on
@@ -35,13 +35,13 @@ Offline copies: SETTINGS > Online services (`src/settings_ui/param_docs.rs`).
 
 ## VEHICLE pages
 - ArduPilot only (`kit::px4_note`). A setting on two pages has one editor: `servo::ServoTable`, the
-  battery failsafes, `src/vehicle/warnings.rs` (values warned about wherever they are edited).
-- Pages in `src/setup/` command hardware: read the rules at the top of the file you change. Motors stop
+  battery failsafes, `crates/ui/mcs-setup/src/vehicle/warnings.rs` (values warned about wherever they are edited).
+- Pages in `crates/ui/mcs-setup/src/setup/` command hardware: read the rules at the top of the file you change. Motors stop
   by themselves as soon as the page isn't drawn, the link changes or anything fails
   (`motor_drive.rs`); nothing restarts by itself. "Remove all propellers" stays on the page.
 - Firmware behavior comes from ArduPilot's docs, cited (`mcs-features`).
 
 ## Tests
-`cargo test -p mcs --lib -- params vehicle setup` (`src/setup/bench.rs`: real Hub, fake vehicle, clicks by
+`cargo test -p mcs-pages -p mcs-setup` (`crates/ui/mcs-setup/src/setup/bench.rs`: real Hub, fake vehicle, clicks by
 text), `tests/params.rs`. By hand: `param_vehicle`, `setup_vehicle` (`drive-mcs`). None of the setup
 pages was used on real hardware yet: say so when it matters.

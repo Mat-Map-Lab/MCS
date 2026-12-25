@@ -31,6 +31,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
@@ -60,10 +61,9 @@ src/                    the app
   registry.rs           every panel there is
   confirm_editor.rs     the page to choose how each risky button asks
   connection.rs, telemetry.rs, actions/   connecting, watching the Hub, the Actions tab
-  hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
+  hud/, readouts.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
-  vehicle/, setup/      the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
   web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
@@ -78,6 +78,10 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-setup/   the VEHICLE screen; the app has it under its old paths (`crate::vehicle`, `crate::setup`)
+  src/vehicle/          the screen, and the pages that change parameters
+  src/setup/            the pages that act on hardware, each with its work beside it
+  src/health.rs, gcs_id.rs   what keeps the vehicle from arming, vibration; MCS's own system id
 crates/ui/mcs-pages/   what pages and panels share; the app has it under its old paths (`crate::params`)
   src/params/           `Params`: the list read from the vehicle, edits, docs, reading and writing
   src/setup_screen.rs   the frame of SETTINGS and VEHICLE, and `Cx`: what a page may use

@@ -2238,6 +2238,7 @@ dependencies = [
  "mcs-plugin",
  "mcs-render",
  "mcs-rtk",
+ "mcs-setup",
  "mcs-ui",
  "mcs-ulog",
  "mcs-util",
@@ -2458,6 +2459,25 @@ dependencies = [
 [[package]]
 name = "mcs-serve"
 version = "0.1.0"
+
+[[package]]
+name = "mcs-setup"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_extras",
+ "log",
+ "mcs-firmware",
+ "mcs-net",
+ "mcs-pages",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mcs-ui"

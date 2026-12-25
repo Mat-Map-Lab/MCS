@@ -9,7 +9,7 @@ description: "Use when writing, placing or running tests in MCS: unit tests, pan
 - **Unit tests** beside the code (`mod tests`), in the app and the crates. Logic worth testing is kept
   apart from its drawing.
 - **A panel or page, without a window:** `draw::testing::Hand` (`crates/ui/mcs-ui/src/draw.rs`) draws it, clicks by the text
-  shown, types, and says what is drawn. VEHICLE pages with a vehicle: `src/setup/bench.rs`.
+  shown, types, and says what is drawn. VEHICLE pages with a vehicle: `crates/ui/mcs-setup/src/setup/bench.rs`.
 - **Loopback tests** (real Hub, fake vehicle on 127.0.0.1): the app's in `tests/`, a crate's in its own
   tests folder, such as `crates/mcs-vehicle/tests/hub_loopback.rs`. Helpers: `crates/mcs-vehicle/tests/common`
   (mcs-logic has a copy).
@@ -24,7 +24,7 @@ description: "Use when writing, placing or running tests in MCS: unit tests, pan
 - **127.0.0.1 only** (else each rebuilt test program gets a firewall prompt), a free port (bind port
   0), never 14550 (Mission Planner's).
 - Fake vehicles only; never a real serial port, USB device or board. Flashing and motor code reach
-  the outside through something a test replaces (`Outside` in `src/setup/flash.rs`).
+  the outside through something a test replaces (`Outside` in `crates/ui/mcs-setup/src/setup/flash.rs`).
 - Never the user's files: the settings store has no file in tests; what does gets a temporary folder.
   Tests share that store and the process's environment: don't change a default others rely on.
 - No GPU, no internet, no files outside the repository (not the `react-reference` tag either: copy what

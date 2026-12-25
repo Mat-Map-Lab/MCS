@@ -15,7 +15,7 @@ User requirements that hold on every panel and page.
   way), in the way the user chose on SETTINGS > Confirmations. A new one is a line in `CONFIRMABLE`
   (`confirm_styles.rs`), with its default: click twice, hold or a window. Its id names the vehicle and the command, so an answer is never for
   something else than was asked. The conditions (same vehicle and link, disarmed) are checked again
-  just before the command is sent. Setup pages: `kit::ask` (`src/setup/kit.rs`).
+  just before the command is sent. Setup pages: `kit::ask` (`crates/ui/mcs-setup/src/setup/kit.rs`).
 - **Questions from work on a thread:** `Params::ask`; logic functions and plugins ask through
   `src/services/logic/asks.rs`. Arm / disarm always ask.
 - **Force** (arm / disarm) is for one command: sending it clears the box.

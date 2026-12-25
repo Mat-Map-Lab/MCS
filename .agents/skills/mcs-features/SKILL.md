@@ -41,7 +41,7 @@ cell is a question for the user, not a silent choice.
 
 ## 2. One editor per setting
 - A setting is edited by **one function or struct**, in the module that owns the thing, called
-  from everywhere else: `src/gcs_id.rs` (SETTINGS and VEHICLE > Failsafes), `servo::ServoTable` (Servo
+  from everywhere else: `crates/ui/mcs-setup/src/gcs_id.rs` (SETTINGS and VEHICLE > Failsafes), `servo::ServoTable` (Servo
   Output and ESC Calibration), the parameter tree (a page and a panel: `vehicle::Shared`). Never
   rebuild a field on a second page.
 - A page where the user selects the thing shows its whole editor, not a subset. A page about one
