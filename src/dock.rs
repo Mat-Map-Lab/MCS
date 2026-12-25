@@ -588,6 +588,15 @@ mod tests {
         std::fs::remove_file(file).unwrap();
     }
 
+    /// The four tabs a simulated flight needs most (src/shell/SimView.tsx).
+    #[test]
+    fn simulate_has_what_a_simulated_flight_needs() {
+        let panes = tiling::panes(&Screen::Simulate.default_tree());
+        for p in [Panel::Hud, Panel::Actions, Panel::Waypoints, Panel::Joystick, Panel::Messages, Panel::Map] {
+            assert!(panes.iter().any(|q| q.1.panel == p), "{p:?}");
+        }
+    }
+
     /// A layout from before the Mission Graph gets it once; one the user arranged is left alone.
     #[test]
     fn the_graph_comes_once() {
