@@ -15,13 +15,12 @@ D="<a scratch folder>"
 node .agents/skills/drive-mcs/run.mjs "$D" --vehicle "param_vehicle 127.0.0.1:14760 copter" -- \
   --fake-tiles --connect udp:14760 --screen vehicle --screenshot "$D/vehicle.png"
 ```
-`run.mjs` points every file MCS keeps (settings, layout, plan, logs, tiles, logic functions,
-plugins) into the folder, keeps it offline and silent, and stops the fake vehicle at the end.
+`run.mjs` points every file MCS keeps (settings, layout, plan, logs, tiles …) into the folder, keeps it offline and silent, and stops the fake vehicle at the end.
 **Never start MCS for a trial without it**: a plain `target/debug/mcs.exe` uses, and changes, the
-user's own setup. A file MCS learns to keep gets its environment variable there too.
-- The same folder again: MCS starts as the last run left it. A new one: as for a new user.
+user's own setup. A new file MCS keeps goes in `scripts/own-files.mjs`.
+- The same folder again: as the last run left it. A new one: as for a new user.
 - `--release` runs that build, `--online` allows downloads (real tiles: leave `--fake-tiles` out).
-- `mcs --help` lists all options, `node scripts/dev.mjs` rebuilds and reopens on every change.
+- `mcs --help` lists all options; `node scripts/dev.mjs` rebuilds on every change.
 
 ## 2. Options for pictures
 - `--screen flight|mission|review|vehicle|simulate|settings`; `--page <id>`: a page of VEHICLE or
@@ -31,10 +30,13 @@ user's own setup. A file MCS learns to keep gets its environment variable there 
   `--3d bearing,tilt`.
 - `--plan file`, `--log file` (`cargo run --example fake_log -- out.bin 6 50` makes one; `.tlog` and
   `.ulg` too), `--fake-mission 200`.
-- `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 grab:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS"`:
+- `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 grab:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS see:ARMED press:Start"`:
   steps a third of a second apart, in points (a pixel of the picture at 100 % scaling). Take a picture
   first and read the positions off it. `_` types a space; a `wait` counts only before another step.
+  `see` waits (up to a minute) for exactly that text, `press` then clicks it.
   The picture comes 1.5 s after the last step, or 8 s after the start without `--do`.
+
+- `--texts file.txt` with `--screenshot`: the texts on screen; `�` is a missing symbol.
 
 ## 3. Fake vehicles
 Run by `--vehicle`; the top of each file has its arguments. Pick a free port, never 14550 (Mission
@@ -47,7 +49,7 @@ Planner's).
   without it, it would send to 14550, so `run.mjs` refuses.
 
 ## 4. Look at the pictures
-Read every one before using it. All windows of MCS are drawn into the one picture.
+Read each before using it. All windows of MCS are in the one picture.
 
 ## 5. Put them on the pull request
 Pictures never go in the repository or on a branch: upload them to the PR (gh 2.103 or newer).

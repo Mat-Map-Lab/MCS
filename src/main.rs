@@ -23,7 +23,7 @@ use mcs::{Options, Sources, parse_link, run};
 use mcs_vehicle::hub::Hub;
 
 const USAGE: &str = "mcs [plan or log file] [--connect udp:14550] [--lan] [--view lat,lon,zoom] [--map satellite|street|topo|sectional]
-           [--screen flight|mission|review|vehicle|simulate|settings] [--page id] [--panel title,title] [--3d bearing,tilt] [--fake-tiles] [--log file] [--plan file] [--fake-mission waypoints] [--bench | --bench-3d] [--vsync] [--scale times] [--do steps] [--screenshot file.png] [--thread]";
+           [--screen flight|mission|review|vehicle|simulate|settings] [--page id] [--panel title,title] [--3d bearing,tilt] [--fake-tiles] [--log file] [--plan file] [--fake-mission waypoints] [--bench | --bench-3d] [--vsync] [--scale times] [--do steps] [--screenshot file.png [--texts file.txt]] [--thread]";
 
 /// Write to the console that started a program built without one of its own.
 fn use_callers_console() {
@@ -92,8 +92,15 @@ fn main() -> ExitCode {
         fake_mission: value("--fake-mission").and_then(|n| n.parse().ok()),
         vsync: bench.is_none() || has("--vsync"),
         scale: value("--scale").and_then(|s| s.parse().ok()),
-        script: value("--do").and_then(|s| Script::parse(s)),
+        script: value("--do").and_then(|s| {
+            let script = Script::parse(s);
+            if script.is_none() {
+                log::error!("--do: a step is not understood, so none is done: {s}");
+            }
+            script
+        }),
         screenshot: value("--screenshot").map(PathBuf::from),
+        texts: value("--texts").map(PathBuf::from),
     };
     init_network();
     let fake = bench.is_some() || has("--fake-tiles");
