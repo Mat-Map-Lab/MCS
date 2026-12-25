@@ -96,7 +96,7 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 # For the `implement` macro.
-windows-core = "0.62"
+windows-core = "0.101"
 
 # The window systems, and the desktop's own file dialogs.
 [target."cfg(target_os = \"linux\")".dependencies]
