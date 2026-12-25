@@ -15,7 +15,8 @@ case "$new" in
     apt-get update -qq
     add() { apt-get install -y -qq "$@" > /tmp/install.log 2>&1 || { tail -30 /tmp/install.log; exit 1; }; }
     owned() { dpkg -L mcs; }
-    version() { dpkg-query -W -f '${Version}\n' mcs; }
+    version() { dpkg-query -W -f '${Version}' mcs; }
+    older() { dpkg --compare-versions "$1" lt "$2"; }
     add curl ca-certificates xvfb xauth
     mono="mono-mcs"
     ;;
@@ -23,7 +24,8 @@ case "$new" in
     old=MCS-0.10.0-1.x86_64.rpm sum=4caa6420b2bd660e26e3e3e1f378daacfaaeb6a0ed372fa4be3e391d1d53cbfa
     add() { dnf install -y -q "$@" > /tmp/install.log 2>&1 || { tail -30 /tmp/install.log; exit 1; }; }
     owned() { rpm -ql mcs; }
-    version() { rpm -q mcs; }
+    version() { rpm -q --qf '%{VERSION}' mcs; }
+    older() { [ "$(rpm --eval "%{lua:print(rpm.vercmp('$1', '$2'))}")" = -1 ]; }
     add xorg-x11-server-Xvfb xauth mesa-vulkan-drivers
     mono="mono-core"
     ;;
@@ -38,7 +40,11 @@ mine="$HOME/.local/share/MCS/plan.mission $HOME/.local/share/com.mcs.app/localst
 for f in $mine; do mkdir -p "$(dirname "$f")"; echo "kept" > "$f"; done
 
 add "$new"
-echo "after: $(version)"
+now=$(version)
+echo "after: $now"
+older 0.10.0 "$now" || { echo "not newer than 0.10.0"; exit 1; }
+# A prerelease or nightly is older than its release, so the release updates it.
+case "$now" in *'~'*) older "$now" "${now%%'~'*}" || { echo "not older than its release"; exit 1; } ;; esac
 owned > /tmp/new-files
 while read -r f; do
   if [ -e "$f" ] && ! grep -qxF "$f" /tmp/new-files; then echo "left behind: $f"; exit 1; fi

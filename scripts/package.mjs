@@ -183,16 +183,19 @@ function stageLinux() {
   for (const [size, icon] of Object.entries({ "32x32": "32x32", "128x128": "128x128", "256x256@2": "128x128@2x" }))
     copy(path.join(PACKAGING, "icons", `${icon}.png`), path.join(stage, `usr/share/icons/hicolor/${size}/apps/mcs.png`));
 }
+/** Both write a prerelease with "~", which sorts it before its release: 0.10.1~rc.1 (an .rpm can't
+ *  have "-" at all). set-version.mjs allows no other character they don't. */
+const linuxVersion = version.replaceAll("-", "~");
 function deb() {
   stageLinux();
   const out = path.join(fresh(path.join(OUT, "deb")), `MCS_${version}_amd64.deb`);
-  run("cargo", ["deb", "--no-build", "--no-strip", "--deb-revision", "", ...(target ? ["--target", target] : []), "--output", out]);
+  run("cargo", ["deb", "--no-build", "--no-strip", "--deb-version", linuxVersion, ...(target ? ["--target", target] : []), "--output", out]);
   done(out);
 }
 function rpm() {
   stageLinux();
   const out = path.join(fresh(path.join(OUT, "rpm")), `MCS-${version}-1.x86_64.rpm`);
-  run("cargo", ["generate-rpm", "--auto-req", "disabled", ...(target ? ["--target", target] : []), "--output", out]);
+  run("cargo", ["generate-rpm", "--auto-req", "disabled", "--set-metadata", `version = "${linuxVersion}"`, ...(target ? ["--target", target] : []), "--output", out]);
   done(out);
 }
 

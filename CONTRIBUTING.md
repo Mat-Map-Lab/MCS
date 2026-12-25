@@ -37,28 +37,20 @@ In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if the
 
 Environment variables for development:
 
-- `MCS_AUTOCONNECT=udp:14550` (also `udpout:host:port`, `tcp:host:port`, `serial:COM3:57600`):
-  connect on startup.
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1`: the fake vehicle's destination; start it
   flying.
 - `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat`: start real SITL on launch.
-- `MCS_START_SCREEN=data|plan|sim`: the screen MCS opens on.
-- `MCS_LOG=error|warn|info|debug|trace`: how much goes to the system log (System Log panel,
-  `%LOCALAPPDATA%\MCS\mcs.log`; default info).
-- `MCS_LOGIC_FILE=<path>`: a logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json`
-  (use it with a throwaway WebView2 profile when driving MCS from a script, so your own functions
-  are never touched).
-- `MCS_PLAN_FILE=<path>`: the kept plan (mission, fence, rally, surveys, overlays) instead of
-  `%LOCALAPPDATA%\MCS\plan.mission` (same reason).
-- `MCS_PASSTHROUGH_FILE=<path>`: the settings a serial passthrough still has to put back, instead of
-  `%LOCALAPPDATA%\MCS\passthrough.json` (same reason).
-- `MCS_DATA_DIR=<folder>`: the default data folder (tile cache, terrain, overlays) instead of the
-  installer's choice or `%ProgramData%`; `MCS_TLOG_DIR=<folder>`: telemetry logs instead of
-  `Documents\MCS\logs` (same reason; the e2e launcher sets both, with `LOCALAPPDATA`).
-- `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: dev builds (`npm run tauri dev`) open the WebView2
-  debug port 9333 (127.0.0.1 only) when this is unset, so a script or agent can attach to your
-  running session (`.agents/skills/drive-mcs`); set it empty to start without the port. Release
-  builds never open it.
+- `MCS_LOG=error|warn|info|debug|trace`: how much goes to the system log (System Log panel; default
+  info).
+- `MCS_QUIET=1`: no sounds and no speech.
+- For trying things without touching your own files, each another place for: `MCS_NATIVE_SETTINGS`
+  (settings), `MCS_NATIVE_LAYOUT` (where the panels are), `MCS_LOGIC_FILE` (logic functions),
+  `MCS_SERVICES_DIR` (NTRIP password), `MCS_NETWORK_FILE` (online services), `MCS_NATIVE_LOG` (the
+  system log), `MCS_PLUGIN_HOME` (plugins), `MCS_DATA_DIR` (map tiles, terrain) and `MCS_TLOG_DIR`
+  (telemetry logs). Unset, they are in `%LOCALAPPDATA%\MCS`, except the last two: the data folder
+  chosen in the installer, and `Documents\MCS\logs`.
+
+`cargo run -- --help` lists the options: what to connect to, which screen to open, a screenshot.
 
 Mission Planner often holds UDP 14550: use another port (e.g. 14560) when it is open. Windows
 Firewall asks once for every new program that listens on a non-loopback port, so tests and the
@@ -78,14 +70,10 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 - `crates/mcs-net`: the one gate every request to an outside service goes through (the
   service table, the HTTP client); no other crate makes HTTP requests.
 - Which crate a new module goes in: `docs/architecture.md` ("Which crate a module goes in").
-- `src-tauri/src`: the Tauri app: commands the UI calls, the 30 Hz telemetry pump, the tile
-  protocol.
-- `src/`: the React UI: `core/` (stores, settings, units, the generated Rust types), `panels/`
-  (one folder per dockable panel), `shell/` (screens, windows, menus), `mission/`, `vehicle/`, `system/`,
-  `logic/`.
+- `src/`: the app: window, screens, panels, map ([docs/frontend.md](docs/frontend.md)).
 
-Data flows one way: link → `Hub` → a snapshot 30 times a second → UI. The UI never waits on
-the link; commands go UI → Tauri command → `Hub` → link.
+Data flows one way: link → `Hub` → a snapshot → UI. The UI never waits on the link; commands go
+UI → `Hub` → link.
 
 ## Rules that aren't negotiable
 
@@ -97,18 +85,15 @@ the link; commands go UI → Tauri command → `Hub` → link.
 2. **Licenses are exact.** Every dependency's license must be compatible with
    `GPL-3.0-or-later`. License texts are downloaded from their official source, never typed from
    memory. After adding or updating a dependency run `node scripts/third-party-notices.mjs`
-   (`npm run check` fails until the notices are up to date).
+   (CI fails until the notices are up to date).
 3. **Map providers' terms are kept.** The open map sources are the default. Google and Bing
    tiles download only after the user turns that on, and never when a PC's policy locks it off.
    Every map shows its attribution. Map tiles and terrain are never bundled, and screenshots in
    issues, pull requests and docs show only open map sources.
 4. **Never crash, never block.** Link callbacks run inside `catch_unwind` and release builds
-   keep `panic = "unwind"`; every panel is wrapped in an error boundary; blocking work never runs
+   keep `panic = "unwind"`; a panic in a panel stays in that panel; blocking work never runs
    on the UI thread. People fly with this.
-5. **Rust is the source of truth for what crosses to the UI.** The UI's types, commands and
-   events are generated from Rust into `src/core/generated/` and never edited by hand
-   (`npm run check:contract`).
-6. **The UI keeps its promises to operators.**
+5. **The UI keeps its promises to operators.**
    - Everything internal is SI; values are converted only where they are shown or typed in.
      Parameters are never converted.
    - Waypoint table columns always mean the same thing; they are never relabeled per command.
@@ -117,24 +102,20 @@ the link; commands go UI → Tauri command → `Hub` → link.
      the user chose (SETTINGS > Confirmations).
    - The Actions tab is arranged only on SETTINGS > Actions tab, never on the tab itself.
    - Anything that changes the layout respects the layout lock; colors come from the theme.
-   - Every text the UI shows is translatable (Lingui `t` / `<Trans>`) and in the catalogs
-     (`npm run i18n:extract`); the layout works right to left (Hebrew). Translate it if you know
-     the language: until someone does, it is shown in English, and a release waits for it.
-7. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
+   - Texts are plain American English; translations come in a later release.
+6. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
    on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads
    or writes ask first while the vehicle is armed. Logic functions ask before sending a command
    unless the user turned that off, and always ask for arm / disarm.
-8. **Startup stays fast:** the window in about 0.5 s and the first frame in about 0.75 s
-   (`npm run check:bundle`, `npm run check:startup`).
+7. **Startup stays fast:** the window in about 0.5 s and the first frame in about 0.75 s.
 
 [AGENTS.md](AGENTS.md) and its skills have the long form of these rules. They are written for AI
 agents, but they are the most complete description of how MCS is built.
 
 ## Tests
 
-Tests sit next to the code: `*.test.ts(x)` for the UI (Vitest, jsdom and React Testing Library,
-with the Rust side replaced by a mock in `src/test/harness.ts`), Rust unit tests in their
-modules, and loopback integration tests in each crate's `tests/` folder with fake vehicles. Tests
+Unit tests are in their modules, and loopback integration tests in each `tests/` folder, with fake
+vehicles. None needs a screen or a GPU. Tests
 bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot SITL are marked
 `#[ignore]`. The details: [`.agents/skills/mcs-tests/SKILL.md`](.agents/skills/mcs-tests/SKILL.md).
 
@@ -149,12 +130,12 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
   request itself (drag them into the description, or `gh pr create` / `gh pr edit --attach`
   with gh 2.103+), never in the repository or on a separate branch. Logs go in a gist that the
   pull request links.
-- CI runs the checks of `npm run check` for every pull request, as parallel jobs (the Rust tests
-  on Windows, Linux and macOS); you don't need to run it before pushing (handy locally when a check
-  fails).
-- Formatting: the pre-commit hook formats each file you commit, whole (rustfmt, Prettier, 160
-  columns); files you don't touch stay as they are for now. CI checks the files a pull request
-  changes. Details: `.agents/skills/mcs-format/SKILL.md`.
+- CI runs every check for every pull request, as parallel jobs (tests and Clippy on Windows and
+  Linux); you don't need to run them before pushing. A change to the packaging also builds and
+  installs the packages.
+- Formatting: the pre-commit hook formats each Rust file you commit, whole (rustfmt, 160 columns);
+  library files you don't touch stay as they are for now. Details:
+  `.agents/skills/mcs-format/SKILL.md`.
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
 ### Signing off (optional)
