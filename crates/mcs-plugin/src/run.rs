@@ -224,7 +224,10 @@ mod tests {
 
     #[test]
     fn splits_on_newlines_and_carriage_returns() {
-        assert_eq!(lines(b"a\r\nb\n\nDownloading 1\rDownloading 2\rdone"), ["a", "b", "Downloading 1", "Downloading 2", "done"]);
+        assert_eq!(
+            lines(b"a\r\nb\n\nDownloading 1\rDownloading 2\rdone"),
+            ["a", "b", "Downloading 1", "Downloading 2", "done"]
+        );
     }
 
     #[test]

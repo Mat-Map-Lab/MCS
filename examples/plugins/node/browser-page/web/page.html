@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MCS: browser page example</title>
+    <script src="../mcs.js"></script>
+    <style>
+      body { font: 16px system-ui, sans-serif; margin: 24px; background: var(--bg); color: var(--text); }
+      button { font: inherit; padding: 6px 14px; }
+      .big { font-size: 40px; margin: 8px 0; }
+    </style>
+  </head>
+  <body>
+    <div id="vehicle">Waiting for a vehicle</div>
+    <div class="big" id="altitude">-</div>
+    <button id="rtl">Return to launch</button>
+    <p id="result"></p>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      mcs.on("init", ({ theme, running }) => {
+        for (const [name, color] of Object.entries(theme.colors)) document.body.style.setProperty(`--${name}`, color);
+        $("rtl").disabled = !running;
+        if (!running) $("vehicle").textContent = "The service isn't running: press Open page in MCS";
+      });
+      mcs.on("service", ({ data }) => {
+        if (data.sysid) {
+          $("vehicle").textContent = `Vehicle ${data.sysid}, ${data.mode}`;
+          $("altitude").textContent = `${data.altRel.toFixed(1)} m`;
+        }
+        if (data.result) $("result").textContent = data.result;
+      });
+      mcs.on("closed", () => ($("vehicle").textContent = "Not connected to MCS"));
+      // MCS asks the user before the command is sent.
+      $("rtl").onclick = () => mcs.send({ action: "rtl" }).catch((e) => ($("result").textContent = e.message));
+    </script>
+  </body>
+</html>

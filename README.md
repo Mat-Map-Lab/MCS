@@ -146,7 +146,7 @@ starts beside itself. A plugin can:
 - run on the PLAN mission and terrain;
 - follow telemetry;
 - draw on the maps;
-- show a page in a panel;
+- show a panel in MCS, a window of its own or a page in your browser;
 - send vehicle commands, which ask you first by default.
 
 Each permission is yours to grant. To write one, see [docs/plugins.md](docs/plugins.md) and the

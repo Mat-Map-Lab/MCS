@@ -4,7 +4,7 @@
 //! * `fail`: an error on stderr, exit 3
 //! * `hang`: prints "waiting", then sleeps far longer than any test's time limit
 //! * `flood <n>`: prints n numbered lines as fast as it can, exit 0
-//! * `service`: a service (protocol 1 on stdin / stdout): on `hello` subscribes to telemetry and
+//! * `service`: a service (protocol 2 on stdin / stdout): on `hello` subscribes to telemetry and
 //!   the mission at 5 Hz, says `ready`, draws an overlay and a draggable marker; reports what it
 //!   gets as its status; echoes `page` data back to its page; exits on `stop` or end of input
 //! * `deaf`: a service that never reads its input (MCS must not wait on it)

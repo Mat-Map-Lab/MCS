@@ -1,5 +1,5 @@
-//! Plays one source once, on the player's thread. mcs-video receives RTSP, UDP and MJPEG and hands
-//! over the frames, and makes the requests of HLS streams and files; Windows decodes.
+//! Plays one source once, on the player's thread. mcs-video receives RTSP, UDP, WebRTC and MJPEG and
+//! hands over the frames, and makes the requests of HLS streams and files; Windows decodes.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -12,7 +12,7 @@ use super::mf::{Data, Decoder, Read, Reader, device_end};
 use super::nal::Setup;
 use super::player::{File, Shared};
 use super::source::{Device, Kind, Stream};
-use super::{Picture, hls, lost, unsupported};
+use super::{Codec, Picture, hls, lost, unsupported};
 
 /// Decoder errors in a row (a frame lost on the way can cause one) before giving up.
 const MAX_ERRORS: u32 = 5;
@@ -96,7 +96,7 @@ enum Frames {
     Waiting,
     Jpeg(Option<Picture>),
     Units {
-        h265: bool,
+        codec: Codec,
         setup: Setup,
         decoder: Option<Decoder>,
         need_key: bool,
@@ -109,20 +109,17 @@ impl Frames {
         if codec == "jpeg" {
             return Ok(Self::Jpeg(None));
         }
-        let h265 = codec.starts_with("hvc1") || codec.starts_with("hev1");
-        let name = match codec {
-            _ if h265 => "H.265",
-            c if c.starts_with("avc") => "H.264",
-            c => c,
-        };
+        let known = Codec::of(codec);
+        let name = known.map_or_else(|| codec.to_string(), |c| c.label().into());
         let cannot = || unsupported(format!("This computer can't decode {name} video. Set the camera to H.264 if it can send that."));
-        let setup = Setup::of(description, h265).ok_or_else(cannot)?;
-        let decoder = Decoder::new(h265).map_err(|e| {
+        let codec = known.ok_or_else(cannot)?;
+        let setup = Setup::of(description, codec == Codec::H265).ok_or_else(cannot)?;
+        let decoder = Decoder::new(codec).map_err(|e| {
             log::warn!("video: no {name} decoder: {e}");
             cannot()
         })?;
         Ok(Self::Units {
-            h265,
+            codec,
             setup,
             decoder: Some(decoder),
             need_key: true,
@@ -145,7 +142,7 @@ impl Frames {
             }
             Self::Units { need_key: true, .. } if !key => {}
             Self::Units {
-                h265,
+                codec,
                 setup,
                 decoder,
                 need_key,
@@ -155,7 +152,7 @@ impl Frames {
                 let mut decode = || {
                     let d = match decoder {
                         Some(d) => d,
-                        None => decoder.insert(Decoder::new(*h265)?),
+                        None => decoder.insert(Decoder::new(*codec)?),
                     };
                     d.push(&data, seconds)
                 };
@@ -327,9 +324,8 @@ fn receive(shared: &Shared, stream: &Stream) -> Result<(), Stop> {
                 Record::End(e) => return Err(e.into()),
                 Record::Play(WebStreamKind::Hls) => return hls(&mut open, stream),
                 Record::Play(WebStreamKind::File) => return file(&mut open),
-                Record::Play(_) => {
-                    return Err(unsupported("MCS can't play WebRTC (WHEP) streams here. Use the server's RTSP or HLS address.").into());
-                }
+                // Received by mcs-video: their frames come instead.
+                Record::Play(WebStreamKind::Mjpeg | WebStreamKind::Webrtc) => {}
             }
         }
         // Of several that waited, only the newest is worth showing.
@@ -338,6 +334,16 @@ fn receive(shared: &Shared, stream: &Stream) -> Result<(), Stop> {
         }
     }
     Err(Stop::Unwanted)
+}
+
+/// Seconds from a piece's first frame. In a piece of an MP4, Windows can count from the stream's
+/// beginning for the first one, and from the piece's for the others.
+fn since_first(first: &mut Option<f64>, t: f64) -> f64 {
+    let from = first.get_or_insert(t);
+    if t < *from {
+        *from = 0.0;
+    }
+    t - *from
 }
 
 fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
@@ -373,11 +379,11 @@ fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
             unsupported("This HLS stream can't be decoded on this computer.")
         };
         let mut reader = Reader::open(Data::memory(piece), kind).map_err(|e| cannot(&e))?;
-        let (begin, mut first, mut last, mut frame) = (end, None, 0.0, 0.0);
+        let (begin, mut first, mut last, mut frame) = (end, None, end, 0.0);
         loop {
             match reader.read().map_err(|e| cannot(&e))? {
                 Read::Frame(t, sample) => {
-                    let at = begin + (t - *first.get_or_insert(t)).max(0.0);
+                    let at = (begin + since_first(&mut first, t)).max(last);
                     (frame, last) = (at - last, at);
                     open.wait_until(clock.due(at))?;
                     open.shared.show(reader.picture(&sample).map_err(|e| cannot(&e))?);
@@ -499,6 +505,14 @@ mod tests {
         assert!(matches!(all[2], Record::Play(WebStreamKind::Hls)));
         assert!(matches!(&all[3], Record::End(e) if e.reason == VideoEndReason::Login && e.message == "No."));
         assert_eq!(all.len(), 4, "one cut off is left out");
+    }
+
+    #[test]
+    fn a_piece_whose_times_begin_anew_after_its_first_frame() {
+        let mut first = None;
+        assert_eq!([3.0, 0.25, 0.5].map(|t| since_first(&mut first, t)), [0.0, 0.25, 0.5]);
+        let mut first = None;
+        assert_eq!([0.75, 1.0].map(|t| since_first(&mut first, t)), [0.0, 0.25]);
     }
 
     #[test]

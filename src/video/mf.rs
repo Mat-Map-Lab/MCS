@@ -18,7 +18,7 @@ use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLi
 use windows::core::{Error, GUID, HRESULT, Interface, PWSTR, Ref, Result, w};
 use windows_core::implement;
 
-use super::Picture;
+use super::{Codec, Picture};
 
 /// Media Foundation counts time in these.
 const PER_SECOND: f64 = 1e7;
@@ -173,7 +173,7 @@ fn output(t: &IMFTransform) -> Result<Option<IMFSample>> {
     }
 }
 
-/// H.264 or H.265 frames (Annex B) to pictures.
+/// Frames (H.264 and H.265: Annex B) to pictures.
 pub struct Decoder {
     transform: IMFTransform,
     converter: Option<Converter>,
@@ -181,9 +181,16 @@ pub struct Decoder {
 }
 
 impl Decoder {
-    /// Fails when this PC has none for it (H.265 comes with an extension from the Microsoft Store).
-    pub fn new(h265: bool) -> Result<Self> {
-        let codec = if h265 { MFVideoFormat_HEVC } else { MFVideoFormat_H264 };
+    /// Fails when this PC has none for it (all but H.264 come with extensions from the
+    /// Microsoft Store, most of them already installed).
+    pub fn new(codec: Codec) -> Result<Self> {
+        let codec = match codec {
+            Codec::H264 => MFVideoFormat_H264,
+            Codec::H265 => MFVideoFormat_HEVC,
+            Codec::Vp8 => MFVideoFormat_VP80,
+            Codec::Vp9 => MFVideoFormat_VP90,
+            Codec::Av1 => MFVideoFormat_AV1,
+        };
         let transform = find(&MFT_CATEGORY_VIDEO_DECODER, &codec)?;
         // SAFETY: calls on an object of this thread.
         unsafe {
@@ -336,8 +343,15 @@ impl Converter {
 /// capture device.
 pub struct Reader {
     reader: IMFSourceReader,
-    /// Where the picture is in a frame, its stride and lines.
-    layout: Option<(RECT, i32, usize)>,
+    look: Option<Look>,
+}
+
+/// How a frame becomes a picture.
+enum Look {
+    /// It is one: where in the frame, its stride and lines.
+    Ready(RECT, i32, usize),
+    /// As it came from the decoder.
+    Decoded(Converter),
 }
 
 pub enum Read {
@@ -348,13 +362,16 @@ pub enum Read {
 }
 
 impl Reader {
-    fn attributes() -> Result<IMFAttributes> {
+    /// `convert`: the reader makes the pictures itself.
+    fn attributes(convert: bool) -> Result<IMFAttributes> {
         let mut a = None;
         // SAFETY: plain setters on a new object.
         unsafe {
             MFCreateAttributes(&mut a, 2)?;
             let a = a.ok_or(Error::from(E_NOTIMPL))?;
-            a.SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1)?;
+            if convert {
+                a.SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1)?;
+            }
             a.SetUINT32(&MF_LOW_LATENCY, 1)?;
             Ok(a)
         }
@@ -369,7 +386,10 @@ impl Reader {
             bytes
                 .cast::<IMFAttributes>()?
                 .SetString(&MF_BYTESTREAM_CONTENT_TYPE, windows::core::PCWSTR(kind.as_ptr()))?;
-            Self::set_up(MFCreateSourceReaderFromByteStream(&bytes, &Self::attributes()?)?)
+            // The frames as decoded, 8 or 10 bits a color. Reader-made pictures come at the rate the
+            // file states, or Windows guesses (15 a second for WebM): the frames between are lost.
+            let reader = MFCreateSourceReaderFromByteStream(&bytes, &Self::attributes(false)?)?;
+            Self::set_up(reader, &[MFVideoFormat_NV12, MFVideoFormat_P010])
         }
     }
 
@@ -388,7 +408,7 @@ impl Reader {
         // SAFETY: calls on objects of this thread.
         unsafe {
             let source: IMFMediaSource = found.ok_or(Error::from(MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED))?.ActivateObject()?;
-            let reader = MFCreateSourceReaderFromMediaSource(&source, &Self::attributes()?)?;
+            let reader = MFCreateSourceReaderFromMediaSource(&source, &Self::attributes(true)?)?;
             let types = (0..).map_while(|i| reader.GetNativeMediaType(VIDEO, i).ok());
             let best = types.max_by_key(|t| {
                 let (w, h) = two(t, &MF_MT_FRAME_SIZE).unwrap_or_default();
@@ -398,18 +418,26 @@ impl Reader {
             if let Some(t) = best {
                 reader.SetCurrentMediaType(VIDEO, None, &t)?;
             }
-            Self::set_up(reader)
+            Self::set_up(reader, &[MFVideoFormat_ARGB32])
         }
     }
 
-    fn set_up(reader: IMFSourceReader) -> Result<Self> {
+    /// `kinds`: the first of them it can give.
+    fn set_up(reader: IMFSourceReader, kinds: &[GUID]) -> Result<Self> {
         // SAFETY: calls on objects of this thread.
         unsafe {
             reader.SetStreamSelection(ALL, false)?;
             reader.SetStreamSelection(VIDEO, true)?;
-            reader.SetCurrentMediaType(VIDEO, None, &video_type(&MFVideoFormat_ARGB32)?)?;
+            let mut chosen = Err(Error::from(MF_E_INVALIDMEDIATYPE));
+            for k in kinds {
+                chosen = reader.SetCurrentMediaType(VIDEO, None, &video_type(k)?);
+                if chosen.is_ok() {
+                    break;
+                }
+            }
+            chosen?;
         }
-        Ok(Self { reader, layout: None })
+        Ok(Self { reader, look: None })
     }
 
     /// Seconds; none for a device or a live piece.
@@ -434,7 +462,7 @@ impl Reader {
         }
         let has = |f: MF_SOURCE_READER_FLAG| flags & f.0 as u32 != 0;
         if has(MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED) {
-            self.layout = None;
+            self.look = None;
         }
         Ok(match sample {
             Some(s) => Read::Frame(time as f64 / PER_SECOND, s),
@@ -444,19 +472,28 @@ impl Reader {
     }
 
     pub fn picture(&mut self, sample: &IMFSample) -> Result<Picture> {
-        let (area, stride, lines) = match self.layout {
+        let look = match &mut self.look {
             Some(l) => l,
-            None => {
+            none => {
                 // SAFETY: plain getters.
                 let t = unsafe { self.reader.GetCurrentMediaType(VIDEO) }?;
-                let (w, h) = two(&t, &MF_MT_FRAME_SIZE).ok_or(Error::from(MF_E_INVALIDMEDIATYPE))?;
                 // SAFETY: a plain getter.
-                let stride = unsafe { t.GetUINT32(&MF_MT_DEFAULT_STRIDE) }.map_or(w as i32 * 4, |s| s as i32);
-                *self.layout.insert((picture_area(&t)?, stride, h as usize))
+                let made = if unsafe { t.GetGUID(&MF_MT_SUBTYPE) }? == MFVideoFormat_ARGB32 {
+                    let (w, h) = two(&t, &MF_MT_FRAME_SIZE).ok_or(Error::from(MF_E_INVALIDMEDIATYPE))?;
+                    // SAFETY: a plain getter.
+                    let stride = unsafe { t.GetUINT32(&MF_MT_DEFAULT_STRIDE) }.map_or(w as i32 * 4, |s| s as i32);
+                    Look::Ready(picture_area(&t)?, stride, h as usize)
+                } else {
+                    Look::Decoded(Converter::new(&t)?)
+                };
+                none.insert(made)
             }
         };
-        // SAFETY: a plain call.
-        picture(&unsafe { sample.ConvertToContiguousBuffer() }?, area, stride, lines)
+        match look {
+            // SAFETY: a plain call.
+            Look::Ready(area, stride, lines) => picture(&unsafe { sample.ConvertToContiguousBuffer() }?, *area, *stride, *lines),
+            Look::Decoded(c) => c.convert(sample),
+        }
     }
 }
 

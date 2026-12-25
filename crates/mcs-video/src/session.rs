@@ -46,20 +46,10 @@ struct Queue {
     taken: Instant,
 }
 
-type Goodbye = Box<dyn FnOnce() + Send>;
-
-#[derive(Default)]
-struct Leaving {
-    left: bool,
-    /// Run once the panel closed the stream, on a thread of its own.
-    then: Vec<Goodbye>,
-}
-
 /// One panel watching: what waits for it.
 pub(crate) struct Viewer {
     queue: Mutex<Queue>,
     arrived: Notify,
-    leaving: Mutex<Leaving>,
 }
 
 impl Viewer {
@@ -72,30 +62,6 @@ impl Viewer {
                 taken: Instant::now(),
             }),
             arrived: Notify::new(),
-            leaving: Mutex::default(),
-        }
-    }
-
-    /// What to do when this panel closes the stream (now, if it already has).
-    pub fn on_leave(&self, f: impl FnOnce() + Send + 'static) {
-        let mut l = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
-        l.then.push(Box::new(f));
-        if l.left {
-            Self::goodbye(&mut l);
-        }
-    }
-
-    fn left(&self) {
-        let mut l = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
-        l.left = true;
-        Self::goodbye(&mut l);
-    }
-
-    fn goodbye(l: &mut Leaving) {
-        let then = std::mem::take(&mut l.then);
-        if !then.is_empty() {
-            let run = move || then.into_iter().for_each(|f| f());
-            let _ = std::thread::Builder::new().name("video-goodbye".into()).spawn(run);
         }
     }
 
@@ -188,7 +154,7 @@ impl Session {
     }
 
     /// One more panel. None: it has ended, or the app plays it (each player then makes its own
-    /// requests, and a WebRTC server ends each separately).
+    /// requests).
     pub fn join(&self) -> Option<Arc<Viewer>> {
         let mut v = self.viewers();
         if v.ended || self.stopping() || self.target().is_some() {
@@ -210,7 +176,6 @@ impl Session {
         v.all.retain(|o| !Arc::ptr_eq(o, viewer));
         let last = v.all.is_empty();
         drop(v);
-        viewer.left();
         if last {
             self.stop();
         }
@@ -359,27 +324,5 @@ mod tests {
         assert_eq!(read(&second.take().await), [(FRAME, false, 4)]);
         s.leave(&second);
         assert!(s.stopping() && s.join().is_none());
-    }
-
-    /// Two panels that joined before the stream was known to be WebRTC each have a session on the
-    /// server.
-    #[test]
-    fn what_a_panel_leaves_behind_is_ended_when_that_one_leaves() {
-        let s = Session::default();
-        let (first, second) = (s.join().unwrap(), s.join().unwrap());
-        let (said, heard) = std::sync::mpsc::channel();
-        for (viewer, name) in [(&first, 1), (&second, 2)] {
-            let said = said.clone();
-            viewer.on_leave(move || said.send(name).unwrap());
-        }
-        let wait = std::time::Duration::from_secs(5);
-        s.leave(&first);
-        assert_eq!(heard.recv_timeout(wait), Ok(1));
-        assert!(heard.try_recv().is_err() && !s.stopping());
-        // The answer came after it had left.
-        first.on_leave(move || said.send(3).unwrap());
-        assert_eq!(heard.recv_timeout(wait), Ok(3));
-        s.leave(&second);
-        assert_eq!(heard.recv_timeout(wait), Ok(2));
     }
 }

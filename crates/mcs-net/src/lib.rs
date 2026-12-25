@@ -602,6 +602,13 @@ pub fn check_stream(service: Service, url: &str) -> Result<(), NetError> {
     Ok(())
 }
 
+/// May a stream that [`check_stream`] let through to `url` go on with `to`, an address that server
+/// named for its media (WebRTC)? As for a redirect: an outside server can't point MCS at this PC,
+/// and Offline and the policy's hosts still count.
+pub fn may_stream_on(service: Service, url: &str, to: std::net::SocketAddr) -> Result<(), Refusal> {
+    config::may_follow(service, url, &format!("http://{to}/"))
+}
+
 /// A server's answer to [`post`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Posted {

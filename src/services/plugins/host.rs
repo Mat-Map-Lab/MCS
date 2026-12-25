@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mcs_logic::runner::Logic;
+use mcs_plugin::pages::Pages;
 use mcs_plugin::registry::{PluginInfo, Registry};
 use mcs_plugin::run::Supervisor;
 use mcs_util::sync::lock;
@@ -16,7 +17,7 @@ use mcs_vehicle::hub::Hub;
 
 use super::drawings::Drawings;
 use super::run::Run;
-use super::service::{self, Running, Shown};
+use super::service::{self, Live, Running, Shown};
 use crate::services::Planned;
 
 /// How long closing the window waits for services to end by themselves.
@@ -37,6 +38,15 @@ pub struct Host {
     pub runs: Mutex<HashMap<String, Run>>,
     pub services: Mutex<HashMap<String, Arc<Running>>>,
     pub shown: Mutex<BTreeMap<String, Shown>>,
+    /// What the services want drawn in their panels.
+    pub views: Mutex<HashMap<String, Live>>,
+    /// The servers of pages opened in the browser. Never locked by the UI thread; `services` is
+    /// never locked while this is.
+    pub pages: Mutex<HashMap<String, Pages>>,
+    /// The colors pages get.
+    pub theme: Mutex<serde_json::Value>,
+    /// Addresses for the window to open.
+    pub to_open: Mutex<Vec<String>>,
     /// Vehicle commands waiting, by plugin.
     pub commands: Mutex<HashMap<String, usize>>,
     list: Mutex<Listed>,
@@ -80,6 +90,10 @@ impl Host {
             runs: Mutex::default(),
             services: Mutex::default(),
             shown: Mutex::default(),
+            views: Mutex::default(),
+            pages: Mutex::default(),
+            theme: Mutex::default(),
+            to_open: Mutex::default(),
             commands: Mutex::default(),
             list: Mutex::default(),
             wake: o.wake,
@@ -113,6 +127,7 @@ impl Host {
         let (done, over) = channel();
         let host = self.clone();
         let spawned = std::thread::Builder::new().name("plugins-stop".into()).spawn(move || {
+            lock(&host.pages).clear();
             service::stop_all(&host, STOP_WAIT);
             let _ = done.send(());
         });
@@ -126,8 +141,9 @@ impl Host {
     }
 
     /// Read every manifest again.
-    fn refresh(&self, problem: Option<String>) {
+    pub fn refresh(&self, problem: Option<String>) {
         let plugins = Arc::new(self.registry.list());
+        super::panel::set_names(&plugins);
         let mut l = lock(&self.list);
         l.loaded = true;
         l.plugins = plugins;
@@ -149,6 +165,15 @@ impl Host {
         let plugins = self.registry.list();
         if let Some(m) = plugins.iter().find(|p| p.dir == dir).and_then(|p| p.manifest.as_ref()) {
             service::stop(self, &m.id);
+        }
+    }
+
+    /// The plugin in `dir` is turned off or taken off the list: nothing of it is left.
+    pub fn close_in(&self, dir: &str) {
+        self.stop_service_in(dir);
+        let plugins = self.registry.list();
+        if let Some(m) = plugins.iter().find(|p| p.dir == dir).and_then(|p| p.manifest.as_ref()) {
+            lock(&self.pages).remove(&m.id);
         }
     }
 }

@@ -8,9 +8,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mcs_plugin::manifest::{self, PluginPermission};
+use mcs_plugin::manifest::{self, PluginPermission, PluginUi};
 use mcs_plugin::run::{RunSpec, Stream};
 use mcs_plugin::service::{self, FromPlugin, Line, LogLevel, Service, Topic};
+use mcs_plugin::view::{self, Action, View};
 use mcs_util::sync::lock;
 use mcs_vehicle::mission::Mission;
 use serde_json::{Value, json};
@@ -18,6 +19,7 @@ use serde_json::{Value, json};
 use super::command;
 use super::drawings::{Marker, shapes};
 use super::host::Host;
+use super::pages;
 
 const PUMP: Duration = Duration::from_millis(100);
 /// PLAN's mission is looked at this often: a waypoint being dragged isn't sent at every step.
@@ -49,9 +51,41 @@ pub struct Running {
     number: u64,
     name: String,
     granted: Vec<PluginPermission>,
+    ui: Option<PluginUi>,
     subs: Mutex<Subs>,
     /// Asked to stop: what it still says does nothing any more.
     stopping: AtomicBool,
+}
+
+/// A panel as its service last described it, and the way back.
+#[derive(Clone)]
+pub struct Live {
+    pub view: Arc<View>,
+    to: Arc<Running>,
+}
+
+impl Live {
+    /// What the user did in it. Never waits.
+    pub fn tell(&self, a: &Action) {
+        if self.to.stopping.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut m = json!({ "type": "uiAction", "id": a.id, "revision": self.view.revision });
+        if let Some(v) = &a.value {
+            m["value"] = v.clone();
+        }
+        self.to.service.send(&m);
+    }
+}
+
+/// To plugin `id`'s service; whether one runs. Not on the UI thread.
+pub fn tell(host: &Host, id: &str, m: &Value) -> bool {
+    let running = lock(&host.services).get(id).cloned();
+    let Some(r) = running.filter(|r| r.service.running() && !r.stopping.load(Ordering::SeqCst)) else {
+        return false;
+    };
+    r.service.send(m);
+    true
 }
 
 #[derive(Default)]
@@ -74,7 +108,10 @@ fn mission_message(m: Option<&Mission>) -> Value {
 
 fn show(host: &Host, id: &str, state: State, status: impl Into<String>) {
     let status = status.into();
-    lock(&host.shown).insert(id.into(), Shown { state, status });
+    let was = lock(&host.shown).insert(id.into(), Shown { state, status });
+    if was.is_none_or(|w| w.state != state) {
+        pages::state_changed(host, id);
+    }
     host.changed();
 }
 
@@ -117,10 +154,12 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
         number,
         name: m.name.clone(),
         granted: info.granted.clone(),
+        ui: m.ui.clone(),
         subs: Mutex::default(),
         stopping: AtomicBool::new(false),
     };
     host.drawings.clear(id);
+    lock(&host.views).remove(id);
     show(host, id, State::Running, "Starting");
     running.insert(id.into(), Arc::new(r));
     Ok(())
@@ -133,6 +172,7 @@ pub fn stop(host: &Host, id: &str) {
         r.stopping.store(true, Ordering::SeqCst);
         r.service.stop();
         host.drawings.clear(id);
+        lock(&host.views).remove(id);
         host.changed();
     }
 }
@@ -231,8 +271,25 @@ fn on_line(host: &Arc<Host>, id: &str, number: u64, stream: Stream, line: &str, 
         }
         FromPlugin::Status { text } => show(host, id, State::Running, text.chars().take(200).collect::<String>()),
         FromPlugin::Log { level, text } => log.line(level, &text),
-        // For its pages, which are web pages: none is open here.
-        FromPlugin::Page { .. } => {}
+        FromPlugin::View { view } => {
+            if r.ui != Some(PluginUi::Panel {}) {
+                return refuse("view", "its manifest doesn't have \"ui\": { \"type\": \"panel\" }".into());
+            }
+            if view.is_null() {
+                lock(&host.views).remove(id);
+            } else {
+                match view::read(view) {
+                    Ok(v) => drop(lock(&host.views).insert(id.into(), Live { view: Arc::new(v), to: r })),
+                    Err(why) => return refuse("view", why),
+                }
+            }
+            host.changed();
+        }
+        FromPlugin::Page { data } => {
+            if let Some(p) = lock(&host.pages).get(id) {
+                p.send(&json!({ "type": "service", "data": data }));
+            }
+        }
         FromPlugin::Overlay { id: overlay, geojson } => {
             let shapes = geojson.map(|g| Arc::new(shapes(&g)));
             host.drawings.change(id, &r.name, |d| {
@@ -293,6 +350,7 @@ fn on_exit(host: &Host, id: &str, number: u64, exe: &Path, code: Option<i32>) {
         log::info!("plugin {id}: its service stopped");
     }
     host.drawings.clear(id);
+    lock(&host.views).remove(id);
     show(host, id, if failed { State::Failed } else { State::Stopped }, status);
 }
 

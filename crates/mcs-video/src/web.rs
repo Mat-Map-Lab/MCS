@@ -1,5 +1,5 @@
 //! Web streams: finding out what an address sends, receiving MJPEG, and the HTTP requests of the
-//! streams the app plays itself (HLS, WebRTC, files).
+//! streams the app plays itself (HLS, files).
 
 use std::io::{BufReader, Read};
 use std::time::Instant;
@@ -8,7 +8,7 @@ use mcs_net::{Download, NetError, Service, host_of, same_origin};
 use serde::Serialize;
 
 use crate::mjpeg::Parts;
-use crate::session::{Session, Viewer};
+use crate::session::Session;
 use crate::{Target, VideoAddress, VideoConfig, VideoEnd, VideoEndReason, WebStreamKind};
 
 const SERVICE: Service = Service::VideoStreams;
@@ -42,7 +42,7 @@ impl<R: Read> Read for Wanted<'_, R> {
     }
 }
 
-pub(crate) fn run(session: &Session, address: &VideoAddress, stream: Option<WebStreamKind>) -> Result<(), VideoEnd> {
+pub(crate) fn run(session: &Session, address: &VideoAddress, stream: Option<WebStreamKind>, local: bool) -> Result<(), VideoEnd> {
     let target = Target::of(address)?;
     if !matches!(target.url.scheme(), "http" | "https") {
         return Err(VideoEnd::unsupported("A web stream's address starts with http:// or https://"));
@@ -62,6 +62,7 @@ pub(crate) fn run(session: &Session, address: &VideoAddress, stream: Option<WebS
     };
     match (kind, answer) {
         (WebStreamKind::Mjpeg, Some(answer)) => receive_mjpeg(session, answer),
+        (WebStreamKind::Webrtc, _) => crate::webrtc::run(session, target, local),
         (WebStreamKind::File, _) => {
             // Asked for its first byte: played in parts, so the server must be able to send them.
             let first = get(&target, target.url.as_str()).range(0, Some(0)).stream()?;
@@ -213,23 +214,14 @@ pub(crate) fn fetch(session: &Session, url: &str, first: Option<u64>, last: Opti
     })
 }
 
-/// WHEP (<https://datatracker.ietf.org/doc/draft-ietf-wish-whep/>): POST the offer, the answer is
-/// the server's. The media then flows between the app and that server directly.
-pub(crate) fn whep(session: &Session, viewer: &Viewer, offer: &str) -> Result<String, String> {
-    let target = target_of(session)?;
-    let url = target.url.as_str();
-    mcs_net::check_stream(SERVICE, url).map_err(|e| failed(session, e))?;
-    let posted = mcs_net::post(SERVICE, url, "application/sdp", offer, target.login()).map_err(|e| failed(session, e))?;
-    // Ended when this panel closes the stream (another may have joined before it was known to be
-    // WebRTC, and has a session of its own): some servers count viewers.
-    if let Some(at) = posted.location.filter(|l| same_origin(l, &posted.url)) {
-        viewer.on_leave(move || {
-            // The offer may have been sent on to another server: the login isn't for that one.
-            let login = target.login().filter(|_| same_origin(&at, target.url.as_str()));
-            let _ = mcs_net::delete(SERVICE, &at, login);
-        });
-    }
-    Ok(posted.body)
+/// A piece of an HLS stream that is encrypted with AES-128 (RFC 8216, 4.3.2.4: CBC, PKCS7 padding).
+/// None: it isn't, or not with this key.
+pub fn decrypt(key: &[u8], iv: [u8; 16], mut piece: Vec<u8>) -> Option<Vec<u8>> {
+    use aws_lc_rs::cipher::{AES_128, DecryptionContext, PaddedBlockDecryptingKey, UnboundCipherKey};
+    let key = PaddedBlockDecryptingKey::cbc_pkcs7(UnboundCipherKey::new(&AES_128, key).ok()?).ok()?;
+    let length = key.decrypt(&mut piece, DecryptionContext::Iv128(iv.into())).ok()?.len();
+    piece.truncate(length);
+    Some(piece)
 }
 
 /// Part of a video file.
@@ -292,6 +284,16 @@ mod tests {
         assert_eq!(by_content_type("application/vnd.apple.mpegURL"), Some(WebStreamKind::Hls));
         assert_eq!(by_content_type("text/html; charset=utf-8"), None);
         assert!(not_video("text/html; charset=utf-8").message.contains("web page"));
+    }
+
+    #[test]
+    fn an_encrypted_piece() {
+        // `openssl enc -aes-128-cbc` of "hello", key 00..0f, IV 0.
+        let piece = [0x5d, 0x87, 0x49, 0xe2, 0xaf, 0x75, 0x31, 0xb2, 0xbf, 0x66, 0x61, 0xe9, 0xe5, 0xda, 0xf0, 0x12];
+        let key: [u8; 16] = std::array::from_fn(|i| i as u8);
+        assert_eq!(decrypt(&key, [0; 16], piece.to_vec()).unwrap(), b"hello");
+        assert!(decrypt(&key, [0; 16], piece[..9].to_vec()).is_none(), "cut off");
+        assert!(decrypt(&key[..5], [0; 16], piece.to_vec()).is_none(), "not a key");
     }
 
     #[test]

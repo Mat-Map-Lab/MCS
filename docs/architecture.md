@@ -26,12 +26,12 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-vehicle`           | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL                                                                                                                                                                 | `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back), `mcs-firmware` (.apj files and the manifest for DroneCAN updates) |
 | `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-util`, `mcs-net`                                                                                                                                                          |
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
-| `mcs-plugin`            | plugins: programs outside MCS that it starts, supervises and serves pages for                                                                                                                                                                 | `mcs-util`                                                                                                                                                                     |
+| `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
 | `mcs-ulog`              | reading PX4 ULog files (.ulg): the index, fields' values, parameters, texts, flight paths; answers with `mcs-dataflash`'s REVIEW types                                                                                                        | `mcs-dataflash`                                                                                                                                                                |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                                                                |
 | `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-net`                                                                                                                                                                      |
-| `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, MJPEG, and the HTTP requests of HLS, WebRTC (WHEP) and video files; nothing is decoded here                                                                            | `mcs-net`                                                                                                                                                                      |
+| `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, WebRTC (WHEP), MJPEG, and the HTTP requests of HLS and video files; nothing is decoded here                                                                            | `mcs-net`                                                                                                                                                                      |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                                                         |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
 | `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools and `mcs-serve` |
@@ -285,8 +285,9 @@ crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (
   src/session.rs        a stream, each viewer's queue and the records `video_take` hands over; late frames are dropped
   src/rtsp.rs           RTSP cameras (the retina crate): H.264, H.265, JPEG
   src/rtp.rs            video sent to a UDP port of this PC (RTP): H.264, H.265
+  src/webrtc.rs         WebRTC servers and cameras, set up over HTTP (WHEP; the str0m crate): H.264, H.265, VP8, VP9, AV1
   src/mjpeg.rs          the parts of an MJPEG answer
-  src/web.rs            what an address sends; the requests of HLS, WHEP and files
+  src/web.rs            what an address sends; the requests of HLS and files, decrypting HLS
 crates/mcs-firmware/  flashing flight controllers through their USB bootloader, no MAVLink
   src/apj.rs            firmware files (.apj, .px4): board id, image (zlib + base64), refused when inconsistent
   src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash
@@ -305,12 +306,16 @@ crates/mcs-firmware/  flashing flight controllers through their USB bootloader, 
 crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
-  src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
+  src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), a page's path → its file
   src/manifest.rs       mcs-plugin.json: what a plugin is, its program and args (placeholders), inputs,
-                        page, settings (number / text / choice / flag); checked, args filled in
+                        how it is seen (panel, window, browser), settings (number / text / choice /
+                        flag); checked, args filled in
+  src/view.rs           the panel a plugin describes: its widgets, with limits; what the user did in it
+  src/pages.rs          a plugin's pages for the user's browser: a server on 127.0.0.1 per plugin, a
+                        secret in its addresses; src/mcs.js is what a page connects with
   src/registry.rs       plugins.json: the plugins MCS knows (folders the user added + plugins), on / off,
                         the user's setting values, permissions granted, autostart; manifests read fresh
-  src/service.rs        a service: JSON lines on stdin / stdout (protocol 1), an outbox thread that
+  src/service.rs        a service: JSON lines on stdin / stdout (protocol 2), an outbox thread that
                         never blocks MCS (newest per topic + a bounded queue), stop with a grace period
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
   tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)

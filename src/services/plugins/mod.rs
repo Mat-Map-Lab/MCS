@@ -1,16 +1,20 @@
 //! SETTINGS > Plugins (src/system/PluginsSettings.tsx): programs outside MCS, in any language, that
 //! MCS starts and talks to. The list, manifests and processes are `mcs-plugin`'s; here are their
-//! inputs, permissions and commands. A plugin's page is a web page, which this window can't show.
+//! inputs, permissions and commands, and how each is seen: in a panel, its own window or the browser.
 
 pub mod command;
 pub mod drawings;
 pub mod host;
+pub mod pages;
+pub mod panel;
 mod params;
 pub mod run;
 pub mod service;
 #[cfg(test)]
 mod tests;
+mod view_ui;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, OnceLock};
@@ -18,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Align2, Button, Color32, FontId, Frame, Label, Margin, RichText, ScrollArea, Sense, Stroke, Ui, UiBuilder, vec2};
 use mcs_logic::runner::Logic;
-use mcs_plugin::manifest::{PluginInput, PluginManifest, PluginPermission};
+use mcs_plugin::manifest::{PluginInput, PluginManifest, PluginPermission, PluginUi};
 use mcs_plugin::registry::PluginInfo;
 use mcs_util::sync::lock;
 
@@ -46,6 +50,8 @@ pub struct Plugins {
     problem: Option<String>,
     picking: Option<Job<Option<PathBuf>>>,
     editor: Editor,
+    /// In the panels, by plugin.
+    pending: HashMap<String, view_ui::Pending>,
     /// When the page was last drawn: opened again, it reads the manifests again.
     shown: Option<Instant>,
 }
@@ -64,6 +70,8 @@ impl Plugins {
         };
         let ready = host.clone();
         let acts = host::start(mcs_plugin::paths::home(), outside, move |h| drop(ready.set(h)));
+        // For the panels: their names and what they are.
+        let _ = acts.send(Box::new(|_| Ok(())));
         Self {
             host,
             acts: Some(acts),
@@ -72,6 +80,7 @@ impl Plugins {
             problem: None,
             picking: None,
             editor: Editor::default(),
+            pending: HashMap::new(),
             shown: None,
         }
     }
@@ -82,7 +91,12 @@ impl Plugins {
     }
 
     /// Every frame, whichever screen shows.
-    pub fn poll(&mut self, _env: Env<'_>, _ctx: &egui::Context) {
+    pub fn poll(&mut self, _env: Env<'_>, ctx: &egui::Context) {
+        if let Some(h) = self.host.get() {
+            for url in std::mem::take(&mut *lock(&h.to_open)) {
+                ctx.open_url(egui::OpenUrl::new_tab(url));
+            }
+        }
         if let Some(Some(dir)) = Job::take(&mut self.picking) {
             self.act(move |h| {
                 let info = h.registry.add(&dir)?;
@@ -195,7 +209,7 @@ impl Plugins {
                 let dir = p.dir.clone();
                 self.act(move |h| {
                     if !on {
-                        h.stop_service_in(&dir);
+                        h.close_in(&dir);
                     }
                     h.registry.set_enabled(Path::new(&dir), on)
                 });
@@ -204,7 +218,7 @@ impl Plugins {
             if !p.installed && ui.button("Remove from list").on_hover_text(hint).clicked() {
                 let dir = p.dir.clone();
                 self.act(move |h| {
-                    h.stop_service_in(&dir);
+                    h.close_in(&dir);
                     h.registry.remove(Path::new(&dir))
                 });
             }
@@ -220,6 +234,10 @@ impl Plugins {
         }
         ui.add_space(8.0);
         facts(ui, t, p, m);
+        if matches!(m.ui, Some(PluginUi::Window {} | PluginUi::Browser { .. })) {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| self.open_buttons(ui, t, host, p, m));
+        }
         if !m.params.is_empty() {
             section(ui, "Settings");
             match self.editor.ui(ui, &p.dir, &m.params, &p.values) {
@@ -237,7 +255,9 @@ impl Plugins {
         if m.service.is_some() {
             self.service(ui, t, host, p, &m.id);
         }
-        self.run(ui, t, host, p, &m.id);
+        if m.has_run() {
+            self.run(ui, t, host, p, &m.id);
+        }
     }
 
     /// What it asks for, each granted by the user; it is refused the rest.
@@ -294,31 +314,36 @@ impl Plugins {
         }
     }
 
-    fn service(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
+    /// Start, Stop and how it is: the same on the page and in a panel.
+    fn service_buttons(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         let now = lock(&host.shown).get(id).cloned();
         let running = now.as_ref().is_some_and(|s| s.state == State::Running);
         let usable = p.enabled && p.error.is_none();
+        if ui.add_enabled(usable && !running, Button::new("Start")).clicked() {
+            let id = id.to_string();
+            self.act(move |h| service::start(h, &id));
+        }
+        if ui.add_enabled(running, Button::new("Stop")).clicked() {
+            let id = id.to_string();
+            self.act(move |h| {
+                service::stop(h, &id);
+                Ok(())
+            });
+        }
+        let text = match &now {
+            None => "Not started",
+            Some(s) if !s.status.is_empty() => &s.status,
+            Some(_) if running => "Running",
+            Some(_) => "Stopped",
+        };
+        status(ui, t, text, now.as_ref().is_some_and(|s| s.state == State::Failed));
+    }
+
+    fn service(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Service").font(theme::bold(14.0)));
-            if ui.add_enabled(usable && !running, Button::new("Start")).clicked() {
-                let id = id.to_string();
-                self.act(move |h| service::start(h, &id));
-            }
-            if ui.add_enabled(running, Button::new("Stop")).clicked() {
-                let id = id.to_string();
-                self.act(move |h| {
-                    service::stop(h, &id);
-                    Ok(())
-                });
-            }
-            let text = match &now {
-                None => "Not started",
-                Some(s) if !s.status.is_empty() => &s.status,
-                Some(_) if running => "Running",
-                Some(_) => "Stopped",
-            };
-            status(ui, t, text, now.as_ref().is_some_and(|s| s.state == State::Failed));
+            self.service_buttons(ui, t, host, p, id);
         });
         let hint = "Started a few seconds after MCS opens, while the plugin is turned on";
         if tick(
@@ -334,21 +359,27 @@ impl Plugins {
         }
     }
 
-    fn run(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
+    /// Run now, Cancel and how it went: the same on the page and in a panel.
+    fn run_buttons(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         let run = lock(&host.runs).get(id).cloned().unwrap_or_default();
+        let can = p.enabled && p.error.is_none() && !run.running;
+        if ui.add_enabled(can, Button::new("Run now")).clicked() {
+            let id = id.to_string();
+            self.act(move |h| run::start(h, &id));
+        }
+        if ui.add_enabled(run.running, Button::new("Cancel")).clicked() {
+            run::cancel(host, id);
+        }
+        status(ui, t, &run.status, run.failed);
+    }
+
+    fn run(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Run").font(theme::bold(14.0)));
-            let can = p.enabled && p.error.is_none() && !run.running;
-            if ui.add_enabled(can, Button::new("Run now")).clicked() {
-                let id = id.to_string();
-                self.act(move |h| run::start(h, &id));
-            }
-            if ui.add_enabled(run.running, Button::new("Cancel")).clicked() {
-                run::cancel(host, id);
-            }
-            status(ui, t, &run.status, run.failed);
+            self.run_buttons(ui, t, host, p, id);
         });
+        let run = lock(&host.runs).get(id).cloned().unwrap_or_default();
         ui.add_space(4.0);
         let frame = Frame::new()
             .fill(t.bg_input)
@@ -468,12 +499,13 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
     row(ui, "Program", mono(p.exe.clone().unwrap_or_else(|| m.exe.clone())));
     let gets: Vec<_> = m.inputs.iter().map(|i| input(*i)).collect();
     row(ui, "Gets", if gets.is_empty() { "nothing from MCS".into() } else { gets.join("; ").into() });
-    // Its page is HTML that must run walled off from MCS, which takes a browser.
-    let page = m
-        .page
-        .as_ref()
-        .map_or("none".into(), |p| format!("{p}: a web page, which this window can't show"));
-    row(ui, "Page", page.into());
+    let shown = match &m.ui {
+        Some(PluginUi::Panel {}) => "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)",
+        Some(PluginUi::Window {}) => "a window of its own, outside MCS",
+        Some(PluginUi::Browser { .. }) => "your browser, from this PC only",
+        None => "here, and what it draws on the maps",
+    };
+    row(ui, "Shown in", shown.into());
     let limit = format!("{} s", m.timeout_s);
     row(
         ui,
@@ -518,7 +550,8 @@ fn about(ui: &mut Ui, host: &Host) {
         ui,
         &format!(
             "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no \
-             window, low priority, stopped if it takes too long or when MCS closes). A plugin's page is a web page, which this window can't show. A \
+             console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your \
+             browser, as its author chose. A \
              plugin you add is turned on: only add programs you trust. Plugins in {} are listed too, turned off until you turn them on.",
             host.plugins_dir.display()
         ),

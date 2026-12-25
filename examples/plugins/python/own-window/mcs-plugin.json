@@ -1,0 +1,11 @@
+{
+  "protocol": 2,
+  "id": "own-window-python",
+  "name": "Own window (Python example)",
+  "version": "1.0.0",
+  "description": "Shows the vehicle's altitude in a window of its own, made with tkinter.",
+  "exe": "python",
+  "ui": { "type": "window" },
+  "service": { "args": ["{plugin}/main.py"] },
+  "permissions": ["telemetry"]
+}

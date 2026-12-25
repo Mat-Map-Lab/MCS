@@ -1,21 +1,32 @@
 // Breadcrumbs, an example MCS plugin in Node: it draws the vehicle's track on the MCS maps, puts a
 // "Base" marker the user can drag, reports the distance from the vehicle to it, and sends RTL when
-// its page asks. Started two ways (see mcs-plugin.json):
-//   node main.mjs page <run folder>   a run: puts the page in the run folder, then exits
-//   node main.mjs service             the service: talks to MCS until told to stop
-import { copyFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// its panel's button is clicked. Started two ways (see mcs-plugin.json):
+//   node main.mjs legs <mission> <run folder>   a run: writes the mission's legs as its result, then exits
+//   node main.mjs service                       the service: talks to MCS until told to stop
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { connect } from "./mcs-plugin.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const [mode, runDir] = process.argv.slice(2);
+const [mode, mission, runDir] = process.argv.slice(2);
 
-if (mode === "page") {
-  copyFileSync(join(here, "page.html"), join(runDir, "page.html"));
-  console.log("Page ready"); // a run's output lines show as its progress
+if (mode === "legs") {
+  legs();
 } else {
   service();
+}
+
+/** A run's result: a view without controls, written to the file named in the manifest. */
+function legs() {
+  // A .waypoints file: a heading, then a line per item: number, current, frame, command, 4 params, lat, lon, alt, …
+  const lines = readFileSync(mission, "utf8").trim().split(/\r?\n/).slice(1).map((l) => l.split("\t"));
+  const points = lines.map((i) => ({ n: i[0], command: +i[3], lat: +i[8], lon: +i[9] })).filter((p) => p.command < 96 && (p.lat || p.lon));
+  const rows = points.slice(1).map((p, i) => [`${points[i].n} to ${p.n}`, meters(points[i], p)]);
+  const items = [
+    { type: "value", label: "Total", value: rows.reduce((sum, r) => sum + r[1], 0), quantity: "dist" },
+    { type: "table", columns: [{ title: "Leg" }, { title: "Length", quantity: "dist" }], rows },
+  ];
+  writeFileSync(join(runDir, "legs.json"), JSON.stringify({ items }));
+  console.log(`${rows.length} legs`); // a run's output lines show as its progress
 }
 
 function service() {
@@ -24,12 +35,26 @@ function service() {
   let track = []; // [lon, lat], GeoJSON order
   let base = null; // { lat, lon }
   let tracked = null; // the vehicle followed (sysid)
+  let revision = 0;
+  const shown = { mode: "", distanceM: null, result: "" };
+
+  // What the panel shows: sent whole, whenever something in it changed.
+  const show = () => {
+    const items = [
+      { type: "text", style: "muted", text: tracked === null ? "Waiting for a vehicle" : `Vehicle ${tracked}, ${shown.mode}` },
+      { type: "value", label: "From base", value: shown.distanceM, quantity: "dist" },
+      { type: "button", id: "rtl", label: "Return to launch", enabled: tracked !== null },
+      { type: "text", style: "muted", text: shown.result },
+    ];
+    mcs.send({ type: "view", view: { revision: ++revision, items } });
+  };
 
   mcs.on("hello", (m) => {
     maxPoints = m.params.trackLength ?? maxPoints;
     if (!m.granted.includes("telemetry")) return mcs.status("Needs the telemetry permission (SYSTEM > Plugins)");
     mcs.send({ type: "subscribe", topics: ["telemetry"], hz: 2 });
     mcs.status("Waiting for a vehicle");
+    show();
   });
 
   mcs.on("telemetry", ({ vehicles }) => {
@@ -48,7 +73,8 @@ function service() {
     }
     const distanceM = meters(v, base);
     mcs.status(`${v.modeName}, ${Math.round(distanceM)} m from base`);
-    mcs.send({ type: "page", data: { sysid: v.sysid, mode: v.modeName, distanceM } });
+    Object.assign(shown, { mode: v.modeName, distanceM });
+    show();
   });
 
   // The user dragged the marker: it is where they left it.
@@ -56,15 +82,16 @@ function service() {
     if (id === "base") base = { lat, lon };
   });
 
-  // The page's RTL button (sent here as { type: "service", data }).
-  mcs.on("page", ({ data }) => {
-    if (data?.action === "rtl") mcs.send({ type: "command", id: "rtl", sysid: tracked ?? undefined, kind: "rtl" });
+  // A click in the panel.
+  mcs.on("uiAction", ({ id }) => {
+    if (id === "rtl") mcs.send({ type: "command", id: "rtl", sysid: tracked ?? undefined, kind: "rtl" });
   });
 
   // What became of the command: accepted, refused, or not sent (the user said no).
   mcs.on("commandResult", (r) => {
     mcs.log(`${r.what}: ${r.detail}`, r.ok ? "info" : "warn");
-    mcs.send({ type: "page", data: { result: `${r.what}: ${r.detail}` } });
+    shown.result = `${r.what}: ${r.detail}`;
+    show();
   });
 
   mcs.on("refused", ({ what, why }) => mcs.log(`refused ${what}: ${why}`, "warn"));

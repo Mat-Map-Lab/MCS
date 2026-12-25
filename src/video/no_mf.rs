@@ -4,7 +4,7 @@ use std::convert::Infallible;
 
 use mcs_video::VideoEnd;
 
-use super::Picture;
+use super::{Codec, Picture};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -23,7 +23,7 @@ impl Media {
 pub struct Decoder(Infallible);
 
 impl Decoder {
-    pub fn new(_: bool) -> Result<Self> {
+    pub fn new(_: Codec) -> Result<Self> {
         none()
     }
     pub fn push(&mut self, _: &[u8], _: f64) -> Result<()> {

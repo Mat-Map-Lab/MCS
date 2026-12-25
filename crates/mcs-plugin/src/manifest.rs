@@ -1,23 +1,24 @@
 //! A plugin's manifest: `mcs-plugin.json` in its folder. What it is, what to run (the program and
 //! its arguments, with `{placeholders}` MCS fills in), what MCS gives it, the settings the user
-//! can change in SYSTEM > Plugins, and the page it writes.
+//! can change in SETTINGS > Plugins, and how it is seen (`ui`).
 //!
 //! ```json
 //! {
-//!   "protocol": 1,
+//!   "protocol": 2,
 //!   "id": "antenna-los",
 //!   "name": "Antenna LOS",
 //!   "exe": "dist/AntennaLOS.exe",
-//!   "args": ["{mission}", "-o", "{run}/out.html", "--srtm-dir", "{terrainDir}", "--gcs-agl", "{gcsAgl}"],
+//!   "args": ["{mission}", "-o", "{run}/out.json", "--srtm-dir", "{terrainDir}", "--gcs-agl", "{gcsAgl}"],
 //!   "inputs": ["mission", "terrain"],
-//!   "page": "out.html",
+//!   "ui": { "type": "panel" },
+//!   "result": "out.json",
 //!   "params": [{ "id": "gcsAgl", "label": "Antenna height", "type": "number", "quantity": "alt", "default": 1.5 }]
 //! }
 //! ```
 //!
 //! Placeholders: `{mission}` (the PLAN mission as a `.waypoints` file; needs the `mission`
 //! input), `{terrainDir}` (MCS's SRTM folder; needs `terrain`), `{run}` (the run folder, where the
-//! page goes), `{job}` (`job.json` in it: everything above as JSON), `{plugin}` (the plugin's
+//! result goes), `{job}` (`job.json` in it: everything above as JSON), `{plugin}` (the plugin's
 //! folder), and each param by its id. Numbers are SI (m, m/s). An argument that is exactly one
 //! placeholder is left out when its value is empty or a flag that is off; a flag that is on
 //! becomes its `arg`.
@@ -30,7 +31,7 @@ use serde::{Deserialize, Serialize};
 /// The manifest's file name in a plugin folder.
 pub const MANIFEST_FILE: &str = "mcs-plugin.json";
 /// The manifest format this MCS understands.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
 
 /// Placeholders MCS fills in (params can't use these ids).
 const BUILTIN: [&str; 5] = ["mission", "terrainDir", "run", "job", "plugin"];
@@ -40,7 +41,7 @@ const BUILTIN: [&str; 5] = ["mission", "terrainDir", "run", "job", "plugin"];
 pub struct PluginManifest {
     /// Manifest format version ([`PROTOCOL`]).
     pub protocol: u32,
-    /// Unique, lowercase letters, digits and `-` (also its folder under plugin-runs\ and its pages' URL).
+    /// Unique, lowercase letters, digits and `-` (also its folder under plugin-runs\).
     pub id: String,
     pub name: String,
     #[serde(default)]
@@ -60,9 +61,13 @@ pub struct PluginManifest {
     /// A run taking longer is stopped, s (1-3600).
     #[serde(default = "default_timeout")]
     pub timeout_s: u32,
-    /// The page the run writes, relative to the run folder (shown in a Plugin panel).
+    /// How the user sees it; None: only on SETTINGS > Plugins and on the maps.
     #[serde(default)]
-    pub page: Option<String>,
+    pub ui: Option<PluginUi>,
+    /// The file a run writes for the user, relative to the run folder: a view (`.json`, `crate::view`)
+    /// for a panel, a page (`.html`) for the browser.
+    #[serde(default)]
+    pub result: Option<String>,
     #[serde(default)]
     pub params: Vec<PluginParam>,
     /// Also (or only) a service: the same program kept running beside MCS, talking to it in JSON
@@ -72,6 +77,22 @@ pub struct PluginManifest {
     /// What it may get from or do in MCS; each one the user grants (SYSTEM > Plugins).
     #[serde(default)]
     pub permissions: Vec<PluginPermission>,
+}
+
+/// How a plugin is seen: its author's choice.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub enum PluginUi {
+    /// In a Plugin panel, drawn by MCS from the views its service sends (`crate::view`).
+    Panel {},
+    /// A window its service opens itself, with any toolkit; MCS asks for it with `show`.
+    Window {},
+    /// Pages in the user's browser, served by MCS on this PC only (`crate::pages`).
+    Browser {
+        /// Relative to the plugin's folder; what is in its folder is served with it.
+        #[serde(default)]
+        page: Option<String>,
+    },
 }
 
 /// How MCS starts a plugin's service.
@@ -101,7 +122,12 @@ pub enum PluginPermission {
 }
 
 impl PluginPermission {
-    pub const ALL: [PluginPermission; 4] = [PluginPermission::Telemetry, PluginPermission::Mission, PluginPermission::Map, PluginPermission::Command];
+    pub const ALL: [PluginPermission; 4] = [
+        PluginPermission::Telemetry,
+        PluginPermission::Mission,
+        PluginPermission::Map,
+        PluginPermission::Command,
+    ];
 }
 
 fn default_margin() -> f64 {
@@ -206,9 +232,30 @@ pub fn read(dir: &Path) -> Result<PluginManifest, String> {
         std::io::ErrorKind::NotFound => format!("no {MANIFEST_FILE} in {}", dir.display()),
         _ => format!("{}: {e}", path.display()),
     })?;
-    let m: PluginManifest = serde_json::from_str(&text).map_err(|e| format!("{MANIFEST_FILE}: {e}"))?;
+    parse(&text)
+}
+
+fn parse(text: &str) -> Result<PluginManifest, String> {
+    let wrong = |e: serde_json::Error| format!("{MANIFEST_FILE}: {e}");
+    let v: serde_json::Value = serde_json::from_str(text).map_err(wrong)?;
+    // Before the rest: another protocol has other fields.
+    if let Some(p) = v.get("protocol").and_then(serde_json::Value::as_u64) {
+        check_protocol(p)?;
+    }
+    let m: PluginManifest = serde_json::from_value(v).map_err(wrong)?;
     m.validate()?;
     Ok(m)
+}
+
+fn check_protocol(p: u64) -> Result<(), String> {
+    let now = u64::from(PROTOCOL);
+    match p {
+        _ if p == now => Ok(()),
+        _ if p > now => Err(format!("made for plugin protocol {p}, this MCS has {now}: it needs a newer MCS")),
+        _ => Err(format!(
+            "made for plugin protocol {p}, this MCS has {now}: its author has to update it (docs/plugins.md, \"Moving from protocol 1\")"
+        )),
+    }
 }
 
 fn is_id(s: &str) -> bool {
@@ -218,17 +265,12 @@ fn is_id(s: &str) -> bool {
 }
 
 fn is_param_id(s: &str) -> bool {
-    (1..=40).contains(&s.len())
-        && s.starts_with(|c: char| c.is_ascii_alphabetic())
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    (1..=40).contains(&s.len()) && s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 /// A relative path that stays inside its folder.
 fn is_inside(p: &str) -> bool {
-    !p.is_empty()
-        && !p.contains(':')
-        && !p.starts_with(['/', '\\'])
-        && p.split(['/', '\\']).all(|part| !part.is_empty() && part != "." && part != "..")
+    !p.is_empty() && !p.contains(':') && !p.starts_with(['/', '\\']) && p.split(['/', '\\']).all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
 /// The `{name}`s in an argument.
@@ -255,7 +297,10 @@ impl PluginManifest {
         if Path::new(&self.exe).is_absolute() {
             return PathBuf::from(&self.exe);
         }
-        self.exe.split(['/', '\\']).filter(|p| !p.is_empty()).fold(dir.to_path_buf(), |path, part| path.join(part))
+        self.exe
+            .split(['/', '\\'])
+            .filter(|p| !p.is_empty())
+            .fold(dir.to_path_buf(), |path, part| path.join(part))
     }
 
     /// The program to run: [`Self::exe_path`] when that file exists (a program in the plugin's
@@ -307,7 +352,10 @@ fn candidates<'a>(name: &str, path: &'a std::ffi::OsStr) -> impl Iterator<Item =
     } else {
         vec![format!("{name}.exe"), format!("{name}.com")]
     };
-    std::env::split_paths(path).filter(|d| d.is_absolute()).flat_map(move |d| names.iter().map(|n| d.join(n)).collect::<Vec<_>>()).filter(|p| p.is_file())
+    std::env::split_paths(path)
+        .filter(|d| d.is_absolute())
+        .flat_map(move |d| names.iter().map(|n| d.join(n)).collect::<Vec<_>>())
+        .filter(|p| p.is_file())
 }
 
 /// Windows' `python` / `python3` in `WindowsApps` when Python isn't installed: a shortcut that
@@ -321,7 +369,9 @@ fn is_store_shortcut(p: &Path) -> bool {
         return false;
     }
     let installed = std::fs::read_dir(dir).is_ok_and(|entries| {
-        entries.flatten().any(|e| e.file_name().to_string_lossy().starts_with("PythonSoftwareFoundation.Python"))
+        entries
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with("PythonSoftwareFoundation.Python"))
     });
     !installed
 }
@@ -335,15 +385,8 @@ pub fn explain_exit(exe: &Path, code: Option<i32>) -> Option<String> {
 }
 
 impl PluginManifest {
-
     pub fn validate(&self) -> Result<(), String> {
-        if self.protocol != PROTOCOL {
-            return Err(format!(
-                "plugin protocol {} (this MCS understands {PROTOCOL}): {}",
-                self.protocol,
-                if self.protocol > PROTOCOL { "it needs a newer MCS" } else { "update the plugin" }
-            ));
-        }
+        check_protocol(self.protocol.into())?;
         if !is_id(&self.id) {
             return Err(format!("id \"{}\": use 1-40 lowercase letters, digits and -", self.id));
         }
@@ -359,11 +402,7 @@ impl PluginManifest {
         if !(0.0..=100_000.0).contains(&self.terrain_margin_m) {
             return Err(format!("terrainMarginM {}: use 0-100000", self.terrain_margin_m));
         }
-        if let Some(page) = &self.page {
-            if !is_inside(page) {
-                return Err(format!("page \"{page}\": a file inside the run folder, e.g. out.html"));
-            }
-        }
+        self.check_ui()?;
         let mut seen = Vec::new();
         for p in &self.params {
             p.validate()?;
@@ -382,7 +421,10 @@ impl PluginManifest {
                 };
                 if !ok {
                     return Err(match name {
-                        "mission" | "terrainDir" => format!("{{{name}}} in args needs \"{}\" in inputs", if name == "mission" { "mission" } else { "terrain" }),
+                        "mission" | "terrainDir" => format!(
+                            "{{{name}}} in args needs \"{}\" in inputs",
+                            if name == "mission" { "mission" } else { "terrain" }
+                        ),
                         _ => format!("{{{name}}} in args is not a param or one of {{mission}}, {{terrainDir}}, {{run}}, {{job}}, {{plugin}}"),
                     });
                 }
@@ -403,6 +445,42 @@ impl PluginManifest {
             return Err("a permission is listed twice".into());
         }
         Ok(())
+    }
+
+    /// Whether "Run now" does anything: one that is only a service has no arguments for a run.
+    pub fn has_run(&self) -> bool {
+        self.service.is_none() || !self.args.is_empty() || self.result.is_some()
+    }
+
+    fn check_ui(&self) -> Result<(), String> {
+        let (service, result) = (self.service.is_some(), self.result.as_deref());
+        if let Some(r) = result.filter(|r| !is_inside(r)) {
+            return Err(format!("result \"{r}\": a file inside the run folder, e.g. out.json"));
+        }
+        let ends = |s: &str, with: &str| s.to_ascii_lowercase().ends_with(with);
+        match &self.ui {
+            None if result.is_some() => Err("a result needs ui, to say where it is shown".into()),
+            None => Ok(()),
+            Some(PluginUi::Panel {}) if !service && result.is_none() => Err("a panel needs a service that sends its view, or a result".into()),
+            Some(PluginUi::Panel {}) if result.is_some_and(|r| !ends(r, ".json")) => Err("a panel's result is a view: a .json file".into()),
+            Some(PluginUi::Window {}) if !service => Err("a window needs a service, which opens it".into()),
+            Some(PluginUi::Window {}) if result.is_some() => Err("MCS can't show a result in the plugin's own window".into()),
+            Some(PluginUi::Browser { page }) => {
+                if let Some(p) = page.as_ref().filter(|p| !is_inside(p) || !ends(p, ".html")) {
+                    return Err(format!("page \"{p}\": an .html file inside the plugin's folder, e.g. web/page.html"));
+                }
+                match (page, result) {
+                    (None, None) => Err("ui browser needs a page or a result".into()),
+                    (_, Some(r)) if !ends(r, ".html") => Err("a result for the browser is an .html file".into()),
+                    // Its folder is served: a page beside the manifest would take the whole plugin along.
+                    (Some(p), _) if !p.contains(['/', '\\']) => Err(format!(
+                        "page \"{p}\": put it in a folder of its own, e.g. web/{p}: all of that folder is served"
+                    )),
+                    _ => Ok(()),
+                }
+            }
+            Some(_) => Ok(()),
+        }
     }
 
     /// The service's arguments with the placeholders filled in (`None`: not a service).
@@ -516,9 +594,7 @@ impl PluginParam {
     /// Whether `v` is a valid value for this param.
     pub fn accepts(&self, v: &PluginParamValue) -> bool {
         match (self.kind, v) {
-            (PluginParamType::Number, PluginParamValue::Number(n)) => {
-                n.is_finite() && self.min.is_none_or(|lo| *n >= lo) && self.max.is_none_or(|hi| *n <= hi)
-            }
+            (PluginParamType::Number, PluginParamValue::Number(n)) => n.is_finite() && self.min.is_none_or(|lo| *n >= lo) && self.max.is_none_or(|hi| *n <= hi),
             (PluginParamType::Text, PluginParamValue::Text(_)) => true,
             (PluginParamType::Choice, PluginParamValue::Text(s)) => self.choices.iter().any(|c| &c.value == s),
             (PluginParamType::Flag, PluginParamValue::Flag(_)) => true,
@@ -532,15 +608,14 @@ mod tests {
     use super::*;
 
     fn manifest(json: &str) -> Result<PluginManifest, String> {
-        let m: PluginManifest = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        m.validate().map(|_| m)
+        parse(json)
     }
 
     const GOOD: &str = r#"{
-        "protocol": 1, "id": "antenna-los", "name": "Antenna LOS", "exe": "dist/AntennaLOS.exe",
+        "protocol": 2, "id": "antenna-los", "name": "Antenna LOS", "exe": "dist/AntennaLOS.exe",
         "args": ["{mission}", "-o", "{run}/out.html", "--srtm-dir", "{terrainDir}", "--gcs-agl", "{gcsAgl}",
                  "{allowMissing}", "--crit={crit}", "{note}"],
-        "inputs": ["mission", "terrain"], "page": "out.html",
+        "inputs": ["mission", "terrain"], "ui": { "type": "panel" }, "result": "out.json",
         "params": [
             { "id": "gcsAgl", "label": "Antenna height", "type": "number", "quantity": "alt", "default": 1.5, "min": 0, "max": 100 },
             { "id": "allowMissing", "label": "Ocean as sea level", "type": "flag", "default": false, "arg": "--allow-missing-terrain" },
@@ -560,7 +635,10 @@ mod tests {
         assert_eq!(m.exe_path(&dir), dir.join("dist").join("AntennaLOS.exe"));
         #[cfg(windows)]
         {
-            let abs = PluginManifest { exe: r"C:\Windows\system32\cmd.exe".into(), ..m };
+            let abs = PluginManifest {
+                exe: r"C:\Windows\system32\cmd.exe".into(),
+                ..m
+            };
             assert_eq!(abs.exe_path(&dir), PathBuf::from(r"C:\Windows\system32\cmd.exe"));
         }
     }
@@ -574,7 +652,10 @@ mod tests {
         std::fs::create_dir_all(&bin).unwrap();
         let exe = if cfg!(windows) { "tool.exe" } else { "tool" };
         std::fs::write(bin.join(exe), b"").unwrap();
-        let m = |exe: &str| PluginManifest { exe: exe.into(), ..manifest(GOOD).unwrap() };
+        let m = |exe: &str| PluginManifest {
+            exe: exe.into(),
+            ..manifest(GOOD).unwrap()
+        };
 
         // On PATH (a PATH of our own: the real one varies by PC).
         let path = std::env::join_paths([Path::new("relative"), &bin]).unwrap();
@@ -589,7 +670,10 @@ mod tests {
 
         // A path into the folder is never looked up on PATH; a missing bare name says so.
         assert!(m("dist/missing.exe").find_exe(&plugin).unwrap_err().starts_with("its program is missing"));
-        assert_eq!(m("no-such-interpreter-x").find_exe(&plugin).unwrap_err(), "no-such-interpreter-x isn't installed (not in the plugin's folder or on PATH)");
+        assert_eq!(
+            m("no-such-interpreter-x").find_exe(&plugin).unwrap_err(),
+            "no-such-interpreter-x isn't installed (not in the plugin's folder or on PATH)"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -620,7 +704,10 @@ mod tests {
     #[cfg(windows)] // the Microsoft Store shortcut is Windows only
     fn the_store_python_shortcut_is_explained() {
         let store = Path::new(r"C:\Users\u\AppData\Local\Microsoft\WindowsApps\python.exe");
-        assert_eq!(explain_exit(store, Some(9009)).unwrap(), "python isn't installed: only the Microsoft Store shortcut to install it was found");
+        assert_eq!(
+            explain_exit(store, Some(9009)).unwrap(),
+            "python isn't installed: only the Microsoft Store shortcut to install it was found"
+        );
         assert_eq!(explain_exit(store, Some(1)), None);
         assert_eq!(explain_exit(Path::new(r"C:\Python312\python.exe"), Some(9009)), None);
     }
@@ -628,12 +715,26 @@ mod tests {
     #[test]
     fn args_are_filled_in() {
         let m = manifest(GOOD).unwrap();
-        let builtin: BTreeMap<&str, String> = [("mission", r"C:\r\mission.waypoints".into()), ("run", r"C:\r".into()), ("terrainDir", r"C:\srtm".into())].into();
+        let builtin: BTreeMap<&str, String> = [
+            ("mission", r"C:\r\mission.waypoints".into()),
+            ("run", r"C:\r".into()),
+            ("terrainDir", r"C:\srtm".into()),
+        ]
+        .into();
         let mut saved = BTreeMap::new();
         let values = m.values(&saved);
         assert_eq!(
             m.expand_args(&builtin, &values),
-            [r"C:\r\mission.waypoints", "-o", r"C:\r/out.html", "--srtm-dir", r"C:\srtm", "--gcs-agl", "1.5", "--crit=geo"]
+            [
+                r"C:\r\mission.waypoints",
+                "-o",
+                r"C:\r/out.html",
+                "--srtm-dir",
+                r"C:\srtm",
+                "--gcs-agl",
+                "1.5",
+                "--crit=geo"
+            ]
         );
         saved.insert("gcsAgl".into(), PluginParamValue::Number(10.0));
         saved.insert("allowMissing".into(), PluginParamValue::Flag(true));
@@ -647,10 +748,10 @@ mod tests {
     fn saved_values_that_no_longer_fit_fall_back_to_defaults() {
         let m = manifest(GOOD).unwrap();
         let saved: BTreeMap<String, PluginParamValue> = [
-            ("gcsAgl".into(), PluginParamValue::Number(500.0)),         // above max
-            ("crit".into(), PluginParamValue::Text("gone".into())),     // not a choice any more
-            ("allowMissing".into(), PluginParamValue::Number(1.0)),     // wrong type
-            ("removed".into(), PluginParamValue::Flag(true)),           // no such param
+            ("gcsAgl".into(), PluginParamValue::Number(500.0)),     // above max
+            ("crit".into(), PluginParamValue::Text("gone".into())), // not a choice any more
+            ("allowMissing".into(), PluginParamValue::Number(1.0)), // wrong type
+            ("removed".into(), PluginParamValue::Flag(true)),       // no such param
         ]
         .into();
         let v = m.values(&saved);
@@ -663,15 +764,47 @@ mod tests {
     #[test]
     fn mistakes_are_named() {
         let with = |from: &str, to: &str| manifest(&GOOD.replacen(from, to, 1)).unwrap_err();
-        assert!(with("\"protocol\": 1", "\"protocol\": 2").contains("newer MCS"));
+        assert!(with("\"protocol\": 2", "\"protocol\": 3").contains("newer MCS"));
+        assert!(with("\"protocol\": 2", "\"protocol\": 1, \"page\": \"out.html\"").contains("Moving from protocol 1"));
         assert!(with("antenna-los", "Antenna LOS").contains("lowercase"));
         assert!(with("\"inputs\": [\"mission\", \"terrain\"]", "\"inputs\": [\"terrain\"]").contains("{mission} in args needs \"mission\""));
         assert!(with("{gcsAgl}", "{gcsAGL}").contains("{gcsAGL} in args is not a param"));
-        assert!(with("\"page\": \"out.html\"", "\"page\": \"../x.html\"").contains("inside the run folder"));
+        assert!(with("\"result\": \"out.json\"", "\"result\": \"../x.json\"").contains("inside the run folder"));
         assert!(with("\"max\": 100", "\"max\": 1").contains("outside min / max"));
         assert!(with("\"default\": \"geo\"", "\"default\": \"x\"").contains("not one of the choices"));
         assert!(with(", \"arg\": \"--allow-missing-terrain\"", "").contains("needs arg"));
         assert!(with("\"id\": \"note\"", "\"id\": \"run\"").contains("used twice or by MCS"));
         assert!(with("\"exe\"", "\"exe2\": \"x\", \"exe\"").contains("unknown field"));
+    }
+
+    #[test]
+    fn the_plugin_chooses_how_it_is_seen() {
+        let with = |more: &str| manifest(&format!(r#"{{ "protocol": 2, "id": "a", "name": "A", "exe": "a", {more} }}"#));
+        let service = r#""service": { "args": [] }"#;
+        let ui = |s: &str| with(&format!("{service}, \"ui\": {s}")).map(|m| m.ui.unwrap());
+        assert_eq!(with(service).unwrap().ui, None);
+        assert_eq!(ui(r#"{ "type": "panel" }"#), Ok(PluginUi::Panel {}));
+        assert_eq!(ui(r#"{ "type": "window" }"#), Ok(PluginUi::Window {}));
+        assert_eq!(
+            ui(r#"{ "type": "browser", "page": "web/a.html" }"#),
+            Ok(PluginUi::Browser {
+                page: Some("web/a.html".into())
+            })
+        );
+        for (bad, why) in [
+            (r#""ui": { "type": "panel" }"#, "needs a service"),
+            (r#""ui": { "type": "window" }"#, "needs a service"),
+            (r#""ui": { "type": "browser" }"#, "needs a page or a result"),
+            (r#""ui": { "type": "browser", "page": "../a.html" }"#, "inside the plugin's folder"),
+            (r#""ui": { "type": "browser", "page": "a.html" }"#, "folder of its own"),
+            (r#""ui": { "type": "browser" }, "result": "a.json""#, ".html file"),
+            (r#""ui": { "type": "panel" }, "result": "a.html""#, ".json file"),
+            (r#""result": "a.json""#, "needs ui"),
+            (r#""ui": { "type": "panel", "page": "web/a.html" }"#, "unknown field"),
+            (r#""ui": { "type": "webview" }"#, "unknown variant"),
+        ] {
+            let e = with(bad).unwrap_err();
+            assert!(e.contains(why), "{bad}: {e}");
+        }
     }
 }

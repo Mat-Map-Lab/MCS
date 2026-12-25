@@ -24,7 +24,7 @@ pub struct Editor {
     typed: BTreeMap<String, Field>,
 }
 
-fn quantity(q: PluginQuantity) -> Quantity {
+pub(super) fn quantity(q: PluginQuantity) -> Quantity {
     match q {
         PluginQuantity::Alt => Quantity::Alt,
         PluginQuantity::Dist => Quantity::Dist,

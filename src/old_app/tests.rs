@@ -86,7 +86,7 @@ fn none_is_no_error_and_damage_never_a_panic() {
 fn settings_and_layouts_come_over() {
     let mut dock = Dock::new(None);
     let made = plan(&old(), &here(&dock), true).unwrap();
-    assert_eq!(made.warnings, ["DATA screen: 1 panel not in this version (\"plugin\") is left out of it."]);
+    assert!(made.warnings.is_empty(), "{:?}", made.warnings);
     let has = |k: &str| made.writes.get(k).cloned().flatten();
     assert_eq!(has("units.v2"), Some(json!({ "speed": "kts", "alt": "ft" })));
     assert_eq!(has("confirm.styles.v1").unwrap()["arm"]["mode"], "hold");
@@ -112,7 +112,7 @@ fn settings_and_layouts_come_over() {
     let on = |s: Screen| tiling::panes(&dock.trees[&s]).iter().map(|p| p.1.panel.title()).collect::<Vec<_>>();
     let mut flight = on(Screen::Flight);
     flight.sort_unstable();
-    assert_eq!(flight, ["Flight Map", "HUD", "Messages", "Quick"]);
+    assert_eq!(flight, ["Flight Map", "HUD", "Messages", "Plugin", "Quick"]);
     assert!(
         tiling::titles(&dock.trees[&Screen::Flight]).values().any(|t| t == "Flight Map"),
         "not \"Flight Map 2\""
