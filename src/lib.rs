@@ -66,6 +66,7 @@ pub mod telemetry;
 pub mod terrain;
 pub mod terrain_gpu;
 pub mod theme;
+pub mod tile_drop;
 pub mod tiles;
 pub mod tiling;
 pub mod tlog;

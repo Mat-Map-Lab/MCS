@@ -31,6 +31,8 @@ Adding a panel: `mcs-ui`.
   it there. Windows of all screens are drawn whichever screen shows.
 - What a tab bar is asked for is an `Act`, carried out after it is drawn: never change a tree while
   egui_tiles draws it.
+- Where a dragged tab lands is chosen in `src/tile_drop.rs`, not by egui_tiles, which also makes tabs
+  of whole rows and columns ("Horizontal", "Vertical"): a tab is always a panel.
 - A map opened in any way is pushed to `Dock::opened` with the one beside it, to start at its view.
 - Planning keys (`mission_ui::shortcuts`) work only where the plan is seen, and in windows that show
   it: Delete must not reach it from another screen.
@@ -45,5 +47,5 @@ Adding a panel: `mcs-ui`.
 - Benchmarks use `Dock::map_only`; trial runs their own file (`drive-mcs`).
 
 ## Tests
-`cargo test -p mcs --lib -- tiling dock screens popout registry`: they loop over the registry, so a new
+`cargo test -p mcs --lib -- tile_drop tiling dock screens popout registry`: they loop over the registry, so a new
 panel is covered for adding, copying and closing.
