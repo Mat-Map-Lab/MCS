@@ -160,7 +160,8 @@ pub enum Output {
 }
 
 /// Axes within this much of rest count as let go when the joystick is turned on (or the
-/// binding's deadzone, when larger).
+/// binding's deadzone, when larger), if what they would send is within it too: an expo below 0
+/// makes much of a small movement.
 pub const REST_TOLERANCE: f32 = 0.10;
 
 const fn ch(channel: u8) -> AxisTarget {
@@ -394,7 +395,12 @@ impl JoystickConfig {
     pub fn not_at_rest<'a>(&'a self, pads: &Readings) -> Option<&'a AxisBinding> {
         self.axes
             .iter()
-            .find(|b| from_rest(b, axis_value(pads, b)) > REST_TOLERANCE.max(b.deadzone / 100.0))
+            .find(|b| !let_go(b, axis_value(pads, b)) || shape(b, axis_value(pads, b)).abs() > REST_TOLERANCE)
+    }
+
+    /// Whether only its expo keeps this axis from being at rest ([`Self::not_at_rest`]).
+    pub fn off_by_expo(&self, b: &AxisBinding, pads: &Readings) -> bool {
+        let_go(b, axis_value(pads, b))
     }
 
     /// What to send for these readings. Call only on a [`validate`](Self::validate)d config.
@@ -464,6 +470,11 @@ fn lever_travel(b: &AxisBinding, raw: f32) -> f32 {
 /// How far from rest an axis is, 0 to 1.
 fn from_rest(b: &AxisBinding, raw: f32) -> f32 {
     if b.lever { lever_travel(b, raw) } else { raw.abs().min(1.0) }
+}
+
+/// Near enough to rest to be let go, whatever it sends there.
+fn let_go(b: &AxisBinding, raw: f32) -> bool {
+    from_rest(b, raw) <= REST_TOLERANCE.max(b.deadzone / 100.0)
 }
 
 /// The axis after its deadzone and expo: sticks -1..1 (not reversed), levers 0 (idle) to 1.
@@ -881,6 +892,41 @@ mod tests {
         let rev = cfg(OutputKind::RcOverride, vec![AxisBinding { reverse: true, ..lever(RT, 3) }]);
         assert!(rev.not_at_rest(&gp([0.0; 4], [0.0, 1.0])).is_none());
         assert!(rev.not_at_rest(&gp([0.0; 4], [0.0, 0.0])).is_some());
+    }
+
+    #[test]
+    fn at_rest_an_axis_sends_next_to_nothing() {
+        let stick = |expo, deadzone, raw| {
+            let c = cfg(OutputKind::RcOverride, vec![AxisBinding { expo, deadzone, ..rc(LY, 3) }]);
+            let at = |raw| c.not_at_rest(&gp([0.0, raw, 0.0, 0.0], [0.0; 2])).is_none();
+            assert_eq!(at(raw), at(-raw), "both ways alike");
+            at(raw)
+        };
+        // Expo -100: 9% of the travel would send 25%, 3% sends 9%.
+        assert!(!stick(-100.0, 0.0, 0.09));
+        assert!(stick(-100.0, 0.0, 0.03) && stick(-100.0, 0.0, 0.0));
+        assert!(!stick(-50.0, 0.0, 0.09) && stick(-50.0, 0.0, 0.05));
+        // No expo, or a gentle middle: by the travel, however little it would send.
+        for expo in [0.0, 30.0, 100.0] {
+            assert!(stick(expo, 0.0, 0.09) && !stick(expo, 0.0, 0.11), "expo {expo}");
+        }
+        // Within the deadzone nothing is sent; just past it, by what is.
+        for expo in [-100.0, 0.0, 100.0] {
+            assert!(stick(expo, 20.0, 0.19) && !stick(expo, 20.0, 0.21), "expo {expo}");
+        }
+        assert!(stick(-100.0, 5.0, 0.07) && !stick(-100.0, 5.0, 0.09));
+
+        // Levers, 0 (idle) to 1 of their travel: the same from the idle end, whichever it is.
+        for reverse in [false, true] {
+            let at = |expo, travel: f32| {
+                let c = cfg(OutputKind::RcOverride, vec![AxisBinding { expo, reverse, ..lever(LY, 3) }]);
+                let raw = if reverse { 1.0 - 2.0 * travel } else { 2.0 * travel - 1.0 };
+                c.not_at_rest(&gp([0.0, raw, 0.0, 0.0], [0.0; 2])).is_none()
+            };
+            assert!(at(-100.0, 0.0) && at(-100.0, 0.03) && !at(-100.0, 0.09));
+            assert!(at(0.0, 0.09) && !at(0.0, 0.11) && at(100.0, 0.09) && !at(100.0, 0.11));
+            assert!(!at(0.0, 1.0));
+        }
     }
 
     #[test]

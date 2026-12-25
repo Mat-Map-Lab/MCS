@@ -322,6 +322,11 @@ impl Core {
         c.ready()?;
         if let Some(b) = c.not_at_rest(&self.latest) {
             let name = axis_name(b);
+            if c.off_by_expo(b, &self.latest) {
+                return Err(format!(
+                    "{name} is a little off its rest, and its expo makes much of that: let go of it, or give it more deadzone"
+                ));
+            }
             return Err(if b.lever {
                 format!("put {name} at idle first (if its idle is the other end, tick Reverse)")
             } else {
@@ -962,6 +967,26 @@ mod tests {
             "{off:?}"
         );
         assert_eq!(channels(&sent.lock().unwrap().last().unwrap().1), [0; 8], "released");
+    }
+
+    #[test]
+    fn expo_doesnt_let_a_stick_off_center_start_it() {
+        let (mut c, pads, sent, _) = core();
+        let t0 = Instant::now();
+        let mut cfg = rover();
+        cfg.axes.iter_mut().for_each(|b| b.expo = -100.0);
+        c.set_config(Some(cfg.clone()), t0);
+        pads.set(PAD, PadState::gamepad([0.0, 0.09, 0.0, 0.0], [0.0; 2], &[]));
+        let e = c.start(T, OutputKind::RcOverride, t0).unwrap_err();
+        assert!(e.contains("Left stick ↕ is a little off its rest") && e.contains("deadzone"), "{e}");
+        pads.set(PAD, full_throttle());
+        assert!(c.start(T, OutputKind::RcOverride, t0).unwrap_err().contains("let go of the sticks first"));
+        assert!(sent.lock().unwrap().is_empty());
+        // With a deadzone it sends nothing there.
+        cfg.axes.iter_mut().for_each(|b| b.deadzone = 10.0);
+        c.set_config(Some(cfg), t0);
+        pads.set(PAD, PadState::gamepad([0.0, 0.09, 0.0, 0.0], [0.0; 2], &[]));
+        c.start(T, OutputKind::RcOverride, t0).unwrap();
     }
 
     /// A device with its axes in two reports, heard only in the first: an axis it hasn't told isn't
