@@ -69,6 +69,13 @@ fn groups() -> Vec<Group> {
                 )
                 .find("rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"),
                 page(
+                    "video",
+                    "Video streams",
+                    "Cameras, web and UDP streams and capture devices for the Video panel and the HUD",
+                    crate::video::Page::default(),
+                )
+                .find("rtsp camera webcam hdmi capture hls mjpeg udp rtp gstreamer fpv gimbal"),
+                page(
                     "net",
                     "Online services",
                     "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service",

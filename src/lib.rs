@@ -65,6 +65,7 @@ mod top_bar;
 pub mod units;
 pub mod vehicle;
 pub mod vehicle_models;
+pub mod video;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -200,6 +201,7 @@ struct App {
     connection: Connection,
     messages: Messages,
     live: plots::Panels,
+    video: video::Videos,
     prearm: health::Prearm,
     vibe: health::Vibe,
     hud: Hud,
@@ -355,6 +357,7 @@ impl App {
             commands,
             connection,
             live: plots::Panels::default(),
+            video: video::Videos::new(cc.wgpu_render_state.clone(), o.script.is_some() || o.screenshot.is_some()),
             prearm: health::Prearm::default(),
             vibe: health::Vibe::default(),
             hud: Hud::default(),
@@ -554,6 +557,7 @@ impl App {
             failed,
             messages,
             live,
+            video,
             prearm,
             vibe,
             vehicle_pages,
@@ -590,6 +594,12 @@ impl App {
         // Closed and opened again, it gets another chance.
         failed.retain(|p| dock.holds(p));
         live.keep(|panel, copy| dock.holds(&Pane { panel, copy: copy.into() }));
+        video.keep(|copy| {
+            dock.holds(&Pane {
+                panel: Panel::Video,
+                copy: copy.into(),
+            })
+        });
         maps.begin(ui.ctx(), dock);
         let before = plan.revision;
         if !dock.shows(Panel::LogMap) {
@@ -637,6 +647,7 @@ impl App {
                     g.ui(ui, plan, of_plan);
                     pointed = pointed.or(g.hover);
                 }
+                Panel::Video => video.ui(ui, &at.copy),
                 Panel::LogMap => review.map.ui(ui, &mut review.review, maps, &cx),
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
@@ -693,6 +704,7 @@ impl App {
                         | Panel::PlanMap
                         | Panel::MissionGraph
                         | Panel::Hud
+                        | Panel::Video
                         | Panel::Parameters
                         | Panel::ParamGroups
                         | Panel::PidTuning

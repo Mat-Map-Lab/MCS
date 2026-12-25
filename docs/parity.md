@@ -15,7 +15,7 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 ## Next, in this order
 
-1. The rest of "Flight": video. *In progress.*
+1. The rest of "Flight": the HUD, with video and Synthetic Vision behind it. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
@@ -46,7 +46,8 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
 | Actions panel | Done (`src/actions/`): the grid, presets by vehicle type, its page in SETTINGS, users' buttons and switches, the joystick tile. Each tile tried against fake vehicles, never a real one; not tried: a connected joystick, PX4. The page's picture shows no mission items | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
 | HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
-| Video panel and video behind the HUD, Synthetic Vision | Missing | `src/panels/video/`, #296 |
+| Video panel, SETTINGS > Video streams | Done (`src/video/`), decoded by Windows, with made-up streams over 127.0.0.1: RTSP, UDP, MJPEG, HLS recordings (MPEG-TS), MP4. Missing: WebRTC (WHEP), encrypted HLS, anything but MJPEG on Linux. Not tried: a real camera or capture device, live HLS, HLS in MP4 pieces, WebM | `src/panels/video/`, #296 |
+| Video behind the HUD, Synthetic Vision | Missing. For the video: `video::STREAMS` and `Players::texture` are there | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
 | Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. Not tried: a telemetry radio's report, 10 minutes of samples on a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
 | Pre-arm, EKF and vibration panels | Done, from the panel menu. Clicking the HUD's Not Ready / EKF / VIBE doesn't open them yet | `src/panels/registry.ts`, `HudPopups.tsx` |
 | Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
@@ -113,6 +114,7 @@ from the opposite one.
 | Feature | State | Reference |
 |---|---|---|
 | Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
+| UDP from other computers | **Differs:** the connection bar listens on this PC only unless MCS is started with `--lan` (`src/connection.rs`); the React app listened on every network, so a vehicle on Wi-Fi connected without it | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
 | Plugins' own pages | Missing | `src/panels/plugin/` |
 | Profiles | Missing (`parity/profiles`) | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |

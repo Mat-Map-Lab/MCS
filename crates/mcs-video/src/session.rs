@@ -3,7 +3,7 @@
 //! A panel takes everything waiting in one answer, a list of records, little-endian:
 //! `kind u8, key u8, 0 u16, length u32, time f64 (µs)`, then `length` bytes. Kinds: [`CONFIG`]
 //! (JSON, [`VideoConfig`]), [`FRAME`] (`key`: 1 when it can be decoded without those before it),
-//! [`PLAY`] (JSON, a [`WebStreamKind`] the WebView plays itself), [`END`] (JSON, [`VideoEnd`]; the
+//! [`PLAY`] (JSON, a [`WebStreamKind`] the app plays itself), [`END`] (JSON, [`VideoEnd`]; the
 //! last one). The UI reads them in `src/panels/video/records.ts`.
 //!
 //! Live video that waits is worthless: when the panel falls behind, the waiting frames are dropped
@@ -187,7 +187,7 @@ impl Session {
         self.viewers.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// One more panel. None: it has ended, or the WebView plays it (each player then makes its own
+    /// One more panel. None: it has ended, or the app plays it (each player then makes its own
     /// requests, and a WebRTC server ends each separately).
     pub fn join(&self) -> Option<Arc<Viewer>> {
         let mut v = self.viewers();
@@ -223,7 +223,7 @@ impl Session {
         v.config = Some(bytes);
     }
 
-    /// The WebView plays this one: `target` is kept for its requests.
+    /// The app plays this one: `target` is kept for its requests.
     pub fn play(&self, kind: WebStreamKind, target: Target) {
         let v = self.viewers();
         *self.target.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(target));

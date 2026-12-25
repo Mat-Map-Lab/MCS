@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mat-Map-Lab/MCS"
-description = "MCS video streams: receiving RTSP cameras, RTP over UDP, MJPEG, HLS, WebRTC (WHEP) and video files for the Video panel; nothing is decoded here (the WebView does)"
+description = "MCS video streams: receiving RTSP cameras, RTP over UDP, MJPEG, HLS, WebRTC (WHEP) and video files for the Video panel; nothing is decoded here (the app does)"
 
 [dependencies]
 mcs-net = { path = "../mcs-net" }

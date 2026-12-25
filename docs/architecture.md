@@ -31,10 +31,10 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-ulog`              | reading PX4 ULog files (.ulg): the index, fields' values, parameters, texts, flight paths; answers with `mcs-dataflash`'s REVIEW types                                                                                                        | `mcs-dataflash`                                                                                                                                                                |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                                                                |
 | `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-net`                                                                                                                                                                      |
-| `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, MJPEG, and the HTTP requests of HLS, WebRTC (WHEP) and video files; nothing is decoded here; not used by the app yet                                                   | `mcs-net`                                                                                                                                                                      |
+| `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, MJPEG, and the HTTP requests of HLS, WebRTC (WHEP) and video files; nothing is decoded here                                                                            | `mcs-net`                                                                                                                                                                      |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                                                         |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
-| `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools, `mcs-serve` and `mcs-video` |
+| `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools and `mcs-serve` |
 | `mcs-convert`           | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog                                                                                | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle`                                                                                                                                  |
 | `mcs-serve` | a small web server of static files, std only, for a browser build | nothing |
 
@@ -51,6 +51,7 @@ src/                    the app
   button_color.rs, toast.rs, draw.rs   parts used everywhere (and `draw::testing::Hand` for tests)
   connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
   hud.rs, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
+  video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   gpu.rs, markers.rs, cache.rs, tiles.rs, terrain.rs, terrain_gpu.rs, heights.rs   drawing maps
   plan.rs, mission_ui.rs, mission/   the plan, its panel, and what follows from it
@@ -273,7 +274,7 @@ crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
   src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
-crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here; not used by the app yet
+crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`src/video/` does)
   src/lib.rs            `Videos`: the open streams, each received on its own thread, once for all that show it
   src/session.rs        a stream, each viewer's queue and the records `video_take` hands over; late frames are dropped
   src/rtsp.rs           RTSP cameras (the retina crate): H.264, H.265, JPEG
