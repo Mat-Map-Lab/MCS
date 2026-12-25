@@ -1,5 +1,5 @@
-//! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells; its
-//! text shrinks with them.
+//! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells. Text
+//! is as large as fits its place, to be read in sunlight.
 
 use std::collections::HashMap;
 
@@ -15,6 +15,7 @@ use super::{Commands, current_row, first_item};
 use crate::button_color::{self, Look, REBOOT_COLOR};
 use crate::confirm::{DISARMED_ONLY, Risky};
 use crate::confirm_styles;
+use crate::draw;
 use crate::params::{Params, is_integer};
 use crate::services::joystick::Handle;
 use crate::services::logic;
@@ -251,12 +252,21 @@ pub(crate) const FRAMES: [(u8, &str, &str); 3] = [
 pub const ROW: f32 = 30.0;
 pub const GAP: f32 = 4.0;
 const FONT: f32 = 13.0;
+const LEAST_FONT: f32 = 8.0;
+/// The most of its tile that a button beside a list or a field takes to have larger text.
+const END_SHARE: f32 = 0.4;
+/// The most of what is left that a field's list, its label and its unit take, in that order.
+const LIST_SHARE: f32 = 0.35;
+const LABEL_SHARE: f32 = 0.4;
+const UNIT_SHARE: f32 = 0.2;
+/// What a field has room for, whatever is typed: its text keeps one size.
+const WIDEST_NUMBER: &str = "-00000.0";
 
 /// The height of a row and of its text: smaller only where not every row has room.
 fn row_and_font(height: f32, rows: usize) -> (f32, f32) {
     let room = (height - GAP * (rows.max(1) - 1) as f32) / rows.max(1) as f32;
     let row = ((room * 2.0).floor() / 2.0).clamp(1.0, ROW);
-    (row, ((FONT * row / ROW * 2.0).round() / 2.0).max(8.0))
+    (row, ((FONT * row / ROW * 2.0).round() / 2.0).max(LEAST_FONT))
 }
 
 /// Where a tile is in `area`.
@@ -394,12 +404,15 @@ impl Cell<'_> {
         ui.painter().layout_no_wrap(text.into(), font, Color32::WHITE).size().x.ceil()
     }
 
-    fn body(&self) -> FontId {
-        FontId::proportional(self.font)
+    /// What a button's edges take of its width.
+    fn edge(&self) -> f32 {
+        0.8 * self.font + 2.0
     }
 
-    fn strong(&self) -> FontId {
-        theme::semibold(self.font)
+    /// The font in which `text` fills a button of this size.
+    fn fitted(&self, ui: &Ui, text: &str, font: fn(f32) -> FontId, r: Rect) -> FontId {
+        let room = vec2(r.width() - self.edge(), r.height() - 2.0);
+        font(draw::fitted_size(ui, text, font, room, LEAST_FONT))
     }
 
     /// Its user's color, else `usual`.
@@ -417,7 +430,7 @@ impl Cell<'_> {
         ui.scope(|ui| {
             enable(ui, on);
             look.apply(ui);
-            let b = ui.put(r, Button::new(RichText::new(text).font(self.strong())).truncate());
+            let b = ui.put(r, Button::new(RichText::new(text).font(self.fitted(ui, text, theme::semibold, r))).truncate());
             look.draw_ring(ui, b.rect);
             let clicked = b.clicked();
             if !hint.is_empty() {
@@ -428,15 +441,27 @@ impl Cell<'_> {
         .inner
     }
 
-    /// A button at the right, as wide as its text.
+    /// A button at the right, as wide as its text: larger than the rest where the tile has room.
     fn end_button(&mut self, ui: &mut Ui, text: &str, usual: Look, on: bool, hint: &str) -> bool {
         let r = self.end(ui, text);
         self.button(ui, r, text, usual, on, hint)
     }
 
+    /// The size of `text` in this share of what is left of the tile, at least the rows' own.
+    fn shared(&self, ui: &Ui, text: &str, font: fn(f32) -> FontId, share: f32) -> f32 {
+        let most = self.rect.with_max_x(self.rect.left() + share * self.rect.width());
+        self.fitted(ui, text, font, most).size.max(self.font)
+    }
+
     fn end(&mut self, ui: &Ui, text: &str) -> Rect {
-        let w = self.width(ui, text, self.strong()) + 1.4 * self.font + 2.0;
+        let size = self.shared(ui, text, theme::semibold, END_SHARE);
+        let w = self.width(ui, text, theme::semibold(size)) + self.edge();
         self.right(w)
+    }
+
+    /// What a list's arrow takes of its width.
+    fn arrow(&self) -> f32 {
+        1.3 * self.font + 2.0
     }
 
     fn list(&self, ui: &mut Ui, r: Rect, shown: &str, hint: &str, on: bool, list: impl FnOnce(&mut Ui)) {
@@ -444,11 +469,28 @@ impl Cell<'_> {
             enable(ui, on);
             let v = ui.visuals_mut();
             v.widgets.inactive.weak_bg_fill = self.t.bg_raised;
+            // Beside its arrow.
+            let beside = r.with_max_x(r.right() - self.arrow());
+            let size = self.fitted(ui, shown, FontId::proportional, beside).size.max(self.font);
+            // Above or below it, where there is more room, never over it.
+            let window = ui.ctx().content_rect();
+            let room = (window.bottom() - r.bottom()).max(r.top() - window.top()) - 24.0;
             let combo = egui::ComboBox::from_id_salt("list")
-                .selected_text(RichText::new(shown).font(self.body()))
+                .selected_text(RichText::new(shown).size(size))
                 .width(r.width())
                 .truncate()
-                .height(400.0);
+                .height(room.max(100.0));
+            // Open, it has room: its lines are as large as the row lets them be.
+            let line = self.fitted(ui, "A", FontId::proportional, r).size.clamp(FONT, 18.0);
+            let list = |ui: &mut Ui| {
+                for style in [TextStyle::Body, TextStyle::Button] {
+                    ui.style_mut().text_styles.insert(style, FontId::proportional(line));
+                }
+                // Larger lines, closer together: as many in sight.
+                let s = ui.spacing_mut();
+                (s.button_padding.y, s.item_spacing.y, s.interact_size.y) = (1.0, 2.0, 0.0);
+                list(ui);
+            };
             combo.show_ui(ui, list).response.on_hover_text(hint);
         });
     }
@@ -456,10 +498,11 @@ impl Cell<'_> {
     fn input(&self, ui: &mut Ui, r: Rect, text: &mut String, hint: String, on: bool) -> bool {
         ui.scope(|ui| {
             enable(ui, on);
-            let pad = ((r.height() - self.font * 1.35) / 2.0).max(0.0);
+            let font = FontId::proportional(self.shared(ui, WIDEST_NUMBER, FontId::proportional, 1.0));
+            let pad = ((r.height() - font.size * 1.35) / 2.0).max(0.0);
             let edit = egui::TextEdit::singleline(text)
-                .font(self.body())
-                .hint_text(RichText::new(hint).font(self.body()))
+                .font(font.clone())
+                .hint_text(RichText::new(hint).font(font))
                 .align(Align2::RIGHT_CENTER)
                 .margin(egui::Margin::symmetric(4, pad as i8))
                 .desired_width(r.width() - 8.0);
@@ -479,8 +522,9 @@ impl Cell<'_> {
     }
 
     fn label(&mut self, ui: &mut Ui, text: &str, color: Color32, hint: &str) {
-        let r = self.left(self.width(ui, text, self.body()));
-        self.text(ui, r, Align2::LEFT_CENTER, text, self.body(), color);
+        let font = FontId::proportional(self.shared(ui, text, FontId::proportional, LABEL_SHARE));
+        let r = self.left(self.width(ui, text, font.clone()));
+        self.text(ui, r, Align2::LEFT_CENTER, text, font, color);
         ui.interact(r, ui.scope_id().with("label"), egui::Sense::hover()).on_hover_text(hint);
     }
 
@@ -491,21 +535,22 @@ impl Cell<'_> {
             self.rect,
             Align2::CENTER_CENTER,
             text,
-            FontId::proportional(self.font * 0.85),
+            self.fitted(ui, text, FontId::proportional, self.rect),
             self.t.text_muted,
         );
         ui.interact(self.rect, ui.scope_id().with("empty"), egui::Sense::hover()).on_hover_text(hint);
     }
 
     fn unit(&mut self, ui: &Ui, name: &str) {
-        let r = self.right(self.width(ui, name, self.body()));
-        self.text(ui, r, Align2::LEFT_CENTER, name, self.body(), self.t.text_muted);
+        let font = FontId::proportional(self.shared(ui, name, FontId::proportional, UNIT_SHARE));
+        let r = self.right(self.width(ui, name, font.clone()));
+        self.text(ui, r, Align2::LEFT_CENTER, name, font, self.t.text_muted);
     }
 
-    fn risky<'a>(&self, key: &'a str, of: impl egui::AsIdSalt, label: &'a str, usual: Look, r: Rect) -> Risky<'a> {
+    fn risky<'a>(&self, ui: &Ui, key: &'a str, of: impl egui::AsIdSalt, label: &'a str, usual: Look, r: Rect) -> Risky<'a> {
         Risky::new(key, (of, &self.tile.key), label)
             .look(self.look(usual))
-            .font(self.strong())
+            .font(self.fitted(ui, label, theme::semibold, r))
             .size(r.size())
     }
 }
@@ -571,7 +616,7 @@ impl Tiles {
                 } else {
                     ("arm", "Arm", Look::danger(t))
                 };
-                if at(ui, r, |ui| c.risky(key, who, label, look, r).armed(v.armed).ui(ui, "")) {
+                if at(ui, r, |ui| c.risky(ui, key, who, label, look, r).armed(v.armed).ui(ui, "")) {
                     let (on, force) = (!v.armed, std::mem::take(&mut self.force));
                     let what = if force { format!("Force {label}") } else { label.into() };
                     view.run(what, move |hub| hub.arm(sysid, on, force));
@@ -579,10 +624,17 @@ impl Tiles {
             }
             Kind::Force => {
                 ui.painter().rect_stroke(r, 3.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
-                let w = c.width(ui, "Force", c.body()) + 1.3 * c.font;
+                // The box is as large as the text.
+                let font = c.fitted(ui, "Force", FontId::proportional, r.with_max_x(r.right() - r.height()));
+                let size = font.size;
+                let w = c.width(ui, "Force", font.clone()) + 1.3 * size;
                 let inner = Rect::from_center_size(r.center(), vec2(w.min(r.width()), r.height()));
                 let hint = "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.";
-                at(ui, inner, |ui| ui.checkbox(&mut self.force, "Force").on_hover_text(hint).changed());
+                at(ui, inner, |ui| {
+                    let s = ui.spacing_mut();
+                    (s.icon_width, s.icon_width_inner, s.icon_spacing) = (size, 0.6 * size, 0.3 * size);
+                    ui.checkbox(&mut self.force, RichText::new("Force").font(font)).on_hover_text(hint).changed()
+                });
             }
             Kind::ArmedState => {
                 let (text, fill, color) = if v.armed {
@@ -591,10 +643,13 @@ impl Tiles {
                     ("DISARMED", Color32::from_rgb(0x5a, 0x20, 0x20), Color32::from_rgb(0xff, 0xb0, 0xb0))
                 };
                 ui.painter().rect_filled(r, 6.0, fill);
-                c.text(ui, r, Align2::CENTER_CENTER, text, theme::bold(c.font), color);
+                c.text(ui, r, Align2::CENTER_CENTER, text, c.fitted(ui, text, theme::bold, r), color);
             }
             Kind::Reboot => {
-                let b = c.risky("rebootVehicle", who, "Reboot Vehicle", plain, r).question("Reboot now?").armed(v.armed);
+                let b = c
+                    .risky(ui, "rebootVehicle", who, "Reboot Vehicle", plain, r)
+                    .question("Reboot now?")
+                    .armed(v.armed);
                 let hint = "Restart the autopilot (the link drops for a few seconds). It refuses while armed.";
                 if at(ui, r, |ui| b.ui(ui, hint)) {
                     view.run_asked("rebootVehicle", "Reboot Vehicle", move |hub| {
@@ -615,7 +670,7 @@ impl Tiles {
                 });
                 // Another action is another button: an answer is never for one picked after the
                 // question.
-                let b = c.risky("doAction", (who, picked.map(|a| a.label)), "Do Action", plain, end);
+                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label)), "Do Action", plain, end);
                 let b = b.question("Confirm?").armed(v.armed);
                 let sent = at(ui, end, |ui| {
                     enable(ui, picked.is_some());
@@ -631,7 +686,7 @@ impl Tiles {
                 let Some(m) = mode_of(c.tile, v.firmware) else { return };
                 let look = if v.mode_num == m.number { Look::active(t) } else { plain };
                 if m.name == "RTL" {
-                    if at(ui, r, |ui| c.risky("rtl", who, "RTL", look, r).armed(v.armed).ui(ui, "")) {
+                    if at(ui, r, |ui| c.risky(ui, "rtl", who, "RTL", look, r).armed(v.armed).ui(ui, "")) {
                         view.run_asked("rtl", "RTL", move |hub| hub.rtl(sysid));
                     }
                 } else if c.button(ui, r, m.name, look, true, "") {
@@ -662,18 +717,13 @@ impl Tiles {
             }
             Kind::CurrentMode => {
                 let name = if v.mode_name.is_empty() { "–" } else { &v.mode_name };
-                let (a, b) = (c.width(ui, "Mode", c.body()), c.width(ui, name, theme::bold(c.font)));
-                let gap = 0.6 * c.font;
+                let size = c.fitted(ui, &format!("Mode  {name}"), theme::bold, r).size;
+                let (small, bold) = (FontId::proportional(size), theme::bold(size));
+                let (a, b) = (c.width(ui, "Mode", small.clone()), c.width(ui, name, bold.clone()));
+                let gap = 0.5 * size;
                 let line = Rect::from_center_size(r.center(), vec2((a + gap + b).min(r.width()), r.height()));
-                c.text(ui, line, Align2::LEFT_CENTER, "Mode", c.body(), t.text_muted);
-                c.text(
-                    ui,
-                    line.with_min_x(line.left() + a + gap),
-                    Align2::LEFT_CENTER,
-                    name,
-                    theme::bold(c.font),
-                    t.text,
-                );
+                c.text(ui, line, Align2::LEFT_CENTER, "Mode", small, t.text_muted);
+                c.text(ui, line.with_min_x(line.left() + a + gap), Align2::LEFT_CENTER, name, bold, t.text);
                 ui.interact(r, ui.scope_id().with("mode"), egui::Sense::hover())
                     .on_hover_text("Current flight mode");
             }
@@ -726,7 +776,7 @@ impl Tiles {
                     "No mission read from the vehicle".into()
                 };
                 let b = c
-                    .risky("restartMission", who, "Restart Mission", plain, r)
+                    .risky(ui, "restartMission", who, "Restart Mission", plain, r)
                     .question("Restart from 1?")
                     .armed(v.armed);
                 let sent = at(ui, r, |ui| {
@@ -765,7 +815,9 @@ impl Tiles {
                 let alt = u.parse(Quantity::Alt, text);
                 let clicked = c.end_button(ui, "Change Altitude", plain, alt.is_some(), "");
                 let (number, name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
-                let list = c.right((7.0 * c.font).min(0.4 * c.rect.width()));
+                let size = c.shared(ui, "Relative", FontId::proportional, LIST_SHARE);
+                let width = c.width(ui, "Relative", FontId::proportional(size)) + c.edge() + c.arrow();
+                let list = c.right(width.min(0.4 * c.rect.width()));
                 c.list(ui, list, name, hint, true, |ui| {
                     for (n, name, hint) in FRAMES {
                         if ui.selectable_label(n == number, name).on_hover_text(hint).clicked() {
@@ -822,7 +874,9 @@ impl Tiles {
             }
             Kind::Joystick => match view.joystick {
                 Some(js) => {
+                    let font = c.fitted(ui, "Joystick Off", theme::bold, r);
                     at(ui, r, |ui| {
+                        ui.style_mut().text_styles.insert(TextStyle::Button, font);
                         js.tile(ui, v, r.size());
                         false
                     });
@@ -837,7 +891,7 @@ impl Tiles {
                 match (link, control_of(c.tile, &controls)) {
                     (Some(link), Some(control)) => {
                         at(ui, r, |ui| {
-                            logic::button::tile(ui, &link, control, r.size(), v, c.font);
+                            logic::button::tile(ui, &link, control, r.size(), v);
                             false
                         });
                     }
@@ -852,16 +906,18 @@ fn heading(ui: &Ui, c: &Cell, view: &View) {
     // At the bottom of its row, in capitals.
     let r = c.rect.with_max_y(c.rect.bottom() - 0.15 * c.font);
     let text = c.tile.text.as_deref().unwrap_or("Heading").to_uppercase();
-    let size = 0.92 * c.font;
-    let head = c.text(ui, r, Align2::LEFT_BOTTOM, &text, theme::semibold(size), c.t.text_muted);
     let now = match c.tile.info {
         Some(Info::Mission) => view.current_item(),
         Some(Info::Mode) if view.v.mode_name.is_empty() => "–".into(),
         Some(Info::Mode) => view.v.mode_name.clone(),
-        None => return,
+        None => String::new(),
     };
-    let rest = r.with_min_x((head.right() + 0.5 * c.font).min(r.right()));
-    let now = format!("— current: {now}").to_uppercase();
+    let now = if now.is_empty() { now } else { format!("— current: {now}").to_uppercase() };
+    // Both in one line; a little smaller than the buttons under it.
+    let size = c.fitted(ui, &format!("{text}  {now}"), theme::semibold, r.with_min_y(r.top() + 0.15 * r.height()));
+    let size = size.size.max(0.92 * c.font);
+    let head = c.text(ui, r, Align2::LEFT_BOTTOM, &text, theme::semibold(size), c.t.text_muted);
+    let rest = r.with_min_x((head.right() + 0.4 * size).min(r.right()));
     c.text(ui, rest, Align2::LEFT_BOTTOM, &now, FontId::proportional(size), c.t.text_muted);
 }
 
@@ -888,11 +944,12 @@ fn safety(ui: &mut Ui, c: &Cell, view: &View) {
             "Servos active (safety off)",
         )
     };
+    let font = c.fitted(ui, label, theme::bold, r);
     let b = c
-        .risky(key, (view.link, sysid), label, Look::servos(c.t, live), r)
+        .risky(ui, key, (view.link, sysid), label, Look::servos(c.t, live), r)
         .question(question)
         .armed(view.v.armed);
-    if at(ui, r, |ui| b.font(theme::bold(c.font)).ui(ui, hint)) {
+    if at(ui, r, |ui| b.font(font).ui(ui, hint)) {
         let safe = if live { 1.0 } else { 0.0 };
         view.run_asked(key, what, move |hub| hub.command_by_number(sysid, 176, [128.0, safe, Z, Z, Z, Z, Z]));
     }
