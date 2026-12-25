@@ -139,6 +139,8 @@ pub struct Behavior<'a, F> {
     pub acts: Vec<Act>,
     /// A divider or a tab was moved.
     pub moved: bool,
+    /// Where the bar being drawn keeps its [`Scrolled`].
+    bar: Option<egui::Id>,
     theme: Theme,
 }
 
@@ -156,6 +158,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             reset: None,
             acts: Vec::new(),
             moved: false,
+            bar: None,
             theme: theme::of(ctx),
         }
     }
@@ -263,6 +266,84 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             item(ui, true, &format!("Add another {title}"), "", Act::Copy(tile));
         }
     }
+
+    /// ▾, and the pop-out's buttons, right of the tabs.
+    fn window_buttons(&mut self, ui: &mut Ui, id: TileId) {
+        if self.locked {
+            return;
+        }
+        ui.spacing_mut().item_spacing.x = 2.0;
+        ui.add_space(4.0);
+        let flat = |s: &str| Button::new(s.to_string()).frame_when_inactive(false).min_size(vec2(24.0, 22.0));
+        let hint = "Window: pop out / return, add panels here";
+        let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
+        r.on_hover_text(hint);
+        if let Some(on_top) = self.window {
+            if ui
+                .add(flat("⇲"))
+                .on_hover_text("Return to the MCS window (closing this window does the same)")
+                .clicked()
+            {
+                self.acts.push(Act::Return);
+            }
+            let pin = if on_top {
+                flat("📌").fill(self.theme.accent_dim).frame_when_inactive(true)
+            } else {
+                flat("📌")
+            };
+            let hint = if on_top {
+                "Stays on top. Click to let it go behind."
+            } else {
+                "Keep this window on top"
+            };
+            if ui.add(pin).on_hover_text(hint).clicked() {
+                self.acts.push(Act::Pin);
+            }
+            return;
+        }
+        if !platform::DESKTOP {
+            return;
+        }
+        let hint = "Pop out into its own window (drag it anywhere, even to another monitor)";
+        if ui.add(flat("⇱")).on_hover_text(hint).clicked() {
+            self.acts.push(Act::PopOut(id));
+        }
+    }
+}
+
+/// egui_tiles' own, in points per second.
+const SCROLL_SPEED: f32 = 500.0;
+const TAB_BAR: f32 = 34.0;
+
+/// How far a tab bar was scrolled when last drawn.
+#[derive(Clone, Copy, Default)]
+struct Scrolled {
+    /// The width of all its tabs.
+    content: f32,
+    /// How far the tabs have moved, whether or not the left arrow takes room.
+    moved: f32,
+    left_arrow: bool,
+}
+
+impl Scrolled {
+    /// egui_tiles scrolls in steps, past either end and back again: its last step ends there instead.
+    /// `room` is for the tabs and arrows, `arrow` the width of one.
+    fn arrive(self, scroll: &mut f32, room: f32, arrow: f32, step: f32) -> Self {
+        // It shows the left arrow from here on, and counts its width as scrolled.
+        let has_left = |scroll: f32| scroll > TAB_BAR;
+        let moved = *scroll - if self.left_arrow { arrow } else { 0.0 };
+        let end = self.content - room;
+        if end > 0.0 && moved > self.moved + 0.1 && moved + step >= end {
+            *scroll = if self.left_arrow || has_left(end) { end + arrow } else { end };
+        } else if self.left_arrow && moved < self.moved - 0.1 && moved <= step {
+            *scroll = 0.0;
+        }
+        Self {
+            moved,
+            left_arrow: has_left(*scroll),
+            ..self
+        }
+    }
 }
 
 impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
@@ -311,49 +392,25 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         r
     }
 
-    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs, _scroll: &mut f32) {
-        if self.locked {
-            return;
-        }
-        ui.spacing_mut().item_spacing.x = 2.0;
-        ui.add_space(4.0);
-        let flat = |s: &str| Button::new(s.to_string()).frame_when_inactive(false).min_size(vec2(24.0, 22.0));
-        let hint = "Window: pop out / return, add panels here";
-        let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
-        r.on_hover_text(hint);
-        if let Some(on_top) = self.window {
-            if ui
-                .add(flat("⇲"))
-                .on_hover_text("Return to the MCS window (closing this window does the same)")
-                .clicked()
-            {
-                self.acts.push(Act::Return);
-            }
-            let pin = if on_top {
-                flat("📌").fill(self.theme.accent_dim).frame_when_inactive(true)
-            } else {
-                flat("📌")
-            };
-            let hint = if on_top {
-                "Stays on top. Click to let it go behind."
-            } else {
-                "Keep this window on top"
-            };
-            if ui.add(pin).on_hover_text(hint).clicked() {
-                self.acts.push(Act::Pin);
-            }
-            return;
-        }
-        if !platform::DESKTOP {
-            return;
-        }
-        let hint = "Pop out into its own window (drag it anywhere, even to another monitor)";
-        if ui.add(flat("⇱")).on_hover_text(hint).clicked() {
-            self.acts.push(Act::PopOut(id));
-        }
+    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs, scroll: &mut f32) {
+        // The tabs scroll in this `ui`. egui_tiles moves them along as an arrow comes or goes; egui would
+        // take that for a pull past the end, spring back, and leave the last tab under the arrow.
+        ui.spacing_mut().scroll.kinetic.rubber_band = false;
+        self.window_buttons(ui, id);
+        let bar = ui.make_persistent_id((id, "scrolled"));
+        self.bar = Some(bar);
+        let before = ui.data(|d| d.get_temp::<Scrolled>(bar)).unwrap_or_default();
+        let step = ui.input(|i| i.stable_dt).min(0.1) * SCROLL_SPEED;
+        let arrow = TAB_BAR + ui.spacing().item_spacing.x;
+        let now = before.arrive(scroll, ui.available_width(), arrow, step);
+        ui.data_mut(|d| d.insert_temp(bar, now));
     }
 
     fn tab_bar_trailing_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs) {
+        let width = ui.min_size().x;
+        if let Some(bar) = self.bar {
+            ui.data_mut(|d| d.get_temp_mut_or_default::<Scrolled>(bar).content = width);
+        }
         // The bar behind the tabs (egui_tiles makes it, to drag the group by).
         if let Some(bar) = ui.ctx().read_response(ui.scope_id().with("background")).filter(|_| !self.locked) {
             bar.context_menu(|ui| self.window_menu(ui, Some(id)));
@@ -374,7 +431,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
     }
 
     fn tab_bar_height(&self, _style: &egui::Style) -> f32 {
-        34.0
+        TAB_BAR
     }
 
     fn tab_title_spacing(&self, _visuals: &Visuals) -> f32 {
@@ -872,5 +929,88 @@ mod tests {
         );
         resized(&mut d.tree().tiles, root, vec2(2001.0, 800.0), old);
         assert!((sizes(&mut d, old.x)[0] - before[0]).abs() < 0.5);
+    }
+
+    /// The arrows of a tab bar too narrow for its tabs: a click moves them one way only, and the last
+    /// one can be brought out from under the arrow.
+    #[test]
+    fn the_arrow_reaches_the_last_tab() {
+        use egui::{Event, Modifiers, PointerButton, Shape, pos2};
+        let all = [Panel::Quick, Panel::Actions, Panel::DataGraph, Panel::Imu];
+        let last = Panel::Imu.title();
+        let mut bad = Vec::new();
+        // Wide enough for some of a tab between the arrows.
+        for (width, locked) in (185..420).step_by(7).flat_map(|w| [(w, false), (w, true)]) {
+            let mut tiles = Tiles::default();
+            let tabs = all.iter().map(|p| tiles.insert_pane(Pane::from(*p))).collect();
+            let root = tiles.insert_tab_tile(tabs);
+            let mut tree = Tree::new(egui::Id::unique("arrow"), root, tiles);
+            let names = titles(&tree);
+            let ctx = egui::Context::default();
+            theme::set_fonts(&ctx);
+            theme::apply(&ctx, theme::DEFAULT);
+            let (mut frame, mut seen) = (0, Vec::new());
+            let mut go = |events: Vec<Event>, seen: &mut Vec<(f32, f32)>| {
+                frame += 1;
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(width as f32, 200.0))),
+                    time: Some(f64::from(frame) / 60.0),
+                    events,
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut draw = |_: &mut Ui, _: &Place| {};
+                    let mut b = Behavior::new(ui.ctx(), &mut draw, (Screen::Flight, Screen::Flight), &names, locked);
+                    tree.ui(&mut b, ui);
+                });
+                out.textures_delta.clear();
+                for s in &out.shapes {
+                    if let Shape::Text(t) = &s.shape
+                        && t.galley.text() == last
+                    {
+                        let r = t.galley.rect.translate(t.pos.to_vec2());
+                        seen.push((r.left(), s.clip_rect.right() - r.right()));
+                    }
+                }
+            };
+            (0..5).for_each(|_| go(Vec::new(), &mut seen));
+            // Left of the bar's own two buttons, which a locked one doesn't have.
+            let right = width as f32 - if locked { 17.0 } else { 80.0 };
+            let mut turned = 0;
+            for (x, clicks) in [(right, 8), (17.0, 8)] {
+                let pos = pos2(x, 17.0);
+                for _ in 0..clicks {
+                    go(vec![Event::PointerMoved(pos)], &mut seen);
+                    for pressed in [true, false] {
+                        let (button, modifiers) = (PointerButton::Primary, Modifiers::NONE);
+                        let e = Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            modifiers,
+                        };
+                        go(vec![e], &mut seen);
+                    }
+                    (0..30).for_each(|_| go(Vec::new(), &mut seen));
+                }
+                if x == right {
+                    turned = seen.len();
+                }
+            }
+            let (there, back) = seen.split_at(turned);
+            let most = |s: &[(f32, f32)], way: f32| s.windows(2).map(|w| (w[1].0 - w[0].0) * way).fold(0.0, f32::max);
+            let wrong_way = (most(there, 1.0), most(back, -1.0));
+            let room = there.last().map(|s| s.1);
+            // Tabs that nearly fit are past the end with the first step, before it can be told.
+            let nearly_fit = there.first().is_some_and(|s| s.1 > -1.0);
+            let limit = if nearly_fit { SCROLL_SPEED / 60.0 } else { 1.0 };
+            if wrong_way.0 > limit || wrong_way.1 > 1.0 || room.is_none_or(|r| r < 0.0) {
+                bad.push((width, locked, wrong_way, room));
+            }
+        }
+        assert!(
+            bad.is_empty(),
+            "(width, locked, moved the wrong way going right and left, room right of the last tab): {bad:?}"
+        );
     }
 }
