@@ -76,6 +76,7 @@ impl Params {
             s.view.error = None;
             if component.is_none() {
                 s.handled.insert(of.sysid);
+                s.due.remove(&of.sysid);
                 s.view.waiting_for_disarm.take_if(|w| *w == of.sysid);
             }
             self.0.cancel.store(false, Ordering::Relaxed);
@@ -258,7 +259,9 @@ impl Params {
         }
         if let Some((&sysid, &at)) = s.due.iter().min_by_key(|(_, at)| **at) {
             let left = at.saturating_duration_since(Instant::now());
-            if left.is_zero() {
+            // One read at a time: during another it stays due, and is looked at again after it.
+            let busy = s.view.loading.is_some();
+            if left.is_zero() && !busy {
                 s.due.remove(&sysid);
                 // Only the vehicle shown; armed meanwhile: when it disarms.
                 match snapshot.vehicles.iter().find(|v| v.sysid == sysid) {
@@ -271,7 +274,9 @@ impl Params {
                     _ => {}
                 }
             }
-            self.0.ctx.request_repaint_after(left);
+            if !(left.is_zero() && busy) {
+                self.0.ctx.request_repaint_after(left);
+            }
         }
         // The log went past another reading of them, or jumped.
         if std::mem::replace(&mut s.playback, playback) != playback && playback.is_some() && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
@@ -300,4 +305,75 @@ fn new_link(s: &mut State, link: u64) {
     s.view.singles = Arc::default();
     s.view.waiting_for_disarm = None;
     s.view.picked = None;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::messages::Inbox;
+    use mcs_vehicle::hub::Hub;
+    use mcs_vehicle::vehicle::VehicleState;
+
+    /// Vehicle 8 (disarmed) is shown, and its time to be read has come while another is read.
+    fn due_during_a_read() -> (Params, Snapshot) {
+        let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &Default::default());
+        let mut v = VehicleState::new(8, 1);
+        v.connected = true;
+        let snapshot = Snapshot {
+            version: 1,
+            link: 0,
+            vehicles: vec![v],
+            components: Vec::new(),
+            playback_ms: None,
+        };
+        p.follow(&snapshot, Some(8), true);
+        {
+            let mut s = p.look();
+            assert!(s.due.contains_key(&8));
+            s.due.insert(8, Instant::now());
+            s.view.loading = Some((1, 10));
+        }
+        p.follow(&snapshot, Some(8), true);
+        assert!(p.look().due.contains_key(&8), "still to be read");
+        (p, snapshot)
+    }
+
+    #[test]
+    fn a_vehicle_selected_during_a_read_is_read_after_it() {
+        let (p, snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        p.follow(&snapshot, Some(8), true);
+        assert!(p.look().due.is_empty());
+        // It was asked for: there is no link here, so it fails.
+        let start = Instant::now();
+        while p.view().error.is_none() {
+            assert!(start.elapsed() < Duration::from_secs(10), "never read");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Armed by then, it waits until it disarms; no longer shown, it isn't read.
+    #[test]
+    fn what_holds_a_read_back_is_looked_at_when_the_other_ends() {
+        let (p, mut snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        snapshot.vehicles[0].armed = true;
+        p.follow(&snapshot, Some(8), true);
+        p.follow(&snapshot, Some(8), true);
+        let v = p.view();
+        assert!(v.loading.is_none() && v.error.is_none() && v.waiting_for_disarm == Some(8));
+
+        let (p, snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        p.follow(&snapshot, None, true);
+        assert!(p.look().due.is_empty() && p.view().loading.is_none());
+    }
+
+    #[test]
+    fn refreshed_by_hand_it_isnt_read_twice() {
+        let (p, _) = due_during_a_read();
+        p.look().view.loading = None;
+        p.refresh(Component { sysid: 8, compid: 1 }, None);
+        assert!(p.look().due.is_empty());
+    }
 }
