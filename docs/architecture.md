@@ -191,6 +191,8 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
   src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
                         SI, forgotten after 60 s (at most 500)
+  src/texts.rs          long texts (STATUSTEXT in pieces) put back together, for the Hub's events,
+                        the readouts and the banner alike
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept

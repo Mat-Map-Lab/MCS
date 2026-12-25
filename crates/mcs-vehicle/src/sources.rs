@@ -20,6 +20,7 @@ use crate::mission::MissionItem;
 use crate::modes::Firmware;
 use crate::params::{decode_value, id_str};
 use crate::readouts::{self, GPS_FIX, Quantity, ReadoutValue, distance_m, f};
+use crate::texts::Joiner;
 use crate::vehicle::{Flight, VehicleState};
 
 /// A source as the UI lists it.
@@ -1871,6 +1872,7 @@ pub struct Sources {
     vehicles: BTreeMap<u8, Heard>,
     /// The vehicles as [`Sources::history`] goes through a log's past.
     past: BTreeMap<u8, VehicleState>,
+    past_texts: Joiner,
     /// Counts [`Sources::clear`]s.
     epoch: u64,
 }
@@ -1899,13 +1901,6 @@ impl Sources {
         match m {
             MavMessage::NAMED_VALUE_FLOAT(n) => named(&n.name[..], f(n.value)),
             MavMessage::NAMED_VALUE_INT(n) => named(&n.name[..], f64::from(n.value)),
-            MavMessage::STATUSTEXT(s) => {
-                let text = chars(&s.text[..]);
-                if s.severity as u8 <= 4 {
-                    h.last_warning = Some(text.clone());
-                }
-                h.last_text = Some(text);
-            }
             MavMessage::HEARTBEAT(_) => h.track.armed(v),
             MavMessage::GLOBAL_POSITION_INT(p) => h.track.position(v, p.time_boot_ms),
             // Not the one already heard again (a played log repeats the last one after a jump).
@@ -1936,6 +1931,16 @@ impl Sources {
         }
     }
 
+    /// Note a text of `sysid`'s autopilot, whole (`texts.rs`).
+    pub(crate) fn text(&mut self, sysid: u8, severity: u8, text: &str) {
+        let h = self.vehicles.entry(sysid).or_default();
+        let text = text.trim().to_string();
+        if severity <= 4 {
+            h.last_warning = Some(text.clone());
+        }
+        h.last_text = Some(text);
+    }
+
     /// Note what a gimbal that is a component of its own says (the autopilot's other messages
     /// must come from the autopilot). True when it was one.
     #[allow(deprecated)] // MOUNT_ORIENTATION: what older gimbals still send
@@ -1961,6 +1966,13 @@ impl Sources {
         if v.compid == h.component_id {
             v.update(h, m);
             self.record(&v, m);
+            if let MavMessage::STATUSTEXT(st) = m {
+                let from = (sysid, h.component_id);
+                let mut texts = self.past_texts.add(from, st, 0.0);
+                // The pieces after the moment shown may never come.
+                texts.extend(self.past_texts.so_far(from));
+                texts.iter().for_each(|t| self.text(sysid, t.severity, &t.text));
+            }
         }
         self.past.insert(sysid, v);
     }
@@ -2034,6 +2046,7 @@ impl Sources {
     pub fn clear(&mut self) {
         self.vehicles.clear();
         self.past.clear();
+        self.past_texts.clear();
         self.epoch += 1;
     }
 }
@@ -2096,6 +2109,37 @@ mod tests {
                 base_mode: mode,
                 ..Default::default()
             }));
+        }
+    }
+
+    /// After a jump in a played log, the last text is a long one's pieces together, also when the
+    /// moment shown is between them.
+    #[test]
+    fn a_long_text_of_the_past_is_whole() {
+        let mut s = Sources::default();
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let piece = |chunk_seq, text: &str| {
+            MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
+                text: text.into(),
+                id: 3,
+                chunk_seq,
+            })
+        };
+        let heartbeat = apm::HEARTBEAT_DATA {
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        };
+        s.history(&h, &MavMessage::HEARTBEAT(heartbeat));
+        let a = "a".repeat(50);
+        for (m, says) in [(piece(0, &a), a.clone()), (piece(1, &a), a.repeat(2)), (piece(2, "end"), a.repeat(2) + "end")] {
+            s.history(&h, &m);
+            let heard = &s.vehicles[&1];
+            assert_eq!((heard.last_text.as_ref(), heard.last_warning.as_ref()), (Some(&says), Some(&says)));
         }
     }
 

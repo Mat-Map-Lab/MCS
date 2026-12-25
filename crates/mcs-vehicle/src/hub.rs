@@ -31,6 +31,7 @@ use crate::reconnect::{self, Lost, Reconnect};
 use crate::relay::Relay;
 use crate::sources::Sources;
 use crate::terrain::{TerrainServer, TerrainSource};
+use crate::texts::{Joiner, Text};
 use crate::tlog::Recorder;
 use crate::vehicle::{self, VehicleState};
 
@@ -200,6 +201,8 @@ struct Shared {
     /// Protocol helpers (mission transfer, later params) waiting for specific messages.
     subscribers: Mutex<Vec<Subscriber>>,
     next_sub_id: AtomicU64,
+    /// The long texts still taking pieces. Never held while a text is passed on.
+    texts: Mutex<Joiner>,
     /// Recent STATUSTEXT (sysid, arrival, text), newest last: logic functions' "message contains".
     recent_texts: Mutex<VecDeque<(u8, Instant, String)>>,
     /// The mission commands (MAV_CMD) on each vehicle, as last read from / written to it.
@@ -305,6 +308,7 @@ fn clear_state(shared: &Shared) {
     shared.version_requested.lock().unwrap().clear();
     shared.param_requested.lock().unwrap().clear();
     shared.missions.lock().unwrap().clear();
+    shared.texts.lock().unwrap().clear();
     shared.recent_texts.lock().unwrap().clear();
     shared.traffic.lock().unwrap().clear();
     shared.components.lock().unwrap().clear();
@@ -394,6 +398,7 @@ impl Hub {
                 }),
                 subscribers: Mutex::new(Vec::new()),
                 next_sub_id: AtomicU64::new(1),
+                texts: Mutex::default(),
                 recent_texts: Mutex::new(VecDeque::new()),
                 missions: Mutex::new(BTreeMap::new()),
                 traffic: Mutex::new(Traffic::new()),
@@ -664,6 +669,8 @@ impl Hub {
                     handle_message(&shared, &mine, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
+                    let rest = shared.texts.lock().unwrap().rest();
+                    pass_on(&shared, rest);
                     let mut opening = opening_for_cb.lock().unwrap();
                     match *opening {
                         Opening::Announced => lost_for_cb(err),
@@ -682,6 +689,10 @@ impl Hub {
                 }
                 relay_out.from_ground(h, m);
                 stats_out.sent(m, clock.live_ms());
+                // Once a second, also when the vehicle has gone silent.
+                if matches!(m, MavMessage::HEARTBEAT(_)) {
+                    pass_on_overdue(&clock, clock.live_ms());
+                }
                 sent_to.record(h, m)
             }),
         )
@@ -1602,6 +1613,36 @@ fn in_log_time(v: &mut VehicleState, p: &Player, at: LogClock) {
     v.readouts = crate::readouts::all(v);
 }
 
+/// Pass whole texts on to everything that shows or acts on them.
+fn pass_on(shared: &Shared, texts: Vec<Text>) {
+    for t in texts {
+        {
+            let mut recent = shared.recent_texts.lock().unwrap();
+            recent.push_back((t.sysid, Instant::now(), t.text.clone()));
+            while recent.front().is_some_and(|(_, at, _)| at.elapsed() > RECENT_TEXTS_KEEP) || recent.len() > 256 {
+                recent.pop_front();
+            }
+        }
+        if let Some(v) = shared.vehicles.write().unwrap().get_mut(&t.sysid).filter(|v| v.compid == t.compid) {
+            v.heard_text(&t.text);
+            shared.sources.lock().unwrap().text(t.sysid, t.severity, &t.text);
+            shared.version.fetch_add(1, Ordering::Relaxed);
+        }
+        (shared.sink)(HubEvent::StatusText(StatusText {
+            sysid: t.sysid,
+            severity: t.severity,
+            text: t.text,
+            time: now_ms(),
+        }));
+    }
+}
+
+/// Pass on the texts whose next piece was lost, `now_ms` on the messages' clock.
+fn pass_on_overdue(shared: &Shared, now_ms: f64) {
+    let overdue = shared.texts.lock().unwrap().overdue(now_ms);
+    pass_on(shared, overdue);
+}
+
 /// Runs on the link's reader thread for every incoming message.
 fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
@@ -1630,23 +1671,22 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
         }
     }
 
+    // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
+    let player = if playback { own(link).and_then(|l| l.player().cloned()) } else { None };
+    let at = if playback {
+        player.as_ref().map(|p| p.message_ms())
+    } else {
+        Some(shared.live_ms())
+    };
+    if let Some(at) = at {
+        pass_on_overdue(shared, at);
+    }
+
     // Status text and command acks are interesting from any component of a vehicle.
     match m {
         MavMessage::STATUSTEXT(st) => {
-            let text = String::from_utf8_lossy(&st.text[..]).trim_end_matches('\0').to_string();
-            {
-                let mut recent = shared.recent_texts.lock().unwrap();
-                recent.push_back((sysid, Instant::now(), text.clone()));
-                while recent.front().is_some_and(|(_, at, _)| at.elapsed() > RECENT_TEXTS_KEEP) || recent.len() > 256 {
-                    recent.pop_front();
-                }
-            }
-            (shared.sink)(HubEvent::StatusText(StatusText {
-                sysid,
-                severity: st.severity as u8,
-                text,
-                time: now_ms(),
-            }));
+            let whole = shared.texts.lock().unwrap().add((sysid, h.component_id), st, at.unwrap_or(0.0));
+            pass_on(shared, whole);
         }
         // Traffic from the vehicle's ADS-B receiver, whichever component forwards it.
         MavMessage::ADSB_VEHICLE(a) => shared.traffic.lock().unwrap().update(a, sysid, Instant::now()),
@@ -1661,13 +1701,6 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
         _ => {}
     }
 
-    // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
-    let player = if playback { own(link).and_then(|l| l.player().cloned()) } else { None };
-    let at = if playback {
-        player.as_ref().map(|p| p.message_ms())
-    } else {
-        Some(shared.live_ms())
-    };
     // What a graph's value worked out from a snapshot sees as fresh: while a log plays, as of
     // when the message was recorded (the time the graph's sample is stamped with).
     let snapshot = |v: &VehicleState| {
