@@ -13,7 +13,7 @@
 //! result), `mcs.js` (what a page connects with), `events` (server-sent events) and `send`.
 
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -183,13 +183,25 @@ fn accept(listener: &TcpListener, shared: &Arc<Shared>) {
         }
         let s = shared.clone();
         let spawned = thread::Builder::new().name("plugin-page".into()).spawn(move || {
+            let last = stream.try_clone();
             let _ = catch_unwind(AssertUnwindSafe(|| handle(stream, &s)));
+            if let Ok(last) = last {
+                finish(&last);
+            }
             s.open.fetch_sub(1, Ordering::SeqCst);
         });
         if spawned.is_err() {
             shared.open.fetch_sub(1, Ordering::SeqCst);
         }
     }
+}
+
+/// Say that was all, and wait for the page to hang up. Closed at once, Windows sometimes resets the
+/// connection, and the answer is lost.
+fn finish(stream: &TcpStream) {
+    let _ = stream.shutdown(Shutdown::Write);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
+    let _ = io::copy(&mut stream.take(MAX_HEAD), &mut io::sink());
 }
 
 #[derive(Default)]
