@@ -54,6 +54,9 @@ pub(crate) struct Reconnect {
     /// What was waited for when the link was last opened again. Opening isn't being back: until
     /// something is heard on it, another drop goes on with the same wait.
     reopened: Mutex<Option<Lost>>,
+    /// Stands in for a port that takes long to open.
+    #[cfg(test)]
+    before_open: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 impl Reconnect {
@@ -63,6 +66,13 @@ impl Reconnect {
 
     pub fn enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
+    }
+
+    #[cfg(test)]
+    pub fn before_open(&self) {
+        if let Some(f) = self.before_open.lock().unwrap().as_ref() {
+            f();
+        }
     }
 
     /// A link dropped by itself: is it one to wait for? `heard`: a vehicle (or any component)
@@ -104,7 +114,7 @@ impl Reconnect {
 }
 
 /// Serial links only (the unit tests stand in for one with a TCP server that goes away).
-fn comes_back(config: &LinkConfig) -> bool {
+pub(crate) fn comes_back(config: &LinkConfig) -> bool {
     matches!(config, LinkConfig::Serial { .. }) || (cfg!(test) && matches!(config, LinkConfig::TcpOut { .. }))
 }
 
@@ -389,5 +399,116 @@ mod tests {
         assert!(r.waiting().is_none());
         assert!(r.link_lost(&serial, true));
         assert!(r.waiting().is_some());
+    }
+
+    /// `f` on a thread of its own: None if it is still running after [`WAIT`].
+    fn in_time<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        let (tx, rx) = channel();
+        std::thread::spawn(move || tx.send(f()));
+        rx.recv_timeout(WAIT).ok()
+    }
+
+    /// A driver that holds a write (a board on USB that restarts) holds up neither the window,
+    /// which looks at the link every frame, nor a disconnect; what it held never counts as sent.
+    #[test]
+    fn a_write_that_never_ends_holds_up_no_one() {
+        use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+        use std::sync::atomic::AtomicU32;
+        let (hub, rx) = setup_without_thread();
+        let (_port, _board, _) = plug_in(&hub); // it reads nothing
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        let sent = Arc::new(AtomicU32::new(0));
+        let (h, n) = (hub.clone(), sent.clone());
+        let sender = std::thread::spawn(move || {
+            while h.send(&MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA::default())).is_ok() {
+                n.fetch_add(1, Ordering::Relaxed);
+            }
+        });
+        let deadline = Instant::now() + WAIT;
+        let mut last = (u32::MAX, Instant::now());
+        while last.1.elapsed() < Duration::from_millis(500) {
+            assert!(Instant::now() < deadline, "the write never blocked");
+            let now = sent.load(Ordering::Relaxed);
+            if now != last.0 {
+                last = (now, Instant::now());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        let h = hub.clone();
+        assert_eq!(in_time(move || (h.is_connected(), h.playback().is_some())), Some((true, false)));
+        let h = hub.clone();
+        assert!(in_time(move || h.disconnect()).is_some(), "disconnect waits for the write");
+        assert!(!sender.is_finished(), "the write was still held");
+        let end = rx.recv_timeout(WAIT).unwrap();
+        assert!(!end.connected && end.error.is_none());
+        assert!(!hub.is_connected());
+
+        // The next link is its own: the thread left behind reports and sends nothing on it.
+        let (_port2, _board2, _) = plug_in(&hub);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        drop(_board); // the driver lets go
+        let deadline = Instant::now() + WAIT;
+        while !sender.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+            if sent.load(Ordering::Relaxed) > last.0 + 10 {
+                break; // it goes on with the new link, as any sender may
+            }
+        }
+        assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "nothing about the old link");
+        assert!(hub.is_connected());
+    }
+
+    /// A link that dropped, whose port takes until `go` is sent to open; `opening` hears of it.
+    fn slow_to_open() -> (
+        Arc<Hub>,
+        Receiver<LinkStatus>,
+        TcpListener,
+        LinkConfig,
+        std::sync::mpsc::Sender<()>,
+        std::thread::JoinHandle<()>,
+    ) {
+        let (hub, rx) = setup_without_thread();
+        let (port, board, config) = plug_in(&hub);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        drop(board);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        let ((go, wait), (tx, opening)) = (channel::<()>(), channel());
+        *hub.reconnect.before_open.lock().unwrap() = Some(Box::new(move || {
+            tx.send(()).unwrap();
+            let _ = wait.recv_timeout(WAIT * 2);
+        }));
+        let h = hub.clone();
+        let tick = std::thread::spawn(move || h.reconnect_tick(WAIT * 10, &mut 0));
+        opening.recv_timeout(WAIT).unwrap();
+        (hub, rx, port, config, go, tick)
+    }
+
+    #[test]
+    fn stopping_while_the_port_is_opening_ends_it_at_once() {
+        let (hub, rx, _port, _, go, tick) = slow_to_open();
+        let h = hub.clone();
+        assert!(in_time(move || h.stop_reconnecting()).is_some(), "it waits for the port");
+        let end = rx.recv_timeout(WAIT).unwrap();
+        assert!(!end.connected && !end.reconnecting && end.error.is_none());
+        go.send(()).unwrap();
+        tick.join().unwrap();
+        assert!(!hub.is_connected(), "opened, but no longer wanted");
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
+    }
+
+    #[test]
+    fn a_connect_waits_for_the_port_being_opened_and_wins() {
+        let (hub, rx, _port, config, go, tick) = slow_to_open();
+        hub.disconnect();
+        assert!(!rx.recv_timeout(WAIT).unwrap().reconnecting);
+        let h = hub.clone();
+        let connect = std::thread::spawn(move || h.connect(config));
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err(), "the port isn't free yet");
+        go.send(()).unwrap();
+        tick.join().unwrap();
+        connect.join().unwrap().unwrap();
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err(), "one link, opened once");
     }
 }
