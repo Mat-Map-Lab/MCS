@@ -194,7 +194,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     let points = mission.as_ref().map(nav_points).unwrap_or_default();
     if let Some(mission) = &mission {
         if points.len() < 2 {
-            return Err("This plugin needs a mission with a home position and at least one waypoint (PLAN).".into());
+            return Err("This plugin needs a mission with a home position and at least one waypoint (MISSION).".into());
         }
         let wp = dir.join("mission.waypoints");
         write(&wp, &wpfile::write(mission))?;

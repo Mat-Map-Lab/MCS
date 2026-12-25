@@ -50,7 +50,7 @@ def service():
     def hello(msg):
         state["max_points"] = int(msg["params"].get("trackLength", 300))
         if "telemetry" not in msg["granted"]:
-            return mcs.status("Needs the telemetry permission (SYSTEM > Plugins)")
+            return mcs.status("Needs the telemetry permission (SETTINGS > Plugins)")
         mcs.send({"type": "subscribe", "topics": ["telemetry"], "hz": 2})
         mcs.status("Waiting for a vehicle")
         show()

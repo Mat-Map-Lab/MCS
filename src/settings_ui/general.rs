@@ -170,7 +170,7 @@ fn units_section(ui: &mut Ui) {
             row(ui, name, about, control, &u.format(q, example, decimals));
         }
         let example = u.position(41.8594, -87.6085, 4);
-        let about = format!("Maps, mission table, Fly To Here, SIM start (e.g. {example})");
+        let about = format!("Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})");
         let control = |ui: &mut Ui| {
             ComboBox::from_id_salt("position")
                 .width(260.0)
